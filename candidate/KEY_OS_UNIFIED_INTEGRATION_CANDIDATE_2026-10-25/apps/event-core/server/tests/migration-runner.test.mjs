@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   assertMigrationChecksum,
   assertFreshBootstrapState,
@@ -12,6 +13,8 @@ import {
   normalizeMigrationSql,
   sha256Text
 } from '../scripts/migrate-event-core.mjs';
+
+const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('migration checksum is stable and rejects changed or untrusted history', () => {
   const checksum = sha256Text('SELECT 1;');
@@ -105,4 +108,16 @@ test('migration runner refuses implicit adoption of an existing schema without h
     appliedCount: -1,
     existingDomainTables: []
   }), /migration_history_state_invalid/);
+});
+
+
+test('deal lifecycle alignment runs after attachments and replaces existing checks safely', async () => {
+  const migrations = await listEventCoreMigrations(path.join(serverRoot, 'sql'));
+  assert.ok(migrations.indexOf('034_crm_attachments.sql') >= 0);
+  assert.ok(migrations.indexOf('034_crm_attachments.sql') < migrations.indexOf('071_deal_lifecycle_schema_alignment.sql'));
+
+  const migration = await fs.readFile(path.join(serverRoot, 'sql', '071_deal_lifecycle_schema_alignment.sql'), 'utf8');
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS key_deal_lifecycle_to_status_ck/);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS key_deal_lifecycle_signed_evidence_ck/);
+  assert.match(migration, /ADD CONSTRAINT key_deal_lifecycle_signed_evidence_ck[\\s\\S]*?NOT VALID/);
 });
