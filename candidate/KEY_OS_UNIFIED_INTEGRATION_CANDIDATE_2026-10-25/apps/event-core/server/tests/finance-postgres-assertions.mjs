@@ -235,6 +235,14 @@ export async function assertFinanceCore(client, dealFixture) {
     error => error?.code === '55000'
   );
 
+  await client.query('SAVEPOINT account_currency_mismatch');
+  await assert.rejects(
+    client.query("INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, account_ref, created_by, idempotency_key) VALUES (CURRENT_DATE, 'other_inflow', 'inflow', 10, 'USD', 'it-bank-main', $1, 'finance-wrong-currency-1')", [actorId]),
+    error => error?.code === '23514'
+  );
+  await client.query('ROLLBACK TO SAVEPOINT account_currency_mismatch');
+  await client.query('RELEASE SAVEPOINT account_currency_mismatch');
+
   const transferGroupId = randomUUID();
   await client.query(
     "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, transfer_group_id, counterparty_ref, account_ref, created_by, idempotency_key) VALUES (CURRENT_DATE, 'internal_transfer', 'outflow', 2500, 'RUB', $1, 'it-cash-desk', 'it-bank-main', $2, 'finance-transfer-out-1')",
