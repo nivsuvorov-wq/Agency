@@ -650,3 +650,16 @@ test('finance workspace displays evidence-backed account balances separately fro
   assert.match(appSource, /Несверенные поступления и расходы показаны отдельно и не меняют остаток/);
   assert.match(appSource, /esc\(x\.confirmedBalance\)/);
 });
+
+
+test('finance manager workspace can open accounts and submit paired internal transfers idempotently', () => {
+  assert.match(appSource, /data-finance-account-form/);
+  assert.match(appSource, /data-finance-transfer-form/);
+  assert.match(appSource, /openingBalanceEvidenceRef/);
+  assert.match(appSource, /name="sourceAccountRef"/);
+  assert.match(appSource, /name="destinationAccountRef"/);
+  assert.match(appSource, /crmRequest\('\/api\/crm\/finance\/accounts'/);
+  assert.match(appSource, /crmRequest\('\/api\/crm\/finance\/transfers'/);
+  assert.match(appSource, /delete accountForm\.dataset\.idempotencyKey/);
+  assert.match(appSource, /data\.sourceAccountRef===data\.destinationAccountRef/);
+});
