@@ -14,6 +14,7 @@ test('calendar command ledger is actor-scoped and stores the original result', (
   assert.match(migration, /REFERENCES key_calendar_events\(id\)/);
   assert.match(migration, /payload_hash text NOT NULL CHECK \(payload_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
   assert.match(migration, /result jsonb NOT NULL CHECK \(jsonb_typeof\(result\) = 'object'\)/);
+  assert.match(migration, /BEFORE UPDATE OR DELETE ON key_calendar_event_command_idempotency/);
 });
 
 test('calendar create serializes same-key retries and commits event, reminders and replay result together', () => {
