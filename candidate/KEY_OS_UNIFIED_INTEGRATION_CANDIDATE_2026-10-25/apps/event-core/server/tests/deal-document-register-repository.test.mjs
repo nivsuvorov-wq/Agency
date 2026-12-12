@@ -178,19 +178,23 @@ test('document mutations acquire deal and lead locks before item locks', () => {
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const scope = source.slice(start, end);
-  assert.ok(scope.indexOf('await assertDealScope(client,principal,dealId,{lock})') <
+  assert.ok(scope.indexOf('await assertDealScope(client,principal,dealId,{lock,write:true})') <
     scope.indexOf('SELECT i.* FROM key_deal_document_items'));
 });
 
-test('document register access follows the current lead assignee after reassignment', async () => {
+test('former booking agent can read deal document history but cannot change document items', async () => {
   const previousAgent = 'f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
   const currentAgent = 'e4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
   const client = {
     async query(sql) {
-      if (sql.includes('SELECT d.id,l.responsible_user_id FROM key_deals')) {
-        return { rows: [{ id: dealId, responsible_user_id: currentAgent }], rowCount: 1 };
+      if (sql.includes('SELECT d.id,d.booking_agent_id,l.responsible_user_id FROM key_deals')) {
+        return { rows: [{ id: dealId, booking_agent_id: previousAgent, responsible_user_id: currentAgent }], rowCount: 1 };
       }
       if (sql.includes('FROM key_deal_document_items i')) return { rows: [], rowCount: 0 };
+      if (sql.includes('SELECT e.*,u.display_name AS actor_name')) return { rows: [], rowCount: 0 };
+      if (sql.includes('FROM key_deal_document_item_attachments')) return { rows: [], rowCount: 0 };
+      if (sql.includes('pg_advisory_xact_lock') || /^(BEGIN|COMMIT|ROLLBACK)$/.test(sql.trim())) return { rows: [], rowCount: 0 };
+      if (sql.includes('FROM key_deal_document_item_events e')) return { rows: [], rowCount: 0 };
       throw new Error('unexpected_sql:' + sql);
     },
     release() {}
@@ -199,8 +203,22 @@ test('document register access follows the current lead assignee after reassignm
     async query() { throw new Error('pool_query_not_expected'); },
     async connect() { return client; }
   });
+  const former = { userId: previousAgent, role: 'agent', active: true };
+  assert.deepEqual(await repository.list(former, dealId), []);
+  const detail = await repository.detail(former, dealId, itemId);
+  assert.equal(detail.item, undefined);
+  assert.deepEqual(detail.events, []);
+  assert.deepEqual(detail.attachments, []);
   await assert.rejects(
-    repository.list({ userId: previousAgent, role: 'agent', active: true }, dealId),
+    repository.create(former, dealId, { title: 'Forbidden', isRequired: false, idempotencyKey: 'former-agent-create-1' }),
+    error => error?.status === 403
+  );
+  await assert.rejects(
+    repository.transition(former, dealId, itemId, { toStatus: 'requested', expectedVersion: 1, idempotencyKey: 'former-agent-transition-1' }),
+    error => error?.status === 403
+  );
+  await assert.rejects(
+    repository.linkAttachment(former, dealId, itemId, '33333333-3333-4333-8333-333333333333', 'former-agent-link-1'),
     error => error?.status === 403
   );
   assert.deepEqual(
