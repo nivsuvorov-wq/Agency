@@ -8,6 +8,22 @@ const migrationDirectory = path.join(root, 'sql');
 const advisoryLockKey = 724638220;
 const historyTable = 'key_event_core_schema_migrations';
 
+const PREFLIGHT_BY_MIGRATION = Object.freeze({
+  '002_phone_key_normalization.sql': '002_phone_key_normalization_preflight.sql',
+  '004_responsible_user_fk.sql': '004_responsible_user_preflight.sql',
+  '007_phone_key_ru_normalization.sql': '007_phone_key_ru_normalization_preflight.sql',
+  '009_relational_integrity_constraints.sql': '009_relational_integrity_preflight.sql'
+});
+
+export function assertPreflightConfirmed(migrationFilename, preflightFilename, confirmedValue = '') {
+  const confirmed = new Set(String(confirmedValue).split(',').map(value => value.trim()).filter(Boolean));
+  if (!confirmed.has(preflightFilename)) {
+    throw new Error('manual_preflight_required:' + preflightFilename +
+      '; run it after prerequisite migrations, resolve all findings, then include its exact filename in KEY_EVENT_CORE_PREFLIGHTS_CONFIRMED');
+  }
+  return true;
+}
+
 export function sha256Text(value) {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
@@ -82,6 +98,11 @@ async function applyMigrations({ pool, directory = migrationDirectory, logger = 
         assertMigrationChecksum(filename, found.rows[0].checksum_sha256, checksum);
         logger.log(`SKIP ${filename} (checksum verified)`);
         continue;
+      }
+      const requiredPreflight = PREFLIGHT_BY_MIGRATION[filename];
+      if (requiredPreflight) {
+        assertPreflightConfirmed(filename, requiredPreflight,
+          process.env.KEY_EVENT_CORE_PREFLIGHTS_CONFIRMED || '');
       }
       const executableSql = normalizeMigrationSql(sql);
       await client.query('BEGIN');
