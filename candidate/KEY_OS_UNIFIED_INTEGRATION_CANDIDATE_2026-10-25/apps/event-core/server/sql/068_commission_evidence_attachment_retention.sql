@@ -32,7 +32,7 @@ BEGIN
       AND a.scanned_at IS NOT NULL
     FOR SHARE
   ) THEN
-    RAISE EXCEPTION 'commission_basis_evidence_requires_approved_clean_attachment_on_same_deal'
+    RAISE EXCEPTION 'commission_basis_evidence_requires_clean_attachment_on_same_deal'
       USING ERRCODE = '23514';
   END IF;
 
