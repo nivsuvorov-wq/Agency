@@ -928,3 +928,7 @@ The extended source pass identified further candidate mutation families without 
 ### 30.3 Proposed named-action taxonomy and approval boundary
 
 Security Inventory §18.9 now proposes stable capability names for every outstanding mutation family, with candidate role decisions explicitly marked NOT APPROVED. This is a design register only: no grants were added to `authz.mjs`. Buyer requirement/shortlist mutations are tracked separately from generic lead editing. The finance expense-payment action is proposed as distinct from `finance.movement.record`.
+
+### 30.4 D-05 owner-policy reconciliation
+
+The extended proposed action list is not an approved grant list. Security Inventory §18.10 and D-05 §10 separate (a) already owner-approved action keys present in `authz.mjs` from (b) additional mutation families that remain NOT_APPROVED. Manager role checks and repository scopes do not substitute for owner approval or a named capability. Issues #49/#50 and FIELD-05 remain independent blockers. No source authorization policy was expanded.
