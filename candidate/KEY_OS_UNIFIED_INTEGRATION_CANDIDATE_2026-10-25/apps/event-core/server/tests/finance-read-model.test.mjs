@@ -431,7 +431,7 @@ test('agent compensation exposes post-refund advance separately from payable ava
   const end = source.indexOf('async listAgentCompensationSummary', start);
   const register = source.slice(start, end);
   assert.match(register, /GREATEST\(COALESCE\(m\.paid_total, 0\) -\s*\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100\), 0\)::text\s*END AS advance_amount/);
-  assert.match(register, /GREATEST\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\), 0\)::text AS available/);
+  assert.match(register, /GREATEST\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.pending_refund_total, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\), 0\)::text END AS available/);
 });
 
 test('monthly agent earnings group by immutable commission allocation owner', () => {
