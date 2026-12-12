@@ -132,7 +132,15 @@ export function createDealDocumentRegisterRepository(pool){
     const a=await client.query(`SELECT id FROM key_crm_attachments WHERE id=$1::uuid AND parent_type='deal' AND parent_id=$2::uuid AND state='available' AND scan_result='clean' AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL FOR SHARE`,[attachmentId,dealId]);
     if(!a.rowCount)throw conflict('deal_attachment_not_clean_or_not_found');
     const linked=await client.query(`INSERT INTO key_deal_document_item_attachments(item_id,attachment_id,linked_by) VALUES($1::uuid,$2::uuid,$3::uuid) ON CONFLICT DO NOTHING RETURNING item_id`,[itemId,attachmentId,principal.userId]);
-    if(!linked.rowCount){await client.query('COMMIT');return {duplicate:true,event:null};}
+    if(!linked.rowCount){
+     // The relationship may pre-exist under another request key. Persist this
+     // request's key as an event too, so retries cannot reuse it for another file.
+     const ev=await appendEvent(client,{itemId,actorId:principal.userId,type:'attachment_linked',attachmentId,idempotencyKey:key});
+     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+      VALUES($1::uuid,'deal.document_item.attachment_linked','deal_document_item',$2::uuid,'{}'::jsonb,$3::jsonb,$4,now())`,
+      [principal.userId,itemId,JSON.stringify({attachmentId,alreadyLinked:true}),key]);
+     await client.query('COMMIT');return {duplicate:true,event:ev.rows[0]};
+    }
     const ev=await appendEvent(client,{itemId,actorId:principal.userId,type:'attachment_linked',attachmentId,idempotencyKey:key});
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
      VALUES($1::uuid,'deal.document_item.attachment_linked','deal_document_item',$2::uuid,'{}'::jsonb,$3::jsonb,$4,now())`,
