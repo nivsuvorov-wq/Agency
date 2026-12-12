@@ -431,3 +431,19 @@ The lead reassignment UI no longer derives every open task recipient from the ne
 - Test commits: `93b149e282808715008b1763e0335604a7621e8a`, `bd3138fb610fb2f8ef690facd2659793984e4c4c`.
 
 **Scope boundary:** this repairs the UI's violation of the Issue #34 per-task choice invariant. It does not reconcile the canonical decision records/issues or satisfy the still-open route-acceptance gate identified in section 8.4. No backend transaction contract was changed. The new static test is AUTHORED / NOT_RUN; no browser, unit test, CI, PostgreSQL, migration, deployment or runtime operation was run.
+
+
+## 8.6 Canonical task policy reconciliation — 2026-12-12
+
+Owner decisions already recorded in Issues #47 and #48 have now been reconciled into the architecture decision register and D-05 policy document, and stale issue-body language has been superseded with explicit addenda. The approved policy is:
+
+- Task status: only current assignee may perform `open → completed` or `open → cancelled`; completed/cancelled are terminal in the ordinary command; same-state is a no-op without version/audit increment; no manager override or generic reopen/restore/cross-transition.
+- Handoff recipient: active KEY OS user with authoritative role `agent` at transaction-time revalidation; no manager/admin/operations recipient exception. Recipient may differ from new lead owner.
+- Handoff: manager explicitly chooses every open task recipient; no bulk transfer; lead and all task choices commit atomically; unchanged eligible executor is a per-task no-op.
+
+Canonical reconciliation commits:
+- Architecture decision register: `a48a93ccc12677e28437d2f604e94516cb5b28da`.
+- D-05 policy: `b87431e241df61cb4f783e99d5bbd99e6c0a5f8a`.
+- Issue #34/#47/#48 bodies now include superseding decision addenda; all remain open for implementation/acceptance as applicable. Policy selection is closed, route/HTTP/runtime acceptance is not.
+
+**Security boundary:** this documentation reconciliation does not authorize mounting routes or enabling production writes. Active route wiring, trusted session/D-04, complete D-05 runtime composition, actual HTTP tests, exact preview field approval, assignment history/idempotency/audit retention, migration compatibility and disposable PostgreSQL acceptance remain separate release gates. Existing static/UI test authored in section 8.5 remains NOT_RUN.
