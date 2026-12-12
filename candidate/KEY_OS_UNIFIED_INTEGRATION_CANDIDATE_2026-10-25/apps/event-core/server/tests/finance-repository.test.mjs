@@ -245,6 +245,49 @@ test('reconciliation command validates identity and documentary reference before
   );
 });
 
+test('commission receipt reconciliation waits for active evidence after a revocation', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_movements') && sql.includes('reconciled_by=$1')) return { rows: [], rowCount: 0 };
+          if (sql.includes('FROM key_finance_movements WHERE id=$1 FOR UPDATE')) {
+            return { rows: [{
+              id: movementId, movement_type: 'commission_receipt', direction: 'inflow',
+              amount: '500000.00', currency: 'RUB', deal_id: dealId,
+              expense_id: null, agent_id: null, reconciliation_status: 'unreconciled',
+              evidence_ref: null
+            }], rowCount: 1 };
+          }
+          if (sql.includes('FROM key_deals WHERE id=$1 FOR UPDATE')) return { rows: [{ id: dealId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) {
+            return { rows: [{ id: expenseId, expected_commission_confirmed: true, has_valid_evidence: false }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool);
+  await assert.rejects(
+    repo.reconcileMovement({
+      actorId, movementId, evidenceRef: 'bank-statement-row-42',
+      requestId: 'receipt-reconcile-after-revocation'
+    }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR' &&
+      error.message === 'invalid_commission_basis_evidence_not_valid'
+  );
+  assert.ok(calls.some(sql => sql.includes('FROM key_deals WHERE id=$1 FOR UPDATE')));
+  assert.equal(calls.some(sql => sql.includes('UPDATE key_finance_movements')), false);
+  assert.ok(calls.includes('ROLLBACK'));
+});
+
 test('policy callback failures fail closed without leaking policy exceptions', async () => {
   const calls = [];
   const pool = {
