@@ -105,8 +105,8 @@ export function createFinanceReadModel(pool, {
         const commissions = await client.query(
           `SELECT currency,
                   expected_commission_confirmed AS recorded_confirmed,
-                  bool_and(evidence_valid) AS evidence_valid,
-                  bool_and(expected_commission_confirmed AND evidence_valid) AS confirmed,
+                  evidence_valid,
+                  (expected_commission_confirmed AND evidence_valid) AS confirmed,
                   count(*)::int AS basis_count,
                   COALESCE(sum(expected_commission), 0)::text AS expected_total
            FROM (
@@ -122,8 +122,8 @@ export function createFinanceReadModel(pool, {
                     ) AS evidence_valid
              FROM key_finance_commission_bases b
            ) basis
-           GROUP BY currency, expected_commission_confirmed
-           ORDER BY currency, expected_commission_confirmed`
+           GROUP BY currency, expected_commission_confirmed, evidence_valid
+           ORDER BY currency, expected_commission_confirmed, evidence_valid`
         );
         return Object.freeze({
           period: Object.freeze({ fromDate, toDate }),
@@ -204,8 +204,16 @@ export function createFinanceReadModel(pool, {
         });
         const commission = await client.query(
           `SELECT b.id, b.deal_type, b.currency, b.expected_commission,
-                  b.expected_commission_confirmed, b.evidence_refs, b.partner_ref,
-                  b.partner_terms_version_ref, b.ddu_date, b.act_date, b.version, b.updated_at,
+                  b.expected_commission_confirmed,
+                  (b.expected_commission_confirmed AND EXISTS(
+                    SELECT 1
+                    FROM key_finance_commission_basis_evidence e
+                    JOIN key_crm_attachments a ON a.id=e.attachment_id
+                    WHERE e.commission_basis_id=b.id
+                      AND a.parent_type='deal' AND a.parent_id=b.deal_id
+                      AND a.state='available' AND a.scan_result='clean'
+                      AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
+                  )) AS commission_confirmed,
                   EXISTS(
                     SELECT 1
                     FROM key_finance_commission_basis_evidence e
@@ -214,7 +222,9 @@ export function createFinanceReadModel(pool, {
                       AND a.parent_type='deal' AND a.parent_id=b.deal_id
                       AND a.state='available' AND a.scan_result='clean'
                       AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
-                  ) AS evidence_valid
+                  ) AS evidence_valid,
+                  b.evidence_refs, b.partner_ref, b.partner_terms_version_ref,
+                  b.ddu_date, b.act_date, b.version, b.updated_at
            FROM key_finance_commission_bases b WHERE b.deal_id=$1`,
           [dealId]
         );
