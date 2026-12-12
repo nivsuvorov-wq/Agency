@@ -1303,3 +1303,15 @@ Commits: `1ab9da2`, `c5c6f71`; test source `b901177`. Tests not run. RC-0.3 rema
 Confirmed repository-level attachment parent scope and projection controls, including current assignment, former booking-agent read-only deal access, property deal/showing scope, manager agency-wide access, available-state download authorization and audit, and manager-only review queue/review. Existing repository test source covers these boundaries; not executed.
 
 No new attachment mutation capabilities were introduced because D-05 does not approve them. Catalogue reads remain principal-validated and projection-based; writes are manager-only. Developer phone/email are still returned to agents: FIELD-05 remains unresolved and blocks release. No source behavior changed; no tests or runtime operations performed.
+
+### 47.10 RC-0.3 remaining read-route policy gates
+
+Completed a source-level pass over calendar, analytics, KPI, global search, notifications, saved views, catalogue and metadata. Named D-05 reads already wired are lead, contact, task and finance reads. Several other routes have repository-level record scopes but no owner-approved named read key; they must not be assigned invented capabilities.
+
+Release blockers clarified:
+1. Owner decision for manager access to sales/marketing analytics, dashboard widgets and KPI performance. Current repository checks are manager-only, but D-05 §10 leaves broad dashboards with client data undecided.
+2. Owner decision on calendar read policy; existing calendar event mutation capabilities do not imply read access.
+3. FIELD-05 must explicitly cover developer phone/email in both catalogue and global-search projections. Global search currently does not agent-filter developer/project/property branches and returns developer contact fields.
+4. Add route-wide negative authorization tests after those policy decisions; current HTTP tests do not cover the full missing/wrong/throwing-policy matrix for these read families.
+
+Repository scope findings remain separate: calendar tasks/events have agent/manager SQL scopes; global search scopes CRM lead/contact/task/deal records for agents; notifications are recipient-scoped with manager operational/KPI items; saved-view metadata has personal/shared ownership rules. No source/UI changes or new grants. Tests not run. Release remains INTERNAL_ONLY / NOT_RELEASE_READY.
