@@ -1,5 +1,5 @@
 const MINIMUM_CODE_POINTS = Object.freeze({
-  agent: 15,
+  agent: 12,
   manager: 12,
   admin: 12
 });
