@@ -51,15 +51,21 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
           <h3 className="text-xs font-bold text-slate-300">Движение денег</h3>
           {v.cash.hasConfirmedData ? (
             <>
-              {metric("Сверенные поступления комиссии", v.cash.grossCommissionReceipts)}
+              {metric("Поступления комиссии", v.cash.grossCommissionReceipts)}
+              {metric("Прочие поступления", v.cash.otherInflows)}
               {v.cash.legacyCommissionRefundCount > 0 && (
                 <>
                   {metric("Архивные операции старого типа — количество", v.cash.legacyCommissionRefundCount)}
                   {metric("Архивные операции старого типа — сумма", v.cash.legacyCommissionRefunds)}
                 </>
               )}
-              {metric("Сверенные выплаты агентам", v.cash.agentPayouts)}
-              {metric("Сверенные оплаты расходов", v.cash.paidExpenses)}
+              {metric("Выплаты агентам", v.cash.agentPayouts)}
+              {metric("Оплаты расходов", v.cash.paidExpenses)}
+              {metric("Налоговые платежи", v.cash.taxPayments)}
+              {metric("Распределения собственнику", v.cash.ownerDistributions)}
+              {metric("Прочие выплаты", v.cash.otherOutflows)}
+              {metric("Внутренние переводы (не доход/расход)", v.cash.internalTransfersExcluded)}
+              {metric("Начальный остаток", v.cash.openingBalance)}
               {metric("Чистое сверенное движение", v.cash.netCashMovement)}
               {metric("Остаток на конец", v.cash.closingBalance)}
             </>
