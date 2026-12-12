@@ -340,6 +340,7 @@ test('account balances keep confirmed and pending movements separate by account 
   assert.match(calls.find(call => call.sql.includes('FROM key_finance_accounts a')).sql, /m\.movement_date >= a\.opening_balance_date/);
   assert.match(calls.find(call => call.sql.includes('FROM key_finance_accounts a')).sql, /confirmed_balance/);
   assert.match(calls.find(call => call.sql.includes('FROM key_finance_movements m')).sql, /before_opening_balance/);
+  assert.match(calls.find(call => call.sql.includes('FROM key_finance_movements m')).sql, /currency_mismatch/);
 });
 
 test('account balance read rejects invalid as-of dates before opening a database connection', async () => {
