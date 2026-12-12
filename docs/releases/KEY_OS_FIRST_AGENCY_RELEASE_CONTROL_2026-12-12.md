@@ -1643,3 +1643,27 @@ Current Local Admin source SHAs:
 **Remaining P1:** calendar create/update requestId is still audit correlation only; no actor-scoped idempotency ledger or replay result exists, and the UI creates a fresh requestId on each submit. This remains open. Attendance/response request IDs also need explicit replay semantics and acceptance; expectedVersion/state checks prevent some duplicate writes but are not equivalent to replaying the original result.
 
 No tests, syntax check, CI, server, PostgreSQL, migration, browser, deployment or real-data operation was run. UI source changes are statically re-fetched only. CRM remains unmounted and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 47.36 RC-0.3 calendar create/update idempotency source correction — 2026-12-12
+
+Closed the source-level P1 described in §47.19/§47.28. This correction is deliberately limited to calendar event create and update; it does not activate CRM or change route authorization.
+
+**BFF and HTTP contract:** the existing BFF already admits `POST /api/crm/calendar/events` and `PATCH /api/crm/calendar/events/:id`; no BFF route expansion was required. Event Core still requires mutation-integrity verification and `calendar.event.create` / `calendar.event.update`, plus the existing conditional assignment and transition actions. Create replay now returns HTTP 200; first creation remains HTTP 201. Update remains HTTP 200.
+
+**Repository contract:** new migration `074_calendar_event_command_idempotency.sql` creates an append-only ledger keyed by `(actor_id, request_id)`, with command type, resource ID, SHA-256 payload hash and original JSON result. Repository serializes a command key with a PostgreSQL transaction advisory lock. The normalized payload hash includes the resource and expected version for updates; unordered attendee/property ID collections are canonicalized. Same actor/key/same command payload replays the original result. Same actor/key with a different command, resource or payload returns `calendar_event_idempotency_conflict` (409).
+
+Create stores the event, attendees, property links, audit row, meeting reminders and original replay result in one transaction. Update stores the event/version change, attendee/property changes, audit, reminders and replay result in one transaction. The ledger rejects UPDATE/DELETE. The replay check for update occurs before the expectedVersion conflict check, so a retry after a committed but unacknowledged update returns the original result rather than a false stale-version failure.
+
+**UI contract:** create form, showing-edit modal, generic calendar edit and showing-completion action now retain the same key for an identical payload. Browser-session persistence uses SHA-256 of the payload in the sessionStorage key and stores only the request ID; it does not store the payload or PII. A changed payload gets a new key. The key is cleared only after confirmed success. If Web Crypto/sessionStorage is unavailable, the in-memory element-key fallback remains.
+
+**Source and test SHAs:**
+- Local Admin `app.js`: `e234cff88d92f3ba2851c1f0530c6c34df1ac4d2`; UI sequence test `a51ca219fa5078c7ad391007301d8edeb3f146d1`.
+- BFF `event-core-auth-proxy.mjs` unchanged: `85db45d0991d0ec46b70d62d3af606958597826e`.
+- Event Core `crm-http.mjs`: `dcff3d4d1c77a57a4b163a167d93ad294c9f5db7`; calendar repository `97d547dcc4c26d25c72bb5e1c5df5adf565b3c80`.
+- Migration 074: `348bf1e3bfaf71874978e1fddce1920e795bc892`.
+- Calendar source contract test: `8f197e69f80008fdebdea4f6d51c7d42f873c30f`; PostgreSQL assertion module: `7f72d12e5895edd07cf727d94d44180013f88dfd`.
+- HTTP test: `00d6f4b73837eb4bae90c6e570ff5e637d1734df`; PostgreSQL acceptance wiring: `4a76afa951c08d64f3a488d2c8d1fb158e5308fe`.
+
+**Authored acceptance coverage:** concurrent same-key create and update; same-key replay after commit; changed-payload conflict; actor isolation; no duplicate audit/reminders; immutable replay ledger; and rollback of event, audit and reminders when the idempotency insert is forced to fail. The new migration is included in the isolated showing-feedback PostgreSQL acceptance schema.
+
+**Verification boundary:** tests are `AUTHORED_NOT_RUN`; syntax/parser, CI, PostgreSQL, migration runner, server, browser, deployment and real-data acceptance were not run. Migration 074 has not been applied to any database. The source correction does not close attendance/response replay semantics: those remain separate calendar-command review items. CRM remains unmounted and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
