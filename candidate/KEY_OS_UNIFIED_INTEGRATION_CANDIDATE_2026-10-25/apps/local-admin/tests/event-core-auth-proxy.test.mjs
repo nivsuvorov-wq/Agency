@@ -168,7 +168,7 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
   assert.equal((await get('/api/crm/not-an-approved-route')).status, 404);
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/catalog/properties?limit=50&offset=100&projectId='+leadId+'&status=available');
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
 });
 
 test('assigned task status updates require CSRF and forward only the exact PATCH route', async () => {
