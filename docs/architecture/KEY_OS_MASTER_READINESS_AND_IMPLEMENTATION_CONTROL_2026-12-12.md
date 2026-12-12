@@ -1352,3 +1352,9 @@ The analytics response labels raw UTM presence as `utm_observed_leads`; legacy `
 
 
 The manager review experience is currently API/BFF-only; a Local Admin screen for reviewing observed UTM tuples and creating mappings has not yet been implemented. Mapping correction/reassignment workflow is also open; current mapping rows are append-only and each exact tuple is unique.
+
+
+### WP-0.4bj — campaign finance component status
+
+Source-level analytics now exposes campaign-linked reconciled commission receipts, accrued direct-deal expenses and derived agent commission share separately, grouped by currency. Receipts are reconciled-only; direct costs are accrued obligations; agent allocation completeness is surfaced. These values are not contribution margin or profit. No refund netting. ROMI NOT_CALCULATED. Tests AUTHORED / NOT_RUN; runtime not activated.
+
