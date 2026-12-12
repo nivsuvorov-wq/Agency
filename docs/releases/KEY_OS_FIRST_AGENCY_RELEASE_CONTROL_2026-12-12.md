@@ -1525,3 +1525,17 @@ Tests authored but NOT RUN. No UI, Event Core handler, server, DB, migration, CI
 ### 47.27 correction — assignment route fully blocked
 
 Final BFF re-fetch confirms the nested assignment route is entirely absent from CRM_ROUTES (not read-only). GET is denied before upstream forwarding; POST is rejected by the enclosing route-method guard (405). Interaction POST is also absent. The tests assert no extra upstream calls from these attempts. The owner-approved assignment capability remains a future implementation/acceptance item, not an available route.
+
+## 47.28 RC-0.3 calendar route and retry-safety reconciliation — 2026-12-12
+
+Verified calendar create/update/attendance/respond/recontact/property-feedback handlers against D-05 action keys and repository checks. These are not generic unapproved writes; retain the approved route definitions and existing fail-closed global CRM gate. Attendance correction requires the manager's additional `calendar.event.attendance.correct` action. Recontact-task and property-feedback flows carry idempotency keys.
+
+P1 blocker: calendar create accepts `requestId` but writes it only to audit; no idempotency ledger or replay semantics. The UI currently generates a new UUID inline on each submit. Calendar update uses expectedVersion but requestId is audit-only. Before pilot acceptance, implement actor-scoped key + canonical payload fingerprint + original-result replay/conflict behavior, atomically with event/attendee/property/audit/reminder writes; retain UI key across ambiguous retries; add concurrency, replay, changed-payload, actor-isolation and rollback tests. Defer migration execution and DB acceptance to the planned acceptance stage.
+
+Interaction route correction: Event Core `crm-http.mjs` contains a complete POST `/api/crm/leads/:id/interactions` handler, including `interaction.record_and_followup`, request-integrity validation, lead-scope read and repository command. The earlier BFF removal based on D-05's stale route-availability note was over-restrictive. Restored the exact POST allowlist entry and added a positive proxy forwarding assertion. This restores the approved workflow without changing Event Core or UI.
+
+Commits:
+- Interaction BFF restore: `135c802ee2fdc0f2818dac0438b4939c85a65ee8`
+- Proxy test: `ed913de9b4d27f751f38fff212b035c412a882c8`
+
+Tests authored but NOT RUN. No server, DB, migration, CI, browser, deployment or real-data operation. CRM remains globally disabled; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
