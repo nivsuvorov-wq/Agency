@@ -471,3 +471,33 @@ test('CRM notifications list and mark-read are explicitly allowlisted with CSRF 
   assert.equal((await proxy({ method: 'DELETE', url: markPath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal(calls.length, 2);
 });
+
+
+test('employee logout is allowlisted only with session cookie and CSRF token', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'set-cookie': '__Host-key_os_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' }
+    });
+  }});
+  const path = '/api/auth/logout';
+  assert.equal((await proxy({ method: 'POST', url: path, body: {} })).status, 401);
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie }, body: {} })).status, 403);
+  const result = await proxy({
+    method: 'POST',
+    url: path,
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
+    body: {}
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { ok: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {});
+  assert.equal((await proxy({ method: 'GET', url: path, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal(calls.length, 1);
+});
