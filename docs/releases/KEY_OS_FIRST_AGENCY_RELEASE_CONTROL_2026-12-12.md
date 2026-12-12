@@ -1370,3 +1370,14 @@ Targeted static trace of Event Core migration execution and candidate manifest:
 - Do not hand-edit or regenerate the branch manifest during RC-0.3. RC-0.5 must regenerate the manifest/normalized source artifact from the exact frozen candidate tree and verify every file path, byte count and SHA-256 against that tree, including all SQL migrations and runtime/test files. Any parity mismatch blocks packaging/release.
 
 No source or UI changes. No tests, CI, parser, database, migrations, browser, deployment or network probes were run. Migration runner findings are source inspection only; runtime rollback/checksum behavior remains NOT_RUN. RC-0.3 remains partial and release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 47.15 RC-0.3 calendar response and unapproved mutation route reconciliation — 2026-12-12
+
+Current-source trace across `crm-http.mjs`, `crm-calendar-event-repository.mjs`, `crm-saved-view-repository.mjs`, `crm-notification-repository.mjs`, and D-05 §10:
+
+1. **Calendar attendee response is source-wired.** The HTTP handler verifies mutation request integrity and requires the already-approved `calendar.event.respond` action scoped to the event before repository access. The repository locks the event and attendee rows, requires a scheduled event and actual attendee membership, and writes the response audit event. This closes the old Security Inventory §9.4 source finding. HTTP tests and actual-runtime acceptance remain NOT_RUN.
+2. **Saved-view mutations remain unapproved.** POST create, PATCH update, PUT default and DELETE verify request integrity; repository ownership rules constrain personal/shared views and manager-only team defaults. D-05 §10.2 explicitly does not approve saved-view create/update/default/delete. Do not invent capabilities or mount these writes before an owner decision.
+3. **Notification mark-read remains unapproved.** The POST route verifies request integrity and repository mutation is recipient-key scoped, but D-05 §10.2 does not approve the operation or a named action. Keep it unavailable in protected runtime until owner approval and action enforcement.
+4. Saved-view metadata reads and recipient-scoped notification list reads remain separate from these write decisions; neither read visibility nor CSRF is mutation authority.
+
+No source or UI changes; no permissions invented. Tests, parser, CI, server, database, migrations, browser, deployment and real-data operations were not run. Candidate CRM remains deliberately unmounted; RC-0.3 remains partial and release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
