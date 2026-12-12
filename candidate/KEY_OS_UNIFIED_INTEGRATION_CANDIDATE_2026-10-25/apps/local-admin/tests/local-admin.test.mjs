@@ -360,3 +360,12 @@ test('SLA preview candidates link directly to their lead or task records', async
   assert.match(app, /const relatedLead = event\.target\.closest\('\[data-crm-related-lead\]'\)/);
   assert.match(app, /const relatedObject = event\.target\.closest\('\[data-crm-related-object\]'\)/);
 });
+
+test('Local Admin keeps deal document checklist mutations gated pending named-action and attachment acceptance', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /selector: '\[data-deal-document-create\], \[data-deal-document-link\], \[data-deal-document-transition\]'/);
+  assert.match(app, /deal\.document_item\.\*/);
+  assert.match(app, /function crmUnavailableWriteTarget\(target\)/);
+  assert.match(app, /document\.addEventListener\('submit', event =>/);
+  assert.match(app, /document\.addEventListener\('click', event =>/);
+});
