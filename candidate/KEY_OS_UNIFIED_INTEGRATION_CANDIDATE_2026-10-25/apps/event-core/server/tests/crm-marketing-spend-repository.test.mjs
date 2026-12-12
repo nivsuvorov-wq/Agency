@@ -35,7 +35,7 @@ test('marketing spend preserves valid two-decimal amounts without binary-float r
   await f.repository.create(principal,{...base,amount:input});
   const insert=f.statements.find(x=>x.sql.includes('INSERT INTO key_marketing_spend_entries'));
   assert.ok(insert,'spend insert should be issued');
-  assert.equal(insert.values[4],expected);
+  assert.equal(insert.values[5],expected);
  }
 });
 
@@ -72,4 +72,22 @@ test('marketing expense allocation rejects invalid identifiers and amount before
  const repository=createCrmMarketingSpendRepository({async connect(){connects++;throw new Error('must_not_connect');}});
  await assert.rejects(()=>repository.allocateToExpense(principal,'bad',{expenseId:'bad',allocatedAmount:'0',currency:'RUB',idempotencyKey:'x'}),/invalid_marketing_spend_id/);
  assert.equal(connects,0);
+});
+
+test('marketing spend stores an explicitly supplied stable campaign id without rewriting raw campaign labels',async()=>{
+ const f=fixture();
+ const campaignId='00000000-0000-4000-8000-000000000123';
+ await f.repository.create(principal,{...base,campaign:'Winter promo',campaignId,amount:'99.00'});
+ const insert=f.statements.find(x=>x.sql.includes('INSERT INTO key_marketing_spend_entries'));
+ assert.match(insert.sql,/campaign_id/);
+ assert.equal(insert.values[4],campaignId);
+ assert.equal(insert.values[3],'Winter promo');
+ assert.equal(insert.values[5],'99.00');
+ assert.match(f.statements.find(x=>x.sql.includes('key_audit_events')).values[2],/campaignId/);
+});
+
+test('marketing spend rejects malformed campaign id before opening a transaction',async()=>{
+ const f=fixture();
+ await assert.rejects(()=>f.repository.create(principal,{...base,campaignId:'not-a-uuid',amount:'10'}),/invalid_campaign_id/);
+ assert.equal(f.connects,0);
 });
