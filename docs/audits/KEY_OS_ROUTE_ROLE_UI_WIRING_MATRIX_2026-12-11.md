@@ -1152,3 +1152,13 @@ This matrix is static source proof only. The protected CRM surface remains globa
 The route table contained one incomplete RegExp/string declaration for a metadata-relation records endpoint that has no matching UI or Event Core route. Removed this orphaned malformed fragment only. Preserved the valid GET /api/crm/metadata/relations catalogue route and GET /api/crm/records/:objectKey/:recordId/relations route.
 
 Added a proxy regression assertion for the preserved metadata relation catalogue GET. BFF source commit daccb50acb7499b227b28f2d0c480aa1567c47ab; test-source commit c0f2d3cb9590d0e9e031c92f67f67c391dea5fda. Tests not run and no syntax checker/runtime started; this is source inspection only.
+
+## 30.28 RC-0.3 BFF recovery, read-route restoration and UI write gates — 2026-12-12
+
+Correction to §30.27: the BFF defect was a repeated/truncated module concatenation, not one isolated malformed route. Restored a single coherent proxy module from the last clean baseline and re-applied the approved route allowlist. Current BFF is 249 lines with one CRM_ROUTES array and one proxy export; current SHA 85db45d0991d0ec46b70d62d3af606958597826e. Recovery commit fae68232433dc5ec57a26346d6f601ce6e79adf7.
+
+Restored read-only paths required by existing UI: lead timeline, custom-record values, page-layout, widget config and metadata relation-record reads, while keeping their unapproved mutation methods unavailable. Existing approved task status, lead interaction, calendar, deal-document and finance routes remain. Assignment, buyer shortlist/requirements writes, lead booking, generic metadata/record writes, attachment mutations, saved-view mutations, automation writes/run, notification mark-read, KPI-plan writes and marketing-spend writes remain blocked.
+
+Proxy test source now checks these retained GET routes and distinguishes 405 for a known path with a blocked method from 404 for an unlisted route. Test source commit ece5993b3493d227f24c0f7288a52072fd81882e; SHA f477847521fddb5d893fab3a9a138e8e6ce5fd8e. Tests not run.
+
+The UI still renders controls for several blocked writes. Keep the screens and visual design, but before enabling CRM either disable/gate those controls in place with a clear reason or obtain exact owner approval and implement the corresponding named action. This is a release blocker, not a reason to delete the UI. CRM remains globally disabled; no runtime/CI/server/DB/browser/deployment acceptance is claimed.
