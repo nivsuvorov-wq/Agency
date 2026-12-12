@@ -153,23 +153,28 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await get('/api/crm/contacts?q=synthetic&role=manager')).status, 400);
   assert.equal((await get('/api/crm/saved-views?defaults=1&objectKey=leads')).status, 200);
   assert.equal((await get('/api/crm/catalog/properties?limit=50&offset=100&projectId='+leadId+'&status=available')).status, 200);
-  assert.equal((await proxy({ method: 'POST', url: '/api/crm/catalog/properties', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate write' } })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/catalog/properties', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate write' } })).status, 405);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/catalog/developers/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate update' } })).status, 404);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching')).status, 200);
   assert.equal((await get('/api/crm/leads/' + leadId + '/assignment')).status, 404);
-  assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/assignment', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { assigneeId: leadId } })).status, 405);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/assignment', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { assigneeId: leadId } })).status, 404);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { idempotencyKey: 'interaction-test', channel: 'call', direction: 'outbound', occurredAt: '2026-12-12T10:00:00.000Z', outcome: 'connected', notes: '', nextTask: { title: 'Follow up', dueAt: '2026-12-13T10:00:00.000Z' } } })).status, 200);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching/suggestions?limit=10')).status, 200);
   assert.equal((await get('/api/crm/metadata/relations')).status, 200, 'the approved metadata relation catalogue read remains allowlisted');
+  assert.equal((await get('/api/crm/leads/' + leadId + '/timeline?limit=20')).status, 200, 'lead timeline GET remains allowlisted');
+  assert.equal((await get('/api/crm/metadata/objects/leads/records/' + leadId + '/values')).status, 200, 'custom record values GET remains allowlisted');
+  assert.equal((await get('/api/crm/metadata/objects/leads/page-layout')).status, 200, 'page-layout GET remains allowlisted');
+  assert.equal((await get('/api/crm/metadata/objects/leads/widgets/summary/instances/default/config')).status, 200, 'widget config GET remains allowlisted');
+  assert.equal((await get('/api/crm/metadata/relations/' + leadId + '/records?sourceRecordId=' + leadId + '&targetRecordId=' + leadId)).status, 200, 'relation-record GET remains allowlisted');
   const bookingUrl = '/api/crm/leads/' + leadId + '/deals';
   const bookingBody = { idempotencyKey: 'booking-test', bookingAgentId: leadId, bookedAt: '2026-12-11T12:00:00.000Z' };
   assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: bookingBody })).status, 404);
-  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/leads/' + leadId + '/buyer-matching', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/leads/' + leadId + '/buyer-matching', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
   assert.equal((await get('/api/crm/not-an-approved-route')).status, 404);
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/catalog/properties?limit=50&offset=100&projectId='+leadId+'&status=available');
-  assert.equal(calls.length, 7);
+  assert.equal(calls.length, 12);
 });
 
 test('assigned task status updates require CSRF and forward only the exact PATCH route', async () => {
@@ -227,15 +232,15 @@ test('management analytics reads remain available while unapproved KPI and marke
   assert.equal((await get('/api/crm/kpi/performance?periodMonth=2026-12-01')).status, 200);
   assert.equal((await get('/api/crm/marketing/spend?from=2026-12-01&to=2026-12-31')).status, 200);
   assert.equal((await get('/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31&role=manager')).status, 400);
-  assert.equal((await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie }, body: { agentId: leadId } })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie }, body: { agentId: leadId } })).status, 405);
   const plan = await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { agentId: leadId, periodMonth: '2026-12-01', targets: {}, idempotencyKey: 'plan-test' } });
-  assert.equal(plan.status, 404);
+  assert.equal(plan.status, 405);
   const spend = await proxy({
     method: 'POST', url: '/api/crm/marketing/spend',
     headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
     body: { spendDate: '2026-12-01', source: 'avito', amount: 1200 }
   });
-  assert.equal(spend.status, 404);
+  assert.equal(spend.status, 405);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/analytics/sales', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
   assert.equal(calls.length, 8);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31');
@@ -252,8 +257,8 @@ test('automation reads remain allowlisted while unresolved automation writes are
   for (const path of ['/api/crm/automation/policies', '/api/crm/automation/preview?limit=20', '/api/crm/automation/workflows', '/api/crm/automation/notifications']) {
     assert.equal((await proxy({ method: 'GET', url: path, headers: { cookie: sessionCookie } })).status, 200);
   }
-  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/automation/policies', headers, body: {} })).status, 404);
-  assert.equal((await proxy({ method: 'POST', url: '/api/crm/automation/workflows', headers, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/automation/policies', headers, body: {} })).status, 405);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/automation/workflows', headers, body: {} })).status, 405);
   assert.equal((await proxy({ method: 'PUT', url: '/api/crm/automation/workflows/' + leadId, headers, body: {} })).status, 404);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/automation/run', headers, body: {} })).status, 404);
   assert.equal(calls.length, 4);
@@ -336,10 +341,10 @@ test('saved-view reads remain available while all unapproved saved-view mutation
   const read = await proxy({ method: 'GET', url: '/api/crm/saved-views?defaults=1&objectKey=leads', headers });
   assert.equal(read.status, 200);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/saved-views?defaults=1&objectKey=leads');
-  assert.equal((await proxy({ method: 'POST', url: '/api/crm/saved-views', headers, body: { name: 'Blocked' } })).status, 404);
-  assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/saved-views?id=' + leadId, headers, body: { name: 'Blocked' } })).status, 404);
-  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/saved-views?defaults=1&objectKey=leads', headers, body: { viewId: leadId } })).status, 404);
-  assert.equal((await proxy({ method: 'DELETE', url: '/api/crm/saved-views?id=' + leadId, headers })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/saved-views', headers, body: { name: 'Blocked' } })).status, 405);
+  assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/saved-views?id=' + leadId, headers, body: { name: 'Blocked' } })).status, 405);
+  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/saved-views?defaults=1&objectKey=leads', headers, body: { viewId: leadId } })).status, 405);
+  assert.equal((await proxy({ method: 'DELETE', url: '/api/crm/saved-views?id=' + leadId, headers })).status, 405);
   assert.equal(calls.length, 1);
 });
 
@@ -443,7 +448,7 @@ test('CRM notifications list remains available while unapproved mark-read mutati
   const listed = await proxy({ method: 'GET', url: listPath, headers: { cookie: sessionCookie } });
   assert.equal(listed.status, 200);
   assert.deepEqual(listed.body, { items: [] });
-  assert.equal((await proxy({ method: 'POST', url: '/api/crm/notifications', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { notificationKey: 'synthetic-notification-key' } })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/notifications', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { notificationKey: 'synthetic-notification-key' } })).status, 405);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787' + listPath);
 });
@@ -502,7 +507,13 @@ test('unapproved CRM metadata schema and relation mutations are blocked while re
     ['PATCH', '/api/crm/records/leads/' + sourceId + '/details']
   ];
   for (const [method, url] of writes) {
-    assert.equal((await proxy({ method, url, headers, body: {} })).status, 404, method + ' ' + url);
+    const expectedStatus =
+      (method === 'POST' && url.includes('/metadata/relations/') && url.endsWith('/records')) ||
+      (method === 'PATCH' && url.endsWith('/values')) ||
+      (method === 'PUT' && (url.endsWith('/page-layout') || url.endsWith('/config')))
+        ? 405
+        : 404;
+    assert.equal((await proxy({ method, url, headers, body: {} })).status, expectedStatus, method + ' ' + url);
   }
   assert.equal((await proxy({
     method: 'GET', url: '/api/crm/metadata/relations/' + relationId + '/records?sourceRecordId=' + sourceId,
