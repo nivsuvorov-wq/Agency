@@ -1316,3 +1316,17 @@ All four command types use the same `(actor_id, request_id)` primary key and imm
 PostgreSQL acceptance source now covers concurrent replay, changed-payload conflict, audit de-duplication, actor isolation, immutable ledger and forced replay-ledger insert rollback for create/update/attendance/response. Tests are authored but not run. Current SHAs are in Release Control §47.37.
 
 Status: `SOURCE_CORRECTED / TEST_AUTHORED_NOT_RUN`. No test, syntax check, CI, migration, PostgreSQL, server, browser, deployment or real-data operation was performed. CRM remains unmounted.
+
+
+## 30.35 RC-0.3 proxy test suite reconciled with current blocked mutation families (2026-12-12)
+
+The current BFF allowlist was compared against the Local Admin proxy tests. Two legacy positive tests contradicted the current least-privilege route table:
+
+1. Assignment preview GET and assignment POST were expected to forward, although the assignment subroute is intentionally absent pending the independent per-task recipient contract and acceptance.
+2. Attachment review POST was expected to forward, although the current BFF retains attachment list/download and review-queue GET only; attachment upload-intent, completion, review mutation and delete remain blocked.
+
+The proxy tests now assert 404/no upstream call for both assignment methods and for attachment review POST with or without CSRF. They retain positive forwarding checks for contact search, attachment list and manager review-queue GET, with query validation intact.
+
+Final test file: `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs`; commit `5642c03a8c543626e4227fd37b58cbfce7e195db`; blob SHA `cf15ae1bb593b3cefc0f56903f7a82cdb7e5cde`.
+
+Status: `SOURCE_RECONCILED / TEST_AUTHORED_NOT_RUN`. No test, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. This does not enable the blocked operations or close RC-0.3.
