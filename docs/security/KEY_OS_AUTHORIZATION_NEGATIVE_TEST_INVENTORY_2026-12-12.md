@@ -1011,3 +1011,17 @@ Proxy assertions cover retained assignment read and blocked assignment/interacti
 ### 18.29 correction — assignment subroute is wholly unavailable
 
 Final BFF re-fetch confirms the nested `/api/crm/leads/:id/assignment` route is absent, not read-enabled. Both GET and POST are denied before upstream forwarding (the POST may be rejected by the enclosing route-method guard as 405). Interaction POST is also absent. The positive test is therefore the general lead read; no assignment subroute is claimed available.
+
+## 18.30 RC-0.3 calendar route and retry-safety reconciliation — 2026-12-12
+
+Calendar mutation route audit against D-05 and current Event Core source:
+- `POST /api/crm/calendar/events`: requires mutation integrity and `calendar.event.create`; repository validates lead/attendee/property scope and commits event, attendees, property links, audit and meeting reminders in one transaction.
+- `PATCH /api/crm/calendar/events/:id`: requires `calendar.event.update`; assignment changes additionally require `calendar.event.assign`; terminal transitions additionally require `calendar.event.complete` or `.cancel`; repository enforces resource scope, version and state constraints.
+- Attendance POST requires `calendar.event.attendance.record`; manager correction additionally requires `calendar.event.attendance.correct`.
+- Response POST requires `calendar.event.respond` and attendee membership in repository.
+- Recontact-task POST requires agent role and `calendar.event.recontact_task.create`; payload carries an idempotency key.
+- Property feedback POST requires `interaction.record_and_followup`; repository operation carries an idempotency key. Feedback GET is read-only.
+
+P1 retry-safety gap remains in calendar event create: the repository validates `requestId` but uses it only as `key_audit_events.request_id`; no actor-scoped idempotency ledger, payload fingerprint, replay result or uniqueness guard exists. UI currently creates `crypto.randomUUID()` inline on each submission, so an ambiguous-response retry generates a new key. Calendar update also stores requestId only in audit; optimistic `expectedVersion` prevents stale overwrites but does not replay a successful response. Do not treat either requestId as idempotency.
+
+Required follow-up before calendar create/update is accepted for pilot: actor-scoped idempotency key + canonical payload hash + stored original result; same-key/same-payload replay; same-key/changed-payload conflict; atomic commit with event, attendees, property links, audit and reminder enqueue; stable UI key across ambiguous retries; concurrency, replay, actor-isolation and rollback tests. This requires a designed forward migration and DB acceptance, which are deferred to the planned acceptance stage. No runtime or UI change in this audit.
