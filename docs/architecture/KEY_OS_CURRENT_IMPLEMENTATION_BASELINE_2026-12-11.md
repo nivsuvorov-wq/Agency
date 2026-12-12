@@ -989,3 +989,8 @@ The active branch now includes a source-wired `POST /api/auth/logout` path: Loca
 The notification repository has also received a source-level scope audit: agent notification sources are actor-bound, manager team-wide signals are explicit role-derived branches, and read receipts are per actor. Runtime composition is confirmed. Dedicated repository regression tests are authored but NOT_RUN; PostgreSQL/migration and browser acceptance remain NOT_VERIFIED.
 
 This update supersedes earlier baseline references that described logout as having no HTTP/UI route, and earlier notification notes that left SQL scope/runtime injection unreviewed. It does not close session bootstrap/CSRF rehydration, full route projection audit, finance pagination, or browser/runtime release gates. No CI, tests, PostgreSQL, migration apply, browser or deployment acceptance was run.
+
+
+### Browser session restore follow-up — 2026-12-12
+
+The auth UI now preserves CSRF continuity across page reloads without localStorage/sessionStorage. On successful login/MFA it writes the synchronizer token to a host-only `__Host-key_os_csrf` cookie (`Secure; SameSite=Strict; Path=/`, no Domain). On reload, it restores the workspace only after the existing authenticated `GET /api/crm/me` succeeds; otherwise it clears the CSRF cookie and returns to login. The session cookie remains HttpOnly. Logout clears the CSRF cookie after Event Core confirms revocation. Static/integration assertions are authored but NOT_RUN; browser acceptance is NOT_RUN. This is source-level behavior only, not runtime proof.
