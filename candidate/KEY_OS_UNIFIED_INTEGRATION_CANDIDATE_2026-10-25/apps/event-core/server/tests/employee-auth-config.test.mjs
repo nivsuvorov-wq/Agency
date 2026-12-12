@@ -68,3 +68,23 @@ test('auth config rejects weak secrets, invalid origins and inconsistent limits'
     ...valid, LOGIN_RATE_LIMIT_RETENTION_SECONDS: '1000'
   }), /LOGIN_RATE_LIMIT_RETENTION_SECONDS/);
 });
+
+
+test('credential mail relay is optional as a complete unit and partial configuration fails closed', () => {
+  assert.equal(readEmployeeAuthConfig(valid).credentialEmailRelay, null);
+  const configured = readEmployeeAuthConfig({
+    ...valid,
+    AUTH_CREDENTIAL_MAIL_RELAY_URL: 'https://mail-relay.example.test/v1/send',
+    AUTH_CREDENTIAL_MAIL_RELAY_TOKEN: 'a'.repeat(32),
+    AUTH_PUBLIC_APP_ORIGIN: 'https://agency.example'
+  });
+  assert.deepEqual(configured.credentialEmailRelay, {
+    endpoint: 'https://mail-relay.example.test/v1/send',
+    bearerToken: 'a'.repeat(32),
+    publicAppOrigin: 'https://agency.example'
+  });
+  assert.throws(() => readEmployeeAuthConfig({
+    ...valid,
+    AUTH_CREDENTIAL_MAIL_RELAY_URL: 'https://mail-relay.example.test/v1/send'
+  }), /AUTH_CREDENTIAL_MAIL_RELAY_TOKEN/);
+});
