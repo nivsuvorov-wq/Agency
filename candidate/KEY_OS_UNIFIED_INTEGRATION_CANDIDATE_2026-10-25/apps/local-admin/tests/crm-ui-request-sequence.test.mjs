@@ -520,3 +520,17 @@ test('saved object-view completion cannot overwrite a newer object route or view
   assert.match(saver, /if\(state\.selectedViewId===selectedViewIdAtStart\)\{/);
   assert.match(saver, /if\(isCurrentSave\(\)\)toast\(error\.message,'error'\)/);
 });
+
+
+test('widget config save ignores stale responses and errors after record navigation', () => {
+  const start = appSource.indexOf(`const saveWidgetConfig=event.target.closest('[data-widget-action="save-config"]');`);
+  const end = appSource.indexOf(`const reloadWidgetConfig=`, start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /const objectKey=state\.objectKey,recordId=state\.selectedId/);
+  assert.match(handler, /state\.widgetConfigSaveSequences\[instanceId\]=saveSequence/);
+  assert.match(handler, /crmState\.workspaceTab==='objects'&&state\.objectKey===objectKey&&state\.selectedId===recordId/);
+  assert.ok(handler.indexOf('if(!isCurrentSave())return;') > handler.indexOf('await crmRequest('));
+  assert.match(handler, /if\(!isCurrentSave\(\)\)return;[\s\S]*?widget_config_version_conflict/);
+  assert.match(handler, /if\(!isCurrentSave\(\)\)return;[\s\S]*?state\.error='Не удалось сохранить настройки виджета:/);
+});
