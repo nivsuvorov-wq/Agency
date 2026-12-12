@@ -19,14 +19,30 @@ test('auth routes replace browser Origin and preserve the session cookie', async
     calls.push({ url: String(url), options });
     return new Response(JSON.stringify({ csrfToken }), { status: 200, headers: { 'set-cookie': '__Host-key_os_session=opaque; Path=/; Secure; HttpOnly; SameSite=Lax' } });
   }});
-  const result = await proxy({ method: 'POST', url: '/api/auth/mfa/verify', headers: { origin: 'http://127.0.0.1:4173', cookie: sessionCookie }, body: { challengeToken: 'T'.repeat(43), code: '123456' } });
+  const result = await proxy({ method: 'POST', url: '/api/auth/login', headers: { origin: 'http://127.0.0.1:4173' }, body: { username: 'agent.one', password: 'a-valid-test-password' } });
   assert.equal(result.status, 200);
   assert.equal(result.body.csrfToken, csrfToken);
   assert.match(result.headers['set-cookie'][0], /HttpOnly/);
-  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/auth/mfa/verify');
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/auth/login');
   assert.equal(calls[0].options.headers.origin, 'https://crm.local');
-  assert.equal(calls[0].options.headers.cookie, sessionCookie);
   assert.equal(calls[0].options.redirect, 'manual');
+});
+
+test('MFA routes remain unavailable while MFA is deferred from the first slice', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => {
+    calls.push(true);
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }});
+  const result = await proxy({
+    method: 'POST',
+    url: '/api/auth/mfa/verify',
+    headers: { origin: 'http://127.0.0.1:4173', cookie: sessionCookie },
+    body: { challengeToken: 'T'.repeat(43), code: '123456' }
+  });
+  assert.equal(result.status, 404);
+  assert.deepEqual(result.body, { error: 'not_found' });
+  assert.equal(calls.length, 0, 'deferred MFA routes must not reach Event Core');
 });
 
 test('current-user route is forwarded only as an authenticated CRM GET', async () => {
