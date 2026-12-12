@@ -14,6 +14,7 @@ const validSnapshot = () => ({
   currency: "RUB",
   opening_balance: null,
   registers: {
+    agents: [{ agent_id: "agent-1", display_name: "Agent One", currency: "RUB" }],
     deals: [{
       deal_id: "deal-1", agent_id: "agent-1", deal_type: "standard", currency: "RUB",
       expected_commission: 100000, expected_commission_confirmed: true, evidence_refs: ["contract-ref-1"]
@@ -31,11 +32,13 @@ const validSnapshot = () => ({
   }
 });
 
-test("parses a valid versioned snapshot and maps all three registers", () => {
+test("parses a valid versioned snapshot and maps the optional agent register", () => {
   const parsed = parseCfoRegisterSnapshot(JSON.stringify(validSnapshot()));
   assert.equal(parsed.schemaVersion, CFO_REGISTER_SNAPSHOT_VERSION);
   assert.equal(parsed.currency, "RUB");
   assert.equal(parsed.openingBalance, null);
+  assert.equal(parsed.registers.agents[0].agentId, "agent-1");
+  assert.equal(parsed.registers.agents[0].displayName, "Agent One");
   assert.equal(parsed.registers.deals[0].dealId, "deal-1");
   assert.equal(parsed.registers.movements[0].dealId, "deal-1");
   assert.equal(parsed.registers.expenses[0].expenseId, "expense-1");
@@ -100,8 +103,22 @@ test("rejects duplicate IDs and dangling references through the canonical adapte
 test("accepts an empty template but does not invent opening balance or records", () => {
   const input = validSnapshot();
   input.opening_balance = null;
-  input.registers = { deals: [], movements: [], expenses: [] };
+  input.registers = { agents: [], deals: [], movements: [], expenses: [] };
   const parsed = parseCfoRegisterSnapshot(JSON.stringify(input));
-  assert.deepEqual(parsed.registers, { deals: [], movements: [], expenses: [] });
+  assert.deepEqual(parsed.registers, { agents: [], deals: [], movements: [], expenses: [] });
   assert.equal(parsed.openingBalance, null);
+});
+
+
+test("keeps older v1 snapshots valid when the optional agent register is absent", () => {
+  const input = validSnapshot();
+  delete input.registers.agents;
+  const parsed = parseCfoRegisterSnapshot(JSON.stringify(input));
+  assert.deepEqual(parsed.registers.agents, []);
+});
+
+test("rejects duplicate agent identities in the snapshot", () => {
+  const input = validSnapshot();
+  input.registers.agents.push({ ...input.registers.agents[0] });
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(input)), /duplicate agent_id/);
 });
