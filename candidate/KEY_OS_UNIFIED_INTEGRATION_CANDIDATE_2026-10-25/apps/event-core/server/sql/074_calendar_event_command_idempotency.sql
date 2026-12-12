@@ -3,7 +3,7 @@
 CREATE TABLE IF NOT EXISTS key_calendar_event_command_idempotency (
   actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   request_id text NOT NULL CHECK (length(btrim(request_id)) BETWEEN 1 AND 200),
-  command_type text NOT NULL CHECK (command_type IN ('create', 'update')),
+  command_type text NOT NULL CHECK (command_type IN ('create', 'update', 'attendance', 'response')),
   resource_id uuid NOT NULL REFERENCES key_calendar_events(id) ON DELETE RESTRICT,
   payload_hash text NOT NULL CHECK (payload_hash ~ '^[0-9a-f]{64}$'),
   result jsonb NOT NULL CHECK (jsonb_typeof(result) = 'object'),
