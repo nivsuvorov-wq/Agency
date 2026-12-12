@@ -270,3 +270,14 @@ Event Core continues to require mutation-integrity verification and the named ac
 Both operations now use the migration-074 actor/request ledger shared with create/update. Attendance replay precedes state/correction/version rejection after scope checks. Response replay precedes scheduled-state rejection after attendee membership checks. Original results are stored and replayed; changed payload reuse conflicts. State, audit and replay record commit atomically.
 
 Local Admin attendee-response and attendance controls use the session-persistent payload-bound request-key helper. Tests are authored and wired into PostgreSQL acceptance; not run. See Release Control §47.37. CRM remains unmounted.
+
+
+## 10. Current-source correction — calendar replay and dynamic caller closure (2026-12-12)
+
+This section supersedes stale residual statements in §§6–8 where they conflict with the current source and Release Control §§47.40–47.41:
+- Calendar attendance and attendee-response are covered by the same migration-074 actor-scoped immutable replay ledger as create/update. Repository, UI request-key, static contract test and PostgreSQL acceptance fixture are all source-present and wired. Execution remains NOT_RUN.
+- The current `app.js` has 125 actual `crmRequest` callsites; the BFF has 76 route patterns. The two dynamic path expressions have been resolved: saved-view POST/PATCH are blocked by BFF/UI gates; finance pagination resolves through a fixed map of allowlisted GET routes using only limit/offset.
+- Current BFF mutation disposition is authoritative in §5 above: approved interaction/calendar/task-status/deal-document/finance writes remain admitted; assignment, buyer-matching/shortlist, booking, catalogue, attachment, saved-view, automation, notification, KPI, marketing and generic metadata/record writes remain blocked and gated in place.
+- The older 85-pattern BFF count, earlier source SHAs, and line references in §§1–4 are historical snapshot evidence only.
+
+The active Event Core server still does not mount employee-auth or CRM handlers. No live route forwarding is claimed. Tests and runtime acceptance remain NOT_RUN.
