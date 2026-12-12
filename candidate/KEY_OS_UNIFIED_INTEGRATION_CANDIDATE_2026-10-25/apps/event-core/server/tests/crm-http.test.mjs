@@ -34,7 +34,10 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), workflowEngineRepository: overrides.workflowEngineRepository, attachmentRepository: overrides.attachmentRepository }) };
+  const authorizeAction = overrides.authorizeAction || (async (p, action) =>
+    (action === 'lead.read.assigned' && p.role === 'agent') ||
+    (action === 'lead.read.agency' && p.role === 'manager'));
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), workflowEngineRepository: overrides.workflowEngineRepository, attachmentRepository: overrides.attachmentRepository }) };
 }
 
 test('widget analytics endpoint validates range and delegates aggregated dashboard',async()=>{
@@ -101,6 +104,38 @@ test('authenticated current-user endpoint returns only the trusted principal id 
   assert.deepEqual(managerResponse.body, { user: { id: managerId, role: 'manager' } });
   assert.equal((await agent.handler({ method: 'POST', url: '/api/crm/me' })).status, 405);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/me?role=manager' })).status, 400);
+});
+
+test('lead list and detail require the exact named read capability and fail closed without policy', async () => {
+  let repositoryCalls = 0;
+  const base = {
+    resolvePrincipal: async () => principal,
+    leadRepository: {
+      async listAssignedLeads() { repositoryCalls++; return []; },
+      async getAssignedLead() { repositoryCalls++; return { lead_id: leadId }; }
+    },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } }
+  };
+  const noPolicy = createCrmHttpHandler(base);
+  assert.equal((await noPolicy({ method: 'GET', url: '/api/crm/leads' })).status, 403);
+  assert.equal((await noPolicy({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 403);
+  assert.equal(repositoryCalls, 0);
+
+  const seen = [];
+  const allowed = createCrmHttpHandler({
+    ...base,
+    authorizeAction: async (_principal, action) => { seen.push(action); return action === 'lead.read.assigned'; }
+  });
+  assert.equal((await allowed({ method: 'GET', url: '/api/crm/leads' })).status, 200);
+  assert.equal((await allowed({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 200);
+  assert.deepEqual(seen, ['lead.read.assigned', 'lead.read.assigned']);
+
+  const wrongGrant = createCrmHttpHandler({
+    ...base,
+    authorizeAction: async (_principal, action) => action === 'lead.read.agency'
+  });
+  assert.equal((await wrongGrant({ method: 'GET', url: '/api/crm/leads' })).status, 403);
+  assert.equal(repositoryCalls, 2, 'wrong read capability must not reach scoped repositories');
 });
 
 test('lead and task list/detail routes pass trusted principal to scoped repositories', async () => {
