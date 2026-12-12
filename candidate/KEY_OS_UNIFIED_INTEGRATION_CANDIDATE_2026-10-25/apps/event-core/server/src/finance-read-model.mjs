@@ -312,15 +312,18 @@ export function createFinanceReadModel(pool, {
                   COALESCE(ev.evidence_valid,false) AS commission_evidence_valid,
                   a.id AS allocation_id, a.rate_percent::text AS rate_percent,
                   COALESCE(m.net_received, 0)::text AS net_received,
+                  COALESCE(m.pending_refund_total, 0)::text AS pending_refund_total,
                   CASE WHEN a.id IS NULL THEN '0'
                     ELSE (COALESCE(m.net_received, 0) * a.rate_percent / 100)::text END AS earned,
+                  CASE WHEN a.id IS NULL THEN '0'
+                    ELSE (COALESCE(m.pending_refund_total, 0) * a.rate_percent / 100)::text END AS pending_refund_reserve,
                   COALESCE(m.paid_total, 0)::text AS paid_total,
                   CASE WHEN a.id IS NULL THEN '0'
                     ELSE GREATEST(COALESCE(m.paid_total, 0) -
                       (COALESCE(m.net_received, 0) * a.rate_percent / 100), 0)::text
                   END AS advance_amount,
                   CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
-                    ELSE GREATEST(COALESCE(m.net_received, 0) * a.rate_percent / 100 - COALESCE(m.paid_total, 0), 0)::text END AS available
+                    ELSE GREATEST(COALESCE(m.net_received, 0) * a.rate_percent / 100 - COALESCE(m.pending_refund_total, 0) * a.rate_percent / 100 - COALESCE(m.paid_total, 0), 0)::text END AS available
            FROM key_deals d
            LEFT JOIN key_finance_agent_commission_allocations a ON a.deal_id=d.id
            JOIN key_users u ON u.id=COALESCE(a.agent_id,d.booking_agent_id)
@@ -349,6 +352,7 @@ export function createFinanceReadModel(pool, {
                  WHEN movement_type='commission_receipt' THEN amount
                  WHEN movement_type='commission_refund' THEN -amount
                  ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0) AS net_received,
+               COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='unreconciled'), 0) AS pending_refund_total,
                COALESCE(sum(CASE
                  WHEN movement_type='agent_payout' THEN amount
                  WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
