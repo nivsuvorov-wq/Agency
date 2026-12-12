@@ -133,3 +133,25 @@ test("view model does not present a partial receivable sum as a complete total w
   assert.equal(vm.deals.reviewCount, 1);
   assert.equal(vm.deals.receivableTotal, null);
 });
+
+
+test("view model exposes legacy refund rows as historical cash outflows, not unallocated commission", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      deals: [deal("d1")],
+      movements: [
+        movement("m1", "2026-11-10", "commission_receipt", 100000, { deal_id: "d1" }),
+        movement("m2", "2026-11-20", "commission_refund", 25000, { deal_id: "d1" })
+      ],
+      expenses: []
+    },
+    from: "2026-11-01", to: "2026-11-30", openingBalance: 1000
+  });
+  assert.equal(vm.cash.grossCommissionReceipts, 100000);
+  assert.equal(vm.cash.legacyCommissionRefunds, 25000);
+  assert.equal(vm.cash.legacyCommissionRefundCount, 1);
+  assert.equal(vm.deals.commissionReceivedToDate, 100000);
+  assert.equal(vm.deals.receivableTotal, 0);
+  assert.equal(vm.dataQuality.unallocatedCommissionMovementCount, 0);
+  assert.equal(vm.dataQuality.legacyCommissionRefundCount, 1);
+});
