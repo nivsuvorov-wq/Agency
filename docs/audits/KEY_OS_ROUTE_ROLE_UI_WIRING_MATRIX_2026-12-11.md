@@ -408,3 +408,41 @@ For ordinary interactions, Event Core reads the assigned lead before mutation an
 **Disposition:** no BFF method/query mismatch or obvious UI-to-handler top-level body-key mismatch found in the inspected callers. Keep repository transaction, action-policy role matrix, manager/agent behavior and idempotency outcomes open for the role/scope trace and runtime acceptance.
 
 **Verification boundary:** source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 18. RC-0.3 contract slice: lead assignment and open-task handoff
+
+**Status:** `STATICALLY_TRACED / UI_AND_HANDLER_PAYLOAD_SHAPE_MATCH / NOT_WIRED_TO_ACTIVE_EVENT_CORE`.
+
+Current source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- CRM handler `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Assignment repository proof `spikes/lead-assignment/src/repository.mjs`: `b84a2a6ecf8ca9434f823140e2343fc1e6a9a7a5`.
+- Active candidate server `server.mjs`: `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`.
+
+### Caller and HTTP contract
+
+The UI has two paths:
+- Initial assignment: GET preview, require an unassigned lead with no open tasks, then POST `targetAgentId, expectedCurrentAssigneeId:null, expectedLeadVersion, requestId`.
+- Reassignment: GET preview, compare the current assignee with the UI's displayed owner, ask for a non-blank reason, collect an explicit recipient choice for every open task, then POST `targetAgentId, expectedCurrentAssigneeId, expectedLeadVersion, requestId, reason, taskHandoffs[]`. Each handoff carries `taskId, expectedAssigneeId, expectedVersion, newAssigneeId`.
+
+The BFF allowlist is GET/POST with no query parameters. Event Core's dormant handler also accepts GET/POST only, validates the lead UUID, and rejects unknown top-level and handoff keys. It requires a positive safe-integer lead/task version and a non-empty request ID (maximum 200 characters). This matches the inspected UI payloads. The Event Core response is wrapped as `{item}`; UI preview reads `currentAssigneeId, leadVersion, tasks`.
+
+### Assignment repository proof: security and transaction invariants
+
+The separate spike repository implements the following:
+- Preview requires an active manager principal, re-reads and locks the manager row, and requires injected `lead.reassign` authorization.
+- Assignment re-reads/locks actor and recipients, requires an active manager actor and injected `lead.assign` or `lead.reassign` authorization, and only allows an active agent as the lead's target.
+- Reassignment requires a reason. Every open task must be represented exactly once; task executor/version must still match. Every task recipient must pass the injected eligibility policy.
+- Lead and task versions are checked under row locks. Lead change, selected task handoffs, history, audit records and idempotency receipt are committed in one transaction. Replays with the same actor/request ID and same payload return the stored result; a changed payload conflicts.
+- Initial assignment cannot include task handoffs. A same-agent no-op does not create business history/audit rows.
+
+These are source-level properties of the spike repository, not proof of production wiring or deployed behavior. The spike design explicitly marks itself as not approved for runtime wiring and identifies the manager/recipient permission policies and preview field policy as decisions requiring approval.
+
+### Critical integration finding
+
+The active candidate `server.mjs` currently constructs only the ingress and voice handlers and starts the HTTP server with CRM and employee-auth routes intentionally unmounted. It contains no `assignmentRuntime` wiring and does not mount `createCrmHttpHandler`. Separately, the CRM handler defaults `assignmentRuntime = null`; if reached without injection, the assignment route returns 404. Therefore the visible assignment UI and dormant handler do **not** constitute a working assignment path in the active Event Core.
+
+**Disposition:** caller/body contract is statically consistent, but assignment is an integration blocker, not a completed vertical slice. Before runtime wiring, the owner must approve the role/action policy (`lead.assign`, `lead.reassign`), eligible task-recipient policy and preview field projection; then integrate the repository through the authenticated CRM composition without bypassing the existing fail-closed boundary. Do not silently substitute a permissive policy or expose the spike's preview fields as final UI policy.
+
+**Verification boundary:** source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
