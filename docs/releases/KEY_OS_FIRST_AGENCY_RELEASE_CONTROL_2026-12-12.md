@@ -1830,3 +1830,25 @@ A source inspection found that Local Admin src/event-core-auth-proxy.mjs on the 
 **Source commit:** ede5351f6ed2c532cd5ca3f812c18d3e634612c5 (blob d1a4bb71cc8c13d71c1550f00c5ebbb5640e1989). Re-fetched result: 18,960 bytes / 268 lines; one proxy export, one CRM route table, 79 explicit route entries. Feature-branch proxy regression tests remain present and were not modified.
 
 **Verification boundary:** structural source checks and GitHub re-fetch completed. No Node syntax check, unit/integration test, GitHub Actions, browser, server, database, migration or deployment was run. Mark runtime/test acceptance NOT_RUN; WP-0.4 and RC-0.3 remain open, product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+ 
+## 47.45 UI → BFF → Event Core contract reconciliation — 2026-12-12
+
+Static reconciliation completed for the authenticated Local Admin boundary.
+
+**Confirmed source wiring**
+- Local Admin crmRequest adds the in-memory CSRF token to every non-GET request and sends same-origin credentials.
+- Local Admin server routes auth and CRM requests through the explicit Event Core proxy when configured; it does not fall back to demo storage in proxy mode.
+- BFF proxy enforces explicit path, method and query allowlists, session-cookie requirements for CRM, CSRF for mutations, canonical raw-path checks, bounded request/response bodies and manual redirects.
+- Event Core http-server mounts CRM only when the validated employee-auth configuration is present; first-slice runtime composes the scoped repositories and createCrmHttpHandler.
+- Lead assignment is in fact exposed through the explicit crm-http assignment route using the trusted assignment runtime. The misleading repository/runtime comments have been corrected in commit 7cc1d35d862891d0c54b5e19c5dc8ed01f3c9ab6.
+- Automation writes, saved-view writes, attachment review/delete, catalog writes and other unapproved operations remain intentionally blocked by BFF allowlists and/or UI write gates. Existing source confirms the gates are applied after render and capture-phase submit/change/click handlers prevent delegated writes.
+
+**Acceptance evidence already authored (not executed in this task)**
+- Proxy unit tests cover allowlisted reads, blocked automation writes, assignment, attachments, finance, calendar, metadata and auth paths.
+- Local Admin HTTP integration test exercises auth activation/login, employee provisioning, CRM session, assignment and attachment upload flow against a stub Event Core upstream. It is not proof of a real PostgreSQL-backed Event Core end-to-end run.
+
+**Remaining integration gate**
+- Real Event Core HTTP + Local Admin BFF end-to-end acceptance with the validated auth configuration and disposable PostgreSQL fixture remains NOT_RUN. Do not remove UI write gates or enable default CRM mounting before that acceptance and security configuration are complete.
+
+No tests, syntax checks, GitHub Actions, browser, server, database, migrations or deployment were run. WP-0.4 and RC-0.3 remain open; INTERNAL_ONLY / NOT_RELEASE_READY.
