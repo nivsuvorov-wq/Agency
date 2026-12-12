@@ -1696,3 +1696,28 @@ Additional commits:
 - schema assertion: see immediately preceding commit in this work sequence.
 
 All tests remain AUTHORED / NOT_RUN. The original migration 012_finance_core.sql is intentionally preserved as historical migration history; migration 076 replaces its insert-trigger function and the delete-guard function for the current schema. Existing legacy rows are not rewritten. Runtime migration order, trigger behavior, and historic-data compatibility remain unverified in PostgreSQL.
+
+
+### WP-0.4ay — isolate legacy commission-refund history from commission accounting — 2026-12-12
+
+The CFO prototype's adapter correctly keeps historical `commission_refund` rows readable, but the kernel still mixed those rows into commission-ledger exception classification and deal/agent currency checks. That could make a legacy row appear as an unallocated commission receipt or block a valid commission calculation despite not changing the earned commission.
+
+**Implementation**
+- Historical `commission_refund` rows remain accepted for reading only; this does not authorize new writes or revive the retired movement type.
+- Cash summary continues to count a reconciled legacy refund as a historical cash outflow, because it is a recorded movement, and now exposes its amount and count separately.
+- Deal commission receivable and received totals are calculated only from `commission_receipt` rows. Legacy refund rows are returned separately and do not create an unallocated-commission exception.
+- Agent compensation currency validation now checks commission receipts only; a legacy refund row cannot change earned commission or block the calculation.
+- CFO view model and status panel explicitly disclose the count and amount of archived legacy refund movements.
+- Added focused kernel and view-model regression tests for historical cash visibility, non-netting, non-misclassification and compensation isolation.
+
+**Source commits**
+- Kernel: `7c6fd8081dedf4b3a9772b8e16e0f1e838e56ca2`
+- View model: `1a6d73448996660e2fb76cf16b21e7a85c88fc6e`
+- CFO UI: `db85dc4590b31688e86049d2ddc16d0dc097e2d8`
+- Kernel regression tests: `d5372069fb023e676e95dc87597699cea51b7d18`
+- View-model regression tests: `aa6c84d6e123ee6d50d2f3bad4b71dd858d54bcb`
+
+**Verification**
+- All five changed files were re-fetched from the active branch after the commits; the new fields, calculations, UI disclosure and regression assertions are present.
+- Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
+- No historical rows, schema or migrations were changed. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
