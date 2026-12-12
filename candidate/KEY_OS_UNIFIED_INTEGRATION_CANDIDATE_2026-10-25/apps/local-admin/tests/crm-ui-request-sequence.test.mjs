@@ -379,3 +379,13 @@ test('lead detail update retains its idempotency key across ambiguous retries', 
   assert.match(handler, /body: \{[\s\S]*?requestId,/);
   assert.ok(handler.indexOf('delete detailsForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
 });
+
+test('lead interaction form retains its idempotency key across ambiguous retries', () => {
+  const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
+  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body: \{ idempotencyKey,/);
+  assert.ok(handler.indexOf('delete form.dataset.idempotencyKey') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
+});
