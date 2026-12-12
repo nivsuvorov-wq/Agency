@@ -852,7 +852,7 @@ Targeted source trace completed across `crm-http.mjs`, `buyer-matching-repositor
 - BFF allowlist includes `POST /api/crm/leads/:leadId/deals`.
 - HTTP handler currently gates the command by manager role and mutation request-integrity, then validates the payload. It does not call a named `deal.create` authorizer.
 - Runtime-injected repository callback further requires manager actor and booking agent equal to the lead's current responsible agent. Repository locks the lead and active booking-agent rows, validates canonical property/project identity, serializes idempotency keys and checks the audit record on duplicate retry.
-- The repository does not itself write the `deal.booked` audit event in the inspected function; verify the database trigger/migration that supplies this audit before acceptance. Do not infer the callback to be an owner-approved named capability.
+- The repository does not explicitly insert the `deal.booked` audit event; migration `011_crm_deals.sql` installs an AFTER INSERT trigger that records actor, deal, lead/contact IDs, booking agent, booking timestamp and idempotency request ID in the same transaction. Source-level audit path is therefore present; actual PostgreSQL trigger/rollback acceptance remains unrun. Do not infer the callback to be an owner-approved named capability.
 - The command represents a manager recording a booking already confirmed externally; it must not reserve inventory or mutate developer availability.
 - No `deal.create` key exists in the current approved D-05 policy. Owner action decision and named-action wiring remain required before release.
 
