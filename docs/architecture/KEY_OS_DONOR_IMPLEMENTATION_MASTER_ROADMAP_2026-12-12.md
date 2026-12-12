@@ -1892,3 +1892,6 @@ Campaign registry source-level package also includes manager-only Event Core lis
 
 Added candidate migration 079, append-only exact UTM tuple mappings, effective date, manager repository methods, observed-UTM review queue, GET/POST Event Core routes and Local Admin BFF allowlist. Analytics now reports canonical campaign cohorts only through an approved exact tuple and UTC effective date. Marketing spend reconciliation joins by canonical campaign UUID rather than raw text labels. No lead or financial history is rewritten. This is observed-UTM grouping, not first/last-touch or multi-touch attribution. Migration NOT_APPLIED; tests AUTHORED / NOT_RUN.
 
+
+The marketing analytics response now distinguishes `utm_observed_leads` from the legacy `utm_attributed_leads` compatibility alias; both count observed UTM presence, not verified attribution. Canonical campaign cohort is separate.
+
