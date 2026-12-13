@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS key_developers (
   updated_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  version bigint NOT NULL DEFAULT 1 CHECK (version > 0),
   CHECK (length(trim(name)) BETWEEN 1 AND 160)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS key_developers_name_uq
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS key_projects (
   updated_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  version bigint NOT NULL DEFAULT 1 CHECK (version > 0),
   CHECK (length(trim(name)) BETWEEN 1 AND 160)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS key_projects_developer_name_uq
@@ -68,6 +70,7 @@ CREATE TABLE IF NOT EXISTS key_properties (
   updated_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  version bigint NOT NULL DEFAULT 1 CHECK (version > 0),
   CHECK (length(trim(unit_number)) BETWEEN 1 AND 80),
   CHECK (rooms IS NULL OR rooms >= 0),
   CHECK (area_sqm IS NULL OR area_sqm > 0),
@@ -155,9 +158,15 @@ DROP TRIGGER IF EXISTS key_catalog_commands_guard_trigger ON key_catalog_command
 CREATE TRIGGER key_catalog_commands_guard_trigger
   BEFORE UPDATE OR DELETE ON key_catalog_commands
   FOR EACH ROW EXECUTE FUNCTION key_catalog_commands_guard();
+CREATE OR REPLACE FUNCTION key_catalog_commands_reject_truncate()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  RAISE EXCEPTION 'catalog command idempotency records are immutable' USING ERRCODE='55000';
+END;
+$;
 DROP TRIGGER IF EXISTS key_catalog_commands_no_truncate ON key_catalog_commands;
 CREATE TRIGGER key_catalog_commands_no_truncate
   BEFORE TRUNCATE ON key_catalog_commands
-  FOR EACH STATEMENT EXECUTE FUNCTION key_property_history_reject_mutation();
+  FOR EACH STATEMENT EXECUTE FUNCTION key_catalog_commands_reject_truncate();
 
 COMMIT;
