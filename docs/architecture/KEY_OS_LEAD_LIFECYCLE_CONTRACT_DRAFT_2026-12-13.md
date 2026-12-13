@@ -217,3 +217,79 @@ Until those decisions are approved:
 - existing lead rows are not rewritten;
 - manual lead creation's current caller-supplied status is documented as a transition-graph bypass to remove in the implementation phase;
 - the release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 13. Qualification model — proposed first-slice policy (DESIGN ONLY)
+
+### 13.1 State model
+
+Keep the existing independent field `qualification_status` with the minimal values:
+- `pending`: qualification has not been completed or the available evidence is insufficient;
+- `qualified`: the lead represents a real, serviceable real-estate request that the agency can work;
+- `disqualified`: the request is confirmed not serviceable under the agency's approved scope, or is a verified duplicate/invalid submission.
+
+Qualification is not a sales stage and does not change operational `status`, owner, tasks, deal status, booking, or commercial outcome.
+
+### 13.2 Qualification checklist
+
+A qualified decision should be based on a recorded, relevant set of facts, not an agent's intuition. The proposed common checklist is:
+1. **Identity/contactability:** there is a usable contact channel and the person can be contacted through an approved channel. Do not copy unnecessary personal data into qualification notes.
+2. **Real-estate intent:** the person has a stated property-related request (buy, sell, rent, invest, or another service explicitly supported by the agency).
+3. **Request scope:** property type, geography and service are within the agency's current approved offering, or a valid referral route exists.
+4. **Requirements:** the essential requirements for this request type are understood well enough to propose a relevant next step. For a buyer this may include property type/area, budget range or financing constraints, and timing; for a seller it may include property type/location, ownership/authority to discuss the sale, and expected timing. Do not require every field when it is not relevant.
+5. **Next step:** a concrete next action is agreed or identified, with an owner and due date where follow-up is needed.
+
+Checklist fields are evidence prompts, not a rigid score. A missing budget or exact move date alone must not automatically disqualify a lead. Never use protected or sensitive personal characteristics as qualification criteria.
+
+### 13.3 Disqualification reason taxonomy (proposed closed set)
+
+A disqualification command must supply exactly one primary reason code:
+- `duplicate` — verified duplicate of an existing lead/contact; link to the canonical record where the product supports it;
+- `invalid_contact` — supplied contact channel is demonstrably invalid or unusable after verification;
+- `no_real_estate_intent` — person confirms there is no relevant property request;
+- `outside_service_scope` — request is outside the agency's approved geography, property or service scope;
+- `requirements_incompatible` — confirmed requirements cannot be served by current agency inventory/services; a mere unknown budget is not enough;
+- `other_approved` — reserved for a manager-approved reason with mandatory explanation; avoid free-form agent-defined categories.
+
+Do **not** use `no_response` as a disqualification reason by default. No response is an activity/closure outcome only after a separately approved contact-attempt policy is satisfied. Do not use `opt_out` as disqualification: communication preference/consent is a separate contact restriction and must suppress prohibited outreach without distorting lead-quality metrics. Do not disqualify for lack of budget information, financing uncertainty, language, disability, age, family status, nationality, religion or other protected/sensitive traits.
+
+### 13.4 Transitions and corrections
+
+Proposed state graph:
+```text
+pending ── sufficient evidence ──> qualified
+pending ── confirmed reason ──────> disqualified
+qualified ── new contradictory evidence / correction ──> pending or disqualified
+disqualified ── new evidence / manager review ──────────> pending or qualified
+```
+
+- A state change away from `pending` requires a reason code and a concise evidence summary.
+- Reversal/correction from `qualified` or `disqualified` requires a manager action, mandatory correction reason and reference to the new/previous evidence; preserve the full history rather than overwriting the old decision.
+- An agent may make the initial qualification decision only for a currently assigned lead, subject to an explicitly approved named action grant. Manager may review agency-wide and correct with a mandatory reason. Admin/operations remain denied unless separately approved.
+- Requalification must not automatically reopen operational work, recreate tasks, change assignment or mutate a deal.
+- If a disqualified lead later becomes serviceable, record a new qualification decision against the same lead only after duplicate/reopen policy is approved; do not silently create a second lead or erase the earlier disqualification.
+
+### 13.5 Persistence and audit requirements
+
+The existing `disqualification_reason` text column is not sufficient as the long-term audit model. Before implementation, choose either a constrained reason-code column plus evidence summary, or a dedicated append-only qualification-decision table. Preferred design: append-only `key_lead_qualification_events` (or equivalent) with lead ID, prior/new state, reason code, evidence summary, actor, request/idempotency ID, timestamp and decision version. Keep sensitive contact details and interaction notes out of the audit payload.
+
+The command must:
+- lock the lead row and re-check current assignment/manager scope;
+- use a dedicated qualification version or a shared lifecycle version, never `assignment_version`;
+- enforce a closed payload and allowlisted reason codes;
+- serialize idempotency by actor/request key; same key/same payload returns original result, changed payload conflicts;
+- update the current qualification projection and append the event in one transaction;
+- roll back both if event/audit insertion fails;
+- reject stale versions with 409 and reject missing evidence/reason with 400.
+
+### 13.6 Decisions still requiring owner approval
+
+This is a product proposal, not owner approval. Confirm:
+1. Whether the supported request types for first release are buyer-only or include seller/rent/investment/referral requests.
+2. Whether the checklist above is sufficient and which buyer/seller fields are mandatory by request type.
+3. Whether the reason-code taxonomy is complete and whether `other_approved` should exist in the first release.
+4. Whether agents may make initial qualification decisions and managers alone may reverse/correct them.
+5. Whether requalification happens on the same lead or requires a manager-controlled reopen/new-lead workflow.
+6. Whether a separate append-only qualification history table is approved for the first release.
+
+Until these decisions are approved, no schema, route, action grant, UI control or existing row is changed.
