@@ -1423,3 +1423,8 @@ Design: `docs/analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026
 ### WP-0.4bw — lead qualification and loss reason lifecycle (2026-12-13)
 
 Design: `docs/operations/KEY_OS_LEAD_QUALIFICATION_AND_LOSS_REASON_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Qualification is separate from operational status, journey stage, lead close reason and deal loss. Candidate `qualification_status` / `disqualification_reason` fields and read model exist, but no verified write/UI/audit lifecycle. Dedicated command, reason taxonomy, evidence/provenance, requalification authority, audit storage and deal-loss contract remain open. No schema/source/API/UI/tests/runtime changes; tests NOT_RUN.
+
+
+### WP-0.4bx — manager lead dispatch and agent workload view (2026-12-13)
+
+Design: `docs/operations/KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR RUNTIME. Reuses candidate manager assignment/reassignment, task handoff, existing SLA preview and canonical CRM records. No new queue/worker/SLA engine, no automatic distribution/capacity score, and no agent self-claim. Inactive exchange remains manager-only. Workload is descriptive counts; SLA depends on unresolved work calendar and qualifying event policy. No source/schema/API/UI/tests/runtime changes; tests NOT_RUN. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
