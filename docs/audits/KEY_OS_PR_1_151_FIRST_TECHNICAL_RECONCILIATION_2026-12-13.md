@@ -611,3 +611,36 @@ run only against the existing guarded disposable PostgreSQL 16 target. No produc
 deployment, secrets, provider configuration or production data were touched. Status remains
 `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
+
+## 2026-12-13 — PostgreSQL acceptance target guard hardened
+
+Review of the acceptance entry points found that `npm run test:postgres` invoked
+`tests/postgres-acceptance.mjs` directly. That file required explicit destructive-test opt-in
+but did not independently verify the live database identity, server version, network address,
+or schema cleanliness. The guarded runner existed, but the alternate script weakened the
+guarantee and direct file invocation remained possible.
+
+Changes:
+- Added shared `assertLivePostgresTestTarget(client, options)` to
+  `src/postgres-test-safety.mjs`.
+- Both runner and harness now validate the exact disposable URL and verify the live database
+  is `keyos_test`, current user is `keyos_test`, PostgreSQL major version is 16, and the
+  actual TCP server address is loopback (null/Unix-socket address is rejected).
+- The public schema guard now checks relations, routines, user-defined types and extensions,
+  not just ordinary tables.
+- Stale `keyos_it_*` schemas remain a hard refusal.
+- The harness repeats the live guard internally, so direct invocation cannot bypass it.
+- `test:postgres` and `test:postgres:safe` now route through the same guarded runner.
+- Added unit cases for live identity/version, unknown server address, non-empty public schema
+  and stale test schemas. README documents the unified guard.
+
+The schema lifecycle was reviewed: acceptance creates UUID-derived schema names, applies
+migrations with that schema first in `search_path`, and cleanup drops only schemas recorded
+as created by the current process. The suite does not truncate/drop public tables or existing
+schemas. If cleanup fails, the process exits non-zero; the next run refuses stale test schemas
+until an operator inspects/recreates the disposable database.
+
+**Evidence boundary:** changes and static review only; Node tests and PostgreSQL acceptance
+were not executed. No database was contacted, no migration was applied, and no data was
+changed. CI remains unavailable due to exhausted monthly Actions quota. Status remains
+`AUTHORED / NOT_RUN` and `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
