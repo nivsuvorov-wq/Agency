@@ -129,3 +129,10 @@ The failed jobs in workflow runs `49128083209` (Source Tree CI) and `49128083213
 ## Current decision
 
 PR #158 remains unmerged. The three lockfile checksums are verified; CI remains red after retry; job logs are unavailable. Next investigation must reproduce the CI failures from the exact source tree or obtain usable GitHub job logs, then resolve the PR conflict against a fresh main-based integration branch. No source code has been added to main from PR #158.
+
+
+## Integration branch alignment
+
+The dedicated integration branch was safely fast-forwarded from its previous head `7f7ce39ba89464e57b15f337d65ddf5901765281` to current `main` `bb97ee4d7383fd8b8448a74f2f61eb247d71cc6e`. GitHub comparison confirmed the old integration head was an ancestor of main (6 commits ahead, 0 behind); no force update or history rewrite was used.
+
+After this fast-forward, a fresh PR fetch reports PR #158 as `mergeable=true`. The PR remains Draft and unmerged. This resolves the branch-level mergeability blocker, but does **not** resolve the failed CI checks, runtime configuration gate, or the need for review of all 53 changed files.
