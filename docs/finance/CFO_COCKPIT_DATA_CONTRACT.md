@@ -319,3 +319,14 @@ Campaign-level agent cost cannot be inferred by multiplying each receipt by a st
 - KEY OS не инициирует платежи и не превращает переплату в автоматический долг агента.
 
 Campaign-level agent compensation remains unavailable for exact margin where guarantee allocation or final month-tier calculation is unresolved. Existing cash receipts, accruals and payouts must remain separate measures.
+
+
+## 7.14. Agent compensation obligation and payout allocation design gate
+
+Design draft: `docs/finance/KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALLOCATION_DESIGN_DRAFT_2026-12-13.md`.
+
+Static source review confirms that `key_finance_expenses` is currently a typed expense-obligation register (direct deal cost/company overhead), `key_finance_agent_commission_allocations` is a deal-level agent/rate allocation rather than an accrual, and `key_finance_movements.agent_payout` carries agent/compensation month but currently requires a deal reference. A canonical agent-compensation obligation and explicit payout-movement-to-obligation allocation bridge were not found in the inspected source paths.
+
+Do not create a parallel agent payable ledger and do not force agent accruals into current expense rows with a fake deal/cost class. Before implementation, the owner must decide whether to extend the existing canonical obligation register or approve a controlled generalized obligation model. A payout allocation bridge should support one payout to multiple obligations and multiple payouts to one obligation, with append-only, amount/currency/agent/month validation. Reconciled bank movement remains the only payout evidence. No automatic agent debt, clawback, refund/reversal or bank payment execution.
+
+The proposed design is not approved for schema/runtime. No migration or source behavior was changed; all finance movements remain immutable and bank-executed.
