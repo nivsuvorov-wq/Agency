@@ -1,0 +1,234 @@
+# KEY OS — AP-01 migration registry and dependency proposal
+
+**Date:** 2026-12-13  
+**Package:** AP-01 preparation only  
+**Status:** DESIGN PROPOSAL / NOT AN EXECUTABLE REGISTRY  
+**Main planning baseline:** `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`  
+**AP-00 source baseline:** `8b287a5b06002e3e1d3d249955182b2cf49341cc`  
+**Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED
+
+> This document is a migration design and provenance record. It is not a migration runner allowlist, not authorization to create/rename SQL files, and not approval to apply any migration. Proposed sequence numbers below are reserved planning slots only.
+
+## 1. Objective and hard rules
+
+Establish one collision-free migration sequence that:
+- preserves every current `main` migration and its content identity;
+- imports only the bounded schema capabilities needed for the buyer-to-commission first release;
+- keeps developer inventory authority external to KEY OS;
+- supports both fresh-install and upgrade paths without guessing the database's applied history;
+- records source branch, original donor filename and blob SHA for every selected capability;
+- excludes seller intake, secondary-market inventory, rental workflow, generic workflow engine and Finance Agent;
+- does not infer migration application from file presence or README instructions.
+
+No source or SQL files were modified while preparing this proposal. No migration was executed.
+
+## 2. Current main SQL inventory — immutable preserve set
+
+The following inventory was fetched directly from `main` at planning baseline `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`. Blob SHAs are the exact Git object identities, not runtime checksums or proof of application.
+
+| File | Git blob SHA | Classification |
+|---|---|---|
+| `001_init.sql` | `6df653ed637988a958fd6bd32c424352bd6d041a` | Main source; preserve unchanged |
+| `002_phone_key_normalization.sql` | `2144649a23b9e004eb91e42a4b956df3ccd6fadb` | Legacy forward-only; excluded from fresh install |
+| `003_crm_interactions_tasks.sql` | `33825e2a58b0bf981c07738594f48c396a1a7b11` | Main source; preserve unchanged |
+| `004_responsible_user_fk.sql` | `70dde8109e95cff5bed7988ede8aad48f3484051` | Main source; preserve unchanged |
+| `004_responsible_user_preflight.sql` | `d302a82a272a4acb0a7ac3727fcce8c4d9075ae0` | Manual diagnostic; never auto-apply |
+| `005_crm_audit_events.sql` | `710f24bd2c2d03ebefea3d344e746d7ff7f4e053` | Main source; preserve unchanged |
+| `006_audit_append_only.sql` | `2140691a150d1cf635019782c18d7f0c6d8afdef` | Main source; preserve unchanged |
+| `007_phone_key_ru_normalization.sql` | `4e97d0fe500c69740d27df87de8567ea352ad379` | Main source; preserve unchanged |
+| `007_phone_key_ru_normalization_preflight.sql` | `1b92ab7f078fbe75673cef0708d151d96032c88f` | Manual diagnostic; never auto-apply |
+| `008_scope_list_order_indexes.sql` | `53ef24fef82c8c655d34ea15ec866e640e50def4` | Main source; preserve unchanged |
+| `009_relational_integrity_constraints.sql` | `9486a7fd132aa46a8444619d1f8a1755661779a8` | Main source; preserve unchanged |
+| `009_relational_integrity_preflight.sql` | `d0b702f63e9ed9ef6c14019dffcef944f655d77f` | Manual diagnostic; never auto-apply |
+| `010_task_assignment_version.sql` | `c0e0b78afa47e23bb60c60c88442eee52900fe13` | Main source; preserve unchanged |
+| `011_crm_deals.sql` | `8271dd030ae3be4aa3e98e179db6f6474349e778` | Main source; preserve unchanged |
+| `012_finance_core.sql` | `1c3f1400d9488fed445618213757f66e0c39b6b2` | Main source; preserve unchanged |
+| `013_employee_sessions.sql` | `1e429c1824527cfc8b37d3070dbee23553e560bb` | Main source; preserve unchanged |
+| `014_employee_credentials.sql` | `2a4668045c4959c794cd36d83846528a692b54d2` | Main source; preserve unchanged |
+| `015_argon2_phc_parameter_order.sql` | `a8508ca2d8bb546932c4599757fed7dbca7ad4e6` | Main source; preserve unchanged |
+| `016_login_rate_limit_buckets.sql` | `ab67d6c0196e30a9890312ef02cced2d47e36845` | Main source; preserve unchanged |
+| `017_lead_assignment.sql` | `a2e5131b3fe36122dd5b0b802326d7fb7347417e` | Main source; preserve unchanged |
+| `018_employee_mfa_state.sql` | `b63643694741a25a273afb991f29873089c6a673` | Main source; preserve unchanged |
+| `019_employee_auth_challenges.sql` | `07be95a1008bdc542d2862e44ac9d31fee4edcdc` | Main source; preserve unchanged |
+| `020_crm_history_integrity.sql` | `108b6a9093484faa57f4425def04396ae3b82da6` | Main source; preserve unchanged |
+| `020_crm_history_integrity_preflight.sql` | `75af25778ce4ba117a9fa343a1b6d7d44576094f` | Manual diagnostic; never auto-apply |
+
+### Main sequence rules
+
+- Preserve `001_init.sql` and `003` through `020_crm_history_integrity.sql` exactly as they are.
+- `020_crm_history_integrity.sql` remains the canonical main migration 020. It is not replaceable by a donor catalogue migration.
+- `002_phone_key_normalization.sql` is a legacy forward migration, not an unconditional fresh-install step; the main README describes it for an older schema state.
+- The three preflight scripts are separate manual diagnostics and must never be discovered by a wildcard or included in an ordered migration allowlist.
+- The main README's preflight requirements for 004, 007, 009 and 020 remain intact.
+- This Git inventory cannot establish which migrations, if any, have been applied to any live or local database.
+
+## 3. Donor provenance and current divergence
+
+| Donor | Current ref / SHA | Relation to current main | Use |
+|---|---|---|---|
+| PR #168 | `integration/pr145-phase-a-extraction-2026-12-13` / `6f4e7ca89b3f8c6de9993a5ac072925e676ea818` | 43 ahead / 198 behind; diverged; open draft | Focused catalogue slice and first-slice runtime source only |
+| PR #145 | `feature/key-os-twenty-workspace-foundation` / `27124329e1b2cd1e0f994f1a0991fbcebb117a45` | 1,836 ahead / 308 behind; diverged; open draft, base is another feature branch | Buyer requirements, booking/lifecycle and supporting source references only |
+| PR #151 | `feature/key-os-workflow-steps-integrated` / `a264226d51da2dca69623a38fe184e0d147af0f0` | 2,530 ahead / 308 behind; diverged; open draft, base is PR #145 donor | Showing, feedback, signed-contract and calendar source references only |
+| PR #160 | `integration/mvp-code-2026-12-13` / `a89fae5b59904e1966e12a7aa82e78404bbfd518` | 336 ahead / 266 behind; diverged; open draft | No wholesale merge; reference only |
+| Phase2 continuation | `feature/key-os-phase2-won-milestone-ui` | 5,292 ahead / 308 behind; diverged | Later Buyer Matching v2 and lifecycle refinements; exact-file extraction only |
+
+**Never merge PR #145, #151 or #160 wholesale.** Their histories are highly divergent and contain unrelated subsystems and colliding migration prefixes. PR #168 is also not safe to merge as a whole; its mergeability is false.
+
+## 4. Proposed bounded Phase A migration sequence
+
+The IDs and filenames in the first column are proposed canonical names for a future clean integration branch. Donor filenames and donor blob SHAs are recorded in the source column. These are not yet files in the repository.
+
+| Proposed ID / filename | Source donor file (original filename) | Donor blob SHA | Purpose / dependency |
+|---|---|---|---|
+| 021 `021_background_job_queue.sql` | PR #145 / phase2: `020_background_job_queue.sql` | `7eae5a2488302e8934149167a331995b23e8e68b` | Durable queue required by the current calendar repository's reminder enqueue path. Does not itself deliver notifications; worker/provider remains a separate acceptance item. |
+| 022 `022_lead_request_type_purchase.sql` | New bounded migration; no donor file | — | Add explicit purchase-only `request_type` to buyer intake. Backfill only records proven to be purchase; leave ambiguous/unsupported historical leads unresolved. Do not map seller/rental or unknown intent to purchase. |
+| 023 `023_real_estate_catalog.sql` | PR #168: `020_real_estate_catalog.sql` | `59950697b33a21506aa7958b27e7b0087cad40a5` | Developer → project → property catalogue, source/freshness fields, command idempotency and append-only property history. Depends on main users/audit foundations. |
+| 024 `024_buyer_matching.sql` | PR #145 / phase2: `024_buyer_matching.sql` | `c6ac91a6ac0ca85110846e6faf9469545f0f96c5` | Buyer requirements and shortlist; depends on leads/users and canonical catalogue. |
+| 025 `025_canonical_booking_inventory.sql` | Phase2: `025_canonical_booking_inventory.sql` | `5978c1fb3947f0e4b88bd78dd43178773458dd52` | Add canonical project/property references to CRM deal booking record; depends on catalogue and main `key_deals`. Must not mutate developer stock or imply an inventory lock. |
+| 026 `026_deal_lifecycle.sql` | Phase2: `026_deal_lifecycle.sql` | `95c6257dd86467d82b0a0742c07f4fc0d21e441f` | Append-only deal lifecycle seeded from booking; depends on main deals/users. |
+| 027 `027_crm_attachments.sql` | Phase2: `034_crm_attachments.sql` | `f11f66be91628d5506c7f4c7d642a583cf5db617` | Private attachment metadata foundation for optional signed-contract evidence; file bytes/storage service are not created by SQL. |
+| 028 `028_crm_calendar_events.sql` | Phase2: `035_crm_calendar_events.sql` | `9d44fcc7fa3091643a05eeb85725ce6e0aa27538` | Canonical CRM calendar event; depends on main leads/contacts/users. |
+| 029 `029_workflow_trigger_outbox.sql` | Phase2: `040_workflow_trigger_outbox.sql` | `ad9cec1959c6d1b89892a55f0705e60740e45ea3` | Narrow transactional audit→outbox boundary. Depends on main audit events and 021 queue; does not require the generic workflow engine. |
+| 030 `030_crm_showing_integrity.sql` | PR #151: `054_crm_showing_integrity.sql` | `19a9b3c65a323b7cd9d4f287bfbd8fad9073aa13` | Extend existing calendar events with showing purpose, responsible agent and explicit attendance outcome. Depends on 028 and main interactions/users. |
+| 031 `031_crm_showing_recontact_tasks.sql` | PR #151: `055_crm_showing_recontact_tasks.sql` | `ffd40e8d72af6fd2d3fd0ec2373bb7987ea010a5` | Event-scoped no-show follow-up task without fabricating an interaction. Depends on 030 and main tasks. |
+| 032 `032_calendar_event_properties.sql` | PR #151: `057_calendar_event_properties.sql` | `fc2f5b27aa3656a2f8fa735e0f23b23f424f2000` | Link one showing to one or more canonical properties; depends on 023, 028 and 030. |
+| 033 `033_calendar_event_command_idempotency.sql` | Phase2: `074_calendar_event_command_idempotency.sql` | `19c3725477c487f8de41119d96e696bd7365c7ae` | Replay ledger for calendar create/update/attendance/response; depends on 028. |
+| 034 `034_buyer_matching_v2_requirement_metadata.sql` | Phase2: `062_buyer_matching_v2_requirement_metadata.sql` | `4f374e1574bd84533d62a5744713ece39407598d` | Explicit property-type intent and criterion importance; depends on 024. |
+| 035 `035_calendar_event_property_feedback.sql` | Phase2: `063_calendar_event_property_feedback.sql` | `f5057986d446ac21b65d7931ec516d134e3605fe` | Append-only, versioned buyer reaction to each shown property; depends on 032 and 030. |
+| 036 `036_workflow_outbox_property_feedback_events.sql` | Phase2: `064_workflow_outbox_property_feedback_events.sql` | `55d73b4834fdd5131a63df78299230848d6e547f` | Allow the two property-feedback event types in the narrow outbox; depends on 029. |
+| 037 `037_buyer_feedback_history_lookup_index.sql` | Phase2: `065_buyer_feedback_history_lookup_index.sql` | `1643780b2a449f855909fede0fd5b246df7daf7a` | Read-path index for buyer feedback history; depends on 035. |
+| 038 `038_deal_lifecycle_schema_alignment.sql` | Phase2: `071_deal_lifecycle_schema_alignment.sql` | `457588ba0018e3a296f5e926aff0b56dff38443f` | Add `signed_at`, optional attachment reference and approved lifecycle status set; depends on 026 and 027. |
+| 039 `039_signed_contract_evidence_attachment_retention.sql` | Phase2: `072_signed_contract_evidence_attachment_retention.sql` | `67aacc34162cc8372ff59082d3e24c9d7bf7b4b8` | Protect any optional attachment referenced as signed-contract evidence; depends on 027 and 038. |
+| 040 `040_signed_contract_evidence_database_validation.sql` | Phase2: `073_signed_contract_evidence_database_validation.sql` | `711832e0f696c7b7ac4fc16b08d516cd553f3e99` | Enforce manager confirmation and clean optional attachment if one is supplied; depends on 027 and 038. |
+
+### Explicitly excluded from this first-release sequence
+
+- `021_job_scheduler.sql`: no approved requirement for recurring schedules in the buyer workflow.
+- `022_crm_saved_views.sql`, `022_object_relation_metadata.sql`, `023_record_relations.sql`, object field metadata and custom fields: not prerequisites for buyer-to-commission acceptance.
+- `027_marketing_spend_ledger.sql`, `028_agent_commission_allocations.sql`, `029_agent_kpi_plans.sql` and donor finance extensions: separate finance policy and AP-06 scope; do not introduce Finance Agent.
+- Workflow engine/policy/execution migrations `031`–`053`, except the narrow outbox migration `040_workflow_trigger_outbox.sql`: generic workflow runtime is not a first-release prerequisite.
+- PR #151 migrations `045`–`053`: generic workflow execution steps/effects/provider registry are not required for buyer intake, matching, showing or deal lifecycle.
+- `056_deal_signed_contract_evidence.sql` and `060_deal_signed_contract_optional_evidence.sql`: superseded for the selected lifecycle path by the later schema alignment migration 071; do not apply both historical variants.
+- `058_crm_attachment_scanning_state.sql` and `059_crm_attachment_manager_review.sql`: not required by the selected minimum schema path because 034 already carries scan state/result/time and 073 validates optional evidence. Revisit only if the chosen upload workflow explicitly depends on the added states/review fields.
+- `061_deal_developer_document_handoff.sql`: its status expansion is covered by selected migration 071; no duplicate application.
+- Finance/accounting, marketing and broad automation migrations are deferred.
+
+## 5. Critical schema and behavior reconciliation gates
+
+### 5.1 Catalogue availability semantics — BLOCKER
+
+The selected PR #168 catalogue migration models `external_availability` as a developer-sourced observation (`available`, `unavailable`, `unknown`) and records source kind/label/note plus checked timestamps. The evolved Phase2 Buyer Matching repository currently filters `key_properties.status='available'`; its companion Phase2 catalogue schema uses a different `status` field with values such as `available/reserved/sold/off_market`.
+
+These are not interchangeable. The integration must adopt two separate concepts:
+- agency catalogue-record lifecycle (whether the record is active/retired);
+- external developer availability observation (available/unavailable/unknown, source and checked-at).
+
+Matching must use only a sufficiently fresh external observation of availability. It must not infer developer stock authority from an agency record status. The Buyer Matching SQL/repository must be adapted and parity-tested against the selected PR #168 schema before acceptance. No source merge is authorized by this proposal.
+
+### 5.2 Booking is an agency record of developer confirmation — BLOCKER
+
+The selected booking/deal repository contract states that KEY OS is not the inventory/reservation authority. A booking command records the agency's report of an external developer confirmation for a specific canonical property; it does not reserve, lock or mutate developer inventory. Keep this explicit in schema comments, API, UI and tests.
+
+The owner-approved rule remains: recording developer booking confirmation does **not** require a mandatory URL or uploaded document. Actor, timestamp and known terms can be recorded directly. This is separate from signed-contract evidence.
+
+### 5.3 Signed contract and CRM outcome
+
+The selected lifecycle refinement (071) requires `signed_at` for `contract_signed` and allows `evidence_attachment_id` to be null. Migration 073 requires an active manager to confirm the milestone; if optional evidence is supplied, it must be a clean available attachment on the same deal. Therefore:
+- signed contract milestone, not booking preference, is the `won` commercial outcome;
+- attachment is optional, not a mandatory prerequisite;
+- booking confirmation remains separately recordable without a document;
+- the lifecycle and CRM lead outcome must be synchronized transactionally or through an explicitly reconciled command; no silent double source of truth.
+
+### 5.4 Purchase-only intake discriminator — NEW MIGRATION REQUIRED
+
+Main lead schema currently uses legacy `interest_type` / `interest`; a dedicated `request_type='purchase'` discriminator is not established. Migration 022 is a new bounded change. It must:
+- add an explicit request type with only `purchase` accepted for the first-release intake path;
+- backfill only leads with unambiguous purchase evidence;
+- leave rental, seller, unknown and conflicting historical intent unresolved for manager review;
+- never auto-convert seller/rental/unknown to purchase or auto-disqualify them;
+- keep seller data out of request payloads and buyer requirement details.
+
+No migration or backfill is authorized until a data inventory and reversible upgrade plan are reviewed.
+
+### 5.5 Calendar queue and outbox
+
+The current donor calendar repository enqueues reminder jobs through `key_background_jobs`; migration 021 is therefore a schema dependency if that repository is used unchanged. The queue table does not prove a worker, provider integration, delivery or monitoring exists. Do not promise reminders until those runtime gates pass.
+
+The property-feedback repository writes through the narrow workflow trigger outbox. Migrations 029 and 036 provide only the transactional outbox/event-type contract. They do not authorize or require the generic workflow engine or automated external actions.
+
+## 6. Migration safety findings from source review
+
+1. PR #168's registry assigns 020 to catalogue and omits main's 020 history-integrity migration. Never apply that registry as written.
+2. PR #145 contains duplicate donor prefixes 020, 021, 022 and 023. The evolved Phase2 branch contains additional collisions 030 and 061. Do not use wildcard discovery or import the entire donor directory.
+3. Donor migrations are not uniformly idempotent. For example, the canonical booking migration adds unique/FK constraints without `IF NOT EXISTS`; it requires a clean one-time execution design and explicit preflight, not blind rerun.
+4. Deal lifecycle migration 026 seeds an initial lifecycle event for existing `key_deals`; this must be tested against existing rows, sequence constraints and append-only triggers.
+5. The selected attachment/lifecycle path 027→038→039→040 must be checked for trigger ordering, optional evidence behavior, manager-only confirmation and historical row compatibility.
+6. Calendar event migration 028, showing migration 030, property links 032, feedback 035, outbox event types 036 and idempotency 033 must be tested as a single transaction-safe chain.
+7. The buyer requirement defaults in 024 must not turn legacy default `property_type='apartment'` into explicit buyer intent. Migration 034 correctly adds an explicitness flag with default false; preserve that.
+8. No migration checksums, applied-history table contents, production DB version, data volume or backup state were accessible in AP-01 preparation.
+
+## 7. Dependency graph
+
+```text
+MAIN 001..020 (preserve; 002 legacy-only)
+  ├─ 021 background job queue
+  │    ├─ 029 workflow trigger outbox
+  │    │    └─ 036 property-feedback event types
+  │    └─ 028 calendar events
+  │         ├─ 030 showing integrity
+  │         │    ├─ 031 no-show recontact tasks
+  │         │    └─ 032 event ↔ canonical properties
+  │         │          └─ 035 property feedback
+  │         │                └─ 037 feedback history index
+  │         └─ 033 calendar command idempotency
+  ├─ 022 purchase request type
+  └─ 023 developer catalogue
+       ├─ 024 buyer requirements / shortlist
+       │    └─ 034 Buyer Matching v2 metadata
+       └─ 025 canonical booking refs
+            └─ 026 deal lifecycle
+                 └─ 027 private attachments
+                      └─ 038 signed-contract lifecycle alignment
+                           ├─ 039 optional evidence retention
+                           └─ 040 manager/database validation
+```
+
+The graph is a proposed dependency map, not an execution-ready migration runner order. A final topological order and transaction boundaries must be validated against exact SQL references before implementation.
+
+## 8. Required AP-01 exit evidence
+
+AP-01 preparation is not complete until the following are available:
+
+- reviewed final allowlist with one unique migration ID per migration and one immutable source SHA per selected donor;
+- full SQL dependency scan (tables, columns, functions, triggers, constraints, indexes, extensions, data backfills);
+- exact SQL diff and compatibility review for each selected migration;
+- explicit data preflight/backfill/rollback strategy for request_type and any existing leads/deals;
+- fresh-install order and upgrade order defined separately;
+- migration history strategy for unknown existing databases (no guessing or fake applied rows);
+- checksums recorded in the migration ledger and verified against file bytes;
+- disposable PostgreSQL environment with pinned PostgreSQL version and deterministic fixtures;
+- executed tests for clean install, upgrade, rerun policy, rollback/failure recovery, concurrency, constraints and data invariants;
+- explicit owner approval before creating or modifying migration/source files.
+
+## 9. Current disposition
+
+| Gate | Result |
+|---|---|
+| Main migration inventory + blob identities | **PASS — static Git inventory** |
+| Main 020 preserved | **PASS — explicit** |
+| Donor prefix collisions identified | **PASS — inventory** |
+| Bounded first-release migration proposal | **DRAFT — review required** |
+| Catalogue ↔ Matching schema alignment | **BLOCKED** |
+| Purchase-only request_type migration design | **DRAFT — data preflight required** |
+| SQL dependency/constraint compatibility | **PARTIAL — static review only** |
+| Fresh install / upgrade execution | **NOT RUN** |
+| Applied migration history / checksums | **UNKNOWN** |
+| Disposable PostgreSQL / tests | **UNAVAILABLE / NOT RUN** |
+| Authorization to edit SQL/source | **NOT GRANTED by this proposal** |
+
+**AP-01 disposition: PREPARATION IN PROGRESS; NO MIGRATION EXECUTION AUTHORIZED.**
+
+Next permitted slice: finish the catalogue↔matching schema contract and run a complete static dependency/constraint review of the proposed 021–040 sequence. Do not start SQL implementation or PostgreSQL acceptance until the final allowlist is reviewed and a disposable database plus explicit test path are available.
+
+**No code, schema, migration, API, UI, permissions or finance policy was changed.**  
+**Release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
