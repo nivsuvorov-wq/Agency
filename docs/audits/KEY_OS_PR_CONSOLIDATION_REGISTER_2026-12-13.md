@@ -374,3 +374,12 @@ GitHub automatically created two pull_request workflow runs for PR #169 at head 
 Inspection of the job metadata shows every job completed within seconds, with `runner_id=0` and an empty `steps` array. The workflow logs endpoint returned BlobNotFound. Therefore no test/build/PostgreSQL command is evidenced as having started; these statuses are not code-test failures and are not passes. This is consistent with the previously reported exhausted Actions quota, but the workflow metadata itself does not expose a detailed quota message.
 
 Do not rerun Actions or claim test results until quota is restored. The source remains unverified by execution.
+
+### Final checkpoint for this work session — 2026-12-14
+
+- PR #169 head: `5e733aaf6027b96021679e36af441cd222bc7591`.
+- Branch comparison: 23 commits ahead of main, 0 behind; 15 changed files.
+- PR remains draft. GitHub reports mergeable=true, mergeable_state=unstable because required checks have not passed.
+- Added explicit HTTP coverage for manager PATCH with optimistic version and agent write denial / no-delete boundary.
+- Current Local Admin proxy is restored to the 167-line main implementation plus two explicit catalogue route patterns (169 lines total); no duplicated proxy body remains.
+- Automated Actions runs described above were not executed on a runner. No test result is claimed.
