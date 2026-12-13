@@ -136,7 +136,11 @@ Do not rebuild modules already present. Do not merge a cumulative donor branch. 
 - No assumptions about legal/accounting/tax treatment, FX conversion, bank sync or developer-specific integration.
 - No production release approval.
 
-## 9. Disposition
+## 9. Acceptance execution plan
+
+The dependency-ordered acceptance work packages AP-00 through AP-08 are defined in `KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`. The immediate next slice is AP-00 baseline/provenance freeze; no code or migration changes are authorized by that plan.
+
+## 10. Disposition
 
 This matrix is a static traceability artifact. It changes no source code, schema, migration, API, UI, permissions or financial calculations. It does not claim that any test passed. CI is not run because the monthly runner quota is exhausted; no PostgreSQL, browser, deployment or staging acceptance was run.
 
