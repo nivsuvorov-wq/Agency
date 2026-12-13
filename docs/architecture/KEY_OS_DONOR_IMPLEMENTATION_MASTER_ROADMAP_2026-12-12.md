@@ -1944,3 +1944,8 @@ Created `docs/finance/KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALLOCATION
 ### WP-0.4br — unified obligation register design (draft)
 
 Created `docs/finance/KEY_OS_UNIFIED_OBLIGATION_REGISTER_DESIGN_DRAFT_2026-12-13.md`. Recommended one canonical obligation register by evolving existing `key_finance_expenses`, retaining the table name initially; no parallel agent accrual/supplier/tax payable ledgers. Draft separates obligation type, counterparty identity, obligation period, accounting treatment and settlement. Proposes append-only movement-to-obligation allocation bridge for one bank movement to multiple obligations and partial payments, with explicit legacy `movement.expense_id` compatibility/preflight. Agent compensation references approved month-close snapshot. P&L treatment is independent from payable type. Owner approval required; no schema/source/migration/test/runtime changes.
+
+
+### WP-0.4bs — obligation lifecycle and approval workflow (draft)
+
+Created `docs/finance/KEY_OS_OBLIGATION_LIFECYCLE_AND_APPROVAL_DESIGN_DRAFT_2026-12-13.md`. Static source review found current expense lifecycle limited to planned/accrued/cancelled, with no explicit submit/approve/accrue/cancel command workflow or lifecycle event log in inspected paths. Draft specifies Draft → Planned → Submitted → Approved → Accrued plus pre-accrual Cancelled/Superseded; approval is distinct from recognition/accrual; settlement and overdue are computed projections from accrued obligations and reconciled allocations. Accrued obligations are not silently cancelled/edited. Owner decisions required. No source/schema/migration/tests/runtime changed.
