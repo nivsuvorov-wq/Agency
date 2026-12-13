@@ -4,7 +4,7 @@
 **Текущая базовая ветка:** `main`  
 **Release status:** `INTERNAL_ONLY` — login, MFA and CRM handlers are now source-mounted in the internal Event Core candidate under explicit owner authorization dated 2026-12-13. Runtime/HTTP/PostgreSQL acceptance and production approval remain outstanding.
 
-**Latest auth/CRM source integration:** `server.mjs` composes employee login, MFA and first-slice CRM runtimes over one canonical PostgreSQL pool and injects their handlers into the HTTP server. This supersedes the 2026-12-12 source-containment note for the internal candidate only. It does not authorize public exposure, real customer data or production migrations. The current manager/admin login still uses MFA pre-auth challenges; reconcile this with the 2026-12-12 owner policy deferring MFA for every role before claiming manager/admin login acceptance.
+**Latest auth/CRM source integration:** `server.mjs` composes employee login, MFA and first-slice CRM runtimes over one canonical PostgreSQL pool and injects their handlers into the HTTP server. This supersedes the 2026-12-12 source-containment note for the internal candidate only. It does not authorize public exposure, real customer data or production migrations. First-slice MFA policy is deferred for every role: valid password login issues a normal session for agent, manager, admin and operations, without an MFA challenge. MFA cryptographic/storage/enrollment modules are deferred and are not login prerequisites.
 
 **Verification:** source files and documentation were committed to `main`; no local Node tests, CI, PostgreSQL, HTTP/browser, deployment or network acceptance were run for this update. GitHub Actions monthly quota remains exhausted.
 
