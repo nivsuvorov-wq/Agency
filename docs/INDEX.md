@@ -12,7 +12,7 @@
 
 - [Phase A MVP Readiness Audit](audits/KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md) — инвентаризация уже существующих модулей, критических P0 gaps и условий допуска к пилоту.
 
-- [PR #145 Phase A Extraction Map](architecture/KEY_OS_PR145_PHASE_A_EXTRACTION_MAP_2026-12-13.md) — выборочные пакеты каталога, buyer matching и deal lifecycle; migration collisions, зависимости и исключения из первого релиза.
+- [PR #145 Phase A Extraction Map](audits/KEY_OS_PR145_PHASE_A_EXTRACTION_MAP_2026-12-13.md) — выборочные пакеты каталога, buyer matching и deal lifecycle; migration collisions, зависимости и исключения из первого релиза.
 
 - [KEY OS Product Strategy & Phased Architecture Roadmap](strategy/KEY_OS_PRODUCT_STRATEGY_AND_PHASED_ROADMAP_2026-12-13.md) — главный приоритетный документ: MVP до 10 человек, расширение до 50 и корпоративный уровень до 150.
 
