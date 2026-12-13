@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { LocalJsonRepository } from './repositories/local-json-repository.mjs';
 import { KeyOsService } from './application/key-os-service.mjs';
 import { parseListOptions } from './application/list-pagination.mjs';
+import { createEventCoreAuthProxy } from './event-core-auth-proxy.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -14,9 +15,20 @@ const port = Number(process.env.PORT || 4173);
 if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('Local admin must bind to loopback only.');
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be a valid TCP port.');
 
-const repository = new LocalJsonRepository({ filePath: process.env.KEY_LOCAL_DATA_FILE ? path.resolve(process.env.KEY_LOCAL_DATA_FILE) : path.join(root, 'data', 'dev-store.json'), seedPath: process.env.KEY_LOCAL_SEED_FILE ? path.resolve(process.env.KEY_LOCAL_SEED_FILE) : path.join(root, 'data', 'seed.json') });
-await repository.init();
-const service = new KeyOsService(repository);
+const hasEventCoreUrl = Boolean(process.env.KEY_EVENT_CORE_URL);
+const hasEventCoreOrigin = Boolean(process.env.KEY_EVENT_CORE_ORIGIN);
+if (hasEventCoreUrl !== hasEventCoreOrigin) throw new Error('Set both KEY_EVENT_CORE_URL and KEY_EVENT_CORE_ORIGIN, or neither.');
+const eventCoreAuthProxy = hasEventCoreUrl ? createEventCoreAuthProxy({
+  eventCoreUrl: process.env.KEY_EVENT_CORE_URL,
+  eventCoreOrigin: process.env.KEY_EVENT_CORE_ORIGIN
+}) : null;
+
+let service = null;
+if (!eventCoreAuthProxy) {
+  const repository = new LocalJsonRepository({ filePath: process.env.KEY_LOCAL_DATA_FILE ? path.resolve(process.env.KEY_LOCAL_DATA_FILE) : path.join(root, 'data', 'dev-store.json'), seedPath: process.env.KEY_LOCAL_SEED_FILE ? path.resolve(process.env.KEY_LOCAL_SEED_FILE) : path.join(root, 'data', 'seed.json') });
+  await repository.init();
+  service = new KeyOsService(repository);
+}
 const allowedHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 const contentTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 
@@ -48,6 +60,8 @@ function isLocalRequest(req, url) {
 }
 async function api(req, res, url) {
   const method = req.method || 'GET';
+  if (method === 'GET' && url.pathname === '/api/runtime') return send(res, 200, { authProxyEnabled: Boolean(eventCoreAuthProxy), mode: eventCoreAuthProxy ? 'EVENT_CORE_AUTH' : 'LOCAL_DEMO_ONLY' });
+  if (eventCoreAuthProxy) return send(res, 404, { error: 'demo_api_disabled' });
   if (method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, mode: 'LOCAL_DEMO_ONLY', storage: 'local-json', productionConnected: false, time: new Date().toISOString() });
   if (method === 'GET' && url.pathname === '/api/dashboard') return send(res, 200, await service.getDashboard());
   if (method === 'GET' && url.pathname === '/api/leads') return send(res, 200, await service.listLeads(parseListOptions(url, 'leads')));
@@ -99,7 +113,26 @@ const server = http.createServer(async (req, res) => {
       catch { return send(res, 403, { error: 'origin_not_allowed' }); }
       if (!['http:', 'https:'].includes(origin.protocol) || !allowedHosts.has(origin.hostname.toLowerCase()) || origin.port !== String(port)) return send(res, 403, { error: 'origin_not_allowed' });
     }
-    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname.startsWith('/api/')) {
+      const authRoute = ['/api/auth/login', '/api/auth/mfa/enrollment/start', '/api/auth/mfa/enrollment/confirm', '/api/auth/mfa/verify'].includes(url.pathname);
+      const crmRoute = url.pathname === '/api/crm/me' || url.pathname === '/api/crm/agents' || url.pathname === '/api/crm/leads' || url.pathname.startsWith('/api/crm/leads/') ||
+        url.pathname === '/api/crm/tasks' || url.pathname.startsWith('/api/crm/tasks/');
+      if (eventCoreAuthProxy && (authRoute || crmRoute)) {
+        const method = String(req.method || 'GET').toUpperCase();
+        if (method !== 'GET' && typeof req.headers.origin !== 'string') {
+          return send(res, 403, { error: 'origin_required' });
+        }
+        const body = method === 'GET' ? undefined : await readJson(req, authRoute ? 4096 : 16384);
+        const result = await eventCoreAuthProxy({
+          method,
+          url: url.pathname + url.search,
+          headers: req.headers,
+          ...(body !== undefined ? { body } : {})
+        });
+        return send(res, result.status, result.body, result.headers);
+      }
+      return await api(req, res, url);
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method_not_allowed' }, { allow: 'GET, HEAD' });
     const requested = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
     const file = path.resolve(publicDir, `.${requested}`);
@@ -112,6 +145,6 @@ const server = http.createServer(async (req, res) => {
     return send(res, status, { error: status >= 500 ? 'internal_error' : error.message, ...(Number.isInteger(error.currentVersion) ? { currentVersion: error.currentVersion } : {}) });
   }
 });
-server.listen(port, host, () => console.log(`KEY OS Local Admin: http://${host}:${port} (LOCAL_DEMO_ONLY)`));
+server.listen(port, host, () => console.log(`KEY OS Local Admin: http://${host}:${port} (${eventCoreAuthProxy ? 'EVENT_CORE_AUTH' : 'LOCAL_DEMO_ONLY'})`));
 const shutdown = () => server.close(() => process.exit(0));
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
