@@ -10758,3 +10758,234 @@ The KPI plan write path is not end-to-end available: the UI remains gated, Local
 First release should retain existing read-only manager KPI visibility and focus on metric definitions, attribution, period semantics and trustworthy variance. Organization/team objective hierarchy, plan approval, capacity-aware quotas, agent self-service and calibrated forecasting remain future-phase work pending owner decisions.
 
 Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, plan, target, workflow, test, CI, runtime, browser, database or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 69. WP-09J — Marketing Acquisition, Campaign Attribution and Financial Outcome Contract
+
+### 69.1 Purpose and boundary
+
+KEY OS marketing management must connect campaign identity, observed lead acquisition, reviewed attribution, recorded marketing spend, deal outcomes and reconciled financial evidence. It must not equate UTM presence with validated attribution, lead volume with commercial quality, recorded spend with paid cash, commission receipts with profit, or a derived ratio with approved ROMI.
+
+The first-release target is a manager-only read and reconciliation workspace over existing marketing campaign, UTM mapping, spend, sales analytics and finance repositories. It is not an ad-platform connector, bidding optimizer, budget approval engine, multi-touch attribution model, accounting ledger or autonomous budget allocator.
+
+### 69.2 Static source findings
+
+Static source inspection confirms the following existing components:
+
+- `crm-marketing-campaign-repository.mjs`: manager-only campaign directory, external campaign identifiers, observed UTM tuples, reviewed UTM mappings and mapping creation.
+- `crm-marketing-spend-repository.mjs`: manager-only marketing spend entry creation/listing and allocation of a spend entry to an existing finance expense, with idempotency and audit.
+- `crm-marketing-analytics-repository.mjs`: manager-only period report joining lead cohorts, reviewed UTM mappings, deals, recorded marketing spend, finance expense allocations, reconciled expense payments, direct deal costs and reconciled commission receipts.
+- `crm-sales-analytics-repository.mjs`: canonical sales cohort/deal outcomes used as a separate outcome source.
+- `crm-widget-aggregation-repository.mjs`: composes sales and marketing reports for the dashboard; it does not create an independent attribution or finance ledger.
+- `finance-read-model.mjs`: manager finance read model; actual bank movement and reconciliation remain finance-owned.
+- `crm-http.mjs`: Event Core marketing analytics GET and marketing command routes exist.
+- `first-slice-crm-runtime.mjs`: wires campaign, spend, analytics and widget repositories into the authenticated CRM runtime.
+
+Static source hashes on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/crm-marketing-campaign-repository.mjs` | `59d139ea67c0c7ba0a4b93a651de2ae7d3d6f0f2` |
+| `apps/event-core/server/src/crm-marketing-spend-repository.mjs` | `8f55a35d154d7b65fe8ffff9bcfc2ab9aa427fc4` |
+| `apps/event-core/server/src/crm-marketing-analytics-repository.mjs` | `a353f787396c40d4932c3c456ec46a7d26d9d562` |
+| `apps/event-core/server/src/crm-sales-analytics-repository.mjs` | `659397ecb40fb9f8252bbe8e5b014e32fa3744ca` |
+| `apps/event-core/server/src/crm-widget-aggregation-repository.mjs` | `a04f7c992fe686c23f1b5b8272cf1e434dd59340` |
+| `apps/event-core/server/src/finance-read-model.mjs` | `307785670871ec801ba99c0540650fb21f559b9f` |
+| `apps/event-core/server/src/crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `apps/event-core/server/src/first-slice-crm-runtime.mjs` | `d341aae32f14364ceeb9a5ce78131afd53f73e44` |
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+
+### 69.3 Campaign identity and attribution contract
+
+The current campaign model has canonical campaign records, optional external provider/account/campaign identifiers and explicit UTM mapping records. Attribution is based on an exact reviewed tuple:
+
+`utm_source + utm_medium + utm_campaign`
+
+The mapping has an `effective_from` date; a lead is mapped only when its `received_at` is on or after that date. Mapping creation is manager-only, checks campaign existence, prevents duplicate tuple mappings and is idempotent/audited.
+
+The report also exposes raw observed UTM campaign rows. Those are observations, not proof of reviewed campaign attribution. The legacy `utm_attributed_leads` field currently counts leads with any observed UTM component and is explicitly a compatibility alias, not a count of fully reviewed canonical attribution. UI labels must not call this validated attribution.
+
+The current model is deterministic last-known lead metadata at intake, not multi-touch attribution. It does not prove which ad impression or click caused a conversion, nor whether a campaign received assisted influence. Missing/partial UTM remains unattributed or observed-only; do not fuzzy-match campaign names, infer from source/channel text, or overwrite original intake metadata.
+
+Mapping changes are time-effective and audited. They must not silently rewrite campaign history before the effective date. If mapping corrections are needed, preserve the old mapping/audit evidence and require an explicit correction policy rather than deleting historical meaning.
+
+### 69.4 Cohort, funnel and outcome semantics
+
+Marketing report groups leads by `received_at` within the selected UTC date range and then evaluates linked deal outcomes through the report period boundary. It reports source/channel and UTM campaign metrics including leads, leads with bookings, bookings, leads with completed deals, completed deals, cancellations, lead-to-booking conversion, lead-to-completed-deal conversion and booking-to-completion conversion.
+
+A lead may have multiple bookings/deals. Therefore:
+- leads with booking is a distinct-lead count;
+- bookings is a deal count;
+- leads with completed deal is a distinct-lead count;
+- completed deals is a deal count;
+- cancellation count is a deal/booking outcome, not a count of unique leads unless explicitly labelled as such.
+
+This is a lead-received cohort with outcomes observed through the report end, not a pure event-date report. A newly acquired cohort may be immature. Show cohort period, as-of boundary, sample sizes and maturation caveat. Do not compare recent and mature cohorts without qualification.
+
+The current exact UTM mapping aggregates a campaign's lead cohort, then joins all deals for those leads booked before the report boundary. This preserves multi-deal leads but means the campaign result inherits the cohort's full downstream deal outcomes. It is not click-level or spend-touch-level causal attribution.
+
+### 69.5 Spend, expense and cash evidence
+
+Three distinct layers must remain visible:
+
+1. **Recorded marketing spend entry** — manager-entered campaign/source/channel/date/amount/currency record.
+2. **Finance expense allocation** — explicit link from spend entry to an existing finance expense, with allocated amount and currency.
+3. **Reconciled cash payment** — existing finance movement linked to the expense and reconciled against external bank evidence.
+
+The spend repository records positive amounts and currency, allows optional campaign association and writes an audit event. Allocations are idempotent and linked to an existing expense; they do not themselves prove the expense was paid.
+
+Analytics exposes spend coverage states such as no spend entries, spend without expense allocation, partial allocation and linked spend. Unassigned campaign spend and unallocated portions must remain visible rather than being distributed by guesswork.
+
+Campaign analytics separately returns recorded spend, allocated-to-expense amounts, unallocated spend, accrued allocated marketing cost, reconciled allocated marketing cash cost and unreconciled allocated payment amount. Cash allocation is calculated pro rata from explicit spend-to-expense allocations. It is an allocation convention, not a direct bank transaction tagged by advertising campaign.
+
+Currency remains partitioned. Never sum RUB and other currencies into a single campaign total without a dated, sourced FX policy. An unreconciled payment remains pending evidence, not paid cash.
+
+### 69.6 Revenue, commission and ROMI boundary
+
+The current marketing analytics joins campaign-associated deals to:
+- reconciled commission receipt movements;
+- accrued direct deal costs;
+- derived agent commission share where a matching allocation exists;
+- campaign-allocated reconciled marketing cash cost;
+- receipt/allocation completeness indicators.
+
+The report explicitly returns ROMI as `not_calculated`, contribution margin as `not_calculated`, and budget as unavailable because there is no campaign budget register. This is the correct current boundary and must not be bypassed with a simplistic formula such as (commission receipts - ad spend) / ad spend.
+
+Before a defensible campaign contribution margin/ROMI can be approved, the owner must define:
+- revenue basis (commission expected, confirmed, accrued, received or reconciled cash);
+- treatment of cancellations, refunds, reversals and chargebacks;
+- direct deal cost policy and completeness;
+- agent commission share basis (contractual allocation vs cash payout vs accrued liability);
+- shared/overhead expense allocation policy;
+- marketing spend period vs lead cohort vs deal outcome window;
+- currency conversion and FX date/source;
+- treatment of partial receipts, multiple deals per lead and cross-period cash;
+- denominator (recorded spend, accrued expense or reconciled cash cost);
+- minimum sample size and cohort maturity.
+
+Until then, present financial components separately and label ROMI unavailable/not calculated. Reconciled commission receipts are cash evidence, not necessarily revenue recognized under the agency's accounting policy. Derived agent share is not proof of actual payout.
+
+### 69.7 Budget and campaign governance
+
+Campaign records and spend entries exist, but the inspected analytics explicitly reports `not_available_no_campaign_budget_register` and a null campaign budget. Therefore no approved budget-vs-actual, remaining budget, overspend alert or pacing-to-budget calculation is currently established.
+
+A future budget register would need a separate owner-approved contract for:
+- campaign and account scope;
+- currency;
+- period and effective dates;
+- planned vs approved vs committed vs recorded spend;
+- approval authority and revision history;
+- shared spend allocation;
+- budget carry-forward and close;
+- stop/continue/reallocate decisions.
+
+Do not overload campaign metadata or finance expenses to simulate an approved budget. Do not automatically pause campaigns or move budgets based on observed CPL or conversion.
+
+### 69.8 API and integration readiness
+
+Event Core has manager-only marketing campaign/spend repository methods and a GET `/api/crm/analytics/marketing?from=&to=` route. The analytics repository validates manager role and date range (maximum 365 days). Marketing write paths are present in Event Core and use manager checks, transactional persistence and audit/idempotency where implemented.
+
+The inspected Local Admin Event Core BFF allowlist does not expose the marketing analytics, campaign or spend route family. Thus Event Core route presence and runtime wiring do not establish canonical Local Admin end-to-end availability. Do not call these paths production-ready or bypass the BFF.
+
+No ad-platform provider connector or ingestion contract was verified. External campaign identifiers are reference metadata, not evidence that Google, Meta, VK, Avito or another provider is connected or syncing. Provider choice and official API contracts remain owner input. No vendor adapter should be built from assumed endpoints or fields.
+
+### 69.9 Target Marketing workspace
+
+Manager-only first-release Marketing workspace should compose existing canonical sources:
+
+1. **Overview** — lead cohort, booking and completed-deal outcomes, UTM coverage and source freshness.
+2. **Sources and channels** — source/channel results with distinct lead and deal counts and explicit denominators.
+3. **Campaigns** — canonical campaign identity, exact reviewed UTM mapping, external reference metadata and observed-only tuples.
+4. **Spend register** — recorded entries, campaign association, currency and period.
+5. **Expense allocation** — allocated/unallocated spend and linked finance expense state.
+6. **Cash reconciliation** — reconciled vs unreconciled expense payments and commission receipts, shown separately.
+7. **Campaign outcome** — bookings, completed deals, cancellations and cohort maturity.
+8. **Data quality** — missing/partial UTM, unmapped tuples, no spend entries, unassigned spend, unallocated expenses, missing agent allocations and incomplete receipt coverage.
+9. **Decision handoff** — link to campaign/source/deal/finance canonical records; no automatic budget mutation.
+
+Every panel must expose period, timezone basis, generatedAt/asOf, currency, denominator and freshness. A failed source is not zero. Marketing spend and finance data are manager-only; no agent self-service finance or campaign profitability access is implied.
+
+### 69.10 Implementation backlog
+
+| Priority | Work item | Exit condition |
+|---|---|---|
+| P0 | MKT-01 Canonical BFF route parity for approved marketing reads/writes | Exact path/method/query/body allowlist; no direct Event Core bypass |
+| P0 | MKT-02 Confirm named-action authorization and mutation protection for every marketing write | Manager-only server reauthorization, strict payload, idempotency and audit |
+| P1 | MKT-03 Separate observed UTM coverage from reviewed canonical attribution in API/UI labels | Legacy alias never labelled validated attribution |
+| P1 | MKT-04 Show lead cohort and deal outcome windows explicitly | Cohort maturity and multi-deal semantics visible |
+| P1 | MKT-05 Add spend/expense allocation completeness and unassigned spend indicators | No silent allocation or false completeness |
+| P1 | MKT-06 Add data-health and per-currency period labels to every marketing panel | Failed/stale/partial/unknown distinct from zero |
+| P1 | MKT-07 Audit mapping corrections and effective-date overlap policy | Immutable history and deterministic mapping |
+| P1 | MKT-08 Define campaign budget register | Owner-approved schema, approval and revision policy before implementation |
+| P1 | MKT-09 Define contribution-margin and ROMI accounting policy | Revenue/cost/currency/cohort rules approved before calculation |
+| P2 | MKT-10 Select provider and official campaign ingestion contract | Provider, account identity, credentials and API contract supplied |
+| P2 | MKT-11 Provider ingestion, reconciliation and backfill | Durable receipts, deduplication, source provenance and failure handling |
+| P2 | MKT-12 Multi-touch attribution only if business need and evidence justify it | Separate methodology, validation and owner approval |
+| P2 | MKT-13 Budget pacing and campaign optimization | Approved budget plus human review and separate automation gate |
+
+### 69.11 Open owner decisions
+
+1. Which acquisition channels are in scope for the first release: manual/organic, Avito, referral, paid search, social, partner or others?
+2. Which campaign provider(s), if any, should be integrated first, and who supplies the official API contract?
+3. Is the current exact UTM tuple mapping sufficient for initial reporting, or is another attribution policy required?
+4. Who may create campaigns, map UTM tuples, record spend and allocate spend to finance expenses?
+5. Should a campaign budget be monthly, lifetime, account-level or campaign-period based?
+6. Which currency and organization timezone govern campaign planning and reporting?
+7. Which accounting basis should eventually define contribution margin and ROMI?
+8. Should first release show only manager-entered spend and CRM outcomes, with no external ad-platform synchronization?
+9. What minimum cohort maturity/sample size is required before campaign comparisons drive budget decisions?
+
+These decisions remain OPEN. No vendor, budget policy, attribution model, profitability formula or automatic optimization is assumed approved.
+
+### 69.12 Acceptance scenarios
+
+1. Marketing analytics is accessible only to an authorized manager.
+2. Every report has explicit from/to period and UTC basis unless another timezone is approved.
+3. Date range beyond repository limit is rejected.
+4. Raw observed UTM is not labelled reviewed attribution.
+5. Partial UTM tuple is not treated as canonical campaign mapping.
+6. Exact tuple mapping is time-effective.
+7. Duplicate tuple mapping is rejected.
+8. Repeated mapping command is idempotent.
+9. Changed payload under same idempotency key conflicts.
+10. Mapping history is audited.
+11. Lead received before mapping effective date is not attributed by that mapping.
+12. Missing UTM remains unattributed/observed-only.
+13. No fuzzy source/campaign-name matching occurs.
+14. Report identifies lead-received cohort and outcome as-of boundary.
+15. Cohort maturity is visible.
+16. Leads with booking and bookings are separate counts.
+17. Leads with completed deal and completed deals are separate counts.
+18. One lead with multiple deals does not collapse deal count.
+19. Cancellations are not hidden in a net conversion.
+20. Recorded marketing spend is distinct from allocated expense.
+21. Allocated expense is distinct from reconciled payment.
+22. Unreconciled payment is not called paid.
+23. Unassigned spend is visible.
+24. Unallocated spend is visible.
+25. Campaign and finance amounts are not combined across currencies.
+26. Campaign budget is shown unavailable until a budget register exists.
+27. ROMI and contribution margin remain not calculated until policy and cost coverage are approved.
+28. Reconciled commission receipt is not labelled accounting revenue without policy.
+29. Derived agent share is not labelled actual agent payout.
+30. Direct deal cost completeness is disclosed.
+31. Missing finance data is not zero.
+32. Failed analytics source is not empty success.
+33. Marketing routes are inaccessible through BFF until exact allowlist is approved.
+34. No provider connection is inferred from external campaign identifiers.
+35. No ad-platform API calls or ingestion occur without selected provider contract.
+36. Marketing write is manager-only and mutation-protected.
+37. Every write has strict body validation, idempotency where applicable and audit.
+38. No campaign is automatically paused or budget reallocated.
+39. Agent finance remains deferred and inaccessible from agent UI.
+40. All first-release reporting is evidence-based and does not claim causal attribution.
+
+### 69.13 Readiness verdict
+
+KEY OS already has a substantial manager-only marketing analytics and spend/finance evidence foundation. This is materially more advanced than a simple UTM report: it connects reviewed campaign mappings, lead cohorts, deals, expense allocations, reconciled payments and commission receipts.
+
+However, three major limits remain: no campaign budget register, no approved contribution-margin/ROMI policy, and no verified end-to-end Local Admin BFF route parity for the marketing route family. Provider ingestion is also unselected/unverified.
+
+First release should expose the existing manager-only reporting and evidence reconciliation only after canonical BFF and action authorization gates are satisfied. It must clearly distinguish observed UTM, reviewed attribution, recorded spend, allocated expense, reconciled cash and deal outcomes. ROMI remains not calculated; budget pacing and autonomous optimization remain deferred.
+
+Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, campaign, UTM mapping, spend entry, expense allocation, provider connection, workflow, test, CI, runtime, browser, database or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
