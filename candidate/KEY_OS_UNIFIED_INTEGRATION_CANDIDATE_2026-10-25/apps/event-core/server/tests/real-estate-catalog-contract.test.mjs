@@ -72,3 +72,9 @@ test('property area must satisfy the positive PostgreSQL numeric constraint',()=
     projectId:UUID,unitNumber:'42',areaSqm:0
   }),/invalid_areaSqm/);
 });
+
+test('non-money numeric fields respect PostgreSQL precision bounds',()=>{
+  assert.throws(()=>normalizeCatalogInput('properties',{projectId:UUID,unitNumber:'42',rooms:1.25}),/invalid_rooms/);
+  assert.throws(()=>normalizeCatalogInput('properties',{projectId:UUID,unitNumber:'42',areaSqm:100000000}),/invalid_areaSqm/);
+  assert.throws(()=>normalizeCatalogInput('properties',{projectId:UUID,unitNumber:'42',floor:1.5}),/invalid_floor/);
+});
