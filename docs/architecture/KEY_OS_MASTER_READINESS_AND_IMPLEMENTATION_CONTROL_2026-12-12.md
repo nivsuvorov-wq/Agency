@@ -1507,3 +1507,14 @@ Status: PURE TRANSACTION PLAN + NON-RUNNABLE SQL DRAFT / TESTS AUTHORED-NOT_RUN 
 
 
 WP-0.4cj integrity refinement: the pure transaction plan revalidates batch/line consistency and recomputes line digests bound to provider transaction identity. Actor mismatch, malformed candidate UUIDs and pre-confirmed provenance are rejected. Tests remain AUTHORED / NOT_RUN.
+
+
+### WP-0.4ck — Working Product First: финансовый контур
+
+**Приоритет изменён:** после WP-0.4cj остановить развитие инфраструктуры постоянного statement registry. Writer, миграция 080, HMAC rotation и расширение provenance отложены. Создана продуктовая переоценка `docs/finance/KEY_OS_WORKING_PRODUCT_FIRST_FINANCE_REASSESSMENT_2026-12-13.md`.
+
+В candidate source уже есть Local Admin finance workspace, finance repository/read model/routes, остатки, движения, сверка, расходы/обязательства, агентские начисления/выплаты и marketing campaign financial components. Это SOURCE_PRESENT, не runtime acceptance. Отдельный root CFO Cockpit не считать интегрированным.
+
+P0 — ежедневный управленческий обзор и корректность обязательств/остатков/ДДС/агентского carry-forward, затем разрешённая интеграционная и браузерная приёмка. P1 — минимальная read-only Точка интеграция одного счёта с простым импортом и ручными исключениями. P2 — P&L/ROMI/бюджеты/прогнозы после утверждения политик.
+
+UI wording исправлен так, чтобы формы только регистрировали уже совершённые в банке/кассе платежи. Test AUTHORED / NOT_RUN. Никаких тестов, Actions, DB, миграций, browser, bank API или deployment не запускалось. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
