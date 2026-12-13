@@ -119,8 +119,8 @@ Reassignment and audit/history commit atomically; stale concurrent reassignment 
 - Manager receives a narrow handoff capability to view and select recipients for open tasks linked to the lead being reassigned; this is not general task access.
 
 **Implementation still open**
-- Eligible task-recipient set and behavior when manager chooses the current assignee again.
-- Atomic command/transaction combining lead reassignment with every open-task recipient choice; partial handoff must roll back.
+- Eligible task recipients: active KEY OS agents only — OWNER-APPROVED 2026-12-12 (Issue #48). Current executor may be retained if still eligible; no manager/admin/operations exception. Issue #48 remains open for implementation and acceptance, not policy selection.
+- Atomic command/transaction combining lead reassignment with every open-task recipient choice; partial handoff must roll back. Candidate source implementation is present through migration 017 and the assignment repository; source/runtime acceptance and release gates remain open.
 - Audit payload, task transition permissions and behavior during exchange claim.
 
 **Acceptance**
