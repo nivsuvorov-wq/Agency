@@ -1,7 +1,7 @@
 # KEY OS — Buyer-to-commission acceptance execution plan
 
 **Date:** 2026-12-13  
-**Status:** EXECUTION PLAN / NOT AN IMPLEMENTATION AUTHORIZATION  
+**Status:** AP-00 STATIC BASELINE FROZEN; AP-01 BLOCKED BY MIGRATION ID COLLISION / NOT AN IMPLEMENTATION AUTHORIZATION  
 **Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED  
 **Scope:** first agency team up to 10 people; buyer purchase requests and developer inventory only.
 
@@ -57,18 +57,19 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 - No unresolved claim that donor code is already integrated.
 - Migration dependency inventory is complete enough to design a safe disposable-database test.
 
-**Evidence:** source-path manifest, commit/branch provenance, migration inventory, updated traceability statuses.
+**Evidence:** `KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md` records main HEAD `8b287a5b06002e3e1d3d249955182b2cf49341cc`, PR/branch provenance, main-vs-donor paths and migration order.
 
-**Gate:** stop if main baseline or migration order cannot be established.
+**Gate:** AP-00 static baseline freeze is complete. Migration uniqueness is **not** complete: main owns `020_crm_history_integrity.sql`, while PR #168 proposes `020_real_estate_catalog.sql` and its registry omits the main 020. Therefore AP-01 is BLOCKED until a unique registry/dependency plan is reviewed. No migration execution is authorized.
 
 ### AP-01 — Database and migration chain acceptance
 
 **Purpose:** prove the persistence substrate before testing business workflows.
 
-**Prerequisites:** AP-00 complete; disposable PostgreSQL environment available.
+**Prerequisites:** AP-00 static freeze complete; a reviewed unique migration registry preserving main 020 and explicit donor dependencies; disposable PostgreSQL environment available.
 
 **Work:**
 - Validate database identity guards and fail-closed behavior.
+- First resolve the main 020 vs PR #168 020 collision and create an explicit registry preserving `020_crm_history_integrity.sql`; include every selected donor migration exactly once.
 - Validate ordered migration registry, unique IDs, checksums, dependency/preflight rules and history handling.
 - Run a fresh database installation from zero.
 - Run supported upgrade path from the documented baseline.
@@ -291,14 +292,14 @@ Some work can be prepared in parallel as documentation-only review, but acceptan
 
 ## 6. Immediate next execution slice
 
-The next safe slice is **AP-00 only**:
-1. Capture exact current `main` HEAD and status.
-2. Produce a file-level source manifest for each stage.
-3. Reconcile migration registry and donor dependencies.
-4. Confirm PR #151 remains donor-only and list only the required bounded showing changes.
-5. Freeze a baseline before any source modification.
+AP-00 static review is complete and recorded in `KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`. The next safe slice is **AP-01 preparation only**:
+1. Design a unique migration ID registry for the current main chain and only the bounded donor migrations selected for Phase A.
+2. Preserve main's `020_crm_history_integrity.sql`; do not apply PR #168's `020_real_estate_catalog.sql` or registry as written.
+3. Resolve dependencies for catalogue → buyer matching → booking/deal → showing/lifecycle; document checksums and fresh-install/upgrade behavior.
+4. Re-fetch the current main HEAD before creating any integration branch.
+5. Obtain explicit approval before editing migration files or the registry.
 
-Do not start AP-01 until a disposable PostgreSQL environment and an explicit test execution path are available. Do not treat exhausted CI quota as permission to skip acceptance.
+AP-01 execution remains BLOCKED until the registry is reviewed and a disposable PostgreSQL environment plus explicit test execution path are available. Do not treat exhausted CI quota as permission to skip acceptance.
 
 ## 7. Release blockers and non-goals
 
@@ -314,6 +315,6 @@ Do not start AP-01 until a disposable PostgreSQL environment and an explicit tes
 
 ## 8. Plan status
 
-This is a dependency-ordered acceptance plan, not evidence that any package has passed. All packages are **NOT STARTED / NOT ACCEPTED** unless separate evidence is linked. Current release remains:
+This is a dependency-ordered acceptance plan, not evidence that any package has passed. AP-00 is **STATIC REVIEW COMPLETE**, but its migration-registry sub-gate remains blocked. AP-01 through AP-08 are **NOT STARTED / NOT ACCEPTED** unless separate execution evidence is linked. Current release remains:
 
 **INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
