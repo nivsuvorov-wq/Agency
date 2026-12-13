@@ -1649,3 +1649,8 @@ Owner-approved business scope is purchase + owner-side sale; investment acquisit
 ### Real-estate request/property domain matrix (2026-12-13)
 
 Static review of donor catalogue, buyer requirements and matching v2 confirms buyer and seller need different progressive intake. Current catalogue is developer/project/unit inventory, not seller-owned property. Matching can evaluate city, RUB budget, rooms and area; district is unknown, and type/payment/mortgage/move-in are unsupported. Recommend seller intake + qualification only in Phase A, without owned-property publication/Avito or conflating seller assets with developer inventory. Topnlab field-level source was unavailable; only its already documented domain distinctions were used. No implementation authorized; see `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md`.
+
+
+## Owner correction — agency works with developers (2026-12-13)
+
+The owner clarified that the agency works with developers, not owner-side sellers. The first-release commercial flow is buyer lead → buyer requirements → developer/project/unit inventory → matching/shortlist → showing → booking → deal → signed contract → commission. Purchase is the only first-release request type; investment is a purchase purpose. Seller requests, seller-owned property, owner mandates, secondary-market workflows and owner listing/Avito publication are excluded. Rental is deferred. This correction supersedes the earlier buyer/seller matrix and any draft proposal to support `sale` or secondary-market purchase. See `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md` and `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md`. No implementation authorized by this roadmap note.
