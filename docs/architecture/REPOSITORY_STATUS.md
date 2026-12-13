@@ -567,3 +567,12 @@ Added a design-only proposal to the lead lifecycle contract:
 - explicit owner decisions required before any implementation.
 
 **Status:** DESIGN REVIEW RECORDED / NOT OWNER-APPROVED. No source, schema, permission, UI or data changes were made. No tests or CI were run for this documentation-only update. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 14. First-release lead request-type scope proposal (2026-12-13)
+
+Recommended first-release scope for the 10-person agency: buyer-side purchase (new-build and secondary market) plus owner-side sale. Investment acquisition is treated as a purchase intent attribute rather than a separate pipeline. Rental/tenant-landlord workflow is deferred because it needs distinct supply, viewing, response and contract operations. Out-of-scope rental requests must not be automatically disqualified; keep pending and route for manager review/referral under a separately approved disposition.
+
+Request-type-specific qualification prompts are documented in the lifecycle contract. Existing `interest_type` / `interest` fields must not be repurposed or constrained until a compatibility inventory is complete.
+
+**Status:** RECOMMENDATION / OWNER CONFIRMATION REQUIRED. No source, schema, action policy, UI or data migration changes. No tests or CI run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
