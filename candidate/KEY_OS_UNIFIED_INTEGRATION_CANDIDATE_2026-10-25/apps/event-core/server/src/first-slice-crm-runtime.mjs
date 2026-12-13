@@ -42,6 +42,7 @@ import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
 import { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';
 import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-storage.mjs';
 import { createTochkaBankStatementAdapter } from './tochka-bank-statement-adapter.mjs';
+import { createTochkaStatementArchiveStorage } from './tochka-statement-archive-storage.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -53,7 +54,7 @@ import { createTochkaBankStatementAdapter } from './tochka-bank-statement-adapte
  * documented security and release acceptance gates. All record scopes and writes remain
  * in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null, attachmentScanner = null } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null, attachmentScanner = null, statementArchiveStorage = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -139,6 +140,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     }
   });
   const tochkaBankStatementAdapter = createTochkaBankStatementAdapter();
+  const resolvedTochkaStatementArchiveStorage = statementArchiveStorage || createTochkaStatementArchiveStorage({ enabled: false });
   const financeRepository = createFinanceRepository(pool, {
     authorizeRecordAgentAllocation: async ({ actor }) =>
       actor.role === 'manager' && await authRuntime.authorizeAction(
@@ -232,6 +234,9 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
 
   return Object.freeze({
     handleCrmRequest: handler,
-    bankIntegrations: Object.freeze({ tochka: tochkaBankStatementAdapter })
+    bankIntegrations: Object.freeze({
+      tochka: tochkaBankStatementAdapter,
+      tochkaStatementArchive: resolvedTochkaStatementArchiveStorage
+    })
   });
 }
