@@ -49,7 +49,7 @@ function liveClient({ identity = {}, objects = {}, staleSchemas = 0 } = {}) {
       calls.push(sql);
       if (sql.includes('current_database()')) return { rows: [{
         database: 'keyos_test', username: 'keyos_test', version_num: 160004,
-        server_address: '127.0.0.1', ...identity
+        server_address: '127.0.0.1', client_address: '127.0.0.1', ...identity
       }] };
       if (sql.includes('AS relations')) return { rows: [{
         relations: 0, routines: 0, types: 0, extensions: 0, ...objects
@@ -68,12 +68,13 @@ test('live acceptance guard verifies exact PostgreSQL 16 loopback identity and c
   const result = await assertLivePostgresTestTarget(client, valid);
   assert.equal(result.database, 'keyos_test');
   assert.equal(result.serverAddress, '127.0.0.1');
+  assert.equal(result.clientAddress, '127.0.0.1');
   assert.equal(client.calls.length, 3);
 });
 
 test('live acceptance guard rejects Unix socket / unknown server address', async () => {
   const client = liveClient({ identity: { server_address: null } });
-  await assert.rejects(assertLivePostgresTestTarget(client, valid), /TCP server address must be loopback/);
+  await assert.rejects(assertLivePostgresTestTarget(client, valid), /TCP server address must be loopback or RFC1918 private/);
 });
 
 test('live acceptance guard rejects a non-empty public schema even without tables', async () => {
@@ -91,4 +92,17 @@ test('live acceptance guard rejects unexpected live database identity and versio
   await assert.rejects(assertLivePostgresTestTarget(wrongDatabase, valid), /live database\/user/);
   const wrongVersion = liveClient({ identity: { version_num: 170000 } });
   await assert.rejects(assertLivePostgresTestTarget(wrongVersion, valid), /PostgreSQL 16 required/);
+});
+test('live acceptance guard accepts a private Docker bridge address', async () => {
+  const client = liveClient({ identity: { server_address: '172.20.0.2', client_address: '172.20.0.1' } });
+  const result = await assertLivePostgresTestTarget(client, valid);
+  assert.equal(result.serverAddress, '172.20.0.2');
+  assert.equal(result.clientAddress, '172.20.0.1');
+});
+
+test('live acceptance guard rejects public server and client addresses', async () => {
+  const publicServer = liveClient({ identity: { server_address: '198.51.100.10' } });
+  await assert.rejects(assertLivePostgresTestTarget(publicServer, valid), /server address must be loopback or RFC1918 private/);
+  const publicClient = liveClient({ identity: { client_address: '198.51.100.11' } });
+  await assert.rejects(assertLivePostgresTestTarget(publicClient, valid), /client address must be loopback or RFC1918 private/);
 });
