@@ -209,3 +209,10 @@ Confirmed carry-forward remains deliberately `not_available` (`outstanding_as_of
 
 
 Balance availability decision: the API returns `balance_status='not_available'` and `outstanding_as_of=null` for these snapshots. This is intentional: the available source does not establish a validated opening balance or prove completeness of the full historical movement population. `recorded_history_difference` is only a comparison across records currently available; it must never be labelled or consumed as the agent's payable balance. `provisional_available_under_current_evidence_state` is a planning indicator only, not an approved payable or payment instruction. The Local Admin explicitly displays the unavailable balance as `—`, not zero.
+
+
+### WP-0.4cq — prerequisite for a real agent payable balance (design only)
+
+Static schema review confirms that `key_finance_accounts.opening_balance` is an evidence-backed baseline for bank/cash account funds only. It is not an agent-compensation opening balance and must never be reused for that purpose. The current schema has no equivalent validated opening payable baseline per agent/currency, and the available movement history has not been proven complete from inception.
+
+A future real `outstanding_as_of` calculation requires, at minimum: (1) a separately defined immutable opening compensation baseline per agent and currency, effective from a stated date and supported by evidence; (2) an explicit rule distinguishing amounts owed to the agent from any prior advances, without silently converting an overpayment into an agent debt; (3) complete post-baseline commission-receipt and payout movement history, with movement-date and reconciliation-time cutoffs; and (4) a documented close policy for retroactive allocation/evidence changes. The bank-account opening baseline, monthly `net_due`, current document eligibility, and an unverified historical difference are not substitutes. Until these prerequisites and an authorized append-only correction policy are designed and approved, keep `balance_status='not_available'` and `outstanding_as_of=null`. No schema change or migration is part of this design note.
