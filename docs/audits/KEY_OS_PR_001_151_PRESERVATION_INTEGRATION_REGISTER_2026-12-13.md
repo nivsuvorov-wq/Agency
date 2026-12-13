@@ -247,3 +247,16 @@ Both donor lines and original PRs are preserved. Neither donor branch was merged
 GitHub Actions monthly quota is exhausted. No CI pass is claimed for #163 or #164. The source packages received static review, but local Node/PostgreSQL acceptance has not been run. Both packages remain internal integration candidates and are not production release approval.
 
 **Current release status remains: NOT RELEASE READY.**
+
+
+## PR #145–#151 disposition after second integration batch
+
+- **#145 — preserve/defer.** Open Draft, 160 changed paths. Its cumulative branch is 1,836 commits ahead and 47 behind current main (229 changed paths). It spans CRM workspace metadata/views, relations, record pages, background jobs, attachments, calendar, catalogue, buyer matching, deal lifecycle, finance/marketing analytics and workflow engine. Do not merge wholesale.
+- **Migration sequencing issue in #145:** duplicate prefixes 020, 021, 022 and 023 each identify two different SQL files. Before any extraction, establish a single explicit migration registry/order and verify all dependencies.
+- **#146–#150 — preserve alternatives.** Five overlapping workflow-step persistence drafts, each approximately six files. Do not merge multiple variants; no current product need justifies continuing generic workflow-engine expansion.
+- **#151 — preserve/freeze.** Open Draft, 139 changed paths; cumulative branch is 2,530 commits ahead and 47 behind current main (300 changed paths). It contains migrations 045–060, durable workflow effects/reconciliation, attachment scanning, showing and signed-contract additions. The branch's own static audit says no crm.workflow.execute.v1 worker handler, concrete provider adapter or operational KMS integration is connected. Not an operational automation feature and not safe as a wholesale merge.
+- Showing/follow-up and signed-contract confirmation remain possible later bounded business slices; generic workflow/control-plane expansion is deferred.
+
+**Current main integration checkpoint:** #163 and #164 are merged as clean, main-based squash commits. PRs #145–#151 remain preserved and unmerged. Continue with targeted direct-main candidates, including PR #135 Finance exact-decimal, after a separate source review.
+
+**Release status: NOT RELEASE READY.** No CI pass or local PostgreSQL acceptance is claimed while the Actions quota remains exhausted.
