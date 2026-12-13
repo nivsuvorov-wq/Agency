@@ -155,3 +155,8 @@ No SQL migration, repository persistence, HTTP endpoint, scheduler, movement lin
 ### Runtime composition note
 
 The isolated Event Core runtime now exposes this pure builder at `bankIntegrations.tochkaStatementRegistry.buildDraft`. This is a source-level composition seam only. It has no fingerprint key configured by default, does not persist records and does not enable bank import or reconciliation.
+
+
+## WP-0.4cj — persistence transaction contract
+
+Added `docs/finance/KEY_OS_BANK_STATEMENT_REGISTRY_PERSISTENCE_CONTRACT_DRAFT_2026-12-13.md`, a transaction contract for deterministic advisory-lock ordering, same-identity/same-digest idempotent replay, different/unverifiable-digest conflict, atomic batch+line+observation writes, and candidate-only provenance events. Added a pure `tochka-statement-registry-persistence-contract.mjs` planner; it has no database client and returns `persistenceEnabled: false`. Added non-runnable SQL artifact `sql/drafts/080_tochka_statement_registry.sql.draft` for four append-only record sets and update/delete/truncate guards. It is outside migration discovery and is not to be applied. Fingerprint key version is now explicit in the metadata contract; rotation/cross-version identity remains an owner/security gate. Tests are AUTHORED / NOT_RUN. No runtime writer, migration, database or API.
