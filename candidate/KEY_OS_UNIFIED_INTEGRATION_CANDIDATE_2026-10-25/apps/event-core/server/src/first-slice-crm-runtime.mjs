@@ -55,7 +55,7 @@ import { createTochkaStatementImportPipeline } from './tochka-statement-import-p
  * documented security and release acceptance gates. All record scopes and writes remain
  * in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null, attachmentScanner = null, statementArchiveStorage = null } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null, attachmentScanner = null, statementArchiveStorage = null, tochkaAccountId = null, tochkaTransport = null, tochkaIdentityLookup = null, tochkaMovementMatcher = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -140,11 +140,13 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
       ) === true;
     }
   });
-  const tochkaBankStatementAdapter = createTochkaBankStatementAdapter();
+  const tochkaBankStatementAdapter = createTochkaBankStatementAdapter({ accountId: tochkaAccountId, transport: tochkaTransport });
   const resolvedTochkaStatementArchiveStorage = statementArchiveStorage || createTochkaStatementArchiveStorage({ enabled: false });
   const tochkaStatementImportPipeline = createTochkaStatementImportPipeline({
     adapter: tochkaBankStatementAdapter,
-    archiveStorage: resolvedTochkaStatementArchiveStorage
+    archiveStorage: resolvedTochkaStatementArchiveStorage,
+    identityLookup: tochkaIdentityLookup,
+    movementMatcher: tochkaMovementMatcher
   });
   const financeRepository = createFinanceRepository(pool, {
     authorizeRecordAgentAllocation: async ({ actor }) =>
