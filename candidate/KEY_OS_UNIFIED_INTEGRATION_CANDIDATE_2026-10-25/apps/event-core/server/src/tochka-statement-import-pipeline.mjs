@@ -79,12 +79,30 @@ export function createTochkaStatementImportPipeline({
       throw invalid('invalid_or_duplicate_source_identity');
     }
 
-    const archive = await archiveStorage.putStatementArtifact({
-      accountId: statement.accountId,
-      statementId: statement.statementId,
-      body: statement.rawArtifactBytes,
-      contentType: 'application/json'
-    });
+    let archive;
+    try {
+      archive = await archiveStorage.putStatementArtifact({
+        accountId: statement.accountId,
+        statementId: statement.statementId,
+        body: statement.rawArtifactBytes,
+        contentType: 'application/json'
+      });
+    } catch (error) {
+      if (error?.name === 'PreconditionFailed' || error?.code === 'PreconditionFailed' || error?.$metadata?.httpStatusCode === 412) {
+        return frozen({
+          provider: 'tochka',
+          accountId: statement.accountId,
+          statementId: statement.statementId,
+          importStatus: 'existing_archive_requires_identity_review',
+          archiveStatus: 'conditional_create_conflict',
+          duplicateDetectionStatus: 'not_run',
+          reconciliationStatus: 'not_started',
+          databaseRowsCreated: false,
+          cashMovementsCreated: false
+        });
+      }
+      throw error;
+    }
     if (!archive || typeof archive.storageKey !== 'string' ||
         typeof archive.contentSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(archive.contentSha256)) {
       throw invalid('statement_archive_receipt_invalid');
