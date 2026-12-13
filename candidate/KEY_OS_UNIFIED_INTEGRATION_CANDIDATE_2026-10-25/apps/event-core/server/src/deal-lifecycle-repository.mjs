@@ -1,15 +1,21 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const STATUSES=Object.freeze(['booking_confirmed','documents_preparation','mortgage_approval','contract_preparation','contract_signed','registration','completed','cancelled']);
-const NEXT=Object.freeze({
- booking_confirmed:['documents_preparation'],
- documents_preparation:['mortgage_approval','contract_preparation'],
- mortgage_approval:['contract_preparation'],
- contract_preparation:['contract_signed'],
- contract_signed:['registration'],
- registration:['completed'],
- completed:[],
- cancelled:[]
+export const DEAL_LIFECYCLE_STATUSES=Object.freeze(['booking_confirmed','documents_preparation','documents_requested','documents_received','documents_handed_to_developer','mortgage_approval','contract_preparation','contract_signed','registration','completed','cancelled']);
+export const DEAL_LIFECYCLE_TRANSITIONS=Object.freeze({
+ booking_confirmed:Object.freeze(['documents_requested','documents_preparation']),
+ // Legacy deals move through the explicit handoff rather than bypassing it.
+ documents_preparation:Object.freeze(['documents_requested']),
+ documents_requested:Object.freeze(['documents_received']),
+ documents_received:Object.freeze(['mortgage_approval','documents_handed_to_developer']),
+ mortgage_approval:Object.freeze(['documents_handed_to_developer']),
+ documents_handed_to_developer:Object.freeze(['contract_preparation']),
+ contract_preparation:Object.freeze(['contract_signed']),
+ contract_signed:Object.freeze(['registration']),
+ registration:Object.freeze(['completed']),
+ completed:Object.freeze([]),
+ cancelled:Object.freeze([])
 });
+const STATUSES=DEAL_LIFECYCLE_STATUSES;
+const NEXT=DEAL_LIFECYCLE_TRANSITIONS;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
 const conflict=code=>Object.assign(new Error(code),{status:409});

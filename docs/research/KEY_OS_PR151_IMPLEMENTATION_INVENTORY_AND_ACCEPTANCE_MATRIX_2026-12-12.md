@@ -14,13 +14,15 @@ PR #151 remains a large mixed-scope integration. Consult the live PR metadata fo
 | Area | Files | Assessment |
 |---|---:|---|
 | Event Core SQL migrations | 16 | Workflow (045–053), showing (054–055), signed-contract evidence (056), calendar (057), attachment scan/review (058–059), optional signed-contract evidence correction (060) |
-| Event Core source | 22 | Domain changes plus a disproportionately large workflow execution/effect/reconciliation implementation |
-| Tests / PostgreSQL assertions | 11 | Test source exists; current PR head has no associated pull-request workflow runs returned by GitHub |
-| Local Admin UI | 1 | Showing, analytics, deal-page attachment upload/list/download and optional manager review controls; browser acceptance remains unverified |
-| Project documentation | 38 | Extensive audits, designs, contracts and roadmap updates |
-| Candidate documentation | 3 | Workflow/security contracts and lead lifecycle proposal |
-| Decision register | 1 | Decision status updates |
-| **Total** | **88** | **Large mixed-scope integration PR; not a single validated release unit** |
+| Event Core source | 32 | Domain changes plus a disproportionately large workflow execution/effect/reconciliation implementation |
+| Event Core tests | 28 | Unit tests and PostgreSQL acceptance/assertion source; existence does not establish passing execution |
+| Local Admin public assets | 2 | Main UI and styles; browser acceptance remains unverified |
+| Local Admin source | 1 | Event Core auth proxy |
+| Local Admin tests | 3 | Auth proxy, CRM deep-link and Local Admin tests |
+| Project documentation | 49 | Audits, designs, contracts, implementation inventory and roadmap updates |
+| Candidate documentation | 4 | Server and candidate architecture/security documentation |
+| Other candidate files | 4 | Decision register, package manifest, README and environment example |
+| **Total** | **139** | **Large mixed-scope integration PR; not a single validated release unit** |
 
 **Core finding:** PR #151 combines two very different kinds of work:
 - useful agency-facing CRM completion: showing operations, follow-up, reporting, signed-contract outcome semantics;
@@ -32,13 +34,12 @@ This is a static source/documentation inventory. It is not a code-quality sign-o
 
 ## 2. PR and verification status
 
-- PR #151: `open`, `draft=true`, `merged=false`, `mergeable=false`.
-- Latest checked head: `9f827900e58de4a2d30299691e580722d0006688`.
-- GitHub Actions returned no pull-request workflow runs during this review. Unit, PostgreSQL and browser tests remain unexecuted; no live migration or deployment is claimed.
-- Reviewed head SHA: `9453fc969bf005f4fe10e46677c519f28414be54`.
-- Base branch is the Twenty workspace foundation branch, not the default branch.
-- GitHub Actions workflow-run lookup for the reviewed head and `pull_request` event returned an empty list.
-- No current test execution, PostgreSQL acceptance, browser acceptance, migration application or deployment is evidenced by this review.
+- PR #151: `open`, `draft=true`, `merged=false`, `mergeable=true` (latest metadata check).
+- Current PR head: `a264226d51da2dca69623a38fe184e0d147af0f0`; base SHA: `27124329e1b2cd1e0f994f1a0991fbcebb117a45`.
+- Live PR metadata reports 694 commits and 139 changed files. The PR description's earlier 144-commit / 19-file summary is stale and must be reconciled before merge.
+- All three current pull-request workflows fail on this exact PR #151 head: committed source tree CI, Local Admin auth UI, and first CRM cycle compatibility audit. The same three workflows fail on stacked PR #152, so these failures predate PR #152.
+- GitHub job-step responses contain no step data and job-log downloads return storage 404; exact failure causes cannot be established through the connected GitHub interface.
+- Unit, PostgreSQL and browser acceptance remain unverified; no live migration or deployment is claimed.
 - Server package declares Node `>=22`; scripts include:
   - `npm test` → `node --test --test-concurrency=1 tests/*.test.mjs`
   - `npm run test:postgres`
@@ -305,3 +306,44 @@ Source changes are committed, but no unit test, PostgreSQL acceptance, browser t
 Source read-back confirms the owner-approved rule was already implemented before this pass: no attachment is required; signed date is required; manager review state is not a gate; optional evidence must be same-deal and technically clean/available/integrity-verified; manager-only named authorization remains. Migration 060 is the forward correction to migration 056. The Local Admin form already supports no-file confirmation and optional evidence selection.
 
 This pass added a narrow validation guard in deal-lifecycle-repository.mjs: signed_at cannot be more than five minutes in the future (future_signed_at), with a corresponding unit-test case. The five-minute tolerance is for clock skew between systems. The test source was committed but not executed. No PostgreSQL migration, browser test, CI run, deployment or production storage activation is claimed.
+
+## Current verification refresh — 2026-12-11 12:15 UTC
+
+This addendum supersedes earlier statements in this document that no workflow runs were returned.
+
+### Live PR facts
+
+- PR #151 is still Draft / Open / unmerged. Current head `a264226d51da2dca69623a38fe184e0d147af0f0`; base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`; GitHub reports 694 commits and 139 changed files.
+- PR #152 is a separate Draft / Open PR stacked directly on PR #151. It adds the V1 developer handoff milestones using migration 061 and the existing append-only lifecycle; current inspected diff is 9 files. It must not be merged independently.
+- PR #151's description has been corrected to match the live 694-commit / 139-file metadata. Its implementation inventory table has also been refreshed to 139 files.
+
+### CI evidence and source-level blocker
+
+- All three workflows fail on the exact PR #151 head and also fail on PR #152. Rerunning the three failed workflows on the PR #151 head produced the same failures.
+- GitHub returns `logs_url: null` and `steps: null` for the failed jobs; downloading logs returns storage 404 and no artifacts exist. The exact runtime failure messages are unavailable.
+- One independent deterministic source issue is confirmed: Event Core server `package.json` declares `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`, while the matching `package-lock.json` root dependency set contains only `argon2` and `pg`. The canonical source-tree workflow runs `npm ci`, so the lockfile must be regenerated and the lockfile checksum manifest refreshed before this source baseline can pass clean installation. Do not hand-edit transitive lock metadata.
+- No local unit, PostgreSQL 16, browser or production migration acceptance was executed. No database was changed and no deployment occurred.
+
+### Handoff lifecycle correction in stacked PR #152
+
+- New and legacy pre-contract paths now require `documents_handed_to_developer` before `contract_preparation`.
+- Legacy `documents_preparation` and `mortgage_approval` states continue through the handoff path; already-progressed deals at `contract_preparation` or later are unaffected.
+- Transition policy is exported as deeply frozen constants for direct unit assertions. A test verifies the exact allowed path and rejects the previous bypass.
+- PR #152 remains draft and runtime-unverified.
+
+### Next release gates
+
+1. Regenerate Event Core server `package-lock.json` from the exact declared `package.json` using npm, then update the lockfile checksum manifest.
+2. Diagnose the CI runner/job failure from actual job logs once GitHub exposes them; rerun the canonical workflow.
+3. Execute Node unit tests and guarded PostgreSQL 16 acceptance against the committed source.
+4. Execute browser acceptance for agent and manager workflows.
+5. Only then decide whether PR #151 should be split before integration; keep the generic workflow runtime frozen and outside the agency's first release scope.
+
+
+### Clarification after inspecting workflow definitions and runtime imports
+
+- The AWS SDK packages must **not** be removed from `package.json` as a workaround: `src/attachment-storage-runtime.mjs` dynamically imports both packages when S3 attachment storage is explicitly enabled, and `src/s3-compatible-attachment-storage.mjs` implements the adapter contract.
+- The lockfile mismatch is a proven clean-install defect: the manifest declares both AWS packages, but the root package entry in the lockfile does not. It is not proven to be the cause of the currently observed GitHub Actions failures.
+- The current failed source-tree run contains 15 failed matrix jobs; the Local Admin and first CRM workflows also fail. All three runs finish within seconds. GitHub's job API exposes no steps, runner details or logs for these failed jobs. Therefore we cannot conclude that npm, tests, PostgreSQL, or browser steps actually started; do not attribute these failures to source-code tests without evidence.
+- The current execution environment cannot reach the npm registry (a metadata request timed out), and no npm cache contains the AWS packages. The lockfile has deliberately not been hand-edited. The correct repair requires running npm's lockfile generator in a registry-connected trusted environment, then refreshing `KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256`.
+- No new Actions run or test execution was started during this follow-up. Existing failure records were inspected only.
