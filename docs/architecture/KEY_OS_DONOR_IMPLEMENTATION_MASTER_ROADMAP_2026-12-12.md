@@ -1954,3 +1954,8 @@ Created `docs/finance/KEY_OS_OBLIGATION_LIFECYCLE_AND_APPROVAL_DESIGN_DRAFT_2026
 ### WP-0.4bt — CFO financial calendar and liquidity forecast (draft)
 
 Created `docs/finance/KEY_OS_CFO_FINANCIAL_CALENDAR_AND_LIQUIDITY_FORECAST_DESIGN_DRAFT_2026-12-13.md`. Defines CFO overview, daily/weekly/monthly calendar, upcoming obligation register, expected inflow view, account/currency-separated liquidity forecast, base/conservative/stress scenarios, cash-shortfall signals, as-of cutoffs, immutable forecast snapshots, permissions and audit. Explicitly separates reconciled actual cash, accrued obligations, approved/planned commitments and forecast inflows; no invented opening balance, probabilities, receivables or buffer. No payment initiation. Owner approval required before schema/API/UI/runtime.
+
+
+### WP-0.4bu — budgeting and plan-fact control (draft)
+
+Created `docs/finance/KEY_OS_BUDGETING_AND_PLAN_FACT_CONTROL_DESIGN_DRAFT_2026-12-13.md`. Defines one versioned hierarchical budget plan for agency/departments/teams/cost centers/budget owners/articles/campaigns, with explicit P&L/cash/commitment/forecast bases, immutable approvals/revisions, parent-child anti-double-counting, plan-fact comparability, marketing budget linkage, agent compensation boundaries, RBAC and overspend review. Budget remains a plan, never a bank movement, obligation or payment rail. No canonical budget register was found in inspected contract scope; campaign budget stays unavailable/null. Owner approval required before schema/API/UI/runtime.
