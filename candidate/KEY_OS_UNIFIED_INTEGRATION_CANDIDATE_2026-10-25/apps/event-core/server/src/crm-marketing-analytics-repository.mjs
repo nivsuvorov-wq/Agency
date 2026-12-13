@@ -1,0 +1,198 @@
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const denied=()=>Object.assign(new Error('forbidden'),{status:403});
+const invalid=code=>Object.assign(new Error(code),{status:400});
+function validate(principal){
+ if(!principal||principal.active!==true||principal.role!=='manager'||!UUID.test(principal.userId||''))throw denied();
+}
+function date(value,name){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw invalid('invalid_'+name);
+ const parsed=new Date(value+'T00:00:00.000Z');
+ if(Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==value)throw invalid('invalid_'+name);
+ return value;
+}
+const REPORT_SQL=`
+WITH bounds AS (
+ SELECT ($1::date::timestamp AT TIME ZONE 'UTC') AS from_at,
+        (($2::date + 1)::timestamp AT TIME ZONE 'UTC') AS until_at
+),
+cohort AS (
+ SELECT l.lead_id,l.received_at,
+   COALESCE(NULLIF(btrim(l.source),''),'Не указан') AS source,
+   COALESCE(NULLIF(btrim(l.channel),''),'Не указан') AS channel,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_source'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,source}'),'')) AS utm_source,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_medium'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,medium}'),'')) AS utm_medium,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_campaign'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,campaign}'),'')) AS utm_campaign,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_content'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,content}'),'')) AS utm_content,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_term'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,term}'),'')) AS utm_term,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'landing_page'),''),NULLIF(btrim(l.raw_metadata->>'landingPage'),'')) AS landing_page,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'referrer'),''),NULLIF(btrim(l.raw_metadata->>'referer'),'')) AS referrer
+ FROM key_leads l CROSS JOIN bounds b
+ WHERE l.received_at>=b.from_at AND l.received_at<b.until_at
+),
+deal_state AS (
+ SELECT d.id,d.lead_id,d.booked_at,COALESCE(e.to_status,'booking_confirmed') AS status,
+        completed_event.completed_at
+ FROM key_deals d JOIN cohort c ON c.lead_id=d.lead_id
+ CROSS JOIN bounds b
+ LEFT JOIN LATERAL (
+   SELECT le.to_status FROM key_deal_lifecycle_events le
+   WHERE le.deal_id=d.id AND le.created_at<b.until_at
+   ORDER BY le.sequence_no DESC LIMIT 1
+ ) e ON TRUE
+ LEFT JOIN LATERAL (
+   SELECT min(le.created_at) AS completed_at
+   FROM key_deal_lifecycle_events le
+   WHERE le.deal_id=d.id AND le.to_status='completed' AND le.created_at<b.until_at
+ ) completed_event ON TRUE
+ WHERE d.booked_at<b.until_at
+),
+outcomes AS (
+ SELECT c.lead_id,c.received_at,count(d.id)::int AS bookings,
+   count(d.id) FILTER(WHERE d.status='completed')::int AS completed_deals,
+   count(d.id) FILTER(WHERE d.status='cancelled')::int AS cancelled_bookings,
+   min(d.booked_at) AS first_booked_at,
+   EXTRACT(EPOCH FROM (min(d.booked_at)-c.received_at))/3600.0 AS lead_to_booking_hours
+ FROM cohort c LEFT JOIN deal_state d ON d.lead_id=c.lead_id
+ GROUP BY c.lead_id,c.received_at
+),
+deal_completion_timing AS (
+ SELECT d.lead_id,EXTRACT(EPOCH FROM (d.completed_at-d.booked_at))/3600.0 AS duration_hours
+ FROM deal_state d
+ WHERE d.status='completed' AND d.completed_at IS NOT NULL AND d.completed_at>=d.booked_at
+),
+source_completion_timing AS (
+ SELECT c.source,c.channel,
+   round(avg(t.duration_hours)::numeric,1) AS average_booking_to_completion_hours,
+   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY t.duration_hours)::numeric,1) AS median_booking_to_completion_hours
+ FROM cohort c JOIN deal_completion_timing t ON t.lead_id=c.lead_id
+ GROUP BY c.source,c.channel
+),
+campaign_completion_timing AS (
+ SELECT c.utm_source,c.utm_medium,c.utm_campaign,
+   round(avg(t.duration_hours)::numeric,1) AS average_booking_to_completion_hours,
+   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY t.duration_hours)::numeric,1) AS median_booking_to_completion_hours
+ FROM cohort c JOIN deal_completion_timing t ON t.lead_id=c.lead_id
+ GROUP BY c.utm_source,c.utm_medium,c.utm_campaign
+),
+first_responses AS (
+ SELECT DISTINCT ON (i.lead_id)
+   i.lead_id,i.occurred_at,l.received_at
+ FROM key_interactions i
+ JOIN cohort l ON l.lead_id=i.lead_id
+ CROSS JOIN bounds b
+ WHERE i.direction='outbound'
+   AND i.occurred_at>=l.received_at
+   AND i.occurred_at<b.until_at
+ ORDER BY i.lead_id,i.occurred_at,i.id
+),
+source_rows AS (
+ SELECT c.source,c.channel,count(*)::int AS leads,
+   count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
+   count(*) FILTER(WHERE o.completed_deals>0)::int AS leads_with_completed_deal,
+   count(*) FILTER(WHERE o.cancelled_bookings>0)::int AS leads_with_cancelled_booking,
+   COALESCE(sum(o.bookings),0)::int AS bookings,
+   COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings,
+   round(COALESCE(sum(o.cancelled_bookings),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_cancellation_rate_percent,
+   round(COALESCE(sum(o.completed_deals),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_completion_rate_percent,
+   round(avg(o.lead_to_booking_hours) FILTER(WHERE o.first_booked_at IS NOT NULL)::numeric,1) AS average_lead_to_booking_hours,
+   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY o.lead_to_booking_hours) FILTER(WHERE o.first_booked_at IS NOT NULL)::numeric,1) AS median_lead_to_booking_hours,
+   sct.average_booking_to_completion_hours,
+   sct.median_booking_to_completion_hours,
+   count(fr.lead_id)::int AS leads_with_first_response,
+   round(avg(EXTRACT(EPOCH FROM (fr.occurred_at-fr.received_at))/3600)::numeric,1) AS average_first_response_hours,
+   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (fr.occurred_at-fr.received_at))/3600)::numeric,1) AS median_first_response_hours
+ FROM cohort c JOIN outcomes o USING(lead_id)
+ LEFT JOIN first_responses fr ON fr.lead_id=c.lead_id
+ LEFT JOIN source_completion_timing sct ON sct.source=c.source AND sct.channel=c.channel
+ GROUP BY c.source,c.channel,sct.average_booking_to_completion_hours,sct.median_booking_to_completion_hours
+),
+campaign_rows AS (
+ SELECT c.utm_source,c.utm_medium,c.utm_campaign,
+   count(*)::int AS leads,
+   count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
+   count(*) FILTER(WHERE o.completed_deals>0)::int AS leads_with_completed_deal,
+   count(*) FILTER(WHERE o.cancelled_bookings>0)::int AS leads_with_cancelled_booking,
+   COALESCE(sum(o.bookings),0)::int AS bookings,
+   COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings,
+   round(COALESCE(sum(o.cancelled_bookings),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_cancellation_rate_percent,
+   round(COALESCE(sum(o.completed_deals),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_completion_rate_percent,
+   round(avg(o.lead_to_booking_hours) FILTER(WHERE o.first_booked_at IS NOT NULL)::numeric,1) AS average_lead_to_booking_hours,
+   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY o.lead_to_booking_hours) FILTER(WHERE o.first_booked_at IS NOT NULL)::numeric,1) AS median_lead_to_booking_hours,
+   cct.average_booking_to_completion_hours,
+   cct.median_booking_to_completion_hours
+ FROM cohort c JOIN outcomes o USING(lead_id)
+ LEFT JOIN campaign_completion_timing cct ON cct.utm_source IS NOT DISTINCT FROM c.utm_source AND cct.utm_medium IS NOT DISTINCT FROM c.utm_medium AND cct.utm_campaign IS NOT DISTINCT FROM c.utm_campaign
+ WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL
+ GROUP BY c.utm_source,c.utm_medium,c.utm_campaign,cct.average_booking_to_completion_hours,cct.median_booking_to_completion_hours
+),
+summary AS (
+ SELECT count(*)::int AS leads,
+   count(*) FILTER(WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL)::int AS utm_attributed_leads,
+   count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
+   COALESCE(sum(o.bookings),0)::int AS bookings,
+   COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings,
+   count(*) FILTER(WHERE o.cancelled_bookings>0)::int AS leads_with_cancelled_booking,
+   round(COALESCE(sum(o.cancelled_bookings),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_cancellation_rate_percent,
+   round(COALESCE(sum(o.completed_deals),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_completion_rate_percent
+ FROM cohort c JOIN outcomes o USING(lead_id)
+)
+SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
+ COALESCE((SELECT json_agg(source_rows ORDER BY leads DESC,source,channel) FROM source_rows),'[]'::json) AS sources,
+ COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns,
+ COALESCE((SELECT json_agg(spend_rows ORDER BY total_spend DESC,source,channel,currency) FROM (
+   SELECT source,channel,campaign,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
+   FROM key_marketing_spend_entries CROSS JOIN bounds
+   WHERE spend_date >= $1::date AND spend_date <= $2::date
+   GROUP BY source,channel,campaign,currency
+ ) spend_rows),'[]'::json) AS spend_rows,
+ COALESCE((SELECT json_agg(reconciliation ORDER BY total_spend DESC,source,channel,campaign,currency) FROM (
+   SELECT spend.source,spend.channel,spend.campaign,spend.currency,
+          spend.total_spend,spend.entries,
+          COALESCE(source_match.leads,0)::int AS source_channel_leads,
+          COALESCE(campaign_match.leads,0)::int AS utm_campaign_leads,
+          CASE
+            WHEN COALESCE(source_match.leads,0)>0 AND COALESCE(campaign_match.leads,0)>0 THEN 'exact_source_channel_and_utm_campaign'
+            WHEN COALESCE(source_match.leads,0)>0 THEN 'source_channel_only'
+            WHEN COALESCE(campaign_match.leads,0)>0 THEN 'utm_campaign_only'
+            ELSE 'unmatched'
+          END AS match_status
+   FROM (
+     SELECT source,channel,campaign,currency,
+            sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
+     FROM key_marketing_spend_entries CROSS JOIN bounds
+     WHERE spend_date >= $1::date AND spend_date <= $2::date
+     GROUP BY source,channel,campaign,currency
+   ) spend
+   LEFT JOIN source_rows source_match
+     ON source_match.source=spend.source AND source_match.channel=spend.channel
+   LEFT JOIN campaign_rows campaign_match
+     ON campaign_match.utm_source=spend.source
+    AND campaign_match.utm_medium=spend.channel
+    AND campaign_match.utm_campaign=spend.campaign
+ ) reconciliation),'[]'::json) AS spend_reconciliation
+`;
+export function createCrmMarketingAnalyticsRepository(pool){
+ if(!pool||typeof pool.query!=='function')throw new TypeError('query_capable_pool_required');
+ return Object.freeze({
+  async getMarketingAnalytics(principal,{from,to}={}){
+   validate(principal);
+   const fromDate=date(from,'from_date'),toDate=date(to,'to_date');
+   if(fromDate>toDate)throw invalid('invalid_date_range');
+   const span=(Date.parse(toDate+'T00:00:00Z')-Date.parse(fromDate+'T00:00:00Z'))/86400000;
+   if(span>365)throw invalid('date_range_too_large');
+   const result=await pool.query(REPORT_SQL,[fromDate,toDate]);
+   const row=result.rows[0]||{};
+   return Object.freeze({
+    from:fromDate,to:toDate,
+    summary:row.summary||{leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0,leads_with_cancelled_booking:0,booking_cancellation_rate_percent:null,booking_completion_rate_percent:null},
+    sources:Array.isArray(row.sources)?row.sources:[],
+    campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
+    spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[],
+    spendReconciliation:Array.isArray(row.spend_reconciliation)?row.spend_reconciliation:[]
+   });
+  }
+ });
+}
