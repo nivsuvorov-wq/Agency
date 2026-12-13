@@ -890,7 +890,8 @@ export function createFinanceReadModel(pool, {
              AND ($2::date IS NULL OR m.movement_date <= $2)
              AND ($3::text IS NULL OR m.currency=$3)
            GROUP BY m.account_ref,m.currency,a.id
-           ORDER BY m.currency,m.account_ref NULLS LAST`,
+           ORDER BY m.currency,m.account_ref NULLS LAST
+           LIMIT 201`,
           [fromDate, toDate, currency]
         );
         const hasMore = result.rows.length > limit;
@@ -902,7 +903,8 @@ export function createFinanceReadModel(pool, {
           bank_movement_traceability: Object.freeze({
             status: 'movement_account_traceability_only',
             scope: Object.freeze({ from: fromDate, to: toDate, currency }),
-            groups: bankTraceability.rows,
+            groups: bankTraceability.rows.slice(0, 200),
+            groups_page: Object.freeze({ limit: 200, has_more: bankTraceability.rows.length > 200 }),
             statement_provenance_status: 'not_available',
             note: 'This summarizes existing KEY OS movements and account references only. It does not prove that a bank statement was imported or matched to a movement.'
           }),
