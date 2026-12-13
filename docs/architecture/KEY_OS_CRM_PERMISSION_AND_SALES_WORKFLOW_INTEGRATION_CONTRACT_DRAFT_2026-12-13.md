@@ -495,3 +495,83 @@ After WP-AUTH-CRM-00 is accepted, proceed with WP-AUTH-CRM-01 (complete route/ac
 - `apps/local-admin/public/app.js` currently consumes `contact_phone` and `contact_email` in global lead search text, lead cards, phone/email table columns and the selected-lead detail panel. A server-side field projection correction must be paired with role-aware UI behavior; UI hiding alone is not a security control.
 - The same file's manager operations panel renders the individual task queue using task title, contact name, assignee and due time. Remove/replace that detailed queue if the safe aggregate-only policy is retained.
 - Keep the existing manager contact search used specifically by `lead.create_from_existing_contact`; do not turn it into a general contact browser.
+
+
+## 13. WP-AUTH-CRM-00 — file-by-file implementation plan
+
+**Status:** implementation plan only; source code remains unchanged.  
+**Priority:** blocking prerequisite before enabling Buyer Matching, catalogue, booking or attachment writes.  
+**Target:** reconcile the existing manager read projection with D-05/D-07 while preserving the approved agent experience and narrow manager handoff/contact-creation exceptions.
+
+### 13.1 Scope and invariants
+
+1. Manager lead visibility remains agency-wide, including unassigned leads. This is record visibility, not permission to read linked contact details.
+2. Agent lead visibility remains limited to leads currently assigned to that agent.
+3. Manager lead list/detail must not return contact phone or email. Until the owner explicitly approves contact_name as a minimal lead label, the safe implementation omits all contact fields from the manager lead projection.
+4. Manager operations overview remains available as aggregate workload/signals only. It must not return individual task rows or fields that identify or describe a task, linked lead, contact or task assignee.
+5. The manager contact-search exception remains available only through lead.create_from_existing_contact for the lead-creation flow. It is not a general contact lookup or a substitute for contact detail permission.
+6. Manager task handoff remains limited to open tasks linked to the exact lead being reassigned. Do not reuse the handoff preview as a team-wide task queue.
+7. UI behavior is adapted to the server projection, but server/repository enforcement is authoritative. Hiding fields in the browser is not a security control.
+8. Do not add a new manager task-queue capability unless the owner explicitly approves a separate policy.
+
+### 13.2 File-by-file change plan
+
+| File | Planned change | Guardrail |
+|---|---|---|
+| apps/event-core/server/src/lead-scope-repository.mjs | Split manager and agent SELECT projections in the shared list-query builder. Agent list/detail retain their currently approved contact fields. Manager list/detail omit contact_phone and contact_email; default safe projection also omits contact_name and contact_id until field-level approval. | Keep role validation and row predicates unchanged: agent by responsible_user_id; manager agency-wide. |
+| Same repository | Make manager query capabilities consistent with the approved projection: manager must not filter or sort by hidden contact name unless owner explicitly approves it as a label. Keep contact_name filter/sort available to agents if already part of their approved experience. | Do not allow hidden fields to remain queryable as a side channel. Review custom-field projection separately; preserve existing managerVisible checks. |
+| apps/event-core/server/src/crm-http.mjs | Keep GET list/detail routes bound to lead.read.agency for managers and lead.read.assigned for agents. Confirm response serialization does not rehydrate contact fields from another repository. Keep contact-search route separately guarded by lead.create_from_existing_contact. | No broad contact permission and no role-based fallback that bypasses repository projection. |
+| apps/local-admin/src/event-core-auth-proxy.mjs | No new route is required for this work package. Retain the existing explicit GET allowlist for lead list/detail and operations overview. Verify no proxy mapping injects or reconstructs contact data. | BFF allowlisting is transport permission only; it does not grant data scope. Do not widen the allowlist. |
+| apps/event-core/server/src/crm-operations-repository.mjs | Remove the manager-wide individual task query. Return only the existing aggregate workload rows and aggregate signals. Target response shape: { generatedAt, workload, signals }; remove tasks. | Preserve aggregate counts only. Do not return task IDs, titles, descriptions, contact names, lead IDs/statuses, or per-task timestamps. |
+| apps/event-core/server/src/crm-http.mjs | Keep GET /api/crm/operations/overview as a manager aggregate endpoint; verify non-manager rejection and that the response contains no task collection. | No generic task-read action and no new manager task-list permission. |
+| apps/local-admin/public/app.js | Make lead search/rendering role-aware. Manager search must not include phone/email and must not rely on hidden contact fields. Remove manager phone/email columns and hide phone/email in the manager lead detail panel. Use a neutral fallback label where no approved contact label exists. Agent rendering retains its current contact experience. | Do not treat UI omission as the access control; it must match the server projection. |
+| Same UI file | Replace the manager operations “Очередь внимания” task table with an aggregate-only explanation/summary. Render workload counts and aggregate overdue/due signals only; do not expect or render overview.tasks. | Do not synthesize task rows from other endpoints. Do not fetch manager task list/detail to repopulate the panel. |
+| Acceptance tests for the affected repositories/routes/UI | Add positive and negative cases listed in §13.4. | Test design only in this plan; execution remains blocked by the repository working agreement until separately authorized. |
+
+### 13.3 Projection and metric details
+
+**Lead list/detail**
+- Agent projection: preserve contact_name, contact_phone, contact_email as currently required by the assigned-agent workflow.
+- Manager projection, safe default: no contact name, phone, email or contact ID. If the owner approves a minimal contact display name later, add only that field to the manager allowlist and document the reason; do not infer phone/email access from that approval.
+- Review manager query filters/sorts as well as returned columns. A hidden contact field must not remain a manager filter/sort dimension unless the owner explicitly approves that capability.
+- The manager's lead-creation contact search remains a distinct action-scoped exception and must not be used to enrich existing lead list/detail responses.
+
+**Operations overview**
+- Retain the existing aggregate workload dimensions: active agent label/identity and counts of assigned leads, open tasks, overdue tasks and tasks due in the next 24 hours.
+- Retain aggregate signal counts for overdue tasks, tasks due in 24 hours and unassigned leads.
+- Keep the current untouched_48h_leads signal out of SLA/performance interpretation until its evidence window and working-hours denominator are corrected. At minimum, outbound interactions must be constrained to occurred_at >= lead.received_at; elapsed wall-clock time must not be described as a working-hours SLA.
+- Do not expose per-task records in the aggregate response. If the owner later approves a limited queue, that is a separate work package requiring a dedicated named action, exact task row/field scope, audit policy and negative acceptance cases.
+
+### 13.4 Acceptance matrix
+
+| Actor / request | Expected result | Must not happen |
+|---|---|---|
+| Manager GET agency lead list | All agency leads, including unassigned, with only approved lead fields | No contact phone/email; no contact ID; no unapproved contact-name field |
+| Manager GET one agency lead | Same approved manager field projection as list | No contact phone/email or linked contact-detail expansion |
+| Agent GET assigned lead list/detail | Only currently assigned leads; existing approved agent contact fields remain | No cross-agent lead access |
+| Agent GET another agent's lead | Denied/not found according to the existing scoped route contract | No record or contact data leakage |
+| Manager contact search during lead creation | Allowed only when lead.create_from_existing_contact authorizes the action | No general contact directory/detail access |
+| Manager GET operations overview | Aggregate workload and aggregate signals only | No tasks array or individual task/lead/contact fields |
+| Agent GET manager operations overview | Denied | No aggregate manager endpoint access |
+| Manager handoff preview for a lead | Only open tasks linked to that exact lead, for the approved reassignment flow | No unrelated task queue or other lead's tasks |
+| Manager lead filtering/sorting | Only fields approved for manager projection | No hidden contact-name filtering/sorting side channel unless separately approved |
+| Manager UI | Lead list/detail and operations panel render without contact PII or individual task details | No browser-side fetch to another endpoint to reconstruct restricted data |
+
+### 13.5 Owner decision required before implementation
+
+**Contact display name:** current policy clearly excludes linked contact-detail access, and phone/email are not permitted through lead.read.agency. Whether a person's name may be shown as a minimal lead label is not established by the available approval. The safe implementation default is to omit it from manager list/detail and use a neutral label based on the lead's own interest/property fields. If the owner wants the name retained, record that as an explicit field-level exception before changing the projection.
+
+No owner decision is needed to remove phone/email or to make the manager operations overview aggregate-only; those are corrections to the existing approved boundary.
+
+### 13.6 Execution sequence and exit gate
+
+1. Confirm this plan and the contact-name default/exception with the owner.
+2. Implement repository-level field projection and manager filter/sort restrictions.
+3. Update the manager UI to consume the restricted projection; preserve agent rendering.
+4. Remove the individual task query and task response from the operations repository; update the manager panel to aggregate-only.
+5. Add repository/HTTP/BFF/UI positive and negative acceptance coverage.
+6. Separately, after authorization, run the approved validation suite and review the resulting evidence. Until then, do not claim the work package is implemented or accepted.
+
+**WP-AUTH-CRM-00 exit:** manager lead list/detail and operations overview satisfy D-05/D-07 at the server boundary; agent access remains scoped; narrow contact-search and lead-specific handoff exceptions remain intact; acceptance evidence covers both allowed and denied cases. Only then proceed to WP-AUTH-CRM-01 route/action/scope matrix.
+
+**Execution restriction:** this section is a plan only. No application source, tests, permissions, database schema, migrations, runtime, CI or deployment are changed or authorized by this document.
