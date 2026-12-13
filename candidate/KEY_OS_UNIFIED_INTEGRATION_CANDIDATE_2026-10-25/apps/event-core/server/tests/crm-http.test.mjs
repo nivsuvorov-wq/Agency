@@ -558,3 +558,82 @@ test('manual lead identity collisions are surfaced as a conflict, not silently m
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'contact_identity_conflict' });
 });
+
+const catalogProjectId='11111111-1111-4111-8111-111111111111';
+const catalogPropertyId='22222222-2222-4222-8222-222222222222';
+const catalogManager={userId:'33333333-3333-4333-8333-333333333333',role:'manager',active:true};
+
+function catalogHandler({principal=catalogManager,repository={},verifyMutationRequest=async()=>true}={}){
+  const calls=[];
+  const handler=createCrmHttpHandler({
+    resolvePrincipal:async()=>principal,
+    leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+    taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+    realEstateCatalogRepository:{
+      async list(p,kind,options){calls.push(['list',p.role,kind,options]);return[{id:catalogPropertyId}];},
+      async create(p,kind,body){calls.push(['create',p.role,kind,body]);return{id:'new-catalog-item',...body};},
+      async update(p,kind,id,body){calls.push(['update',p.role,kind,id,body]);return{id,...body};},
+      ...repository
+    },
+    verifyMutationRequest
+  });
+  return {handler,calls};
+}
+
+test('catalogue GET is authenticated and forwards only supported filters',async()=>{
+  const {handler,calls}=catalogHandler({principal});
+  const response=await handler({method:'GET',url:'/api/crm/catalog/properties?limit=20&offset=2&q=центр&projectId='+catalogProjectId+'&externalAvailability=available'});
+  assert.equal(response.status,200);
+  assert.deepEqual(response.body.items,[{id:catalogPropertyId}]);
+  assert.deepEqual(calls[0],['list','agent','properties',{
+    limit:20,offset:2,query:'центр',projectId:catalogProjectId,developerId:null,status:null,externalAvailability:'available'
+  }]);
+});
+
+test('catalogue GET rejects unknown and repeated query parameters',async()=>{
+  const {handler,calls}=catalogHandler();
+  assert.equal((await handler({method:'GET',url:'/api/crm/catalog/properties?unknown=1'})).status,400);
+  assert.equal((await handler({method:'GET',url:'/api/crm/catalog/properties?limit=10&limit=20'})).status,400);
+  assert.equal(calls.length,0);
+});
+
+test('catalogue create and update require manager role and mutation verification',async()=>{
+  const {handler,calls}=catalogHandler();
+  const created=await handler({method:'POST',url:'/api/crm/catalog/properties',body:{requestId:'catalog-create-1',projectId:catalogProjectId,unitNumber:'42'}});
+  assert.equal(created.status,201);
+  assert.equal(calls[0][0],'create');
+  const updated=await handler({method:'PATCH',url:'/api/crm/catalog/properties/'+catalogPropertyId,body:{requestId:'catalog-update-1',expectedVersion:1,description:'Обновлено'}});
+  assert.equal(updated.status,200);
+  assert.equal(calls[1][0],'update');
+  assert.equal(calls[1][4].expectedVersion,1);
+});
+
+test('agent cannot create or edit catalogue records',async()=>{
+  let writes=0;
+  const {handler}=catalogHandler({principal,repository:{
+    async create(){writes++;return{};},
+    async update(){writes++;return{};}
+  }});
+  assert.equal((await handler({method:'POST',url:'/api/crm/catalog/properties',body:{requestId:'x'}})).status,403);
+  assert.equal((await handler({method:'PATCH',url:'/api/crm/catalog/properties/'+catalogPropertyId,body:{requestId:'y',expectedVersion:1}})).status,403);
+  assert.equal(writes,0);
+});
+
+test('catalogue mutations fail closed when request integrity check rejects',async()=>{
+  let writes=0;
+  const {handler}=catalogHandler({verifyMutationRequest:async()=>false,repository:{
+    async create(){writes++;return{};}
+  }});
+  const response=await handler({method:'POST',url:'/api/crm/catalog/properties',body:{requestId:'catalog-create-2'}});
+  assert.equal(response.status,403);
+  assert.equal(writes,0);
+});
+
+test('catalogue version conflicts are returned as 409 without leaking SQL details',async()=>{
+  const {handler}=catalogHandler({repository:{
+    async update(){throw Object.assign(new Error('catalog_record_version_conflict'),{status:409});}
+  }});
+  const response=await handler({method:'PATCH',url:'/api/crm/catalog/properties/'+catalogPropertyId,body:{requestId:'catalog-update-2',expectedVersion:1,description:'stale'}});
+  assert.equal(response.status,409);
+  assert.deepEqual(response.body,{error:'catalog_record_version_conflict'});
+});
