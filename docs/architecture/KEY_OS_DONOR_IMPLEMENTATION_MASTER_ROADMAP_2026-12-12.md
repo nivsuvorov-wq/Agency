@@ -2034,3 +2034,6 @@ Added a disabled-by-default S3-compatible archive module to Event Core and compo
 ### WP-0.4ch — Tochka statement import pipeline (2026-12-13)
 
 Added `tochka-statement-import-pipeline.mjs` and composed it as `bankIntegrations.tochkaImportPipeline`. Adapter supports preservation of original provider response bytes alongside normalized envelope. Pipeline requires and archives original bytes, performs exact source-identity duplicate lookup, exact-only movement-candidate lookup, and decimal-safe opening/closing balance arithmetic. Review classifications: duplicate source identity, one exact candidate (still review-required), ambiguous exact candidates, unmatched. Conditional archive conflict stops for identity review. Output is in-memory only; no DB writes, import batch/line records, movement creation or reconciliation. Tests authored, NOT_RUN. No Actions, DB, migration, live bank/storage, credentials, API endpoint or deployment.
+
+
+WP-0.4ch implementation follow-up: runtime factory exposes explicit future injection seams for one fixed Tochka account ID, read-only transport, private archive storage, exact identity lookup and exact movement matcher. The default composition remains unconfigured and disabled. No credentials, API client, persistence, reconciliation or live bank call.
