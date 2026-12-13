@@ -16,7 +16,7 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const objectKey = ({ accountId, statementId }) =>
   PREFIX + digest(accountId) + '/' + digest(statementId) + '.json';
 const assertKey = key => {
-  if (typeof key !== 'string' || !/^key-os\\/private\\/bank-statements\\/tochka\\/[a-f0-9]{64}\\/[a-f0-9]{64}\\.json$/.test(key)) {
+  if (typeof key !== 'string' || !/^key-os\/private\/bank-statements\/tochka\/[a-f0-9]{64}\/[a-f0-9]{64}\.json$/.test(key)) {
     throw new TypeError('invalid_statement_archive_key');
   }
   return key;
