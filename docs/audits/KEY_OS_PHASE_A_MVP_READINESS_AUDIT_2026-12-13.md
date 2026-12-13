@@ -354,3 +354,8 @@ The AP-01 proposal §14 now isolates product/security choices from mandatory tec
 The AP-01 proposal §15 now freezes donor source refs and Git blob SHAs for all donor-backed canonical slots 021–040, identifies custom migration 022, and records main foundation anchors 001/009/011 plus protected 020. Required SQL rewrites/hardening are 023/025/028/033/035. Migration 031 is not in the first-release executable allowlist pending owner decision. Git blob SHAs are provenance only; canonical SHA-256 must be calculated from the final rewritten bytes by the future Event Core runner.
 
 This is source inventory closure, not migration acceptance. Owner decisions, technical preflights, Event Core runner, and PostgreSQL 16 fresh/upgrade tests remain outstanding.
+### AP-01 foundation dependency graph corrected (2026-12-13)
+
+A direct source pass corrected the AP-01 foundation prerequisites. The relevant main chain is 001 → 003 → 004 → 005 → 009 → 011 → 020: 003 creates users/interactions/tasks; 004 adds responsible_user_id and requires 003; 005 creates audit events and explicitly requires 003/004; 009 creates the lead/contact composite key; 011 creates deals and its insert trigger writes audit events, so it requires 003/005/009. Existing 020 remains unchanged.
+
+The proposed 021–040 graph now names exact object dependencies: 022 only needs leads from 001; 023 needs users from 003; 025 needs catalog 023, deals 011 and audit events 005; 029 needs jobs 021 and audit events 005. Static dependency reconciliation is improved, but migration acceptance remains blocked on runner, owner decisions, preflights and PostgreSQL 16 fresh/upgrade evidence.
