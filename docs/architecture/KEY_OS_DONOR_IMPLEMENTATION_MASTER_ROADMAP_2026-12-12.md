@@ -2106,3 +2106,8 @@ Local Admin finance UI теперь явно сообщает, что плате
 
 
 **WP-0.4cl clarification:** the management summary's agent totals are lifetime/cumulative across all counted movement history as of the data snapshot; they are not limited to the selected cash-flow period. The monthly statement remains period-bounded (up to the preceding 12-month window). The UI labels this distinction explicitly. Tests AUTHORED / NOT_RUN.
+
+
+### WP-0.4cm — cash aggregate integrity
+
+Static source review found that the executive period cash-flow UI used a zero fallback when an exact decimal aggregation returned `null` (invalid/unavailable input), conflating unavailable data with a true zero. The fallback was removed: a missing/invalid aggregate now remains unavailable (`—`), and net movement also remains unavailable when either side cannot be calculated. A Local Admin source-contract test was authored to guard this distinction. No change to financial records, reconciliation semantics, bank integration, or schema. Test `AUTHORED / NOT_RUN`; no test runner, Actions, browser, server, PostgreSQL, migration, bank API, storage or deployment run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
