@@ -23,7 +23,7 @@ function originAllowed(value, origins) {
  * Framework-neutral handler for POST /api/auth/login.
  * The host must parse JSON with a hard streaming byte limit and provide bodyBytes,
  * requestId and a client-key resolver based on the trusted socket/proxy boundary.
- * This handler is deliberately not mounted by server.mjs.
+ * The active Event Core candidate mounts this handler; deployment acceptance remains separate.
  */
 export function createEmployeeLoginHttpHandler({
   loginService,
