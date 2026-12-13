@@ -325,3 +325,19 @@ Official references: Tochka API overview and statement-method documentation (see
 ### 16.3. Execution boundary
 
 This is a provider-specific design profile only. No API credentials were requested or stored; no connection, statement request, sample download, parser, adapter, webhook, schema, migration, endpoint, UI or runtime change was made. Payment-creation/signing capabilities documented by the bank are explicitly out of scope for KEY OS.
+
+
+## 16.3. Owner-confirmed initial account scope — one account
+
+**Owner decision:** The first KEY OS bank integration is intended for **one Tochka Bank settlement account**. This confirms a single-account first release, not a multi-account or multi-company banking platform.
+
+Initial adapter constraints:
+1. Bind the integration to one explicitly configured Tochka `accountId` and one corresponding KEY OS finance account alias/currency. The binding must be reviewed before activation; do not infer it from the first imported statement.
+2. Do not expose an account switcher, account discovery workflow, multi-account import orchestration or multi-tenant customer onboarding in the first slice.
+3. Keep provider account identity, legal account owner/company identity, KEY OS account alias and currency as distinct validated configuration fields. The owner has confirmed one account, but the exact account ID, legal owner identity and currency have not been supplied; those remain activation prerequisites.
+4. Use only the provider authorization flow supported for the confirmed account-owner/use-case. A one-account scope removes the need for multi-customer OAuth onboarding, but does not by itself prove which authentication mode Tochka will issue for this legal owner. JWT remains a candidate only if the official provider flow confirms it is valid for this integration.
+5. Request statement-read permissions only. No payment creation, signing, transfer, refund, or write scopes.
+6. Preserve a forward-compatible provider/account namespace in source identities so later accounts can be added without changing existing movement IDs or duplicating the cash ledger. Multi-account support is a later owner-approved phase.
+
+**Still not approved:** exact account selection/ID, legal account owner details, currency, authentication mode, credential storage, sample statement, secure storage provider, and permission separation. This owner decision does not authorize connection, credentials, ingestion code, schema, migration or runtime activation.
+
