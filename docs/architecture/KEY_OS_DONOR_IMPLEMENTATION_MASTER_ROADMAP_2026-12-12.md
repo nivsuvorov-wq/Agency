@@ -2058,3 +2058,14 @@ WP-0.4ch idempotency/enablement refinement: require both exact read-only lookup 
 
 
 WP-0.4ci runtime composition refinement: Event Core exposes the pure registry draft builder under `bankIntegrations.tochkaStatementRegistry.buildDraft`; it remains a transformation-only seam, with no HMAC key, DB persistence, import activation or reconciliation.
+
+
+### WP-0.4cj — statement registry persistence transaction contract (2026-12-13)
+
+**Status:** PURE TRANSACTION PLAN + NON-RUNNABLE SQL DRAFT / TESTS AUTHORED-NOT_RUN / NO DB PERSISTENCE.
+
+- Added `src/tochka-statement-registry-persistence-contract.mjs`, a pure transaction plan builder with deterministic sorted lock keys, actor consistency, same-digest replay, digest-conflict semantics, atomic write ordering and explicit no-cash/no-reconciliation guarantees.
+- Added `sql/drafts/080_tochka_statement_registry.sql.draft`, outside migration discovery. It proposes immutable import batches, statement-line occurrences, account-scoped transaction observations and append-only provenance events, with update/delete/truncate guards and RESTRICT foreign keys.
+- Added persistence contract design doc. Candidate provenance events are suggestions only; confirmation requires separate evidence-backed review and does not reconcile the movement.
+- Fingerprint key version is now required in the metadata contract. HMAC key rotation and cross-version identity remain unresolved owner/security gates.
+- Tests authored, NOT_RUN. No repository writer, migration, DB, API, scheduler, Actions or runtime activation. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
