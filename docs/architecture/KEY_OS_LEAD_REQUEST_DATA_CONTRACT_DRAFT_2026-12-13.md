@@ -184,3 +184,17 @@ Still requires owner approval before implementation:
 No separate seller CRM, rental pipeline, investment pipeline, automatic qualification, lead scoring, inferred classification, provider connection, or production rollout is introduced by this draft.
 
 **Current disposition:** request-type business scope approved; data contract and migration are proposed design only. No source/schema/API/UI/data changes are authorized by this document.
+
+
+## 11. Property and client attribute domain matrix (static review)
+
+See `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md` for the detailed buyer/seller field matrix and donor evidence.
+
+Key findings:
+- The donor catalogue models developer → project → property/unit. A property requires a project and is therefore not a general seller-owned asset model.
+- Buyer requirements include property type, city/district, budget, rooms, area, payment methods, mortgage preference and desired move-in. Buyer Matching v2 currently evaluates city, RUB budget, rooms and area; district remains unknown and property type/payment/mortgage/move-in are unsupported because canonical inventory evidence is absent.
+- The current property catalogue has unit/building/section, rooms, area, floor/floors total, price/currency, finishing, layout URL and inventory status; it lacks structured district/category/ownership and publication state.
+- Seller-owned property is distinct from developer inventory, publication listing, partner inventory and parser/comparable. Recommended Phase A seller scope is intake + qualification only, with progressive basic facts; no full owned-property/listing/publication system is approved.
+- Buyer and seller intake should be separate progressive forms. Missing optional facts remain unknown and do not block intake or automatically disqualify.
+
+The field matrix is static source/domain review. Topnlab source itself was not directly available for field-level schema inspection; recorded Topnlab domain distinctions in the donor roadmap were used without attributing individual field names to Topnlab. No code/schema/API/UI/data changes. Seller intake-only boundary and field contract remain recommendations pending owner approval.
