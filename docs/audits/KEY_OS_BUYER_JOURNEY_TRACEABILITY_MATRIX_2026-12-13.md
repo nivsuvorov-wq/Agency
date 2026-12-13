@@ -1,12 +1,14 @@
-# KEY OS — Buyer Journey end-to-end traceability matrix
+# SUPERSEDED — Buyer Journey end-to-end traceability matrix
 
 **Date:** 2026-12-13  
-**Status:** SOURCE-TRACE / ACCEPTANCE MATRIX; not a production-readiness declaration.  
+**Status:** SUPERSEDED HISTORICAL MATRIX; retained for provenance only. Use `KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md` as the single current source of truth.  
 **Business scope:** buyer purchase requests for developer inventory only.  
 **Target operating scale:** first agency team up to 10 people.  
 **Release:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
 
 ## 1. Purpose and reading rules
+
+> Supersession note (2026-12-13): this earlier matrix was reconciled into the current buyer-to-commission matrix. Its additional role-boundary, acceptance-gate and finance-policy details were carried forward. Do not update or use this file as the active matrix.
 
 This matrix connects each business step in `KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md` to the current documented implementation baseline, canonical data owner, operational responsibility, commands/read-write operations, dependencies and missing acceptance.
 
