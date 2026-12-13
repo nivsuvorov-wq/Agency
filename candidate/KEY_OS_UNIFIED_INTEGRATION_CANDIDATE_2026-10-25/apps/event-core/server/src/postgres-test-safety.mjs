@@ -34,3 +34,65 @@ export function validatePostgresTestTarget({ connectionString, allowDestructiveT
   }
   return { database, host: url.hostname, port: url.port || '5432' };
 }
+
+/**
+ * Verify the connected server, not only the caller-supplied URL.
+ * Shared by the safe runner and the acceptance harness so direct invocation
+ * cannot bypass the live-target guard.
+ */
+export async function assertLivePostgresTestTarget(client, {
+  connectionString,
+  allowDestructiveTests
+} = {}) {
+  const target = validatePostgresTestTarget({ connectionString, allowDestructiveTests });
+  if (!client || typeof client.query !== 'function') {
+    throw new TypeError('postgres_test_client_required');
+  }
+
+  const identity = await client.query(`
+    SELECT current_database() AS database,
+           current_user AS username,
+           current_setting('server_version_num')::int AS version_num,
+           host(inet_server_addr()) AS server_address
+  `);
+  const row = identity.rows[0];
+  if (row.database !== target.database || row.username !== 'keyos_test') {
+    throw new Error('REFUSED: live database/user do not match the approved disposable target.');
+  }
+  if (row.version_num < 160000 || row.version_num >= 170000) {
+    throw new Error(`REFUSED: PostgreSQL 16 required; server_version_num=${row.version_num}.`);
+  }
+  if (!row.server_address || !['127.0.0.1', '::1'].includes(row.server_address)) {
+    throw new Error(`REFUSED: live TCP server address must be loopback (received ${row.server_address ?? 'null'}).`);
+  }
+
+  const publicObjects = await client.query(`
+    SELECT
+      (SELECT count(*)::int FROM pg_catalog.pg_class c
+       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+       WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','S','f')) AS relations,
+      (SELECT count(*)::int FROM pg_catalog.pg_proc p
+       JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+       WHERE n.nspname='public') AS routines,
+      (SELECT count(*)::int FROM pg_catalog.pg_type t
+       JOIN pg_catalog.pg_namespace n ON n.oid=t.typnamespace
+       WHERE n.nspname='public' AND t.typtype IN ('c','d','e','r')) AS types,
+      (SELECT count(*)::int FROM pg_catalog.pg_extension e
+       JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace
+       WHERE n.nspname='public') AS extensions
+  `);
+  const objects = publicObjects.rows[0];
+  const totalObjects = objects.relations + objects.routines + objects.types + objects.extensions;
+  if (totalObjects !== 0) {
+    throw new Error(`REFUSED: public schema is not empty (relations=${objects.relations}, routines=${objects.routines}, types=${objects.types}, extensions=${objects.extensions}). Use a fresh disposable database.`);
+  }
+
+  const staleSchemas = await client.query(`
+    SELECT schema_name FROM information_schema.schemata
+    WHERE schema_name LIKE 'keyos_it_%'
+  `);
+  if (staleSchemas.rowCount !== 0) {
+    throw new Error(`REFUSED: found ${staleSchemas.rowCount} stale keyos_it_* schema(s). Inspect and recreate the disposable database.`);
+  }
+  return { ...target, serverAddress: row.server_address, versionNum: row.version_num };
+}
