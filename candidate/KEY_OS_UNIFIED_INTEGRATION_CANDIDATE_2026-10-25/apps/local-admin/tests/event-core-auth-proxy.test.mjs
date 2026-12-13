@@ -141,3 +141,35 @@ test('assigned task status updates require CSRF and forward only the exact PATCH
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/tasks/not-a-uuid/status', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { status: 'completed' } })).status, 404);
   assert.equal(calls.length, 1);
 });
+
+test('catalogue routes are allowlisted with query validation, session cookie and CSRF',async()=>{
+  const calls=[];
+  const propertyId='223e4567-e89b-42d3-a456-426614174000';
+  const projectId='323e4567-e89b-42d3-a456-426614174000';
+  const proxy=createEventCoreAuthProxy({...config,fetchImpl:async(url,options)=>{
+    calls.push({url:String(url),options});
+    return new Response(JSON.stringify({items:[],item:{id:propertyId}}),{status:200});
+  }});
+  const getUrl='/api/crm/catalog/properties?limit=20&offset=0&projectId='+projectId+'&externalAvailability=available';
+  const read=await proxy({method:'GET',url:getUrl,headers:{cookie:sessionCookie}});
+  assert.equal(read.status,200);
+  assert.equal(calls[0].url,'http://127.0.0.1:8787'+getUrl);
+  assert.equal(calls[0].options.headers.cookie,sessionCookie);
+  assert.equal(calls[0].options.headers.origin,'https://crm.local');
+  assert.equal((await proxy({method:'GET',url:'/api/crm/catalog/properties?unknown=1',headers:{cookie:sessionCookie}})).status,400);
+  const createUrl='/api/crm/catalog/properties';
+  const createBody={requestId:'catalog-create-test',projectId,unitNumber:'42'};
+  assert.equal((await proxy({method:'POST',url:createUrl,headers:{cookie:sessionCookie},body:createBody})).status,403);
+  const created=await proxy({method:'POST',url:createUrl,headers:{cookie:sessionCookie,'x-csrf-token':csrfToken},body:createBody});
+  assert.equal(created.status,200);
+  assert.deepEqual(JSON.parse(calls[1].options.body),createBody);
+  const patchUrl='/api/crm/catalog/properties/'+propertyId;
+  const patchBody={requestId:'catalog-update-test',expectedVersion:1,description:'Synthetic update'};
+  assert.equal((await proxy({method:'PATCH',url:patchUrl,headers:{cookie:sessionCookie},body:patchBody})).status,403);
+  const updated=await proxy({method:'PATCH',url:patchUrl,headers:{cookie:sessionCookie,'x-csrf-token':csrfToken},body:patchBody});
+  assert.equal(updated.status,200);
+  assert.deepEqual(JSON.parse(calls[2].options.body),patchBody);
+  assert.equal((await proxy({method:'GET',url:'/api/crm/catalog/unknown',headers:{cookie:sessionCookie}})).status,404);
+  assert.equal((await proxy({method:'DELETE',url:createUrl,headers:{cookie:sessionCookie}})).status,405);
+  assert.equal(calls.length,3);
+});
