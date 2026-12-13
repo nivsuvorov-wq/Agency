@@ -44,6 +44,7 @@ import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-
 import { createTochkaBankStatementAdapter } from './tochka-bank-statement-adapter.mjs';
 import { createTochkaStatementArchiveStorage } from './tochka-statement-archive-storage.mjs';
 import { createTochkaStatementImportPipeline } from './tochka-statement-import-pipeline.mjs';
+import { buildTochkaStatementRegistryDraft } from './tochka-statement-registry-contract.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -244,7 +245,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     bankIntegrations: Object.freeze({
       tochka: tochkaBankStatementAdapter,
       tochkaStatementArchive: resolvedTochkaStatementArchiveStorage,
-      tochkaImportPipeline: tochkaStatementImportPipeline
+      tochkaImportPipeline: tochkaStatementImportPipeline,
+      tochkaStatementRegistry: Object.freeze({ buildDraft: buildTochkaStatementRegistryDraft })
     })
   });
 }
