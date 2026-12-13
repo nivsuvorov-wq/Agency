@@ -521,3 +521,15 @@ No production database touched. No code merged to main.
 - The focused Node tests also now cover simulated fresh install, idempotent rerun, checksum drift refusal, unknown history refusal and rollback using a PostgreSQL-client test double.
 - Neither the Node test suite nor the PostgreSQL harness has been executed. No database was connected or migrated. No CI rerun due exhausted monthly quota. No production access; no merge to main.
 - Next acceptance: run the focused Node test file and full suites under Node 22+, then run the guarded harness only after the local disposable `keyos_test` database and least-privilege roles have been provisioned. The runner must remain draft until real execution evidence is recorded.
+
+### Current live checkpoint — migration acceptance harness and guards (2026-12-14)
+
+- PR #169 head: `6d67c243c8167bed4fad3ae942b06a4ab7cc9b7a`.
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`.
+- 63 commits in PR history; 30 changed files. PR is open and draft; GitHub mergeable=true is only a diff/conflict signal.
+- Added guarded `npm run test:migrations:postgres` harness, local-only and restricted to an empty PostgreSQL 16 database `keyos_test`; checks target emptiness, separate roles, fresh install 001–023, idempotent rerun, ledger order and core CRM/buyer/catalogue/queue schema objects.
+- The guard account is used only for target verification; migration role performs schema changes; runtime role must be distinct and lack database/schema CREATE rights.
+- Migration runner now requires database-level CREATE without role-level CREATEDB, and untracked schema detection includes composite relations.
+- Test-double behavior tests cover fresh install, rerun, checksum drift, unknown history and rollback. Tests are authored but not executed.
+- No database connection or migration was performed; no production access; no CI rerun due exhausted monthly quota; no merge to main.
+- Next step is actual Node 22+ test execution, followed by the guarded local PostgreSQL 16 harness after the disposable DB and roles are provisioned. Do not mark accepted or merge before those results.
