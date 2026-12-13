@@ -50,3 +50,8 @@ Bank statement rows are evidence of external cash movements, not profit. Cash fl
 ## 7. Verification and release gate
 
 Regression tests have been authored and are NOT_RUN. No Actions, database, migration, live bank request, storage bucket, raw bank file, runtime deployment or payment operation was performed. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+## Runtime configuration seam clarification
+
+`createFirstSliceCrmRuntime` now accepts explicit future injection points for the fixed Tochka account ID, read-only transport, private statement archive storage, exact source-identity lookup and exact movement matcher. Defaults remain unconfigured/disabled. The seams do not create an API client, load secrets, open a bank connection, persist import records or perform reconciliation. The active server entrypoint remains subject to existing explicit-auth and release gates.
