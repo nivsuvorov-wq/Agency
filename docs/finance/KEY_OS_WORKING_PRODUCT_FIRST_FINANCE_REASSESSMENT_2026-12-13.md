@@ -171,3 +171,6 @@ Files changed:
 Tests added/authored only: backend overview test distinguishes external movements from internal transfer legs; Local Admin source-contract tests cover the management summary, exact decimal aggregation, currency separation, incomplete expense-list handling and agent balance semantics. **AUTHORED / NOT_RUN.**
 
 No test runner, GitHub Actions, browser, server, PostgreSQL, migration, bank API, object storage or deployment was run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+**WP-0.4cl clarification:** the management summary's agent totals are lifetime/cumulative across all counted movement history as of the data snapshot; they are not limited to the selected cash-flow period. The monthly statement remains period-bounded (up to the preceding 12-month window). The UI labels this distinction explicitly. Tests AUTHORED / NOT_RUN.
