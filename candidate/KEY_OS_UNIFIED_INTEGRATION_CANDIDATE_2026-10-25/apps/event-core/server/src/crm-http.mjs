@@ -132,23 +132,23 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create') === true; } catch { createAllowed = false; }
         if (!createAllowed) return fail(403, 'forbidden');
         const body = request?.body;
-        const allowed = ['requestId', 'contact', 'source', 'channel', 'property', 'interestType', 'interest', 'status'];
+        const allowed = ['requestId', 'requestType', 'contact', 'source', 'channel', 'interest'];
         const contactKeys = ['name', 'phone', 'email'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowed.includes(key)) ||
             typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
+            body.requestType !== 'purchase' ||
             !body.contact || typeof body.contact !== 'object' || Array.isArray(body.contact) ||
             Object.keys(body.contact).some(key => !contactKeys.includes(key)) ||
             typeof body.contact.name !== 'string' ||
             (body.contact.phone != null && typeof body.contact.phone !== 'string') ||
             (body.contact.email != null && typeof body.contact.email !== 'string') ||
-            ['source', 'channel', 'property', 'interestType', 'interest', 'status'].some(key => body[key] != null && typeof body[key] !== 'string')) {
+            ['source', 'channel', 'interest'].some(key => body[key] != null && typeof body[key] !== 'string')) {
           return fail(400, 'invalid_lead_payload');
         }
         const result = await manualLeadRepository.createLead({
-          principal, requestId: body.requestId, contact: body.contact,
-          source: body.source, channel: body.channel, property: body.property,
-          interestType: body.interestType, interest: body.interest, status: body.status
+          principal, requestId: body.requestId, requestType: body.requestType, contact: body.contact,
+          source: body.source, channel: body.channel, interest: body.interest
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
