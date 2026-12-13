@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const SIGNED_MONEY = /^-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -72,7 +73,7 @@ export function buildTochkaStatementRegistryDraft({
   }
   const parser = requiredText(parserVersion, 'parser_version', 80);
   const adapter = requiredText(adapterVersion, 'adapter_version', 80);
-  const actor = actorRef == null ? null : requiredText(actorRef, 'actor_ref', 120);
+  const actor = requiredText(actorRef, 'actor_ref', 120);
 
   const accountFingerprint = fingerprint(fingerprintIdentity, 'tochka.account', requiredText(preparedImport.accountId, 'provider_account_id', 256));
   const statementFingerprint = fingerprint(fingerprintIdentity, 'tochka.statement', requiredText(preparedImport.statementId, 'provider_statement_id', 256));
