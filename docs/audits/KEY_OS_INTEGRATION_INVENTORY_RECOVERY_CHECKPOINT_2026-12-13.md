@@ -81,3 +81,14 @@ Not yet verified:
 - The integration branch now includes current `main` plus the #131 authentication/CRM foundation. The active Event Core entrypoint in the integrated #131 source still does not mount login/CRM handlers. No production migrations or deployment were performed.
 - No feature code from #131 was merged into `main`. The product remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 - A post-merge push workflow run was not returned by the GitHub Actions API for the #131 merge commit; the 15 successful jobs are pre-merge PR evidence, not post-merge verification.
+
+
+## 6. CRM runtime integration update — 2026-12-13
+
+- PR #137 (`feat(crm): mount first-slice auth and CRM runtime`) was retargeted from the #131 feature branch to `integration/mvp-code-2026-12-13` and merged there. Merge commit: `32e5a4b263e458ec0d7b7577fe344e63940d7947`.
+- The current PR head had successful Event Core CI and first CRM cycle integration compatibility audit. CI included source integrity/build, PostgreSQL 16 acceptance, opaque session tests and native Argon2id runtime across Node 22/24/26.
+- The integrated server composes employee login + first-slice CRM handlers only after explicit security configuration validates. The active source now includes mounted auth/CRM routes on the integration branch; this does not mean they are deployed or externally reachable.
+- Manager/admin browser login remains fail-closed until MFA challenge and recovery are implemented. No UI connection, production database, deployment, production migration or real client data was used.
+- No post-merge push workflow run was returned for the merge commit. The pre-merge PR CI evidence is not a post-merge runtime acceptance.
+- A new recovery ref was created: `backup/post-crm-runtime-integration-2026-12-13`.
+- The integration branch is 133 commits ahead of `main`, 0 behind, with 55 changed files at this checkpoint. All feature code remains off `main`.
