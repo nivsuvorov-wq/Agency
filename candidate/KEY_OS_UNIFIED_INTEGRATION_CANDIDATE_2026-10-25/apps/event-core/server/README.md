@@ -188,3 +188,11 @@ The first Local Admin UI only supports initial assignment of unassigned leads. I
 - Source kind/label/note and independent price/availability check timestamps preserve provenance and freshness. A source URL or confirmation document is not mandatory.
 - The SQL migration is candidate-only. Do not apply it to production. Before use, complete route/auth integration, UI adaptation, PostgreSQL fresh-install/upgrade acceptance, idempotency/concurrency tests and browser acceptance on synthetic data.
 - The focused contract checks were exercised in an isolated JavaScript harness during authoring; the Node test runner, PostgreSQL, HTTP runtime, browser and CI have not been run.
+### A1 extraction progress update (2026-12-13)
+
+- The catalogue repository is now composed into `first-slice-crm-runtime.mjs`; authenticated `GET/POST/PATCH /api/crm/catalog/{developers|projects|properties}` routes are present in `crm-http.mjs`.
+- The Local Admin authenticated workspace now has a catalogue view with developer, project and property tabs; agents have read access, managers have create/edit controls.
+- Mutations pass the existing CSRF/request-integrity check. The repository enforces manager-only writes, request idempotency, optimistic record versions, audit/history writes and exact decimal price strings.
+- External availability is kept separate from agency deal lifecycle. No local booking action in this slice changes the external availability field.
+- Focused helper/HTTP contract checks and JavaScript syntax checks were exercised in an isolated V8 harness. The actual Node test runner, PostgreSQL migration/transaction acceptance, browser E2E and CI remain NOT RUN.
+- The extraction branch remains isolated; no catalogue code or migration has been merged to `main` or applied to any database.
