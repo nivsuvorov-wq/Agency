@@ -465,3 +465,8 @@ KEY_EVENT_CORE_ALLOW_MIGRATIONS=1 KEY_EVENT_CORE_MIGRATION_TARGET=disposable KEY
 Repeat the same review/acknowledgement cycle for the 004, 007 and 009 reports when the runner reaches those gates. Acknowledgement is an operator attestation, not an automated proof that findings were resolved; keep the preflight output and review record with the deployment change.
 
 Tests for repository commands, read-model projections and HTTP contracts are authored in `tests/finance-repository.test.mjs`, `tests/finance-read-model.test.mjs` and `tests/crm-http.test.mjs`. They have not been executed in this work cycle. No CI, PostgreSQL, browser or live HTTP acceptance is claimed.
+
+
+## Bank statement registry scaffold (WP-0.4ci)
+
+The pure module `src/tochka-statement-registry-contract.mjs` converts a prepared Tochka import result into immutable-shaped metadata drafts. It requires an injected identifier-fingerprinting function, emits keyed fingerprints instead of raw provider account/statement/transaction IDs, validates dates, positive amounts, currency/direction, private archive reference and candidate movement references, and computes normalized line SHA-256. It does not persist records, create provenance links, reconcile or create cash movements. Tests are authored and have not been run. The proposed durable schema and owner/security gates are documented in the repository finance design docs; no migration is included.
