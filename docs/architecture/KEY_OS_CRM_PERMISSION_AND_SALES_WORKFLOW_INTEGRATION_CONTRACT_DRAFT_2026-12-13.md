@@ -9201,3 +9201,228 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `apps/event-core/server/sql/030_notification_receipts.sql` | `4e4804ac7f2424f22a06bafb302b11c697445e38` |
 
 This section is documentation-only. No source code, schema, migration, route, permission policy, preference storage, notification delivery, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 62. WP-09C — Unified Inbox: Notification Taxonomy, Actionability, Source Navigation, Deduplication and Lifecycle Boundaries
+
+**Status:** architecture and static source reconciliation only. This section documents the current derived notification feed and specifies a safe unified Inbox target. It does not authorize source edits, new notification tables, scheduler, delivery provider, external messaging, tests or release.
+
+#### 62.1 Product boundary: Inbox is not a second CRM or task system
+
+The Inbox is a personalized read model that answers:
+- What changed or became relevant to me?
+- Why am I seeing it?
+- Which canonical record is involved?
+- Is there an action I am authorized and expected to take?
+- Has the underlying condition already changed?
+
+It does not own the lifecycle of leads, tasks, calendar events, showings, deals, documents, finance movements or workflow runs. It must not create a second task/approval/exception lifecycle.
+
+Keep these facts separate:
+- **Notification:** a user-facing projection that something happened or currently needs attention.
+- **Task:** a canonical CRM work item with assignee, due date and lifecycle.
+- **Operational exception/signal:** a derived condition from a source projection; not automatically a task.
+- **Decision:** an explicit manager judgment or command, not the notification itself.
+- **Read receipt:** the user has seen a notification; it does not resolve its source condition.
+- **Resolution:** the canonical source condition has actually changed or the relevant workflow evidence has been recorded.
+
+A notification can disappear from the current derived feed when its source condition ceases to exist. Marking it read must never cause that disappearance.
+
+#### 62.2 Static source trace — current implementation
+
+**Server aggregation**
+- `crm-notification-repository.mjs` composes notifications at read time from audit events, current task state, workflow notifications, calendar invitations/reminders, lead first-response conditions, showing state, manager operations overview and KPI performance.
+- It validates an active authenticated principal with role agent or manager.
+- GET list accepts a bounded limit (1–100; default 50).
+- Each source query is independently bounded, then rows are concatenated, marked read using the user's receipt set, globally sorted by `created_at`, and truncated to the requested limit.
+- Most event-derived items use audit IDs in their keys; current-condition items use entity IDs, timestamps, policy revisions or date/period keys.
+- The manager receives team-wide task status changes, due tasks, first-response signals, operations aggregates and KPI deviations. Agent queries are constrained to their own lead/task/calendar responsibility or recipient identity as encoded by each source query.
+- Manager operation signals are aggregate rows with `entity_type='operations'` and no entity ID. KPI rows point to an agent ID, not to an actionable CRM record.
+- The no-show follow-up item exposes one explicit agent action to create a canonical recontact task; it is not itself a task.
+
+**Read receipts**
+- `key_notification_receipts` stores `actor_id`, `notification_key` and `read_at`, unique per actor/key.
+- The receipt table has no source foreign key because the Inbox is derived from multiple domains.
+- `markRead` validates the principal and key shape/length, then upserts the receipt.
+- It does not verify that the supplied key is currently present in that actor's authorized notification list. The operation cannot mutate the CRM source, but it can create an orphan receipt for an arbitrary key.
+- No retention/cleanup policy for old receipts was found.
+
+**HTTP and BFF**
+- Event Core exposes GET `/api/crm/notifications?limit=` and POST `/api/crm/notifications` to record a read receipt.
+- POST rejects query parameters, checks mutation-request protection and a strict body containing only `notificationKey`.
+- Local Admin's Event Core proxy allowlist currently includes only GET for `/api/crm/notifications`; it does not include POST. Therefore the browser's current “Прочитано” action calls a method not admitted by the BFF allowlist and is not end-to-end reachable through the canonical proxy path as inspected.
+- This is a concrete route-parity defect, not a reason to bypass the BFF or call Event Core directly from the browser. It requires a separately authorized exact BFF POST allowlist entry and canonical E2E verification before claiming read receipts work end to end.
+- The inspected POST path uses mutation-request protection; no separate notification-specific named action was observed. Read receipt is a personal UI preference/state mutation, not a CRM domain command; preserve narrow scope and do not add generic notification write authority.
+
+**UI**
+- The authenticated UI loads up to 100 notifications at bootstrap and again when the panel opens or refreshes.
+- A request-sequence guard prevents stale responses from replacing newer notification state.
+- The panel renders title, subject, message, timestamp and unread styling/count.
+- Current UI has a “Прочитано” action and a specific “Создать задачу” action for agent buyer-no-show recontact.
+- It does not render a generic canonical destination link/action for the other notification kinds, despite many rows having `entity_type` and `entity_id`.
+- Unread count is calculated only from the currently loaded 100 items, not from a separate total-unread endpoint.
+- Notifications panel open/closed state is stored in browser history UI snapshot; this is presentation state, not notification state.
+
+#### 62.3 Existing source categories and semantic treatment
+
+| Source family | Current kinds/examples | Meaning | Target Inbox treatment |
+|---|---|---|---|
+| Lead assignment | `lead_assigned`, `lead_reassigned` | Event happened; current ownership may have changed again | Informational + link to canonical lead; show current owner separately |
+| Task assignment/change | `task_assigned`, `task_reassigned`, `task_status_changed` | Task event; task itself remains canonical work item | Link to task; suppress stale event action if task is terminal or no longer in scope |
+| Task deadline | `task_due_soon`, `task_overdue` | Derived from current open task and due time | Action-required projection; link to task; deduplicate by task + dueAt + threshold |
+| Workflow | `workflow_notification` | Existing recipient-specific workflow message | Informational or action-required only when the workflow contract defines a real user action; link to source entity when available |
+| Meeting | invitations, accepted/declined response, reminders | Calendar participation and timing | Link to calendar event; response controls only if event contract permits |
+| First response | `first_response_sla` | No registered outbound interaction before configured elapsed-time threshold | Label precisely; not proof that no real-world call occurred and not a working-hours SLA |
+| Showing | awaiting completion, attendance, follow-up, buyer no-show recontact | Missing or newly relevant showing evidence | Link to event; action availability depends on current event state, owner and existing commands |
+| Manager operations | overdue tasks, unassigned leads, 48h no registered outbound | Aggregate manager signal | Link to a filtered canonical manager view; never fabricate a record ID or task |
+| KPI | `kpi_below_target` | Current month-to-date pace heuristic | Link to manager KPI/team report; not a disciplinary verdict or an individual task |
+
+Do not merge unlike facts into one generic “problem” category. A task deadline is not an audit event; a KPI pace warning is not an overdue task; a notification is not a decision awaiting approval.
+
+#### 62.4 Target notification envelope
+
+Normalize presentation without creating a second domain store. A projected Inbox item should expose:
+- `notificationId`: stable source-derived key, not a random render ID;
+- `kind` and `category`: explicit bounded taxonomy;
+- `occurredAt`: event time, or condition time with explicit clock basis;
+- `generatedAt`: projection evaluation time;
+- `title`, `summary`: concise localized explanation;
+- `sourceType`, `sourceId`: canonical entity/event reference when one exists;
+- `destination`: allowlisted canonical route descriptor, not arbitrary URL;
+- `actionability`: informational, inspect, action_required, or no_longer_actionable;
+- `availableActions`: server-projected action descriptors; each command still reauthorizes;
+- `readAt`: current user's read receipt, if present;
+- `freshness`: fresh, stale, failed, unknown;
+- `clockBasis`: event_time, due_time, elapsed_wall_clock, configured_threshold or period_as_of;
+- `dedupeGroup`: stable grouping identity where semantically safe.
+
+For aggregate manager signals, use a typed destination descriptor such as a permitted manager queue/filter and a count/period; do not pretend the aggregate is a lead/task entity. Do not return private record details in the notification envelope beyond what the principal may see through the canonical scoped record route.
+
+#### 62.5 Source navigation and action contract
+
+- Every actionable notification must have a canonical destination or explicitly state why no record destination exists.
+- Entity destinations are resolved through a server-owned allowlist by `sourceType`; no notification may supply arbitrary URL, component name, route fragment or command.
+- Opening a notification loads the canonical record through the normal scoped endpoint. A valid source ID is not proof of access.
+- If the record is deleted, terminal, reassigned or no longer visible, show a safe unavailable/stale state; do not leak whether an out-of-scope record still exists.
+- An informational notification can open the source record but must not show a mutation button.
+- Action buttons appear only when the server projects a specific capability and the source is currently eligible. The command endpoint rechecks principal, scope, current state, expected version and idempotency.
+- Current no-show recontact action must continue to create a real task through the existing canonical command. After success, refresh both the source calendar/event and Inbox; the task is not created by marking the notification read.
+- Mark-read is independent from opening, action execution and source resolution.
+- Do not introduce “resolve”, “dismiss”, “snooze”, “approve”, “assign”, “close” or “complete” notification commands by default.
+
+#### 62.6 Priority and grouping
+
+Use deterministic, explainable priority; no opaque AI score.
+
+Suggested display tiers:
+1. **Требует действия:** current source condition with an available authorized next step (e.g. open overdue task, missing showing attendance for responsible agent).
+2. **Важно:** assignment, meeting invitation/reminder, source change or operational issue requiring inspection.
+3. **Информация:** completed event, status change, workflow update or read-only KPI observation.
+
+Priority is presentation guidance, not an SLA, performance verdict or authorization grant. A source due time or policy threshold must be displayed with its clock basis.
+
+Grouping rules:
+- Group repeated reminders for the same canonical task/event when they represent the same active condition.
+- Keep distinct audit events in history when they represent separate real changes; do not erase them through deduplication.
+- Group manager aggregate signals by source condition and period; show one aggregate card with count and generatedAt rather than one card per underlying row.
+- A task may have assignment, due and status events; show one current task card with a compact event history where useful, but retain canonical task state as authority.
+- Do not merge lead assignment and task assignment merely because they occurred in the same reassignment command; they refer to different resources.
+- Stable dedupe identity must include source type, source ID, reason/kind and policy/version where threshold changes alter meaning.
+- Read receipt applies to the stable displayed item/group semantics. If a policy threshold changes and the item represents a materially new condition, version the key rather than silently inheriting a stale receipt.
+
+#### 62.7 Read/unread, stale and retention semantics
+
+- Read means seen by this user; it does not mean accepted, completed or resolved.
+- A source condition can remain visible after read, with a read marker; it must not be hidden solely because it was read if it still requires action.
+- When a condition disappears from the current derived feed, retain no false “resolved” claim. The source record provides the actual outcome.
+- Event notifications may remain visible for a bounded recent-history window; current-state reminders remain while the condition exists.
+- Distinguish `occurredAt` from `generatedAt`; do not sort a long-standing condition as though it newly occurred every time it is queried.
+- Define receipt retention/compaction before the receipt table grows indefinitely. Do not delete receipts until the product confirms how old notification keys can reappear and what history window is promised.
+- A separate unread count endpoint is optional; if added, it must share the same source scope and freshness contract as the list. Never infer total unread from the currently loaded page.
+- A failed notification source query must not silently return an apparently complete empty Inbox. Either fail the projection or return explicit partial-source errors and freshness by source family.
+
+#### 62.8 Security, privacy and cross-role constraints
+
+- Notification queries must be scoped per authenticated principal on the server; never fetch agency-wide data and filter in the browser.
+- Manager team signals may be aggregate; detailed task titles/descriptions or contact PII require their own authorized scoped endpoint.
+- Agent notifications must not disclose another agent's lead, task, contact, deal, finance or KPI details.
+- A manager-created workflow notification remains recipient-scoped; sharing a workflow definition does not make all notifications visible to all employees.
+- Search, Inbox and notification deep links all use canonical scope; a notification key or entity ID is not an access token.
+- Do not include agent finance notifications or self-service finance signals in first release.
+- Never expose secrets, full private notes, raw audit payloads or unneeded contact fields in notification text.
+- Read receipts are keyed by authenticated actor; client-supplied actor IDs are never accepted.
+
+#### 62.9 Concrete gaps and backlog
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| INBOX-01 | P0 | Event Core supports POST read receipt, but Local Admin BFF allowlist admits only GET. Add exact POST route only after source-edit Gate B; retain mutation protection and strict body; verify canonical proxy E2E. |
+| INBOX-02 | P1 | Current UI has no generic canonical destination action for most notification rows; add allowlisted destination mapping and scoped navigation. |
+| INBOX-03 | P1 | Current list combines heterogeneous source kinds without explicit category/actionability/clock basis/freshness; define typed presentation envelope. |
+| INBOX-04 | P1 | Mark-read accepts arbitrary well-formed keys without confirming current authorized membership; consider validating key against current projected list before receipt insert. |
+| INBOX-05 | P1 | Current unread count is only the loaded 100-item subset; either label it as loaded unread or add a scope-consistent count. |
+| INBOX-06 | P1 | Source aggregation has no explicit per-source partial failure/freshness contract; prevent partial failure from masquerading as complete empty Inbox. |
+| INBOX-07 | P1 | Task assignment and due/status signals can produce multiple cards for one task; design stable semantic grouping without erasing distinct audit history. |
+| INBOX-08 | P1 | Manager aggregate signals have no canonical record ID; provide filtered manager destinations, not fake entity links. |
+| INBOX-09 | P1 | KPI signal is a pace heuristic; show period, sample and metric definition, not an urgent action or performance verdict. |
+| INBOX-10 | P1 | First-response signal is elapsed wall-clock/no registered outbound interaction; label exactly and do not imply business-hours SLA or proof of no real contact. |
+| INBOX-11 | P2 | Read receipt records have no defined retention/compaction policy. |
+| INBOX-12 | P2 | No category/channel/frequency preferences found; defer delivery settings to approved preference/provider contract (WP-09B). |
+| INBOX-13 | P1 | Current no-show action is agent-only in UI; server action and source ownership must remain authoritative; refresh source and Inbox after success. |
+| INBOX-14 | P1 | Notifications are loaded at bootstrap and panel open/refresh; no background scheduler or push delivery exists. Do not claim real-time delivery. |
+| INBOX-15 | P1 | Separate workflow automation notifications from the unified derived Inbox only through a common read projection; do not create another notification store. |
+
+#### 62.10 Acceptance scenarios
+
+1. Inbox list is scoped to the authenticated principal on the server.
+2. Agent never receives another agent's private lead/task/contact/deal/finance detail.
+3. Manager aggregate signals do not expose individual task descriptions through a broad notification endpoint.
+4. Every item has a stable source-derived identity and explicit kind/category.
+5. Every record-backed item has an allowlisted canonical destination.
+6. Aggregate items navigate to an authorized filtered manager view, not a fabricated record.
+7. Deep links reauthorize canonical record scope and do not reveal out-of-scope existence.
+8. Informational items do not display mutation controls.
+9. Action-required items show only server-projected capabilities.
+10. Every action rechecks current state, scope, version and idempotency on the server.
+11. Mark-read changes only the user's read receipt.
+12. Mark-read cannot resolve a task, lead, showing, deal or finance exception.
+13. Arbitrary notification keys cannot create receipts unless the key belongs to the current authorized projection or a deliberately supported recent-history window.
+14. BFF POST read receipt route exactly matches Event Core method/path/query/body contract.
+15. A blocked BFF method cannot be bypassed by direct browser-to-Event-Core access.
+16. Unread count is explicitly total or loaded-page count; no misleading label.
+17. Source query failure is surfaced as failed/partial, never silently rendered as complete empty Inbox.
+18. Read item remains visible while its canonical action-required condition remains active.
+19. Resolved source condition disappears or changes only according to canonical source state, not receipt state.
+20. A terminal task no longer presents a due-task action.
+21. Reassignment updates current owner and actionability; stale assignment event remains historical information only.
+22. Multiple signals for one task can be grouped without losing distinct audit events.
+23. Meeting reminders distinguish event time from projection generation time.
+24. First-response signal explicitly means no registered outbound interaction and shows elapsed clock basis.
+25. Showing attendance/follow-up items disappear only after canonical evidence changes.
+26. No-show recontact creates one canonical task idempotently; reading the card alone creates none.
+27. Manager KPI warning is labelled as current-period pace heuristic and links to the KPI report.
+28. Manager aggregate overdue/unassigned signals link to authorized filtered views.
+29. Workflow notification visibility remains recipient-scoped.
+30. Read receipts are isolated by authenticated user.
+31. Old receipt retention/compaction follows an approved policy and does not resurrect read items unexpectedly.
+32. Agent finance remains absent from Inbox first-release scope.
+33. No push/email/external messaging is claimed or invoked without a separate provider and consent contract.
+34. No scheduler, autonomous action, notification approval workflow or second task lifecycle is introduced.
+35. Inbox freshness and generatedAt are distinguishable from event occurrence time.
+
+#### 62.11 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/crm-notification-repository.mjs` | `6f76191f4c27820c69f451bcbfe5a7267dca915b` |
+| `apps/event-core/server/src/crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `apps/event-core/server/src/first-slice-crm-runtime.mjs` | `d341aae32f14364ceeb9a5ce78131afd53f73e44` |
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+| `apps/event-core/server/sql/030_notification_receipts.sql` | `4e4804ac7f2424f22a06bafb302b11c697445e38` |
+
+This section is documentation-only. No source code, schema, migration, route, permission policy, notification store, scheduler, provider, UI, tests, CI, runtime, browser, database, external messaging or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
