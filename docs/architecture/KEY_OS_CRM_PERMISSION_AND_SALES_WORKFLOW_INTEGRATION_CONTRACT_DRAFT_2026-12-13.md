@@ -703,3 +703,149 @@ An omission is not permission to add the action automatically. For each gap, dec
 **Current result:** this section is an audit baseline and gap register. It does not claim that every repository has been exhaustively audited, does not certify the current implementation as compliant, and does not approve any permission expansion. The next audit pass must inspect each repository's SQL predicates, returned columns, transaction checks and state transitions, then close the dynamic-record and route/action gaps above.
 
 **Execution restriction:** no source code, tests, permissions, database schema, migrations, runtime, CI or deployment are changed or authorized by this section.
+
+
+## 15. Dynamic Records & Metadata — server-side scope audit findings
+
+**Status:** static source audit of the active candidate branch; findings require owner/security review.  
+**Priority:** P0 security boundary. Do not treat generic record routes as compliant until this section is resolved.  
+**Files inspected:**
+- \`apps/event-core/server/src/crm-record-scope-repository.mjs\`
+- \`apps/event-core/server/src/crm-filter-group-sql.mjs\`
+- \`apps/event-core/server/src/record-relation-repository.mjs\`
+- \`apps/event-core/server/src/object-field-metadata-repository.mjs\`
+- \`apps/event-core/server/src/object-relation-metadata-repository.mjs\`
+- \`apps/event-core/server/src/crm-saved-view-repository.mjs\`
+- \`apps/event-core/server/src/record-page-widget-registry.mjs\`
+- \`apps/event-core/server/src/record-page-layout-repository.mjs\`
+- \`apps/event-core/server/src/crm-http.mjs\`
+- \`apps/local-admin/src/event-core-auth-proxy.mjs\`
+
+### 15.1 P0 finding: manager generic record scope is role-wide, not resource-scoped
+
+In \`crm-record-scope-repository.mjs\`, the generic \`OBJECTS\` descriptors for contacts, tasks, interactions and deals define manager scope as an active-manager existence check. That check does not bind the row to an approved record-level capability or a resource scope. The same manager predicate is used by generic \`list()\` and \`get()\`.
+
+The generic native projections include:
+- contacts: name, phone, email;
+- tasks: title, description, assignee, creator, lead/contact IDs and due/status fields;
+- interactions: actor, direction, outcome, notes and timestamps;
+- deals: booking, property/project references and booking agent.
+
+This creates a direct policy conflict:
+- contacts: manager agency-wide lead read does not grant contact-detail/PII access (D-05);
+- tasks: D-07 does not grant a manager-wide task list or task detail;
+- interactions: no general manager timeline/interaction read is approved;
+- deals: manager deal read must be specified as its own capability and resource scope; it must not be inferred from manager role alone.
+
+The risk is not limited to returned columns. The generic list exposes native fields as filter, sort and group dimensions, and the query engine also supports custom and related fields. Hidden-field restrictions must apply to all these dimensions, not only visible columns.
+
+**Safe default pending owner decisions:** manager generic list/detail for contacts, tasks and interactions must fail closed until explicit narrow manager capabilities and projections are defined. Manager deal generic read must also remain closed unless the existing deal-read approval is explicitly confirmed and encoded as a dedicated deal scope. Do not use a blanket active-manager predicate as a substitute.
+
+### 15.2 P0 finding: related-field expansion and relation traversal repeat the broad manager predicate
+
+Two additional repositories repeat the same pattern:
+
+1. \`crm-record-scope-repository.mjs\` related-field expression builder: for manager, related record visibility is an active-manager check rather than the target object's approved resource scope.
+2. \`crm-filter-group-sql.mjs\` relation predicates: manager related-record visibility is likewise an active-manager check.
+3. \`record-relation-repository.mjs\`: manager \`assertVisible()\`, \`list()\` and \`listForRecord()\` accept any row of the configured object type when the caller is an active manager. The returned related projections include native contact PII and task fields.
+
+Consequences:
+- A manager who can open an otherwise permitted record may traverse a relation to a contact, task or interaction that is not independently permitted.
+- Related columns, nested relation filters, related sorting and grouping can expose hidden values or reveal their presence through result counts/order/group buckets.
+- Relation links must not grant access to either endpoint. Both source and target must independently pass the exact resource and field policy for that actor.
+
+**Required invariant:** relation traversal is an intersection of (a) permission to read the source record, (b) permission to read the target record, and (c) permission to read the specific target fields used. Metadata relation existence or manager role is not a data entitlement.
+
+### 15.3 Custom-field visibility: useful control, incomplete policy boundary
+
+The current generic record query applies \`agentVisible\` / \`managerVisible\` to custom-field column selection, flat and nested filters, sorting, grouping and metadata column discovery. This is a useful existing control.
+
+The object-field metadata repository also filters field metadata by role and custom-field values by visibility settings. However:
+- \`getRecordValues()\` and bulk \`getRecordsValues()\` allow a manager to access any existing record for the configured object before applying field visibility. The row check is existence-only for manager.
+- \`updateRecordValues()\` similarly permits a manager to write custom values to any existing record of the configured object, subject to field visibility. That is broader than an approved action/resource matrix unless manager custom-field administration is explicitly intended to be agency-wide for each object.
+- Agents are limited to lead custom-field values, and their record check uses lead assignment; preserve this narrower behavior.
+- Field visibility is not equivalent to record visibility. A field marked managerVisible must not make an otherwise forbidden contact/task/interaction record readable.
+
+**Required invariant:** authorize the parent record first with the same resource scope as its canonical API, then apply field-level visibility. For writes, additionally require a named action and an explicit field write allowlist; read visibility must not imply write permission.
+
+### 15.4 Metadata and layout surfaces
+
+- \`object-field-metadata-repository.mjs\`: object/field listing is role-filtered; object detail and field creation/presentation updates are manager-only. Custom-field values have the broader row-scope behavior described above.
+- \`object-relation-metadata-repository.mjs\`: relation metadata list/create/deactivate are manager-only. This is configuration authority, not permission to read linked records.
+- \`record-page-layout-repository.mjs\`: active agent/manager may read the layout; manager alone may upsert it with expectedVersion. Widget keys, object support, roles, instance IDs and config keys are validated. Layout role declarations control presentation only; they do not authorize widget data fetches.
+- \`record-page-widget-registry.mjs\`: registry includes linked-contact, linked-lead, contact-leads, relations, custom fields and lifecycle widgets. A widget's role/object declaration is not a substitute for repository-level checks on every underlying data request.
+- Metadata field catalog and relation catalog may safely describe schema only to the extent they do not include record values, secrets or internal-only settings. Preserve the current omission of field settings from ordinary role-filtered object list responses.
+
+### 15.5 Saved views: visibility is not data authorization
+
+The saved-view repository correctly separates personal ownership from shared views and restricts shared view creation/update and team defaults to managers. However, a saved view stores a query definition; it does not carry an authorization grant.
+
+At execution, \`crm-http.mjs\` loads the saved definition and passes its filters, sorts, custom columns, related columns and groupBy into \`crm-record-scope-repository.list()\`. This is the correct place to reapply current-principal scope, but the generic manager scope and native field allowlists remain too broad as described above.
+
+Additional requirements:
+- Revalidate every saved definition against the current actor's object, native-field and custom-field capabilities at execution time.
+- Shared view visibility must never cause a field or row to become visible to an agent or manager who otherwise lacks access.
+- Reject or safely omit fields that have become inactive or hidden since the view was saved; do not silently bypass current field visibility.
+- Personal/shared view CRUD and defaults remain configuration preferences, not record permissions.
+- Saved view definitions must not leak hidden values through filter counts, grouping labels, sort order, calendar event type inclusion or related-field predicates.
+
+### 15.6 Route and BFF exposure
+
+The active Local Admin BFF explicitly permits GET for:
+- \`/api/crm/records/:object/columns\`
+- \`/api/crm/records/:object\`
+- \`/api/crm/records/:object/:id\`
+- \`/api/crm/records/:object/:id/relations\`
+- metadata object/page-widget/record-value reads
+- relation metadata reads and relation-record reads
+- saved-view reads.
+
+BFF does not expose generic record PATCH, metadata field/relation writes, relation POST/DELETE or saved-view writes in the inspected route allowlist. Keep those routes unavailable through BFF until their action and resource policies are approved. Event Core handlers still need their own authorization even when a route is currently absent from BFF.
+
+The generic read routes are therefore not merely dormant server code: they are explicitly exposed through the Local Admin proxy. The broad manager repository predicates are reachable via the intended application transport.
+
+### 15.7 Required remediation work packages
+
+| Priority | Work item | Required outcome |
+|---|---|---|
+| P0 | WP-AUTH-DYNAMIC-01: generic record manager scope | Replace role-wide manager existence predicate with object-specific approved scope. Fail closed for contacts/tasks/interactions until explicit grants are approved. Decide deal read separately. |
+| P0 | WP-AUTH-DYNAMIC-02: relations and related fields | Apply independent source/target record scope and field projection to relation lists, related columns, nested filters, sorts and grouping. |
+| P0 | WP-AUTH-DYNAMIC-03: custom field values | Apply parent-record authorization to single/bulk reads and writes before field visibility; add named write action and field allowlist for mutations. |
+| P1 | WP-AUTH-DYNAMIC-04: saved view replay | Revalidate stored definitions against current role/object/field/relation capabilities at execution time; prove no side-channel leakage. |
+| P1 | WP-AUTH-DYNAMIC-05: record page widgets | Trace each widget to exact endpoint/repository and prove the same record/field authorization; role layout is presentation only. |
+| P1 | WP-AUTH-DYNAMIC-06: generic record commands | Keep manager-only task/contact detail PATCH out of BFF; decide exact action and parent scope before any exposure. |
+| P2 | WP-AUTH-DYNAMIC-07: metadata administration | Complete object/field/relation configuration action matrix and verify audit/version/activation semantics. |
+
+### 15.8 Acceptance matrix
+
+| Scenario | Expected result |
+|---|---|
+| Manager generic contact list/detail | Denied by default until explicit contact capability; never returns phone/email through lead-read permission |
+| Manager generic task list/detail | Denied unless a separate task capability is approved; no manager-wide queue |
+| Manager generic interaction list/detail | Denied unless a separate timeline/interaction capability is approved |
+| Manager generic deal list/detail | Only the explicitly approved deal read scope and field projection; no role-only fallback |
+| Agent generic contact | Only contacts reachable through at least one currently assigned lead, with the approved contact projection |
+| Agent generic task | Only tasks assigned to the agent or linked to a currently assigned lead, per D-07 |
+| Agent generic interaction/deal | Only records linked to currently assigned leads |
+| Related record traversal | Source and target must each pass their own resource scope; target fields must pass field visibility |
+| Related filter/sort/group | Must not reveal forbidden target values, record existence, counts or ordering |
+| Manager custom-field read | Parent record must first pass its explicit manager read capability; then managerVisible applies |
+| Manager custom-field write | Explicit named action, parent record scope and writable-field allowlist required |
+| Agent custom-field read/write | Preserve lead-only assignment scope and agentVisible/writable-field restrictions |
+| Shared saved view opened by agent | Only rows and fields independently authorized for that agent |
+| Saved view after field deactivation/visibility change | Hidden/inactive fields do not leak through output, filters, sorts, groups or relations |
+| Record page widget | Widget config/layout never grants data access; underlying endpoint repeats all checks |
+| Direct Event Core request bypassing BFF | Same deny-by-default authorization as the proxied request |
+
+### 15.9 Exit criteria
+
+This audit is not closed until:
+1. Each object has an explicit per-role read/write/action/scope/field matrix.
+2. Generic list, detail, related traversal, nested filters, sorts and groupBy use the same policy.
+3. Custom-field single/bulk reads and writes authorize the parent record before applying field visibility.
+4. Saved-view replay and record-page widgets cannot widen access.
+5. The BFF and direct Event Core routes have matching deliberate exposure states.
+6. Negative tests prove denial for manager contact PII, manager-wide tasks, manager interactions/timeline and cross-scope related records.
+7. Positive tests prove the intended agent contact/task/interaction/deal workflows remain available.
+
+**Current conclusion:** the generic manager scope and relation scope are confirmed source-level policy mismatches, not merely missing documentation. Treat the exposed generic manager reads as P0 and keep all related capabilities under review. No source fix, test execution, permission change, BFF change or route enablement is performed by this document.
