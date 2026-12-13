@@ -1,3 +1,5 @@
+<!-- Current main baseline notice (2026-12-14): this README describes the historical V46.x browser/localStorage prototype and its preserved UI assembly. The active CRM backend is server/ and its current composition/status is documented in ../../../../docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md. Do not treat this historical browser prototype as the canonical CRM runtime. -->
+
 # KEY OS V46.3 Work Queue Refactor Candidate — internal candidate
 
 This is a conservative simplification branch based on the V45.9 Agent Command Fix baseline. The V45.9 archive is preserved separately and is not overwritten.
