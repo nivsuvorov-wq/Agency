@@ -12119,3 +12119,351 @@ The current canonical candidate runtime still does not satisfy the full owner-ap
 The safe first implementation sequence is therefore: canonical intake and PII minimization → contact-point/review schema and backfill → reviewer permissions and queue → legacy preflight and cutover → only then a separately approved merge preview/command/compensation workflow. Do not implement merge as part of the first identity-review tranche.
 
 Documentation-only. No production source, schema, migration, unique index, route, permission, review UI, merge command, contact record, real client PII, preflight, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. Issue #33 remains OPEN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 74. WP-09O — CRM Data Import, Legacy Migration & Data Quality Control Contract
+
+**Status:** static source audit and target architecture; documentation-only. No CRM import UI/API, schema, migration, production data access, or cutover is authorized by this section.
+
+### 74.1 Purpose and first principles
+
+KEY OS needs a controlled path to onboard an agency's existing client base and later migrate from another CRM without losing enquiry history, ownership, attribution, deal evidence or access boundaries.
+
+Import is a controlled data-change workflow, not a bulk form submission and not a database restore. It must preserve the canonical domain model and reuse WP-09N contact identity resolution. The system must never treat an imported row as permission to overwrite an existing client, merge identities, reassign a lead, create a deal, or alter finance.
+
+Non-negotiable principles:
+
+- Every import begins as an immutable source artifact plus a staged batch; parsing and validation do not mutate canonical CRM records.
+- Preview is read-only and repeatable against a declared target snapshot/version.
+- No row is committed until an authorized user explicitly confirms a specific preview version.
+- Every imported row has stable source provenance and an idempotent external identity.
+- Re-importing the same artifact does not duplicate contacts/leads; changed artifact content under the same batch/source identity is a conflict requiring a new reviewed batch.
+- Ambiguous identity matches route to WP-09N review; import never picks the first match, silently attaches or merges.
+- Import failures are visible per row and resumable without replaying successful rows.
+- Historical business events are not invented from current-state fields. Missing calls, messages, tasks, bookings, signed contracts, payments or approvals remain unknown.
+- Existing domain repositories, audit, idempotency, authorization and projection refresh contracts remain canonical. No second CRM, ledger, event engine, task lifecycle or import-only source of truth is introduced.
+
+### 74.2 Static source audit
+
+Inspected candidate branch `feature/key-os-phase2-won-milestone-ui`, current CRM intake/repository/schema/audit files and the existing bank statement import pipeline.
+
+| Area | Current evidence | Finding |
+|---|---|---|
+| CRM lead import | Event Core server source and Local Admin source tree | No canonical CSV/XLSX CRM lead/contact import API, repository, batch schema or import workspace was found in the inspected tree. |
+| Manual lead intake | `manual-lead-repository.mjs` | Creates one lead/contact transactionally; validates fields, uses request hash/idempotency and audit/outbox. It is not a bulk import contract. |
+| Provider intake | `repository.mjs` | Provider/submission identity and contact matching exist, but WP-09N records silent single-match attachment and incomplete durable review behavior. Do not reuse as a bulk importer without canonical identity remediation. |
+| Canonical contact/lead model | `001_init.sql` | Contact phone/email global unique indexes and one-contact-per-lead relation remain; multi-value shared contact points are not yet production schema. |
+| Lead query | `lead-scope-repository.mjs` | Manager/agent scope, bounded pagination, filters and stable cursor behavior exist for reads. Import must not bypass these read boundaries. |
+| Audit | `005_crm_audit_events.sql`, `006_audit_append_only.sql` | Append-only audit table/trigger pattern exists; import must use canonical audit/outbox rather than an independent log. |
+| Migration integrity | `migration-integrity.mjs`, Local Admin migration preflight note | Migration checksums are fail-closed; applied migrations must not be edited. The runner is not approved for production/shared environments. |
+| Bank statement import | `tochka-statement-import-pipeline.mjs` | Useful pattern: strict normalized payload validation, source identity checks, immutable artifact archive, duplicate classification, reconciliation preview. Explicitly read-only and does not persist import rows or create movements. This is not a CRM import implementation. |
+| Import UI/BFF | Inspected Local Admin app and BFF route inventory | No integrated CRM import workspace or canonical import route family was found. |
+| External CRM/provider | Current source and docs reviewed | No selected source CRM, file format contract, provider adapter, or external CRM API contract is evidenced. |
+
+**Readiness correction:** the Tochka statement pipeline is a preview/orchestration reference only. Its existence must not be described as evidence that CRM import, persistence, CSV parsing, Excel support, or production migration is implemented.
+
+### 74.3 Import scope and record boundaries
+
+Recommended initial product scope, pending owner approval:
+
+**Phase A — first controlled CRM import**
+- Contacts and their contact points.
+- Leads/enquiries and their lead-level source, received date, channel, interest/property text and approved attribution fields.
+- Lead owner/assignment only where source identity maps to a known active KEY OS user and the owner explicitly approves the mapping.
+- Source CRM ID, source object type, source batch, source timestamps and provenance.
+- Identity collision candidates linked to WP-09N review.
+
+**Explicitly out of Phase A unless separately approved and mapped:**
+- Tasks, calendar events, showings and interaction/call/message history.
+- Deals, bookings, signed-contract facts, document checklist state and legal evidence.
+- Commission basis, expenses, cash movements, bank statement data or any finance ledger facts.
+- Agent compensation, user accounts, passwords, sessions, permissions and role membership.
+- Developer inventory, property availability, price guarantees or reservation state.
+- Marketing campaign spend and external ad platform data.
+
+A later phase may import historical activity or deal data only with a field-level source mapping, provenance, event-time semantics and dedicated acceptance. A free-text note must not be converted into a verified call/message or signed contract. A status column in an external CRM must not automatically transition the KEY OS deal lifecycle.
+
+### 74.4 Canonical import batch lifecycle
+
+Use one import-batch lifecycle, separate from lead/task/deal lifecycles:
+
+`created → artifact_stored → parsed → mapped → validated → preview_ready → approved → committing → completed`
+
+Terminal or exception states:
+- `rejected` — invalid/unsupported artifact or source contract.
+- `cancelled` — cancelled before commit; canonical CRM records unchanged.
+- `blocked_review` — unresolved identity, mapping, permission or target conflict.
+- `partially_completed` — some rows committed, some safely rejected/retryable.
+- `failed_recoverable` — operational interruption with row-level checkpoint and resumable idempotency.
+- `failed_terminal` — integrity or invariant failure requiring operator intervention.
+
+State rules:
+- Parsing, mapping, validation and preview never write canonical contacts/leads.
+- Approval binds to exact artifact checksum, source mapping version, normalizer version, target snapshot/cursor, validation report hash and preview version.
+- Any changed artifact, mapping, normalizer, target identity set or relevant canonical record version invalidates the approval and requires a fresh preview.
+- Once committing starts, cancellation does not pretend to roll back already committed rows. It stops future work and records an explicit partial outcome.
+- Batch status is not a substitute for row status. Each row has an independent deterministic outcome and checkpoint.
+- No automatic background commit or unattended migration.
+
+### 74.5 Artifact, format and parsing contract
+
+First release should support one explicitly approved format at a time. CSV is the recommended initial format; XLSX is a separate parser/security decision, not an assumed feature.
+
+Artifact receipt must record:
+- import batch ID and authenticated uploader;
+- original filename as untrusted display metadata;
+- content type and byte size;
+- cryptographic checksum;
+- upload and receipt timestamps;
+- selected source system and source export date/timezone if known;
+- declared encoding, delimiter, quote/escape rules and header row;
+- parser and mapping version;
+- retention classification and access policy.
+
+Controls:
+- Enforce size, row-count, column-count, cell-length and processing-time limits before parsing.
+- Reject malformed encoding, duplicate/empty headers, unsupported formula/macro content, malformed quoting and ambiguous date/decimal formats.
+- Treat all cell content as untrusted data; neutralize spreadsheet formula injection in downloadable error reports.
+- Never execute formulas, macros, links or embedded content.
+- Store raw artifact in private object storage with checksum and immutable receipt; do not place client data in public URLs or logs.
+- Do not persist the full raw file in generic audit metadata or error messages.
+- Do not accept passwords, credentials, session tokens or payment credentials as import fields.
+- File scan and access controls must reuse the approved attachment/storage security boundary where applicable; a CRM import file is not a deal attachment or legal evidence.
+
+### 74.6 Mapping and normalization contract
+
+Mapping is explicit, versioned and reviewable. No automatic fuzzy column mapping may be committed without confirmation.
+
+Mapping profile includes:
+- source system/version and entity type;
+- source column name and target canonical field;
+- transformation/normalizer identifier and version;
+- required/optional/default policy;
+- enum mapping and rejected values;
+- timezone/date parsing policy;
+- currency/decimal policy for any separately approved numeric fields;
+- source provenance and null/empty semantics;
+- sensitive-field classification and access policy.
+
+Rules:
+- Preserve source row number and external object ID.
+- Distinguish missing, explicit null, empty string, zero and unknown.
+- Never fabricate received timestamps, owners, channel, source, consent, verification or lifecycle events.
+- Use source timezone and explicit parsing; do not interpret date-only values using server local timezone.
+- Preserve original source text/value where legally and operationally appropriate, with restricted access.
+- Unknown source enum values are validation errors or explicitly mapped to an approved neutral value; never silently coerce to a successful business state.
+- Mapping profile is immutable once used for approval/commit. A change creates a new mapping version and preview.
+
+### 74.7 Identity resolution and duplicate handling
+
+Every imported contact/lead row must pass through WP-09N's canonical identity service; no importer-specific phone/email matching implementation is permitted.
+
+For each source row:
+1. Validate source external ID and batch idempotency identity.
+2. Normalize contact points using the approved versioned normalizer.
+3. Resolve existing source-system object mapping, if one exists.
+4. Evaluate all matching contact candidates using contact points.
+5. Create a provisional contact + durable review case where identity is ambiguous, without merging or silently attaching.
+6. Preserve each genuine enquiry as a separate lead.
+7. Classify exact duplicate source rows separately from possible duplicate people.
+
+Outcomes:
+- exact same source object + unchanged source payload → idempotent no-op/reuse;
+- same source object ID + changed source payload → update candidate requiring field-level conflict policy and review; never blind overwrite;
+- new source object ID + no identity match → new contact/lead candidate;
+- new source object ID + one or more identity matches → provisional contact/lead plus WP-09N review;
+- multiple rows within one artifact with same external ID and same payload → one source object with duplicate-row warning;
+- same external ID with conflicting payloads in one artifact → reject that identity group pending correction;
+- missing source external ID → row cannot participate in safe re-import idempotency; require explicit source key generation policy or reject.
+
+Do not deduplicate genuine repeated enquiries by phone/email. Do not deduplicate two contacts merely because they share a household number. Do not auto-merge imported contacts.
+
+### 74.8 Existing-record update and conflict policy
+
+Default import mode is **create-only with conflict review**, not unrestricted upsert.
+
+- Existing source mapping can identify a likely same source object but does not grant permission to overwrite canonical data.
+- Preview shows field-level differences: current value, proposed value, source, provenance, last-updated version and selected policy.
+- Empty source values never erase canonical values by default.
+- Non-empty canonical values are not overwritten by last-write-wins.
+- Contact point corrections require WP-09N provenance and review policy.
+- Lead source, campaign attribution, received timestamp, current owner, status, next action and lifecycle fields are protected fields with explicit per-field import policy.
+- Assignment changes must use existing authorized assignment command, not direct bulk SQL.
+- Lead lifecycle changes must use canonical commands and approved transition rules; source status labels are not authoritative KEY OS states.
+- If a row has changed since preview, commit returns a row-level stale conflict; the user must refresh preview or explicitly resolve the conflict.
+- No delete, archive, merge or owner reassignment is inferred from absence in a source export. A partial export is not proof that missing records should be removed.
+
+### 74.9 Preview, approval and commit
+
+Preview is a first-class durable result. It must show:
+- total rows, accepted candidates, warnings, blocking errors and skipped duplicates;
+- contacts/leads to create;
+- exact source-object replays/no-ops;
+- potential identity matches and review cases;
+- field-level update conflicts;
+- unmapped columns and rejected values;
+- owner/source/attribution mappings;
+- expected impact on counts and downstream relationships;
+- row-level reasons with stable row numbers;
+- artifact checksum, mapping/normalizer version and target snapshot version.
+
+Approval:
+- manager-only named action, separate from upload permission;
+- approver must have import scope for the selected agency/source;
+- approval references exact preview hash and expected target versions;
+- high-impact imports may require second approval by policy, but threshold remains owner decision;
+- approver cannot approve a modified or stale preview;
+- no self-approval bypass is assumed; separation-of-duties policy is an owner decision.
+
+Commit:
+- canonical domain repositories/commands only; no direct ad-hoc writes to CRM tables.
+- deterministic row idempotency key derived from batch ID + source system + source entity type + source external ID + payload hash.
+- transactional writes for each row or explicitly approved bounded group; audit and outbox are committed with domain mutation.
+- bounded chunking, checkpoints and backpressure; no one giant transaction for an unbounded file.
+- row outcomes persisted so retry skips committed rows and resumes failed rows safely.
+- concurrent imports for the same source identity are serialized or fail with a deterministic conflict.
+- a batch cannot be marked completed while any row is unresolved or silently discarded.
+- projection invalidation uses existing typed dependency registry after each committed group; refresh failure never replays a committed write.
+
+### 74.10 Provenance, lineage and audit
+
+Every imported canonical field/value must be traceable to:
+- source system;
+- source object type and external ID;
+- source batch and source row number;
+- source export timestamp if known;
+- original source field;
+- mapping profile/version and transformation version;
+- import actor and approval;
+- commit timestamp and resulting canonical record ID;
+- whether the value was created, retained, changed, rejected or sent to identity review.
+
+Provenance is not the same as audit, and neither replaces the original source artifact receipt. Use existing audit ledger for sensitive domain mutations; use import-batch/row records for operational state and source lineage. Do not create a second generic event engine.
+
+Imported data must remain distinguishable from agency-verified data. A value imported from a source CRM is not automatically verified, current, legally sufficient or developer-confirmed.
+
+### 74.11 Security, privacy and operational safeguards
+
+- Import upload, preview, approval, commit, retry, cancel and report download are separate named actions.
+- All actions require server-side manager/reviewer scope; UI gating is not authorization.
+- Agents do not gain access to import batches, raw files, candidate contacts or cross-agent leads through import.
+- Restrict raw artifact, preview detail and error-report access; use masked identity values in broad summaries.
+- Do not log raw phone, email, names, notes, attachments, message bodies or complete CSV rows.
+- Validate row scope before returning candidate or target record details.
+- Enforce CSRF/origin, upload authorization, rate/size limits, malware scanning, private storage, short-lived download authorization and audit.
+- Use retention policy for original artifact, preview, row errors and provenance; retention periods remain owner/legal decisions.
+- Never import or export passwords, API keys, session tokens or secrets.
+- Imported consent/opt-out values require explicit source semantics, timestamp and provenance; unknown is not consent.
+- No external CRM API connector or automatic scheduled sync is enabled by this architecture.
+- Do not run imports against production or real client data during this documentation phase.
+
+### 74.12 Migration and cutover sequence
+
+1. Select source CRM and obtain an approved export/API contract, data-processing authority and source owner.
+2. Inventory source entities, field semantics, custom fields, statuses, users, timezones, relationships and export limitations.
+3. Decide the approved first-release entity scope and exclusions.
+4. Create versioned mapping profile; classify sensitive fields and provenance.
+5. Run offline/read-only artifact validation against synthetic or approved sanitized data.
+6. Run WP-09N identity collision preflight with the approved normalizer version; no merge.
+7. Produce a read-only reconciliation report: source rows, unique source IDs, invalid rows, duplicates, identity candidates, unmapped fields and expected creates/updates.
+8. Obtain owner approval of mapping, conflict policy, ownership mapping, cutover window, pause/freeze and recovery owner.
+9. Execute a pilot batch in a disposable/staging environment with synthetic/sanitized data.
+10. Verify row counts, source ID uniqueness, checksums, identity review cases, audit/outbox, assignment, attribution and access isolation.
+11. Reconcile source and target by stable source IDs and field-level checksums; investigate every discrepancy.
+12. Freeze or snapshot the source system at cutover; define treatment of changes arriving during export/commit.
+13. Run the approved production batch only after separate Gate B authorization and operational sign-off.
+14. Keep source CRM read-only during reconciliation window; do not dual-write independently.
+15. Confirm row-level completion, unresolved exceptions and user access before retiring source workflows.
+16. Retain source artifact and reconciliation evidence per approved policy; never delete the source CRM merely because import reports success.
+
+Recovery is forward-oriented. Do not promise whole-batch rollback after users have begun working with imported records. Correct mistakes through explicit, audited compensating commands. Any deletion or destructive cleanup requires a separately approved plan and complete dependency inventory.
+
+### 74.13 Priority implementation backlog
+
+| Priority | Work item | Exit condition |
+|---|---|---|
+| P0 | IMP-01 Source system and scope decision | Source CRM, export format, entity scope and exclusions explicitly approved. |
+| P0 | IMP-02 Canonical import domain contract | Batch/row lifecycle, idempotency, retry and state invariants approved. |
+| P0 | IMP-03 Artifact receipt and secure storage | Private immutable artifact receipt, checksum, limits, malware/security boundary. |
+| P0 | IMP-04 Mapping and validation engine | Versioned mapping profile, strict parsing, field errors and deterministic preview. |
+| P0 | IMP-05 WP-09N identity integration | Every imported identity uses canonical contact-point/review service; no auto-merge/attachment. |
+| P0 | IMP-06 Provenance and source object registry | Stable source external IDs, row lineage and field provenance. |
+| P0 | IMP-07 Preview/approval/commit contract | Exact preview hash, named manager actions, stale checks and row-level outcomes. |
+| P1 | IMP-08 Import workspace and error report | Upload, map, preview, approve, monitor and restricted row error drill-down. |
+| P1 | IMP-09 Assignment/source mapping | Approved mapping to active users and canonical source/attribution without fabricated values. |
+| P1 | IMP-10 Reconciliation and cutover toolkit | Source/target count/checksum report, snapshot, pause/freeze and recovery runbook. |
+| P2 | IMP-11 Historical activity migration | Separate event-time/provenance contract for tasks, interactions, showings and documents. |
+| P2 | IMP-12 External CRM API/scheduled sync | Only after a source provider and official API contract are selected; reuse the same import command boundary. |
+
+### 74.14 Acceptance scenarios
+
+1. Upload creates a private artifact receipt and batch but no canonical contact or lead.
+2. Artifact checksum is stable and content mismatch under the same artifact identity conflicts.
+3. Unsupported file type, malformed encoding, oversized file, excessive rows/columns and invalid quoting are rejected safely.
+4. Formula/macro content is never executed; downloadable reports neutralize spreadsheet formula injection.
+5. Duplicate/empty headers and ambiguous date/decimal formats block preview until resolved.
+6. Mapping profile is versioned and immutable after approval.
+7. Missing, null, empty, zero and unknown values remain distinct.
+8. No received timestamp, owner, source, channel, consent, verification or lifecycle event is fabricated.
+9. Preview is read-only and repeatable against the same target snapshot.
+10. A changed artifact invalidates the previous preview and approval.
+11. A changed mapping or normalizer version invalidates the previous preview and approval.
+12. A target record changed after preview produces a stale row conflict.
+13. Exact same source external ID and payload is an idempotent no-op on re-import.
+14. Same source external ID with changed payload requires field-level conflict review.
+15. Missing source external ID is rejected or handled only by an explicitly approved stable-key policy.
+16. Duplicate source IDs with identical payloads within one file are reported and not double-created.
+17. Duplicate source IDs with conflicting payloads are blocked as an identity group.
+18. Every phone/email collision uses WP-09N candidate resolution; no first-match selection.
+19. Shared family/business contact points remain representable without auto-merging contacts.
+20. Each genuine repeated enquiry remains a separate lead.
+21. Identity review pending does not drop the imported enquiry.
+22. No imported row creates a deal or booking from a generic status field.
+23. No imported note is represented as a provider-confirmed call/message.
+24. No imported signed/registration/mortgage/finance fact is created without a separately approved mapping and evidence policy.
+25. Imported lead assignment maps only to approved active KEY OS users; unknown source users remain unresolved.
+26. Agents cannot read import batches, raw files or unrelated candidate contact data.
+27. Upload, preview, approval, commit, retry, cancel and report download enforce distinct server-side permissions.
+28. Approval is bound to the exact artifact, mapping, normalizer and target preview versions.
+29. Unauthorized or stale approval cannot commit any row.
+30. Row commit uses canonical repository/command, audit and outbox atomically.
+31. Failure before row transaction commit leaves no partial contact/lead/audit/outbox mutation.
+32. Failure after some rows commit leaves durable row checkpoints and resumable partial status.
+33. Retry skips committed rows and does not duplicate contacts, leads or audit business mutations.
+34. Concurrent batches with the same source identity serialize or produce deterministic conflict.
+35. Batch cannot report completed while unresolved or failed rows remain.
+36. Projection refresh failure does not replay a committed row.
+37. Field provenance links canonical values to source object, batch, row, mapping version and actor.
+38. Imported values are not presented as agency-verified or externally confirmed.
+39. Error reports and logs do not disclose raw PII to unauthorized users.
+40. Source/target reconciliation matches stable external IDs and reports every discrepancy.
+41. Partial source exports do not delete/archive absent canonical records.
+42. Historical activity import preserves event time, actor and source provenance; unsupported events remain unknown.
+43. Migration pilot is isolated from production and uses synthetic/sanitized data.
+44. Production cutover requires separate Gate B approval, source freeze/snapshot and named recovery owner.
+45. No external connector, scheduled sync, real-data import, schema migration or production cutover occurs without explicit owner approval.
+
+### 74.15 Open owner decisions
+
+1. Which source CRM is the first migration source, and what exact export/API contract is available?
+2. Is first release CSV-only, and what encoding/date/decimal conventions must be supported?
+3. Approve Phase A scope: contacts + leads only, with all historical activities/deals/finance excluded?
+4. Which source fields are authoritative for source, received time, owner, status, channel and attribution?
+5. How should source users map to current KEY OS users, and who resolves unmapped/inactive users?
+6. Should imported contacts be visible immediately or remain provisional until WP-09N review?
+7. Who can upload, preview, approve, commit, cancel and download error reports? Is second approval required above a row/impact threshold?
+8. What is the approved field-level conflict policy for existing canonical records?
+9. What artifact, row-error and provenance retention periods/legal holds apply?
+10. What cutover window, source freeze/delta strategy and forward-recovery owner are required?
+11. Which historical activity/deal/document imports, if any, are worth a later dedicated phase?
+12. Is a future external CRM API connector desired, and which provider contract should be evaluated?
+
+### 74.16 Readiness verdict
+
+The current project has reusable foundations: transactional manual lead intake with request-hash idempotency and audit/outbox; bounded role-scoped lead reads; append-only audit pattern; migration checksum integrity; and a strict, read-only bank statement import preparation pipeline. These should be reused as patterns, not copied into a parallel import subsystem.
+
+The inspected CRM source does not contain a complete bulk import workspace/API/batch schema. The existing bank statement pipeline is not a CRM importer and does not persist imported records. Current contact identity behavior and global phone/email uniqueness are not yet safe for bulk import; WP-09N canonical review/contact-point work is a hard dependency.
+
+Recommended order: select source and Phase A scope → complete WP-09N canonical identity intake/review → define import batch/artifact/mapping/provenance → build preview and row-level commit using canonical repositories → prove staging reconciliation and recovery → separately authorize production cutover.
+
+Documentation-only. No production source, schema, route, permission, UI, parser, import batch, file, client record, external connector, real-data preflight, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. WP-09N remains a prerequisite; issue #33 remains OPEN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
