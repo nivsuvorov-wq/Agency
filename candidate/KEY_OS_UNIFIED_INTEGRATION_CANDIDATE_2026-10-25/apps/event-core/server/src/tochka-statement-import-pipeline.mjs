@@ -10,9 +10,12 @@ function toMicros(value, field) {
   return BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6));
 }
 function fromMicros(value) {
-  const whole = value / 1000000n;
-  const fraction = String(value % 1000000n).padStart(6, '0').replace(/0+$/, '');
-  return fraction ? String(whole) + '.' + fraction : String(whole);
+  const negative = value < 0n;
+  const absolute = negative ? -value : value;
+  const whole = absolute / 1000000n;
+  const fraction = String(absolute % 1000000n).padStart(6, '0').replace(/0+$/, '');
+  const formatted = fraction ? String(whole) + '.' + fraction : String(whole);
+  return negative ? '-' + formatted : formatted;
 }
 function requiredMethod(target, method, name) {
   if (!target || typeof target[method] !== 'function') throw invalid(name + '_required');
