@@ -276,7 +276,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (taskMatch && path.endsWith('/status') && method === 'PATCH') {
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
-        const status = request?.body?.status;
+        const statusBody = request?.body;
+        if (!statusBody || typeof statusBody !== 'object' || Array.isArray(statusBody) ||
+            Object.keys(statusBody).some(key => key !== 'status')) return fail(400, 'invalid_task_status_payload');
+        const status = statusBody.status;
         if (!['open', 'completed', 'cancelled'].includes(status)) return fail(400, 'invalid_status');
         // Reopen/restore semantics are not approved; do not expose them through generic PATCH.
         if (status === 'open') return fail(403, 'task_status_transition_not_approved');
