@@ -62,16 +62,17 @@ export function validateManifest(manifest) {
   return manifest.migrations;
 }
 
-export async function runMigrations({ client, migrationsDir, manifestPath, environment, confirmedDatabase, runtimeDatabaseUrl }) {
+export async function runMigrations({ client, migrationsDir, manifestPath, environment, confirmedDatabase, expectedMigrationRole, runtimeDatabaseUrl }) {
   if (!['development', 'test', 'staging'].includes(environment)) {
     throw new Error('KEY_OS_MIGRATION_ENV must explicitly be development, test, or staging; production is never supported.');
   }
   if (!confirmedDatabase) throw new Error('Set KEY_OS_MIGRATION_CONFIRM_DATABASE to the exact intended database name.');
+  if (!expectedMigrationRole) throw new Error('Set KEY_OS_MIGRATION_ROLE to the exact dedicated migration-role name.');
   if (runtimeDatabaseUrl) {
-    const migrationUser = new URL(client.connectionParameters?.connectionString || '').username;
+    const migrationUser = client.connectionParameters?.user;
     const runtimeUser = new URL(runtimeDatabaseUrl).username;
-    if (migrationUser && runtimeUser && migrationUser === runtimeUser) {
-      throw new Error('Migration and runtime database URLs must use different database roles.');
+    if (!migrationUser || !runtimeUser || migrationUser === runtimeUser) {
+      throw new Error('Migration and runtime database URLs must use distinct, verifiable database roles.');
     }
   }
 
@@ -91,6 +92,7 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
     const db = identity.rows?.[0];
     if (!db) throw new Error('Could not verify the connected database role.');
     if (db.database_name !== confirmedDatabase) throw new Error('Connected database does not match KEY_OS_MIGRATION_CONFIRM_DATABASE.');
+    if (db.role_name !== expectedMigrationRole) throw new Error('Connected database role does not match KEY_OS_MIGRATION_ROLE.');
     if (/(^|[_-])(prod|production|live)([_-]|$)/i.test(db.database_name)) throw new Error('Production-like database names are refused.');
     if (Number(db.server_version_num) < 160000) throw new Error('PostgreSQL 16 or newer is required.');
     if (db.is_superuser || db.can_create_database || db.can_create_roles) throw new Error('Migration role must not be a superuser or have CREATEDB/CREATEROLE.');
@@ -109,6 +111,7 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
         SELECT count(*)::integer AS count
         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f')
+          AND c.relname <> 'key_schema_migrations'
           AND NOT EXISTS (
             SELECT 1 FROM pg_depend d
             WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid
@@ -194,6 +197,7 @@ if (invoked) {
       manifestPath: path.resolve(here, '../sql/migrations.manifest.json'),
       environment: process.env.KEY_OS_MIGRATION_ENV,
       confirmedDatabase: process.env.KEY_OS_MIGRATION_CONFIRM_DATABASE,
+      expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
       runtimeDatabaseUrl: process.env.DATABASE_URL
     });
     console.log(JSON.stringify({ status: 'success', ...result }, null, 2));
