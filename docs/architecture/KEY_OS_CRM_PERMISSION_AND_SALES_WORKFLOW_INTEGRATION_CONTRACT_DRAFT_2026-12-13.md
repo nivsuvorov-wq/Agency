@@ -12467,3 +12467,261 @@ The inspected CRM source does not contain a complete bulk import workspace/API/b
 Recommended order: select source and Phase A scope → complete WP-09N canonical identity intake/review → define import batch/artifact/mapping/provenance → build preview and row-level commit using canonical repositories → prove staging reconciliation and recovery → separately authorize production cutover.
 
 Documentation-only. No production source, schema, route, permission, UI, parser, import batch, file, client record, external connector, real-data preflight, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. WP-09N remains a prerequisite; issue #33 remains OPEN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 75. WP-09P — Operational Reliability, Observability, Incident Response & Recovery Contract
+
+**Status:** architecture/static-source audit only. No production implementation or operational verification is authorized by this section.
+
+### 75.1 Objective and boundary
+
+KEY OS already contains several reliability primitives: a durable PostgreSQL background-job queue, worker leases and heartbeats, bounded retries, attempt history, a workflow-trigger outbox, attachment-scan recovery, append-only audit patterns, and explicit process shutdown handlers. The remaining problem is not the absence of all reliability mechanisms; it is the absence of a demonstrated, unified operational view that tells an authorized operator whether the whole business workflow is healthy, what is delayed, what is permanently blocked, and how to recover without duplicating domain effects.
+
+This work package defines the smallest operational control and evidence contract over existing components. It does **not** create a second queue, event bus, workflow engine, audit ledger, notification system, or financial ledger. It does not authorize autonomous repair of CRM, booking, document, or finance facts.
+
+Operational status must distinguish:
+- process liveness from dependency readiness;
+- worker process health from queue throughput;
+- queued/retry-wait/running/succeeded/dead/cancelled job states;
+- a transient retry from a permanent dead-letter outcome;
+- a pending workflow outbox event from an enqueued queue job and from a completed business action;
+- attachment scan recovery/quarantine from a successful clean scan;
+- technical job completion from verified domain outcome;
+- audit evidence from operational logs and metrics.
+
+### 75.2 Static source findings
+
+Inspected on `feature/key-os-phase2-won-milestone-ui`:
+- `apps/event-core/server/src/background-job-repository.mjs`
+- `apps/event-core/server/src/background-worker.mjs`
+- `apps/event-core/server/src/attachment-scan-recovery.mjs`
+- `apps/event-core/server/src/crm-workflow-trigger-outbox-repository.mjs`
+- `apps/event-core/server/sql/020_background_job_queue.sql`
+- `apps/event-core/server/sql/040_workflow_trigger_outbox.sql`
+- `apps/event-core/server/src/server.mjs`
+- `apps/event-core/server/README.md`
+- `apps/event-core/server/ACCEPTANCE_TESTS.md`
+
+Observed capabilities:
+1. Background jobs persist a typed job name, JSON payload, payload version, priority, scheduled time, attempts, maximum attempts, idempotency key and optional correlation ID. Payload size is bounded to 32 KiB.
+2. Enqueue is idempotent on `(job_type, idempotency_key)`; a repeated key with a different payload or payload version is rejected as a conflict.
+3. Claiming uses a transaction and `FOR UPDATE SKIP LOCKED`; worker ownership is bounded by a lease. Heartbeats extend only a still-valid lease owned by the same worker.
+4. Attempts are recorded separately. Completion and failure require current lease ownership. Retry uses bounded exponential backoff with jitter; exhausted/permanent failures become `dead`.
+5. Expired leases are recovered; the worker periodically invokes stale attachment-scan recovery. That recovery moves stale `scanning` attachments to `quarantined` with an error result and audit event. It never marks an attachment clean.
+6. The workflow trigger outbox derives an immutable occurrence from the canonical audit event in the same PostgreSQL transaction. Its source payload is immutable; delivery metadata moves from pending to enqueued and is not a record of downstream business completion.
+7. Worker logs use structured event names and avoid raw exception messages/provider data in the unhandled polling/execution paths. The worker emits startup, shutdown, lease-loss, recovery and generic poll-failure signals.
+8. The Event Core README explicitly describes `GET /health` as a liveness check only, not a full dependency readiness check. The server process has explicit SIGTERM/SIGINT shutdown handling.
+9. Existing documentation calls for monitoring, alerting, backup/restore testing and retention/deletion review, but this static audit does not establish that production monitoring, backup schedules, restore drills, alert routes or an on-call rotation are configured.
+
+Readiness gaps and limits:
+- No unified operator dashboard or authorized read contract was found that joins queue depth/age, retry and dead counts, worker heartbeat/fleet state, outbox pending age, attachment quarantine/recovery, database readiness and recent critical command failures.
+- Liveness does not prove PostgreSQL readiness, authentication/CRM route mounting, attachment storage/scanner availability, or background-worker progress.
+- Generic worker error events are intentionally redacted, but they do not by themselves provide a safe operator-facing failure explanation, runbook link or correlation path.
+- The inspected queue repository exposes enqueue/claim/heartbeat/complete/fail/recover/cancel primitives; a complete manager-facing inspect/retry/replay workflow and its permissioned API/UI were not established by this audit.
+- Cancellation does not interrupt a running handler; it only updates queued, retry-wait or dead jobs. A running job must finish or lose its lease under the existing contract.
+- Workflow outbox status `enqueued` proves queue handoff only. It must not be displayed as “workflow completed”, “client contacted”, “booking confirmed” or another domain outcome.
+- The outbox intentionally prevents delete/truncate pending an approved retention policy. Its long-term storage/partition/archive policy is not established here.
+- No production backup configuration, point-in-time recovery setting, restore evidence, RPO/RTO target, incident owner or disaster-recovery exercise was verified.
+- No operational SLOs, alert thresholds, severity taxonomy or escalation policy are owner-approved in the inspected source/docs.
+
+### 75.3 Canonical operational read model
+
+The first operator view should compose existing facts without creating a new execution lifecycle. It should show, with explicit freshness timestamps:
+
+**Service and dependency health**
+- Event Core process liveness;
+- database connectivity and migration/schema compatibility status;
+- authenticated CRM runtime mounted/disabled state;
+- attachment object storage availability and scanner readiness when attachment functionality is enabled;
+- worker process heartbeat/last-seen and configured worker identity;
+- last successful probe time and probe failure reason code.
+
+A liveness response must remain lightweight. Readiness is a separate protected operational check and must not expose internal hostnames, connection strings, secret names/values, raw errors or infrastructure topology to ordinary CRM users.
+
+**Queue health**
+- queued and retry-wait counts by allowlisted job type;
+- oldest due job age and oldest retry age;
+- running count, oldest running age and lease-expiry count;
+- succeeded/dead/cancelled counts over a bounded time window;
+- attempt distribution, retry rate, dead-letter rate and handler duration percentiles;
+- jobs whose payload version has no registered handler;
+- last successful worker poll/claim and last successful job completion.
+
+**Workflow handoff health**
+- pending outbox count and oldest pending age;
+- enqueue lag from source audit occurrence to queue handoff;
+- outbox rows whose referenced job is missing or terminally failed;
+- queue handoff is not downstream completion; domain read-back remains authoritative.
+
+**Attachment pipeline health**
+- counts by available/scanning/quarantined/rejected state;
+- oldest scan age, stale scan recovery count and retryable quarantine count;
+- scanner unavailable/timeout/error rate;
+- never infer “clean” from a successful recovery, upload, manager review, or queue job completion.
+
+All aggregates must use bounded windows, bounded query cost and allowlisted dimensions. PII and raw payloads are excluded from metrics labels.
+
+### 75.4 Operational command and recovery contract
+
+The first release may expose read-only operational diagnostics to a narrowly authorized manager/operator role. It must not turn a manager dashboard into unrestricted infrastructure administration.
+
+Any future operational command must:
+- have a dedicated named action and explicit role/scope policy;
+- identify the exact job/outbox/attachment record and current version/state;
+- require a reason and idempotency key where it changes state;
+- record actor, target, previous state, requested operation, outcome and correlation ID in an append-only audit trail;
+- reject stale versions and invalid state transitions;
+- preserve original attempt history and failure evidence;
+- never edit a job payload or rewrite a source audit/outbox event in place;
+- never replay a non-idempotent domain command merely because a queue delivery failed;
+- read back the canonical domain result after retry/recovery;
+- distinguish “retry scheduled”, “job completed”, “outbox enqueued” and “business outcome verified”.
+
+Initial recovery actions, if separately authorized, should be limited to:
+1. inspect job and attempt history;
+2. inspect source audit/outbox linkage;
+3. retry a known-safe idempotent job using its original stable idempotency identity;
+4. cancel an eligible not-yet-running job;
+5. request an attachment rescan while the object remains private/quarantined;
+6. reconcile the resulting canonical state.
+
+No generic “replay all”, bulk retry, arbitrary payload edit, manual success marking, outbox deletion, or direct database repair UI is permitted in the first operational slice.
+
+### 75.5 Logging, metrics, tracing and privacy
+
+Use three separate evidence channels:
+- **Audit:** durable who/what/which-resource/when/decision/outcome facts; append-only and access-controlled.
+- **Logs:** bounded diagnostic events with stable event codes, severity, service/worker identity and correlation identifiers.
+- **Metrics:** low-cardinality counters, gauges and histograms for health, latency, throughput and failure rates.
+
+Correlation identifiers may connect an HTTP request, command, audit event, outbox occurrence, queue job and attempt. They must not encode phone, email, client name, address, document title, message body, authentication token or raw provider payload.
+
+Safe log fields include event code, service version, environment label, worker ID, job ID, allowlisted job type, attempt number, duration, retry/dead outcome, correlation ID and sanitized error code. Raw exception text and arbitrary handler payloads remain excluded unless a separate reviewed redaction contract proves safety.
+
+Operational endpoints and dashboards must be no-store, authenticated, permission-checked, rate-limited and protected against cross-role access. Agents receive no infrastructure/queue-wide diagnostics. Ordinary manager CRM views must not inherit operator access by implication.
+
+### 75.6 Availability, incident and recovery policy
+
+Before production use, owner-approved operational targets are required:
+- service availability and readiness measurement window;
+- maximum acceptable queue and outbox lag;
+- critical job completion latency;
+- alert thresholds for dead jobs, expired leases, worker silence, database failures and attachment scanner degradation;
+- severity levels, incident commander/on-call owner and escalation path;
+- recovery point objective (RPO) and recovery time objective (RTO);
+- backup frequency, encryption, access controls and retention;
+- point-in-time recovery and restore-test cadence;
+- incident evidence retention and post-incident review owner.
+
+A restore is not complete when a backup file exists. Acceptance must prove restoration into an isolated environment, migration/schema compatibility, audit continuity, attachment object availability/integrity, queue/outbox consistency and successful canonical read paths. Restoring database state without matching private attachment objects may leave document evidence unavailable; restoring objects without matching metadata may create unreferenced private objects. Both sides must be reconciled.
+
+During an incident:
+- preserve original audit, job attempt and outbox evidence;
+- stop only the affected execution surface where needed, not silently disable authentication or attachment scanning;
+- avoid deleting/replaying records to make dashboards green;
+- communicate degraded capability explicitly;
+- verify domain state before retrying external side effects;
+- document recovery actor, evidence, residual risk and follow-up actions.
+
+### 75.7 First-release scope and explicit exclusions
+
+First release:
+- protected liveness/readiness distinction;
+- minimum service/dependency status;
+- read-only manager/operator operational health summary;
+- queue/outbox/attachment aggregate diagnostics with bounded windows;
+- structured redacted logs and correlation IDs;
+- basic alert delivery and a named operational owner;
+- documented manual runbooks for worker outage, dead job, stale lease, outbox lag, scanner degradation, database unavailability and attachment recovery;
+- backup/restore evidence before Gate B can open.
+
+Deferred:
+- self-service job replay and bulk operations;
+- automatic remediation or autonomous incident response;
+- external observability vendor selection and integration;
+- multi-region failover and active-active architecture;
+- automatic disaster recovery;
+- arbitrary operator SQL or payload editing;
+- production SLO/SLA commitments before real operating data and owner targets exist.
+
+### 75.8 Dependency-aware backlog
+
+| ID | Priority | Work item | Depends on | Exit evidence |
+|---|---|---|---|---|
+| OPS-01 | P0 | Define operator role, named actions and strict read scopes | AUTH contracts | Negative cross-role authorization matrix |
+| OPS-02 | P0 | Add protected readiness contract separate from liveness | Runtime activation gate | Dependency-aware ready/not-ready evidence with no secret leakage |
+| OPS-03 | P0 | Define bounded queue/worker/outbox diagnostic read model | Existing queue/outbox | Counts, oldest age, worker last-seen and lag reconcile to source rows |
+| OPS-04 | P0 | Define attachment pipeline health projection | Attachment/scanner contracts | Quarantine and scan recovery states never misreported as clean |
+| OPS-05 | P0 | Standardize redacted structured log and correlation contract | Audit/outbox/job IDs | End-to-end trace without raw PII/payload |
+| OPS-06 | P0 | Establish backup, PITR and isolated restore proof | Owner RPO/RTO/retention decisions | Restore report covering DB and private object storage |
+| OPS-07 | P1 | Add operational alert rules and escalation routing | OPS-02..06; owner thresholds | Synthetic alert/acknowledgment/escalation evidence |
+| OPS-08 | P1 | Write incident and recovery runbooks | OPS-03..07 | Reviewed runbooks and named owners |
+| OPS-09 | P1 | Add read-only job/attempt detail and outbox linkage view | OPS-01, OPS-03 | Permission, pagination, PII and source-reconciliation evidence |
+| OPS-10 | P1 | Define safe retry/cancel/rescan command contracts | Idempotency + domain read-back | Stale-state, duplicate-side-effect and audit tests |
+| OPS-11 | P1 | Define audit/outbox/job-attempt retention and archive policy | Legal/privacy owner | Approved retention schedule and recoverability proof |
+| OPS-12 | P2 | Evaluate external metrics/logging provider | OPS-05, OPS-07 | Provider comparison, data-processing and cost approval |
+| OPS-13 | P2 | Define capacity and load envelopes | Baseline telemetry | Measured throughput/latency and saturation thresholds |
+
+### 75.9 Acceptance scenarios
+
+1. Liveness remains available while database readiness is failing and reports the distinction correctly.
+2. Readiness fails when PostgreSQL is unavailable and does not reveal connection strings or secrets.
+3. Readiness reports CRM/auth disabled rather than implying the protected CRM is available.
+4. Attachment readiness is reported only when storage/scanner are required and configured.
+5. Worker heartbeat silence is distinguishable from an idle queue.
+6. A queued job is not counted as running or completed.
+7. A retry-wait job is visible with its next run time and stable error code.
+8. A dead job is visible and never silently requeued.
+9. Expired lease recovery is counted and linked to its attempt record.
+10. Lease loss prevents stale worker completion from overwriting the current owner.
+11. Repeated enqueue with same key/payload returns the existing job.
+12. Repeated enqueue with same key and different payload/version is rejected.
+13. Queue metrics are bounded and do not scan unbounded historical payloads.
+14. Outbox pending age is measured from the immutable source occurrence.
+15. Outbox enqueued status is never presented as downstream workflow completion.
+16. Missing/failed referenced queue job is surfaced as a reconciliation exception.
+17. Attachment stale-scan recovery leaves the object quarantined and does not mark it clean.
+18. Scanner outage produces a degraded signal and does not bypass scanning.
+19. Correlation ID can trace request → audit → outbox → job → attempt without exposing PII.
+20. Logs contain no raw phone, email, name, document content, message body, token or provider payload.
+21. Metrics labels remain low-cardinality and contain no user/client identifiers.
+22. Agent cannot read queue-wide operational diagnostics.
+23. Manager without explicit operator capability cannot inspect infrastructure-level details.
+24. Read-only diagnostics cannot mutate job, outbox, attachment or domain state.
+25. Retry command requires explicit authorization, reason, idempotency and eligible state.
+26. Retry of an idempotent job does not duplicate its domain side effect.
+27. Running job cannot be falsely marked cancelled by a queued-job cancellation action.
+28. Manual success marking and arbitrary payload editing are rejected.
+29. Operational command audit is durable and records actor, target, prior state and result.
+30. Dashboard freshness timestamp is visible; stale projection is not represented as current.
+31. Alert fires for an owner-approved dead-job threshold and includes safe correlation context.
+32. Alert acknowledgment and escalation are recorded without changing the source job outcome.
+33. Worker shutdown drains or safely releases work without falsely completing unfinished jobs.
+34. Database restore into an isolated environment preserves required canonical CRM/audit relationships.
+35. Private attachment objects and database metadata are reconciled after restore.
+36. Restored queue/outbox state does not create duplicate external effects on worker restart.
+37. Retention/archive policy preserves required audit and recovery evidence.
+38. Incident runbook identifies a named owner and safe stop/recovery sequence.
+39. Backup restore test meets owner-approved RPO/RTO and records measured results.
+40. Production operational gate remains blocked until all required evidence is reviewed and approved.
+
+### 75.10 Open owner decisions
+
+1. Who is the named operational owner and who is the backup/on-call escalation contact?
+2. Which staff role may see read-only operational diagnostics: manager, dedicated operator, or both with separate scopes?
+3. What readiness dependencies are mandatory for the first release (database, auth runtime, object storage, scanner, worker)?
+4. What queue/outbox lag and dead-job thresholds should page an operator?
+5. Which job types are safe to retry, and which require manual domain reconciliation first?
+6. Should first release include a manager-facing health summary or a separate operator-only workspace?
+7. What are the RPO/RTO targets, backup frequency, encryption, retention and restore-test cadence?
+8. What retention/legal-hold policy applies to audit, outbox, job payloads, attempt history and logs?
+9. Which external monitoring/logging provider, if any, is approved and where may telemetry be processed?
+10. What incident severity taxonomy, communication path and post-incident review standard should apply?
+
+### 75.11 Readiness verdict
+
+The codebase has meaningful reliability primitives but not proven production operations. Durable jobs, leases, bounded retries, attempt records, immutable outbox occurrences and attachment recovery are reusable foundations. They do not prove that the service is monitored, that a worker fleet is healthy, that alerts reach an owner, that a failed job can be safely replayed, or that backups can restore a consistent database-plus-object-storage state.
+
+Recommended order: approve an operational owner and RPO/RTO/retention policy → implement protected readiness and bounded diagnostics → prove redacted correlation and alerts → document safe recovery actions → execute isolated database/object restore evidence → only then evaluate production operational readiness.
+
+Documentation-only. Static source inspection only. No source, schema, route, permission, UI, worker, queue, outbox, logging, metrics, alert, backup, restore, test, CI, runtime, browser, database, migration application or deployment changes. Acceptance scenarios are NOT RUN. WP-09N remains a prerequisite for CRM import; WP-09O remains design-only. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
