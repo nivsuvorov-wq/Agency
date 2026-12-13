@@ -117,7 +117,7 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
         SELECT count(*)::integer AS count FROM (
           SELECT c.oid
           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f')
+          WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f','c')
             AND c.relname <> 'key_schema_migrations'
             AND NOT EXISTS (
               SELECT 1 FROM pg_depend d
@@ -167,7 +167,7 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
         SELECT count(*)::integer AS count FROM (
           SELECT c.oid
           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f')
+          WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f','c')
             AND c.relname <> 'key_schema_migrations'
             AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
           UNION ALL
