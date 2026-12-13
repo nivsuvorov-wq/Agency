@@ -371,3 +371,14 @@ The earlier gap list in this section has been superseded by merged PR #35. The c
 5. The candidate acceptance uses disposable PostgreSQL and synthetic records. It is not production deployment or production security certification.
 
 **Status correction:** task read visibility and shared-contact two-agent/two-lead isolation are implemented in the candidate and were covered by merged PR #35. Do not describe these specific read-scope rules as outstanding. Do not infer that lead assignment, task handoff, manager task access, or production route wiring is implemented.
+
+
+## 14. Manager dispatch and inactive-exchange routing addendum (WP-0.4bx)
+
+See `docs/operations/KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md`.
+
+The command contract remains the sole assignment/reassignment path. The manager dispatch workspace is a read-model composition over canonical leads, tasks, activities, assignment history and existing SLA policy/preview; it must not create a second assignment queue or bypass the versioned/idempotent command.
+
+Inactive exchange routing is manager-only: agents have no queue visibility and no self-claim action. The manager selects an active recipient and performs an ordinary audited assignment. The older first-agent-claim-wins language is superseded.
+
+Reassignment still requires mandatory reason and an explicit recipient for each open task. The manager's factual workload view does not authorize broader task/lead/contact visibility, infer agent capacity, or trigger automatic distribution. No new command, route, schema or runtime wiring is approved by this addendum.
