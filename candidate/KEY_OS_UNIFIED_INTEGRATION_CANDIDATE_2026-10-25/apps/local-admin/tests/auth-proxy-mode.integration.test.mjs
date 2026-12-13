@@ -44,15 +44,11 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
       cookie: req.headers.cookie || null,
       body: JSON.parse(Buffer.concat(chunks).toString('utf8'))
     });
-    res.writeHead(202, {
+    res.writeHead(200, {
       'content-type': 'application/json',
       'set-cookie': '__Host-key_os_session=opaque; Path=/; Secure; HttpOnly; SameSite=Strict'
     });
-    res.end(JSON.stringify({
-      challengeToken: 'T'.repeat(43),
-      challengeType: 'mfa_enrollment',
-      expiresAt: '2026-12-09T20:00:00.000Z'
-    }));
+    res.end(JSON.stringify({ csrfToken: 'C'.repeat(43) }));
   });
   const upstreamPort = await listen(upstream);
   const appPort = 44000 + Math.floor(Math.random() * 15000);
@@ -102,23 +98,13 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
       headers: { origin: base, 'content-type': 'application/json' },
       body: JSON.stringify({ username: 'owner.manager', password: 'test-password' })
     });
-    assert.equal(login.status, 202);
+    assert.equal(login.status, 200);
     assert.match(login.headers.get('set-cookie') || '', /__Host-key_os_session=opaque/);
-    assert.equal((await login.json()).challengeType, 'mfa_enrollment');
+    assert.deepEqual(await login.json(), { csrfToken: 'C'.repeat(43) });
     assert.equal(upstreamRequests[0].origin, 'https://crm.local');
     assert.deepEqual(upstreamRequests[0].body, { username: 'owner.manager', password: 'test-password' });
 
-    await fetch(base + '/api/auth/mfa/enrollment/start', {
-      method: 'POST',
-      headers: {
-        origin: base,
-        'content-type': 'application/json',
-        cookie: '__Host-key_os_session=opaque'
-      },
-      body: JSON.stringify({ challengeToken: 'T'.repeat(43) })
-    });
-    assert.equal(upstreamRequests[1].cookie, '__Host-key_os_session=opaque');
-    assert.equal(upstreamRequests[1].url, '/api/auth/mfa/enrollment/start');
+    assert.equal(upstreamRequests.length, 1, 'password-only login does not require an MFA enrollment round trip');
 
     await assert.rejects(readFile(storePath), { code: 'ENOENT' });
   } catch (error) {
