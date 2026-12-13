@@ -26,7 +26,7 @@ function parseCursor(value, kind) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -39,7 +39,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -70,6 +70,55 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = await employeeDirectoryRepository.listAssignableAgents(principal, { limit });
         return json(200, { items });
       }
+
+      const catalogItemMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)\/([0-9a-f-]{36})$/i);
+      if (catalogItemMatch) {
+        if (!realEstateCatalogRepository) return fail(404, 'not_found');
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'catalog.manage') !== true) return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const [, kind, id] = catalogItemMatch;
+        const item = await realEstateCatalogRepository.update(principal, kind, id, request?.body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+      const catalogMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)$/);
+      if (catalogMatch) {
+        if (!realEstateCatalogRepository) return fail(404, 'not_found');
+        const kind = catalogMatch[1];
+        if (method === 'GET') {
+          const keys = [...url.searchParams.keys()];
+          const allowed = ['limit','offset','q','projectId','developerId','status','externalAvailability'];
+          if (keys.some(key => !allowed.includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'catalog.read') !== true) return fail(403, 'forbidden');
+          const limit = parseLimit(url.searchParams.get('limit'));
+          const offsetRaw = url.searchParams.get('offset');
+          const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+          if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400, 'invalid_query');
+          const items = await realEstateCatalogRepository.list(principal, kind, {
+            limit, offset, query: url.searchParams.get('q') || '',
+            projectId: url.searchParams.get('projectId') || null,
+            developerId: url.searchParams.get('developerId') || null,
+            status: url.searchParams.get('status') || null,
+            externalAvailability: url.searchParams.get('externalAvailability') || null
+          });
+          return json(200, { items, limit, offset });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'catalog.manage') !== true) return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const item = await realEstateCatalogRepository.create(principal, kind, request?.body);
+        return json(201, { item });
+      }
       if (path === '/api/crm/leads' && method === 'POST') {
         if (principal.role !== 'manager') return fail(403, 'forbidden');
         if (url.search) return fail(400, 'invalid_query');
@@ -83,23 +132,23 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create') === true; } catch { createAllowed = false; }
         if (!createAllowed) return fail(403, 'forbidden');
         const body = request?.body;
-        const allowed = ['requestId', 'contact', 'source', 'channel', 'property', 'interestType', 'interest', 'status'];
+        const allowed = ['requestId', 'requestType', 'contact', 'source', 'channel', 'interest'];
         const contactKeys = ['name', 'phone', 'email'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowed.includes(key)) ||
             typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
+            body.requestType !== 'purchase' ||
             !body.contact || typeof body.contact !== 'object' || Array.isArray(body.contact) ||
             Object.keys(body.contact).some(key => !contactKeys.includes(key)) ||
             typeof body.contact.name !== 'string' ||
             (body.contact.phone != null && typeof body.contact.phone !== 'string') ||
             (body.contact.email != null && typeof body.contact.email !== 'string') ||
-            ['source', 'channel', 'property', 'interestType', 'interest', 'status'].some(key => body[key] != null && typeof body[key] !== 'string')) {
+            ['source', 'channel', 'interest'].some(key => body[key] != null && typeof body[key] !== 'string')) {
           return fail(400, 'invalid_lead_payload');
         }
         const result = await manualLeadRepository.createLead({
-          principal, requestId: body.requestId, contact: body.contact,
-          source: body.source, channel: body.channel, property: body.property,
-          interestType: body.interestType, interest: body.interest, status: body.status
+          principal, requestId: body.requestId, requestType: body.requestType, contact: body.contact,
+          source: body.source, channel: body.channel, interest: body.interest
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
@@ -309,6 +358,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (method !== 'GET' && !(method === 'PATCH' && path.endsWith('/status'))) return fail(405, 'method_not_allowed');
       return fail(404, 'not_found');
     } catch (error) {
+      if (error?.status === 422) return fail(400, error.message || 'invalid_catalog_payload');
+      if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
@@ -325,7 +376,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, authorizeAction, verifyMutationRequest });
 }

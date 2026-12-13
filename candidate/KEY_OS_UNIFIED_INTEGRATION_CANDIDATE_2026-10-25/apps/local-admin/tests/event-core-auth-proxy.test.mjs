@@ -151,3 +151,27 @@ test('assigned task status updates require CSRF and forward only the exact PATCH
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/tasks/not-a-uuid/status', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { status: 'completed' } })).status, 404);
   assert.equal(calls.length, 1);
 });
+
+
+test('developer catalogue routes are allowlisted with query and mutation boundaries', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [], item: { id: leadId } }), { status: 200 });
+  }});
+  const listUrl = '/api/crm/catalog/properties?limit=20&externalAvailability=available';
+  const listed = await proxy({ method: 'GET', url: listUrl, headers: { cookie: sessionCookie } });
+  assert.equal(listed.status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + listUrl);
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/catalog/properties?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  const body = { requestId: 'catalog-create-1', name: 'Застройщик' };
+  const path = '/api/crm/catalog/developers';
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie }, body })).status, 403);
+  const created = await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body });
+  assert.equal(created.status, 200);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787' + path);
+  assert.deepEqual(JSON.parse(calls[1].options.body), body);
+  assert.equal((await proxy({ method: 'DELETE', url: path, headers: { cookie: sessionCookie } })).status, 405);
+});

@@ -323,3 +323,251 @@ Current state:
 - CI monthly quota is exhausted; no new CI success is claimed.
 - PostgreSQL/browser/E2E execution is not claimed unless separately recorded for the specific candidate.
 - Next reconciliation must compare current main with the candidate head and list unique files/commits; then select bounded missing functionality. Avoid more broad architecture audits.
+
+### PR #169 — bounded catalogue integration (2026-12-14)
+
+Draft PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+Branch: `integration/key-os-10p-catalogue`.
+
+Owner has confirmed the first-release role split:
+- Manager: create/update developers, projects and properties.
+- Agent: read-only catalogue access for buyer matching.
+- No delete authority; catalogue permissions do not grant buyer PII access.
+
+Migration 023 was corrected to follow the canonical runner contract: no embedded BEGIN/COMMIT; object dependencies are main 003 (`key_users`) and 005 (`key_audit_events`). The canonical runner/manifest itself remains draft/unapproved; migration 023 must not be applied until that runner is accepted.
+
+PR #169 is intentionally draft and not mergeable/releasable yet:
+- 17 commits / 13 changed files at creation.
+- Unit, PostgreSQL and browser tests have not been executed.
+- CI quota is exhausted.
+- Main has two documentation commits not yet in the branch; branch sync is being performed as a merge commit.
+- No production database touched; nothing merged into main.
+
+Next delivery gate: sync main, execute the focused and full unit suites locally if runtime is available, then PostgreSQL acceptance and browser rehearsal. Keep this PR draft until all gates pass.
+
+### PR #169 current checkpoint — 2026-12-14
+
+- PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+- Latest head: `59eec88155812db3a80be26ae3f91ff2110810b2`
+- Current main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
+- GitHub comparison: 20 commits ahead, 0 behind, 15 changed files.
+- GitHub PR metadata: draft=true, mergeable=true, mergeable_state=clean. Mergeability is a GitHub diff/conflict signal only; it is not acceptance.
+
+Corrections after first PR creation:
+- Local Admin proxy was found to contain a duplicated copy of its body after an unsafe string replacement. It has been rebuilt from current main with only the three catalogue route patterns added; final file is 169 lines (main source was 167 lines).
+- Migration 023 no longer embeds BEGIN/COMMIT; transaction boundary belongs to the canonical migration runner.
+- AP-01 now records that 023 depends on both main 003 (`key_users`) and 005 (`key_audit_events`).
+- Owner approved the catalogue role split; D-05 table and decision record updated.
+
+Remaining blockers are unchanged:
+- No tests executed (Event Core, Local Admin, PostgreSQL, browser/E2E).
+- Canonical runner/manifest remains unapproved; do not apply migration 023.
+- CI quota exhausted.
+- PR stays draft; no merge to main and no production deployment.
+
+### Automated workflow result — no runner execution
+
+GitHub automatically created two pull_request workflow runs for PR #169 at head `bdf998db490d76e2d38670bc2604b00895ea6265`:
+- Source-tree CI run 49165136017: 15 jobs reported failure.
+- CRM compatibility audit run 49165136044: 1 job reported failure.
+
+Inspection of the job metadata shows every job completed within seconds, with `runner_id=0` and an empty `steps` array. The workflow logs endpoint returned BlobNotFound. Therefore no test/build/PostgreSQL command is evidenced as having started; these statuses are not code-test failures and are not passes. This is consistent with the previously reported exhausted Actions quota, but the workflow metadata itself does not expose a detailed quota message.
+
+Do not rerun Actions or claim test results until quota is restored. The source remains unverified by execution.
+
+### Final checkpoint for this work session — 2026-12-14
+
+- PR #169 head: `5e733aaf6027b96021679e36af441cd222bc7591`.
+- Branch comparison: 23 commits ahead of main, 0 behind; 15 changed files.
+- PR remains draft. GitHub reports mergeable=true, mergeable_state=unstable because required checks have not passed.
+- Added explicit HTTP coverage for manager PATCH with optimistic version and agent write denial / no-delete boundary.
+- Current Local Admin proxy is restored to the 167-line main implementation plus two explicit catalogue route patterns (169 lines total); no duplicated proxy body remains.
+- Automated Actions runs described above were not executed on a runner. No test result is claimed.
+
+
+### Corrected live checkpoint — PR #169 (2026-12-14)
+
+The preceding checkpoints above are historical snapshots. The current live GitHub state is:
+- PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+- Branch/head: `integration/key-os-10p-catalogue` / `16784b7ea744028739386a0141b9ae4d7dc3d9ac`
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
+- Comparison: 24 commits ahead, 0 behind, 15 changed files.
+- PR remains open and draft; GitHub reports mergeable=true, mergeable_state=unstable. This is not test acceptance.
+
+Static source review confirmed:
+- Catalogue paths are inside the CRM authentication boundary.
+- `createFirstSliceCrmRuntime` constructs and injects `createRealEstateCatalogRepository(pool)`.
+- Agent read and manager write are represented in the named action policy; repository methods independently reject non-manager writes.
+- The UI displays create/edit forms only for manager sessions.
+- No DELETE route is exposed.
+- Exact decimal-string price input, source timestamps, optimistic version checks, idempotency records, audit events and append-only property history are implemented in source.
+
+Automated workflow evidence:
+- Run 49165136017 (source-tree CI): 15 jobs failed.
+- Run 49165136044 (CRM compatibility audit): 1 job failed.
+- All 16 jobs returned empty step arrays; step inspection returned no steps; job-log download returned BlobNotFound. Therefore no test/build/PostgreSQL command is evidenced as having started. These are not test failures from executed code and not passes.
+- No unit, PostgreSQL or browser/E2E test has been executed by this work session.
+
+Release gates still open:
+1. Canonical migration runner/manifest and checksum contract acceptance. Migration 023 is not to be applied before this.
+2. Execute Event Core and Local Admin unit tests on a usable Node 22+ runtime.
+3. PostgreSQL acceptance for migration 023 and catalogue write/read/version/idempotency behavior.
+4. Browser rehearsal for manager create/update and agent read-only use.
+5. Rehearse buyer request → catalogue search/matching as the next vertical slice.
+
+No production database touched. No code merged to main.
+
+
+### Latest live checkpoint — purchase intake + catalogue PR #169 (2026-12-14)
+
+- PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+- Title: `[WIP] KEY OS: purchase intake + developer catalogue for 10-person agency`
+- Branch/head: `integration/key-os-10p-catalogue` / `ea4bcc6d160d623cdcbb36af68a9ff887e0294f9`
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
+- GitHub comparison: 36 commits ahead, 0 behind, 22 changed files.
+- PR is open and draft; GitHub reports mergeable=true, mergeable_state=unstable. Do not treat this as acceptance.
+
+Ordered schema slice now present in the branch:
+- 021 queue schema (tables/indexes/triggers only; no worker/provider delivery).
+- 022 nullable purchase-only `key_leads.request_type`; only non-null value accepted is `purchase`; no historical backfill.
+- 023 developer/project/property catalogue.
+- All three SQL files omit embedded transaction wrappers; the canonical runner must own per-migration transaction and checksum ledger.
+
+Buyer intake implementation:
+- Manual CRM API requires explicit `requestType='purchase'`; sale, rental, missing request type and legacy `property`/`interestType` fields are rejected.
+- Caller-supplied operational lead status is no longer accepted; server creates manual leads with `status='new'`.
+- Scoped lead list/detail projections include `request_type`.
+- NULL legacy/external leads remain unresolved and are shown as requiring clarification; no free-text inference or automatic disqualification.
+- Source tests were updated for purchase-only ingress, seller/rental rejection, server-owned initial status and request-type projection. Tests remain unexecuted.
+
+Catalogue implementation remains as previously recorded:
+- Agent read-only; manager create/update; no DELETE.
+- Runtime composition, authenticated HTTP routes, Local Admin proxy/UI, exact decimal price, source timestamps, optimistic version checks, command idempotency, audit and property history.
+
+Latest Actions evidence on the current PR head:
+- Run 49166311344: 15 jobs failed.
+- Run 49166311393: 1 job failed.
+- All 16 jobs had empty step arrays; step inspection returned no steps; job log download returned BlobNotFound. No test/build/PostgreSQL command is evidenced as having started. These are unavailable runner executions, not code-test failures or passes.
+- No unit, PostgreSQL, migration-runner, or browser/E2E acceptance has been completed.
+
+Release gates:
+1. Implement and review canonical Event Core migration runner/manifest/checksum ledger and unknown-history refusal.
+2. Run Node 22+ Event Core and Local Admin unit tests on a real runner.
+3. Run PostgreSQL 16 fresh-install/upgrade tests for 021–023 and request_type/catalog invariants.
+4. Rehearse manager purchase intake → agent assignment → catalogue search/matching in browser.
+5. Keep PR #169 draft until all gates pass.
+
+No production database touched. No code merged into main.
+
+
+### Latest live checkpoint — canonical Event Core migration runner added (2026-12-14)
+
+- PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+- Branch/head: `integration/key-os-10p-catalogue` / `3e9533727fb7c49f7e6d2a1cb2fd85d67f982719`
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
+- GitHub comparison: 51 commits ahead in PR history, 29 changed files at this checkpoint.
+- PR remains open and draft; GitHub reports mergeable=true. This is not test acceptance.
+
+New migration infrastructure on the PR branch:
+- `server/src/migration-runner.mjs`: explicit runner; requires `DATABASE_MIGRATION_URL`, `DATABASE_URL` for role-separation verification, exact migration role, explicit non-production environment, and exact database confirmation.
+- The target database name must explicitly identify the selected `development`, `test`, or `staging` environment; production-like names are refused.
+- The migration role must be non-superuser, lack CREATEDB/CREATEROLE, and have CREATE on `public`. PostgreSQL 16+ is required.
+- Fixed manifest contains only ordered migrations 001–023; standalone preflight SQL files are excluded.
+- SHA-256 of exact source bytes is stored in `public.key_schema_migrations`; applied checksums are rechecked before pending migrations.
+- Advisory lock serializes execution. Each migration and ledger insert are in one transaction. Donor outer BEGIN/COMMIT wrappers are normalized at execution time; procedural PL/pgSQL blocks are preserved.
+- Fresh initialization refuses untracked public relations, routines and custom types. Existing schemas without a ledger, and empty ledgers with existing objects, are not automatically adopted.
+- Added focused tests for SHA-256, manifest sequence, outer transaction normalization and unmatched wrappers; added `npm run migrate`.
+- Added root audit note `docs/audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md` and linked it from `docs/INDEX.md`.
+
+Important status:
+- Tests have been authored but not executed. No CI rerun was triggered because the monthly Actions quota is exhausted.
+- No migration was applied to any database. No PostgreSQL fresh-install/upgrade acceptance or browser rehearsal has run.
+- Existing databases require a separately reviewed adoption/reconciliation path; do not point this runner at an existing business database.
+- PR #169 remains draft and must not be merged on the basis of static review alone.
+
+Next practical gates:
+1. Execute focused and full Node 22+ tests on an available local/remote runner.
+2. Run fresh-install and upgrade acceptance against a disposable PostgreSQL 16 database with distinct least-privilege runtime and migration roles.
+3. Verify idempotent rerun, checksum drift refusal, unknown history refusal, and transaction rollback.
+4. Only then proceed to manager buyer intake → agent catalogue read/matching browser acceptance.
+
+No production database touched. No code merged to main.
+
+
+### Follow-up checkpoint — migration runner behavioral test coverage (2026-12-14)
+
+- PR #169 head at this checkpoint: `e9bcf5f948ca2caa06b4ddcbc444619297999f86` (before this register update).
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`.
+- PR remains open and draft; GitHub mergeability is a branch-diff signal only, not acceptance.
+- Added behavior-level test cases using an isolated PostgreSQL-client test double:
+  - Fresh install applies the ordered 001–023 sequence and records all checksums.
+  - Second invocation is idempotent.
+  - Changed source bytes for an applied migration trigger checksum refusal before new work.
+  - Unknown migration history is refused.
+  - A simulated failure rolls back the failed migration and its ledger write, retaining earlier committed migrations.
+- Tightened the migration-role guard to require database-level CREATE privilege (without role-level CREATEDB) as well as CREATE on `public`; this supports the initial `pgcrypto` extension bootstrap while keeping the role non-superuser.
+- Updated PR description and migration-runner audit note to describe the actual implementation and remaining acceptance gates.
+- Tests are authored, not executed. The test double does not substitute for a real PostgreSQL 16 acceptance run. No database was connected or migrated; no production access; no CI rerun due exhausted monthly quota.
+- Next: execute the focused Node 22+ test file and full suites when a runner is available; then run the disposable PostgreSQL 16 fresh-install and failure/rollback scenarios. Keep PR draft until evidence exists.
+
+### Follow-up checkpoint — guarded PostgreSQL 16 acceptance harness added (2026-12-14)
+
+- PR #169 head at this checkpoint: `25ac3a2cdbe7306e4991acff39ff4f028baf9297` (before this register update).
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`.
+- PR metadata: open, draft, mergeable=true. This does not mean tests passed or that the PR is accepted.
+- Added `server/scripts/run-migration-runner-postgres16-acceptance.mjs` and package command `npm run test:migrations:postgres`.
+- The harness is fail-closed to a local, empty PostgreSQL 16 database named `keyos_test`. It uses the existing test guard account only to verify target identity and emptiness; schema application uses a separately checked migration role; the runtime role must connect to the same database as a distinct non-privileged role with no database/schema CREATE rights.
+- The harness checks fresh application of 001–023, a second idempotent invocation, full ledger order, and existence of CRM, purchase request discriminator, catalogue and queue objects.
+- The focused Node tests also now cover simulated fresh install, idempotent rerun, checksum drift refusal, unknown history refusal and rollback using a PostgreSQL-client test double.
+- Neither the Node test suite nor the PostgreSQL harness has been executed. No database was connected or migrated. No CI rerun due exhausted monthly quota. No production access; no merge to main.
+- Next acceptance: run the focused Node test file and full suites under Node 22+, then run the guarded harness only after the local disposable `keyos_test` database and least-privilege roles have been provisioned. The runner must remain draft until real execution evidence is recorded.
+
+### Current live checkpoint — migration acceptance harness and guards (2026-12-14)
+
+- PR #169 head: `6d67c243c8167bed4fad3ae942b06a4ab7cc9b7a`.
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`.
+- 63 commits in PR history; 30 changed files. PR is open and draft; GitHub mergeable=true is only a diff/conflict signal.
+- Added guarded `npm run test:migrations:postgres` harness, local-only and restricted to an empty PostgreSQL 16 database `keyos_test`; checks target emptiness, separate roles, fresh install 001–023, idempotent rerun, ledger order and core CRM/buyer/catalogue/queue schema objects.
+- The guard account is used only for target verification; migration role performs schema changes; runtime role must be distinct and lack database/schema CREATE rights.
+- Migration runner now requires database-level CREATE without role-level CREATEDB, and untracked schema detection includes composite relations.
+- Test-double behavior tests cover fresh install, rerun, checksum drift, unknown history and rollback. Tests are authored but not executed.
+- No database connection or migration was performed; no production access; no CI rerun due exhausted monthly quota; no merge to main.
+- Next step is actual Node 22+ test execution, followed by the guarded local PostgreSQL 16 harness after the disposable DB and roles are provisioned. Do not mark accepted or merge before those results.
+
+
+### Follow-up checkpoint — real-PostgreSQL refusal-path coverage (2026-12-14)
+
+- PR #169 head before this register update: `1e40a6d5177a0c83f547a275b29938b2672937a3`; base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`.
+- PR metadata at checkpoint: open, draft, mergeable=true; 66 commits, 30 changed files. Mergeability is not acceptance.
+- Extended `npm run test:migrations:postgres` to exercise two refusal paths against a real PostgreSQL ledger: temporarily alter and restore migration 001's checksum, and temporarily insert and remove an unknown history row. The harness must refuse both cases before it reports PASS.
+- Updated the migration-runner audit note to distinguish these real-PostgreSQL refusal checks from rollback coverage: rollback remains covered only by the test double; the harness does not yet prove PostgreSQL transactional rollback.
+- These changes are authored but not executed. No PostgreSQL connection was made, no database was migrated, no CI rerun was triggered, and main remains unchanged.
+- Next gate: run Node 22+ tests and the guarded PostgreSQL 16 harness when a local disposable instance is available; add a real PostgreSQL failure/rollback fixture before calling migration acceptance complete.
+
+
+### Merge-base reconciliation note — main contains 9 cleanup commits (2026-12-14)
+
+- At the current PR checkpoint, GitHub reports PR #169 as 67 commits ahead and 9 commits behind `main`; mergeable=true does not remove this review requirement.
+- The 9 commits on `main` are deletions of the nine split archive parts `twenty-main (1).zip.001` through `.009`. These files are not part of the current 30-file PR diff, but the branch has not incorporated the cleanup commits.
+- Do not merge the PR merely because GitHub reports mergeable=true. Before merge, reconcile the branch with `main` and preserve the archive cleanup (do not reintroduce the deleted archive parts).
+- No merge-base reconciliation was performed in this checkpoint; main remains unchanged.
+
+
+### Merge-base reconciliation completed — main cleanup preserved (2026-12-14)
+
+- Created merge commit `e8158178caee5aad07f8d8e5200ee920b9a584e2` on `integration/key-os-10p-catalogue`.
+- Parents: previous integration head `cfe28a3cc294c17dddf586a014a93a2a27f0bab6` and current `main` head `aab32265284c21098f86dad5f53e0b17730b74b4`.
+- The merge tree explicitly removes `twenty-main (1).zip.001` through `.009`, matching the cleanup already present on main. Recursive tree verification confirmed none of the nine paths remain.
+- Post-sync comparison: integration branch is 69 commits ahead and 0 behind main; the 30-file feature diff remains. PR #169 is still open and draft; GitHub reports mergeable=true.
+- This is branch synchronization only. No PR merge, no main write, no CI execution, no test execution, and no database access occurred.
+- Next: obtain Node 22+ execution and PostgreSQL 16 acceptance evidence. Keep the PR draft until code behavior is tested; then proceed to buyer intake/catalogue end-to-end acceptance.
+
+
+### Follow-up checkpoint — real PostgreSQL rollback fixture authored (2026-12-14)
+
+- Added a guarded acceptance scenario that runs the actual migration runner against the disposable PostgreSQL 16 target with a temporary copy of migration 023 containing deliberately invalid SQL.
+- Expected assertions: migrations 001–022 remain committed; migration 023's DDL and ledger insert are rolled back; the unmodified migration 023 then applies successfully; the next invocation is idempotent.
+- The harness already includes real-PostgreSQL checksum-drift and unknown-history refusal checks.
+- No local Node/PostgreSQL runtime was available through this GitHub-only execution path, so none of these tests have been run. This is not a pass.
+- Branch synchronization remains complete: integration is based on current main with 0 commits behind; main has not been modified by this work.
+- PR #169 remains draft. No production DB access, no schema migration, no CI execution, no merge.

@@ -5,6 +5,9 @@
 
 ## Рекомендуемый порядок чтения
 
+- [Канонический мигратор Event Core 001–023](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — контракт запуска, manifest/checksum ledger, защита от неизвестной истории и обязательные acceptance gates; не означает, что миграции применены.
+
+
 - [KEY OS PR Consolidation Register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — полный GitHub inventory PR и практическая последовательность сборки работающего релиза для 10 сотрудников; это delivery register, не архитектурный аудит.
 
 - [PR #1–#151 First Technical Reconciliation](audits/KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md) — проверенные merge ancestry, отсутствующие auth/CRM файлы, cumulative donor branches и draft PR #158.

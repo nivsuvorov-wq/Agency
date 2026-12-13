@@ -502,13 +502,13 @@ test('manager can create a lead with a new contact only after CSRF and named per
   });
   const response = await handler({
     method: 'POST', url: '/api/crm/leads',
-    body: { requestId: 'manual-req-1', contact: { name: 'Client', phone: '+7 900 000-00-00', email: 'client@example.test' }, source: 'Avito', interest: 'Квартира' }
+    body: { requestId: 'manual-req-1', requestType: 'purchase', contact: { name: 'Client', phone: '+7 900 000-00-00', email: 'client@example.test' }, source: 'Avito', interest: 'Квартира' }
   });
   assert.equal(response.status, 201);
   assert.deepEqual(received[0], {
-    principal: { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) }, requestId: 'manual-req-1',
+    principal: { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) }, requestId: 'manual-req-1', requestType: 'purchase',
     contact: { name: 'Client', phone: '+7 900 000-00-00', email: 'client@example.test' },
-    source: 'Avito', channel: undefined, property: undefined, interestType: undefined, interest: 'Квартира', status: undefined
+    source: 'Avito', channel: undefined, interest: 'Квартира'
   });
   assert.equal(integrityChecks, 1);
   assert.equal(permissionChecks, 1);
@@ -527,7 +527,7 @@ test('lead creation rejects browser-supplied actor identity and agents cannot cr
     verifyMutationRequest: async () => true,
     authorizeAction: async () => true
   });
-  const payload = { requestId: 'manual-req-2', contact: { name: 'Client', phone: '12345' } };
+  const payload = { requestId: 'manual-req-2', requestType: 'purchase', contact: { name: 'Client', phone: '12345' } };
   assert.equal((await agentHandler({ method: 'POST', url: '/api/crm/leads', body: payload })).status, 403);
   assert.equal((await agentHandler({ method: 'GET', url: '/api/crm/agents' })).status, 403);
 
@@ -557,7 +557,26 @@ test('manual lead identity collisions are surfaced as a conflict, not silently m
     verifyMutationRequest: async () => true,
     authorizeAction: async () => true
   });
-  const response = await handler({ method: 'POST', url: '/api/crm/leads', body: { requestId: 'manual-req-3', contact: { name: 'Client', phone: '123' } } });
+  const response = await handler({ method: 'POST', url: '/api/crm/leads', body: { requestId: 'manual-req-3', requestType: 'purchase', contact: { name: 'Client', phone: '123' } } });
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'contact_identity_conflict' });
+});
+
+test('buyer intake rejects non-purchase request types and legacy seller/rental fields', async () => {
+  let writes = 0;
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    manualLeadRepository: { async createLead() { writes++; return {}; } },
+    verifyMutationRequest: async () => true,
+    authorizeAction: async () => true
+  });
+  const base = { requestId: 'buyer-intake-guard', contact: { name: 'Client', phone: '12345' } };
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: { ...base, requestType: 'sale' } })).status, 400);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: { ...base, requestType: 'rental' } })).status, 400);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: { ...base, requestType: 'purchase', interestType: 'sale' } })).status, 400);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: base })).status, 400);
+  assert.equal(writes, 0);
 });

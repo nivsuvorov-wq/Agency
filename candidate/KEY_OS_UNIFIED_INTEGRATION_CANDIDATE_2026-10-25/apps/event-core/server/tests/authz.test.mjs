@@ -132,6 +132,10 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   assert.equal(hasPermission(manager, 'lead.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.reassign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'catalog.read', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'catalog.read', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'catalog.manage', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'catalog.manage', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(manager, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(admin, 'lead.read.agency', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(admin, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
@@ -151,6 +155,10 @@ test('runtime action authorizer binds named D-05 capability to authoritative rol
   assert.equal(await authorize(agent, 'lead.create'), false);
   assert.equal(await authorize(manager, 'lead.create'), true);
   assert.equal(await authorize(manager, 'lead.assign'), true);
+  assert.equal(await authorize(agent, 'catalog.read'), true);
+  assert.equal(await authorize(manager, 'catalog.read'), true);
+  assert.equal(await authorize(manager, 'catalog.manage'), true);
+  assert.equal(await authorize(agent, 'catalog.manage'), false);
   assert.equal(await authorize(manager, 'lead.reassign'), true);
   assert.equal(await authorize(manager, 'task.status.complete'), false);
   assert.equal(await authorize(admin, 'interaction.record_and_followup'), false);
