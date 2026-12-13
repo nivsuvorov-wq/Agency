@@ -107,7 +107,7 @@ async function main() {
       input: { username, displayName, email, password, passwordMinLength }
     });
     stdout.write('\nCreated first manager: ' + result.username + ' (' + result.userId + ').\n');
-    stdout.write('Manager login remains blocked until MFA enrollment and verification are implemented.\n');
+    stdout.write('Manager login uses the normal password-authenticated session; MFA is deferred for all roles in the first slice.\n');
   } finally {
     rl.close();
     if (pool) await pool.end();
