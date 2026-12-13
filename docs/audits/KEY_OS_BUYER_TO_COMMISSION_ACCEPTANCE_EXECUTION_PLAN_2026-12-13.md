@@ -181,6 +181,9 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 **Work:**
 - Verify exact main booking/deal command and fields.
 - Confirm developer confirmation can be recorded without mandatory link/upload.
+- Integrate the donor lifecycle command only after its schema chain is accepted; require manager-confirmed `contract_signed` and `signed_at`, with optional attachment evidence.
+- Implement transactional/idempotent synchronization from signed-contract milestone to lead `won`; current donor lifecycle repository appends deal events/audit but does not update the lead outcome.
+- Prove booking alone never yields `won`; lead `closed` remains independent.
 - Confirm the selected canonical unit and known reservation terms are recorded; no external inventory mutation occurs.
 - Verify one deal per distinct confirmed booking, unique booking relation and idempotent retry.
 - Verify booked-agent snapshot is immutable after lead reassignment.
