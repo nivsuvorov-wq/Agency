@@ -341,3 +341,12 @@ Recommended architecture: evolve existing `key_finance_expenses` as the sole ope
 The current expense table is limited to direct-deal/company-overhead classes; movement `expense_id` is a single target. A future append-only movement-to-obligation allocation bridge is proposed to support one actual bank movement allocated across multiple obligations and multiple partial movements settling one obligation. Legacy `expense_id` compatibility and duplicate-settlement prevention require explicit preflight and precedence rules.
 
 P&L treatment must be an independent approved dimension: not every payable is an expense, tax payment is not automatically tax expense, and owner distribution is not operating expense. Agent compensation obligation must reference an approved immutable month-close snapshot and canonical agent identity. No payment initiation; only reconciled bank movements establish paid settlement. Design is not approved for schema/runtime.
+
+
+## 7.16. Obligation lifecycle and approval gates
+
+Design draft: `docs/finance/KEY_OS_OBLIGATION_LIFECYCLE_AND_APPROVAL_DESIGN_DRAFT_2026-12-13.md`.
+
+Static review of the current candidate SQL/repository confirms that expenses currently expose only `planned/accrued/cancelled`, a single `approved_by` field, and `recordExpense` creation with one authorization callback; no separate submit/approve/accrue/cancel command workflow or append-only obligation lifecycle event log was found in the inspected paths. `expense_payment` currently requires an accrued expense. The proposed richer Draft → Planned → Submitted → Approved → Accrued lifecycle is a design, not current behavior.
+
+Approval is distinct from accrual; accrual requires a typed recognition event, policy and evidence. Settlement remains a separate computed projection from reconciled movement allocations. Planned/approved records are not accrued payables; overdue is computed only for accrued outstanding obligations. Accrued obligations cannot be silently cancelled or edited. No bank payment initiation. The lifecycle draft is not approved for schema/runtime.
