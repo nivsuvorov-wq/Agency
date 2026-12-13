@@ -1622,3 +1622,8 @@ Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, AP
 ### Qualification policy gate (2026-12-13)
 
 The lead lifecycle contract now contains a proposed evidence-based qualification model: `pending / qualified / disqualified`, request-type-aware qualification checklist, reason-code taxonomy, separation of no-response and opt-out from lead-quality outcomes, manager-reviewed corrections and append-only decision history. This is a design proposal only. Request types, required checklist fields, reason codes, agent/manager permissions, requalification semantics and first-release event-history storage still require explicit owner approval. No qualification code, schema, route, UI or data migration is authorized. See `KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`.
+
+
+### First-release lead request types (recommendation; owner confirmation pending)
+
+Recommend purchase (new-build + secondary market) and owner sale as the first-release lead request types; represent investment acquisition as a purchase intent, and defer rental workflows. Rental requests must not be marked disqualified solely because rental operations are deferred. Preserve current `interest_type` / `interest` semantics until compatibility inventory. See the lifecycle contract §14. This is not yet an approved scope and authorizes no implementation.
