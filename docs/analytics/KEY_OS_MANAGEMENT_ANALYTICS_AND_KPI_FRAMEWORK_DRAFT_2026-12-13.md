@@ -290,3 +290,14 @@ Qualification, operational lifecycle, journey stage, lead close reason and deal 
 Lead close reasons reuse the buyer CRM lifecycle contract. Disqualification reasons require a separate controlled taxonomy. Deal loss belongs to the canonical deal outcome. An unreachable lead remains pending and follows the inactive-exchange rule; do-not-contact is a lead close outcome and must never enter exchange. A qualified lead later closed as buyer_declined remains historically qualified.
 
 Disqualification, lead close and deal loss analytics must use their own event dates and denominators. Missing qualification event/reason, immature cohort or ambiguous owner produces not_calculated/not_comparable/provisional, not zero. See `docs/operations/KEY_OS_LEAD_QUALIFICATION_AND_LOSS_REASON_DESIGN_DRAFT_2026-12-13.md`.
+
+
+## 14. Manager dispatch and workload metrics (WP-0.4bx)
+
+See `docs/operations/KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md`.
+
+Operational dispatch measures include unassigned inventory/age, assignment delay, first-response SLA state, active leads by current owner/stage, open and overdue tasks, leads without next action, paused follow-ups and inactive-exchange routing. Assignment delay (CRM receipt to owner assignment) is distinct from first-response delay (CRM receipt to qualifying outbound attempt).
+
+Workload panels use factual counts with an explicit as-of cutoff. They are not an agent quality/productivity score, not a capacity-equivalence model and not a basis for automatic distribution. Historical agent comparisons require assignment-at-event history and cohort maturity; current owner must not rewrite earlier ownership. Missing calendar/event/denominator yields unknown or not_comparable, not zero.
+
+No composite capacity score, round-robin or AI lead scoring is enabled by this design.
