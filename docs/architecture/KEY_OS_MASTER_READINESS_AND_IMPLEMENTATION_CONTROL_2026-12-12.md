@@ -1393,3 +1393,8 @@ Draft specification: `docs/finance/KEY_OS_MONTH_END_AGENT_COMPENSATION_CLOSE_DRA
 ### WP-0.4bq — agent obligation register and payout allocation gate (2026-12-13)
 
 Draft design: `docs/finance/KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALLOCATION_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Static source review found no canonical agent-compensation obligation and no explicit payout-to-obligation allocation bridge. Current expense register semantics do not safely accept agent compensation, and payout movement currently requires a deal reference. Do not create a second payable ledger or force fake deal-linked expense rows. Owner decision is required on canonical obligation register evolution and nullable deal reference for agent payout. No migration, source, test, Actions, DB, runtime, browser or deployment activity.
+
+
+### WP-0.4br — unified obligation register design gate (2026-12-13)
+
+Draft: `docs/finance/KEY_OS_UNIFIED_OBLIGATION_REGISTER_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Recommendation is to evolve existing `key_finance_expenses` as the sole operational obligation register, not create parallel payable ledgers. New obligation taxonomy, separate accounting treatment, canonical counterparty identity and append-only payout allocation bridge require owner approval. Legacy `movement.expense_id` compatibility and duplicate-settlement preflight are mandatory. No schema, source, migration, test, Actions, DB, runtime, browser or deployment activity.
