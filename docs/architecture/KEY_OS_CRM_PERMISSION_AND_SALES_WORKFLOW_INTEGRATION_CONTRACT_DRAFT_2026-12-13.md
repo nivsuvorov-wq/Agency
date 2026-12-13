@@ -1323,3 +1323,288 @@ Implementation order:
 **Exit criterion:** every supported resource/action has a named role grant, record scope, field/query policy, write/transition rule, audit requirement and route exposure state. Unsupported combinations deny. The matrix must be reviewable by a product/security owner before any implementation changes.
 
 **Boundary:** this is a documentation and policy-design artifact only. No source code, permission map, SQL, schema, BFF route, UI or runtime behavior is modified. No tests/CI/database/runtime/deployment are run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 18. WP-AUTH-DYNAMIC-02 — Repository Policy Adapters
+
+**Status:** target integration contract and source-backed adapter gap analysis. No adapter implementation is approved or changed by this document.  
+**Purpose:** connect the WP-AUTH-DYNAMIC-01 server-owned Object/Action Policy Registry to existing domain repositories without replacing their domain SQL, transaction rules or invariants with a generic query engine.  
+**Source baseline:** active candidate repository files inspected on \`feature/key-os-phase2-won-milestone-ui\`, including \`crm-record-scope-repository.mjs\`, \`crm-filter-group-sql.mjs\`, \`record-relation-repository.mjs\`, \`lead-scope-repository.mjs\`, \`contact-scope-repository.mjs\`, \`task-scope-repository.mjs\`, \`deal-repository.mjs\`, \`real-estate-catalog-repository.mjs\`, \`buyer-matching-repository.mjs\`, \`crm-attachment-repository.mjs\`, and \`finance-read-model.mjs\`.
+
+### 18.1 Architecture decision: policy adapter, not universal repository
+
+Use a small internal Event Core boundary with five cooperating pieces:
+
+1. **Policy resolver** — resolves trusted principal + server-selected action + canonical resource + operation into an immutable policy decision. It does not execute SQL and does not trust a client-supplied policy ID.
+2. **Domain policy adapter** — translates a reviewed policy decision into domain-specific, static SQL predicates, projection allowlists and transaction guards. One adapter per bounded domain or repository family.
+3. **Repository** — owns SQL, joins, row locks, optimistic concurrency, idempotency, domain validation, state transitions and atomic audit.
+4. **Route/action boundary** — chooses the action from the matched server route/method and independently applies mutation integrity and BFF exposure.
+5. **Audit context** — passes trusted actor, action, resource and request correlation to the repository; the repository emits the domain event in the same transaction as the mutation when required.
+
+The adapter must not:
+- accept arbitrary SQL, table names, column names, scope expressions or role strings from a request;
+- turn a policy decision into a client-controlled query fragment;
+- replace domain-specific SQL with a reflection-driven ORM or generic authorization query builder;
+- perform an authorization SELECT and then allow an unrestricted second query (TOCTOU);
+- infer permission from UI visibility, metadata visibility, route existence or repository constructor presence;
+- silently broaden scope when a resource/action adapter is missing.
+
+### 18.2 Internal contracts
+
+Target interfaces are conceptual contracts, not current exported functions:
+
+\`\`\`js
+const decision = await policyResolver.resolve({
+  principal: trustedPrincipal,
+  action: routeAction,
+  resource: { type: "task", id },
+  operation: "read"
+});
+const scope = taskPolicyAdapter.forRead(decision);
+return taskRepository.getById(trustedPrincipal, id, { policy: scope });
+\`\`\`
+
+Required properties:
+- Principal is the immutable principal resolved by the server; never reconstruct it from body/query/header role fields.
+- Route action is a constant selected by the route handler. Callers cannot choose a more privileged action.
+- Resource type and object key are canonical allowlisted values.
+- The resolver returns an immutable decision with policy version, action, scope/projection/query/write policy IDs and denial reason code for internal audit/diagnostics.
+- Adapters accept only decisions whose action/resource/operation match the adapter method.
+- Repository methods fail closed if a required policy context is absent, malformed, stale, unsupported or mismatched.
+- No repository should accept a raw \`scopeSql\`, SQL fragment or arbitrary list of columns from the policy resolver.
+- Database errors and authorization dependency failures remain distinguishable from ordinary deny decisions.
+
+### 18.3 Adapter boundaries and ownership
+
+| Adapter | Repositories / surfaces | What the adapter owns | What remains repository-owned |
+|---|---|---|---|
+| \`LeadPolicyAdapter\` | lead scope, lead assignment, lead search | Agent assigned vs manager agency scope; manager-safe projection; approved query fields | Lead joins, assignment version, handoff transaction, audit |
+| \`ContactPolicyAdapter\` | contact scope/search, lead-creation contact lookup | Agent via-assigned-lead; narrow manager create-from-contact exception; no general manager contact detail | Contact matching, duplicate detection, link integrity |
+| \`TaskPolicyAdapter\` | task scope/status, operations overview | Agent task visibility; narrow manager handoff; manager queue deny | Task row lock, transition graph, version check, audit |
+| \`ActivityPolicyAdapter\` | interactions, timeline, showing feedback | Assigned-lead visibility; manager read deny unless explicitly approved | Activity creation, append-only timeline, feedback lifecycle |
+| \`DealPolicyAdapter\` | booking, deal lifecycle, deal documents | Agent booking/current-lead scope; manager actions only when explicitly granted | Booking idempotency, booking-agent validation, lifecycle sequence, signed-state invariants |
+| \`CataloguePolicyAdapter\` | developers/projects/properties | Explicit catalogue read/write action and agency scope | Canonical identity, field normalization, status provenance, history |
+| \`BuyerMatchingPolicyAdapter\` | buyer requirements and shortlist | Exact lead scope and named requirement/shortlist actions | Matching evaluation, row locks, shortlist transition constraints, concurrency |
+| \`AttachmentPolicyAdapter\` | attachment list/upload/download/review/delete | Parent resource scope plus operation and evidence class | Storage, scanning, clean-state, immutable evidence and retention |
+| \`DynamicRecordPolicyAdapter\` | generic records, custom fields, relations | Object-specific scope/projection/query/write capabilities | Static object SQL descriptors, query compilation, transactional writes |
+| \`FinancePolicyAdapter\` | finance read model and finance write repositories | Explicit finance action + agency/account/deal/agent/period scope | Financial arithmetic, account reconciliation, transfer pairing, idempotency, evidence and audit |
+| \`CalendarPolicyAdapter\` | events, attendance, showing actions | Participant/assigned/manager action scope | Calendar state machine, attendance corrections and event audit |
+| \`MetadataPolicyAdapter\` | object/field/relation metadata, layouts/widgets, saved views | Configuration actions and role-visible schema descriptors | Metadata versioning, schema integrity and safe replay |
+
+These are logical boundaries; implementation may share small pure helpers. Do not create a service per row or introduce network calls between adapters.
+
+### 18.4 Source-backed integration findings
+
+#### A. Generic records — highest-priority adapter
+
+Current \`crm-record-scope-repository.mjs\` defines static object descriptors for contacts, tasks, interactions and deals, but each descriptor has a broad \`managerScope\` that checks only that the principal is an active manager. The list query selects manager scope instead of the assigned-record scope. The same broad role test is reused in related-field sort/filter branches.
+
+Current query capabilities expose native fields, custom fields and relation fields to columns, filters, sorts and group-by. Field metadata visibility is checked for custom fields, but it does not repair the missing parent record scope. Manager related-field branches also use active-manager existence checks rather than target-object scope.
+
+**Required adapter behavior:**
+- resolve object-specific scope before building the query;
+- for contacts/tasks/interactions/deals, manager default is deny unless an explicit approved action/scope is registered;
+- never use a generic manager scope as a substitute for object authorization;
+- authorize native projection and query capabilities independently;
+- apply the exact same row predicate to list, get, count, grouping, aggregate, sort subqueries and pagination;
+- for related fields, authorize source row, target row and target field independently;
+- for custom values, authorize parent row first, then field visibility/capability;
+- never expose a field through filter/sort/group when it is not readable and explicitly queryable for the actor.
+
+#### B. Relations
+
+Current \`record-relation-repository.mjs\` validates that both source and target records are visible on relation creation. However, manager visibility is currently an active-manager existence check for every configured object. Relation reads separately authorize the lookup record and related rows, but use the same broad manager shortcut and return projections that can include contact PII and task content.
+
+**Required adapter behavior:**
+- relation metadata visibility does not grant record visibility;
+- source record and target record must each pass their own object policy;
+- related projection fields must pass target object's field policy;
+- relation traversal must use the exact same target scope as direct object reads;
+- create/delete relation actions require a named action and both endpoint scopes in the same transaction;
+- relation metadata configuration authority remains separate from data access.
+
+#### C. Leads and contacts
+
+Current lead repository has separate agent and manager methods, but manager list and detail projections include contact name, phone and email. This is already identified as a D-05 mismatch in WP-AUTH-CRM-00.
+
+**Required adapter behavior:**
+- agent lead adapter retains approved assigned-lead contact workflow;
+- manager lead adapter returns agency lead projection without phone/email and, until owner decision, without contact display name;
+- manager contact lookup is available only through \`lead.create_from_existing_contact\` for the create flow;
+- the narrow lookup must not be reusable as a generic contact search/detail endpoint;
+- manager lead filters/sorts/grouping cannot use hidden contact fields.
+
+#### D. Tasks and operations
+
+Current task repository enforces agent task visibility with SQL and checks status changes under row lock; transition policy is separately injected. The operations overview surface currently requires the WP-AUTH-CRM-00 aggregate-only correction.
+
+**Required adapter behavior:**
+- preserve agent scope: assigned to actor OR linked lead currently owned by actor, per D-07;
+- manager may inspect only open tasks linked to the exact lead being reassigned, solely to select an eligible handoff recipient;
+- no manager agency-wide task list/detail until a dedicated action and field projection are approved;
+- task transition action and repository row scope remain separate gates;
+- transition policy is checked against the locked current row, and update uses version/concurrency protection;
+- aggregate workload signals must not carry task IDs, titles, descriptions, contact labels or individual due records.
+
+#### E. Catalogue and Buyer Matching
+
+Current catalogue repository validates agent/manager roles, allows catalogue reads and manager-only create/update, but those role checks are not equivalent to explicit named actions. Current Buyer Matching repository's lead lock permits manager access to any lead in the agency and agent access to assigned leads; the manager-wide rule is broader than an approved Buyer Matching scope. The UI/BFF write gates remain closed as recorded in sections 9–10.
+
+**Required adapter behavior:**
+- catalogue read uses explicit \`catalogue.read\` capability and agency catalogue scope;
+- catalogue create/update requires separate named actions and manager scope, plus source/evidence policy for availability status;
+- Buyer Matching manager access remains deny until owner approves a precise read scope;
+- Buyer Matching writes remain deny until named actions, request idempotency and optimistic concurrency are designed;
+- adapter does not alter match ranking, property availability ownership or booking lifecycle.
+
+#### F. Attachments
+
+Current attachment repository checks parent resource scope, scan state and evidence class, but parent authorization contains broad manager access to lead/contact/deal/property. Upload intent and deletion writes are manager-only at repository level; the named action inventory and BFF/UI gates are not aligned.
+
+**Required adapter behavior:**
+- inherit exact parent scope, not role-wide parent existence;
+- distinguish list/read, upload-intent, upload-complete, download, review, link-to-deal and delete actions;
+- signed-contract and commission-basis evidence remain protected from deletion;
+- clean scan state and private storage remain mandatory for downloads;
+- action registry and BFF allowlist must be aligned before enabling any upload/review/delete path.
+
+#### G. Finance
+
+Current \`finance-read-model.mjs\` requires injected \`authorizeReadFinance\` and \`authorizeReadDealFinance\` policies and executes reads inside a repeatable-read snapshot. This is a useful domain-specific boundary and should be retained, not replaced by generic CRM record policy. The read model includes agency-wide snapshots and financial details, so the injected policy must constrain the exact purpose, actor, date range, account and deal scope.
+
+**Required adapter behavior:**
+- finance adapter bridges named finance actions to finance-specific injected policies;
+- finance repository continues to own account/currency/reconciliation/commission/evidence semantics;
+- CRM lead/deal read permission never grants finance data access;
+- KEY OS is not a bank or independent payment processor: bank execution remains with the bank/provider; KEY OS finance is management, operational recordkeeping, integration and reconciliation;
+- do not expose balances, movements, compensation, bank references or commission evidence through generic CRM records or generic relation traversal.
+
+### 18.5 Policy-to-SQL compilation contract
+
+Adapters must not return arbitrary SQL text. Each repository owns a finite map of recognized policy IDs to static predicate builders. A predicate builder accepts a validated immutable context and returns a parameterized predicate plus bound values in a repository-local type.
+
+Illustrative shape (not an implementation commitment):
+
+\`\`\`js
+const scope = taskPolicyAdapter.resolveReadScope(decision);
+const result = await db.query(sqlBuiltFromStaticTaskDescriptor, [
+  principal.userId, taskId
+]);
+\`\`\`
+
+Required invariants:
+- static table/column identifiers only;
+- bound user/resource/filter values only;
+- no client-supplied SQL identifiers;
+- no policy-selected table or arbitrary join;
+- policy ID must be in the repository's static allowlist;
+- scope predicate must be in the same SQL statement as the data access;
+- count, group, sort subquery and page queries must apply equivalent scope;
+- write scope must be rechecked in the mutation transaction after locking the target row;
+- a failed/unknown adapter returns deny; it never falls back to role-only scope.
+
+### 18.6 Field and query adapters
+
+A repository must resolve a field capability before it accepts a field in any of these positions:
+- SELECT projection;
+- WHERE filter or nested filter;
+- ORDER BY or related-field sort;
+- GROUP BY, aggregate or count dimension;
+- relation traversal or widget expansion;
+- custom field read/write;
+- saved-view replay.
+
+The adapter returns a canonical field key from a server-owned map, not a SQL expression. The repository translates that key to a trusted expression. A field's capabilities are independent booleans: \`readable\`, \`filterable\`, \`sortable\`, \`groupable\`, \`relationReadable\`, \`writable\`. All default false. A hidden field cannot leak through empty/not-empty tests, result counts, sort order, group labels, relation cardinality or saved-view behavior.
+
+For custom fields:
+1. authorize parent object and row;
+2. resolve active custom field metadata for the exact object;
+3. apply role/actor field visibility;
+4. check the specific operation capability;
+5. query/update only the authorized record and field;
+6. include the same checks in bulk reads and saved-view execution.
+
+### 18.7 Transaction and consistency rules
+
+- Read: scope is embedded in the actual query; if several queries form a page/snapshot, all use the same policy decision/version and same scope.
+- Write: begin transaction; lock the authoritative parent/target row; revalidate actor, action, scope and current state; apply domain validation; update with version/concurrency predicate; write audit in the same transaction; commit.
+- Cross-resource mutation: authorize every endpoint/parent inside the same transaction before insert/update/delete.
+- Idempotent command: key is stable across retries and bound to actor + command + canonical payload; exact replay returns the prior result; changed payload under same key conflicts.
+- Optimistic concurrency: mutable configuration and editable records must use expected version or an explicit documented last-write-wins decision. Row locking alone does not prevent stale-form overwrite.
+- Policy version: a decision created before a long-running transaction must not silently authorize a materially changed policy; policy version is captured and checked at the operation boundary.
+- Audit: record trusted actor, named action, resource, outcome and request correlation; never log raw session secrets or sensitive file contents.
+
+### 18.8 Composition and failure behavior
+
+The application composition root selects the resolver and domain adapters and injects them into repositories/handlers. A repository must not instantiate a permissive default policy internally.
+
+| Condition | Required result |
+|---|---|
+| Missing resolver/adapter | Deny; fail closed |
+| Unknown object/action/scope/field | Deny |
+| Principal inactive/invalid | Deny |
+| Role allowed but row scope fails | Deny / scoped not-found per route contract |
+| Field readable but filter/sort not approved | Reject query; no fallback |
+| Source visible, target relation not visible | Omit/deny related result according to endpoint contract; never leak target |
+| Authorization service/policy dependency unavailable | 503; no permissive fallback |
+| Mutation integrity fails | Reject before action authorization and repository mutation |
+| BFF route/method absent | Not exposed, regardless of internal repository capability |
+
+Do not create a new network authorization service. The resolver and adapters are in-process modules inside Event Core, with repository-local SQL enforcement.
+
+### 18.9 Migration sequence
+
+1. Freeze baseline: keep current first-slice policy map and record exact existing repository scopes; do not widen any role.
+2. Define types and contracts: static object/action/scope/projection/query/write policy identifiers, decision validation and immutable request context. No route changes.
+3. Add characterization fixtures: author positive/negative policy and SQL-scope cases from the documented owner decisions. Do not execute while project execution gate is closed.
+4. Lead/contact/task adapters: implement manager-safe lead projection first (WP-AUTH-CRM-00), then agent task/lead scope and narrow manager handoff. Preserve contact-create exception.
+5. Dynamic-record adapter: replace broad manager fallback; separate object policy, row scope, field/query capabilities; fix related-field and custom-field parent scope.
+6. Relation adapter: enforce source + target + field authorization; align relation reads with direct object scope.
+7. Domain adapters: calendar, deal, catalogue, Buyer Matching, attachment, finance, marketing, automation and notification only after owner-approved action/scope contracts.
+8. Route/BFF parity: compare every method/path/action/repository scope; leave unapproved routes disabled.
+9. Observability and audit: add policy-version/action/resource outcome correlation without logging secrets or unnecessary PII.
+10. Enablement gate: only after code review, owner sign-off, required positive/negative tests and the project's separate execution authorization.
+
+### 18.10 Acceptance matrix (authored, NOT RUN)
+
+| Scenario | Expected result |
+|---|---|
+| Agent reads own assigned lead | Allow approved projection |
+| Agent reads another agent's lead | Deny |
+| Manager reads agency lead | Allow D-05 safe projection only |
+| Manager generic contact detail | Deny |
+| Manager contact lookup for lead creation | Allow only exact named action and narrow lookup projection |
+| Agent reads task assigned to self | Allow |
+| Agent reads task linked to own lead | Allow |
+| Agent reads unrelated task | Deny |
+| Manager opens agency-wide task queue | Deny |
+| Manager inspects open task for exact reassigned lead handoff | Allow only approved minimal fields |
+| Manager generic dynamic contacts/tasks/interactions/deals list | Deny absent explicit object policy |
+| Manager filters/sorts by hidden phone/email | Reject |
+| Agent relation to visible lead but hidden contact target | No contact projection |
+| Custom value read without parent-row scope | Deny |
+| Saved view contains now-hidden field | Reject/revalidate under current policy |
+| Finance action with CRM-only permission | Deny |
+| Finance manager action without account/deal/period scope | Deny |
+| Unknown action/scope/object/field | Deny |
+| Missing adapter or policy dependency failure | Fail closed; dependency failure reported as unavailable |
+| BFF method not allowlisted | Not exposed |
+
+### 18.11 Dependencies and exit criteria
+
+Required predecessor work:
+- WP-AUTH-CRM-00 manager PII and aggregate-only operations projection;
+- WP-AUTH-DYNAMIC-01 Object/Action Policy Registry;
+- owner decisions in sections 17.10 and 18.4 where behavior is not yet approved.
+
+Exit criteria:
+- every repository entry point has an explicit adapter contract and no role-only fallback;
+- every query path applies the same authorized row scope, including count/group/sort/relation/custom-field/saved-view/widget paths;
+- source and target relation scopes are independently enforced;
+- field capabilities cover projection and all query side channels;
+- domain-specific transactions, idempotency, concurrency and audit remain repository-owned;
+- finance remains a distinct domain and does not become bank execution inside KEY OS;
+- route/BFF/UI exposure remains closed until named actions and scope are approved;
+- all positive/negative acceptance cases are authored and later executed only after the project execution gate is lifted.
+
+**Boundary:** this is a documentation-only architecture and integration plan. No production source, schema, migration, BFF route, UI or permission behavior is modified. No tests, CI, runtime, browser, database, migrations or deployment are run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
