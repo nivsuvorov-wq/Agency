@@ -281,3 +281,12 @@ MVP готов к ограниченному внутреннему пилоту
 - решение о переходе из `INTERNAL_ONLY` после прохождения gates.
 
 До отдельного подтверждения владельца этот аудит является приоритетным планом работ, а не разрешением на production deployment.
+
+
+## 13. Buyer-to-commission end-to-end contract (2026-12-13)
+
+A single process/domain contract now connects intake, assignment, needs discovery, developer catalogue/matching, shortlist, showing, developer-confirmed booking, CRM deal, signed-contract `won`, commission basis, actual receipt, reconciliation and agent payout:
+
+`operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md`
+
+This is a documentation/acceptance baseline, not an implementation claim. Critical semantic gates: deal is created at confirmed booking; booking is not `won`; `won` requires signed-contract confirmation; expected commission is not cash; partial receipts/refunds are separate movements; agent payout is separate from accrual. Developer booking confirmation requires no separate uploaded link/document, while finance commission basis requires verified partner terms/evidence. No code, schema, API, UI, permissions or finance calculations changed. No tests/CI/database/browser acceptance run.
