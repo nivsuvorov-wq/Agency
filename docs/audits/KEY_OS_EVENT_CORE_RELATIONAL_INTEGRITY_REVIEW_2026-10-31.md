@@ -169,3 +169,45 @@ All proposed tests use direct SQL against disposable PostgreSQL 16 with syntheti
 **Gap against current candidate:** the inspected Event Core schema has a unique partial index for normalized `phone_key` and a unique case-insensitive index for non-empty email. Those constraints reject a second matching value; they do not implement a warning/manual-review workflow and may block legitimate shared family phone/email values. Do not remove or weaken constraints ad hoc. Before changing schema, design a safe review state/identity matching model, determine how to retain multiple contacts with shared identifiers, and add intake, concurrency and manual-merge acceptance tests. No automatic merge is permitted.
 
 This is a confirmed product rule, not evidence that the candidate already supports it. No schema or runtime change is authorized by this documentation update.
+
+
+## 5. Main-branch follow-up — CRM history chain and deletion safety (2026-12-13)
+
+This addendum supersedes the earlier branch-only status in §4 for the specific integrity controls described below. It does not change the overall INTERNAL_ONLY / NOT PRODUCTION APPROVED boundary.
+
+### Existing composite relationship controls confirmed
+
+Migration `009_relational_integrity_constraints.sql` is now in the maintained candidate migration chain and is invoked by the guarded PostgreSQL acceptance harness. It enforces:
+- interaction lead/contact equality;
+- task lead/contact equality;
+- task interaction/contact equality;
+- one task per interaction (the existing UNIQUE rule remains the first-slice cardinality).
+
+The canonical `assertCrmRelationalIntegrity()` acceptance specification exercises mismatched direct-SQL inserts and checks that lead/contact references remain consistent.
+
+### Additional gap found: task assignment history can name a different lead
+
+Migration `017_lead_assignment.sql` independently references `key_task_assignments.task_id` and `key_task_assignments.lead_id`. Before this follow-up, the database did not enforce that the referenced task actually belonged to the history row's lead. The repository currently writes the command's lead ID consistently, but a direct SQL writer or future path could produce a false historical association.
+
+Migration `020_crm_history_integrity.sql` adds:
+- unique `key_tasks(id, lead_id)`;
+- composite FK `key_task_assignments(task_id, lead_id)` → `key_tasks(id, lead_id)`, with RESTRICT;
+- an identifier-only preflight `020_crm_history_integrity_preflight.sql` that blocks migration when existing history mismatches are present.
+
+### Hard-delete behavior and archive boundary
+
+The prior 009 composite interaction/task FKs used `ON DELETE SET NULL (lead_id)`. That preserved interaction/task rows but could detach them from their lead. Since lead-scoped task reads intentionally join the lead, an open task could then remain in storage while disappearing from the normal lead-scoped task views.
+
+Migration 020 replaces those lead references with composite `ON DELETE RESTRICT` constraints and removes the old single-column SET NULL FKs. A lead referenced by an interaction or task can no longer be hard-deleted; a contact remains protected by its existing RESTRICT references. The acceptance specification now expects deletion to fail and verifies the lead, interaction, contact and open task remain linked.
+
+**Archive is not implemented.** There is no canonical `archived_at` lifecycle field or archive HTTP command in this slice. Migration 020 intentionally does not invent one. A future archive workflow must be a separate soft-state command with explicit handling of open tasks, assignees, visibility and audit events. Until then, hard deletion is not an acceptable substitute for archiving.
+
+### Acceptance additions and evidence boundary
+
+The guarded PostgreSQL harness now applies migration 020 twice in the fresh-schema path to specify rerun safety. It also has:
+- direct-SQL rejection for task-assignment history pointing to another lead;
+- hard-delete rejection for a lead with interaction/task history;
+- contact-delete rejection while CRM history references it;
+- an isolated legacy mismatch fixture proving the 020 preflight reports identifiers only, migration fails closed, source rows remain and no partial constraint is installed.
+
+These are **AUTHORED / NOT RUN**. No Node test runner, PostgreSQL, HTTP, browser or CI acceptance was executed. CI quota remains exhausted. No production database or real client data was contacted or changed. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
