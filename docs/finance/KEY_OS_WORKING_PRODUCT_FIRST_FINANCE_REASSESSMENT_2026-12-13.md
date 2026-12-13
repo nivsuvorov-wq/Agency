@@ -151,3 +151,23 @@ KEY OS не инициирует, не подписывает, не отправ
 Static retrieval of candidate source confirms the listed UI/API/repository components and the UI wording correction. The payment-boundary test is AUTHORED / NOT_RUN. No tests, GitHub Actions, PostgreSQL, migrations, browser, server, bank API, object storage or deployment were run.
 
 Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`. This reassessment changes development priority; it does not certify operational readiness.
+
+
+## 9. WP-0.4cl — executive finance summary in existing Local Admin
+
+Implemented a first management-facing summary inside the existing Finance workspace; no parallel CFO app or new ledger was introduced.
+
+- Confirmed account balances are surfaced as separate per-account/per-currency cards with as-of date and pending inflow/outflow.
+- Period cash-flow summary groups by currency and shows reconciled external inflows, reconciled external outflows, net external movement, and unreconciled inflow/outflow separately.
+- Event Core overview now excludes `internal_transfer` legs from external movement totals and returns a separate `internalTransfers` breakdown by currency and reconciliation status. Internal transfer legs are shown as a separate informational total and are not netted into external DДС.
+- Accrued expense obligations are summarized by currency with original accrued amount, registered payment amount, reconciled payment amount and remaining amount to register. If the expense list is paginated/truncated, aggregate totals are deliberately withheld and the UI says the register is incomplete.
+- Agent totals are shown cumulatively by currency, separating earned, registered payouts, pending payout reconciliation, historical outstanding and currently payable amount. Historical outstanding is not conflated with payable availability.
+- Monetary aggregation in the UI uses exact decimal-string/BigInt arithmetic; currencies are never combined. Missing data is displayed as unavailable rather than a fabricated zero.
+
+Files changed:
+- Event Core `finance-read-model.mjs` and `finance-read-model.test.mjs`.
+- Local Admin `public/app.js` and `finance-overview-request-sequence.test.mjs`.
+
+Tests added/authored only: backend overview test distinguishes external movements from internal transfer legs; Local Admin source-contract tests cover the management summary, exact decimal aggregation, currency separation, incomplete expense-list handling and agent balance semantics. **AUTHORED / NOT_RUN.**
+
+No test runner, GitHub Actions, browser, server, PostgreSQL, migration, bank API, object storage or deployment was run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
