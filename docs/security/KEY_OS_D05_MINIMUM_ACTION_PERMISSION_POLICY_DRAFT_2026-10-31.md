@@ -1,6 +1,6 @@
 # KEY OS — D-05 minimum action-permission policy
 
-**Status:** OWNER-APPROVED FIRST-SLICE POLICY / IMPLEMENTATION PENDING / INTERNAL_ONLY  
+**Status:** OWNER-APPROVED FIRST-SLICE POLICY / SOURCE WIRED IN CANDIDATE ENTRYPOINT — RUNTIME ACCEPTANCE AND CONTAINMENT DECISION PENDING / INTERNAL_ONLY  
 **Date:** 2026-10-31  
 **Scope:** first CRM vertical slice for one agency and one legal entity  
 **Dependencies:** D-03, D-04, Issues #34, #46, #47; D-01 and D-02 owner-decided
@@ -65,13 +65,13 @@ The narrow manager preview is part of `lead.reassign`, not a manager-wide task r
 - candidate allowlist pending privacy review: task ID, current assignee identifier, status, due date and priority. Free-text title/description are excluded until their PII exposure is reviewed and approved.
 - preview is advisory. Commit must lock/re-read the lead and exact open-task set, compare versions and reject the whole command if anything changed.
 
-The recipient decision records conflict: section 9 below records active agents only as owner-approved, while Issue #48 remains open and says no option is approved. Until the decision register and Issue #48 are reconciled, keep the runtime callback mandatory and do not mount the command. A foreign key proving that a user exists is insufficient: the command must revalidate active status and approved recipient capability inside the transaction.
+Issue #48's owner reconciliation dated 2026-12-12 approves Option A: active agents only. Issue #48 remains open for implementation/acceptance, not for the policy choice. The current runtime composition injects this rule and the assignment repository revalidates the recipient's active state and role inside the transaction. Keep the callback mandatory; do not broaden it without a new owner decision. A foreign key proving that a user exists is insufficient.
 
 ## 4. Verified source gaps that must be closed before enabling writes
 
 Bounded source review of the candidate files:
-- `crm-http.mjs` now accepts a named `authorizeAction` callback for task completion/cancellation, separately from `verifyMutationRequest`; the former checks D-05 capability, the latter checks browser request integrity. Actual Node HTTP tests cover both. The handler remains unmounted in active `server.mjs`.
-- `crm-http.mjs` has no interaction-creation or assignment/handoff route. The handler is not mounted by `server.mjs`.
+- `crm-http.mjs` accepts a named `authorizeAction` callback for protected mutations, separately from `verifyMutationRequest`; the former checks D-05 capability, the latter checks browser request integrity. Current `server.mjs` composes the employee-auth runtime and `createFirstSliceCrmRuntime`, passes `crmRuntime.handleCrmRequest` into `createKeyHttpServer`, and starts listening. This is source-level mounting, not proof of a running or externally reachable deployment.
+- `crm-http.mjs` contains manager lead-assignment preview/command and agent interaction + follow-up routes. `http-server.mjs` forwards `/api/crm/*` to the injected handler. These routes are source-mounted by the current Event Core entrypoint; actual-server and deployment acceptance remain separate gates.
 - The canonical candidate now contains `lead-assignment-repository.mjs` and migration `017_lead_assignment.sql`: manager-only assignment/reassignment, lead/task row-version checks, exact open-task set, explicit per-task recipients, append-only assignment history, audit and immutable idempotency receipts are transactional. Both action authorization and task-recipient eligibility are mandatory injected policies; there is no default recipient policy.
 - `createLeadAssignmentRuntime()` resolves the actor from the trusted auth runtime and passes authoritative DB actor state into the named D-05 action authorizer. It is not mounted in HTTP. The handoff preview is one-lead-only and omits title/description/contact details; its field allowlist remains a technical proposal pending owner review.
 - `task-scope-repository.mjs` enforces the narrow `task_assignee` SQL predicate and hard-coded first-slice graph `open → completed|cancelled` under row lock; same-state is a no-op. A separate injected transition callback is still required and fails closed. `crm-http.mjs` separately checks the named action and request-integrity callback. Issue #47 still conflicts with section 9's owner-approved label; no active route is mounted.
@@ -85,7 +85,7 @@ Repository-level protection now exists for the interaction command:
 - interaction, task and both audit events remain atomic with idempotency checks;
 - PostgreSQL acceptance now holds the lead row lock, starts an interaction command concurrently, commits reassignment to another agent, and verifies the former-owner command is rejected with zero interaction/task/audit rows.
 
-Still required before any route: derive actor ID exclusively from the trusted principal in the server service (never request JSON), reconcile the recipient/status decision records, mount only after named D-05 policy + Origin/CSRF + trusted session composition, and test the actual HTTP boundary with positive/negative disposable-PostgreSQL cases. The interaction and assignment commands are not currently exposed through HTTP.
+Still required for release acceptance: verify the source-mounted routes through the actual Node HTTP server with positive/negative disposable-PostgreSQL cases; confirm exact Origin/CSRF, trusted-session lifecycle, cookie behavior and deployment TLS/proxy/listener boundaries; reconcile all route-level action capabilities; and make the containment decision recorded in Issue #46. Do not equate source mounting with permission for public exposure, production use or real customer data.
 
 ## 5. HTTP policy wiring contract
 
