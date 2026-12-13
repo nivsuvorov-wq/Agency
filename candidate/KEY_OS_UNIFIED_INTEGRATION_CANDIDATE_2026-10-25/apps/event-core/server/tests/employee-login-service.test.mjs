@@ -12,7 +12,7 @@ const session = {
   expiresAt: '2026-11-02T04:00:00.000Z'
 };
 const activeCredential = {
-  userId, username: 'agent.one', passwordHash: realHash, role: 'agent', active: true
+  userId, username: 'agent.one', passwordHash: realHash, role: 'agent', active: true, mfaState: null
 };
 const command = {
   username: 'agent.one',
@@ -22,7 +22,7 @@ const command = {
 };
 
 function harness(overrides = {}) {
-  const calls = { rate: [], lookup: [], verify: [], sessions: [] };
+  const calls = { rate: [], lookup: [], verify: [], sessions: [], challenges: [] };
   const dependencies = {
     credentialReader: {
       async findByUsername(username) {
@@ -41,6 +41,13 @@ function harness(overrides = {}) {
     sessionStore: {
       async issueSession(input) { calls.sessions.push(input); return session; }
     },
+    challengeRepository: {
+      async issue(input) {
+        calls.challenges.push(input);
+        return { token: 'T'.repeat(43), purpose: input.purpose, expiresAt: input.expiresAt };
+      }
+    },
+    challengeTtlSeconds: 300,
     ...overrides
   };
   return { calls, service: createEmployeeLoginService(dependencies) };
@@ -56,7 +63,8 @@ test('login requires all security dependencies and a valid dummy Argon2id PHC ha
   assert.throws(() => createEmployeeLoginService({
     credentialReader: { findByUsername() {} },
     verifyPassword() {}, dummyPasswordHash: dummyHash,
-    sessionStore: { issueSession() {} }
+    sessionStore: { issueSession() {} },
+    challengeRepository: { issue() {} }, challengeTtlSeconds: 300
   }), /shared_login_rate_limiter_required/);
 });
 
@@ -69,7 +77,7 @@ test('successful login verifies stored hash and returns only CSRF token plus sec
   assert.match(result.headers['set-cookie'], /; Secure; HttpOnly; SameSite=Lax$/);
   assert.doesNotMatch(JSON.stringify(result.body), new RegExp(session.sessionToken));
   assert.match(result.headers['set-cookie'], new RegExp(session.sessionToken));
-  assert.deepEqual(calls.sessions, [{ userId, requestId: command.requestId }]);
+  assert.deepEqual(calls.sessions, [{ userId, expectedRole: 'agent', requestId: command.requestId }]);
   assert.equal(calls.verify.length, 1);
   assert.equal(calls.verify[0].hash, realHash);
   assert.deepEqual(calls.rate, [{ username: 'agent.one', clientKey: command.clientKey }]);
@@ -101,16 +109,33 @@ test('inactive and unactivated credentials use dummy hash and cannot create a se
   }
 });
 
-test('manager and admin passwords cannot issue a full session before MFA is configured', async () => {
+test('manager and admin passwords issue only a short-lived MFA pre-auth challenge', async () => {
   for (const role of ['manager', 'admin']) {
     const { service, calls } = harness({
-      credentialReader: { async findByUsername() { return { ...activeCredential, role }; } }
+      credentialReader: { async findByUsername() { return { ...activeCredential, role, mfaState: null }; } }
     });
     const result = await service.authenticate(command);
-    assert.equal(result.status, 403);
-    assert.deepEqual(result.body, { error: 'additional_verification_required' });
+    assert.equal(result.status, 202);
+    assert.equal(result.body.challengeType, 'mfa_enrollment');
+    assert.equal(result.body.challengeToken, 'T'.repeat(43));
     assert.equal(calls.sessions.length, 0);
+    assert.equal(calls.challenges.length, 1);
   }
+});
+
+test('manager with enabled MFA receives a login challenge, not an enrollment challenge', async () => {
+  const { service, calls } = harness({
+    credentialReader: {
+      async findByUsername() {
+        return { ...activeCredential, role: 'manager', mfaState: 'enabled' };
+      }
+    }
+  });
+  const result = await service.authenticate(command);
+  assert.equal(result.status, 202);
+  assert.equal(result.body.challengeType, 'mfa_login');
+  assert.equal(calls.sessions.length, 0);
+  assert.equal(calls.challenges[0].purpose, 'mfa_login');
 });
 
 test('wrong password does not create a session and response does not reveal account state', async () => {

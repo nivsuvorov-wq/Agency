@@ -76,6 +76,25 @@ test('session issuance stores only token hashes and appends audit atomically', a
   assert.equal(serializedCalls.includes(issued.csrfToken), false);
 });
 
+test('session issuance can require the exact role checked by the login service', async () => {
+  const pool = createPool(async (sql, values) => {
+    if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return empty();
+    if (sql.includes('FROM key_users')) {
+      assert.match(sql, /active=true AND role=\$2 FOR SHARE/);
+      assert.deepEqual(values, [actorId, 'agent']);
+      return { rows: [{ id: actorId }], rowCount: 1 };
+    }
+    if (sql.includes('INSERT INTO key_sessions')) {
+      return { rows: [{ id: sessionId, expires_at: new Date('2026-11-02T04:00:00Z'), idle_expires_at: new Date('2026-11-01T20:30:00Z') }], rowCount: 1 };
+    }
+    if (sql.includes('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
+    throw new Error('unexpected_query');
+  });
+  const store = createPostgresAuthSessionStore({ pool, ...options });
+  await store.issueSession({ userId: actorId, expectedRole: 'agent', requestId: 'role-bound-login' });
+  assert.ok(pool.calls.some(call => call.sql.includes('active=true AND role=$2')));
+});
+
 test('session issuance rolls back if its audit append fails', async () => {
   const pool = createPool(async sql => {
     if (sql === 'BEGIN' || sql === 'ROLLBACK') return empty();

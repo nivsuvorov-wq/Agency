@@ -34,7 +34,9 @@ const server = createKeyHttpServer({
   maxAudioBytes: VOICE_TRANSCRIPTION_MAX_BYTES,
   internalApiToken: process.env.INTERNAL_API_TOKEN,
   employeeLoginHandler: authRuntime.handleLoginRequest,
+  employeeMfaHandler: authRuntime.handleMfaRequest,
   loginMaxBodyBytes: runtimeConfig.maxLoginBodyBytes,
+  mfaMaxBodyBytes: runtimeConfig.maxLoginBodyBytes,
   crmHandler: crmRuntime.handleCrmRequest
 });
 const port = Number(process.env.PORT || 8787);
