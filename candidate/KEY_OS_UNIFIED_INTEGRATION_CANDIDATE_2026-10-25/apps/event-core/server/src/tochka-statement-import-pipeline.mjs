@@ -59,13 +59,18 @@ export function createTochkaStatementImportPipeline({
   requiredMethod(adapter, 'getStatus', 'tochka_adapter');
   requiredMethod(adapter, 'fetchStatement', 'tochka_adapter');
   requiredMethod(archiveStorage, 'putStatementArtifact', 'statement_archive_storage');
-  const enabled = adapter.getStatus().configured === true && archiveStorage.enabled === true;
+  const identityLookupConfigured = Boolean(identityLookup && typeof identityLookup.findExistingSourceIdentities === 'function');
+  const movementMatcherConfigured = Boolean(movementMatcher && typeof movementMatcher.findExactMatches === 'function');
+  const enabled = adapter.getStatus().configured === true && archiveStorage.enabled === true &&
+    identityLookupConfigured && movementMatcherConfigured;
 
   function getStatus() {
     return frozen({
       provider: 'tochka',
       scope: 'single_account',
       enabled,
+      identityLookupConfigured,
+      movementMatcherConfigured,
       mode: 'prepare_and_review_only',
       databasePersistenceEnabled: false,
       cashMovementCreationEnabled: false,
