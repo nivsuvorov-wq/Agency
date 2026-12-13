@@ -349,3 +349,8 @@ A canonical Event Core runner must be designed separately with an explicit immut
 ### AP-01 owner decisions still open (2026-12-13)
 
 The AP-01 proposal §14 now isolates product/security choices from mandatory technical preflights: migration 031 scope, DB-level showing actor/end-time guards, DB-level lifecycle transition enforcement, attachment actor referential semantics, historical signed-evidence validation, catalogue freshness SLA, and project-only booking validity. No default is silently accepted. These decisions, the Event Core runner gap and PostgreSQL 16 fresh/upgrade evidence remain blockers; no migrations or tests were run.
+### AP-01 source inventory reconciled (2026-12-13)
+
+The AP-01 proposal §15 now freezes donor source refs and Git blob SHAs for all donor-backed canonical slots 021–040, identifies custom migration 022, and records main foundation anchors 001/009/011 plus protected 020. Required SQL rewrites/hardening are 023/025/028/033/035. Migration 031 is not in the first-release executable allowlist pending owner decision. Git blob SHAs are provenance only; canonical SHA-256 must be calculated from the final rewritten bytes by the future Event Core runner.
+
+This is source inventory closure, not migration acceptance. Owner decisions, technical preflights, Event Core runner, and PostgreSQL 16 fresh/upgrade tests remain outstanding.
