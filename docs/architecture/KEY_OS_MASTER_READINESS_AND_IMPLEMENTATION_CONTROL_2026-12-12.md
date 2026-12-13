@@ -1443,3 +1443,9 @@ Design: `docs/finance/KEY_OS_UNIFIED_FINANCIAL_JOURNAL_AND_TRACEABILITY_DESIGN_D
 ### WP-0.4bz — financial source-to-API map gate (2026-12-13)
 
 Inventory: `docs/finance/KEY_OS_FINANCIAL_SOURCE_TO_API_MAP_DESIGN_DRAFT_2026-12-13.md`. Status: STATIC SOURCE INVENTORY / DESIGN INPUT / NOT A PRODUCTION READINESS CERTIFICATION. It maps finance/marketing tables and migrations, Event Core repositories/read models, CRM HTTP handlers and Local Admin BFF allowlist. It identifies route-forwarding gaps, a stale payout-reversal allowlist entry, missing statement/journal/settlement/month-close models, deal-centric payout constraints and CFO snapshot date/size limitations. No code/schema/API/UI behavior was changed. Do not treat inspected candidate source as deployed runtime. No tests/Actions/DB/migration/browser/deployment run.
+
+### WP-0.4ca — BFF route parity / journal API contract gate (2026-12-13)
+
+Source changes: Local Admin BFF allowlist now forwards implemented finance account-balance/history reads, account/transfer writes and marketing spend POST; stale payout-reversal route removed. Regression test source updated for route/query/CSRF boundaries and reversal-route rejection. Status: SOURCE UPDATED / TESTS AUTHORED-NOT_RUN / NOT RUNTIME VERIFIED.
+
+Design draft: `docs/finance/KEY_OS_FINANCIAL_JOURNAL_API_CONTRACT_DRAFT_2026-12-13.md`. Proposed read-only journal GET envelope is not implemented or approved for runtime. Current agent payout remains deal-linked at repository boundary; canonical monthly obligation/settlement model remains a separate prerequisite. No database, migrations, Actions, runtime, browser or deployment run.
