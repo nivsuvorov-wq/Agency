@@ -1,0 +1,151 @@
+# KEY OS — Lead lifecycle contract (draft)
+
+**Status:** architecture proposal for owner review; not an approved transition policy or implementation authorization.  
+**Scope:** first agency CRM slice (up to 10 people).  
+**Source baseline:** Event Core `key_leads`, CRM scope/creation repositories, first-slice action policy, canonical `key_deals` and the program roadmap.  
+**Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+## 1. Purpose
+
+Define the boundaries between a lead's operational work state, qualification result, commercial outcome and archive state. These are separate dimensions. A single overloaded `status` field must not represent all four.
+
+This document does not add routes, migrations, UI controls or workflow triggers. Transitions and permissions below are proposals until the owner approves them.
+
+## 2. Current source facts
+
+The current base schema `sql/001_init.sql` already contains:
+- `status`, default `new`;
+- `qualification_status`, default `pending`;
+- `disqualification_reason`, default empty string;
+- assignment and next-action fields.
+
+The current manual lead repository accepts operational statuses `new`, `in_progress`, `qualified`, `closed`, and does not write qualification fields. Scoped lead reads return both `status` and `qualification_status`. No dedicated qualification command, qualification audit event or archive command was found in the reviewed Event Core surface.
+
+Migration `017_lead_assignment.sql` adds `assignment_version`; this version protects assignment/handoff concurrency. It is not automatically a general lifecycle version.
+
+The owner-approved first-slice action map currently contains lead read/create/assign/reassign and interaction/task actions; it has no qualification, close, archive or restore capability.
+
+## 3. Four independent lifecycle dimensions
+
+| Dimension | Meaning | Existing canonical representation | Proposed values / rule |
+|---|---|---|---|
+| Operational work status | Where the lead is in the agency's work queue | `key_leads.status` | Existing values only: `new`, `in_progress`, `qualified`, `closed`; transition graph remains unapproved |
+| Qualification result | Whether the enquiry is a real/appropriate buyer opportunity | `qualification_status` + `disqualification_reason` | `pending`, `qualified`, `disqualified`; reuse existing columns after constraints/data preflight |
+| Commercial outcome | Whether the agency has reached the defined sale milestone | Canonical deal lifecycle / manager-confirmed signed-contract milestone | Must not be encoded as lead `status='won'`; booking alone is not won |
+| Archive state | Whether the lead is excluded from active work but retained for history | No verified archive field/command in this slice | Separate soft-state lifecycle; not implemented |
+
+### 3.1 Operational status
+
+Keep the existing stored values for compatibility during the first slice. Do not silently reinterpret `qualified` as the qualification result: the separate `qualification_status` field is authoritative for that question.
+
+The meaning of operational `closed` is not sufficiently specified by current source. In particular, it must not be assumed to mean disqualified, lost, won, deleted or archived.
+
+Candidate transition graph for owner discussion only:
+- `new → in_progress`;
+- `in_progress → qualified`;
+- `qualified → closed`.
+
+Backward transitions, direct transitions, reopening, and whether `closed` is terminal require explicit owner decision. No generic PATCH or status constraint should be added until the graph and correction path are approved.
+
+### 3.2 Qualification result
+
+Candidate minimal values are `pending`, `qualified`, `disqualified`.
+
+Proposed semantics:
+- `pending`: no recorded qualification decision yet;
+- `qualified`: the agent has established that the enquiry meets the agency's agreed qualification threshold;
+- `disqualified`: the enquiry does not meet the agreed threshold or is otherwise not a valid sales opportunity; a concise reason is mandatory.
+
+Proposed write rules:
+- dedicated command only; do not smuggle qualification fields through generic lead-details updates;
+- assigned active agent may qualify their own lead;
+- manager may correct qualification on any agency lead, with an explicit reason for correction;
+- admin/operations receive no implied permission;
+- lock the lead row, verify current assignment/role and expected lifecycle version, then write state + before/after audit in one transaction;
+- exact idempotent retry returns the original result; same key with changed payload conflicts;
+- never auto-qualify from free text, a phone call outcome or an AI score;
+- do not auto-change operational status, next action, tasks, lead owner or deal state as a side effect of qualification.
+
+These permissions and correction semantics are proposals, not owner-approved policy. Existing `assignment_version` must not be repurposed as a general lifecycle version. Prefer a dedicated monotonic `lifecycle_version` (or an explicitly approved common record version) so qualification/status writes do not interfere with assignment/handoff concurrency.
+
+### 3.3 Commercial outcome
+
+Keep booking, signed contract and later transaction completion distinct:
+- `key_deals` remains the canonical booking identity; a booking does not itself mean `won`;
+- the program roadmap defines manager-confirmed signed contract as the sales `won` milestone;
+- registration and operational completion remain later milestones;
+- do not add `won` to the lead operational status enum or infer it from booking creation.
+
+A future loss/no-sale outcome needs its own explicit business definition and evidence policy; it must not be inferred from `closed` or `disqualified`.
+
+### 3.4 Archive state
+
+Archive is not deletion and not a qualification result. A future archive command should:
+- preserve the lead, contact, interactions, tasks, deals, assignment history and audit history;
+- keep the original business timestamps and identifiers;
+- record actor, time, reason, request ID and before/after state;
+- exclude archived leads from active agent work queues by default while retaining authorized manager/history access;
+- require a distinct restore command with an explicit reason and assignment revalidation.
+
+Open tasks must never disappear silently when a lead is archived. Owner decision required:
+- conservative option: block archive until every open task is completed/cancelled;
+- explicit-disposition option: require a per-task action (retain visible, reassign, or cancel with reason) in the same transaction.
+
+No archive column, route or UI should be introduced until the owner selects the open-task policy, visibility rules and restore behavior. Migration 020's hard-delete RESTRICT controls are not an archive implementation.
+
+## 4. Proposed command boundaries
+
+| Command | Proposed actor scope | Preconditions | Atomic result |
+|---|---|---|---|
+| `qualifyLead` | Assigned agent | Pending/allowed current qualification state; expected lifecycle version | Qualification state + audit |
+| `disqualifyLead` | Assigned agent | Non-empty reason; expected lifecycle version | Disqualified state/reason + audit |
+| `correctLeadQualification` | Manager | Explicit correction reason; expected lifecycle version | Before/after state + audit |
+| `changeLeadWorkStatus` | To be decided | Approved transition graph; reason/evidence where required | Operational status + audit |
+| `archiveLead` | To be decided | Approved open-task disposition; archive reason | Soft archive + audit |
+| `restoreLead` | To be decided | Explicit reason; active assignment validation | Restore + audit |
+
+Names are illustrative; do not add them to the action policy until owner approval. No generic lead update route should be used to bypass these command boundaries.
+
+## 5. Transaction and audit contract
+
+For every approved lifecycle mutation:
+1. Validate exact command shape, request/idempotency key and allowed fields.
+2. Resolve actor from trusted server session; ignore caller-supplied actor/owner IDs.
+3. Lock the lead row and verify current record scope/assignment under the lock.
+4. Verify expected lifecycle version and legal transition.
+5. Apply only the selected lifecycle dimension; do not mutate unrelated dimensions implicitly.
+6. Write an allowlisted audit event in the same transaction, including actor, lead ID, dimension, before/after values, reason code/text as approved, request ID and timestamp. Never copy contact PII or interaction notes into audit.
+7. Commit the idempotency receipt with the state and audit. Audit failure rolls back the state change.
+8. Return 409 on stale version or changed-payload key reuse; exact retry returns the original committed result.
+
+The append-only audit ledger and existing transaction patterns are the implementation baseline; this contract does not claim lifecycle commands exist.
+
+## 6. Required owner decisions before implementation
+
+1. Confirm the exact meaning of operational `closed`; decide whether the existing `qualified` work status should remain, be relabeled in UI, or be migrated to a less ambiguous term.
+2. Approve the candidate qualification states and whether qualification can be corrected from `qualified` or `disqualified` back to another state.
+3. Approve agent/manager qualification permissions and whether manager corrections require a mandatory reason.
+4. Decide whether qualification changes trigger any workflow/task changes. Default recommendation: no automatic task cancellation, status change, owner change or deal mutation.
+5. Approve the operational status transition graph and reopening/correction policy.
+6. Define loss/no-sale separately from `closed`, `disqualified` and `won`.
+7. Choose archive open-task behavior, archived-record visibility and restore/assignment behavior.
+8. Decide whether a dedicated `lifecycle_version` is added or a common record version is approved; do not reuse `assignment_version` without explicit concurrency analysis.
+
+## 7. Acceptance plan after approval
+
+- Every allowed transition succeeds; every unapproved/invalid transition is rejected.
+- Agent cannot qualify or mutate another agent's lead; manager scope matches the approved policy; admin/operations are denied unless separately approved.
+- Missing disqualification/correction reason is rejected.
+- Concurrent assignment and qualification do not overwrite each other; stale lifecycle version conflicts.
+- Concurrent identical requests and lost-response retries create one state change and one audit event.
+- Same idempotency key with changed payload returns conflict.
+- Audit insert failure rolls back the lifecycle mutation.
+- Qualification does not implicitly alter operational status, open tasks, assignment, deal booking or won milestone.
+- Archive/restore acceptance proves no orphaned or hidden open tasks and complete history preservation.
+- Tests use synthetic data in the guarded disposable PostgreSQL 16 target only.
+
+## 8. Explicit non-goals
+
+No lead scoring, automatic disqualification, AI qualification, generic workflow engine, bulk archive, hard deletion, qualification questionnaire, contact merge, or additional financial-agent scope is introduced by this draft.
+
+**Current disposition:** design only. No lifecycle migration, mutation route, UI control, permission grant or production change is authorized by this document.
