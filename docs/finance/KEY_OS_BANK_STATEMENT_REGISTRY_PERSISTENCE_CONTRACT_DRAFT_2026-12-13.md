@@ -82,3 +82,8 @@ The draft is not part of the migration runner and has not been applied. Do not r
 ## 9. Verification status
 
 Static source and documentation retrieval only. Tests are `AUTHORED / NOT_RUN`. No test command, GitHub Actions, database, migration, live bank API, object storage, HTTP endpoint, scheduler or deployment was invoked. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+### Integrity validation refinement
+
+The persistence-plan builder now revalidates the full batch/line envelope rather than trusting a previously constructed object: provider/account/key-version consistency, archive key shape and digest, signed balances, statement period, line ordering, transaction fingerprint identity, dates, positive decimal amounts, currency/direction, UUID movement candidates, and the normalized line SHA-256 are checked again. It rejects actor mismatch and never accepts pre-confirmed provenance links. Candidate events are materialized as explicit `decision: candidate` plan entries only.
