@@ -1644,3 +1644,8 @@ Static source review confirms no dedicated request-direction field exists. `inte
 ### Lead request data contract (design gate)
 
 Owner-approved business scope is purchase + owner-side sale; investment acquisition is a purchase intent; rental workflows are deferred. The new draft proposes a distinct nullable `request_type`, preserves `interest_type` / `interest`, leaves legacy/unverified provider records unresolved, and specifies optional purchase/sale detail payloads, manual/webhook contracts, migration and UI rollout. Current Local Admin incorrectly conflates request type and enquiry topic in a free-text field. The design is not implementation-approved; field names, purchase-purpose vocabulary, provider mapping, schema, API and UI still need approval. See `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md`.
+
+
+### Real-estate request/property domain matrix (2026-12-13)
+
+Static review of donor catalogue, buyer requirements and matching v2 confirms buyer and seller need different progressive intake. Current catalogue is developer/project/unit inventory, not seller-owned property. Matching can evaluate city, RUB budget, rooms and area; district is unknown, and type/payment/mortgage/move-in are unsupported. Recommend seller intake + qualification only in Phase A, without owned-property publication/Avito or conflating seller assets with developer inventory. Topnlab field-level source was unavailable; only its already documented domain distinctions were used. No implementation authorized; see `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md`.
