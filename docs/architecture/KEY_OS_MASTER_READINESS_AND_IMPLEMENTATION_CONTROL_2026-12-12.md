@@ -1485,3 +1485,6 @@ Status: SOURCE SCAFFOLD IMPLEMENTED / TESTS AUTHORED-NOT_RUN / NOT RUNTIME VERIF
 
 
 WP-0.4ch runtime configuration: the isolated Event Core factory now accepts explicit future injection seams for the fixed Tochka account ID, read-only transport, private archive storage, exact source identity lookup and exact movement matcher. Defaults remain disabled; no credentials, bank client, database persistence, reconciliation or deployment.
+
+
+WP-0.4ch validation refinement: pipeline checks statement period, account/statement identity, currency, exact source-identity composition, line dates/direction and positive transaction amounts before archive/matching. Opening/closing balances may be negative and are compared using integer micros, not floating-point arithmetic. Tests remain AUTHORED / NOT_RUN; no runtime verification.
