@@ -9426,3 +9426,189 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `apps/event-core/server/sql/030_notification_receipts.sql` | `4e4804ac7f2424f22a06bafb302b11c697445e38` |
 
 This section is documentation-only. No source code, schema, migration, route, permission policy, notification store, scheduler, provider, UI, tests, CI, runtime, browser, database, external messaging or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 63. WP-09D — Unified Personal Work Queue: My Day, Task/Calendar Unification, Follow-up and Workload Boundaries
+
+**Status:** architecture and static source reconciliation only. Documentation does not authorize source edits, new task lifecycle, manager task routes, schema changes, UI activation, tests or release.
+
+#### 63.1 Product boundary — one canonical work item, multiple projections
+
+KEY OS must not create a second task system to make “My Day” complete:
+- `key_tasks` remains canonical for assigned work items, status and due date.
+- Calendar events remain canonical for meetings/showings and their scheduling/attendance state.
+- Interactions are evidence of recorded activity, not tasks.
+- Deal lifecycle and document requirements remain canonical domain facts, not synthetic tasks.
+- Notifications and Needs Attention are derived signals; they do not create or own tasks.
+- “My Day” is a unified read projection of existing sources. A task in task list, calendar and My Day is one task with multiple views, not three work items.
+- A meeting/showing in calendar and My Day is one event, not an automatically generated task.
+- A missing next action is a workflow/data-quality signal; it must not silently create a task.
+
+#### 63.2 Static source trace — canonical tasks
+
+**Task repository**
+- `task-scope-repository.mjs` is agent-only and validates active principal/agent role.
+- List and detail require a join to canonical `key_leads`; standalone tasks are intentionally excluded.
+- Agent read scope is task assigned to the agent OR task linked to a lead currently responsible for the agent.
+- List is bounded to 1–100 (default 50), cursor uses `created_at,id`, and list ordering is newest-created first, not due-time priority.
+- Returned fields include task/lead/contact/interaction/calendar references, title/description, assignee, creator, due date, priority, status and timestamps.
+- Status mutation is narrower than read visibility: SQL mutation requires task `assigned_to` to equal the agent. Repository locks the task, checks transition policy and writes audit transactionally.
+- Ordinary transition graph is `open → completed` or `open → cancelled`; terminal tasks cannot ordinarily be reopened.
+- Status change increments `assignment_version`, invalidating stale lead/task handoff previews.
+- A task visible through lead ownership may therefore be non-mutable by that agent if assigned to someone else. UI must not show a completion action unless server policy permits it.
+
+**HTTP/BFF**
+- Event Core exposes GET `/api/crm/tasks?limit=&before=`, GET `/api/crm/tasks/:taskId`, PATCH `/api/crm/tasks/:taskId/status`.
+- GET list/detail require agent role and `task.read.visible`; status write requires mutation protection, `task.status.update`, and repository assignee scope.
+- Local Admin BFF allowlist admits those exact GET/PATCH routes and query keys. Task transport parity exists.
+- The inspected task-list HTTP response returns `items` without a next cursor. Do not claim complete pagination until response contract is reconciled.
+- Manager task detail/list is not exposed by this scoped route. Manager task control remains an open S-01 decision; broad operations task rows remain disallowed under D-07.
+
+#### 63.3 Static source trace — calendar and duplicate work projections
+
+- `crm-calendar-repository.mjs` composes task, interaction and deal rows into a date-bounded calendar feed.
+- Calendar task rows come from the same `key_tasks` table and include only tasks with non-null `due_at` inside the requested date range.
+- Agent calendar task scope is assigned-to-agent OR current responsible owner of linked lead.
+- Calendar is date-bounded (maximum 42 days) and has a cursor across event types. Task list is created-time ordered. Neither projection alone is a complete “today + overdue + unscheduled” queue.
+- Calendar event repository separately returns meeting/showing events and attendance. These are not task rows and must remain distinct.
+- Calendar and task routes are separately allowlisted by BFF. Reuse them as sources; do not create a second task/calendar API merely for My Day.
+
+#### 63.4 Target My Day projection
+
+Compose bounded, independently scoped canonical sources:
+1. **Today:** calendar events scheduled for the explicit user/business date, plus tasks due that date.
+2. **Overdue:** open tasks whose due time is before as-of timestamp.
+3. **Needs planning:** open tasks without due date; do not invent a date.
+4. **Follow-up:** existing canonical next-action tasks, plus explicit showing conditions only where an existing authorized command is available.
+5. **Upcoming:** next bounded horizon of meetings/showings and future-due tasks.
+6. **Recently completed:** optional short history of canonical task completions/events; not a new archive.
+
+Each row carries source type/ID, title/summary, due/start time, source-specific status, owner/assignee only where visible, clock/timezone basis, generatedAt/freshness, canonical destination and server-projected available actions.
+
+Do not flatten incompatible statuses into a generic “done” flag. A task is open/completed/cancelled; a calendar event is scheduled/completed/cancelled with attendance separately recorded; an interaction is historical activity; a deal has its own lifecycle.
+
+#### 63.5 Ordering and priority
+
+Use deterministic buckets, not opaque productivity scores:
+1. Overdue open tasks (earliest due first).
+2. Today's meetings/showings (start time).
+3. Tasks due today (earliest due first).
+4. Follow-up conditions with a concrete authorized next step.
+5. Upcoming tasks/events (chronological).
+6. Unscheduled open tasks (priority then creation date; clearly marked “needs planning”).
+7. Optional recent completions, collapsed.
+
+Priority is a tie-breaker, not an SLA. No due date means not overdue. Completed/cancelled tasks are not active. A showing is not overdue before its end; attendance is recorded after completion. Missing feedback is a workflow signal, not automatically a task.
+
+#### 63.6 Follow-up semantics
+
+- Follow-up should normally be a canonical task linked to lead and, where appropriate, interaction or calendar event.
+- Existing interaction + next-task workflow is atomic; reuse it.
+- Buyer no-show recontact already has a dedicated event-linked command creating a canonical task idempotently; reuse it.
+- Showing feedback is separate evidence and must not be conflated with task completion.
+- Completed task does not prove customer contact; recorded interaction is evidence of contact.
+- Recorded interaction does not automatically complete every open task on the lead.
+- Lead reassignment/task handoff follows explicit canonical handoff command; My Day shows current owner, not stale cached ownership.
+- Never infer/persist a follow-up date from stage age or AI suggestion. Any future suggestion remains advisory until explicit task creation.
+
+#### 63.7 Workload and manager boundary
+
+- Agent My Day uses only server-scoped task/calendar queries.
+- Agent may read tasks assigned to them or linked to their current lead ownership, but can change status only when assigned_to is the agent.
+- Manager workload can use approved aggregates; broad overview must not reveal task titles/descriptions or contact PII.
+- Manager task queue/detail and standalone task management require separate S-01 owner scope decision and dedicated authorization.
+- Do not calculate capacity without approved work schedules, availability, max workload and business-hours policy.
+- Task count alone is not productivity score. Separate assigned/open/overdue/completed counts and show period/freshness.
+- Lead assignment/handoff controls remain gated until canonical runtime and E2E acceptance.
+
+#### 63.8 Date and timezone semantics
+
+- “Today” requires explicit timezone/date boundary.
+- Until canonical user timezone is approved (WP-09B), use existing workspace/server date contract and display its timezone; do not silently infer business date from device locale.
+- Store/compare instants in UTC; derive date buckets with explicit timezone.
+- Overdue means dueAt < asOf and status=open; missing dueAt means needs planning.
+- Working-hours SLAs require approved organization calendar, user schedule, holiday policy and timezone; do not infer them from elapsed 24/48-hour heuristics.
+
+#### 63.9 Refresh, partial failure and idempotency
+
+- Reuse existing loader sequence guards and request context checks.
+- Task status mutation commits once, then invalidates/reloads task list, My Day task projection, calendar task row, lead activity/timeline and relevant KPI/workload projections.
+- If post-write refresh fails, show command success separately from stale/failed read projection; never replay command.
+- Meeting/showing creation/update refreshes calendar and My Day event projection, not task state unless a canonical task was also created.
+- No-show recontact refreshes event, task/My Day projection and Inbox; idempotency prevents duplicate task.
+- Independent sources expose generatedAt/freshness/error separately. Failed calendar read is not “no meetings”; failed task read is not “no tasks”.
+- No new global task cache, queue, event engine, scheduler or outbox is required.
+
+#### 63.10 Gaps and implementation backlog
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| DAY-01 | P0 | Current agent home renders task panel but no unified My Day composition of due, overdue, unscheduled and calendar items. Define read-only composition using existing sources. |
+| DAY-02 | P1 | Task list ordering is createdAt-desc, not due/priority; My Day needs deterministic buckets without changing canonical task list semantics. |
+| DAY-03 | P1 | Task list is bounded but response has no next-cursor field; reconcile pagination. |
+| DAY-04 | P1 | Task read scope (assigned OR lead owner) is broader than mutation scope (assigned only); project server capability per task and hide unavailable controls. |
+| DAY-05 | P1 | Calendar task rows duplicate canonical tasks as a separate projection; deduplicate in composed view by task ID, not title/time. |
+| DAY-06 | P1 | Calendar includes only tasks with dueAt in date range; overdue/unscheduled need separate bounded task source queries or carefully scoped composition. |
+| DAY-07 | P1 | Manager task detail/list remains unavailable; keep manager controls disabled pending S-01 authorization/owner decision. |
+| DAY-08 | P1 | Standalone tasks are excluded by mandatory lead join; decide separately whether first release needs them. |
+| DAY-09 | P1 | Define user/organization timezone and date boundary before release; do not infer working hours. |
+| DAY-10 | P1 | Define partial-source freshness/error and generatedAt so empty and failed sections differ. |
+| DAY-11 | P1 | Ensure task completion refreshes My Day/calendar/timeline/KPI without replaying command. |
+| DAY-12 | P2 | Define optional recent-completion history window and retention; reuse canonical facts. |
+| DAY-13 | P2 | Capacity planning requires approved schedules/workload policy; until then show counts, not utilization. |
+| DAY-14 | P2 | Advisory next-action suggestions must not auto-create tasks or claim contact occurred. |
+| DAY-15 | P1 | Reassignment handoff and assignee display follow canonical lead/task state; assignment controls remain gated. |
+
+#### 63.11 Acceptance scenarios
+
+1. One canonical task appears at most once in My Day even if also in task list and calendar.
+2. Same task retains canonical ID/status across views.
+3. Calendar event and linked task remain distinct records/actions.
+4. Task without dueAt appears in Needs planning, never Overdue.
+5. Open task with dueAt before asOf appears Overdue.
+6. Completed/cancelled tasks do not appear in active buckets.
+7. Today uses explicit timezone and boundary.
+8. Future tasks/events appear chronologically.
+9. Priority only breaks ties; no opaque score.
+10. Task visible through lead ownership but assigned to another agent has no status action for current agent.
+11. Task status update rechecks current assignee/status server-side.
+12. Terminal task cannot be reopened through ordinary status route.
+13. Task pagination is explicit; rows do not silently disappear after limit.
+14. My Day scope never exceeds authenticated agent scope.
+15. Manager aggregate view does not expose task title/description or contact PII.
+16. Manager task detail remains blocked pending S-01 approval and dedicated scoped route.
+17. Standalone tasks remain excluded pending separate decision.
+18. Lead reassignment updates current task owner after accepted handoff.
+19. No-show recontact creates one canonical task idempotently and refreshes queue.
+20. Reading notification does not create/complete/reschedule a task.
+21. Interaction recording is distinct from task completion.
+22. Completed showing awaiting attendance is a showing signal, not fabricated task.
+23. Showing feedback and task completion remain separate evidence.
+24. Failed task source is shown failed, not zero tasks.
+25. Failed calendar source is shown failed, not empty day.
+26. Stale loader cannot overwrite newer date/user.
+27. Successful command + failed refresh is shown as success with stale projection.
+28. Retry after refresh failure does not repeat committed mutation.
+29. Workload counts distinguish assigned/open/overdue/completed and show period/freshness.
+30. No capacity percentage without approved schedule/workload policy.
+31. No working-hours SLA inferred from wall-clock age.
+32. Suggested follow-up is not persisted until user explicitly creates task.
+33. Agent finance remains outside My Day and first-release scope.
+34. My Day adds no second task lifecycle/calendar/scheduler/event engine.
+
+#### 63.12 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/task-scope-repository.mjs` | `e5378364fd7cff677066da76ece7d2cdbaee6bd1` |
+| `apps/event-core/server/src/crm-calendar-repository.mjs` | `0d7d9787c75a04ffcadbc0c18463c0647e7d1790` |
+| `apps/event-core/server/src/crm-calendar-event-repository.mjs` | `72e21232824229de9f28309d8b7ccbfa3f81d4a` |
+| `apps/event-core/server/src/crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+This section is documentation-only. No source code, schema, migration, route, permission policy, task lifecycle, scheduler, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
