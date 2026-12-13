@@ -123,7 +123,7 @@ These are not interchangeable. The integration must adopt two separate concepts:
 - agency catalogue-record lifecycle (whether the record is active/retired);
 - external developer availability observation (available/unavailable/unknown, source and checked-at).
 
-Matching must use only a sufficiently fresh external observation of availability. It must not infer developer stock authority from an agency record status. The Buyer Matching SQL/repository must be adapted and parity-tested against the selected PR #168 schema before acceptance. No source merge is authorized by this proposal.
+The mismatch is not limited to matching: Phase2 Buyer Matching queries `key_properties.status`; `crm-calendar-event-repository` reads `p.status` for linked units; and `crm-showing-feedback-repository` also selects `p.status AS property_status`. The selected PR #168 schema has no property `status` column. All three read/write paths must be adapted to the same external-availability contract and freshness policy, or the selected catalogue schema must be deliberately extended with a separate agency record-state field. Do not silently overload developer availability with agency reservation state. Matching must use only a sufficiently fresh external observation; stale/missing observations remain unknown and cannot be positive matches. No source merge is authorized by this proposal.
 
 ### 5.2 Booking is an agency record of developer confirmation — BLOCKER
 
@@ -237,7 +237,7 @@ Next permitted slice: finish the catalogue↔matching schema contract and run a 
 
 ### 10.1 Current main HEAD after documentation synchronization
 
-The planning inventory was captured at `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`. Subsequent documentation-only commits advanced `main` to `2a47b9c0c8af156006f4afd04b5b5802486b59bc`. GitHub compare reports six changed paths, all under `docs/`; no SQL or application source changed. The main SQL inventory and blob identities in §2 therefore remain valid at the current main HEAD.
+The planning inventory was captured at `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`. Subsequent documentation-only commits advanced `main` to `14779db61d1c3505dca0b6658574ee496891cde8`. GitHub compare reports six changed paths, all under `docs/`; no SQL or application source changed. The main SQL inventory and blob identities in §2 therefore remain valid at the current main HEAD.
 
 ### 10.2 Lead outcome synchronization is not supplied by the donor lifecycle repository
 
