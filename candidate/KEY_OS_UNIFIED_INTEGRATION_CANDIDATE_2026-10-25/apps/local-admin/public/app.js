@@ -282,7 +282,7 @@ function catalogField(name,label,value='',type='text',required=false,options=nul
     return '<label class="crm-catalog-field"><span>'+esc(label)+'</span><select name="'+esc(name)+'" '+(required?'required':'')+'>'+options.map(option=>'<option value="'+esc(option.value)+'" '+(String(v)===String(option.value)?'selected':'')+'>'+esc(option.label)+'</option>').join('')+'</select></label>';
   }
   if(type==='textarea')return '<label class="crm-catalog-field"><span>'+esc(label)+'</span><textarea name="'+esc(name)+'" rows="2" maxlength="'+(name==='sourceNote'?1000:3000)+'">'+esc(v)+'</textarea></label>';
-  return '<label class="crm-catalog-field"><span>'+esc(label)+'</span><input name="'+esc(name)+'" type="'+type+'" value="'+esc(type==='datetime-local'?catalogDateTime(v):v)+'" '+(required?'required':'')+' '+(type==='number'?'step="any" min="0"':'')+'></label>';
+  return '<label class="crm-catalog-field"><span>'+esc(label)+'</span><input name="'+esc(name)+'" type="'+type+'" value="'+esc(type==='datetime-local'?catalogDateTime(v):v)+'" '+(required?'required':'')+' '+(type==='number'?'step="any" min="'+(name==='floor'||name==='floorsTotal'?'1':name==='areaSqm'?'0.01':'0')+'"':'')+'></label>';
 }
 function catalogFields(kind,item={}){
   const fields=[];
@@ -300,7 +300,7 @@ function catalogFields(kind,item={}){
     fields.push(catalogField('projectId','Жилой комплекс',item.project_id,'text',true,projects.map(x=>({value:x.id,label:x.name+(x.city?' · '+x.city:'')}))));
     fields.push(catalogField('building','Корпус',item.building),catalogField('section','Секция',item.section),catalogField('unitNumber','Номер квартиры / объекта',item.unit_number,'text',true));
     fields.push(catalogField('rooms','Комнат',item.rooms,'number'),catalogField('areaSqm','Площадь, м²',item.area_sqm,'number'),catalogField('floor','Этаж',item.floor,'number'),catalogField('floorsTotal','Этажей в доме',item.floors_total,'number'));
-    fields.push(catalogField('price','Цена, RUB (точное значение)',item.price,'text'),catalogField('currency','Валюта',item.currency||'RUB'),catalogField('finishing','Отделка',item.finishing),catalogField('layoutUrl','Ссылка на планировку',item.layout_url,'url'),catalogField('description','Описание',item.description,'textarea'));
+    fields.push(catalogField('price','Цена (точное десятичное значение)',item.price,'text'),catalogField('currency','Валюта',item.currency||'RUB'),catalogField('finishing','Отделка',item.finishing),catalogField('layoutUrl','Ссылка на планировку',item.layout_url,'url'),catalogField('description','Описание',item.description,'textarea'));
     const availability=[['unknown','Неизвестно'],['available','Доступен по источнику'],['unavailable','Недоступен по источнику']];
     const sources=[['manual','Вручную'],['nmarket_pro','Нмаркет.ПРО'],['developer','Застройщик'],['partner','Партнёр'],['other','Другое']];
     fields.push(catalogField('externalAvailability','Внешняя доступность',item.external_availability||'unknown','text',true,availability.map(([value,label])=>({value,label}))));
@@ -323,7 +323,7 @@ async function loadRealEstateCatalog(kind=crmState.catalog.kind){
     const response=await crmRequest('/api/crm/catalog/'+kind+'?'+params.toString());
     state[kind]=Array.isArray(response.items)?response.items:[];
     state.selectedId=state[kind][0]?.id||null;
-  }catch(error){state.error=error.message;}
+  }catch(error){state.error=error.message;if(/Сессия истекла|Войдите повторно/.test(error.message)){window.KEYOS_AUTH?.clear?.();document.querySelector('.app-shell')?.setAttribute('hidden','');document.querySelector('#authScreen')?.removeAttribute('hidden');}}
   state.loading=false;renderCrmWorkspace();
 }
 function renderRealEstateCatalogWorkspace(){
@@ -335,7 +335,7 @@ function renderRealEstateCatalogWorkspace(){
   const rows=items.map(item=>'<button type="button" class="crm-catalog-row '+(item.id===state.selectedId?'selected':'')+'" data-catalog-record="'+esc(item.id)+'"><strong>'+esc(label(item))+'</strong><small>'+esc(sub(item))+'</small></button>').join('');
   const filter=kind==='properties'
     ?'<select data-catalog-availability><option value="">Любая доступность</option><option value="unknown" '+(state.externalAvailability==='unknown'?'selected':'')+'>Неизвестно</option><option value="available" '+(state.externalAvailability==='available'?'selected':'')+'>Доступен по источнику</option><option value="unavailable" '+(state.externalAvailability==='unavailable'?'selected':'')+'>Недоступен по источнику</option></select>'
-    :'<select data-catalog-status><option value="">Все статусы</option>'+(kind==='developers'?'<option value="active">Активен</option><option value="inactive">Неактивен</option>':'<option value="active">Активен</option><option value="completed">Завершён</option><option value="paused">Приостановлен</option><option value="archived">Архив</option>')+'</select>';
+    :'<select data-catalog-status><option value="">Все статусы</option>'+(kind==='developers'?'<option value="active" '+(state.status==='active'?'selected':'')+'>Активен</option><option value="inactive" '+(state.status==='inactive'?'selected':'')+'>Неактивен</option>':'<option value="active" '+(state.status==='active'?'selected':'')+'>Активен</option><option value="completed" '+(state.status==='completed'?'selected':'')+'>Завершён</option><option value="paused" '+(state.status==='paused'?'selected':'')+'>Приостановлен</option><option value="archived" '+(state.status==='archived'?'selected':'')+'>Архив</option>')+'</select>';
   const details=selected?'<dl class="crm-catalog-details">'+Object.entries(selected).filter(([key,value])=>!['id','created_by','updated_by','version'].includes(key)&&value!==null&&value!=='').map(([key,value])=>'<div><dt>'+esc(key.replace(/_/g,' '))+'</dt><dd>'+esc(String(value))+'</dd></div>').join('')+'</dl>':'<p class="crm-empty">Выберите запись в списке.</p>';
   const createForm=manager?'<form class="crm-catalog-form" data-catalog-create="'+kind+'"><h3>Добавить запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,{})+'</div><button class="primary-button" type="submit">Создать</button></form>':'';
   const editForm=manager&&selected?'<form class="crm-catalog-form" data-catalog-update="'+kind+'" data-record-id="'+esc(selected.id)+'" data-version="'+esc(selected.version)+'"><h3>Изменить выбранную запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,selected)+'</div><button class="primary-button" type="submit">Сохранить</button></form>':'';
