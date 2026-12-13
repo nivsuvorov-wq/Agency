@@ -68,7 +68,8 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
   }
   if (!confirmedDatabase) throw new Error('Set KEY_OS_MIGRATION_CONFIRM_DATABASE to the exact intended database name.');
   if (!expectedMigrationRole) throw new Error('Set KEY_OS_MIGRATION_ROLE to the exact dedicated migration-role name.');
-  if (runtimeDatabaseUrl) {
+  if (!runtimeDatabaseUrl) throw new Error('DATABASE_URL is required only to verify that the migration role is distinct from the runtime role.');
+  {
     const migrationUser = client.connectionParameters?.user;
     const runtimeUser = new URL(runtimeDatabaseUrl).username;
     if (!migrationUser || !runtimeUser || migrationUser === runtimeUser) {
