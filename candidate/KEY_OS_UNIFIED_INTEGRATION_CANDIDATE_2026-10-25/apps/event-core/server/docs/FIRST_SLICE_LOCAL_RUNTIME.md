@@ -11,7 +11,7 @@ The Event Core `server.mjs` composes one PostgreSQL pool with:
 - agent interaction + follow-up transaction;
 - manager lead assignment and task handoff transaction.
 
-The HTTP server mounts `POST /api/auth/login`, the MFA pre-authentication endpoints under `/api/auth/mfa/*`, and `/api/crm/*` only when this explicit runtime composition succeeds. No browser identity headers are trusted. Login rate-limit client identity comes only from the TCP socket peer; `X-Forwarded-For` and similar headers are ignored.
+The HTTP server mounts `POST /api/auth/login`, a reserved `/api/auth/mfa/*` route seam (currently disabled with `mfa_deferred`), and `/api/crm/*` only when this explicit runtime composition succeeds. No browser identity headers are trusted. Login rate-limit client identity comes only from the TCP socket peer; `X-Forwarded-For` and similar headers are ignored.
 
 ## Required environment configuration
 
@@ -71,4 +71,4 @@ The CLI accepts username, display name and optional email interactively; the pas
 
 The transaction takes an advisory lock and table locks, refuses to run if any manager/admin account already exists (active or inactive), creates the manager and activates the Argon2id credential in one transaction. The existing credential triggers append the provisioning and activation audit events. The CLI uses the canonical `key_users` and `key_user_credentials` tables; it does not create a parallel identity store.
 
-This command is a local owner bootstrap, not a production provisioning workflow. Manager login proceeds only through the pre-authentication MFA enrollment/login flow. Do not run it against production or real customer data.
+This command is a local owner bootstrap, not a production provisioning workflow. Manager login uses the same password-authenticated session flow as every other role; MFA is deferred. Do not run it against production or real customer data.
