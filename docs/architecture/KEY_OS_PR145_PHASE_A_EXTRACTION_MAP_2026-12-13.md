@@ -190,3 +190,30 @@ PR #145 остаётся открытым Draft и сохраняется как
 5. Acceptance должен отдельно проверять сценарии: внешняя доступность неизвестна/устарела; агентство зафиксировало бронь; застройщик подтвердил бронь; бронь отменена; застройщик подтвердил продажу. Внешний и внутренний статусы не должны подменять друг друга.
 
 **Решение:** A3 из PR #145 нельзя переносить как есть. Сохраняем append-only deal lifecycle как потенциально полезную часть, но удаляем автоматические побочные эффекты изменения внешнего каталога и вводим явные внешние подтверждения/события. До этого A3 остаётся `BLOCKED_BY_DOMAIN_CONTRACT`.
+## 10. A1 extraction branch — implementation checkpoint
+
+**Рабочая ветка:** `integration/pr145-phase-a-extraction-2026-12-13` (изолирована от main; PR #145 и donor branch сохранены).
+
+На ветке подготовлен адаптированный A1 slice:
+- `sql/020_real_estate_catalog.sql` — каталог застройщиков, проектов и объектов; provenance/freshness; внешняя доступность отдельно от внутренней сделки; версии записей; append-only property history; idempotency command ledger. Ветка имеет уникальную последовательность 001–020, без параллельных вариантов 020–023.
+- `src/real-estate-catalog-repository.mjs` — manager-only create/update, read для активных agent/manager, exact decimal price strings, обязательные timestamps проверки фактов, idempotency и optimistic concurrency.
+- `src/first-slice-crm-runtime.mjs` и `src/crm-http.mjs` — композиция репозитория и authenticated GET/POST/PATCH endpoints.
+- `apps/local-admin/public/app.js` и `styles.css` — отдельное authenticated workspace каталога; агентам доступно чтение, менеджерам — создание и редактирование.
+- `tests/real-estate-catalog-contract.test.mjs` и дополнения `tests/crm-http.test.mjs` — проверки money/provenance контрактов и HTTP access boundaries.
+
+### Проверки, выполненные во время authoring
+
+- JavaScript syntax parsing для repository, HTTP handler, runtime composition и Local Admin — успешно в изолированном V8 harness.
+- 7 focused repository contract assertions — успешно в изолированном V8 harness.
+- 6 focused HTTP route assertions — успешно в изолированном V8 harness.
+- SQL-файлы ветки перечислены: 015–019 плюс единственная `020_real_estate_catalog.sql`; конфликтующих 020/021/022/023 в этой ветке нет.
+
+### Что ещё не выполнено
+
+- Node `node --test` не запускался; проверки в V8 harness не заменяют реальный Node test runner.
+- PostgreSQL migration fresh-install/upgrade, SQL constraints, rollback, concurrent idempotency и optimistic concurrency не проверялись.
+- Browser E2E не запускался; UI статически проверен на синтаксис, но не проверен в браузере.
+- CI не запускался; GitHub Actions quota остаётся исчерпанной.
+- Код и миграция не попали в main, не развёрнуты и не применялись к базе.
+
+**Следующее обязательное действие перед PR:** провести полноценный review SQL и repository transaction behavior, затем добавить/выполнить disposable PostgreSQL acceptance и browser E2E, когда среда и разрешение доступны. До этого A1 имеет статус `IMPLEMENTED_ON_ISOLATED_BRANCH / ACCEPTANCE_PENDING`, не production-ready.
