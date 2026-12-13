@@ -125,6 +125,15 @@ export function createTochkaStatementImportPipeline({
       throw invalid('invalid_or_duplicate_source_identity');
     }
 
+    const opening = toSignedMicros(statement.openingBalance, 'opening_balance');
+    const closing = toSignedMicros(statement.closingBalance, 'closing_balance');
+    const net = statement.transactions.reduce((total, row) => {
+      const amount = toMicros(row.amount, 'transaction_amount');
+      return total + (row.direction === 'inflow' ? amount : -amount);
+    }, 0n);
+    const calculatedClosing = opening + net;
+    const balanceMatches = calculatedClosing === closing;
+
     let archive;
     try {
       archive = await archiveStorage.putStatementArtifact({
@@ -211,15 +220,6 @@ export function createTochkaStatementImportPipeline({
         cashMovementCreated: false
       });
     });
-
-    const opening = toSignedMicros(statement.openingBalance, 'opening_balance');
-    const closing = toSignedMicros(statement.closingBalance, 'closing_balance');
-    const net = statement.transactions.reduce((total, row) => {
-      const amount = toMicros(row.amount, 'transaction_amount');
-      return total + (row.direction === 'inflow' ? amount : -amount);
-    }, 0n);
-    const calculatedClosing = opening + net;
-    const balanceMatches = calculatedClosing === closing;
 
     return frozen({
       provider: 'tochka',
