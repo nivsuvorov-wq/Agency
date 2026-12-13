@@ -381,3 +381,13 @@ The agency scorecard must distinguish operational activity, commercial outcomes 
 KPI ratios are calculated from aggregate numerators/denominators, with explicit cohort/event/accrual/cash basis, period, timezone, sample size, maturity and completeness. Never average agent percentages to derive agency conversion. Missing/zero denominator, ambiguous owner, immature cohort or incomplete attribution yields not_calculated/not_comparable/provisional, not zero.
 
 Current agent KPI and sales analytics sources are candidate read models, not proof of production wiring. Historical agent-level conversion requires ownership-at-event evidence; current responsible_user_id alone can shift historical attribution after reassignment. Qualification cannot be inferred from operational lead status. Financial KPI and ROMI remain gated by approved recognition/attribution policies.
+## 7.14. Canonical obligations and agent payout allocation — design gate (2026-12-13)
+
+Target design: `docs/finance/KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALLOCATION_DESIGN_DRAFT_2026-12-13.md`.
+
+- No parallel agent payable register. The target is one canonical typed obligations source covering existing expenses and approved agent compensation, subject to owner approval and migration design.
+- Existing `key_finance_expenses` remains expense-specific today; do not write agent compensation into it through the current expense API or fake deal/cost_class values.
+- The current SQL payout check requires agent_id and compensation_month; the stricter deal_id requirement is currently in repository/application validation and deal-allocation verification. This distinction must be preserved in the schema/API impact map.
+- Approved calculation snapshot, canonical obligation, payout movement and settlement allocation are separate records.
+- Only reconciled bank outflows can settle obligations, through explicit append-only allocation. No amount/name/date fuzzy matching; no over-allocation; no automatic agent debt.
+- Historical movements remain immutable. No migration, runtime change, payable creation or payout execution is authorized by this draft.
