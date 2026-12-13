@@ -4205,3 +4205,313 @@ All checkboxes above are **NOT RUN** until the project owner explicitly releases
 Next: WP-07F — integrated end-to-end acceptance plan. It will define test fixtures, actor/role matrix, canonical journey, failure/retry/concurrency scenarios, finance reconciliation cases, evidence artifacts and explicit release gates. Author the plan only; do not run tests, browser, runtime, database, migrations or deployment before owner authorization.
 
 **Boundary:** documentation only. No production source, API, BFF route, UI, permissions, schema or migrations changed. No tests, CI, runtime, browser, database or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 32. WP-AUTH-DYNAMIC-07F — Integrated End-to-End Acceptance Plan
+
+**Status:** acceptance plan authored; NOT RUN. This is a controlled verification blueprint for the minimal integrated KEY OS slice. It does not authorize implementation, test execution, environment startup, provider connection, data migration or release.
+
+### 32.1 Purpose and exit definition
+
+Prove that the existing CRM, workflow, deal and Finance domains work together through one authorized identity boundary and canonical records, with accurate projections and no duplicated lifecycle/ledger.
+
+Acceptance must establish all of the following:
+1. One canonical lead identity persists from intake/manual creation through assignment, interaction, task, showing, confirmed booking and deal.
+2. Trusted actor, role, named action, row scope and field capabilities are enforced on every command and read.
+3. Each domain command commits atomically with its required audit/outbox facts and idempotent retry behavior.
+4. Deal creation follows confirmed developer booking evidence and preserves the responsible booking-agent snapshot.
+5. Finance records expected commission and actual cash facts separately; bank movement is not simulated by KEY OS.
+6. Existing read projections refresh correctly after committed commands; duplicate/no-op/rejected commands do not create false domain changes.
+7. Unauthorized or hidden data cannot affect returned values, counts, filters, sorting, grouping, relation cardinality, widgets or exports.
+8. Operational screens clearly distinguish fresh, refreshing, stale, unavailable and partial data.
+
+A green individual repository test is insufficient. Acceptance is an end-to-end evidence bundle across API, database transaction, BFF, UI, actor/session and read-model behavior.
+
+### 32.2 Environment and data safety
+
+**Permitted only after separate owner authorization:**
+- disposable, isolated PostgreSQL instance with synthetic data;
+- local Event Core and Local Admin runtime;
+- browser automation or manual browser session against the disposable environment;
+- synthetic credentials and test-only signing secrets;
+- provider sandbox only after provider selection and official contract approval.
+
+**Prohibited in this plan until separately approved:**
+- production database, production credentials, live provider webhooks, real customer PII, real financial evidence or real bank actions;
+- production migrations or schema changes;
+- real account transfers, payments, refunds or commission payouts;
+- deployment, release, feature-flag activation in production or permission expansion.
+
+Environment evidence must record commit SHA, schema version, configuration flags, service versions, test actor IDs, fixture manifest hash, run ID and timestamps. Secrets, tokens, contact PII and financial evidence contents must never appear in logs or artifacts.
+
+### 32.3 Canonical synthetic fixture set
+
+Use deterministic UUIDs and a fixture manifest; no random data at runtime.
+
+| Fixture | Required state | Purpose |
+|---|---|---|
+| Manager M1 | active manager, explicit approved CRM/Finance permissions | intake, assignment, confirmed booking, Finance management |
+| Agent A1 | active agent | owns lead and performs interaction/task/showing |
+| Agent A2 | active agent | reassignment and cross-agent denial checks |
+| Manager M2 | active manager with same permission class | tenant/actor isolation and ownership checks |
+| Lead L1 / Contact C1 | canonical lead, consent/legal-basis fixture, attribution metadata | primary journey |
+| Lead L2 / Contact C2 | separate lead/contact | isolation and dedupe collision cases |
+| Task T1 | open, assigned to A1, linked to L1 | task transition and handoff |
+| Property P1 / Project PR1 | canonical catalogue references; availability explicitly external fixture | showing and booking reference only |
+| Property P2 / Project PR2 | second property linked to same showing | per-property feedback and Buyer Matching |
+| Showing S1 | scheduled, responsible agent A1, linked to L1 and P1/P2 | attendance, feedback and timeline |
+| Deal D1 | absent before booking | immutable deal creation |
+| Finance basis FB1 | absent before basis recording | expected commission |
+| Evidence attachment E1 | synthetic reviewed attachment | commission basis evidence |
+| Expense EX1 | synthetic deal-linked expense | expense and payment relation |
+| Account AC1/AC2 | synthetic accounts, distinct currencies for currency safety cases | balances and transfer |
+| Movement MV1 | synthetic imported/recorded movement | reconciliation and cash projections |
+| Buyer requirement BR1 | valid requirement for L1 | feedback-driven Buyer Matching |
+| Saved view SV1 | authorized saved-view definition | runtime policy replay and projection refresh |
+
+Fixtures must include a hidden contact field/value and at least one forbidden relation target to exercise non-interference. Include a second organization/tenant only if tenancy is an actual source-backed boundary; do not invent tenant semantics.
+
+### 32.4 Actor and authorization matrix
+
+| Operation | Manager M1 | Agent A1 (owner) | Agent A2 (non-owner) | Manager M2 |
+|---|---|---|---|---|
+| Read manager aggregate operations | permitted by approved policy | deny or approved own-only projection | deny or approved own-only projection | permitted only within own authorized scope |
+| Read lead L1 | approved manager projection, no contact PII | own permitted projection | deny | deny unless independently scoped |
+| Assign/reassign L1 | explicit assignment action | deny unless separately approved | deny | only if policy grants scope |
+| Record interaction + next task | only approved manager action/scope | permitted for owned lead | deny | only if scoped |
+| Transition T1 | no implied manager authority | permitted as assignee | deny | no implied authority |
+| Schedule/update showing S1 | approved role/action/scope | permitted for responsible agent where policy says | deny | explicit policy only |
+| Record attendance/feedback | approved correction/manager policy only | permitted for responsible agent | deny | no implicit override |
+| Create confirmed booking D1 | explicit booking action; booking agent snapshot must remain A1 | no permission implied | deny | explicit policy only |
+| Read deal finance | explicit \`finance.read\` + deal finance policy | deny unless separate projection approved | deny | explicit finance policy and scope |
+| Write Finance facts | named Finance action and manager policy | deny unless separately approved | deny | explicit policy and scope |
+| Read/write dynamic records | per-object/per-field action and row scope | own scope only where approved | deny outside scope | no broad manager bypass |
+
+This matrix is a test baseline, not a grant of permissions. Any cell without an owner-approved policy is expected deny. A role label alone never grants access.
+
+### 32.5 Canonical happy-path journey
+
+**J-01 — Lead intake to canonical CRM**
+1. Create L1 through authorized manual manager flow, or through provider adapter only after provider gate is cleared.
+2. Assert one canonical lead and contact; stable source/submission identity; correct attribution; no duplicate lead on exact retry.
+3. Assert manager unassigned queue/list and aggregate counts update.
+4. Assert no PII leaks into audit/outbox/log artifacts.
+
+Expected evidence: request/response pair, canonical row IDs, audit records, idempotency replay record, read projection before/after, safe logs.
+
+**J-02 — Assignment and handoff**
+1. M1 assigns L1 to A1 using expected lead version and expected current owner.
+2. Include T1 handoff where fixture contract permits it.
+3. Assert lead owner and task assignee change atomically; returned previous/new owner and changed task IDs match committed rows.
+4. Assert stale expected version returns conflict and changes nothing.
+5. Retry same idempotency key and same payload; assert duplicate=true and no second audit/domain change.
+6. A2 must not read L1/T1 merely because assignment was attempted.
+
+Expected evidence: transaction rows, assignment history, task version, audit, duplicate replay and old/new owner projection refresh.
+
+**J-03 — Interaction and follow-up**
+1. A1 records interaction on L1 and creates next task in one command.
+2. Assert interaction and task reference the same canonical lead/contact and task references interaction.
+3. Assert both audit events and required outbox occurrences commit atomically.
+4. Force a controlled rollback before commit; assert neither interaction nor task nor corresponding audit/outbox facts persist.
+5. Retry same idempotency key/payload; assert exact prior IDs and no duplicate records.
+6. Reuse key with changed payload; assert conflict and no mutation.
+
+Expected evidence: DB transaction snapshots, command envelope, audit/outbox rows, timeline/task/combined-calendar projections.
+
+**J-04 — Showing, attendance and feedback**
+1. A1 schedules S1 with canonical L1/P1/P2 references.
+2. Assert showing calendar and timeline show the event; combined CRM calendar must not gain a showing-only row.
+3. Verify availability is explicitly represented as externally confirmed or unknown; KEY OS must not reserve/change inventory.
+4. Record attendance after the permitted time window; verify early/unauthorized attempt denied.
+5. Record per-property feedback for P1 and P2; assert append-only versions and correction reason requirements.
+6. Verify Buyer Matching consumes feedback history; lead timeline does not falsely show feedback as an interaction.
+7. Verify A2 cannot record feedback unless owner-approved policy explicitly grants it.
+
+Expected evidence: event/property links, attendance state/version, feedback history, Buyer Matching before/after, denial logs.
+
+**J-05 — Confirmed booking and deal**
+1. Use a developer-confirmed booking fixture/reference under the owner-approved evidence policy.
+2. M1 creates D1 from L1.
+3. Assert deal contact is derived from canonical lead contact; booking-agent snapshot is A1; recorder is M1; immutable deal ID is generated once.
+4. Assert repeated idempotent command returns the same deal ID and does not create another deal.
+5. Assert no property inventory lock, reservation, availability mutation, cancel/reopen or delete command occurs.
+6. Assert deal list, combined calendar, sales analytics and KPI reflect D1; lead timeline does not gain a deal row unless a separately approved audit projection explicitly represents the booking event.
+
+Expected evidence: canonical deal row, booking evidence reference, actor/snapshot fields, audit, idempotency replay and dependent projections.
+
+**J-06 — Finance basis, evidence, expense and actual cash**
+1. M1 records commission basis FB1 linked to D1, with currency and expected amount.
+2. Attach E1 and verify evidence validity/revocation state separately from expected commission.
+3. Record EX1 linked to D1; assert expense affects expense/overview/journal but not cash balance before payment movement.
+4. Record actual commission receipt as movement; assert account balance and movement history change, expected commission remains distinct.
+5. Reconcile MV1 against synthetic bank statement evidence; assert reconciliation status and journal update.
+6. Record expense payment as movement; assert expense payment state and cash balance update once.
+7. Verify internal transfer produces paired outflow/inflow movements in the same currency and amount, with common transfer group; reject cross-currency transfer unless an explicit FX domain contract exists.
+8. Verify deal finance drill-down uses existing GET endpoint and canonical D1; no duplicate backend endpoint or second ledger.
+
+Expected evidence: finance domain rows, bank statement import/match records, account balances, journal, basis/evidence history, deal drill-down response and CFO projections.
+
+### 32.6 Negative, authorization and non-interference suite
+
+**AUTH-01 — Role/owner boundary**
+- Agent A2 attempts to read, edit, assign, transition or record feedback for A1-owned resources.
+- Manager M2 attempts cross-scope access.
+- Every unapproved operation denies without leaking resource existence, PII or hidden fields.
+
+**AUTH-02 — Field/query non-interference**
+- Hidden contact fields are requested directly, filtered, sorted, grouped, searched, aggregated, included in saved views and relation projections.
+- Assert they neither appear nor alter counts, membership, ordering, group labels, empty/not-empty state, relation cardinality, widgets or error distinctions.
+- Repeat through generic record endpoints and native domain endpoints.
+
+**AUTH-03 — Route and action mismatch**
+- Call Event Core route with missing/incorrect named action.
+- Call BFF route absent from allowlist.
+- Use wrong HTTP method, duplicate query parameter, unexpected body key, malformed UUID and mutation-integrity failure.
+- Assert deny/400/405/404 behavior according to route contract; no side effects.
+
+**AUTH-04 — Saved views and metadata**
+- Save a view while authorized, then revoke field/row access and replay it.
+- Assert runtime policy revalidation rejects forbidden fields/filters/sorts/relations; no silent filter stripping.
+- Custom-field parent row scope must apply before field visibility.
+
+**AUTH-05 — PII and operational logs**
+- Verify contact name/phone/email and notes do not appear in prohibited manager aggregate, audit payloads, logs, outbox payloads, errors or diagnostic artifacts.
+- Confirm only approved projections return allowed data.
+
+### 32.7 Idempotency, concurrency and recovery suite
+
+| Scenario | Expected invariant |
+|---|---|
+| Exact duplicate command | same canonical result IDs; no second domain mutation/audit occurrence |
+| Same idempotency key, changed payload | conflict; no mutation |
+| Two concurrent lead assignments with same expected version | one succeeds; stale contender conflicts |
+| Assignment races task status/handoff | shared assignment version prevents stale handoff |
+| Two concurrent booking commands | one immutable deal identity; duplicate/replay behavior deterministic |
+| Concurrent finance movement/reconciliation | no lost update, double-count or duplicate cash movement |
+| Projection read returns late | older generation cannot overwrite newer response |
+| Browser selection changes during command | invalidation uses captured immutable command context, not current selection |
+| Read refresh fails after committed write | write remains successful; only read is retried |
+| Session/principal changes during pending read | prior principal's response is discarded and cache cleared |
+| Partial per-property feedback write | successful property versions remain visible; retry resumes idempotently without duplicate feedback |
+| Outbox delivery retries | workflow occurrence deduped; UI refresh does not depend on delivery completion |
+
+Concurrency acceptance must use controlled barriers, not timing sleeps. Record transaction isolation, lock order, conflict response, final row state and audit count.
+
+### 32.8 Projection freshness and consistency suite
+
+For each command in section 31:
+1. Capture authoritative read projection before mutation.
+2. Execute command and record canonical response.
+3. Assert only the dependency-matrix keys become dirty.
+4. Assert active screen reloads using existing loader and request-sequence guard.
+5. Assert hidden screen remains dirty and refreshes on activation.
+6. Assert unrelated projection does not falsely change.
+7. Assert duplicate/no-op does not increment changed-fact generation.
+8. Assert aggregates are recomputed by server, not patched in client.
+9. Assert stale/partial/forbidden/unavailable states are distinguishable.
+10. Assert widgets invalidate only relevant context and never show stale cached private data after principal change.
+
+Minimum projection assertions:
+- lead assignment: old/new owner lead/task/calendar scopes, operations, analytics/KPI;
+- interaction+task: timeline, task list, combined calendar, operations/analytics/KPI;
+- showing: showing calendar and timeline, not combined calendar;
+- feedback: feedback and Buyer Matching, not timeline;
+- booking: deal list, combined calendar, analytics/KPI, not lead timeline or cash balance;
+- commission basis/evidence: finance overview/compensation and linked deal drill-down only with authoritative mapping;
+- expense: expense/overview/journal, not account balance until movement;
+- movement/reconciliation/payment: movements, balances, journal and linked finance summaries.
+
+### 32.9 Finance reconciliation invariants
+
+- Expected commission, basis evidence validity, accrued/confirmed commission, actual receipt, refund/reversal, expense and payout remain distinct facts.
+- Account balance equals opening balance plus signed posted movements for the account and currency; pending/unreconciled movements are clearly identified according to the approved read-model rule.
+- Every movement has one currency; no implicit FX conversion.
+- Internal transfer has paired equal-value movements with opposite direction, same currency and transfer group.
+- Expense creation alone never changes cash.
+- Expense payment changes cash exactly once and links to the intended expense.
+- Commission receipt changes actual cash and reconciliation state; it does not rewrite expected commission basis.
+- Revoked evidence cannot remain valid in current commission evidence projection.
+- Reconciliation does not create a second movement when matching an existing imported bank row.
+- Bank statement source identity and row identity are idempotent; duplicate import cannot double-count cash.
+- KEY OS does not initiate a bank transfer or payout; external bank remains execution authority.
+
+### 32.10 Required evidence bundle
+
+Each acceptance run must produce:
+1. Run manifest: run ID, timestamp, commit SHA, schema version, environment, config/feature flags and fixture manifest hash.
+2. Actor/permission matrix and effective capability snapshot (no secrets).
+3. API request/response transcripts with PII redacted.
+4. Database before/after snapshots for canonical rows and audit/outbox rows.
+5. Idempotency and concurrency outcome report.
+6. BFF route/method reachability inventory from the tested build.
+7. Projection before/after snapshots and refresh-generation trace.
+8. Browser screenshots or deterministic UI state captures for loading/fresh/stale/partial/forbidden/empty cases.
+9. Finance reconciliation worksheet with currency, opening balance, movements and computed closing balance.
+10. Negative test report for authorization and field/query non-interference.
+11. Defect list with severity, owner, reproduction and affected command/projection.
+12. Signed owner decision record for every previously open policy/evidence decision.
+
+Artifacts must be synthetic and sanitized. Screenshots cannot be treated as proof of server-side authorization without corresponding API/DB evidence.
+
+### 32.11 Release gates and stop conditions
+
+**Gate G0 — Owner decisions**
+- Named provider and official integration contract, or formally approve manual-only intake for first release.
+- Approve remaining manager/agent read and write policies, sensitive-read audit, showing property freshness, booking evidence minimum, Finance correction/refund semantics and bank evidence rules.
+- Approve exact command route list and capability matrix.
+
+**Gate G1 — Implementation readiness**
+- Sections 16–22 decisions resolved or explicitly excluded.
+- Route/BFF/UI parity verified for every command in the first slice.
+- Response identifiers/no-op semantics sufficient for registry.
+- No P0 source/runtime wiring gap remains for the chosen journey.
+
+**Gate G2 — Isolated environment**
+- Disposable PostgreSQL, synthetic actors/fixtures and local runtime approved.
+- Schema/migration plan reviewed separately.
+- No production credentials/data.
+
+**Gate G3 — Domain and security acceptance**
+- All J-01..J-06 applicable journeys pass.
+- AUTH-01..05 pass.
+- Idempotency/concurrency/recovery suite passes.
+- No unresolved critical/high authorization, data-integrity or financial reconciliation defect.
+
+**Gate G4 — Projection acceptance**
+- Section 31 matrix implemented and each command refresh assertion passes.
+- No stale cross-principal data or incorrect aggregate state.
+- Read refresh failure never replays mutation.
+
+**Gate G5 — Owner release**
+- Evidence bundle reviewed and signed.
+- Remaining risks accepted explicitly.
+- Deployment/production enablement approved separately; this plan does not authorize it.
+
+Stop immediately if real customer data, live bank movement, production credentials, unapproved provider calls, cross-tenant access, unexplained duplicate money movement, PII leakage or unauthorized mutation is observed. Preserve sanitized evidence, disable the isolated run, and do not retry writes until state is reconciled.
+
+### 32.12 Open owner decisions carried forward
+
+This plan intentionally does not decide:
+- provider/vendor and its signing/retry/submission identity contract;
+- consent/legal-basis and attribution policy;
+- exact manager contact display-name permission and manager task projection;
+- interaction/timeline sensitive read scope and audit policy;
+- deal manager read scope and developer booking evidence minimum;
+- custom object role/scope defaults;
+- showing property availability/freshness policy;
+- Finance basis correction, evidence revocation, refund/reversal and payout authority;
+- whether additive \`dealId\` fields should be returned by Finance evidence/allocation/movement commands;
+- whether task status response gains explicit \`changed\`/\`noOp\` metadata.
+
+Any unresolved decision defaults to deny, unavailable or explicitly external/informational behavior; no broad role inheritance is assumed.
+
+### 32.13 WP-07F exit status
+
+**Plan authored:** yes. Fixture design, actor matrix, happy-path journeys, negative security cases, idempotency/concurrency/recovery, projection freshness, finance reconciliation, evidence artifacts and release gates are specified.
+
+**Acceptance executed:** no. Tests, browser, runtime, database, migrations, CI and deployment remain prohibited until the owner explicitly releases the relevant gates.
+
+**Project readiness:** \`INTERNAL_ONLY / NOT_RELEASE_READY\`. The architecture and acceptance plan are prepared; this does not establish a working or release-ready product.
+
+**Boundary:** documentation only. No production source, schema, API, BFF route, UI, permissions or migration changed.
