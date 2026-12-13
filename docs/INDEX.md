@@ -28,6 +28,7 @@
 
 0. [Паспорт контекста и решений KEY](PROJECT_CONTEXT_PASSPORT.md) — прочитать первым: собственник, роль владельца, коммерческие и финансовые правила, решения и неизвестные.
 1. [Диагностика проекта](strategy/AGENCY_PROJECT_DIAGNOSTIC_REGISTER_2026-10-31.md) — что известно, что требует подтверждения.
+1a. [Архитектура операционных процессов агентства — рабочий проект](operations/AGENCY_OPERATING_PROCESS_ARCHITECTURE_DRAFT_2026-11-01.md) — нейтральная карта клиентского пути, ролей, исключений и минимального управления; DRAFT, не регламент и не утверждённая бизнес-модель.
 2. [Стратегическая концепция](strategy/HIGH_PERFORMANCE_REAL_ESTATE_AGENCY.md) — направление развития; гипотезы не считать решениями.
 3. [Исследование рынка Воронежа](strategy/VORONEZH_HOUSING_MARKET_EVIDENCE_NOTE_2026-10-31.md).
 4. [Реестр предложения и доступа к объектам/застройщикам](strategy/VORONEZH_PROPERTY_SUPPLY_AND_AGENCY_ACCESS_EVIDENCE_REGISTER_2026-10-31.md).
