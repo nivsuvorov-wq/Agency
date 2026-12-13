@@ -230,6 +230,16 @@ export function createRealEstateCatalogRepository(pool){
         if(!currentResult.rowCount){await client.query('ROLLBACK');return null;}
         const before=currentResult.rows[0];
         if(Number(before.version)!==expectedVersion)throw conflict('catalog_record_version_conflict');
+        if(kind==='properties'){
+          if(data.price===null)data.price_checked_at=null;
+          if(data.external_availability==='unknown')data.availability_checked_at=null;
+          if(data.price!==undefined&&String(data.price??'')!==String(before.price??'')&&data.price!==null){
+            if(!data.price_checked_at||(before.price_checked_at&&Date.parse(data.price_checked_at)<=Date.parse(before.price_checked_at)))throw invalid('price_check_timestamp_must_be_refreshed');
+          }
+          if(data.external_availability&&data.external_availability!==before.external_availability&&data.external_availability!=='unknown'){
+            if(!data.availability_checked_at||(before.availability_checked_at&&Date.parse(data.availability_checked_at)<=Date.parse(before.availability_checked_at)))throw invalid('availability_check_timestamp_must_be_refreshed');
+          }
+        }
         if(data.developer_id&&data.developer_id!==before.developer_id){
           const parent=await client.query("SELECT id FROM key_developers WHERE id=$1::uuid AND status='active' FOR SHARE",[data.developer_id]);
           if(!parent.rowCount)throw invalid('developer_not_found_or_inactive');
