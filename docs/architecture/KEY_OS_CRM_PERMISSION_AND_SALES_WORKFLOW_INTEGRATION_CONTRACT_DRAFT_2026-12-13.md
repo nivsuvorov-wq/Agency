@@ -13036,3 +13036,361 @@ The largest remaining gaps are policy and end-to-end governance: confirm the run
 Recommended order: approve role/action/data classification and MFA policy → verify canonical auth/runtime and employee offboarding → close session/recovery gaps → approve retention and privacy request handling → instrument privileged access monitoring → execute negative access and incident/privacy acceptance → only then consider production security readiness.
 
 Documentation-only. Static source inspection only. No source, schema, route, permission, UI, environment, secret, key, credential, MFA factor, employee account, session, personal-data, retention, export, deletion, test, CI, runtime, browser, database, migration application, backup, restore or deployment changes. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P operational ownership/backup evidence remains open. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 77. WP-09R — Platform Configuration, Environment Management & Deployment Governance
+
+**Status:** documentation and static source audit only. No environment, secret, workflow, deployment, migration or production configuration is changed or approved by this section.
+
+### 77.1 Purpose and boundary
+
+This work package defines a safe path from local synthetic development through disposable CI and controlled staging to a future production release. The objective is to prevent accidental environment crossover, demo-mode exposure, unreviewed migrations, secret leakage, artifact drift and unauthorized deployment.
+
+The candidate contains useful guardrails already: example-only environment files, opt-in Event Core auth, explicit S3/scanner enablement, guarded Event Core migrations, migration checksums, isolated PostgreSQL acceptance and reproducible source archives. These are not a complete deployment system and do not prove any environment is configured or deployed.
+
+Keep one canonical application architecture:
+- Event Core owns authenticated domain commands, canonical PostgreSQL state, audit and background work.
+- Local Admin is a UI/BFF client. Its synthetic JSON demo mode is not canonical production persistence.
+- PostgreSQL and private object storage are separate stateful dependencies with coordinated backup/restore requirements.
+- GitHub Actions CI verifies source; it is not itself a production deployment approval.
+- Versioned release artifacts must identify exact source commit, lockfiles, migration set, configuration contract and evidence bundle.
+
+This contract does not create a second runtime, configuration service, secret store, deployment orchestrator, migration engine or release branch. It does not authorize a production environment, a cloud provider, a hosting platform, DNS, a domain, a production database or real client data.
+
+### 77.2 Static source findings
+
+Inspected on `feature/key-os-phase2-won-milestone-ui`:
+- `.env.example`
+- `.github/workflows/key-os-source-tree-ci.yml`
+- `.github/workflows/event-core-unit-tests.yml`
+- `.github/workflows/local-admin-auth-ui.yml`
+- `apps/event-core/server/.env.example`
+- `apps/event-core/server/package.json`
+- `apps/event-core/server/README.md`
+- `apps/event-core/server/scripts/migrate-event-core.mjs`
+- `apps/event-core/server/tests/migration-runner.test.mjs`
+- `apps/event-core/.github/workflows/key-os-candidate-ci.yml`
+- `apps/event-core/RELEASE_DECISION_AND_NEXT_GATE.md`
+- `apps/local-admin/README.md`
+- `apps/local-admin/scripts/migrate-postgres.mjs`
+- `apps/local-admin/src/db/migration-integrity.mjs`
+- `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`
+
+**Existing foundations**
+1. Root and Event Core `.env.example` files use placeholders and explicitly warn against committing real secrets. The root example labels development mode; service-specific secrets are directed to protected environment/secret management.
+2. Event Core authentication and first-slice CRM are disabled unless `KEY_OS_AUTH_ENABLED=true`. The README and environment example describe the full required Argon2, rate-limit, session lifetime and allowed-origin configuration. Missing/invalid security configuration is intended to fail closed.
+3. Local Admin has mutually exclusive `LOCAL_DEMO_ONLY` and `EVENT_CORE_AUTH` modes. Paired Event Core URL/origin configuration is required for the canonical BFF path; without it the app uses synthetic local JSON. Both documented modes are loopback-only and not approved for real client data.
+4. Event Core attachment S3 storage is disabled by default. When enabled, production endpoints require HTTPS and a private bucket; S3 enablement requires scanner configuration. Static credentials are optional in favor of workload identity where available.
+5. Event Core migration runner requires `KEY_EVENT_CORE_ALLOW_MIGRATIONS=1`, a `KEY_EVENT_CORE_MIGRATION_TARGET` of `disposable` or `staging`, and `DATABASE_URL`. Production is explicitly rejected by the runner.
+6. Event Core migration runner serializes migration execution with an advisory lock, uses ordered numeric-prefix/filename discovery, records SHA-256 checksums, rejects unknown history and changed migration content, refuses implicit adoption of existing domain tables without migration history, and requires exact manual preflight acknowledgements for data-sensitive migrations.
+7. Event Core migration SQL and its checksum history are written in one transaction. Preflight SQL is excluded from automatic execution. Non-transactional statements and psql meta-commands are rejected by the runner.
+8. Local Admin's separate draft migrator uses an advisory lock and per-file checksum history, rejects missing/changed checksums, and applies each migration plus history record in one transaction.
+9. Root source-tree CI pins GitHub Actions by commit SHA, uses read-only contents permission, tests a Node 22/24/26 matrix, verifies lockfiles/release archive checksums, runs unit/build and disposable PostgreSQL acceptance jobs, and creates a reproducible candidate source archive with a checksum artifact.
+10. A separate Local Admin auth UI workflow uses Node 22.23.4 and tests the UI/proxy. A separate Event Core server workflow uses Node 22 and runs server unit tests. Workflow definitions are source evidence only; this audit did not execute them or inspect production settings.
+11. Historical release documentation explicitly distinguishes owner-reported/browser QA from independently run checks and labels V46 candidate snapshots INTERNAL_ONLY. It preserves immutable historical artifacts and checksums as review baselines.
+
+**Critical gaps and inconsistencies**
+- No approved production hosting target, environment inventory, deployment workflow, release approver matrix, production artifact promotion path, or production rollback procedure was established by this static audit.
+- No live development/staging/production environment variables, secret-manager policies, workload identity, network controls, DNS/TLS configuration, database grants, object-store policy or deployed service was inspected. Example files do not prove actual values.
+- Local Admin's draft `migrate-postgres.mjs` requires `KEY_ALLOW_INTERNAL_MIGRATIONS=1` and a database URL, but unlike the Event Core runner it does not enforce an explicit environment target allowlist or reject a production-labelled target. Its comment says never point it at production; the executable guard is weaker. Treat this as a P0 source hardening gap before any use beyond isolated internal migration acceptance. Do not run it.
+- Local Admin migration files live under `docs/db/migrations` and are described as draft/internal; this migrator must not be conflated with canonical Event Core numbered migrations. The two migration histories and advisory-lock keys are separate. A single release must identify exactly which schema owner/migration set is authoritative for each database.
+- The Event Core server package declares Node `>=22`, but the inspected historical candidate CI workflow `apps/event-core/.github/workflows/key-os-candidate-ci.yml` sets Node 20. The newer root source-tree CI matrix uses Node 22/24/26. Workflow ownership and stale workflow disposition need reconciliation; do not infer that every workflow is current or compatible.
+- The historical candidate workflow installs dependencies with `npm install` and has its own test/build and disposable PostgreSQL job. The current source-tree workflow uses lockfile-based `npm ci` and verifies reproducible source archives. A single canonical required-check set has not been owner-approved.
+- No explicit SBOM generation, dependency vulnerability policy, provenance attestation, artifact signature verification, secret scanning gate, container image pinning/build, image registry promotion or deploy-time source-to-artifact attestation was established.
+- No release manifest was found that binds a candidate artifact to the exact source commit, dependency lockfiles, schema migration checksums, configuration schema version, test evidence and approval record in one immutable record.
+- Reproducible archive checksums prove byte identity relative to a produced archive; they do not prove that the archive was security-reviewed, deployed, signed by a trusted release identity or is the artifact currently running.
+- No zero-downtime/expand-contract migration policy, pre-deploy compatibility check, migration timeout/lock monitoring, rollback-vs-forward-fix decision matrix or database restore drill is proven.
+- Database rollback is not equivalent to application rollback. Destructive or irreversible data migrations may require a forward corrective migration or restore; never promise automatic down-migrations.
+- Event Core explicitly excludes production from its migration runner. A future production migration mechanism must be separately designed and approved; weakening the current guard is not an acceptable shortcut.
+- No proof exists that secrets are rotated, least-privilege scoped, audited, or unavailable to pull-request code from untrusted forks. GitHub workflow `permissions: contents: read` is useful but does not by itself establish secret/environment protection.
+- No release freeze, change window, incident rollback authority, operator handoff, deployment health verification or post-release observation window is owner-approved.
+- No production backup/restore proof exists; WP-09P remains open. Production deployment cannot precede a database-plus-private-object restore exercise and operational ownership.
+- No approved policy exists for handling demo seed data, test artifacts, logs and support exports across environments. Synthetic-only data restrictions remain.
+
+### 77.3 Environment model and configuration contract
+
+Use four explicit environments, with isolated credentials, data, storage, network access and release permissions:
+
+| Environment | Purpose | Data | External integrations | Allowed state changes |
+|---|---|---|---|---|
+| Local development | Developer iteration | Synthetic fixtures only | Mock/stub only by default | Disposable local state |
+| CI / disposable | Automated deterministic verification | Synthetic fixtures, ephemeral DB | Mocked or isolated test endpoints | Destructive tests only against verified disposable resources |
+| Staging | Release-candidate rehearsal | Synthetic or explicitly approved masked data | Sandboxed provider accounts | Reviewed migrations and rehearsed workflows |
+| Production | Real agency operation, only after release gates | Approved real operational data | Explicitly approved production providers | Approved release and audited business operations |
+
+Configuration rules:
+- Environment identity is explicit and immutable at process start; no silent inference from hostname, branch name or missing variable.
+- Unknown environment labels fail startup.
+- Secrets are injected at runtime from an approved secret manager or protected workload identity, never stored in repository files, client bundles, build artifacts, logs or chat.
+- Separate credentials for application runtime, migrator, read-only diagnostics, backup and operator access. Do not reuse a broad database superuser credential.
+- Validate configuration schema at startup: required/optional keys, type/range, cross-field dependencies, URL scheme/host, origin allowlist, TLS requirements and forbidden combinations.
+- Print only a redacted configuration summary: environment label, enabled feature names, configuration schema version and non-sensitive validation status. Never print secret values, connection strings or token fragments.
+- Production must reject `LOCAL_DEMO_ONLY`, loopback-only assumptions, test credentials, insecure TLS overrides, mock providers, debug routes and destructive test flags.
+- Staging must not share production secrets, database, object bucket, encryption keys, mail relay credentials or provider account unless a separately approved isolated sandbox design proves safe separation.
+- Feature flags are server-side, typed, owner-approved and environment-scoped. A flag cannot bypass authorization, scanner, audit or data-integrity controls.
+- No browser/localStorage value may select a privileged environment, role, provider credential or production endpoint.
+- Configuration changes are versioned, reviewed, attributable and rollbackable; secret rotation is a controlled change with expiry and verification.
+
+### 77.4 Secret, key and credential lifecycle
+
+Classify secrets separately:
+- database runtime/migrator/backup credentials;
+- session signing/hash and login rate-limit secrets;
+- MFA encryption/key-provider material;
+- object-storage workload identity or access keys;
+- attachment scanner network credentials where applicable;
+- provider webhook signing secrets;
+- email relay credentials;
+- voice/provider API keys;
+- monitoring/alert delivery credentials;
+- CI environment and release-signing credentials.
+
+Requirements:
+1. One owner and rotation policy per secret class.
+2. Least privilege, environment-specific identity and short-lived credentials where supported.
+3. No production secrets in pull-request jobs from untrusted branches or fork contexts.
+4. Rotation supports overlap/dual-key validation where needed, explicit cutover, verification and revocation of the old key.
+5. Encryption keys are versioned; key rotation must preserve the ability to decrypt retained MFA and private attachment material until a separately approved re-encryption/retirement process completes.
+6. Emergency compromise response revokes the exposed credential, rotates dependent services, invalidates affected sessions/tokens where appropriate and records the incident.
+7. Secret access is audited without recording secret values. Secret values must not appear in exception text, process dumps, artifacts, CI logs or diagnostic endpoints.
+8. Workload identity is preferred over static long-lived cloud access keys where supported and owner-approved.
+9. Backup encryption keys and recovery access must be independently controlled and tested; losing the only key is equivalent to losing the encrypted backup.
+
+### 77.5 Build, artifact and supply-chain contract
+
+A release candidate is an immutable artifact, not “whatever is currently on a branch”.
+
+The release manifest must bind:
+- repository and exact commit SHA;
+- source tree/archive SHA-256;
+- Node/runtime and platform compatibility;
+- exact package lockfiles and dependency install mode;
+- build command and build result;
+- unit, contract, PostgreSQL and security acceptance evidence;
+- SBOM and dependency vulnerability review;
+- migration filenames and SHA-256 checksums;
+- configuration schema version and enabled feature set (not secret values);
+- artifact signature/provenance and trusted builder identity;
+- reviewer/approver identities, timestamps and release decision;
+- rollback artifact reference and known data compatibility constraints.
+
+Build requirements:
+- use locked reproducible dependency installation; avoid unreviewed dependency resolution during release;
+- pin third-party GitHub Actions to immutable commit SHAs;
+- grant minimal workflow permissions and isolate privileged release jobs from untrusted PR execution;
+- scan dependencies and source for known vulnerabilities/secrets before promotion;
+- produce and retain SBOM and provenance attestation;
+- sign release artifacts and verify signature before deployment;
+- promote the exact tested staging artifact to production; do not rebuild from a mutable branch during deploy;
+- retain artifact, manifest, checksum, SBOM, attestation and test evidence under the approved retention policy.
+
+### 77.6 Database migration and release sequencing
+
+The Event Core migration runner's disposable/staging-only guard is a valuable safety boundary and must remain fail-closed. Production migration strategy is an unresolved design/owner gate.
+
+Required sequence:
+1. Freeze candidate source and identify exact release commit/artifact.
+2. Verify schema compatibility against the current production version using a restored staging copy or isolated representative database.
+3. Run all read-only preflight SQL and review every finding; record explicit approval for each required preflight.
+4. Verify current migration history and checksums. Unknown, missing or mismatched history stops the release; never recalculate a checksum to bless drift.
+5. Confirm backup and restore evidence for database and private attachment objects.
+6. Apply additive expand changes first where possible; deploy code compatible with old and new schema.
+7. Backfill in bounded, resumable batches with progress, audit, rate limits and stop conditions.
+8. Verify counts, foreign keys, invariants, query plans and canonical read/write paths.
+9. Apply contract/destructive cleanup only in a later release after old code paths are retired and evidence is reviewed.
+10. Record migration actor, release SHA, filenames/checksums, start/end, result and reconciliation evidence.
+
+Migration safety:
+- no manual cherry-picking or renumbering of historical migration files;
+- no editing applied SQL; add a new forward migration;
+- no automatic production execution until a separate production migrator/approval design exists;
+- no implicit adoption of an existing schema without verified migration history;
+- no bypass of manual preflight gates;
+- no production migration through Local Admin's draft migrator;
+- no down-migration assumption for irreversible data changes;
+- if an application rollback is incompatible with the new schema, use the pre-approved forward-fix or restore decision, not an improvised code rollback.
+
+### 77.7 Deployment, promotion and rollback gates
+
+Deployment must be a staged, human-approved promotion:
+
+**G0 — Source freeze**
+- exact branch/commit selected;
+- source diff reviewed;
+- no unapproved changes or dirty artifacts;
+- owner-approved product scope and permission matrix.
+
+**G1 — Build and supply chain**
+- locked dependencies;
+- build and unit/contract checks pass;
+- SBOM, vulnerability and secret review complete;
+- artifact checksum/signature/provenance verified.
+
+**G2 — Staging rehearsal**
+- staging environment isolation verified;
+- same immutable artifact deployed;
+- migrations/preflights rehearsed on restored representative data;
+- protected auth/BFF, object storage/scanner, worker and integrations verified;
+- synthetic end-to-end sales and finance journeys pass.
+
+**G3 — Data and operations**
+- backup/restore and RPO/RTO evidence accepted;
+- monitoring, alerts, runbooks and named on-call owner available;
+- migration and rollback/forward-fix plan approved;
+- privacy, retention and incident procedures approved.
+
+**G4 — Production authorization**
+- independent release approver explicitly approves exact artifact, migration plan, window and rollback authority;
+- production credentials and environment protection are available only to the approved deployment identity;
+- no unresolved P0 security/data-integrity blockers.
+
+**G5 — Post-deploy verification**
+- liveness and dependency readiness;
+- authentication, role/scope and session checks;
+- canonical lead → showing → booking → deal/document/manager finance journey;
+- queue/outbox/attachment health and no unexpected dead-letter growth;
+- audit and projection freshness;
+- business owner acceptance and observation window.
+
+Rollback contract:
+- define triggers before deployment (auth failures, data-integrity mismatch, elevated error/latency, queue backlog, scanner failure, unexpected PII exposure);
+- stop promotion and disable only the affected feature through an approved server-side flag if safe;
+- revert application artifact only if schema remains backward-compatible;
+- otherwise use approved forward-fix or database/object restore procedure;
+- reconcile DB and object-store consistency and external side effects before reopening writes;
+- preserve audit/job/outbox evidence; never “clean up” failed release evidence;
+- record rollback actor, decision, timestamp, artifact, migration state, impact and follow-up.
+
+### 77.8 Release roles and separation of duties
+
+At minimum separate:
+- product owner: approves product scope and business semantics;
+- security/data owner: approves access, privacy and retention policy;
+- release engineer/operator: builds and deploys the approved artifact;
+- database/migration owner: reviews schema/preflight/restore plan;
+- independent approver: authorizes production promotion and rollback window;
+- incident owner: coordinates operational response.
+
+A single person may hold multiple roles in a small agency, but the high-risk action must still have a recorded independent review or explicit compensating control. The person who authors a privileged change must not be the only person approving and executing it. No self-approval of permission expansion, production secret access, destructive migration or emergency break-glass deployment.
+
+### 77.9 First-release scope and exclusions
+
+Before any real-client production use:
+- explicitly name environment and prohibit Local Admin demo mode;
+- use canonical Event Core auth/BFF path with complete configuration;
+- establish isolated staging and production infrastructure with separate credentials and data stores;
+- resolve Local Admin migrator's missing target allowlist or formally retire it from all non-disposable use;
+- reconcile stale Node 20 candidate workflow against Node >=22 package engines and define required checks;
+- approve exact migration authority and production migration method without weakening the disposable/staging guard;
+- implement release manifest, artifact immutability, provenance and approval record;
+- prove backup/restore and private attachment consistency under WP-09P;
+- prove secrets/key rotation and production access controls under WP-09Q;
+- approve deployment, rollback/forward-fix and post-deploy verification runbooks.
+
+Explicitly excluded:
+- production deployment from this documentation PR;
+- automatic deployment on push/merge;
+- running migrations from developer laptops;
+- production use of Local Admin JSON demo mode;
+- sharing staging and production secrets/data;
+- live provider credentials in CI;
+- autonomous rollback without a verified safe path;
+- multi-region, blue/green or canary infrastructure until hosting and scale requirements justify it.
+
+### 77.10 Dependency-aware backlog
+
+| ID | Priority | Work item | Depends on | Exit evidence |
+|---|---|---|---|---|
+| REL-01 | P0 | Inventory and approve local/CI/staging/production environments | Owner/platform choice | Environment matrix, owners and isolation proof |
+| REL-02 | P0 | Retain fail-closed Event Core migration target guard | Existing migration runner | Negative tests prove production/unknown target rejection |
+| REL-03 | P0 | Harden or retire Local Admin draft migrator for non-disposable targets | REL-01 | Explicit target allowlist and production rejection evidence |
+| REL-04 | P0 | Reconcile Node engine and stale CI workflows | Build owner | One canonical required-check matrix on supported Node versions |
+| REL-05 | P0 | Approve canonical DB migration ownership and production strategy | WP-08P, WP-09P | Signed schema ownership and production migration design |
+| REL-06 | P0 | Define typed environment configuration schema and startup validation | REL-01, WP-09Q | Unknown/missing/unsafe configuration fails closed |
+| REL-07 | P0 | Establish secret manager/workload identity and rotation process | WP-09Q | Rotation, revocation and no-secret-log evidence |
+| REL-08 | P0 | Create immutable release manifest and source/artifact attestation | REL-04 | Commit, artifact, lockfiles, migrations and evidence bind together |
+| REL-09 | P0 | Establish isolated staging with protected data and providers | REL-01, REL-06/07 | Isolation and synthetic end-to-end rehearsal |
+| REL-10 | P0 | Define backup/restore pre-deploy gate and DB/object reconciliation | WP-09P | Accepted restore drill and measured RPO/RTO |
+| REL-11 | P0 | Define human release approval and separation-of-duties matrix | WP-09Q, REL-08 | Independent approval record and protected release identity |
+| REL-12 | P1 | Add SBOM, dependency/secret scanning and artifact signing | REL-08 | Verifiable SBOM, scan report and signature |
+| REL-13 | P1 | Define expand/contract migration and forward-fix playbook | REL-05 | Rehearsed compatible migration/rollback scenarios |
+| REL-14 | P1 | Define deployment health checks and post-release observation | WP-09P, REL-09 | Service/domain evidence and named observer |
+| REL-15 | P1 | Define incident rollback authority and feature-flag policy | WP-09P/Q | Runbook and tabletop exercise |
+| REL-16 | P2 | Evaluate blue/green/canary promotion only if scale justifies | REL-01, operational baselines | Cost/risk comparison and explicit approval |
+
+### 77.11 Acceptance scenarios
+
+1. Unknown environment label prevents startup.
+2. Production process refuses Local Admin `LOCAL_DEMO_ONLY`.
+3. CI and disposable environments cannot access production database or object storage.
+4. Staging and production credentials, buckets, encryption keys and provider accounts are distinct.
+5. Missing required Event Core auth configuration prevents protected CRM mount.
+6. Unsafe TLS/PGSSL override is rejected outside isolated local development.
+7. Configuration summary reveals enabled features and validation state but no secret or connection string.
+8. Secret values do not appear in source, client bundles, logs, artifacts or exception responses.
+9. Pull-request code from an untrusted fork cannot access production secrets or deployment identity.
+10. Secret rotation supports overlap, verification, old-key revocation and audit.
+11. Workload identity has only the required bucket/database permissions.
+12. Database runtime role cannot perform schema migration or access unrelated schemas.
+13. Event Core migration runner rejects missing opt-in.
+14. Event Core migration runner rejects production and unknown target labels.
+15. Event Core migration runner rejects missing DATABASE_URL.
+16. Event Core migration runner rejects an existing domain schema without trusted migration history.
+17. Changed applied migration checksum stops execution.
+18. Unknown recorded migration filename stops execution.
+19. Required manual preflight acknowledgement must match the exact expected filename.
+20. Failed migration rolls back schema changes and does not record a successful history row.
+21. Concurrent migration attempts serialize and do not apply the same file twice.
+22. Local Admin draft migrator cannot target production or any unapproved environment.
+23. Local Admin migration history with missing checksum fails closed and is not silently backfilled.
+24. Local Admin and Event Core migration sets cannot be accidentally mixed or run against the wrong database.
+25. Node runtime in CI satisfies the package engine range.
+26. Stale workflow is disabled, updated or explicitly excluded from required checks.
+27. Required CI workflow permissions are least privilege.
+28. Dependency installation uses the committed lockfile for release builds.
+29. Release artifact is reproducible and checksum matches the manifest.
+30. SBOM and dependency vulnerability report are attached to the exact artifact.
+31. Artifact signature/provenance verifies against an approved builder identity.
+32. Deployment promotes the exact staging-tested artifact without rebuilding from a mutable branch.
+33. Release manifest binds commit, artifact, lockfiles, migration checksums and evidence.
+34. Production promotion requires an independent human approval for the exact artifact and migration plan.
+35. Author of a privileged change cannot be sole approver/executor where separation is required.
+36. Staging rehearsal uses synthetic or explicitly approved masked data only.
+37. Staging rehearsal proves protected auth/BFF, attachments/scanner, worker/outbox and canonical CRM workflows.
+38. Backup/restore test includes PostgreSQL and private object storage consistency.
+39. Application rollback is rejected when schema is not backward-compatible and no approved forward-fix exists.
+40. Irreversible migration is never represented as automatically down-migratable.
+41. Post-deploy verification checks auth, role scope, booking/deal/document/manager-finance path and audit.
+42. Queue/outbox/attachment degradation stops or pauses the affected rollout according to runbook.
+43. Release rollback preserves audit, attempt and outbox evidence.
+44. Feature flags cannot bypass authorization, audit, scanner or data-integrity requirements.
+45. Production release remains blocked while WP-09P operational evidence or WP-09Q security/privacy P0 controls are unresolved.
+46. Production release remains blocked until all owner-approved G0–G5 evidence is reviewed and recorded.
+
+### 77.12 Open owner decisions
+
+1. Which hosting/platform and geographic data region are approved for staging and production?
+2. Who owns each environment and who can access its runtime, database, object store and secrets?
+3. Which environment names and immutable environment identifiers will be canonical?
+4. Is Local Admin's draft migrator retired, limited to disposable local acceptance, or separately hardened?
+5. Which workflow is the canonical required-check set, and should the historical Node 20 candidate workflow be disabled or updated?
+6. Who owns Event Core versus Local Admin schema migrations, and what is the future production migration mechanism?
+7. Which secret manager/workload identity and key-management provider are approved?
+8. What release artifact format, signing identity, SBOM format and provenance retention are required?
+9. Who is the independent production approver and who has emergency rollback authority?
+10. What is the approved release window, freeze policy and post-deploy observation period?
+11. Which migrations require maintenance window, staged backfill or temporary write freeze?
+12. What RPO/RTO and restore evidence thresholds from WP-09P must be met before promotion?
+13. Which security/privacy P0 evidence from WP-09Q is mandatory for the first production gate?
+14. What constitutes a rollback trigger versus a forward-fix decision?
+15. Which external integrations are approved in staging and production, and how are their credentials isolated?
+
+### 77.13 Readiness verdict
+
+The candidate has strong foundations for safe internal engineering: example-only environment files, opt-in auth and object storage, explicit scanner dependency, a fail-closed Event Core migration runner restricted to disposable/staging, checksum/preflight controls, isolated PostgreSQL acceptance, read-only CI permissions, pinned Actions and reproducible source archive checks.
+
+Two concrete source-level issues deserve priority: the Local Admin draft migrator lacks the Event Core runner's executable environment-target allowlist, and a historical Event Core workflow targets Node 20 despite the server package declaring Node >=22. Neither should be papered over by documentation alone; both need separately authorized source changes and negative acceptance evidence. The absence of a production deployment/migration strategy is also an intentional blocker, not a reason to weaken current guards.
+
+Recommended order: choose and isolate environments → close the migrator and workflow inconsistencies → approve secret/key and database ownership → establish immutable signed artifact and release manifest → rehearse staging and restore → approve human deployment/rollback governance → only then consider a production release gate.
+
+Documentation-only. Static source inspection only. No source, workflow, manifest, environment, secret, credential, key, database, migration, artifact, release, deployment, hosting, DNS, test, CI, runtime, browser, backup, restore or production changes. Acceptance scenarios are NOT RUN. WP-09P operational ownership/backup evidence and WP-09Q security/privacy P0 evidence remain open. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
