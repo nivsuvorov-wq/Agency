@@ -93,3 +93,39 @@ For source head `d511687dfaac44ac5a1a9ad89496722fa610e1b1`, the latest available
 Older runs for the same head were successful (run IDs `48314258715` and `48314258691`), so the current failure is a regression or environment/source-state issue that must be diagnosed. The job log endpoint returned a missing-blob error during retrieval; the failure causes are therefore **not yet established**. Do not treat the older green runs as current acceptance.
 
 PR #158 remains draft and unmerged. The failed latest checks are an additional merge blocker, independent of the current `mergeable=false` result.
+
+
+## Second-pass CI and runtime review
+
+### Checksums ruled out
+
+The three package-lock hashes referenced by `KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256` were recomputed from the exact source-branch file contents. All three match:
+- Event Core package lock: `90c9854a...`
+- Event Core server package lock: `5eba221a...`
+- Local Admin package lock: `636132af...`
+
+Therefore a stale/mismatched lockfile checksum is **not** the explanation for the current Source Tree CI failure.
+
+### CI workflow changes confirmed
+
+The source branch:
+- switches the candidate lockfile checksum check from the 2026-10-31 manifest to the 2026-11-01 manifest;
+- adds a native Argon2id matrix job for Node 22.23.4, 24 and 26, installing with lifecycle scripts enabled before running `npm run test:argon2`.
+
+The baseline server test job still uses `npm ci --ignore-scripts`; the native Argon2id job is explicitly separate and uses `npm ci` with scripts enabled. This separation needs to remain intact when the workflow is reconciled.
+
+### Current retry result
+
+The failed jobs in workflow runs `49128083209` (Source Tree CI) and `49128083213` (CRM compatibility audit) were re-run. Both retries completed and failed again. The connector could list failed jobs, but GitHub's job-log download returned `BlobNotFound` for the current attempt as well. The exact failing step is still unavailable; do not guess the root cause.
+
+### Runtime/deployment gate
+
+`first-slice-runtime-config.mjs` requires explicit Origin allow-list, Argon2id resource parameters, login rate-limit HMAC secret/policy, session timeouts and login body-size limit. Missing or malformed values prevent startup. No production secret/config set is present in this repository review, so this runtime must remain an integration candidate until deployment configuration and key-management ownership are explicitly established.
+
+### Task status policy review
+
+`first-slice-crm-runtime.mjs` injects a permissive callback (`statusTransitionPolicy: async () => true`). The repository itself also applies a hard-coded transition graph before consulting the callback, and its tests explicitly verify that a permissive callback cannot reopen or cross-transition terminal tasks. This is not currently a bypass in the inspected implementation, but the callback should be renamed/documented as an additional extension hook or removed if it has no business-policy purpose.
+
+## Current decision
+
+PR #158 remains unmerged. The three lockfile checksums are verified; CI remains red after retry; job logs are unavailable. Next investigation must reproduce the CI failures from the exact source tree or obtain usable GitHub job logs, then resolve the PR conflict against a fresh main-based integration branch. No source code has been added to main from PR #158.
