@@ -466,3 +466,6 @@ WP-0.4ch runtime seam: Event Core accepts explicit future injection for fixed To
 
 
 WP-0.4ch safety refinement: pipeline enablement requires both injected read-only exact lookup contracts; absence of either keeps it disabled rather than silently classifying every row as unmatched. Archive conditional-create retries are idempotent only when the existing object's stored SHA-256 matches the new original bytes; content mismatch or unverifiable metadata is a hard identity conflict for review. Signed opening/closing balances are validated before the archive write. No persistence or reconciliation.
+
+
+WP-0.4ci — durable statement registry design: proposed append-only import batches, statement-line occurrences, provider transaction identity index for overlapping statement periods, and append-only statement-line↔movement provenance decisions. Metadata stores keyed fingerprints, not raw provider identifiers; raw source documents remain in the private archive. Provenance is distinct from reconciliation and never changes movement facts. Owner/security decisions remain open for HMAC key lifecycle, account mapping, relationship cardinality, retention, roles and conflict handling. A pure source-level contract builder produces `not_persisted` batch/line drafts; no DB writes, schema, migration or endpoint. Tests AUTHORED / NOT_RUN.
