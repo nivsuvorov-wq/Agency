@@ -72,7 +72,7 @@ test('monthly compensation separates historical earnings from evidence-gated pay
           calls.push({ sql, params });
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('WITH earned_per_deal AS')) return { rows: [], rowCount: 0 };
-          if (sql.includes('WITH per_deal AS')) return { rows: [], rowCount: 0 };
+          if (sql.includes('WITH per_deal AS') || sql.includes('WITH calendar AS')) return { rows: [], rowCount: 0 };
           if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           throw new Error('unexpected_query: ' + sql);
         },
@@ -86,6 +86,7 @@ test('monthly compensation separates historical earnings from evidence-gated pay
   });
   const monthlySql = calls.find(x => x.sql.includes('WITH earned_per_deal AS'))?.sql || '';
   const lifetimeSql = calls.find(x => x.sql.includes('WITH per_deal AS'))?.sql || '';
+  const balanceSql = calls.find(x => x.sql.includes('WITH calendar AS'))?.sql || '';
   assert.match(monthlySql, /sum\(received\*rate_percent\/100\) AS earned/);
   assert.match(monthlySql, /sum\(CASE WHEN evidence_valid THEN received\*rate_percent\/100 ELSE 0 END\) AS payable_earned/);
   assert.match(monthlySql, /date_trunc\('month',m\.compensation_month\)::date AS month/);
@@ -97,6 +98,16 @@ test('monthly compensation separates historical earnings from evidence-gated pay
   assert.match(monthlySql, /GREATEST\(payable_earned-paid_total,0\)::text AS payable_due/);
   assert.match(lifetimeSql, /sum\(p\.net_received\*p\.rate_percent\/100\)::text AS earned/);
   assert.match(lifetimeSql, /CASE WHEN p\.evidence_valid THEN p\.net_received\*p\.rate_percent\/100-p\.paid_total ELSE 0 END/);
+  assert.equal(result.asOfDate, '2026-11-30');
+  assert.deepEqual(result.balancesByMonth, []);
+  assert.match(balanceSql, /generate_series\([\s\S]*?date_trunc\('month',\$1::date\)[\s\S]*?date_trunc\('month',\$2::date\)/);
+  assert.match(balanceSql, /LEAST\(\(month_start \+ interval '1 month - 1 day'\)::date,\$2::date\) AS as_of_date/);
+  assert.match(balanceSql, /m\.movement_date <= cal\.as_of_date/);
+  assert.match(balanceSql, /movement_type='commission_receipt'[\s\S]*?\) receipts ON true/);
+  assert.match(balanceSql, /movement_type='agent_payout'[\s\S]*?\) payouts ON true/);
+  assert.match(balanceSql, /earned_minus_reconciled_paid/);
+  assert.match(balanceSql, /provisional_available_to_date/);
+  assert.doesNotMatch(balanceSql, /m\.compensation_month/);
 });
 
 test('agent compensation register and monthly earned summary use the immutable allocation owner', () => {
