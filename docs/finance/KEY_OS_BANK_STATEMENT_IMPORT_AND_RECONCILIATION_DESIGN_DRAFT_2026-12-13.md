@@ -357,3 +357,10 @@ The scaffold:
 - exposes status as `awaiting_account_and_api_transport` until exact account ID and API transport are supplied.
 
 The transport does not yet implement HTTP endpoints, JWT/token acquisition, secret storage, retries/rate limits or exact raw-Tochka-JSON mapping. Those remain API/auth integration tasks after account credentials and a safe secret store exist. The strict normalized envelope is an internal adapter contract, not a claim that raw provider JSON already matches it. Tests authored, NOT_RUN. No Actions, DB, migration, runtime deployment, live bank request or bank data handling.
+
+
+## 18. WP-0.4cg — private immutable statement archive scaffold
+
+Added a disabled-by-default S3-compatible archive adapter in the isolated Event Core candidate. It accepts bounded JSON bytes, derives opaque deterministic object keys from SHA-256(account ID, statement ID), requests server-side encryption and conditional create-only writes, records a content digest, and exposes only put/head/server-side read. It has no list, public URL, delete, overwrite, database, or finance-movement method. Event Core composes it as bankIntegrations.tochkaStatementArchive; no bucket, credentials or SDK are configured.
+
+The storage design is documented in docs/finance/KEY_OS_BANK_STATEMENT_ARCHIVE_STORAGE_DESIGN_DRAFT_2026-12-13.md. Before enablement, owner/security must approve region/data residency, encryption/key ownership, private bucket and TLS policy, IAM denial of delete/overwrite, retention/Object Lock, backup/audit and credential separation. A deterministic key plus conditional write prevents silent replacement but does not prove authenticity. Append-only batch/line metadata and statement-line-to-movement provenance remain future schema work. Tests AUTHORED / NOT_RUN. No live object storage, raw bank data, DB, migration, import API, bank API, Actions, runtime deployment or payment operation.
