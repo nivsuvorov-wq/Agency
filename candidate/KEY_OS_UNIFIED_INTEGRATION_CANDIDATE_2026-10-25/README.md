@@ -1,3 +1,5 @@
+<!-- Current main baseline notice (2026-12-14): this directory is the preserved source workspace now integrated into main. The active source/runtime status is documented in ../../../docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md. Older claims below about unmounted CRM routes, donor-only catalogue, or historical PR state are superseded by that catalog. INTERNAL_ONLY remains in force. -->
+
 # KEY OS — Unified Integration Candidate
 
 **Created:** 2026-10-25  
