@@ -362,6 +362,8 @@ test('unified journal uses independent canonical source projections and exposes 
     currency: 'RUB', layer: 'cash', entityType: 'deal', entityId: dealId,
     limit: 1, offset: 5
   });
+  assert.equal(result.schema_version, 1);
+  assert.deepEqual(result.range, { from: '2026-11-01', to: '2026-11-30' });
   assert.equal(result.items.length, 1);
   assert.deepEqual(result.page, { limit: 1, offset: 5, hasMore: true });
   assert.equal(result.completeness.status, 'partial');
@@ -377,6 +379,8 @@ test('unified journal uses independent canonical source projections and exposes 
   assert.match(query.sql, /FROM key_finance_commission_bases/);
   assert.match(query.sql, /FROM key_marketing_spend_entries/);
   assert.match(query.sql, /ORDER BY effective_date DESC, source_type ASC, source_record_id DESC/);
+  assert.match(query.sql, /THEN 'cash' ELSE 'control' END/);
+  assert.match(query.sql, /commission_basis_date_is_recorded_date_not_contract_effective_date/);
   assert.doesNotMatch(query.sql, /JOIN key_finance_agent_commission_allocations/);
 });
 
