@@ -33,3 +33,8 @@ test('server runtime security policy has no silent defaults and ignores forwardi
   assert.match(httpServerSource, /remoteAddress:\s*req\.socket\.remoteAddress/);
   assert.match(httpServerSource, /requestBodyLimit\s*=\s*url\.pathname === '\/api\/auth\/login'/);
 });
+
+
+test('CRM HTTP requests receive server-generated audit request IDs', () => {
+  assert.match(httpServerSource, /crmHandler\\(\\{[\\s\\S]*?requestId:\\s*randomUUID\\(\\)/);
+});
