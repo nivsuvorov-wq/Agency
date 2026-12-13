@@ -7299,3 +7299,245 @@ These are not assumed by this proposal:
 This proposal composes source capabilities documented in WP-08Q (sales analytics, KPI and finance reconciliation), WP-08R (manager operating loop), WP-08S (agent management, assignment, task handoff and calendar) and the existing architecture sections for authorization, projections, deal lifecycle and finance. The inspected UI state has separate operations, notification, KPI, analytics, calendar and finance slices; finance read model explicitly warns that expected commission is not cash, unreconciled movements are not verified bank cash, and the output is not statutory accounting.
 
 This is a product/architecture proposal based on static source inspection. It does not prove that the UI is production-ready, that all routes are mounted in canonical runtime, or that end-to-end acceptance has passed. No source code, permission policy, API/BFF route, UI, test, CI, runtime, browser, database, migration or deployment was changed.
+
+
+## 54. WP-08U — Needs Attention Queue: Exception Taxonomy, Prioritization, Cards and Resolution Paths
+
+**Status:** architecture / product contract proposal, documentation only. This section specifies the manager-facing exception queue described in WP-08T. It does not create an exception domain object, new task lifecycle, autonomous workflow, scheduler, permission grant or release authorization.
+
+### 54.1 Queue purpose and boundaries
+
+The queue answers four questions for each item:
+1. What exactly requires attention?
+2. Which canonical record proves it?
+3. Who owns the next step, or why is no owner assigned?
+4. What is the next permitted action?
+
+The queue is a composed read projection over existing CRM, calendar, deal, document, sales analytics and manager-finance sources. It is not a second inbox, task manager, notification journal or universal event stream.
+
+The queue must distinguish:
+- **Business exception:** a condition in an existing domain record.
+- **Manager decision:** a permitted operation that requires a human choice.
+- **Informational signal:** useful context that does not require an action.
+- **Data-quality / infrastructure issue:** stale, unavailable, incomplete or unauthorized projection state.
+
+A failed source query is never converted into a business exception such as “no tasks” or “zero revenue”. It is a source-health state.
+
+### 54.2 Queue sections and priority bands
+
+The default view has four sections:
+1. **Blocking** — a real precondition prevents a specific intended operation. The card must name the blocked operation and missing/invalid precondition.
+2. **Overdue** — a canonical task or explicit domain due date has passed, using the source's actual due-time semantics.
+3. **Attention** — a policy-defined heuristic or exception that warrants manager review but does not itself block a command.
+4. **Information** — upcoming commitments and relevant changes with no required intervention.
+
+Data health is a separate strip, not mixed into business priority:
+- Fresh
+- Stale
+- Failed
+- Unauthorized
+- Unknown
+
+No numeric composite score. No priority based solely on record value, agent rank, or notification unread state. Sort within each band by due timestamp, then age, then stable canonical ID; if the timestamp is absent, mark it unknown and do not invent a position from assumed age.
+
+### 54.3 Exception catalogue and rule contract
+
+The following catalogue is the first-release candidate. “Candidate” does not mean every signal is already implemented, accepted as an SLA, or authorized for a write action.
+
+| Code | Domain / condition | Priority | Canonical evidence | Suggested next step |
+|---|---|---|---|---|
+| LEAD-UNASSIGNED | Active lead has no responsible agent | Attention | Lead assignment state | Open lead; assign only after assignment Gate B |
+| LEAD-NO-OUTBOUND-48H | No registered outbound interaction for 48+ elapsed hours | Attention | Lead received timestamp + interaction history | Inspect lead and contact history; do not claim customer was not contacted |
+| TASK-OVERDUE | Open task due timestamp is in the past | Overdue | Canonical task status and due_at | Open task; manager task read/control requires separate scope approval |
+| TASK-DUE-SOON | Open task due within a configured display window | Attention | Canonical task due_at | Open task; no automatic reassignment |
+| CAL-STARTING | Meeting/showing scheduled in the near-term display window | Information | Canonical calendar event | Open event |
+| SHOWING-ATTENDANCE-PENDING | Completed showing has no attendance record after the event end | Attention | Event interval + attendance record absence | Open event; record attendance only through existing permitted command |
+| SHOWING-FEEDBACK-REVIEW | Showing feedback exists and warrants inspection, e.g. correction history | Information / Attention only under an approved rule | Property feedback history | Open Buyer Matching / feedback record; no mandatory feedback inferred for every showing |
+| DEAL-STAGE-AGED | Active deal crosses an explicitly configured stage-age threshold | Attention | Deal lifecycle last transition and stage age | Open deal; threshold is a review signal, not automatic escalation |
+| DEAL-DOCUMENT-OVERDUE | Required document checklist item has passed its due date and is not acknowledged/handed off as applicable | Overdue | Deal document register | Open deal document checklist |
+| DEAL-BOOKING-REVIEW | Booking exists with a manager review condition, such as stale showing context | Attention | Booking + source showing dates/status | Inspect booking; showing freshness remains warn-only |
+| FINANCE-MOVEMENT-UNMATCHED | Bank movement remains unreconciled | Attention / Blocking only for a specifically blocked reconciliation-dependent operation | Canonical movement and reconciliation status | Open manager finance movement; reconcile only with permitted action |
+| FINANCE-COMMISSION-EVIDENCE | Commission basis is unconfirmed or required evidence is invalid/revoked | Blocking only for an operation whose contract requires valid basis evidence; otherwise Attention | Commission basis and attachment evidence validity | Open deal finance/evidence; repair evidence through manager-authorized flow |
+| KPI-BELOW-PACE | Actual-to-date is below selected target pace | Attention | KPI plan + actuals + period definition | Inspect team/agent KPI; pace remains heuristic until policy approval |
+| PROJECTION-STALE | A workbench source is older than its approved freshness budget | Data health | Projection generatedAt and freshness policy | Retry read / open source section; never repeat prior mutation |
+| PROJECTION-FAILED | A workbench source query failed | Data health | Source error and generatedAt if available | Retry read or report unavailable; do not show zero |
+| ACCESS-DENIED | Current actor cannot read a requested source or record | Data health / access state | Authorization decision | Explain scope restriction; do not expose hidden record metadata |
+
+### 54.4 Rule definitions and non-inference safeguards
+
+**Lead response signal**
+- The existing 48-hour source signal is elapsed wall-clock time, not business-hours SLA.
+- The label must say “нет зарегистрированного исходящего взаимодействия 48+ ч” (or equivalent).
+- It does not prove that the agent failed to contact the customer; communication outside KEY OS may exist.
+- Do not reset the signal based on an incoming interaction or arbitrary record update; use only the defined outbound interaction evidence.
+
+**Task due state**
+- Overdue is derived only from an open task with a real due timestamp before the evaluation instant.
+- Completed/cancelled tasks are excluded.
+- Due-soon window is a display policy that must be explicit and consistent; do not hardcode a hidden promise to the customer or employee.
+- Do not invent manager read access from the agent task endpoints. WP-08S S-01 remains an open scope gap.
+
+**Showing attendance**
+- A future event is not overdue because attendance is absent.
+- Attendance can be recorded only after the event end under the existing contract.
+- A completed showing without attendance may appear as pending attention; it is not automatically a no-show.
+- Attendance values remain held, buyer_no_show, other_not_held; do not infer one from missing feedback.
+- Feedback and attendance are separate facts. Booking does not require feedback; showing freshness is warn-only.
+
+**Deal stage aging**
+- Use existing lifecycle events and current stage semantics.
+- Existing analytical bands such as 24 / 72 / 168 hours may be displayed as observed age buckets, but must not be reinterpreted as contractual deadlines or SLAs.
+- A cancelled or completed deal must not appear as an active-stage bottleneck.
+- Stage age is distinct from total deal age and from document due dates.
+
+**Documents and commission evidence**
+- A document checklist deadline applies to that checklist item, not automatically to the whole deal.
+- acknowledged means the recorded workflow state; it is not external legal acceptance unless supported by evidence.
+- Missing developer confirmation document/link is not a booking exception because owner explicitly removed that requirement.
+- Commission basis evidence rules remain strict: confirmed basis and valid clean-scanned attachment are separate facts.
+- Do not report expected commission as cash or an invalid evidence condition as a bank failure.
+
+**Finance reconciliation**
+- Unreconciled movement is a review item, not automatically fraud, loss or missing cash.
+- Internal transfers remain separately classified.
+- Do not add a cash-balance alert without opening balance and account attribution semantics.
+- Agent finance is out of first-release scope.
+
+**KPI pace**
+- Below-pace is an indicator for discussion, not a performance verdict.
+- Display target, actual, period elapsed, pace calculation method and calendar/workday basis.
+- Do not use the signal for automatic disciplinary action, reassignment or compensation changes.
+- Until owner approves the pace basis, mark the calculation provisional.
+
+### 54.5 Card information architecture
+
+Every business exception card must show:
+- Domain icon and human-readable exception label.
+- Priority band and a short factual reason.
+- Canonical entity type and safe display identifier.
+- Contact or deal label only if current manager policy permits it.
+- Responsible person or “не назначен”; do not infer responsibility from the last editor.
+- Due date / observed age with the clock basis (elapsed hours, local calendar date, stage age).
+- Source projection name and its generatedAt/freshness.
+- Exact next step: “Открыть лид”, “Открыть задачу”, “Открыть показ”, “Открыть сделку”, “Открыть финансы”.
+- Action availability explanation: enabled, read-only, gated pending acceptance, not authorized, or blocked by a domain precondition.
+
+The card itself does not carry an editable status field. Resolve, dismiss, snooze or assign-to-me controls are not introduced unless they map to an existing owner-approved domain command. A per-user hide/read receipt may affect presentation only and must never mutate the source record or suppress the item for another manager.
+
+### 54.6 Grouping, filters and deduplication
+
+Default grouping:
+1. Blocking
+2. Overdue
+3. Attention
+4. Information
+
+Optional secondary grouping:
+- By responsible agent (manager-only, subject to allowed scope).
+- By domain (leads, tasks, calendar, deals/documents, finance, KPI).
+- By due date / age bucket.
+
+Filters:
+- Date window only where source supports it.
+- Responsible agent only where repository supports it and current manager scope allows it.
+- Domain and priority band.
+- “My decisions” only if an explicit manager ownership concept exists; do not infer it from record creator.
+
+Deduplication:
+- Primary key is (sourceType, sourceId, reasonCode, policyVersion).
+- Multiple independent reasons on the same record remain separate but may be visually grouped under one record.
+- Repeated refreshes do not create duplicate cards.
+- A changed source state removes or changes the derived card on refresh.
+- A card key is never an authorization credential.
+- Do not merge unrelated task and calendar-event records merely because they share a lead or date.
+
+### 54.7 Action and resolution matrix
+
+| Exception | Read destination | Candidate mutation | Gate |
+|---|---|---|---|
+| Unassigned lead | Scoped lead detail / assignment preview | Assign lead | Gate B + E2E; current UI disabled |
+| 48h outbound signal | Scoped lead timeline | Existing interaction/task commands only if authorized | Existing command policy; no auto-contact |
+| Overdue task | Manager task detail | Complete/cancel/reassign only with manager scope and named action | S-01 design and acceptance outstanding |
+| Due-soon task | Manager task detail | No automatic action | Read-only until authorized |
+| Attendance pending | Calendar event detail | Record attendance | Existing named action and event-end precondition |
+| Feedback review | Buyer Matching / scoped feedback | Correct feedback only under existing correction contract | Existing scope/version/reason checks |
+| Deal stage aged | Deal lifecycle detail | Operation-specific lifecycle transition | Existing named action and lifecycle preconditions |
+| Document overdue | Deal document register | Request/receive/hand off according to contract | Existing operation-specific route and attachment requirements |
+| Booking review | Deal detail | No hidden booking prerequisite | Manager decides; freshness warning only |
+| Unmatched movement | Manager finance movement | Reconcile/correct only through existing finance actions | Manager finance policy |
+| Commission evidence | Deal finance evidence | Add/revoke evidence or correct basis | Existing finance actions, valid attachment/scanner |
+| KPI below pace | KPI workspace | KPI plan edit remains gated | No inferred write permission |
+| Projection stale/failed | Source panel | Retry read only | Never replay mutation |
+
+A displayed capability is a convenience hint, not a grant. Every server command must repeat authentication, resource authorization, action authorization, validation and concurrency checks.
+
+### 54.8 Evaluation, freshness and operational semantics
+
+- Evaluate rules on read from existing bounded projections unless a separately approved background process is introduced.
+- No scheduler, polling daemon or durable exception table in this scope.
+- Each card carries the source projection generatedAt; the queue also shows its own assembledAt.
+- The queue must state that different cards may come from different read snapshots.
+- Freshness budgets are per source and must be explicitly configured/approved; this proposal does not invent universal seconds/minutes.
+- A source with no generatedAt cannot be represented as fresh; use unknown.
+- Failed, stale and unauthorized are not empty results.
+- If the same source record changes while the manager is inspecting a card, command preconditions and expectedVersion reject stale decisions where supported; UI then reloads the record/preview.
+- Read refresh failure after a successful command does not retry the command.
+- Avoid N+1 per-card repository calls; compose bounded domain projections and fetch details only after navigation.
+
+### 54.9 Acceptance scenarios
+
+1. An unassigned lead appears once in Attention, shows no responsible agent and links to the scoped lead; assignment control remains gated.
+2. A lead with no registered outbound interaction for 49 elapsed hours shows the exact neutral signal wording, not “agent did not call”.
+3. An inbound-only interaction does not satisfy the outbound signal.
+4. An overdue completed task is absent; an open task with due_at in the past is present.
+5. A task without due_at is not labelled overdue.
+6. A future showing without attendance is not flagged as overdue attendance.
+7. A completed showing with missing attendance is pending attention, not automatically buyer_no_show.
+8. A showing feedback correction does not rewrite attendance or booking state.
+9. A deal at 72 hours in a stage may show an age bucket but is not called contractually overdue unless a separate due date exists.
+10. A cancelled/completed deal is excluded from active-stage aging.
+11. An overdue document checklist item links to the exact document requirement and does not imply developer acknowledgement.
+12. Missing developer confirmation attachment does not block booking.
+13. Invalid/revoked commission evidence is distinct from an unreconciled bank movement.
+14. Expected commission does not contribute to verified cash or bank-reconciled receipts.
+15. A KPI below-pace card displays its provisional calculation basis and does not trigger a write.
+16. Stale/failed projection displays data-health state, not zero records.
+17. Same record/reason refreshes to one card; two independent reason codes remain inspectable.
+18. Agent cannot read another agent's lead/task/finance details by opening a manager card URL.
+19. Manager cannot use agent-only task endpoints as a workaround for missing manager task scope.
+20. A command conflict caused by stale version refreshes the preview and never silently retries the mutation.
+
+### 54.10 Open policy decisions
+
+1. Approve the exact due-soon window for tasks and upcoming calendar events.
+2. Decide whether 48-hour elapsed outbound signal remains an attention heuristic or is replaced by an explicit business-hours SLA.
+3. Approve stage-age display thresholds and whether any stage-specific due dates exist.
+4. Approve freshness budgets for each composed source projection.
+5. Confirm whether manager can see complete showing feedback/correction history or only Buyer Matching summary.
+6. Decide whether per-manager read/hide receipts are needed; they are not required for initial queue correctness.
+7. Confirm whether manager task detail/reassignment is required in first release; no manager scope is assumed by this proposal.
+
+### 54.11 Delivery order and release gates
+
+**U0 — data-scope correction (P0)**
+- Correct the manager operations overview conflict identified in WP-08R R-01: no individual task rows or contact/task descriptions in broad team overview.
+- Preserve aggregate counts and route manager to a separately authorized task view only when one exists.
+
+**U1 — read-only exception composition (P1)**
+- Compose only source signals with verified existing read paths.
+- Label unsupported signals as unavailable/not implemented rather than fabricate data.
+- Keep business exceptions separate from source-health state.
+- Use current manager-only finance scope.
+
+**U2 — manager task access (P1 / owner decision)**
+- Design scoped manager list/detail and any standalone task reassignment as distinct read/command contracts.
+- Do not broaden agent task endpoints or add generic record update.
+
+**U3 — mutation activation (separate Gate B)**
+- Lead assignment, task handoff, KPI plan writes and other gated actions remain disabled until their own route parity, named action, canonical runtime and end-to-end acceptance pass.
+
+### 54.12 Source basis and implementation limits
+
+This catalogue is derived from static findings in WP-08M through WP-08S and the previously documented CRM authorization, calendar, deal lifecycle, document register, finance and projection contracts. In particular: WP-08R records the manager overview task-row scope conflict and elapsed-time semantics; WP-08N distinguishes showing attendance from property feedback and booking; WP-08O defines deal/document/commission evidence states; WP-08Q distinguishes signed, completed and finance outcomes; WP-08S documents the manager task-scope gap and gated lead assignment.
+
+The catalogue is a proposed presentation and rule contract. It does not assert that every signal has a production-ready manager read endpoint, that freshness metadata is already exposed by every repository, or that any write gate has passed. No source code, permission policy, API/BFF route, UI, test, CI, runtime, browser, database, migration or deployment was changed.
