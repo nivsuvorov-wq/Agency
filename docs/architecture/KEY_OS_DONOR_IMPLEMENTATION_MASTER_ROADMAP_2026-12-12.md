@@ -2089,3 +2089,17 @@ Static review подтверждает, что Local Admin уже содержи
 Local Admin finance UI теперь явно сообщает, что платежи/переводы выполняются вне KEY OS; формы переименованы в «Записать факт оплаты/выплаты/состоявшийся перевод», учётный счёт — «Добавить счёт в управленческий учёт». Это только UI wording, API/финансовая семантика не менялись. Source-contract test AUTHORED / NOT_RUN.
 
 Статус: source-level reassessment, не release acceptance. Тесты, Actions, PostgreSQL, browser, migrations, bank API, storage и deployment не запускались. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+### WP-0.4cl — executive management finance summary (2026-12-13)
+
+Добавлена управленческая сводка в существующий Local Admin Finance workspace, без отдельного CFO приложения и без второго реестра.
+
+- Остатки по каждому счёту/валюте отдельно, с as-of date и ожидающими сверки приходами/расходами.
+- ДДС за период: сверенные внешние поступления, внешние расходы и чистое движение по валютам; ожидающие сверки суммы отдельно.
+- Event Core исключает внутренние переводы из внешних cash-flow totals и возвращает их отдельной разбивкой по валюте/статусу сверки.
+- Начисленные обязательства по валютам: начислено, зарегистрировано к оплате, сверено, остаток к регистрации. Если список расходов неполон из-за пагинации, сумма не агрегируется.
+- Агентские итоги по валютам: заработано, зарегистрировано выплат, ожидает сверки, исторический остаток и доступно к выплате — разные показатели.
+- Точная десятичная агрегация; валюты не суммируются.
+
+Изменены Event Core read model/test и Local Admin UI/test. Тесты AUTHORED / NOT_RUN. No Actions, test runner, browser, server, PostgreSQL, migrations, bank API, storage or deployment. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
