@@ -293,3 +293,38 @@ This is a product proposal, not owner approval. Confirm:
 6. Whether a separate append-only qualification history table is approved for the first release.
 
 Until these decisions are approved, no schema, route, action grant, UI control or existing row is changed.
+
+
+## 14. First-release request-type scope (RECOMMENDATION — OWNER CONFIRMATION REQUIRED)
+
+For the first agency slice (up to 10 people), recommend supporting two explicit lead request types:
+- `purchase` — buyer-side request, including new-build and secondary-market property;
+- `sale` — owner-side request to sell an existing property.
+
+Treat investment intent as a purchase subtype/intent attribute where the actual workflow is property acquisition. Do not create a separate investment pipeline in the first release. If an investment enquiry requires advisory, yield modelling, commercial property or other services outside the approved purchase workflow, route it to manager review rather than force it through buyer qualification.
+
+Defer `rent` (tenant/landlord rental workflow) from first-release qualification. Rental workflows have materially different supply, response, viewing, contract and repeat-cycle requirements. Do not classify rental enquiries as disqualified merely because the first release does not support them; use a distinct `out_of_scope_pending_referral`/manager-review disposition only if the owner approves such a value, otherwise leave qualification pending and record a manager-owned routing task.
+
+### Request-type-specific evidence prompts
+
+**Purchase**
+- property category and preferred geography;
+- budget range or financing constraints, when known;
+- key requirements (rooms/area/condition/development or secondary market);
+- purchase horizon/urgency, if known;
+- next agreed action (consultation, selection, viewing, mortgage discussion or follow-up).
+
+**Sale**
+- property category, location and basic property characteristics;
+- whether the person is the owner or authorized representative (do not collect documentary proof at qualification unless a later transaction step requires it);
+- expected price/range if known;
+- intended sale timing and any known encumbrance/occupancy constraints relevant to serviceability;
+- next agreed action (consultation, valuation, document checklist or property visit).
+
+No single missing budget, price expectation or exact timing is an automatic disqualification. Qualification should reflect serviceability and a real request, not completeness of every field. Do not collect passport, bank, health or other sensitive documents as part of lead qualification.
+
+### Data model guidance
+
+Keep one lead record and a request-type discriminator; do not create separate buyer/seller lead tables. Request-type-specific fields should be sparse/optional and validated by type. Preserve `interest_type` and `interest` compatibility until a migration inventory confirms whether they can represent the proposed discriminator without ambiguous remapping. No enum constraint or backfill is authorized at this stage.
+
+**Decision gate:** this is a recommended first-release scope, not an owner-approved business decision. Confirm buyer + seller in first release, investment as purchase intent, and rental deferred. Until confirmation, no source/schema/UI/action changes.
