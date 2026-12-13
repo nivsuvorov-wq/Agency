@@ -220,3 +220,10 @@ test('pipeline continues after an identical archive retry but routes conflicting
   assert.equal(result.importStatus, 'existing_archive_requires_identity_review');
   assert.equal(result.databaseRowsCreated, false);
 });
+
+
+test('pipeline validates signed balance fields before writing the immutable archive', async () => {
+  const { pipeline, calls } = fixture({ result: statement({ openingBalance: 'not-a-balance' }) });
+  await assert.rejects(pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }), /invalid_import_opening_balance/);
+  assert.equal(calls.some(call => call[0] === 'archive'), false);
+});
