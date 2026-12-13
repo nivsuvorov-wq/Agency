@@ -86,6 +86,7 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
              r.rolsuper AS is_superuser,
              r.rolcreatedb AS can_create_database,
              r.rolcreaterole AS can_create_roles,
+             has_database_privilege(current_user, current_database(), 'CREATE') AS can_create_in_database,
              has_schema_privilege(current_user, 'public', 'CREATE') AS can_create_public
       FROM pg_roles r
       WHERE r.rolname = current_user
@@ -100,6 +101,7 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
     }
     if (Number(db.server_version_num) < 160000) throw new Error('PostgreSQL 16 or newer is required.');
     if (db.is_superuser || db.can_create_database || db.can_create_roles) throw new Error('Migration role must not be a superuser or have CREATEDB/CREATEROLE.');
+    if (!db.can_create_in_database) throw new Error('Migration role needs CREATE privilege on the confirmed database (without CREATEDB role attribute).');
     if (!db.can_create_public) throw new Error('Migration role lacks CREATE privilege on schema public.');
 
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
