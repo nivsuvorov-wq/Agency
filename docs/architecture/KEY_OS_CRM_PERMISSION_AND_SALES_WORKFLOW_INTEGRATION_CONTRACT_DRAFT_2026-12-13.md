@@ -16959,3 +16959,253 @@ Recommended sequence:
 7. Defer AI-generated policy answers, external content automation, public knowledge portal and large-scale legacy migration until governance and source quality are proven.
 
 Documentation-only. No source, schema, route, permission, UI, knowledge repository, content record, SOP, policy, playbook, search index, AI feature, CRM, finance, HRIS, payroll, notification, migration, test, CI, runtime, browser, database, environment, export, external provider or deployment change is made. All 45 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 90. WP-10E — Agency Communication & Internal Collaboration
+
+**Status:** documentation-only target contract. This package defines internal employee-to-employee communication and coordination inside KEY OS. It reuses the existing notification and Inbox foundations where appropriate, and links collaboration to canonical CRM records without creating a second client-communication engine. It is not a public chat platform, autonomous agent, client messaging provider, telephony system or replacement for canonical tasks and audit records.
+
+### 90.1 Purpose and core boundaries
+
+Internal collaboration should help the team coordinate work in context: ask for help, clarify ownership, share an operational update, discuss an exception and hand off responsibility with an explicit record. It must not blur internal conversation with an external client interaction or treat a message as proof that a business action occurred.
+
+The system distinguishes:
+- internal direct or group message;
+- contextual discussion attached to a canonical lead/deal/task/showing/document/knowledge record;
+- operational announcement;
+- notification/reminder;
+- canonical task or approval request;
+- external client communication and its delivery lifecycle;
+- audit event and domain evidence.
+
+A message is not a task, a task is not a message, a notification is not a client contact, and a read receipt is not acceptance or completion. A chat message saying “booking confirmed” does not create a booking; only the authorized manager command `deal.booking.record_confirmed` does. A discussion cannot change lead ownership, deal state, finance, property availability or permissions by implication.
+
+### 90.2 First-release scope
+
+Proposed first controlled slice:
+1. Internal one-to-one messages.
+2. Small group conversations for an explicitly defined team or work purpose.
+3. Contextual internal discussion linked to a canonical record, with parent-record authorization checks.
+4. Mentions and notification routing.
+5. Manager/operations announcements with audience scope and expiry.
+6. Explicit handoff that creates or links a canonical task/assignment command where permitted.
+7. Search of messages within the user's authorized conversation and record scopes.
+8. Reporting and moderation controls appropriate to agency operations.
+
+Defer public channels, external guests, client-facing chat, federation with consumer messengers, autonomous AI participants, voice/video calls, broad file sharing, message reactions as workflow signals, and any bulk messaging until separately approved. Existing WP-09M client communications remain manual-only until a provider and contract are selected.
+
+### 90.3 Conversation and message model
+
+A conversation has stable ID, type (direct/group/contextual/announcement), participant set, creator, creation time, status, purpose, optional team scope and optional canonical parent reference. Membership changes are explicit, authorized and audited.
+
+A message has stable ID, conversation ID, sender, server timestamp, content, format, edit/deletion policy, optional parent message, optional canonical record reference, attachment references (if enabled), sensitivity classification and audit provenance. Client timestamps are advisory; server timestamps govern ordering and retention.
+
+Messages are immutable after send by default. If editing is permitted, preserve original version, editor, timestamp and reason/audit; show edited state. Deletion is a controlled tombstone/retention action, not silent removal of history. Retention and legal holds follow approved records policy. Avoid exposing message bodies in generic audit logs; audit metadata and secure content storage have distinct access controls.
+
+Thread/reply support may be used for contextual discussion, but avoid deeply nested structures that fragment operational history. Reactions, if included, are social annotations only and never update task, lead, booking or approval state.
+
+### 90.4 Contextual collaboration and canonical records
+
+A discussion can reference a lead, contact, deal, showing, task, document, property or knowledge article. Before showing the title, snippet, participants or messages, the server rechecks authorization to the parent object and the conversation membership. A conversation link is not a capability token and cannot grant access to the parent record.
+
+If a user loses access to the parent record, contextual content must follow an explicit owner-approved policy: hide the record-derived details and either remove access to the contextual conversation or expose only a minimal non-sensitive tombstone. No stale preview or notification may leak protected client data after access changes.
+
+A contextual message may propose a next step, but creating a task or changing ownership requires a separate typed command with its own permission, expected version, idempotency key and audit. If a conversation leads to a decision, the authorized actor records that decision in the canonical Decision Center or domain workflow. Chat history is supporting context, not authoritative state.
+
+### 90.5 Mentions, notifications and read state
+
+Mentions reference canonical employee IDs, not free-form names. Mentioning a person does not grant conversation or record access. Notification payloads should minimize content and avoid exposing client names, phone numbers, financial values or document details on lock screens or untrusted surfaces.
+
+Notification types distinguish new message, mention, reply, announcement, task assignment, due reminder and security alert. User preferences may mute non-critical categories, but cannot suppress mandatory security or access-governance alerts unless an approved policy permits it.
+
+Read state is per-user and per-message/conversation according to an explicit policy. A read receipt means only that the message was marked as seen; it does not prove comprehension, agreement, consent, client contact or task completion. Delivery and read status must not be fabricated when the client device is offline or acknowledgement is absent.
+
+### 90.6 Announcements and operational broadcasts
+
+Announcements are a controlled communication type with:
+- authorized publisher and audience scope;
+- title, body, severity/category and effective time;
+- optional expiry and superseding notice;
+- acknowledgement requirement only when owner-approved;
+- links to the relevant policy, SOP, release note or decision;
+- audit record of publication, update, withdrawal and audience definition.
+
+Announcements must distinguish urgent operational alerts from routine news. They cannot silently create policy; binding policy must be approved and published in WP-10D. Acknowledgement means the employee saw a specific version, not that they agree or that a task is complete.
+
+No organization-wide broadcast is available to ordinary employees by default. Audience expansion is previewed before publication. Sensitive employee or client information is excluded from broad announcements.
+
+### 90.7 Handoff and collaboration-to-work conversion
+
+A request such as “please call the client”, “check the document” or “take over this lead” must not remain an ambiguous chat promise. The sender may create a typed handoff request or canonical task only when authorized and with required scope, assignee, due basis, parent record, reason and expected version.
+
+Handoff states distinguish proposed, accepted, declined, expired and cancelled. Acknowledging a message is not accepting a handoff. Acceptance does not complete the underlying task. Reassignment changes canonical responsibility only through the authorized assignment command; the conversation remains contextual evidence.
+
+The system must prevent:
+- implicit reassignment through a message or @mention;
+- duplicate tasks from repeated button clicks or retries;
+- task completion inferred from “done” in chat;
+- escalation without a named owner and due basis;
+- handoff to an inactive or unauthorized employee;
+- creation of work against a record the actor cannot access.
+
+Where a user lacks permission, show a clear denial and the approved escalation route rather than offering an untracked workaround.
+
+### 90.8 Search, discovery and retention
+
+Search supports conversation, sender, date range, message type, mention, team scope and authorized parent reference. Authorization is enforced before snippets, counts, attachment names or result metadata are returned. Search results preserve conversation context and server timestamps.
+
+Retention must be defined by record class, business purpose, legal requirement and owner policy. Do not retain all messages forever by default. Support approved retention, legal hold, export and deletion/anonymization workflows with audit. Employees should be informed about what is retained, who can access it and the purpose.
+
+Do not use message volume, response speed, read receipts, online presence or after-hours activity as employee performance scores. Presence indicators, if approved, are optional and coarse (e.g. available/busy) with clear controls; no keystroke tracking, screenshots or continuous activity surveillance.
+
+### 90.9 Attachments and sensitive information
+
+First release should prefer links to existing secure canonical documents rather than a new general-purpose attachment store. If internal attachments are enabled, reuse WP-09L secure object handling, malware scanning, private download authorization, content hashing and retention controls. An attachment in chat does not become an approved deal document or commission evidence automatically.
+
+Warn users before sharing sensitive categories and provide a safe link-to-record flow. Do not place credentials, access tokens, bank statements, identity documents, client contact exports or broad customer lists into ordinary chat. Restrict message export and forwarding by permission and audit. Never expose attachment metadata to a user who cannot access the underlying object.
+
+### 90.10 Security, moderation and abuse handling
+
+Use the canonical employee identity, session security and Resource Authorization Layer. Conversation membership, parent-record access, message read, send, edit, delete, export, invite, announcement and moderation are distinct actions. A manager role does not automatically permit reading every private direct conversation. Any exceptional compliance or security access must be narrow, reason-coded, approved, time-limited and audited.
+
+Provide report-message / report-conversation for harassment, accidental disclosure, phishing or unsafe instructions. Moderation workflow records report reason, restricted reviewer scope, action, rationale and appeal/correction path. Moderation must not silently alter canonical CRM state. Emergency containment may hide a message from ordinary users while preserving authorized evidence and audit.
+
+Rate limits, anti-spam controls, link safety, attachment scanning and abuse reporting are required. No anonymous employee identities or spoofable sender fields. Notifications and deep links must re-check access on open.
+
+### 90.11 Availability, ordering and failure semantics
+
+The UI must distinguish sending, accepted, delivered, read and failed where these states are genuinely observable. A client timeout after send is ambiguous: query by idempotency/message key before retrying; do not create duplicate messages. Server order is authoritative. Duplicate delivery of the same event must not duplicate visible messages or notifications.
+
+No offline message queue in first release unless separately designed with conflict, revocation and data-protection controls. A draft may remain locally only under an approved client policy; unsent content must be clearly labelled and must not appear delivered. When a participant is deactivated or loses team/record scope, membership and deep-link access are re-evaluated. Message send does not bypass server authorization.
+
+### 90.12 Integration with existing Inbox, notifications and communications
+
+Reuse the existing Inbox/notification infrastructure where it fits, but keep distinct domain contracts:
+- employee internal messages are not WP-09M external client interactions;
+- notification read state is not external message delivery/read;
+- tasks remain in the canonical task domain;
+- approvals remain typed approval workflows with separate reviewer/command;
+- client calls/messages retain their provider/manual evidence semantics;
+- system audit events remain separate from conversation content.
+
+The current WP-09M finding that Local Admin BFF notification read writes are not exposed remains a separate integration gap; this package does not claim it is fixed. Do not introduce a second inbox or generic notification engine. A unified Inbox may display multiple typed items with source, audience, status and permitted action.
+
+### 90.13 Integration with other KEY OS workspaces
+
+- **My Day (WP-10B):** show relevant mentions/handoffs and links to canonical tasks; no duplicate task list or hidden responsibility changes.
+- **Client 360 / Lead workspace:** contextual discussion visible only to authorized participants with current parent-record access.
+- **Deal workspace:** internal coordination can reference milestones/documents, but cannot confirm booking, signing or payment.
+- **Manager Workbench:** team announcements and escalations show owner, status and outcome; private conversations are not globally exposed.
+- **Knowledge Base (WP-10D):** messages may link to current SOP/policy; only an approved owner publication changes guidance.
+- **Academy (WP-10C):** training discussion stays distinct from formal assessment and competency evidence.
+- **Decision Center:** material decisions are recorded in the canonical decision record, with conversation link only as context.
+
+### 90.14 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| COL-01 | P0 | Approve internal collaboration scope and excluded capabilities | Owner scope decision |
+| COL-02 | P0 | Define conversation membership and parent-record authorization | Resource/action matrix |
+| COL-03 | P0 | Define message immutability, edit/tombstone and retention policy | Message lifecycle contract |
+| COL-04 | P0 | Define separation of message, notification, task, approval and external interaction | Domain boundary tests |
+| COL-05 | P0 | Define secure notification payload and deep-link reauthorization | Privacy/access contract |
+| COL-06 | P0 | Define contextual conversation access after parent scope changes | Revocation scenarios |
+| COL-07 | P1 | Design direct/group/contextual conversation model | Domain model |
+| COL-08 | P1 | Define mentions and per-user read state | Notification/read contract |
+| COL-09 | P1 | Define manager announcement publication and audience preview | Announcement governance |
+| COL-10 | P1 | Define typed handoff-to-task conversion | Command/permission/audit contract |
+| COL-11 | P1 | Define authorized search and retention/export | Search and records policy |
+| COL-12 | P1 | Reuse existing Inbox/notification foundations without second engine | Integration trace |
+| COL-13 | P1 | Define moderation/reporting and restricted review access | Abuse response workflow |
+| COL-14 | P1 | Define attachment/link safety and canonical document references | Attachment security contract |
+| COL-15 | P1 | Define idempotent send and ambiguous timeout recovery | Reliability scenarios |
+| COL-16 | P1 | Define deactivation, team transfer and membership revocation | Lifecycle integration |
+| COL-17 | P2 | Define presence/privacy controls, if needed | Owner-approved presence policy |
+| COL-18 | P2 | Define localization, accessibility and mobile behavior | UX acceptance |
+| COL-19 | P2 | Define migration/retention for existing internal messages, if any | Data migration plan |
+| COL-20 | P2 | Define privacy-safe operational collaboration metrics | Anti-surveillance policy |
+
+### 90.15 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Internal message is never recorded as an external client interaction.
+2. A chat message cannot create or confirm a booking.
+3. A message cannot change lead/deal/finance/property/permission state.
+4. A message is not treated as a task or approval.
+5. Conversation membership is explicit and audited.
+6. Parent-record authorization is checked before titles, snippets or messages are exposed.
+7. A conversation link does not grant access to its parent record.
+8. Parent access revocation removes or minimizes contextual access per approved policy.
+9. Mention does not grant conversation or record access.
+10. Notification payload minimizes sensitive client/finance data.
+11. Read receipt does not imply agreement, task completion or client contact.
+12. Announcement publisher and audience are authorized and audited.
+13. Organization-wide broadcast is unavailable to ordinary employees by default.
+14. Acknowledgement applies to a specific announcement version.
+15. Handoff acceptance is distinct from message read and task completion.
+16. Reassignment occurs only through canonical assignment command.
+17. Duplicate send retries do not create duplicate messages.
+18. Ambiguous timeout triggers idempotent lookup before retry.
+19. Server timestamps govern message ordering.
+20. Search filters unauthorized conversations before snippets/counts/metadata.
+21. Retention and deletion follow approved record-class policy.
+22. Manager cannot read all private direct messages merely by role.
+23. Exceptional compliance access is narrow, approved, time-limited and audited.
+24. Reported harmful content follows a restricted moderation workflow.
+25. Attachment download rechecks authorization and scan state.
+26. Chat attachment does not become deal evidence automatically.
+27. Deactivated employee loses send/read rights according to membership policy.
+28. Deep link rechecks authorization when opened.
+29. Offline/unsent content is never shown as delivered.
+30. No offline queue is enabled without separate approval and conflict design.
+31. Unified Inbox uses typed items and existing infrastructure, not a second engine.
+32. Notification read-write BFF gap remains separately tracked and is not claimed fixed.
+33. My Day surfaces handoffs through canonical task references.
+34. Client 360 contextual discussion obeys current parent scope.
+35. Deal discussion cannot mark contract signed or payment received.
+36. Knowledge links resolve to exact current approved version.
+37. Training discussion does not become competency evidence by itself.
+38. Decision Center stores material decisions canonically.
+39. Message volume, read speed and online presence are not employee performance scores.
+40. No client-facing chat, autonomous messaging, agent finance or external guest capability is introduced.
+
+### 90.16 Open owner decisions
+
+1. Which internal conversation types are in first-release scope: direct, small group, contextual, announcements?
+2. Which canonical parent record types may host contextual discussions?
+3. Who may create groups and add/remove members?
+4. Can employees edit sent messages, and within what time/reason window?
+5. Is deletion a tombstone, retention workflow or unavailable to ordinary users?
+6. What retention periods apply to direct, group, contextual and announcement content?
+7. Who may publish team-wide or organization-wide announcements?
+8. Which announcements require acknowledgement, and what does acknowledgement mean?
+9. Are presence indicators needed, and what privacy defaults apply?
+10. Are internal attachments in first release, or links to secure records only?
+11. Which roles may search/export conversation history, and under what audit controls?
+12. What is the approved exceptional access process for compliance/security investigations?
+13. Which moderation roles and appeal path are required?
+14. Which handoff types may create canonical tasks, and who can accept/decline them?
+15. How should contextual conversation access change after lead reassignment or team transfer?
+16. Which notification categories are mandatory and which may be muted?
+17. Are external collaboration/guest users explicitly excluded for first release?
+18. What accessibility and localization standards apply?
+19. Is any migration of existing internal messages required?
+20. Who owns collaboration operations, abuse response and retention review?
+
+### 90.17 Readiness conclusion and next sequence
+
+**Verdict: internal collaboration is specified as a target contract, not implemented or operationally accepted.** The safest first slice is internal direct/group messages and contextual discussion with strict membership and parent-record authorization, secure notifications, explicit retention and no task/booking/finance side effects. Handoffs should be introduced only as typed commands that create or link canonical tasks. Reuse existing Inbox infrastructure and resolve its separately documented write gap through its own authorized work package.
+
+Recommended sequence:
+1. Resolve COL-01..COL-06: scope, membership, parent authorization, message lifecycle, domain boundaries and notification privacy.
+2. Select first-release conversation types and supported parent record types.
+3. Approve retention, edit/tombstone, exceptional access and moderation policies.
+4. Specify typed handoff commands and prove that they cannot silently reassign or complete work.
+5. Reuse Inbox/notification contracts; separately address the existing BFF read-state write gap.
+6. Add contextual collaboration to My Day, Client 360 and Deal Workspace only after scope tests.
+7. Defer external guests, client chat, federation, voice/video, autonomous participants, offline send and broad attachments.
+
+Documentation-only. No source, schema, route, permission, UI, message store, conversation, notification, Inbox, task, approval, external communication, finance, CRM, employee record, attachment, migration, test, CI, runtime, browser, database, environment, export, provider or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
