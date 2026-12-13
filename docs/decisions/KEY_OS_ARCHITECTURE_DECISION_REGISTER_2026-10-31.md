@@ -59,7 +59,7 @@ Internal security remains mandatory: server authentication, employee roles, agen
 
 **Explicitly not decided:** whether the login identifier is email or a separately assigned username; password enrollment/reset process; invitation/bootstrap ownership; MFA; session idle/absolute lifetimes; rate-limit and lockout thresholds; production secret and email-delivery services. Do not silently infer these from this decision.
 
-**D-04 policy contract was OWNER-APPROVED on 2026-11-01.** The feature modules are integrated in the current Event Core candidate, but the active server entrypoint is intentionally contained and does not mount employee-auth or CRM handlers under the owner's 2026-12-12 containment authorization. Runtime, environment and production acceptance remain pending.
+**D-04 policy contract was OWNER-APPROVED on 2026-11-01.** The feature modules are integrated and the active Event Core entrypoint now mounts employee login, MFA and CRM handlers under the owner's explicit 2026-12-13 authorization, superseding the 2026-12-12 source-containment instruction for the internal candidate. Runtime startup, HTTP/PostgreSQL acceptance, deployment boundary and production approval remain pending. The separate 2026-12-12 MFA policy update (MFA deferred for all roles) must be reconciled with the current login-service behavior, which still requires an MFA pre-auth challenge for managers/admins.
 
 **Minimum principal**
 - `user_id`
