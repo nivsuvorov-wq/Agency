@@ -94,7 +94,10 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
     if (!db) throw new Error('Could not verify the connected database role.');
     if (db.database_name !== confirmedDatabase) throw new Error('Connected database does not match KEY_OS_MIGRATION_CONFIRM_DATABASE.');
     if (db.role_name !== expectedMigrationRole) throw new Error('Connected database role does not match KEY_OS_MIGRATION_ROLE.');
-    if (/(^|[_-])(prod|production|live)([_-]|$)/i.test(db.database_name)) throw new Error('Production-like database names are refused.');
+    const safeDatabaseName = { development: /(^|[_-])(dev|development)([_-]|$)/i, test: /(^|[_-])(test|testing)([_-]|$)/i, staging: /(^|[_-])(stage|staging)([_-]|$)/i }[environment];
+    if (!safeDatabaseName.test(db.database_name) || /(^|[_-])(prod|production|live)([_-]|$)/i.test(db.database_name)) {
+      throw new Error('Database name must explicitly identify the selected non-production environment.');
+    }
     if (Number(db.server_version_num) < 160000) throw new Error('PostgreSQL 16 or newer is required.');
     if (db.is_superuser || db.can_create_database || db.can_create_roles) throw new Error('Migration role must not be a superuser or have CREATEDB/CREATEROLE.');
     if (!db.can_create_public) throw new Error('Migration role lacks CREATE privilege on schema public.');
