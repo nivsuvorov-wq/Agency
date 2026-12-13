@@ -106,3 +106,27 @@ test('pipeline rejects duplicate identities and invalid matcher references', asy
   await assert.rejects(second.pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }),
     /movement_matcher_entry_invalid/);
 });
+
+
+test('pipeline does not overwrite an existing archived statement and stops for identity review', async () => {
+  const { pipeline, calls } = fixture();
+  const blockedArchive = {
+    enabled: true,
+    async putStatementArtifact() {
+      const error = new Error('precondition failed');
+      error.name = 'PreconditionFailed';
+      throw error;
+    }
+  };
+  const guarded = createTochkaStatementImportPipeline({
+    adapter: { getStatus: () => ({ configured: true }), async fetchStatement() { calls.push(['fetch']); return statement(); } },
+    archiveStorage: blockedArchive,
+    identityLookup: { async findExistingSourceIdentities() { calls.push(['identityLookup']); return []; } }
+  });
+  const result = await guarded.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
+  assert.equal(result.archiveStatus, 'conditional_create_conflict');
+  assert.equal(result.importStatus, 'existing_archive_requires_identity_review');
+  assert.equal(result.databaseRowsCreated, false);
+  assert.equal(result.cashMovementsCreated, false);
+  assert.equal(calls.some(call => call[0] === 'identityLookup'), false);
+});
