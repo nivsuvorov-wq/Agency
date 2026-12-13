@@ -475,3 +475,15 @@ WP-0.4ci runtime seam: the pure statement registry draft builder is exposed thro
 
 
 WP-0.4cj persistence boundary: a pure transaction-plan contract and non-runnable SQL draft describe future statement registry persistence. Same identity + same digest is a read-only replay; a different or unverifiable digest is a hard conflict. Candidate provenance is separate from movement reconciliation. No financial movement writes, payment execution, migration or database persistence are enabled.
+
+
+## 7.24. Working Product First — финансовый контур (WP-0.4ck, 2026-12-13)
+
+KEY OS is management finance control, not a payment system. Bank/cash execution happens outside KEY OS. The Local Admin finance workspace already provides balances, movements, reconciliation queue, expense obligations, agent compensation/payout views, commission basis/receipt entry and period cash movement summaries. Event Core finance repository/read model/routes are present in candidate source; this is not runtime acceptance. Root CFO Cockpit is a separate component and is not assumed integrated.
+
+Priority:
+- P0: daily usable finance overview; clear distinction between obligation/accrual, registered payment, reconciled cash and outstanding amount; cumulative agent balance/carry-forward correctness; reliable incomplete-data states; acceptance of existing flows.
+- P1: one-account read-only Tochka statement ingestion and simple exact-match/manual-exception workflow only after P0.
+- P2: P&L, contribution margin, ROMI, budgets and forecasts after owner approval of recognition, attribution and FX policies.
+
+Statement registry persistence, migration 080, HMAC lifecycle and extended provenance are parked. Do not create a second ledger or payment execution path. The Local Admin labels now explicitly say that payment/transfer facts are recorded after execution outside KEY OS. Tests AUTHORED / NOT_RUN. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
