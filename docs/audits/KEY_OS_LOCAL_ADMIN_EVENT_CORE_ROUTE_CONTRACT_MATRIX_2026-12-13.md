@@ -190,3 +190,22 @@ The runtime composition explicitly injects this active-agent policy. The reposit
 - No tests were executed in this review. The new unit test and existing PostgreSQL acceptance cases are **AUTHORED / NOT RUN**. CI quota remains exhausted; no PostgreSQL database or live server was contacted.
 
 **Disposition:** no new assignment algorithm change was justified by static review. Keep the route/runtime internal-only, and add the deterministic task-status ↔ handoff PostgreSQL race before claiming concurrency acceptance. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+## 12. Interaction versus reassignment — both lock orders specified
+
+### Canonical source contract
+
+`crm-repository.mjs::recordInteractionAndCreateTask()` and `lead-assignment-repository.mjs::assignLead()` both acquire `FOR UPDATE` on the same `key_leads` row before any state-changing domain writes. The interaction command rechecks that the trusted actor is still the current lead owner after acquiring that lock. The reassignment command locks the lead and then reads/locks the exact open-task set; every task must be represented by the manager's expected handoff list.
+
+### Deterministic PostgreSQL acceptance scenarios added
+
+The canonical `assertCrmInteractionReassignmentRace()` now uses the actual interaction and manager-assignment repositories in both directions. Test-only PostgreSQL trigger barriers pause each command after it has acquired the lead lock, avoiding timing-only sleeps:
+
+1. **Reassignment wins:** assignment pauses at its lead update while holding the lead row. The former owner's interaction waits. Once assignment commits, the interaction rechecks ownership, returns `KEY_CRM_PERMISSION_DENIED`, and persists zero interaction, follow-up task or audit rows.
+2. **Interaction wins:** interaction pauses at its first domain insert while holding the lead row. Manager reassignment waits. Once interaction, follow-up task and both audit events commit, the stale manager command's previously empty task-handoff set no longer matches the open tasks and returns `KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED`. Lead ownership/history remain unchanged; interaction/task/audits remain exactly once.
+
+This establishes the intended conflict behavior: the first transaction may commit, but the second must re-evaluate current state and cannot silently lose the follow-up or write on behalf of a former owner. The manager must refresh the reassignment preview and explicitly hand off the newly created task in a new command.
+
+### Evidence boundary
+
+These are authored deterministic PostgreSQL acceptance specifications, not executed results. No Node tests, PostgreSQL, actual HTTP, browser or CI run was performed. The source contract is statically reviewed; production acceptance remains open. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
