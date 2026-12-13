@@ -338,6 +338,10 @@ test('unified journal uses independent canonical source projections and exposes 
             rows: [{ item_id: 'movement:m1', source_type: 'movement' }, { item_id: 'expense:e1', source_type: 'expense' }],
             rowCount: 2
           };
+          if (sql.includes('AS account_link_status')) return {
+            rows: [{ account_ref: 'bank-main', currency: 'RUB', account_link_status: 'linked_account', movement_count: 4, reconciled_count: 3, unreconciled_count: 1, evidence_ref_count: 3, missing_evidence_ref_count: 1, reconciled_inflows: '1000.00', reconciled_outflows: '250.00', unreconciled_inflows: '0.00', unreconciled_outflows: '50.00' }],
+            rowCount: 1
+          };
           if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           throw new Error('unexpected_query');
         },
@@ -367,6 +371,11 @@ test('unified journal uses independent canonical source projections and exposes 
   assert.equal(result.items.length, 1);
   assert.deepEqual(result.page, { limit: 1, offset: 5, hasMore: true });
   assert.equal(result.completeness.status, 'partial');
+  assert.equal(result.bank_movement_traceability.status, 'movement_account_traceability_only');
+  assert.equal(result.bank_movement_traceability.statement_provenance_status, 'not_available');
+  assert.equal(result.bank_movement_traceability.groups[0].reconciled_inflows, '1000.00');
+  assert.equal(result.bank_movement_traceability.groups[0].unreconciled_outflows, '50.00');
+  assert.match(result.bank_movement_traceability.note, /does not prove that a bank statement was imported/);
   assert.ok(result.completeness.missing_sources.includes('bank_statement_lines_and_import_provenance'));
   assert.ok(result.completeness.warnings.includes('recorded marketing spend is not bank payment evidence'));
   assert.equal(policyCalls[0].purpose, 'unified_financial_journal');
@@ -382,6 +391,12 @@ test('unified journal uses independent canonical source projections and exposes 
   assert.match(query.sql, /THEN 'cash' ELSE 'control' END/);
   assert.match(query.sql, /commission_basis_date_is_recorded_date_not_contract_effective_date/);
   assert.doesNotMatch(query.sql, /JOIN key_finance_agent_commission_allocations/);
+  const trace = calls.find(x => x.sql.includes('AS account_link_status'));
+  assert.deepEqual(trace.params, ['2026-11-01', '2026-11-30', 'RUB']);
+  assert.match(trace.sql, /FROM key_finance_movements m/);
+  assert.match(trace.sql, /LEFT JOIN key_finance_accounts a/);
+  assert.match(trace.sql, /missing_evidence_ref_count/);
+  assert.match(trace.sql, /currency_mismatch/);
 });
 
 
