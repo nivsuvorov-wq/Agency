@@ -71,6 +71,9 @@ test('builds a non-executable transaction contract with deterministic lock order
   assert.equal(value.transactionSteps[0], 'begin_transaction');
   assert.equal(value.transactionSteps.at(-1), 'commit_transaction');
   assert.equal(value.provenanceCandidateCount, 1);
+  assert.equal(value.candidateProvenanceEvents.length, 1);
+  assert.equal(value.candidateProvenanceEvents[0].decision, 'candidate');
+  assert.equal(value.candidateProvenanceEvents[0].movementId, '00000000-0000-4000-8000-000000000001');
   assert.equal(value.failurePolicy.createCashMovement, false);
   assert.equal(value.failurePolicy.reconcileMovement, false);
   assert.equal(value.failurePolicy.mutateExistingMovement, false);
@@ -85,6 +88,7 @@ test('same identity and same digest is a read-only replay; changed digest is a h
 
 test('rejects malformed draft, unversioned identity and non-UUID movement candidates', () => {
   assert.throws(() => plan({ ...draft(), persistenceStatus: 'persisted' }), /registry_draft_not_persistable/);
+  assert.throws(() => buildTochkaStatementRegistryPersistencePlan({ draft: draft(), requestId: 'request-001', actorRef: 'different-actor' }), /registry_persistence_actor_mismatch/);
   const unversioned = draft();
   delete unversioned.batch.fingerprintKeyVersion;
   assert.throws(() => plan(unversioned), /registry_batch_identity_invalid/);
