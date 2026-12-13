@@ -1,6 +1,6 @@
 # KEY OS — Lead lifecycle contract (draft)
 
-**Status:** architecture proposal for owner review; not an approved transition policy or implementation authorization.  
+**Status:** owner-approved lifecycle semantics (2026-12-13); detailed transition graph, permissions and implementation remain gated.  
 **Scope:** first agency CRM slice (up to 10 people).  
 **Source baseline:** Event Core `key_leads`, CRM scope/creation repositories, first-slice action policy, canonical `key_deals` and the program roadmap.  
 **Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
@@ -9,7 +9,7 @@
 
 Define the boundaries between a lead's operational work state, qualification result, commercial outcome and archive state. These are separate dimensions. A single overloaded `status` field must not represent all four.
 
-This document does not add routes, migrations, UI controls or workflow triggers. Transitions and permissions below are proposals until the owner approves them.
+The owner approved the four-dimension model and the meaning of `closed` on 2026-12-13. This document does not add routes, migrations, UI controls or workflow triggers. Detailed transitions, permissions, archive rules and implementation remain gated pending their separate decisions.
 
 ## 2. Current source facts
 
@@ -29,18 +29,18 @@ The owner-approved first-slice action map currently contains lead read/create/as
 
 | Dimension | Meaning | Existing canonical representation | Proposed values / rule |
 |---|---|---|---|
-| Operational work status | Where the lead is in the agency's work queue | `key_leads.status` | Existing values only: `new`, `in_progress`, `qualified`, `closed`; transition graph remains unapproved |
+| Operational work status | Whether agency work on the lead is active or finished | `key_leads.status` | `new`, `in_progress`, `closed`; `closed` means agency work is finished regardless of sale result. Existing `qualified` value is retained for compatibility pending a separate transition/migration decision |
 | Qualification result | Whether the enquiry is a real/appropriate buyer opportunity | `qualification_status` + `disqualification_reason` | `pending`, `qualified`, `disqualified`; reuse existing columns after constraints/data preflight |
-| Commercial outcome | Whether the agency has reached the defined sale milestone | Canonical deal lifecycle / manager-confirmed signed-contract milestone | Must not be encoded as lead `status='won'`; booking alone is not won |
+| Commercial outcome | Whether the commercial opportunity succeeded or failed | Canonical deal lifecycle / manager-confirmed signed-contract milestone | `won` / `lost` belong to the commercial/deal outcome, never to lead work status. Booking alone is not won |
 | Archive state | Whether the lead is excluded from active work but retained for history | No verified archive field/command in this slice | Separate soft-state lifecycle; not implemented |
 
 ### 3.1 Operational status
 
 Keep the existing stored values for compatibility during the first slice. Do not silently reinterpret `qualified` as the qualification result: the separate `qualification_status` field is authoritative for that question.
 
-The meaning of operational `closed` is not sufficiently specified by current source. In particular, it must not be assumed to mean disqualified, lost, won, deleted or archived.
+**Owner-approved meaning:** `closed` means the agency's active work on the lead is finished, regardless of commercial result. It does not mean `disqualified`, `lost`, `won`, deleted or archived. The sales outcome is recorded separately in the deal lifecycle.
 
-Candidate transition graph for owner discussion only:
+Candidate transition graph for owner discussion only (the meaning of `closed` is approved, but the transition graph is not):
 - `new → in_progress`;
 - `in_progress → qualified`;
 - `qualified → closed`.
@@ -70,13 +70,14 @@ These permissions and correction semantics are proposals, not owner-approved pol
 
 ### 3.3 Commercial outcome
 
-Keep booking, signed contract and later transaction completion distinct:
+Keep booking, signed contract and later transaction completion distinct. The owner-approved conceptual outcome labels are `won` and `lost`, stored in the commercial/deal dimension, not in lead work status:
 - `key_deals` remains the canonical booking identity; a booking does not itself mean `won`;
+- `won` means the roadmap's manager-confirmed signed-contract milestone; `lost` means the commercial opportunity did not complete successfully under a separately defined loss reason/evidence policy;
 - the program roadmap defines manager-confirmed signed contract as the sales `won` milestone;
 - registration and operational completion remain later milestones;
 - do not add `won` to the lead operational status enum or infer it from booking creation.
 
-A future loss/no-sale outcome needs its own explicit business definition and evidence policy; it must not be inferred from `closed` or `disqualified`.
+The separation of `won`/`lost` from `closed` and `disqualified` is approved. The detailed loss/no-sale reasons, evidence requirements and correction rules still need definition; `lost` must not be inferred merely from `closed` or `disqualified`.
 
 ### 3.4 Archive state
 
@@ -122,12 +123,12 @@ The append-only audit ledger and existing transaction patterns are the implement
 
 ## 6. Required owner decisions before implementation
 
-1. Confirm the exact meaning of operational `closed`; decide whether the existing `qualified` work status should remain, be relabeled in UI, or be migrated to a less ambiguous term.
+1. **Approved:** `closed` means agency work on the lead is finished regardless of commercial outcome. Still decide whether the legacy operational `qualified` value should remain, be relabeled in UI, or be migrated to a less ambiguous term.
 2. Approve the candidate qualification states and whether qualification can be corrected from `qualified` or `disqualified` back to another state.
 3. Approve agent/manager qualification permissions and whether manager corrections require a mandatory reason.
 4. Decide whether qualification changes trigger any workflow/task changes. Default recommendation: no automatic task cancellation, status change, owner change or deal mutation.
 5. Approve the operational status transition graph and reopening/correction policy.
-6. Define loss/no-sale separately from `closed`, `disqualified` and `won`.
+6. **Approved separation:** `won`/`lost` are commercial outcomes, separate from `closed` and `disqualified`. Still define loss/no-sale reasons, evidence, and correction rules.
 7. Choose archive open-task behavior, archived-record visibility and restore/assignment behavior.
 8. Decide whether a dedicated `lifecycle_version` is added or a common record version is approved; do not reuse `assignment_version` without explicit concurrency analysis.
 
@@ -148,4 +149,4 @@ The append-only audit ledger and existing transaction patterns are the implement
 
 No lead scoring, automatic disqualification, AI qualification, generic workflow engine, bulk archive, hard deletion, qualification questionnaire, contact merge, or additional financial-agent scope is introduced by this draft.
 
-**Current disposition:** design only. No lifecycle migration, mutation route, UI control, permission grant or production change is authorized by this document.
+**Current disposition:** lifecycle semantics approved; implementation remains design-gated. No lifecycle migration, mutation route, UI control, permission grant or production change is authorized by this document.
