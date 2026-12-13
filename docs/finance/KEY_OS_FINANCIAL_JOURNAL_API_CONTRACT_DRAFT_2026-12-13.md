@@ -166,12 +166,12 @@ Implemented read-only endpoint: `GET /api/crm/finance/journal`.
 Initial query parameters: `from`, `to`, `currency`, `layer`, `entityType`, `entityId`, `limit`, `offset`. There is deliberately no `asOf` parameter in this slice: current reconciliation state is not historized sufficiently to reconstruct a true historical knowledge-state snapshot. There is also no cursor yet; ordering is deterministic by effective date, source type and source record ID, with bounded offset pagination.
 
 The Event Core read model uses one `UNION ALL` branch per canonical source and no cross-register one-to-many joins:
-- `key_finance_movements` → `cash` layer;
-- `key_finance_expenses` → `accrual` or `commitment` according to source status;
-- `key_finance_commission_bases` → `contractual_basis`;
+- `key_finance_movements` → `cash` only when reconciled; unreconciled movement rows are `control` layer and are not presented as confirmed cash;
+- `key_finance_expenses` → `accrual` when accrued, `commitment` when planned, `control` when cancelled;
+- `key_finance_commission_bases` → `contractual_basis`; its displayed date is the record-created date because no contract-effective date is present in the source table, and this limitation is emitted as a quality warning;
 - `key_marketing_spend_entries` → `operational`, explicitly marked `recorded_not_reconciled_cash`.
 
-Every row has a stable namespaced source identity, source type/record ID, event type, effective date, recorded timestamp, amount/currency, typed entity references, evidence references, basis and quality diagnostics. Expense/commission/marketing rows do not pretend to be cash movements. Missing bank statement provenance, agent month-close/obligation, settlement allocation, approved attribution/recognition events, budgets and forecasts are reported in `completeness.status=partial` with explicit missing-source and warning lists.
+Every row has a stable namespaced source identity, source type/record ID, event type, effective date, recorded timestamp, amount/currency, typed entity references, evidence references, basis and quality diagnostics. Reconciled movements alone enter the `cash` layer; unreconciled movements enter `control`. Cancelled expenses also enter `control`. Commission basis dates are explicitly marked as record-created dates, not contract-effective dates. Expense/commission/marketing rows do not pretend to be cash movements. Missing bank statement provenance, agent month-close/obligation, settlement allocation, approved attribution/recognition events, budgets and forecasts are reported in `completeness.status=partial` with explicit missing-source and warning lists.
 
 The endpoint is manager/finance.read protected, GET-only, validates an explicit query allowlist, and calls the existing finance read model. Local Admin BFF forwards the exact GET route and query allowlist. No write route, payment execution, new ledger, schema migration or new table was added.
 
