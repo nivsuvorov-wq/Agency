@@ -341,3 +341,23 @@ Keep one lead record and a request-type discriminator; do not create separate bu
 A rental enquiry received during the first release must not be automatically marked `disqualified` merely because the agency's rental workflow is deferred. It remains pending for manager review/referral under a future explicit routing policy. No unsupported routing enum or automatic task behavior is implied by this decision.
 
 This approval is limited to **business scope**. It does not approve the detailed qualification checklist, reason-code taxonomy, actor permissions, correction/requalification semantics, database representation, migration, API, action grants or UI. Those remain separate decision gates. Existing `interest_type` and `interest` values must be inventoried before mapping to the approved `purchase` / `sale` discriminator; no backfill or constraint is authorized by this decision.
+
+
+## 16. Existing request-field compatibility inventory (static source review)
+
+Reviewed the current schema and both lead-ingress paths:
+- `key_leads` has `property`, `interest_type`, and `interest`; it has no dedicated `request_type` discriminator.
+- Manual creation maps `command.interestType` and `command.interest` directly to `interest_type` / `interest`.
+- External ingress maps provider `interest_type` / `interest` directly and persists them unchanged.
+- Existing integrations use `interest_type` for specific enquiry facets such as `price`, not for buyer-versus-seller direction.
+- Lead read models expose these existing fields to agent and manager views.
+
+**Conclusion:** do not repurpose `interest_type` as `purchase` / `sale`. It already carries a narrower enquiry-topic meaning and is populated by external providers. Doing so would conflate request direction with the client's specific question and break attribution/analytics compatibility.
+
+**Recommended representation:** add a distinct nullable/controlled `request_type` field with approved first-release values `purchase` and `sale`; keep `interest_type` and `interest` intact as secondary enquiry details. Investment remains an intent/subtype under `purchase`, captured in a separate optional intent field or a controlled subcategory only after the data contract is agreed. Do not overload `interest_type` for investment either.
+
+**Ingress compatibility:** existing webhook payloads that do not provide a trustworthy request type must remain `request_type = NULL / unresolved` (or an explicitly named `unknown` state if the owner chooses a non-null model). Never infer purchase/sale from `interest_type='price'`, a property code, free text, or campaign metadata. New manual records should require a selected request type once the new UI/API contract is approved. Historical rows must not be backfilled by guesswork.
+
+Before implementation, inventory actual distinct `interest_type` values and counts in a guarded disposable PostgreSQL copy; this has not been run because PostgreSQL acceptance remains unexecuted. Review provider form contracts and Local Admin rendering before choosing null versus `unknown`, request-type validation and investment-intent representation.
+
+No schema, source, API, UI, permissions or data were changed as part of this inventory.
