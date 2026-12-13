@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createTochkaStatementImportPipeline } from '../src/tochka-statement-import-pipeline.mjs';
+
+const rawBytes = Buffer.from('{"statementId":"s-1","transactions":[]}');
+const statement = overrides => ({
+  provider: 'tochka',
+  accountId: 'account-001',
+  statementId: 'statement-001',
+  status: 'Ready',
+  period: { from: '2026-12-01', to: '2026-12-31' },
+  currency: 'RUB',
+  openingBalance: '100.00',
+  closingBalance: '130.00',
+  transactions: [
+    { sourceIdentity: 'tochka:account-001:tx-1', sourceTransactionId: 'tx-1', bookingDate: '2026-12-10', valueDate: '2026-12-10', amount: '50.00', amountNat: '50.00', currency: 'RUB', direction: 'inflow' },
+    { sourceIdentity: 'tochka:account-001:tx-2', sourceTransactionId: 'tx-2', bookingDate: '2026-12-11', valueDate: '2026-12-11', amount: '20.00', amountNat: '20.00', currency: 'RUB', direction: 'outflow' }
+  ],
+  rawArtifactBytes: rawBytes,
+  importStatus: 'normalized_not_persisted',
+  ...overrides
+});
+function fixture({ result = statement(), existing = [], matches = [] } = {}) {
+  const calls = [];
+  const adapter = {
+    getStatus: () => ({ configured: true }),
+    async fetchStatement(args) { calls.push(['fetch', args]); return result; }
+  };
+  const archiveStorage = {
+    enabled: true,
+    async putStatementArtifact(args) {
+      calls.push(['archive', args]);
+      return { storageKey: 'key-os/private/bank-statements/tochka/' + 'a'.repeat(64) + '/' + 'b'.repeat(64) + '.json', contentSha256: 'c'.repeat(64), contentLength: rawBytes.length };
+    }
+  };
+  const identityLookup = {
+    async findExistingSourceIdentities(args) { calls.push(['identityLookup', args]); return existing; }
+  };
+  const movementMatcher = {
+    async findExactMatches(args) { calls.push(['movementMatcher', args]); return matches; }
+  };
+  return {
+    calls,
+    pipeline: createTochkaStatementImportPipeline({ adapter, archiveStorage, identityLookup, movementMatcher })
+  };
+}
+
+test('pipeline is disabled unless both read-only adapter and private archive are enabled', async () => {
+  const pipeline = createTochkaStatementImportPipeline({
+    adapter: { getStatus: () => ({ configured: true }), fetchStatement: async () => statement() },
+    archiveStorage: { enabled: false, putStatementArtifact: async () => ({}) }
+  });
+  assert.equal(pipeline.getStatus().enabled, false);
+  assert.equal(pipeline.getStatus().databasePersistenceEnabled, false);
+  await assert.rejects(pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }),
+    error => error.code === 'TOCHKA_IMPORT_PIPELINE_DISABLED');
+});
+
+test('pipeline archives original bytes, performs exact-only duplicate and movement lookups, and returns review candidates', async () => {
+  const { pipeline, calls } = fixture({
+    existing: ['tochka:account-001:tx-1'],
+    matches: [{ sourceIdentity: 'tochka:account-001:tx-2', movementIds: ['movement-22'] }]
+  });
+  const result = await pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(calls.map(call => call[0]), ['fetch', 'archive', 'identityLookup', 'movementMatcher']);
+  assert.deepEqual(calls[1][1].body, rawBytes);
+  assert.equal(result.balanceCheck.status, 'matched');
+  assert.equal(result.balanceCheck.calculatedClosingBalance, '130');
+  assert.equal(result.lines[0].reviewStatus, 'duplicate_source_identity');
+  assert.equal(result.lines[1].reviewStatus, 'exact_movement_candidate_review_required');
+  assert.deepEqual(result.lines[1].candidateMovementIds, ['movement-22']);
+  assert.equal(result.importStatus, 'prepared_for_review_not_persisted');
+  assert.equal(result.databaseRowsCreated, false);
+  assert.equal(result.cashMovementsCreated, false);
+  assert.equal(result.reconciliationStatus, 'not_started');
+});
+
+test('pipeline flags balance mismatch and multiple exact candidates without reconciling', async () => {
+  const { pipeline } = fixture({
+    result: statement({ closingBalance: '131.00' }),
+    matches: [{ sourceIdentity: 'tochka:account-001:tx-1', movementIds: ['m-1', 'm-2'] }]
+  });
+  const result = await pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
+  assert.equal(result.balanceCheck.status, 'review_required');
+  assert.equal(result.lines[0].reviewStatus, 'ambiguous_exact_movement_candidates');
+  assert.equal(result.summary.ambiguousMovementCandidates, 1);
+});
+
+test('pipeline refuses normalized data without original provider response bytes', async () => {
+  const { pipeline } = fixture({ result: statement({ rawArtifactBytes: null }) });
+  await assert.rejects(pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }),
+    /original_statement_response_bytes_required/);
+});
+
+test('pipeline rejects duplicate identities and invalid matcher references', async () => {
+  const duplicate = statement({
+    transactions: [
+      { sourceIdentity: 'tochka:account-001:tx-1', sourceTransactionId: 'tx-1', amount: '10', direction: 'inflow' },
+      { sourceIdentity: 'tochka:account-001:tx-1', sourceTransactionId: 'tx-1', amount: '10', direction: 'inflow' }
+    ]
+  });
+  const first = fixture({ result: duplicate });
+  await assert.rejects(first.pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }),
+    /invalid_or_duplicate_source_identity/);
+  const second = fixture({ matches: [{ sourceIdentity: 'unknown', movementIds: ['m-1'] }] });
+  await assert.rejects(second.pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }),
+    /movement_matcher_entry_invalid/);
+});
