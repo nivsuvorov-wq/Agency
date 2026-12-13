@@ -375,3 +375,6 @@ WP-0.4ch runtime follow-up: Event Core composition now exposes explicit future i
 
 
 WP-0.4ch validation follow-up: pipeline validates the requested period, statement identity, account/currency, each line's source identity, currency, direction, booking/value dates and positive amount before archiving/matching. Statement opening and closing balances accept signed decimal values (overdraft/negative balances) and are calculated with integer micros, not floating-point arithmetic; transaction amounts remain strictly positive. This is source-level validation only; tests AUTHORED / NOT_RUN.
+
+
+WP-0.4ch idempotency and enablement refinement: the pipeline is disabled unless both read-only exact lookup contracts are injected (provider source-identity duplicate lookup and canonical movement exact matcher). The archive adapter now handles a conditional-create conflict by reading only object metadata: identical SHA-256 content is treated as an idempotent retry; different or unverifiable content returns `TOCHKA_STATEMENT_ARCHIVE_IDENTITY_CONFLICT` and stops for manual identity review. Signed opening/closing balance fields are validated before archive write, so malformed balances cannot leave an artifact that looks like a completed import. This remains source-level only; no tests executed.
