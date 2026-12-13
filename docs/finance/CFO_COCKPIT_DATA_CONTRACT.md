@@ -391,3 +391,16 @@ Target design: `docs/finance/KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALL
 - Approved calculation snapshot, canonical obligation, payout movement and settlement allocation are separate records.
 - Only reconciled bank outflows can settle obligations, through explicit append-only allocation. No amount/name/date fuzzy matching; no over-allocation; no automatic agent debt.
 - Historical movements remain immutable. No migration, runtime change, payable creation or payout execution is authorized by this draft.
+
+## 7.15. Bank statement import and reconciliation — design gate (2026-12-13)
+
+Design draft: `docs/finance/KEY_OS_BANK_STATEMENT_IMPORT_AND_RECONCILIATION_DESIGN_DRAFT_2026-12-13.md`.
+
+- Current candidate source has one-way movement reconciliation but no complete statement batch/line import, bank transaction identity, duplicate-file registry or statement-line provenance model.
+- Import is read-only with respect to the bank; it cannot initiate payments or silently create/confirm cash movements.
+- Raw files and statement lines require protected document storage; no real bank/PII data in Git, tests, logs or CI.
+- Exact matching only; amount/name/date fuzzy matching is prohibited. Ambiguous/unmatched rows remain exceptions.
+- A statement line can support a new movement only after explicit user classification and creation as unreconciled; reconciliation is a separate action with evidence.
+- Existing reconciled movement evidence is never overwritten; a separate append-only provenance link is proposed.
+- Batch completeness is distinct from parsed/imported/reconciled counts; partial statements cannot claim full-period reconciliation.
+- No parser, upload endpoint/UI, staging schema, connector, migration or runtime change is authorized by this draft.
