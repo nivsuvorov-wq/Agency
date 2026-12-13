@@ -159,11 +159,11 @@ CREATE TRIGGER key_catalog_commands_guard_trigger
   BEFORE UPDATE OR DELETE ON key_catalog_commands
   FOR EACH ROW EXECUTE FUNCTION key_catalog_commands_guard();
 CREATE OR REPLACE FUNCTION key_catalog_commands_reject_truncate()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'catalog command idempotency records are immutable' USING ERRCODE='55000';
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_catalog_commands_no_truncate ON key_catalog_commands;
 CREATE TRIGGER key_catalog_commands_no_truncate
   BEFORE TRUNCATE ON key_catalog_commands
