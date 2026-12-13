@@ -674,3 +674,12 @@ Main lead schema has no `request_type`, `request_details` or persisted `commerci
 Historical roadmap/status statements that included seller-side `sale` or secondary-market requests are superseded by the later owner clarification and the corrected buyer-only request-data contract. They are provenance only, not current requirements.
 
 No source, SQL, migration, API, UI or policy was changed. No tests or database execution occurred. AP-01 remains preparation-only / execution-blocked. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+### AP-01 second-pass migration review (2026-12-13)
+
+The exact donor SQL blobs for proposed migrations 021–040 were inspected against main foundations 001/003/005/009/011/020. The review found further required canonical rewrites/guards: 023 availability/price timestamp CHECK constraints; 025 guarded constraints plus property-requires-project consistency; 028 composite lead/contact FK; 033 and 035 TRUNCATE protection; 027 and 033 transaction wrapping; 026 lifecycle transition-graph boundary; 036 outbox event/entity preflight; 038 historical status preflight and explicit treatment of NOT VALID signed-evidence check. Migration 034 uses JSONPath and sets PostgreSQL minimum to 12 pending exact major pin. Migration 031 no-show recontact remains conditional, not yet approved as first-release scope.
+
+The buyer requirement table in 024 currently accepts any lead; after 022, both API and database boundary must prevent profiles/shortlists for rental, unknown or unresolved leads. The purchase-only discriminator must be enforced beyond intake.
+
+No SQL or runtime source was changed, no migration applied, and no PostgreSQL/CI test was run. AP-01 remains preparation-only / execution-blocked. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
