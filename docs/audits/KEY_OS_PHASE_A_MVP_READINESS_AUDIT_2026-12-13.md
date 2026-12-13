@@ -333,3 +333,10 @@ The calendar schema must use main migration 009's `key_leads_lead_contact_uq` fo
 The main lead schema has no `request_type`, buyer `request_details` or persisted `commercial_outcome`. AP-02 must update manual/provider ingress and read models together with the purchase-only migration; seller-side fields are excluded, and legacy ambiguity remains unresolved. Commercial `won` should be derived from the manager-confirmed `contract_signed` lifecycle event, never written into operational lead `status`; `lost` remains deferred pending policy approval.
 
 No source/SQL changes, migration execution, PostgreSQL, API or browser tests were performed. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+### AP-01 second-pass SQL dependency review (2026-12-13)
+
+The exact proposed donor migrations 021–040 were statically inspected against main schema foundations. The allowlist is still draft. Required canonical changes include: catalogue timestamp CHECK constraints; booking project/property pair consistency and guarded constraint creation; calendar lead/contact composite FK; TRUNCATE guards for calendar idempotency and property feedback history; transaction wrapping for attachment and calendar idempotency migrations; lifecycle seed/status preflight and transition-graph enforcement decision; outbox event/entity preflight; historical status preflight for lifecycle alignment; PostgreSQL 12+ minimum for JSONPath in migration 034. Buyer requirement profiles must be purchase-only after migration 022. The no-show recontact migration 031 remains conditional.
+
+No migrations were applied and no PostgreSQL, CI, API or browser acceptance was run. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED.
