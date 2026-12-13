@@ -140,3 +140,12 @@ All money values should use PostgreSQL `NUMERIC`, with explicit currency and pre
 - `docs/finance/CFO_COCKPIT_DATA_CONTRACT.md` — technical three-register contract.
 - `docs/operations/KEY_OS_BUYER_CRM_IMPLEMENTATION_GAP_REPORT_DRAFT_v0.1.md` — current CRM capability gaps.
 - Event Core migration 010 and current PostgreSQL acceptance harness.
+
+
+## 11. Developer inventory and commission-path correction (2026-12-13)
+
+The earlier note in section 6 that project/property references remain nullable until a canonical catalogue is approved is superseded for the current domain baseline: KEY OS has an inspected developer → project → unit catalogue model, and the owner-confirmed agency scope is buyer requests for developer inventory only. A confirmed booking/deal should reference the canonical project and selected unit when those catalogue records exist; exact nullability and constraints remain subject to the current main-schema/source reconciliation and must not be changed by this note.
+
+Booking confirmation is a recorded business fact received from the developer/provider; no separate link or uploaded document is mandatory merely to record it. This does not relax the separate Finance rule: commission basis confirmation requires verified partner terms and evidence. The deal/finance boundary and one-deal-per-confirmed-booking model remain unchanged.
+
+See `KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md` for the end-to-end buyer-to-commission process. No schema/API/runtime/finance calculation changed.
