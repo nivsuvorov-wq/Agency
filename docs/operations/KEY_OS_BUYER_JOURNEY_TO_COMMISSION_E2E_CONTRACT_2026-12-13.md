@@ -159,3 +159,8 @@ Aligned references:
 ## 11. Implementation traceability
 
 Use `../audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md` as the operational acceptance map. It distinguishes documented source presence from runtime acceptance, identifies the canonical data owner and responsible role at every step, and records the remaining P0 gaps. The matrix is not a new implementation authorization.
+
+
+## 12. Acceptance execution sequence
+
+The dependency-ordered acceptance program is maintained in `../audits/KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`. It starts with source/migration provenance (AP-00) and does not authorize implementation or production release. The process contract remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
