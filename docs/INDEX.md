@@ -35,6 +35,7 @@
 - [Аудит жизненного цикла учётных записей сотрудников](audits/KEY_OS_EMPLOYEE_ACCOUNT_LIFECYCLE_INTEGRATION_GAP_2026-12-11.md) — что уже есть в credential repository и чего не хватает для реального управления командой.
 3. [MVP readiness и code-health аудит](audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md).
 - [Контракт прав CRM и интеграции цикла продаж](architecture/KEY_OS_CRM_PERMISSION_AND_SALES_WORKFLOW_INTEGRATION_CONTRACT_DRAFT_2026-12-13.md) — актуальная сверка ролей, record scope, Event Core, BFF и блокирующих write-route gaps; draft, без расширения прав.
+- [WP-10H — Agency Goals, Strategic Planning & Execution Management](architecture/KEY_OS_CRM_PERMISSION_AND_SALES_WORKFLOW_INTEGRATION_CONTRACT_DRAFT_2026-12-13.md#93-wp-10h--agency-goals-strategic-planning--execution-management) — цели агентства, key results, версия метрик, инициативы, стратегические обзоры и контроль исполнения; спецификация, не реализация.
 4. [Архитектура](architecture/).
 5. [Черновик процесса согласования маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_REVIEW_WORKFLOW_DRAFT_2026-12-10.md) — спецификация без утверждённых полномочий и write path.
 6. [Концептуальная модель маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_DATA_MODEL_DRAFT_2026-12-10.md) — пространства идентичности, aliases, временные версии и атрибуция; требует решений владельца.
