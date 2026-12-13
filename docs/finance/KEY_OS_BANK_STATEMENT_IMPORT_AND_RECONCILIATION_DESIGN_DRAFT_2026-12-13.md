@@ -372,3 +372,6 @@ Added a read-only orchestration module in the isolated Event Core candidate. The
 
 
 WP-0.4ch runtime follow-up: Event Core composition now exposes explicit future injection points for the fixed Tochka account ID, read-only transport, private archive storage, exact identity lookup and exact movement matcher. Defaults remain disabled. No bank API client, credentials, DB persistence, reconciliation or deployment was introduced.
+
+
+WP-0.4ch validation follow-up: pipeline validates the requested period, statement identity, account/currency, each line's source identity, currency, direction, booking/value dates and positive amount before archiving/matching. Statement opening and closing balances accept signed decimal values (overdraft/negative balances) and are calculated with integer micros, not floating-point arithmetic; transaction amounts remain strictly positive. This is source-level validation only; tests AUTHORED / NOT_RUN.
