@@ -5,7 +5,7 @@ Before material work, read:
 2. `docs/INDEX.md`
 3. `docs/WORKING_AGREEMENT.md`
 4. `docs/PROJECT_CONTEXT_PASSPORT.md`
-5. For KEY OS technical work: `docs/architecture/REPOSITORY_STATUS.md`, the current architecture decision register and relevant audit.
+5. For KEY OS technical work: first read `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` and `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json`; then `docs/architecture/REPOSITORY_STATUS.md`, the current architecture decision register and relevant specialist audit.
 6. For product decisions: `Манифест.md` and `docs/product/KEY_OS_PRODUCT_GUARDRAILS.md`.
 
 ## Non-negotiable rules

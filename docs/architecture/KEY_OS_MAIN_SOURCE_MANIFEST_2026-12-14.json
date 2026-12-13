@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "snapshot_date": "2026-12-14",
+  "repository": "nivsuvorov-wq/Agency",
+  "branch": "main",
+  "audited_commit": "b58277e42836f669461fa6c50ea3736522f10b89",
+  "release_status": "INTERNAL_ONLY",
+  "inventory": {
+    "tracked_files": 903,
+    "tree_truncated": false,
+    "candidate_files": 556,
+    "event_core_files": 464,
+    "local_admin_files": 72,
+    "event_core_server_source_modules": 130,
+    "event_core_server_test_files": 146,
+    "event_core_sql_files": 100,
+    "docs_files": 239,
+    "archive_files": 30,
+    "spike_files": 36,
+    "internal_release_files": 12,
+    "root_cfo_ui_files": 4,
+    "root_finance_source_files": 5,
+    "root_finance_test_files": 5,
+    "active_event_core_migrations": 23
+  },
+  "canonical_paths": {
+    "event_core": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+    "event_core_entrypoint": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/server.mjs",
+    "crm_runtime": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/first-slice-crm-runtime.mjs",
+    "crm_http": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs",
+    "local_admin": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+    "local_admin_router": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/server.mjs",
+    "local_admin_bff": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs",
+    "local_admin_ui": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js",
+    "migration_manifest": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/migrations.manifest.json",
+    "migration_runner": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/migration-runner.mjs",
+    "cfo_cockpit": "apps/cfo-cockpit",
+    "finance_kernel": "src/finance"
+  },
+  "active_migrations": {
+    "first": 1,
+    "last": 23,
+    "not_applied_or_verified": true,
+    "not_auto_run_on_server_start": true
+  },
+  "capabilities": [
+    {
+      "id": "auth_sessions",
+      "status": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "id": "crm_leads_tasks_assignment_interactions",
+      "status": "SOURCE_MOUNTED_PARTIAL_NOT_ACCEPTED"
+    },
+    {
+      "id": "buyer_purchase_manual_intake",
+      "status": "SOURCE_MOUNTED_PARTIAL_PROVIDER_E2E_NOT_ACCEPTED"
+    },
+    {
+      "id": "developer_project_property_catalogue",
+      "status": "EVENT_CORE_MOUNTED_LOCAL_ADMIN_BFF_ROUTE_GAP"
+    },
+    {
+      "id": "buyer_requirements_matching",
+      "status": "SOURCE_ONLY_NOT_MOUNTED"
+    },
+    {
+      "id": "calendar_showings_feedback",
+      "status": "SOURCE_ONLY_NOT_MOUNTED"
+    },
+    {
+      "id": "booking_deal_lifecycle_documents",
+      "status": "PARTIAL_SCHEMA_AND_REPOSITORIES_NOT_MOUNTED"
+    },
+    {
+      "id": "finance_core",
+      "status": "SCHEMA_REPOSITORIES_NOT_MOUNTED"
+    },
+    {
+      "id": "background_jobs",
+      "status": "SCHEMA_REPOSITORY_WORKER_SCHEDULER_PRESENT_SEPARATE_ENTRYPOINTS"
+    },
+    {
+      "id": "cfo_cockpit",
+      "status": "ISOLATED_UI_AND_CALCULATION_CORE_NOT_LEDGER_CONNECTED"
+    },
+    {
+      "id": "voice_transcription",
+      "status": "HTTP_HANDLER_MOUNTED_PROVIDER_AND_BROWSER_ACCEPTANCE_NOT_VERIFIED"
+    }
+  ],
+  "business_scope": {
+    "request_type": "purchase",
+    "customer": "buyer",
+    "supply_side": "developer",
+    "exclude": [
+      "seller_intake",
+      "owner_listings",
+      "secondary_market",
+      "rental_workflow",
+      "finance_agent"
+    ],
+    "won_semantics": "manager_confirmed_signed_contract_only",
+    "booking_confirmation": "developer confirmation can be recorded without mandatory link or attachment; commission basis still requires documentary evidence"
+  },
+  "known_blockers": [
+    "Local Admin server CRM proxy route gate excludes /api/crm/catalog/* although proxy module and UI support it.",
+    "Buyer matching repositories/evaluator are not wired into first-slice CRM runtime or HTTP routes.",
+    "Calendar/showing repositories are not wired into current CRM runtime or BFF.",
+    "Deal lifecycle/document modules and Finance Core repository/read model are not mounted into HTTP runtime.",
+    "Full runtime, PostgreSQL 16, browser, security and deployment acceptance not verified."
+  ],
+  "verification": {
+    "github_actions": "NOT_RUN_IN_THIS_AUDIT; previous monthly quota constraint",
+    "postgresql": "NOT_RUN",
+    "browser": "NOT_RUN",
+    "production": "NOT_ACCESSED"
+  }
+}

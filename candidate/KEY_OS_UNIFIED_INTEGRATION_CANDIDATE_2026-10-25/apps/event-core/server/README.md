@@ -1,3 +1,5 @@
+<!-- Current main baseline notice (2026-12-14): this server package now also contains mounted employee auth and first-slice CRM handlers, purchase-only manual intake, developer catalogue, and an explicit migration runner. The old marketing-ingress description below is historical/contextual, not a complete description of current server composition. See ../../../../../docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md. INTERNAL_ONLY; no production data or migrations. -->
+
 # KEY × K15 server ingress — implementation candidate
 
 **Status: not deployed; do not connect to production forms or store real client data until the release gate is passed.** This is a server-side integration scaffold, not a live CRM connector.

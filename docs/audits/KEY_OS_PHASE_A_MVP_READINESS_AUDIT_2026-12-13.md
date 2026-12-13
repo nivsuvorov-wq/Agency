@@ -1,3 +1,5 @@
+> **CURRENT-STATE NOTICE (2026-12-14):** Исторический readiness snapshot до последней интеграции исходников. Таблицы main/donor и список отсутствующих файлов не являются актуальным описанием main. Текущий source/wiring status и конкретные gaps — в [каталоге реализации main](../architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md).
+
 # KEY OS — Phase A MVP Readiness Audit
 
 **Дата:** 2026-12-13  

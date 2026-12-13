@@ -1,3 +1,5 @@
+> **CURRENT-STATE NOTICE (2026-12-14):** Историческая traceability matrix до последних интеграций. Статусы donor-only/missing могут быть устаревшими. Для текущего main source/wiring status использовать [каталог реализации main](../architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md); бизнес-семантика buyer-to-commission остаётся применимой, если не противоречит более позднему решению владельца.
+
 # KEY OS — Buyer-to-commission traceability matrix
 
 **Date:** 2026-12-13  
