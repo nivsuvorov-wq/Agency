@@ -514,3 +514,31 @@ This checkpoint is a static GitHub source/document comparison. It does not claim
 - `41bbaa0` — align CRM handler source comment.
 - `e4a9803` — reconcile D-05 route-mounting status.
 - `4dbe17a` — record the owner authorization and remaining policy conflict.
+
+
+## MFA policy reconciliation — 2026-12-13
+
+**Owner policy confirmed:** MFA is optional/deferred for every role in the first slice, consistent with the explicit 2026-12-12 decision recorded in Issue #46. A valid password must issue the normal Event Core server-side session for `agent`, `manager`, `admin` and `operations`. Login must not issue MFA enrollment or TOTP pre-auth challenges, including when a legacy MFA state is `enabled`. MFA cryptographic/storage/enrollment modules are not login prerequisites.
+
+### Source and test changes
+
+- `employee-login-service.mjs` no longer branches by role or MFA state after successful password verification; all active roles proceed to the same session issuance and secure-cookie path.
+- `employee-login-runtime.mjs` no longer injects the MFA challenge repository or challenge TTL into the password login service.
+- `employee-login-service.test.mjs` now covers all four roles with both null and legacy `enabled` MFA states, asserting normal session issuance.
+- Local Admin auth-proxy integration expectation now models HTTP 200 plus a CSRF token and verifies that password-only login does not perform an MFA enrollment round trip.
+- The login handler documentation and first-slice runtime guide were updated to reflect the owner policy.
+
+### Verification and remaining boundary
+
+These are source and test updates only. Tests have **not** been executed, CI remains unavailable due to the exhausted monthly Actions quota, and no PostgreSQL/HTTP/deployment acceptance is claimed. MFA enrollment/recovery is deferred; do not describe MFA as operational or enforced. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+### Commits
+
+- `e37a56d` — remove mandatory MFA challenge from password login.
+- `0a0c003` — remove challenge repository dependency from login service composition.
+- `0e4d046` — test password-only sessions for every role.
+- `4a8c69b` — clarify login handler mounting documentation.
+- `f262a57` — update Local Admin auth-proxy test to expect password-only login.
+- `f94be4c` — update first-slice runtime guide for deferred MFA.
+- `00708a4` — reconcile architecture decision register with the owner-approved MFA policy.
+- `ba036d3` — update repository status.
