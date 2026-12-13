@@ -1,3 +1,5 @@
+> **CURRENT-STATE NOTICE (2026-12-14):** Исторический AP-00 snapshot до последней интеграции PR. Его SHA и main/donor классификация больше не описывают текущий main. Для текущего состояния использовать [каталог реализации main](../architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) и [manifest](../architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json).
+
 # KEY OS — AP-00 baseline and provenance freeze
 
 **Date:** 2026-12-13  
