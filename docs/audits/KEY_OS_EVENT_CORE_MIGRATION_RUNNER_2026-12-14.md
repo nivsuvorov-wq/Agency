@@ -10,7 +10,7 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 - `apps/event-core/server/sql/migrations.manifest.json`: fixed, ordered allowlist of migrations 001–023. Preflight SQL files are deliberately excluded.
 - `apps/event-core/server/tests/migration-runner.test.mjs`: unit coverage for SHA-256, manifest validation, outer transaction normalization, fresh install, idempotent rerun, checksum drift refusal, unknown history refusal, and rollback behavior using an isolated PostgreSQL-client test double.
 - `npm run migrate`: explicit command. Server startup does not invoke migrations.
-- `npm run test:migrations:postgres`: guarded PostgreSQL 16 acceptance harness. It first verifies the exact local disposable `keyos_test` database is empty using the test guard account, then applies 001–023 through the separate migration role, verifies a second idempotent invocation, checks the ledger and buyer/catalogue/queue schema objects, and verifies the runtime role is distinct and has no database/schema CREATE rights.
+- `npm run test:migrations:postgres`: guarded PostgreSQL 16 acceptance harness. It first verifies the exact local disposable `keyos_test` database is empty using the test guard account, then applies 001–023 through the separate migration role, verifies a second idempotent invocation, temporarily tampers with and restores a ledger checksum to prove refusal, temporarily inserts and removes an unknown history row to prove refusal, checks the final ledger and buyer/catalogue/queue schema objects, and verifies the runtime role is distinct and has no database/schema CREATE rights.
 - `.env.example`: documents separate runtime and migration database credentials.
 
 ## Safety behavior
