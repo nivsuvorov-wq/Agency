@@ -11795,3 +11795,327 @@ Two concrete first-release gaps stand out. First, the interaction command/UI for
 Keep first release manual: employees record interactions, create canonical follow-up tasks when needed, use existing calendar reminders and read internal operational notifications. No outbound customer messaging, provider delivery claims, automatic conversation sync, bulk outreach or autonomous sales communication until provider, consent, action, privacy and reconciliation contracts are approved.
 
 Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, provider, communication, notification receipt, interaction, task, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 73. WP-09N — Contact Identity, Duplicate Detection, Data Quality & Safe Reconciliation Contract
+
+**Status:** static source audit and integration contract; documentation-only. Related owner-approved invariant and existing proposal/spike are preserved. No production identity migration, review route, merge command, index change or runtime wiring is authorized by this section.
+
+### 73.1 Objective and non-negotiable identity invariant
+
+KEY OS must preserve every genuine enquiry while avoiding false identity joins. A matching normalized phone number or email address is evidence for review, not proof that two records belong to the same person.
+
+The existing owner-approved rule recorded in GitHub issue #33 remains authoritative:
+
+- a normalized phone/email collision must produce a warning and a durable manual-review candidate;
+- a new enquiry must not be silently attached to an existing contact based only on a matching identifier;
+- contacts may be merged only through a separate explicit, authorized, audited manual operation;
+- automatic merge, silent attachment and deletion based only on one matching identifier are prohibited.
+
+This section does not supersede that owner decision and does not close issue #33.
+
+The system must distinguish four separate concepts:
+
+1. **Repeated enquiry:** the same person contacts the agency again about a new property, project or buying requirement. This is a new lead and must normally remain a separate enquiry.
+2. **Duplicate submission:** the same provider submission is delivered/retried more than once. This is an idempotency problem, not a reason to create a second lead.
+3. **Possible duplicate contact:** two contact records share a phone/email/name or other identifier. This is a candidate for human review, not proof of identity.
+4. **Confirmed same person:** a reviewer has sufficient evidence and explicitly confirms that records represent the same person. Only this state may authorize a separately controlled merge command.
+
+Do not deduplicate leads by contact identity. One contact may have many leads, multiple active property searches and multiple deals over time. Do not merge deals, bookings, tasks, interactions or finance records merely because two contacts are merged.
+
+### 73.2 Static source audit
+
+Inspected the current candidate source branch `feature/key-os-phase2-won-milestone-ui`, the existing identity proposal and isolated spike.
+
+| Area | Existing source | Finding |
+|---|---|---|
+| Contact schema | `server/sql/001_init.sql` | `key_contacts` stores one phone and one email directly on the contact. |
+| Phone key | `001_init.sql`, migrations `002_phone_key_normalization.sql` and `007_phone_key_ru_normalization.sql` | Generated normalized phone key strips non-digits; migration 007 maps 11-digit numbers starting 7/8 to 10 digits. A global unique partial index remains. |
+| Email key | `001_init.sql` | Global case-insensitive unique index for non-empty email remains. |
+| Provider intake | `server/src/repository.mjs` | Uses submission and identity advisory locks. If phone/email resolve to one existing contact, a new lead may silently reuse it and fill empty fields. If phone and email resolve to different contacts, it returns an identity conflict. |
+| Provider intake metadata | `repository.mjs` | Field conflicts can copy existing/submitted name, phone and email into `key_leads.raw_metadata.contactConflicts`; this is unnecessary PII duplication. |
+| Manual manager intake | `server/src/manual-lead-repository.mjs` | Different behavior: matching phone/email raises `KEY_CONTACT_IDENTITY_CONFLICT` (409); no durable review case is created. Manager may explicitly select an existing contact. |
+| Lead idempotency | `key_leads` unique `(provider, submission_id)` and intake command | Exact provider submission replay is handled separately from contact identity collision. |
+| Contact search | `contact-scope-repository.mjs` | Manager-only search for lead creation; returns contact identity fields. Agent contact read is limited to a contact with at least one lead assigned to that agent. |
+| Lead relationships | `003_crm_interactions_tasks.sql`, `011_crm_deals.sql` | Interactions and tasks hold direct contact references. Deal identity enforces a composite `(lead_id, contact_id)` foreign key to the lead. |
+| Contact merge | Current candidate tree | No canonical merge/unmerge repository, HTTP command, permission action or UI workflow was found. |
+| Prior identity design | `docs/architecture/KEY_OS_CONTACT_IDENTITY_REVIEW_DESIGN_DRAFT_2026-10-31.md` | Detailed proposal exists; it is not production implementation or approval of every open workflow decision. |
+| Isolated proof | `spikes/contact-identity-review/` | Demonstrates provisional contact + lead + durable review case/candidates and read-only in-memory legacy collision summarizer. It is not wired to CRM runtime. |
+
+The provider intake and manual manager intake are not behaviorally equivalent. They must converge on one canonical identity-resolution contract before production activation. A 409 response is safer than a false merge, but it does not satisfy the owner-approved durable review-candidate workflow and can leave an enquiry without the intended review path.
+
+The global unique indexes are a current database integrity boundary. Do not drop, weaken or replace them until the multi-value identity model, all writers/readers, backfill, cutover and rollback/forward-recovery plan have passed acceptance.
+
+### 73.3 Canonical identity model
+
+The recommended target model reuses the already documented proposal and spike:
+
+**Contact**
+- Canonical person/customer record with stable immutable contact ID.
+- A contact may have zero or many leads and multiple historical enquiries.
+- Contact is not a lead, deal, household or property search.
+
+**Contact point**
+- A separate relation for phone/email values.
+- Fields: stable ID, contact ID, kind, display value, normalized value, source/provenance, created/updated timestamps and optional verification state.
+- One contact may have multiple phone numbers and email addresses.
+- The same normalized phone/email may be associated with multiple contacts when it is a shared family or business channel.
+- Uniqueness is scoped to one contact and one point kind/value; global uniqueness across all contacts is not an identity invariant.
+- Display value and normalized key are both retained. Normalized key is used for candidate matching, never shown as proof of ownership or identity.
+- Primary marker and verification semantics require explicit owner policy; do not infer verification from a successful inbound form.
+
+**Identity review case**
+- Durable review record linked to the new lead and its provisional contact.
+- Contains status, created/resolved timestamps, reviewer, resolution code/reason, expected version and idempotency metadata.
+- Match summary stores match kinds and counts only; no copied name, phone, email or message body.
+- Candidate rows identify every matched contact and the matched point kinds.
+- Candidate ordering is for UI presentation only and never selects a winner.
+- Review case does not itself merge records or grant access to candidate contact history.
+
+**Merge provenance**
+- A separate immutable record of survivor, absorbed contact, reviewer, reason, request/idempotency key, expected versions, timestamp and exact relationship-move journal.
+- Losing contact remains as a tombstone/redirect; never hard-delete it.
+- Reversal is a separately authorized compensating command and must fail closed if subsequent changes make exact reversal unsafe.
+
+The existing contact columns may remain as a temporary compatibility projection during migration, but there must be exactly one authoritative write path. Do not maintain independently mutable legacy phone/email columns and contact-point rows.
+
+### 73.4 Matching and normalization policy
+
+Identity matching must be deterministic, versioned and conservative.
+
+- Normalize phone and email using explicit injected/versioned normalizers; do not infer a production national numbering policy from the current regex or spike fixture.
+- Phone policy must define country code, national trunk prefix, extensions, short codes, invalid/incomplete values and international formats.
+- Email policy must define trimming, case handling, Unicode/domain normalization and which transformations are intentionally not performed. Do not assume plus-address or provider-specific alias equivalence.
+- Preserve the original submitted/display value and provenance. Never replace source data merely because a normalizer produces the same key.
+- A normalizer version change requires collision preflight and reviewed re-index/backfill plan.
+- Matching on phone/email is exact normalized matching only for the initial review candidate. Name similarity, transliteration, address, family name, birth date or fuzzy scoring may be future supporting signals, but must never trigger auto-attachment or auto-merge.
+- Invalid or unusable input is not a match. Missing contact points do not imply that two records are different people.
+- Phone/email verification, consent to contact, and identity ownership are separate facts. An inbound call or form submission is not proof of verified identity.
+
+Candidate behavior:
+- phone match only → create review case, show phone match;
+- email match only → create review case, show email match;
+- both match same contact → one candidate with both match types; still review;
+- phone matches contact A and email matches contact B → one conflict case with both candidates; no winner;
+- one identifier matches several contacts → include all matching contacts;
+- shared family/business identifier → allow reviewer to mark shared point and keep records separate;
+- no match → create a new contact and lead normally;
+- same provider submission replay → return original lead/review case without creating another;
+- changed payload under same provider submission ID → idempotency conflict, not a silent update.
+
+### 73.5 Intake preservation and canonical review workflow
+
+The recommended intake transaction is:
+
+1. Validate trusted provider/manager identity, request schema and submitted contact points.
+2. Acquire provider/submission idempotency lock.
+3. Check exact submission replay; same payload returns original result, changed payload conflicts.
+4. Normalize available identity points using the configured version.
+5. Acquire deterministic transaction-scoped identity locks in sorted order. Lock identifiers must be opaque hashes; raw phone/email must not be embedded in lock-key text.
+6. Query all existing contacts matching any submitted point; never use arbitrary `LIMIT 1` to choose a candidate.
+7. Create a provisional contact and preserve the enquiry as a new lead linked to that provisional contact.
+8. Create one durable review case and candidate row for every matching existing contact, storing only match kinds/counts in the summary.
+9. Write allowlisted audit/outbox references without raw PII.
+10. Commit the contact, lead, case, candidates and audit atomically.
+
+If any required write fails, the transaction rolls back. Never drop the enquiry, attach it to a guessed contact or return a non-durable warning that cannot be found later.
+
+Manual manager intake, future provider intake and any import path must call the same canonical identity decision. Do not build one matching implementation per ingress channel.
+
+### 73.6 Review queue and resolution contract
+
+The review queue is a manager/reviewer operational workflow, not a general contact directory.
+
+A review item should show only:
+- review case ID, age, status and match types;
+- candidate contact IDs and the minimum masked/authorized identity fields needed for comparison;
+- associated lead reference and assigned owner;
+- a bounded impact preview with counts of leads, interactions, tasks and deals;
+- source/provenance and whether an identity point is verified, if such state exists.
+
+It must not reveal all candidate contact history to an agent merely because that agent owns the new lead. Reviewer access and candidate detail access require a separate named permission and row/field scope. Existing manager lead-read permission and D-05 do not automatically grant identity review or merge authority.
+
+Permitted human outcomes:
+1. **Same person — merge requested:** reviewer selects survivor, confirms impact preview and supplies a reason. This invokes a separate merge command; it does not happen as a side effect of resolving the review case.
+2. **Different people / shared identifier:** keep contacts separate and associate the shared contact point with both where policy permits.
+3. **False/unusable match:** keep records separate and mark the point disputed/invalid or excluded from future matching under a reasoned correction.
+4. **Insufficient evidence:** leave pending or defer; no forced decision.
+5. **Duplicate submission:** link to the original submission result under idempotency rules; do not create a contact merge.
+
+A matching name is not a tie-breaker. A reviewer must not resolve a cross-contact phone/email conflict by silently selecting the first result.
+
+### 73.7 Explicit merge command — future and separately gated
+
+No merge command is currently available. If later approved, it must be a dedicated domain command, not a generic contact update/delete.
+
+Required command contract:
+- dedicated action permission, default deny;
+- authenticated reviewer identity derived server-side;
+- survivor contact explicitly selected;
+- absorbed contact(s), reason code and human-readable reason supplied;
+- expected versions for every affected contact, lead and relation set;
+- preview token/reference tied to the exact preview version;
+- deterministic locking of all contact IDs and identity-point keys;
+- stale preview/version returns conflict and requires a fresh preview;
+- idempotency key with payload hash; exact retry returns original result, changed payload conflicts;
+- one transaction for relationship moves, point reconciliation, field decisions, merge journal, review resolution, audit and outbox;
+- no hard deletion; stable tombstone/redirect from absorbed contact to survivor;
+- compensation journal sufficient to explain and, where safe, reverse every relation move;
+- reversal is another explicit authorized command, never an automatic rollback of business history.
+
+The merge impact inventory must include at minimum:
+- all leads linked to either contact;
+- interactions and tasks directly referencing either contact;
+- deals and all downstream booking/document/finance references reachable through their lead/deal identity;
+- contact points, attribution/first-touch/last-paid-touch fields and source provenance;
+- custom fields and metadata, if contact-level custom fields are enabled;
+- audit events, timeline references, saved views/search indexes and any exports/cache projections.
+
+The current deal schema enforces `key_deals(lead_id, contact_id)` against the matching `key_leads(lead_id, contact_id)` pair. A merge that changes only `key_leads.contact_id` can violate this invariant or leave deals inconsistent. Interactions/tasks also hold direct contact foreign keys. A future merge must enumerate and reconcile every dependent row under explicit domain rules, not assume a single FK update is sufficient.
+
+Field conflict policy must be explicit:
+- preserve source display values and verification/provenance;
+- do not overwrite non-empty phone/email/name by last-write-wins;
+- do not combine first-touch or last-paid-touch attribution without a defined deterministic rule;
+- record which field values were retained, rejected or marked disputed;
+- preserve original records and history, not rewrite historical audit payloads.
+
+### 73.8 Lead, deal and analytics integrity
+
+Contact merge is not lead merge and not deal merge.
+
+- Each genuine enquiry retains its own lead ID, received timestamp, source, campaign attribution, owner/assignment history and task/interactions.
+- Multiple leads may belong to one contact; repeat enquiries are not duplicates solely because contact points match.
+- Each confirmed booking/deal retains its immutable deal ID and booking-agent snapshot.
+- Contact reconciliation must not change booking confirmation, deal lifecycle, commission basis, financial outcome or bank reconciliation.
+- Sales analytics must continue counting distinct leads and deals according to existing cohort and KPI definitions. It must not collapse historical lead counts when contacts are merged.
+- Attribution provenance and UTM cohort fields remain on the original lead; do not move a campaign's lead source to the contact as a replacement for lead-level attribution.
+- Any projection/cache/search invalidation after a merge must use the existing typed projection dependency mechanism; no second event engine or synchronization queue.
+- Existing saved views, filters, exports and deep links must resolve stable contact IDs through tombstones/redirects without leaking data across authorization scopes.
+
+### 73.9 Legacy preflight and migration/cutover gate
+
+The isolated spike contains `summarizeLegacyContactIdentity`, a pure in-memory preflight summarizer that groups legacy rows using injected normalizers and returns contact IDs/counts without returning raw identity values.
+
+It is not an operational database scanner: it does not connect to a live DB, paginate/snapshot production data, persist a report, or modify rows/indexes. The spike's PostgreSQL acceptance uses a synthetic legacy table shape, not the canonical production migration chain. No real client PII or production database was used.
+
+Before any migration:
+1. Inventory every writer, reader, export, route, UI form, background job, report and external integration that reads/writes `key_contacts.phone/email/phone_key`.
+2. Produce a read-only, consistent-snapshot collision inventory using a reviewed, access-controlled runner and explicit normalizer versions.
+3. Classify collision groups: shared family/business point, likely same person, invalid data, formatting collision, cross-contact phone/email conflict, unresolved.
+4. Report counts and contact IDs only in the general report; raw identity values remain restricted to authorized review.
+5. Add contact-point and review tables alongside the legacy columns/indexes; do not drop old indexes as a first step.
+6. Backfill existing phone/email values preserving source contact IDs, display values and provenance; do not auto-merge collision groups.
+7. Reconcile row counts, identity-key counts, collision counts, invalid values and deterministic checksums.
+8. Introduce canonical intake behind an internal feature flag with one authoritative writer; do not run two independently mutable identity stores.
+9. Test against the exact canonical migration chain, including legacy backfill, all ingress writers, concurrent submissions, shared identifiers and rollback/failure injection.
+10. Cut over only after protected API/BFF paths, permissions, audit, privacy, monitoring and recovery are accepted.
+11. Retire global unique indexes only in a separate reviewed migration after every writer/read path has moved to contact points.
+12. Rehearse forward recovery. Once shared identifiers are accepted, restoring global uniqueness may be impossible without destroying valid shared identity relationships. Do not promise a one-click schema rollback that reintroduces the old uniqueness rule.
+
+No preflight is authorized against real client data in this WP.
+
+### 73.10 Privacy, access and data quality controls
+
+- Keep raw phone/email/name out of audit metadata, error strings, advisory lock text, generic workflow payloads and logs.
+- The current provider repository's `contactConflicts` metadata shape is a PII duplication risk; future replacement must store only identifiers, reason codes and minimal non-PII summaries.
+- Contact search and review queue must be server-scoped and field-minimized. Do not expose a global agent contact directory.
+- Shared contact visibility across agents is an unresolved confidentiality rule; the existing contact scope allows access when a contact has at least one lead assigned to the agent, so a shared contact may become visible to more than one agent.
+- Review permission, merge permission, second approval thresholds, contact point verification, correction, retention and deletion are owner/legal decisions. Do not infer them from manager role.
+- A shared phone number does not imply shared consent. Contact preference/opt-out belongs to the individual and channel/purpose, not to the phone string alone.
+- Preserve source and verification provenance when a point is corrected, replaced or marked invalid.
+- Do not use fuzzy matching to expose a candidate's private contact history or create a review case that grants read access.
+- Rate-limit review searches and merge previews; audit sensitive candidate access without copying identity values.
+- Retention/deletion must account for legal obligations, active deals, signed contracts and finance records. No blanket retention period is invented.
+
+### 73.11 Priority implementation backlog
+
+| Priority | Work item | Exit condition |
+|---|---|---|
+| P0 | IDQ-01 Canonicalize intake identity decision | Provider and manager intake share one canonical identity-resolution contract; no silent attachment; every collision creates a durable review case. |
+| P0 | IDQ-02 Contact-point model and migration plan | One-to-many contact points support shared phone/email; legacy indexes remain until cutover acceptance. |
+| P0 | IDQ-03 PII minimization | Raw identity conflicts removed from generic metadata/log/audit; allowlisted identifiers and counts only. |
+| P0 | IDQ-04 Idempotency and concurrency | Same submission replay is stable; distinct colliding enquiries are both preserved; identity locks are deterministic and versioned. |
+| P0 | IDQ-05 Review authorization contract | Dedicated reviewer/read permissions, field-level masking, candidate scope and audit are approved and server-enforced. |
+| P1 | IDQ-06 Review queue and resolution UI | One durable review case workflow with all candidates and non-merge outcomes; no generic contact directory. |
+| P1 | IDQ-07 Legacy collision preflight | Operational read-only consistent-snapshot runner, normalizer version, restricted report and reviewed classifications. |
+| P1 | IDQ-08 Contact point provenance and verification | Source, effective time, verification/correction state and history are explicit. |
+| P1 | IDQ-09 Merge impact preview | Complete relation inventory, field conflicts, expected versions and stable preview token. |
+| P2 | IDQ-10 Explicit merge and compensation | Separate authorized command, atomic relationship movement, tombstone, immutable journal and safe reversal. |
+| P2 | IDQ-11 Projection/search reconciliation | Existing timeline, analytics, saved views and search resolve stable IDs without duplicate records or scope leaks. |
+| P2 | IDQ-12 Canonical cutover and index retirement | All writers/readers migrated; exact PostgreSQL chain accepted; recovery rehearsed; old global indexes retired separately. |
+
+### 73.12 Acceptance scenarios
+
+1. A phone-only match creates a durable review candidate and does not attach or merge automatically.
+2. An email-only match creates a durable review candidate and does not attach or merge automatically.
+3. Phone and email matching the same contact still require human review.
+4. Phone matching contact A and email matching contact B creates one conflict case containing both candidates.
+5. One normalized phone shared by several family members returns all matching contacts.
+6. One normalized email shared by several people returns all matching contacts.
+7. No query uses arbitrary `LIMIT 1` to select an identity candidate.
+8. A new enquiry is preserved as its own lead while identity review is pending.
+9. A repeated genuine enquiry from an existing customer creates a separate lead, not a duplicate-contact merge.
+10. Exact provider/submission retry returns the original lead and review case.
+11. Changed payload under the same provider/submission ID returns an idempotency conflict.
+12. Two distinct concurrent submissions with the same identity point both persist and produce deterministic review candidates.
+13. A failure during contact, lead, point, review-case, candidate, audit or outbox write rolls back the full intake transaction.
+14. Provider and manual manager intake use the same canonical identity decision.
+15. Manager manual intake collision does not stop at an untracked 409 once the review workflow is implemented.
+16. Explicit selection of an existing contact is separately authorized and audited; it is not inferred from a match.
+17. Phone normalization handles country/trunk prefixes and invalid/short inputs according to the approved versioned policy.
+18. Email normalization does not collapse aliases or Unicode variants without an approved policy.
+19. Normalizer upgrade runs preflight and reports changed collision groups before cutover.
+20. A shared phone/email can be represented on multiple contacts without a global uniqueness violation.
+21. Review summary and audit do not contain raw phone, email, name or message content.
+22. Advisory lock keys contain only opaque hashes, not raw identity values.
+23. Review queue is inaccessible without the dedicated reviewer action.
+24. Candidate contact details are field-minimized and scoped; opening a review case does not grant broad history access.
+25. Agent cannot inspect an unrelated candidate contact or another agent's lead history through identity review.
+26. Manager lead-read permission alone does not grant merge permission.
+27. Review resolution to “different people/shared point” keeps contacts separate and records the reason.
+28. False/unusable identity point can be marked disputed/corrected with source provenance retained.
+29. Insufficient-evidence case can remain pending without forcing a merge decision.
+30. Merge requires explicit survivor selection, reviewer, reason, expected versions and idempotency key.
+31. Stale contact/relation version invalidates the merge preview and requires a new preview.
+32. Merge impact preview includes all leads, interactions, tasks, deals and downstream references.
+33. Merge transaction preserves every FK, including direct interaction/task contact references and deal composite lead/contact identity.
+34. Merge does not change lead IDs, received timestamps, source attribution or lead cohort membership.
+35. Merge does not change deal IDs, booking snapshots, signed-contract state, commission basis or finance movements.
+36. Merge writes immutable provenance and a complete relationship-move journal.
+37. Absorbed contact is retained as a tombstone/redirect; no hard delete occurs.
+38. Reversal is a separate authorized compensating command and fails closed if exact reversal is unsafe.
+39. Exact merge command retry returns original result; changed payload with same key conflicts.
+40. Projection/search/saved-view invalidation occurs after committed merge through existing dependencies; failed refresh does not replay the merge.
+41. Global unique indexes are not removed before all writers/readers use the contact-point model.
+42. Read-only preflight uses a consistent snapshot, bounded batches, approved normalizer version and restricted report retention.
+43. Migration backfill is idempotent and preserves source contact IDs and display values.
+44. Migration reconciliation compares counts/checksums and does not auto-resolve collision groups.
+45. No real-data preflight, migration, index retirement, merge, runtime wiring or deployment occurs before owner approval and full acceptance.
+
+### 73.13 Open owner decisions and existing issue
+
+Issue #33 remains OPEN. The owner-approved invariant is clear, but the following implementation decisions remain unresolved:
+
+1. Approve provisional-contact + durable review case as the canonical intake behavior for both manual and future provider intake.
+2. Select production phone and email normalization rules and their versioning/upgrade policy.
+3. Decide whether provisional contacts appear in ordinary manager/agent lists and how pending-review leads are assigned.
+4. Name the reviewer role and approve exact permissions/field visibility for the review queue.
+5. Decide whether high-impact merges require a second approver.
+6. Approve shared family/business phone and email representation and contact-level consent boundaries.
+7. Define contact-point verification, correction, invalidation and provenance policy.
+8. Define survivor selection, field conflict handling, attribution merge policy, relationship reassignment and compensating reversal semantics.
+9. Approve review/merge audit fields, sensitive access audit, retention and deletion/legal-hold policy.
+10. Approve operational preflight, cutover pause/queue, monitoring and forward-recovery ownership.
+
+The existing design proposal and spike are useful prior work, not proof that these decisions or production behavior are approved. Keep issue #33 open until implementation and acceptance are complete.
+
+### 73.14 Readiness verdict
+
+The project already contains a strong identity-review proposal and an isolated proof of provisional contacts, multi-value contact points, durable review cases, all-candidate matching, deterministic locks, idempotent intake and PII-minimized summaries. These assets should be reused rather than designing a second identity subsystem.
+
+The current canonical candidate runtime still does not satisfy the full owner-approved invariant. Provider intake can silently attach to one matched contact; manual intake rejects a collision without a durable review case; global phone/email unique indexes still prevent shared identifiers; direct contact references and the deal composite FK make merge a cross-domain operation. No merge/unmerge runtime command or review queue is present.
+
+The safe first implementation sequence is therefore: canonical intake and PII minimization → contact-point/review schema and backfill → reviewer permissions and queue → legacy preflight and cutover → only then a separately approved merge preview/command/compensation workflow. Do not implement merge as part of the first identity-review tranche.
+
+Documentation-only. No production source, schema, migration, unique index, route, permission, review UI, merge command, contact record, real client PII, preflight, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. Issue #33 remains OPEN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
