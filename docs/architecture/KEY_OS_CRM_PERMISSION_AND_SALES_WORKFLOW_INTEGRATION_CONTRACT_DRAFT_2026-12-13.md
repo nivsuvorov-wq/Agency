@@ -6521,3 +6521,92 @@ This does not authorize new finance actions, new roles, bank integrations, schem
 - `deal-repository.mjs`: `d5564a027db833086b23c24aaef202e6e0348b0c`
 
 **WP-08M exit:** exact remaining booking blockers are confirmed: missing BFF POST allowlist entry and missing Event Core named-action enforcement/registry entry. Existing domain invariants should be reused. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
+
+
+## 47. WP-08N — Showing → Feedback → Buyer Matching → Booking Evidence Trace
+
+**Scope:** static source trace of the first-release showing-to-booking journey. Agent finance remains deferred under WP-08L. Source baseline: candidate tree `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`, branch `feature/key-os-phase2-won-milestone-ui`. No runtime/database/tests were executed.
+
+### 47.1 Journey as implemented
+
+1. **Schedule showing.** UI requires at least one concrete property for `eventPurpose='showing'`. Calendar event repository persists the lead, responsible agent, attendees and linked property IDs. It validates property/project/developer availability at scheduling/update time; this is a point-in-time check, not an inventory reservation.
+2. **Complete showing.** The event is moved to `completed` only after its scheduled end. Showing schedule/details become terminal/frozen after start; completed/cancelled showings cannot be reopened through ordinary update.
+3. **Record attendance.** Agent or manager records `held`, `buyer_no_show` or `other_not_held` after the showing window ends. Manager correction requires a reason and is rejected if downstream interaction/task/property-feedback evidence already uses the result.
+4. **Record meeting summary and follow-up.** For a held showing, the responsible agent can record a lead interaction linked to the calendar event and create the next task in one transaction. Repository re-locks the lead/event, verifies lead/contact identity, completed+held status, elapsed showing window and responsible agent. The interaction and task have idempotency checks and audit/outbox writes.
+5. **Record per-property reactions.** Responsible agent records `interested`, `considering`, `not_interested` or `wants_another_showing` for each property linked to that showing. Each write is independently idempotent and audited; a correction creates a new version and requires a reason.
+6. **Buyer Matching consumes reactions.** Buyer Matching read model joins shortlist items to the latest property feedback for the same lead/property and returns reaction history. Manager and assigned agent can read Buyer Matching under lead scope.
+7. **Mark shortlist item presented.** The transition to `presented` requires a completed, held showing containing that property. It does not require a separate reaction record.
+8. **Record booking.** Existing booking command creates a deal from the canonical lead and current responsible agent snapshot. It does not require attendance or property-feedback rows. This is intentional under the owner decision that showing freshness is warning-only, not an automatic booking block.
+
+### 47.2 Verified authorization and transport
+
+- BFF allowlist already contains exact UUID-constrained routes for attendance POST, event property-feedback GET and lead/event/property feedback POST. No additional BFF route gap was found for this journey.
+- Attendance POST enforces mutation protection and named actions `calendar.event.attendance.record` (agent/manager) and, for manager corrections, `calendar.event.attendance.correct` (manager).
+- Property feedback POST enforces mutation protection and `interaction.record_and_followup` on the lead resource. The action is currently agent-only; the repository additionally enforces that the authenticated actor is the showing's responsible agent.
+- Property feedback list GET is scoped in the repository to the responsible agent. A manager cannot use this raw event feedback list unless they are the responsible agent; manager can inspect latest reaction/history through Buyer Matching under manager lead scope.
+- Event Core runtime constructs and injects the dedicated showing-feedback repository.
+- Calendar event create/update, attendance and feedback use existing repositories/tables; no second event engine or feedback store is required.
+
+### 47.3 Data integrity and partial-completion behavior
+
+- Showing identity is tied to lead + calendar event + linked property. Feedback cannot be attached to a different lead or an unlinked property.
+- Attendance is a distinct event fact; it is not inferred from interaction outcome.
+- General meeting summary/task and each per-property reaction are separate commands, not one atomic multi-property transaction.
+- UI records the summary first, then submits property reactions individually. If a later property write fails, the summary and any earlier property writes remain committed; UI retains the saved-summary state and per-property idempotency keys so the user can retry remaining work without repeating the committed summary.
+- Each per-property correction is versioned; a correction reason is mandatory. Audit and workflow outbox append occur in the same DB transaction as each feedback write.
+- Booking command remains separate and idempotent. A read/refresh failure must not replay a successful booking write.
+- Property availability is checked for showing scheduling and Buyer Matching transitions, but KEY OS never reserves or changes developer inventory.
+
+### 47.4 Gaps and risks
+
+**N-01 — Lead timeline omits property-feedback events.** `timeline-scope-repository.mjs` includes interactions, selected audit events and calendar events (including attendance and linked properties), but has no projection branch for `key_calendar_event_property_feedback`. Therefore the lead timeline does not show the actual buyer reaction/correction history. Buyer Matching does show it. This is a projection completeness gap, not missing source data. **P1**: add feedback history to the existing timeline projection only if the product expects the timeline to be the unified activity record; reuse existing feedback rows/audit, do not add another event store.
+
+**N-02 — Feedback write action is semantically generic.** The property-feedback route authorizes `interaction.record_and_followup`, although it writes a property-level feedback fact. The current agent-only grant plus repository ownership checks prevent cross-agent writes, but the action name couples two distinct operations. **P1 hardening**: consider a dedicated named action such as `calendar.event.property_feedback.record` (and explicit correction semantics) in a future source tranche; do not broaden the existing generic action.
+
+**N-03 — Manager raw feedback list is not manager-scoped.** The direct event feedback list is responsible-agent-only; manager can see reaction/history through Buyer Matching, but the direct list's notes and complete correction details are not exposed to manager through that endpoint. **Owner/product clarification only if required**: decide whether manager needs a dedicated scoped review view or Buyer Matching is sufficient. Do not silently relax the repository check.
+
+**N-04 — Booking does not require showing evidence.** This matches the explicit owner decision: showing freshness is warn-only and booking remains manager-only. Do not add a hidden attendance/feedback prerequisite. UI may show a freshness warning and retain the manager's explicit booking confirmation.
+
+### 47.5 Acceptance cases to retain
+
+- Showings cannot complete before their end; attendance cannot be recorded before the end.
+- Only responsible agent records interaction summary and property reactions; manager attendance corrections require reason and are blocked after downstream evidence.
+- Property feedback rejects mismatched lead/event/property and unlinked properties.
+- Same idempotency key + same payload returns same fact; changed payload conflicts.
+- Correcting property reaction requires reason, increments version, preserves prior history and writes audit/outbox atomically.
+- Buyer Matching returns latest reaction/history for the same lead/property; no feedback from another lead/property may bleed into the shortlist.
+- `presented` requires held completed showing for the property; `interested` requires the property to remain available.
+- Partial UI submission can be resumed without duplicating summary or already-committed property reactions.
+- Lead timeline acceptance explicitly documents whether property-feedback events are expected; if yes, verify new projection coverage.
+- Booking can be recorded by manager without a mandatory feedback row or developer attachment; it does not reserve inventory.
+
+### 47.6 Status matrix
+
+| Capability | Source status | First-release interpretation |
+|---|---|---|
+| Schedule showing with properties | Exists | Preserve |
+| Complete showing / freeze details | Exists | Preserve |
+| Attendance record/correction | Exists; named actions enforced | Preserve and test |
+| Meeting summary + next task | Exists; atomic command | Preserve and test |
+| Per-property feedback | Exists; agent-owned and versioned | Preserve and test |
+| Buyer Matching consumes feedback | Exists; manager/agent lead scope | Preserve |
+| Shortlist `presented` requires held showing | Exists | Preserve |
+| Booking requires feedback | Not required by design | Do not add gate |
+| Unified lead timeline includes property feedback | Missing | P1 projection decision |
+| Dedicated feedback named action | Generic action currently reused | P1 hardening |
+| Manager raw feedback detail view | Not available through event list; partial visibility via Buyer Matching | Product decision if required |
+
+### 47.7 Source hashes inspected
+
+- `crm-showing-feedback-repository.mjs`: `dc7856c7abac688eb121cdf28b1bc2a00994de80`
+- `crm-calendar-event-repository.mjs`: `72e21232824229de9f28309d8b7ccbfa3f81d4a`
+- `crm-calendar-repository.mjs`: `0d7d9787c75a04ffcadbc0c18463c0647e7d1790`
+- `crm-repository.mjs`: `216c04990e919ecdb63a2b1439036cad66023152`
+- `buyer-matching-repository.mjs`: `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa`
+- `timeline-scope-repository.mjs`: `e8bd47f528262e2443f24b4ca14c2debab27d715`
+- `crm-http.mjs`: `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5`
+- `authz.mjs`: `006b94bb44fda630077c816a888b1940a833ed64`
+- `event-core-auth-proxy.mjs`: `d8a19833357420f085edf40e91feb2096f6c2bf1`
+- `app.js`: `7e3dcb801a00ac942bbe7c1528db919f8aa771db`
+
+**WP-08N exit:** the core showing → attendance → interaction/follow-up → per-property feedback → Buyer Matching → manager booking path exists. The most material first-release gap is timeline visibility of property feedback; booking must remain independent of mandatory feedback evidence per owner decision. Agent finance remains deferred. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
