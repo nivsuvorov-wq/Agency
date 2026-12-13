@@ -1,7 +1,5 @@
 # KEY OS — состояние репозитория и техническая инвентаризация
 
-# KEY OS — состояние репозитория и техническая инвентаризация
-
 **Дата обновления:** 2026-12-13  
 **Текущая базовая ветка:** `main`  
 **Release status:** `INTERNAL_ONLY` — login, MFA and CRM handlers are now source-mounted in the internal Event Core candidate under explicit owner authorization dated 2026-12-13. Runtime/HTTP/PostgreSQL acceptance and production approval remain outstanding.
