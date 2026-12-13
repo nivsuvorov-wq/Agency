@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createServer as createHttpServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { createEmployeeLoginRuntime } from '../src/employee-login-runtime.mjs';
@@ -98,16 +97,25 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
   const passwordHash = await passwordAdapter.hashPassword(PASSWORD);
   await pool.query(
     `INSERT INTO key_user_credentials
-       (user_id, username, password_hash, activated_at, password_changed_at,
-        provisioned_by, updated_by, idempotency_key, last_request_id)
+       (user_id, username, provisioned_by, updated_by, idempotency_key, last_request_id)
      VALUES
-       ($1, $2, $4, now(), now(), $1, $1, $5, $6),
-       ($3, $7, $4, now(), now(), $1, $1, $8, $9)`,
+       ($1, $2, $1, $1, $4, $5),
+       ($3, $6, $1, $1, $7, $8)`,
     [
-      managerId, usernames.manager, agentId, passwordHash,
+      managerId, usernames.manager, agentId,
       'http-manager-provision-' + suffix, 'http-manager-request-' + suffix,
       usernames.agent, 'http-agent-provision-' + suffix, 'http-agent-request-' + suffix
     ]
+  );
+  // Provisioning creates an inactive credential record. Activation is a distinct,
+  // versioned transition and must be attributed to the provisioner in the audit ledger.
+  await pool.query(
+    `UPDATE key_user_credentials
+     SET password_hash=$1, activated_at=now(), password_changed_at=now(),
+         version=version+1, updated_by=$2,
+         last_request_id=last_request_id || ':activate'
+     WHERE user_id = ANY($3::uuid[])`,
+    [passwordHash, managerId, [managerId, agentId]]
   );
 
   const contactA = await pool.query(
