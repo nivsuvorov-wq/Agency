@@ -4,27 +4,9 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
 const conflict=code=>Object.assign(new Error(code),{status:409});
-
-const SPECS=Object.freeze({
-  developers:{
-    table:'key_developers',
-    fields:['name','legalName','website','phone','email','description','status'],
-    select:'id,name,legal_name,website,phone,email,description,status,created_by,updated_by,created_at,updated_at,version',
-    order:'name'
-  },
-  projects:{
-    table:'key_projects',
-    fields:['developerId','name','city','address','description','website','status'],
-    select:'id,developer_id,name,city,address,description,website,status,created_by,updated_by,created_at,updated_at,version',
-    order:'name'
-  },
-  properties:{
-    table:'key_properties',
-    fields:['projectId','building','section','unitNumber','rooms','areaSqm','floor','floorsTotal','price','currency','finishing','layoutUrl','description','externalAvailability','sourceKind','sourceLabel','sourceNote','availabilityCheckedAt','priceCheckedAt'],
-    select:'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_by,updated_by,created_at,updated_at,version',
-    order:'updated_at'
-  }
-});
+const PROPERTY_AVAILABILITY=['available','unavailable','unknown'];
+const SOURCE_KINDS=['manual','nmarket_pro','developer','partner','other'];
+const SINGULAR=Object.freeze({developers:'developer',projects:'project',properties:'property'});
 const COLUMNS=Object.freeze({
   legalName:'legal_name',developerId:'developer_id',unitNumber:'unit_number',
   areaSqm:'area_sqm',floorsTotal:'floors_total',layoutUrl:'layout_url',
@@ -32,9 +14,11 @@ const COLUMNS=Object.freeze({
   sourceKind:'source_kind',sourceLabel:'source_label',sourceNote:'source_note',
   availabilityCheckedAt:'availability_checked_at',priceCheckedAt:'price_checked_at'
 });
-const SINGULAR=Object.freeze({developers:'developer',projects:'project',properties:'property'});
-const PROPERTY_AVAILABILITY=['available','unavailable','unknown'];
-const SOURCE_KINDS=['manual','nmarket_pro','developer','partner','other'];
+const SPECS=Object.freeze({
+  developers:{table:'key_developers',fields:['name','legalName','website','phone','email','description','status'],select:'id,name,legal_name,website,phone,email,description,status,created_by,updated_by,created_at,updated_at,version',order:'name'},
+  projects:{table:'key_projects',fields:['developerId','name','city','address','description','website','status'],select:'id,developer_id,name,city,address,description,website,status,created_by,updated_by,created_at,updated_at,version',order:'name'},
+  properties:{table:'key_properties',fields:['projectId','building','section','unitNumber','rooms','areaSqm','floor','floorsTotal','price','currency','finishing','layoutUrl','description','externalAvailability','sourceKind','sourceLabel','sourceNote','availabilityCheckedAt','priceCheckedAt'],select:'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_by,updated_by,created_at,updated_at,version',order:'updated_at'}
+});
 
 function validatePrincipal(principal){
   if(!principal||principal.active!==true||!['agent','manager'].includes(principal.role)||!UUID.test(principal.userId||''))throw denied();
@@ -90,7 +74,7 @@ export function normalizeCatalogInput(kind,input){
       out[COLUMNS[key]]=isoTimestamp(input[key],key);
       continue;
     }
-    const max=key==='description'?3000:key==='sourceNote'?1000:key==='website'||key==='layoutUrl'?500:key==='email'?160:key==='phone'?40:key==='sourceLabel'?160:160;
+    const max=key==='description'?3000:key==='sourceNote'?1000:key==='website'||key==='layoutUrl'?500:key==='email'||key==='sourceLabel'?160:key==='phone'?40:160;
     out[COLUMNS[key]||key]=cleanText(input[key],key,max,{required:['name','unitNumber'].includes(key)});
   }
   if(out.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email))throw invalid('invalid_email');
@@ -113,9 +97,8 @@ function payloadHash(commandType,kind,id,data,expectedVersion=null){
   return createHash('sha256').update(JSON.stringify({commandType,kind,id:id||null,data,expectedVersion})).digest('hex');
 }
 function expectedVersionOf(input){
-  const value=input?.expectedVersion;
-  if(!Number.isSafeInteger(value)||value<1)throw invalid('expected_version_required');
-  return value;
+  if(!Number.isSafeInteger(input?.expectedVersion)||input.expectedVersion<1)throw invalid('expected_version_required');
+  return input.expectedVersion;
 }
 async function beginCommand(client,actorId,requestId,commandType,hash){
   const inserted=await client.query(
@@ -186,7 +169,8 @@ export function createRealEstateCatalogRepository(pool){
       return result.rows;
     },
     async create(principal,kind,input){
-      validatePrincipal(principal);if(principal.role!=='manager')throw denied();
+      validatePrincipal(principal);
+      if(principal.role!=='manager')throw denied();
       const requestId=requestIdOf(input),data=normalizeCatalogInput(kind,input),spec=SPECS[kind];
       if(!spec)throw invalid('invalid_catalog_object');
       if((kind==='developers'&&!data.name)||(kind==='projects'&&(!data.name||!data.developer_id))||(kind==='properties'&&(!data.project_id||!data.unit_number)))throw invalid('catalog_required_fields_missing');
@@ -208,7 +192,8 @@ export function createRealEstateCatalogRepository(pool){
         const columns=Object.keys(data),values=columns.map(key=>data[key]);
         columns.push('created_by','updated_by');values.push(principal.userId,principal.userId);
         const placeholders=values.map((_,index)=>'$'+(index+1));
-        placeholders[placeholders.length-2]+='::uuid';placeholders[placeholders.length-1]+='::uuid';
+        placeholders[placeholders.length-2]+='::uuid';
+        placeholders[placeholders.length-1]+='::uuid';
         const inserted=await client.query(
           'INSERT INTO '+spec.table+' ('+columns.join(',')+') VALUES ('+placeholders.join(',')+') RETURNING '+spec.select,
           values
@@ -227,7 +212,8 @@ export function createRealEstateCatalogRepository(pool){
       }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
     },
     async update(principal,kind,id,input){
-      validatePrincipal(principal);if(principal.role!=='manager')throw denied();
+      validatePrincipal(principal);
+      if(principal.role!=='manager')throw denied();
       if(!UUID.test(id||''))throw invalid('invalid_catalog_id');
       const requestId=requestIdOf(input),data=normalizeCatalogInput(kind,input),spec=SPECS[kind];
       if(!spec)throw invalid('invalid_catalog_object');
@@ -252,148 +238,14 @@ export function createRealEstateCatalogRepository(pool){
         }
         const keys=Object.keys(data);
         if(!keys.length)throw invalid('empty_catalog_update');
-        if(kind==='properties'){
-          if(data.price!==undefined&&data.price!==null&&data.price!==String(before.price)&&!data.price_checked_at)throw invalid('price_check_timestamp_required');
-          if(data.external_availability&&data.external_availability!==before.external_availability&&data.external_availability!=='unknown'&&!data.availability_checked_at)throw invalid('availability_check_timestamp_required');
-        }
         const values=keys.map(key=>data[key]),sets=keys.map((key,index)=>key+'=$'+(index+1));
         values.push(principal.userId,id,expectedVersion);
-        sets.push('updated_by=
+        sets.push('updated_by=$'+(values.length-2)+'::uuid','updated_at=now()','version=version+1');
         const updated=await client.query(
-          'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=
-        if(kind==='properties'){
-          const changed=(a,b)=>String(a??'')!==String(b??'');
-          const events=[];
-          if(changed(before.price,after.price))events.push('price_changed');
-          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
-          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
-          if(!events.length)events.push('details_changed');
-          for(const eventType of events){
-            await client.query(
-              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
-              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
-            );
-          }
-        }
-        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
-        await completeCommand(client,principal.userId,requestId,id,after);
-        await client.query('COMMIT');
-        return after;
-      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
-    }
-  });
-}
-+(values.length-2)+'::uuid','updated_at=now()','version=version+1');
-        const updated=await client.query(
-          'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,
-          values
-        );
-        const after=updated.rows[0];
-        if(kind==='properties'){
-          const changed=(a,b)=>String(a??'')!==String(b??'');
-          const events=[];
-          if(changed(before.price,after.price))events.push('price_changed');
-          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
-          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
-          if(!events.length)events.push('details_changed');
-          for(const eventType of events){
-            await client.query(
-              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
-              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
-            );
-          }
-        }
-        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
-        await completeCommand(client,principal.userId,requestId,id,after);
-        await client.query('COMMIT');
-        return after;
-      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
-    }
-  });
-}
-+(values.length-1)+'::uuid AND version=
-        if(kind==='properties'){
-          const changed=(a,b)=>String(a??'')!==String(b??'');
-          const events=[];
-          if(changed(before.price,after.price))events.push('price_changed');
-          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
-          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
-          if(!events.length)events.push('details_changed');
-          for(const eventType of events){
-            await client.query(
-              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
-              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
-            );
-          }
-        }
-        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
-        await completeCommand(client,principal.userId,requestId,id,after);
-        await client.query('COMMIT');
-        return after;
-      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
-    }
-  });
-}
-+(values.length-2)+'::uuid','updated_at=now()','version=version+1');
-        const updated=await client.query(
-          'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,
-          values
-        );
-        const after=updated.rows[0];
-        if(kind==='properties'){
-          const changed=(a,b)=>String(a??'')!==String(b??'');
-          const events=[];
-          if(changed(before.price,after.price))events.push('price_changed');
-          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
-          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
-          if(!events.length)events.push('details_changed');
-          for(const eventType of events){
-            await client.query(
-              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
-              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
-            );
-          }
-        }
-        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
-        await completeCommand(client,principal.userId,requestId,id,after);
-        await client.query('COMMIT');
-        return after;
-      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
-    }
-  });
-}
-+values.length+' RETURNING '+spec.select,
+          'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=$'+(values.length-1)+'::uuid AND version=$'+values.length+' RETURNING '+spec.select,
           values
         );
         if(!updated.rowCount)throw conflict('catalog_record_version_conflict');
-        const after=updated.rows[0];
-        if(kind==='properties'){
-          const changed=(a,b)=>String(a??'')!==String(b??'');
-          const events=[];
-          if(changed(before.price,after.price))events.push('price_changed');
-          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
-          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
-          if(!events.length)events.push('details_changed');
-          for(const eventType of events){
-            await client.query(
-              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
-              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
-            );
-          }
-        }
-        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
-        await completeCommand(client,principal.userId,requestId,id,after);
-        await client.query('COMMIT');
-        return after;
-      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
-    }
-  });
-}
-+(values.length-2)+'::uuid','updated_at=now()','version=version+1');
-        const updated=await client.query(
-          'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,
-          values
-        );
         const after=updated.rows[0];
         if(kind==='properties'){
           const changed=(a,b)=>String(a??'')!==String(b??'');
