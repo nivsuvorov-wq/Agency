@@ -26,7 +26,7 @@ test('single lead read enforces both lead ID and trusted actor in SQL', async ()
   assert.deepEqual(captured.values, [leadId, agentId]);
 });
 
-test('manager lead list reads the agency queue including unassigned leads without agent-only filtering', async () => {
+test('manager lead list reads agency lead fields including unassigned leads but excludes contact PII', async () => {
   let captured;
   const manager = { userId: agentId, role: 'manager', active: true };
   const repo = createLeadScopeRepository({
@@ -39,8 +39,7 @@ test('manager lead list reads the agency queue including unassigned leads withou
   assert.equal(rows[0].lead_id, leadId);
   assert.equal(rows[0].responsible_user_id, null);
   assert.doesNotMatch(captured.sql, /responsible_user_id\s*=\s*\$/);
-  assert.match(captured.sql, /JOIN key_contacts AS c ON c\.id = l\.contact_id/);
-  assert.match(captured.sql, /c\.name AS contact_name/);
+  assert.doesNotMatch(captured.sql, /JOIN key_contacts|contact_name|contact_phone|contact_email|l\.contact_id/);
   assert.match(captured.sql, /ORDER BY l\.received_at DESC, l\.lead_id DESC/);
   assert.deepEqual(captured.values, [25]);
 });
@@ -54,6 +53,7 @@ test('manager can read a lead by ID regardless of assignment, with bounded ident
   const row = await repo.getLeadForManager(manager, leadId);
   assert.equal(row.lead_id, leadId);
   assert.doesNotMatch(captured.sql, /responsible_user_id\s*=\s*\$/);
+  assert.doesNotMatch(captured.sql, /JOIN key_contacts|contact_name|contact_phone|contact_email|l\.contact_id/);
   assert.deepEqual(captured.values, [leadId]);
 });
 
