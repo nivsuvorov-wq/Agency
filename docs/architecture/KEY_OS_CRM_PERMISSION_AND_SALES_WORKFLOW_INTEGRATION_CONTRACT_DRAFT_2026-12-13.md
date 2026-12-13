@@ -14485,3 +14485,260 @@ Recommended sequence:
 7. Add steward operations to the WP-09T pilot runbook before any real-data onboarding.
 
 Documentation-only. This section does not claim a production master-data registry or operational steward queue exists. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, import, data correction, deployment or production change is made. All 45 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, and INTERNAL_ONLY / NOT_RELEASE_READY remains. main is untouched.
+
+
+---
+
+## 81. WP-09V — First-Release Business Process Configuration & Workflow Policy Contract
+
+**Status:** documentation-only policy and configuration contract. Defines how an agency may govern commercial workflow settings without changing domain invariants, authorization, transaction history or financial truth. It does not assert that a configurable workflow engine or complete policy UI currently exists and does not authorize source/schema/route/UI/migration changes.
+
+### 81.1 Purpose and design boundary
+
+KEY OS must support a consistent agency operating process while allowing legitimate policy differences: assignment defaults, service expectations, task defaults, escalation thresholds, required information at selected transitions and management review cadence. These rules are configurable only where the underlying domain command can safely enforce them.
+
+Do not confuse workflow policy with domain state machine; a required-field rule with proof that a business event occurred; a reminder with an outbound client communication; a manager override with permission to bypass resource authorization; a configurable label/order with a new domain status; or a policy version with historical transaction truth.
+
+**No generic workflow engine is proposed for the first release.** Reuse existing lead, task, interaction, showing, booking, deal, document and finance command boundaries. Where a policy cannot be enforced by an existing server command, expose it as read-only/documented or defer it; do not simulate enforcement in the browser.
+
+### 81.2 Three layers of rules
+
+| Layer | Contents | Change authority | Hard boundary |
+|---|---|---|---|
+| Domain invariants | Identity, authorization, valid transitions, booking/deal boundary, immutable snapshots, idempotency, audit, financial reconciliation, inventory boundary | Product/domain owner through separately approved engineering change | Never weakened by agency setting or override |
+| Agency workflow policy | Assignment defaults, service targets, approved checklists, escalation thresholds, optional steps, review requirements | Authorized agency policy owner; approval/audit required | Cannot create unsupported states, grant access or alter transaction facts |
+| Personal preferences | Work ordering, notification preferences, saved filters, display density, permitted reminders | Individual user within allowed options | Cannot change shared policy, permissions or another user's work |
+
+The server is authoritative for policy resolution and authorization. UI configuration is not the enforcement layer.
+
+### 81.3 Policy registry contract
+
+If implemented, each policy definition must carry immutable policy ID and stable key; domain/type; name, definition and rationale; scope (organization/team/eligible role); typed bounded value; version and lifecycle state; effective dates/timezone; owner, proposer, approver and reason; timestamps/audit references; compatibility and affected workflows; validation and rollout/reversal plan.
+
+A policy key is not a permission key. A setting cannot mint an action, role, resource scope or API route. No arbitrary executable expression, script, SQL, template code or user-supplied predicate is accepted.
+
+Deterministic resolution:
+1. Domain invariant always wins.
+2. Organization policy is default.
+3. Team policy overrides only keys explicitly marked team-overridable.
+4. Personal preference affects only that user's presentation/work ordering.
+5. Missing, invalid, expired or conflicting policy uses a documented safe default or fails closed for the affected command.
+
+Resolved policy version and scope should be inspectable for consequential decisions. Do not infer a value from whichever setting is returned first.
+
+### 81.4 Configuration lifecycle and change control
+
+Lifecycle: Draft → Validated → Impact reviewed → Approved → Scheduled → Active → Monitored → Retired/Suspended.
+
+Every proposal records policy ID/key and old/new value; business reason; affected teams, roles, screens and commands; dependencies/precedence; impact on in-flight records and reports; effective time/timezone; compatibility behavior; proposer, approver and implementer; acceptance evidence and reversal/forward-fix plan.
+
+Draft is not active; approval is not activation. Scheduled changes must not take effect early because a client cached old configuration. Activation is server-observable and audited. High-impact changes follow WP-09Q separation of duties. Emergency suspension cannot delete history or rewrite completed transactions. Reversion creates a new version; it does not erase the earlier version.
+
+### 81.5 Scope and precedence
+
+Organization scope is default. Team overrides are allowed only for explicitly designated keys. Personal preferences never override organization/team policy.
+
+Historical policy context is resolved from the version and effective time captured for the command. If not captured, mark it unavailable; do not reconstruct it retrospectively.
+
+Policy scope does not create data access. Team assignment does not authorize PII access; queue filters do not change ownership; team SLA does not grant reassignment rights; saved views do not change server query scope; policy administration does not imply finance/contact/document/employee access.
+
+### 81.6 Lead lifecycle and sales-stage policy
+
+Lead lifecycle and valid transitions remain domain-owned. Agency policy may govern first-response target, next-action target, suggested follow-up cadence, structured disposition at approved terminal transitions, minimum information prompts where supported, stale/untouched warning thresholds and manager escalation.
+
+Policy may not create a new lead status, skip a transition, mark a lead qualified/won/lost because a timer elapsed, infer consent/client response/successful communication, close a lead because a task expired, treat raw source data as campaign attribution, or silently reassign/overwrite the responsible employee.
+
+A required field is a hard validation only if the owning server command validates it. Otherwise it is a checklist warning/backlog item, not claimed enforcement. A policy cannot block unrelated valid work through UI-only validation.
+
+### 81.7 Assignment and workload policy
+
+The first-release boundary retains manual manager lead intake and approved assignment operations. Policy may define transparent recommendations: eligible team/role pool, active employee criteria, workload target, priority guidance, reassignment review, notification to affected staff and effective-dated team membership.
+
+No automatic assignment algorithm is assumed. Any later round-robin/weighted assignment requires owner approval of fairness, eligibility, capacity, tie-breaking, absence handling, conflict behavior, audit and rollback.
+
+Assignment policy cannot make an inactive employee eligible; bypass resource authorization; change immutable booking-agent snapshot; rewrite historical ownership; reassign without an authorized command; use protected characteristics as ranking signals; or expose restricted employee workload/PII. Managers remain accountable for actual assignments until a server-side automated policy is separately implemented and accepted.
+
+### 81.8 Tasks, follow-up and service targets
+
+Policy may define suggested due-date defaults, priority guidance, overdue warnings, escalation windows and manager review cadence for existing task types.
+
+Task lifecycle remains open → completed/cancelled and terminal. Policy cannot reopen a completed task; a new task requires a supported authorized operation. A due date is a target, not proof of client contact or work completion. An overdue signal is not a business event. A reminder is internal unless a separately approved communication provider and consent path exist.
+
+Time calculations must specify timezone, working days/hours/holidays, canonical start event (received/assigned/other), pause conditions, reassignment/leave handling, daylight-saving behavior, threshold boundary and clock source. Until the agency approves its working calendar, do not silently assume weekdays or local time. Label wall-clock and business-hours elapsed time separately.
+
+### 81.9 Showings, booking and deal transition
+
+Policy may define preparation checklist, internal reminders, feedback review target and escalation for overdue feedback. It may not infer attendance from a calendar slot; showing freshness remains warn-only for booking; or bypass manager-only action deal.booking.record_confirmed.
+
+Booking does not require developer confirmation URL, document, attachment or evidence ID (owner decision). Policy cannot mutate/reserve/lock/release developer inventory, create a deal before confirmed booking, or change immutable booking-agent snapshot or trusted recorder.
+
+### 81.10 Documents and transaction checklist policy
+
+Policy may define internal document request order, due-date guidance, responsible role, review checklist and escalation. It cannot change WP-09L state/evidence semantics:
+- Checklist completion does not prove legal completeness.
+- handed_off/acknowledged remain staff-entered unless a trusted external provider is later selected and integrated.
+- Signed-contract confirmation remains manager-only under deal.contract.confirm_signed with existing signedAt requirement.
+- A category does not prove authenticity, developer acceptance, lender approval or registration.
+- No setting makes quarantined/unscanned attachment available.
+- Agent finance remains deferred; it cannot be enabled through checklist configuration.
+
+### 81.11 Finance and KPI policy boundary
+
+Manager finance remains the only first-release finance workspace. Policy may define internal review cadence, reconciliation exception thresholds and report presentation only under approved accounting policy.
+
+Policy cannot execute bank transfers; create/reconcile/reverse/pay movements; alter commission basis/payout evidence/signed-contract facts; expose agent finance; infer receipt from expected commission/accrual; infer ROMI while WP-09J accounting policy is unresolved; or change KPI denominator/cohort/formula without versioning, effective dating and approval. No silent historical KPI restatement.
+
+### 81.12 Exceptions and manager overrides
+
+An override is a named, bounded, auditable domain action—not a hidden bypass switch. Each supported override defines policy key/resource, eligible actor/permission, permitted range/duration, mandatory reason, expected version/idempotency, second-approval requirement, downstream effects, audit and read-back verification.
+
+No generic superuser bypass. Overrides cannot violate identity, authorization, immutable history, booking/deal boundary, attachment scanning, finance reconciliation or inventory ownership. If no supported override command exists, the policy is not overridable.
+
+### 81.13 Notifications and communication safety
+
+Policy may tune internal reminders/preferences within existing notification capabilities. It cannot turn a reminder into an external client message. First-release communications remain manual-only: no automatic SMS/email/messenger dispatch, dialer, bulk campaign, AI agent or autonomous follow-up. Consent and suppression remain channel/purpose-specific and auditable under WP-09M. Notification failure is never represented as successful client communication; the known read-receipt BFF gap is not bypassed by policy.
+
+### 81.14 Configuration UX and operational visibility
+
+A future configuration surface should show personal/team/organization scope; current value, scope, version, status and effective period; inherited value and precedence; validation; impact preview; change history; draft versus active; unsupported enforcement warnings; and accessible mobile loading/empty/error/permission states. No dead controls or success messages before server confirmation.
+
+A read-only policy inspector should explain why a rule applies for a team/record/time without exposing secrets or restricted PII. No raw JSON/script editor for ordinary managers.
+
+### 81.15 Policy evaluation, caching and projections
+
+Consequential commands resolve policy server-side and validate it against domain invariants. Cache keys include organization/team scope and policy version; activation/retirement invalidates affected caches; stale clients cannot silently apply expired policy; command responses expose effective version where useful. Cache miss uses safe documented fallback or rejects affected command. Refresh failure never replays a committed business command.
+
+Changes affecting dashboards, queues, task defaults or management signals use WP-07E dependencies. No separate event bus, rules runtime or analytics engine.
+
+### 81.16 First-release configuration scope
+
+**Candidate settings, only where existing server-side support is verified and owner-approved:**
+- organization timezone and approved working calendar;
+- first-response/follow-up warning thresholds;
+- manager review/escalation thresholds;
+- due-date defaults for already supported task types;
+- approved disposition vocabulary and transition prompts;
+- team assignment defaults within existing manual manager assignment;
+- showing feedback review target (warn-only);
+- internal reminder preferences;
+- manager dashboard display/filter preferences.
+
+**Excluded without separate approval:** generic workflow designer/state machine; new lead/task/deal states; autonomous assignment/reassignment; automatic qualification/loss/booking/deal creation; automated client messaging/dialer/bulk/AI follow-up; inventory synchronization/reservation; agent finance/compensation self-service; finance execution/bank connectivity; unrestricted overrides; executable rules/scripts/SQL; retroactive transaction rewrite; settings implying legal, mortgage, developer or registry acceptance.
+
+### 81.17 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| WFP-01 | P0 | Inventory policy-like settings and hard-coded assumptions | Evidence-backed settings register |
+| WFP-02 | P0 | Map domain invariants versus configurable agency policy | Approved invariant/policy matrix |
+| WFP-03 | P0 | Define policy owner, proposer, approver and steward | Owner-approved governance |
+| WFP-04 | P0 | Define organization/team/personal scope and precedence | Deterministic resolution contract |
+| WFP-05 | P0 | Define version, effective dating, activation and retirement | Version lifecycle acceptance |
+| WFP-06 | P0 | Verify server-side enforcement for every proposed setting | Command-to-policy trace |
+| WFP-07 | P1 | Define working calendar/timezone and SLA calculation | Approved time policy |
+| WFP-08 | P1 | Define lead response/follow-up thresholds | Sales operations policy |
+| WFP-09 | P1 | Define manual assignment eligibility and override controls | Assignment policy/negative tests |
+| WFP-10 | P1 | Define task due-date defaults and escalation | Task policy acceptance |
+| WFP-11 | P1 | Define showing feedback target and warn-only behavior | Showing policy acceptance |
+| WFP-12 | P1 | Define document checklist without changing evidence semantics | WP-09L-aligned acceptance |
+| WFP-13 | P1 | Define manager override action/reason/separation | Permission matrix |
+| WFP-14 | P1 | Define policy inspector, impact preview and history UX | UX acceptance |
+| WFP-15 | P1 | Define cache invalidation/projection dependencies | WP-07E traceability |
+| WFP-16 | P2 | Add policy recertification cadence | Signed review evidence |
+| WFP-17 | P2 | Prepare policy operations and rollback/forward-fix playbook | Operations acceptance |
+| WFP-18 | P2 | Assess whether a later policy domain truly requires generic engine | Separate architecture decision; no first-release engine |
+
+### 81.18 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Domain invariants cannot be weakened by agency or personal settings.
+2. Personal preference cannot override team/organization policy.
+3. Team override is rejected for a key not marked team-overridable.
+4. Policy resolution is deterministic and exposes effective scope/version.
+5. Draft policy does not affect active workflows.
+6. Approval does not activate before effective time.
+7. Expired/invalid policy does not fall back to arbitrary value.
+8. Change records proposer, approver, reason, version and effective period.
+9. Rollback creates a new version and preserves prior history.
+10. Policy key cannot grant role, permission, route or resource access.
+11. UI-only validation is not represented as server enforcement.
+12. Unsupported required-field rules remain warnings/backlog.
+13. Lead timer expiry does not qualify or close a lead.
+14. Lead policy does not infer response, consent or successful communication.
+15. Team assignment policy does not silently reassign existing leads.
+16. Inactive employee is not eligible for new assignment.
+17. Team membership does not grant record access.
+18. Automatic assignment is not enabled without explicit approval/fairness rules.
+19. Task due date is not proof of completed work/client contact.
+20. Task lifecycle remains open → completed/cancelled and terminal.
+21. SLA declares timezone, calendar, start event and pause semantics.
+22. No unapproved working-hours assumption is used.
+23. Showing scheduled is not treated as attended.
+24. Showing freshness remains warn-only for booking.
+25. Only manager-authorized deal.booking.record_confirmed records confirmed booking.
+26. Booking does not require developer confirmation URL/document/attachment/evidence ID.
+27. Policy cannot reserve or mutate developer inventory.
+28. Deal is not created before confirmed booking.
+29. Booking-agent snapshot remains immutable.
+30. Document checklist does not imply legal completeness or external receipt.
+31. Policy cannot bypass attachment scanning/quarantine.
+32. Signed-contract confirmation remains manager-only and preserves signedAt semantics.
+33. Finance setting cannot execute/reconcile movement or expose agent finance.
+34. KPI formula change is versioned and does not silently restate history.
+35. No unsupported ROMI/profitability is inferred from settings.
+36. Manager override requires named authorized action, reason and audit.
+37. No generic superuser bypass exists.
+38. Internal reminder is not presented as external client message.
+39. No automated client dispatch is enabled by workflow configuration.
+40. Notification failure is not presented as successful client communication.
+41. Policy activation invalidates dependent caches/projections under WP-07E.
+42. Projection refresh failure does not replay a committed command.
+43. Configuration UI distinguishes draft, approved, scheduled and active.
+44. User can inspect why a policy applies without seeing restricted data.
+45. No arbitrary script/SQL/executable expression is accepted as policy.
+46. Unsupported settings are read-only/deferred rather than fake controls.
+47. Historical records retain captured policy context.
+48. Missing historical policy context is unavailable, not guessed.
+49. Policy changes do not rewrite completed transactions or historical ownership.
+50. Agent finance remains deferred.
+51. No generic workflow engine or second domain state machine is introduced.
+52. Every proposed first-release setting has verified server-side enforcement before being called operational.
+
+### 81.19 Open owner decisions
+
+1. Who is accountable first-release policy owner: agency owner, sales lead or another role?
+2. Which settings may be organization-wide, team-overridable or personal only?
+3. Which team/role boundaries are valid for policy inheritance?
+4. What is official agency timezone and working calendar, including holidays?
+5. When does first-response time start: receipt, assignment or first eligible working interval?
+6. Which response/follow-up warning thresholds are approved?
+7. Which terminal lead transitions require a loss reason and which values are approved?
+8. Which lead fields are mandatory at each supported transition?
+9. What manual assignment eligibility/workload rules should managers use?
+10. Is future round-robin/weighted assignment desired, and what fairness/capacity constraints apply?
+11. Which task due-date defaults and escalation windows are approved?
+12. Which showing feedback review target is appropriate, retaining warn-only booking behavior?
+13. Which document checklist rules are operationally required versus advisory?
+14. Which policy changes require dual approval/separation of duties?
+15. Which manager overrides are needed, and what reason codes are permitted?
+16. What are activation window and emergency suspension authority?
+17. Which historical reports require policy-version display or labelled restatement?
+18. What cache propagation delay is acceptable?
+19. Which notifications are internal-only and which existing preferences may be configurable?
+20. What policy review/recertification cadence is required?
+
+### 81.20 Readiness conclusion and next sequence
+
+**Verdict: workflow policy is specified, not implemented or operationally accepted.** Existing domain contracts remain authoritative. Source inspection must still distinguish existing settings from hard-coded assumptions and prove server-side enforcement for every proposed setting. No generic workflow engine, configurable state machine or safe override surface is assumed to exist.
+
+Recommended sequence:
+1. Complete WFP-01 source inventory with exact setting, route, command and UI evidence.
+2. Obtain owner decisions for policy ownership, timezone/calendar, SLA, assignment, escalation and overrides.
+3. Complete invariant, scope, precedence and version contracts.
+4. Verify server-side enforcement before presenting any setting as configurable.
+5. Implement only narrowly scoped policy controls through existing domain commands after separate explicit source authorization.
+6. Verify activation, stale-client behavior, audit, concurrency and projection refresh.
+7. Add approved policy operations to WP-09T pilot runbook before any real-data onboarding.
+
+Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, data correction, deployment or production change is made. All 52 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
