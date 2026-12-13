@@ -244,3 +244,47 @@ The journal now returns `bank_movement_traceability`, a bounded (maximum 200 gro
 The response explicitly sets `statement_provenance_status=not_available` and explains that this diagnostic does not prove a bank statement was imported or matched. It is not a reconciliation coverage metric and cannot support a claim that the bank account statement is fully reconciled.
 
 No new table, migration, parser, upload endpoint, connector, file storage, raw bank data handling, or movement mutation was added. Actual statement batch/line ingestion and append-only provenance linkage remain blocked by the owner decisions in §12, especially bank format/storage/access choices and approval of a separate provenance link. Existing reconciled movement facts remain immutable.
+
+## 15. WP-0.4cd — owner decision pack and proposed safe defaults (2026-12-13)
+
+**Status:** DECISION PROPOSAL / NOT APPROVED BY OWNER / DESIGN-ONLY. This section does not authorize schema, API, parser, upload UI, storage integration, migration or runtime work.
+
+The following defaults are proposed to close the nine owner decisions in §12. They remain proposals until the owner explicitly approves or changes them.
+
+| # | Owner decision | Proposed initial default | Gate before implementation |
+|---|---|---|---|
+| 1 | Banks/accounts and formats | Start with one bank account and one export format selected from a real anonymized sample supplied outside Git. Do not claim generic CSV/OFX/MT940/CAMT support. | Owner names first bank/account alias and supplies a redacted sample through an approved secure channel. |
+| 2 | Raw file storage and retention | Use an existing approved encrypted document store only if it supports private object access, immutable/versioned retention, access audit, backup and deletion/retention policy. If no such store exists, block upload implementation; do not store raw statements in Git, app logs or an unreviewed database blob. | Owner/security approval of named storage, region, encryption, retention duration, backup and access-log policy. |
+| 3 | Roles and separation of duties | Separate finance.statement.import, finance.statement.match, finance.movement.reconcile and finance.statement.close. Uploader cannot independently approve their own ambiguous matches or close their own batch. Require a second approver for exception closure and any non-exact match. | Owner approves role mapping, second-approver requirement and audit accountability. |
+| 4 | Closing batches with exceptions | Permit closed_with_exceptions only as an explicit manager action with reason, unresolved line count/amount, currency, exception IDs and named approver. Never label it reconciled or complete. Default SLA: no automatic expiry/closure; unresolved exceptions remain visible until resolved or explicitly accepted. | Owner approves who may close, whether second approval is mandatory, and operational SLA. |
+| 5 | Stable bank identifiers | Prefer bank-provided transaction/entry IDs namespaced by bank/provider and account fingerprint. If absent, use a normalized fingerprint only to identify duplicate candidates; never as proof or auto-merge key. Conflicting reuse of a provider ID blocks the row for review. | Confirm identifier semantics from the chosen bank's anonymized sample and format documentation. |
+| 6 | Booking date vs value date | Preserve both independently. Default cash-flow effective date is booking date for booked transactions; value date remains a separate informational field. Pending/authorized entries are excluded from cash movement. Do not silently substitute value date when booking date is absent; mark review-required until a bank-specific mapping is approved. | Owner approves bank-specific date mapping and its consistency with the existing movement_date policy. |
+| 7 | Aggregates, fees and internal transfers | No fuzzy tolerance and no automatic split/merge. Bank fee is a separate movement only when a distinct booked fee line exists. Net settlement with embedded fee requires documented bank evidence and review. Internal transfer requires exact two-sided evidence; one-sided rows remain unresolved and are excluded from consolidated income/expense. | Owner approves evidence rules for split/aggregate postings, payroll batches, net settlements, fees and both sides of transfers. |
+| 8 | Append-only provenance link | Approve a separate append-only relation between statement line and canonical movement; preserve the existing movement evidence_ref unchanged, especially after reconciliation. Enforce one statement line → at most one movement and one movement → at most one statement line in v1; composite/split/aggregate matching stays blocked for a later approved model. | Owner explicitly approves the separate provenance relation, cardinality and prohibition on replacing original evidence. |
+| 9 | Security and privacy controls | Least-privilege roles; encryption in transit/at rest; malware/type/size/row-count limits; no credentials or payment tokens; raw sensitive values excluded from logs/audit payloads; access audit, backup/restore and retention/deletion process required before accepting real statements. | Security/privacy review approves threat model, storage controls, access log, incident handling, backup and retention. |
+
+### 15.1. Proposed non-negotiable invariants
+
+1. A bank statement line is evidence/staging, never a second cash ledger.
+2. Only a booked bank line that passed validation and explicit review may be linked to an existing canonical movement or used as source evidence for a new unreconciled movement.
+3. Reconciliation remains the existing one-way transition unreconciled → reconciled; no second reconciliation, evidence replacement, reversal, deletion or mutation of the posted amount/date/direction/account.
+4. A statement import never initiates, approves, schedules or executes a bank payment.
+5. Exact matching may propose one candidate; ambiguous, duplicate, split, aggregate, date-mismatch, amount-mismatch and unknown-business-purpose rows remain in review.
+6. Partial statement coverage never implies missing transactions; absent opening/closing controls remain null, not zero.
+7. No cross-currency totals without an approved FX policy.
+8. closed_with_exceptions is a visible management acknowledgement of unresolved facts, not a financial reconciliation success state.
+
+### 15.2. Approval record template
+
+No approval is implied by this document. Before implementation, record each decision with:
+- decision number and exact approved value;
+- approver identity/role and timestamp;
+- evidence reviewed (format documentation/sample reference, never raw sensitive content in Git);
+- policy/design version;
+- any exception and its expiry/review owner.
+
+Unapproved or partially approved decisions remain blockers. Implementation may proceed only for the specifically approved scope; approval of one item does not imply approval of the remaining items.
+
+### 15.3. Current execution boundary
+
+WP-0.4cd is documentation-only. No bank/provider was selected, no real or sample bank file was received, no storage provider was assumed, and no role permissions were added. No SQL table, migration, parser, upload endpoint, connector, UI, movement mutation, tests execution, Actions, database, runtime or deployment is authorized by this decision pack.
