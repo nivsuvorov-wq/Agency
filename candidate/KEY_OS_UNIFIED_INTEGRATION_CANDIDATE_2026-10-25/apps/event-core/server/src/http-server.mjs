@@ -125,7 +125,9 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           method: req.method,
           url: url.pathname + url.search,
           headers: req.headers,
-          body
+          body,
+          requestId: randomUUID(),
+          remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
       }
