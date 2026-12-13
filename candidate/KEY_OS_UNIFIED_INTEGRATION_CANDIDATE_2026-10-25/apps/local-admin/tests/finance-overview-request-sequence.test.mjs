@@ -80,3 +80,45 @@ test('agent compensation UI does not offer reversal flows or reserve prior payme
   assert.doesNotMatch(panel, /Резерв возврата застройщику|pending_refund_reserve|Фактически возвращено|Оформить возврат/);
   assert.doesNotMatch(appSource, /data-finance-agent-payout-reversal-form|payout-reversals/);
 });
+
+
+test('executive finance summary separates account balances, period cash flow and obligations', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panelEnd = appSource.indexOf('\\nasync function createBuyerNoShowRecontactTask', panelStart);
+  const panel = appSource.slice(panelStart, panelEnd);
+  assert.match(panel, /Управленческая сводка/);
+  assert.match(panel, /Подтверждённые остатки/);
+  assert.match(panel, /Денежный поток за период/);
+  assert.match(panel, /Внутренние переводы — отдельно/);
+  assert.match(panel, /Начисленные обязательства перед контрагентами/);
+  assert.match(panel, /Расчёты с агентами — накопительно/);
+  assert.match(panel, /Валюта не суммируется|Валюты не суммируются/);
+});
+
+test('executive cash-flow totals use exact decimal aggregation and never combine currencies', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panelEnd = appSource.indexOf('\\nasync function createBuyerNoShowRecontactTask', panelStart);
+  const panel = appSource.slice(panelStart, panelEnd);
+  assert.match(panel, /const sumMoney=values=>/);
+  assert.match(panel, /BigInt\\(match\\[2\\]\\)/);
+  assert.match(panel, /movementCurrencies=currencyCodes/);
+  assert.match(panel, /Сверенные внешние поступления и расходы/);
+  assert.match(panel, /sumMoney\\(\\[inflow,'-'\\+outflow\\]\\)/);
+});
+
+test('expense obligation totals are hidden when the expense register is truncated', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panelEnd = appSource.indexOf('\\nasync function createBuyerNoShowRecontactTask', panelStart);
+  const panel = appSource.slice(panelStart, panelEnd);
+  assert.match(panel, /expenseSummaryComplete=state\\.loadedSections\\?\\.expenses===true&&!state\\.pagination\\.expenses\\.hasMore/);
+  assert.match(panel, /Полный реестр расходов не загружен/);
+});
+
+test('agent summary distinguishes historical outstanding from currently payable amount', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panelEnd = appSource.indexOf('\\nasync function createBuyerNoShowRecontactTask', panelStart);
+  const panel = appSource.slice(panelStart, panelEnd);
+  assert.match(panel, /Исторический остаток/);
+  assert.match(panel, /Доступно к выплате/);
+  assert.match(panel, /payable_outstanding/);
+});
