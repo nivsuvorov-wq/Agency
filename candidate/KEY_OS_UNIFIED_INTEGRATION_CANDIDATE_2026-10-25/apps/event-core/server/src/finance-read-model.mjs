@@ -861,12 +861,51 @@ export function createFinanceReadModel(pool, {
            LIMIT $7 OFFSET $8`,
           [fromDate, toDate, currency, layer, entityType, entityId, limit + 1, offset]
         );
+        const bankTraceability = await client.query(
+          `SELECT
+             m.account_ref,
+             m.currency,
+             CASE
+               WHEN m.account_ref IS NULL THEN 'missing_account_ref'
+               WHEN EXISTS (
+                 SELECT 1 FROM key_finance_accounts mismatch
+                 WHERE mismatch.account_ref=m.account_ref AND mismatch.currency<>m.currency
+               ) THEN 'currency_mismatch'
+               WHEN a.id IS NULL THEN 'unknown_account_ref'
+               ELSE 'linked_account'
+             END AS account_link_status,
+             count(*)::int AS movement_count,
+             count(*) FILTER (WHERE m.reconciliation_status='reconciled')::int AS reconciled_count,
+             count(*) FILTER (WHERE m.reconciliation_status='unreconciled')::int AS unreconciled_count,
+             count(*) FILTER (WHERE m.evidence_ref IS NOT NULL)::int AS evidence_ref_count,
+             count(*) FILTER (WHERE m.evidence_ref IS NULL)::int AS missing_evidence_ref_count,
+             COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled' AND m.direction='inflow'),0)::text AS reconciled_inflows,
+             COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled' AND m.direction='outflow'),0)::text AS reconciled_outflows,
+             COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled' AND m.direction='inflow'),0)::text AS unreconciled_inflows,
+             COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled' AND m.direction='outflow'),0)::text AS unreconciled_outflows
+           FROM key_finance_movements m
+           LEFT JOIN key_finance_accounts a
+             ON a.account_ref=m.account_ref AND a.currency=m.currency
+           WHERE ($1::date IS NULL OR m.movement_date >= $1)
+             AND ($2::date IS NULL OR m.movement_date <= $2)
+             AND ($3::text IS NULL OR m.currency=$3)
+           GROUP BY m.account_ref,m.currency,a.id
+           ORDER BY m.currency,m.account_ref NULLS LAST`,
+          [fromDate, toDate, currency]
+        );
         const hasMore = result.rows.length > limit;
         return Object.freeze({
           schema_version: 1,
           range: Object.freeze({ from: fromDate, to: toDate }),
           items: result.rows.slice(0, limit),
           page: Object.freeze({ limit, offset, hasMore }),
+          bank_movement_traceability: Object.freeze({
+            status: 'movement_account_traceability_only',
+            scope: Object.freeze({ from: fromDate, to: toDate, currency }),
+            groups: bankTraceability.rows,
+            statement_provenance_status: 'not_available',
+            note: 'This summarizes existing KEY OS movements and account references only. It does not prove that a bank statement was imported or matched to a movement.'
+          }),
           completeness: Object.freeze({
             status: 'partial',
             missing_sources: [
