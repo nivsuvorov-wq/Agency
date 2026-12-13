@@ -121,6 +121,8 @@ test('composed CRM handler reads through scoped repositories and denies manager 
   assert.equal(runtime.bankIntegrations.tochka.getStatus().provider, 'tochka');
   assert.equal(runtime.bankIntegrations.tochka.getStatus().configured, false);
   assert.equal(runtime.bankIntegrations.tochka.getStatus().paymentCapabilities, false);
+  assert.equal(runtime.bankIntegrations.tochkaStatementArchive.enabled, false);
+  assert.equal('deleteStatementArtifact' in runtime.bankIntegrations.tochkaStatementArchive, false);
   const leads = await runtime.handleCrmRequest({ method: 'GET', url: '/api/crm/leads' });
   assert.equal(leads.status, 200);
   const tasks = await runtime.handleCrmRequest({ method: 'GET', url: '/api/crm/tasks' });
