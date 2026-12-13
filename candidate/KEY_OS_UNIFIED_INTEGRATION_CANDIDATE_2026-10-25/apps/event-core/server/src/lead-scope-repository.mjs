@@ -85,13 +85,11 @@ export function createLeadScopeRepository(pool) {
         cursorClause += ' AND (l.received_at, l.lead_id) < ($2::timestamptz, $3::uuid)';
       }
       const result = await pool.query(
-        `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
+        `SELECT l.lead_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id,
-                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
+                l.responsible_user_id
          FROM key_leads AS l
-         JOIN key_contacts AS c ON c.id = l.contact_id
          ${cursorClause}
          ORDER BY l.received_at DESC, l.lead_id DESC
          LIMIT $1`,
@@ -104,13 +102,11 @@ export function createLeadScopeRepository(pool) {
       validateManagerPrincipal(principal);
       if (!UUID.test(leadId || '')) throw denied();
       const result = await pool.query(
-        `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
+        `SELECT l.lead_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id,
-                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
+                l.responsible_user_id
          FROM key_leads AS l
-         JOIN key_contacts AS c ON c.id = l.contact_id
          WHERE l.lead_id = $1::uuid
          LIMIT 1`,
         [leadId]
