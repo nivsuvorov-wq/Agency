@@ -299,3 +299,8 @@ The next required artifact — one end-to-end traceability matrix — has been c
 `../audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md`
 
 It maps the 14 buyer-to-commission steps to current modules, canonical data owners, operational roles, operations, dependencies, source status and missing acceptance. It does not assign a false ready percentage and does not treat SOURCE_PRESENT as acceptance. The matrix resolves provenance at capability level: PR #163–164 CRM/auth and Buyer Matching v2 are identified as main-baseline source; PR #151 remains open and its evolved showing/property-link work is donor-only. Booking/deal and Finance Core remain partial pending database, runtime and browser acceptance. The matrix preserves the developer-owned inventory/booking boundary and the latest Finance rules. It is documentation-only; no tests/CI/DB/browser/deployment acceptance was run.
+
+
+## 15. Buyer-to-commission acceptance execution plan
+
+Created `KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md` with dependency-ordered packages AP-00 through AP-08. AP-00 is the only immediate next slice: freeze main/source provenance and migration dependencies before any test execution or source change. The plan is not implementation authorization. CI remains unavailable due to exhausted monthly quota; no new tests, PostgreSQL, browser or deployment acceptance were run.
