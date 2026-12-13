@@ -118,6 +118,9 @@ test('CRM runtime refuses incomplete auth or a non-canonical pool', () => {
 test('composed CRM handler reads through scoped repositories and denies manager task access', async () => {
   const pool = fakePool();
   const runtime = createFirstSliceCrmRuntime({ pool, authRuntime: authRuntime('agent') });
+  assert.equal(runtime.bankIntegrations.tochka.getStatus().provider, 'tochka');
+  assert.equal(runtime.bankIntegrations.tochka.getStatus().configured, false);
+  assert.equal(runtime.bankIntegrations.tochka.getStatus().paymentCapabilities, false);
   const leads = await runtime.handleCrmRequest({ method: 'GET', url: '/api/crm/leads' });
   assert.equal(leads.status, 200);
   const tasks = await runtime.handleCrmRequest({ method: 'GET', url: '/api/crm/tasks' });
