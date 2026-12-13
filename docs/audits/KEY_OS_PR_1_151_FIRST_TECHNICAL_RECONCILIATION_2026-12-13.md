@@ -258,3 +258,21 @@ The branch's own static workflow audit records important operational gaps:
 6. Continue with the remaining direct-main candidates (including Finance exact-decimal PR #135) through separate review, not by merging divergent donor branches.
 
 **Release status remains NOT RELEASE READY.** CI quota is exhausted; no CI success or local PostgreSQL acceptance is claimed for the two merged slices or the deferred candidates.
+
+
+## Finance exact-money safety slice imported (PR #165, 2026-12-13)
+
+**PR #165** — [integration: enforce exact finance decimal inputs](https://github.com/nivsuvorov-wq/Agency/pull/165) — was squash-merged into `main`.
+
+- Merge commit: `b8b3470f826c480e7f90895f6d3c64d6a225fc0c`.
+- Clean branch based directly on the then-current `main`.
+- Exactly 8 paths imported; no deletions.
+- Source changes from PR #135 were limited to Finance repository decimal-string validation, its regression tests, a RUB-specific BigInt/kopeck primitive and tests, plus finance contract/migration documentation.
+- The two CI workflow changes from PR #135 were deliberately not imported while Actions quota is exhausted. They remain preserved on the donor branch.
+- No CI run or local test run is claimed.
+
+### Important boundary
+
+The candidate Finance repository now rejects JavaScript Number for monetary command inputs. The RUB primitive uses BigInt minor units and decimal-string boundaries. It is not yet wired into the CFO kernel, adapters, snapshot v1, view-model or UI; those still use the legacy numeric contract.
+
+**Disposition:** the input precision hazard is reduced at the candidate repository boundary, but this is not a complete Finance migration and does not authorize connecting Finance read models to production or real money.
