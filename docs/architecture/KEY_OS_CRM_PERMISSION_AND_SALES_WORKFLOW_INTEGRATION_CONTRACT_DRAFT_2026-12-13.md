@@ -9872,3 +9872,205 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
 
 This section is documentation-only. No source code, schema, migration, route, permission policy, provider adapter, Buyer Matching write route, booking gate, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 65. WP-09F — Unified Client Workspace: Contact/Lead 360, Relationship Composition and Role-Safe Drill-Down
+
+**Status:** static source reconciliation and target information architecture. This contract does not authorize a new CRM, contact merge, source edits, wider agent access, manager task access, agent finance, or release.
+
+#### 65.1 First principle — distinguish person, opportunity and booking
+
+The client workspace must not collapse three different identities:
+- **Contact** is the person record. A contact may be related to multiple leads/opportunities.
+- **Lead** is a specific agency work context with its own owner, source, need, status and activity.
+- **Deal** is a distinct confirmed booking with its own lifecycle. One lead can have multiple deals.
+
+The primary entry point may be a lead workspace, but its header should identify the contact and show sibling leads only when the viewer is authorized to see them. A contact-wide view must not silently grant access to every lead belonging to that person.
+
+Canonical IDs remain visible in internal navigation and audit/debug contexts; the UI should not use phone/email as identity keys.
+
+#### 65.2 Existing lead detail and relation composition
+
+**Lead scope**
+- `lead-scope-repository.mjs` returns the canonical lead plus contact name/phone/email, lead source/channel/property/interest, status, qualification status, next action/next-action date and responsible agent.
+- Agent detail query is scoped to `responsible_user_id = principal.userId`; manager detail query is manager-only and may read any agency lead.
+- Contact fields are joined only after the lead scope predicate is defined.
+- Lead list/detail is therefore a valid primary authorization anchor for a lead workspace.
+
+**Lead relation projection**
+- `lead-relations-scope-repository.mjs` returns contact, interactions, tasks and deals for one lead.
+- Every relation query repeats the lead visibility predicate in SQL; agent requires current lead responsibility, manager is manager-scoped.
+- Contact relation returns identity fields; interactions include notes and actor; tasks include title/description, due date, priority, status and assignee; deals include booking date, project/property references and booking agent.
+- Each collection is independently bounded to 100 and loaded concurrently. This is a useful existing composition read model, not a new relationship store.
+- Important limitation: it is not a complete 360. It does not compose calendar showing events, attendance, per-property feedback, Buyer Matching requirement/shortlist, deal lifecycle history, document register, or finance evidence.
+- The current response has no per-section generatedAt/freshness/error envelope; a single aggregate failure can obscure which relation failed. Do not present missing data as a confirmed empty section.
+
+#### 65.3 Contact identity and multiple leads
+
+- `contact-scope-repository.mjs` allows agent contact detail only if at least one lead for that contact is currently assigned to the agent. It returns minimized identity fields only; no contact listing/search for agents.
+- Manager contact search for lead creation is a separate manager-only action.
+- `crm-record-scope-repository.mjs` contact list scope is based on existence of a lead currently assigned to the agent; manager list scope is manager-wide.
+- `GET /api/crm/contacts/:contactId/leads` is an explicit relation endpoint. It must apply the contact's authorized lead scope, not become a shortcut to cross-agent leads.
+- Contact identity is not deduplicated/merged automatically. Manual lead creation rejects phone/email identity collision and requires explicit existing-contact selection. Any future merge requires a separately designed audited command, collision resolution and relationship migration.
+- The UI should show “other opportunities for this contact” only where each sibling lead passes the viewer's own lead authorization. For an agent, do not reveal another agent's lead existence, status, source, activity or deal merely because the contact record is visible through one assigned lead.
+- If the current endpoint returns contact-wide lead references, the server contract must be tightened to current-user scope before exposing the sibling-lead panel; client-side filtering is insufficient.
+
+#### 65.4 Timeline and activity coverage
+
+- `timeline-scope-repository.mjs` is a read-only projection over existing interaction and selected audit records; it is not a second event store.
+- The previously audited timeline includes interactions, selected lead/task audit events and calendar event evidence, but does not include per-property showing-feedback history.
+- Lead relations separately returns interactions and tasks; timeline and relation panel can therefore show overlapping facts. UI should designate one canonical activity timeline and use relation panels for current linked records, not repeat the same interaction as two independent events.
+- Timeline is agent-scoped to currently assigned lead in the inspected implementation; do not assume manager timeline support without route/repository confirmation.
+- Timeline pagination is cursor-based and bounded. A 100-row relation list is not a substitute for complete activity history.
+- Property feedback, lifecycle milestones, document transitions and finance movements are separate evidence streams. If included in a unified timeline, project them as typed references with source labels and their own access policy; do not duplicate or mutate canonical facts.
+- Missing timeline event type means “not included in this projection”, not “did not happen”.
+
+#### 65.5 Deal and post-booking drill-down
+
+- `deal-scope-repository.mjs` lists deals for a lead with manager scope across agency leads; agent scope permits current lead owner OR immutable booking-agent snapshot.
+- This is broader than lead relations' agent deal join, which uses current lead owner only. A booking agent who is no longer the current lead owner may be authorized for deal access but not receive the deal in the lead relation panel. The UI must not infer “no deals” from this relation panel; the deal-specific authorized list/detail is authoritative.
+- Deal lifecycle and document register are separate deal-scoped repositories and commands. Their data belongs in a deal drill-down, not copied into lead fields.
+- Finance read model `getDealFinance` is manager-authorized and read-only through the deal finance route. Finance workspace, commission basis/evidence, expenses and movements remain manager-only in first release.
+- Agent finance is deferred. Do not show agent finance tabs, totals, payout details or finance-derived badges in the client workspace.
+- Deal contact identity must match source lead contact. A contact with multiple leads/deals must retain explicit lead/deal association on every card.
+
+#### 65.6 Buyer Matching, showing and property feedback
+
+- Buyer Matching is a lead-scoped read projection of structured requirement, catalog candidates, shortlist items and latest property feedback/history.
+- Showing event, attendance and per-property feedback have separate canonical routes/repositories and authorization.
+- The lead relation projection currently does not include Buyer Matching, showing events or feedback; these should be separate lazily loaded panels, not duplicated into a broad unbounded lead response.
+- Buyer Matching write-route parity remains deferred. A unified workspace must not make shortlist mutation appear enabled merely because the read panel is present.
+- Feedback and attendance can be partially recorded; display their separate states and timestamps. Do not collapse into one “showing complete” indicator.
+- Property availability is external catalog evidence; no client workspace action may reserve or mutate developer inventory.
+
+#### 65.7 Target workspace information architecture
+
+**Lead workspace — default operational page**
+1. **Header:** contact name, safe phone/email, lead ID, source/channel, current owner, lead status, qualification status and freshness.
+2. **Next action:** canonical open task(s), due date, assignee and server-authorized action; distinguish no task from failed task load.
+3. **Client need:** structured buyer criteria, free-text context, unsupported criteria warnings and missing qualification fields.
+4. **Activity:** one canonical timeline for interactions and selected audit/calendar evidence, with explicit event types.
+5. **Properties:** Buyer Matching results and shortlist, with match explanation and catalog freshness.
+6. **Showings:** scheduled events, linked properties, attendance and per-property feedback, each independently loaded.
+7. **Opportunities and bookings:** sibling leads only when authorized; deals linked to this lead; each deal opens its own workspace.
+8. **Documents and deal progress:** shown inside each deal drill-down, not as lead-level status.
+9. **Manager-only finance:** separate deal finance drill-down and finance workspace; no agent finance surface.
+
+**Contact workspace — optional secondary page**
+- Identity and verified contact channels.
+- Authorized lead/opportunity list, each with its own owner/status.
+- No implicit access inheritance across sibling leads.
+- No cross-lead combined activity unless every included event passes record-level policy.
+- Contact-level edits/merge remain unavailable until dedicated command and audit policy exist.
+
+#### 65.8 Loading, partial failure, freshness and navigation
+
+- Lead core record is the authorization anchor; every child endpoint independently rechecks resource scope server-side.
+- Load independent panels lazily and preserve section-level loading/error/empty states.
+- Every panel should expose generatedAt, freshness and relevant period where source supports it. If source lacks those fields, mark freshness unknown rather than inventing it.
+- A panel error must not be represented as an empty collection or zero count.
+- Use existing sequence guards/request context so a late response for a prior lead/contact/session cannot overwrite the current workspace.
+- Navigation state may carry canonical lead/deal IDs and safe tab selection; never put phone/email, contact notes, finance amounts, tokens or private payloads in URL/history.
+- Session/user/role change clears private cached record state; back/forward navigation re-fetches and re-authorizes.
+- Do not persist sensitive client records in localStorage or user preferences.
+- A mutation refreshes only dependent panels; a failed refresh never replays the committed command.
+
+#### 65.9 Authorization matrix
+
+| Surface | Agent | Manager |
+|---|---|---|
+| Lead core/details | Current assigned lead | Agency lead scope |
+| Contact identity | If at least one current assigned lead; minimized | Manager-authorized scope |
+| Sibling leads | Only individually authorized leads; no cross-agent existence leak | Agency scope |
+| Lead relations | Current assigned lead; per-query predicate | Manager scope |
+| Timeline | Current assigned lead in inspected implementation | Not verified as manager-enabled |
+| Tasks | Existing agent read scope; status mutation only if assigned to agent | Manager task detail/list remains separately gated |
+| Deals | Current lead owner or booking-agent snapshot on deal-specific route | Agency scope |
+| Buyer Matching | Assigned lead read | Manager lead scope |
+| Showing/feedback | Existing responsible-agent/lead scope | Manager actions as explicitly authorized; raw feedback list caveat remains |
+| Deal lifecycle/documents | Existing deal/lead role and action-specific scope | Manager scope and named actions |
+| Deal finance | No agent access | Manager-only |
+| Contact merge / broad cross-lead edit | Not available | Not available absent dedicated command |
+
+This matrix describes existing or explicitly gated boundaries; it does not grant new access.
+
+#### 65.10 Gaps and implementation backlog
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| CLIENT-01 | P0 | Current lead relation projection is partial, not a complete 360. Label sections and avoid implying missing panels are empty. |
+| CLIENT-02 | P0 | Relation panel deal scope uses current lead owner, while deal-specific route also permits booking-agent snapshot. Align authorized deal discovery without broadening unrelated lead access. |
+| CLIENT-03 | P0 | Contact visibility via one assigned lead must not expose sibling cross-agent lead existence/details. Verify/tighten contact→leads endpoint before panel activation. |
+| CLIENT-04 | P1 | Timeline is agent-scoped in inspected repository; manager timeline access is not verified. Do not expose manager timeline by assumption. |
+| CLIENT-05 | P1 | Timeline omits per-property feedback; decide whether typed feedback projection belongs in timeline or separate showing panel. |
+| CLIENT-06 | P1 | Relation projection loads four collections concurrently with hard 100-row caps and no per-section freshness/error envelope. Add explicit partial-state contract before expanding. |
+| CLIENT-07 | P1 | Current relation panels and timeline overlap interactions/tasks; define one canonical activity surface and avoid duplicate cards. |
+| CLIENT-08 | P1 | Buyer Matching/showings/feedback/lifecycle/documents are not part of current relation projection; compose separate authorized panels lazily. |
+| CLIENT-09 | P1 | Manager task detail/list remains gated; do not surface manager task titles/descriptions through 360. |
+| CLIENT-10 | P1 | Finance is manager-only; keep all finance data out of agent client workspace. |
+| CLIENT-11 | P1 | Contact merge/identity resolution is not an implemented command; preserve explicit selection and no silent merge. |
+| CLIENT-12 | P1 | Every child panel must reauthorize canonical resource; lead authorization is not inherited by arbitrary contact sibling records. |
+| CLIENT-13 | P1 | Sensitive record data must not enter URL, history, localStorage or personalization sync. |
+| CLIENT-14 | P2 | Add section generatedAt/freshness and source-specific error semantics where repositories can supply them. |
+| CLIENT-15 | P2 | Consider contact-wide workspace only after sibling lead scope and manager/agent policy are settled. |
+
+#### 65.11 Acceptance scenarios
+
+1. Lead workspace loads only after canonical lead authorization succeeds.
+2. Agent cannot open another agent's lead by guessing ID.
+3. Manager can open agency lead under manager scope.
+4. Contact details are joined only after lead scope predicate.
+5. Agent contact read requires at least one currently assigned lead.
+6. Contact visibility does not grant access to every sibling lead.
+7. Sibling lead panel omits unauthorized leads without disclosing their existence/count.
+8. Contact identity collision never auto-merges records.
+9. Contact merge is unavailable absent a separately authorized audited command.
+10. Lead relation query repeats lead scope in each child query.
+11. Relation panel does not claim complete history after 100-row cap.
+12. Timeline is one canonical activity feed; duplicate interaction cards are not rendered as separate events.
+13. Missing property-feedback event in timeline is not interpreted as no feedback.
+14. Manager timeline is not exposed until manager scope is verified.
+15. Deal list for agent honors current lead owner OR booking-agent snapshot on the deal-specific route.
+16. Lead relation panel does not falsely report zero deals when deal-specific authorized route returns a booking-agent-snapshot deal.
+17. Every deal card includes canonical deal ID and its source lead association.
+18. One contact with multiple leads/deals is displayed without identity collapse.
+19. Buyer Matching panel is read-only while write-route parity remains deferred.
+20. Unsupported matching criteria and catalog freshness are visible.
+21. Showing, attendance and property feedback remain distinct states.
+22. Feedback partial writes and corrections preserve idempotency/history.
+23. Lifecycle and document checklist appear in deal drill-down, not as lead status.
+24. Commission evidence requirements are not confused with booking evidence requirements.
+25. Agent workspace contains no finance amounts, payouts or manager finance controls.
+26. Manager finance drill-down is separately authorized and deal-scoped.
+27. Manager task details do not leak through lead relation panel or broad operations projection.
+28. Every child endpoint independently rechecks resource scope.
+29. A panel error is not displayed as an empty successful result.
+30. Stale response from prior lead/contact/session cannot overwrite current workspace.
+31. URL/history contains canonical IDs and safe view state only, no PII/notes/finance.
+32. Session or role change clears private cached client state.
+33. Successful mutation plus failed panel refresh is shown as committed command with stale panel.
+34. No panel refresh retries a committed mutation.
+35. No second CRM, contact graph, timeline store, task lifecycle or finance ledger is introduced.
+
+#### 65.12 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/lead-scope-repository.mjs` | `e1de765b6a44070d898b95c1adbdfb8ca85353b5` |
+| `apps/event-core/server/src/contact-scope-repository.mjs` | `afc622fb0a35cbbc02749211cd8da26c1f103d37` |
+| `apps/event-core/server/src/lead-relations-scope-repository.mjs` | `4bf5d57af7e8992e3f1cefba276b98dfad41ac20` |
+| `apps/event-core/server/src/timeline-scope-repository.mjs` | `e8bd47f528262e2443f24b4ca14c2debab27d715` |
+| `apps/event-core/server/src/deal-scope-repository.mjs` | `82d31b21655e5ea45f113dc71e46ff122ecab21c` |
+| `apps/event-core/server/src/crm-record-scope-repository.mjs` | `bcd037ac2b6915a36d04e1e9b8421dfa35e9fe83` |
+| `apps/event-core/server/src/record-relation-repository.mjs` | `87a520384f0237818198204ed4c10a144dd892cf` |
+| `apps/event-core/server/src/buyer-matching-repository.mjs` | `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa` |
+| `apps/event-core/server/src/finance-read-model.mjs` | `307785670871ec801ba99c0540650fb21f559b9f` |
+| `apps/event-core/server/src/crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+This section is documentation-only. No source code, schema, migration, route, permission policy, contact merge, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
