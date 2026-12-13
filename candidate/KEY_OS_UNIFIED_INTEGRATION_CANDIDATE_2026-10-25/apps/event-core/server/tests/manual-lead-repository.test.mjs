@@ -38,10 +38,11 @@ function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = 
 }
 const command = {
   principal: { userId: actorId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) }, requestId: 'manual-create-001',
+  requestType: 'purchase',
   contact: { name: 'Тестовый контакт', phone: '+7 (900) 111-22-33', email: 'demo@example.test' },
-  source: 'Avito', channel: 'phone', property: 'Квартира', interestType: 'buy', interest: 'Двухкомнатная квартира', status: 'new'
+  source: 'Avito', channel: 'phone', interest: 'Двухкомнатная квартира'
 };
-const expectedHash = createHash('sha256').update(JSON.stringify({ contact: command.contact, source: command.source, channel: command.channel, property: command.property, interestType: command.interestType, interest: command.interest, status: command.status })).digest('hex');
+const expectedHash = createHash('sha256').update(JSON.stringify({ requestType: command.requestType, contact: command.contact, source: command.source, channel: command.channel, interest: command.interest })).digest('hex');
 
 test('creates contact, lead and audit atomically using trusted actor', async () => {
   const pool = poolHarness();
@@ -58,6 +59,10 @@ test('creates contact, lead and audit atomically using trusted actor', async () 
   const leadInsert = pool.calls.find(x => x.sql.includes('INSERT INTO key_leads'));
   assert.equal(leadInsert.values[1], 'manual');
   assert.equal(leadInsert.values[2], command.requestId);
+  assert.equal(leadInsert.values[3], 'purchase');
+  assert.equal(leadInsert.values[7], expectedHash);
+  assert.match(leadInsert.sql, /request_type/);
+  assert.match(leadInsert.sql, /'new'/);
   const audit = pool.calls.find(x => x.sql.includes('INSERT INTO key_audit_events'));
   assert.equal(audit.values[0], command.principal.userId);
 });
@@ -84,10 +89,12 @@ test('existing phone/email identity is never auto-merged or duplicated', async (
   assert.equal(pool.calls.at(-1).sql, 'ROLLBACK');
 });
 
-test('requires a usable contact identity and validates status before opening transaction', async () => {
+test('requires explicit purchase type, usable contact identity and trusted manager before opening transaction', async () => {
   const pool = poolHarness();
+  await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, requestType: 'sale' }), /invalid_request_type/);
+  await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, requestType: undefined }), /invalid_request_type/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, contact: { name: 'No identifier' } }), /invalid_contact_phone_or_email/);
-  await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, status: 'deleted' }), /invalid_status/);
+  await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, status: 'new' }), /invalid_unsupported_fields/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, principal: { ...command.principal, role: 'agent' } }), error => error.status === 403);
   const inactivePool = poolHarness({ managerActive: false });
   await assert.rejects(createManualLeadRepository(inactivePool).createLead(command), error => error.status === 403);
