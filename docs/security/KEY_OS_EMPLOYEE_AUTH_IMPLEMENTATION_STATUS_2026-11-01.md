@@ -88,3 +88,10 @@
 - No real employee passwords, client PII, bank data or production secrets were used.
 
 **Release disposition:** no login, activation, CRM or Finance routes are exposed. KEY OS remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+## Superseding owner policy and implementation update — 2026-12-13
+
+The 2026-12-12 owner decision supersedes earlier mandatory-MFA statements in this historical status report: **MFA is deferred for every role in the first slice**. A valid password issues a normal server-side session for agent, manager, admin and operations. Login does not issue MFA enrollment or TOTP challenges, including when a legacy MFA state is enabled. MFA cryptographic/storage/enrollment/recovery modules remain deferred and are not login prerequisites.
+
+The 2026-12-13 source update removes the manager/admin challenge branch from `employee-login-service.mjs`, removes challenge dependencies from password-login composition, and updates unit/integration expectations. No tests were run for this update; CI, PostgreSQL, actual-server HTTP and deployment acceptance remain outstanding. Historical statements above about mandatory MFA describe earlier design states and are superseded by this section.
