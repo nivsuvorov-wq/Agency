@@ -19,10 +19,10 @@ function parseCursor(value, kind) {
 }
 
 /**
- * Framework-neutral CRM HTTP handler factory. Feature runtimes may compose this
- * handler with trusted auth and scoped repositories, but the active server entrypoint
- * intentionally does not inject it until the owner-approved security acceptance gates
- * are closed. The host must supply a trusted session resolver and authoritative user lookup.
+ * Framework-neutral CRM HTTP handler factory. The active Event Core entrypoint composes
+ * this handler with the employee-auth runtime and scoped repositories over one canonical
+ * PostgreSQL pool. Mounting is explicitly owner-authorized for the internal candidate;
+ * production exposure remains blocked by security and deployment acceptance gates.
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
