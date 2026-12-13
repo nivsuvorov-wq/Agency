@@ -2037,3 +2037,6 @@ Added `tochka-statement-import-pipeline.mjs` and composed it as `bankIntegration
 
 
 WP-0.4ch implementation follow-up: runtime factory exposes explicit future injection seams for one fixed Tochka account ID, read-only transport, private archive storage, exact identity lookup and exact movement matcher. The default composition remains unconfigured and disabled. No credentials, API client, persistence, reconciliation or live bank call.
+
+
+WP-0.4ch validation refinement: strict period/account/statement/currency and per-line identity/date/direction/amount validation now precedes archive and candidate matching. Signed opening/closing balances are supported using integer-micro arithmetic, while transaction amounts remain positive. No runtime tests executed.
