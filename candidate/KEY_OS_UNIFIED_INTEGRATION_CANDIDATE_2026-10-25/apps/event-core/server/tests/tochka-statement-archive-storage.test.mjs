@@ -53,7 +53,7 @@ test('archive stores private JSON under deterministic opaque key with conditiona
   const command = calls[0];
   assert.ok(command instanceof PutObjectCommand);
   assert.equal(command.input.Bucket, 'private-bank-archive');
-  assert.match(command.input.Key, /^key-os\\/private\\/bank-statements\\/tochka\\/[a-f0-9]{64}\\/[a-f0-9]{64}\\.json$/);
+  assert.match(command.input.Key, /^key-os\/private\/bank-statements\/tochka\/[a-f0-9]{64}\/[a-f0-9]{64}\.json$/);
   assert.equal(command.input.IfNoneMatch, '*');
   assert.equal(command.input.ServerSideEncryption, 'AES256');
   assert.equal(command.input.ContentType, 'application/json');
