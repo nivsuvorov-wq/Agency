@@ -350,3 +350,12 @@ Design draft: `docs/finance/KEY_OS_OBLIGATION_LIFECYCLE_AND_APPROVAL_DESIGN_DRAF
 Static review of the current candidate SQL/repository confirms that expenses currently expose only `planned/accrued/cancelled`, a single `approved_by` field, and `recordExpense` creation with one authorization callback; no separate submit/approve/accrue/cancel command workflow or append-only obligation lifecycle event log was found in the inspected paths. `expense_payment` currently requires an accrued expense. The proposed richer Draft → Planned → Submitted → Approved → Accrued lifecycle is a design, not current behavior.
 
 Approval is distinct from accrual; accrual requires a typed recognition event, policy and evidence. Settlement remains a separate computed projection from reconciled movement allocations. Planned/approved records are not accrued payables; overdue is computed only for accrued outstanding obligations. Accrued obligations cannot be silently cancelled or edited. No bank payment initiation. The lifecycle draft is not approved for schema/runtime.
+
+
+## 7.17. CFO financial calendar and liquidity forecast gate
+
+Design draft: `docs/finance/KEY_OS_CFO_FINANCIAL_CALENDAR_AND_LIQUIDITY_FORECAST_DESIGN_DRAFT_2026-12-13.md`.
+
+The calendar separates reconciled actual cash, accrued obligation outstandings, approved/planned commitments, and forecast inflows. It is an analytical/read-only management view, not a payment system. Actual cash requires reconciled bank movements and a known account balance; unknown opening balance remains null and makes closing forecast incomplete. Amounts remain partitioned by account and currency unless an approved consolidation/FX policy exists.
+
+Accrued obligations enter due buckets only for their unpaid balance after valid reconciled allocations. Approved/planned commitments remain separate scenario layers. Forecast inflows require unique source identity, evidence class and deduplication across pipeline stages; CRM leads/bookings/expected commission are not cash facts. Base/conservative/stress scenarios must expose assumptions; no probabilities, liquidity buffer or inflow dates may be invented. Cash shortfall is a warning, never an automatic payment, due-date change, agent holdback or obligation cancellation. Forecast snapshots are versioned; late data must not silently rewrite previously published snapshots. Draft is not approved for schema/API/UI/runtime.
