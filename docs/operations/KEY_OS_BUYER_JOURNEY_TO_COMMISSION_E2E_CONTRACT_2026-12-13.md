@@ -90,7 +90,7 @@ Existing owner-approved compensation rules remain the source for calculation:
 - commission received after an agent leaves does not by itself erase the agent's agreed entitlement;
 - agent payout is scheduled for the 15th of the following month under the current policy.
 
-This document does not restate or change the percentages, guarantee, legal form or tax treatment. Legal/accounting review remains required. Do not add a separate agent-facing Finance Agent/self-service module to this first-release journey; internal Finance Core remains the control surface.
+This document does not restate or change the percentages, guarantee, legal form or tax treatment. Legal/accounting review remains required. Partial receipts must be recorded separately, but their effect on the monthly paid-deal tier remains a manual-review policy gap until the owner resolves the partial-payment rule. Refund/reversal semantics are documented for data integrity only; refund/reversal HTTP/UI operations are deferred from the first release. Do not add a separate agent-facing Finance Agent/self-service module to this first-release journey; internal Finance Core remains the control surface.
 
 ## 7. Exceptions and safe handling
 
@@ -154,3 +154,8 @@ Aligned references:
 - `KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md` — implementation acceptance gates.
 
 **Disposition:** complete buyer-to-commission process contract drafted. No source/schema/migration/API/UI/permission or finance calculation changed. No tests, database, browser or CI acceptance run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 11. Implementation traceability
+
+Use `../audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md` as the operational acceptance map. It distinguishes documented source presence from runtime acceptance, identifies the canonical data owner and responsible role at every step, and records the remaining P0 gaps. The matrix is not a new implementation authorization.
