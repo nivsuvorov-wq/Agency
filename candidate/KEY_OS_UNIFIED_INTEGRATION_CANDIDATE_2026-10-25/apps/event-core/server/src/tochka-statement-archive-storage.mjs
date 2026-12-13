@@ -67,27 +67,61 @@ export function createTochkaStatementArchiveStorage({
       try { JSON.parse(jsonText); } catch { throw new TypeError('statement_archive_invalid_json'); }
       const sha256 = digest(bytes);
       const key = objectKey({ accountId: account, statementId: statement });
-      const result = await client.send(new commands.PutObjectCommand({
-        Bucket: bucketName,
-        Key: key,
-        Body: bytes,
-        ContentType: 'application/json',
-        ContentLength: bytes.byteLength,
-        ServerSideEncryption: 'AES256',
-        IfNoneMatch: '*',
-        Metadata: {
-          provider: 'tochka',
-          account_sha256: digest(account),
-          statement_sha256: digest(statement),
-          content_sha256: sha256
+      let result;
+      try {
+        result = await client.send(new commands.PutObjectCommand({
+          Bucket: bucketName,
+          Key: key,
+          Body: bytes,
+          ContentType: 'application/json',
+          ContentLength: bytes.byteLength,
+          ServerSideEncryption: 'AES256',
+          IfNoneMatch: '*',
+          Metadata: {
+            provider: 'tochka',
+            account_sha256: digest(account),
+            statement_sha256: digest(statement),
+            content_sha256: sha256
+          }
+        }));
+      } catch (error) {
+        const preconditionConflict = error?.name === 'PreconditionFailed' ||
+          error?.name === 'PreconditionFailedException' ||
+          error?.code === 'PreconditionFailed' ||
+          error?.code === 'PreconditionFailedException' ||
+          error?.$metadata?.httpStatusCode === 412;
+        if (!preconditionConflict) throw error;
+        let existing;
+        try {
+          existing = await client.send(new commands.HeadObjectCommand({ Bucket: bucketName, Key: key }));
+        } catch {
+          throw Object.assign(new Error('tochka_statement_archive_identity_conflict'), {
+            code: 'TOCHKA_STATEMENT_ARCHIVE_IDENTITY_CONFLICT',
+            status: 409
+          });
         }
-      }));
+        if (existing?.Metadata?.content_sha256 !== sha256) {
+          throw Object.assign(new Error('tochka_statement_archive_identity_conflict'), {
+            code: 'TOCHKA_STATEMENT_ARCHIVE_IDENTITY_CONFLICT',
+            status: 409
+          });
+        }
+        return Object.freeze({
+          storageKey: key,
+          contentSha256: sha256,
+          contentLength: bytes.byteLength,
+          etag: existing?.ETag || null,
+          immutableWriteRequested: true,
+          alreadyExists: true
+        });
+      }
       return Object.freeze({
         storageKey: key,
         contentSha256: sha256,
         contentLength: bytes.byteLength,
         etag: result?.ETag || null,
-        immutableWriteRequested: true
+        immutableWriteRequested: true,
+        alreadyExists: false
       });
     },
     async headStatementArtifact({ storageKey } = {}) {
