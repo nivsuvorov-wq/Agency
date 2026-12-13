@@ -13765,3 +13765,354 @@ Recommended sequence:
 6. Rehearse a small supervised pilot only after WP-09P operational, WP-09Q security/privacy and WP-09R environment/release gates are accepted.
 
 Documentation-only. Static UI/source audit only. No UI, source, API, route, permission, workflow, provider, test, CI, browser, runtime, database, migration, environment, deployment or production changes. All 60 scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+---
+
+## 79. WP-09T — First-Release Onboarding, Pilot Operations & Adoption Contract
+
+**Status:** documentation-only operating model and readiness contract. This work package defines how a future approved agency pilot would be prepared, onboarded, supervised, supported, measured and either expanded or stopped. It does not authorize deployment, production data access, account creation, employee invitations, live pilot activity or any source changes.
+
+### 79.1 Purpose and boundary
+
+The first pilot must validate that the approved KEY OS journeys can be completed by real agency roles under controlled conditions. It is not a broad launch, a migration of the agency's entire CRM, a proof of production readiness by itself, or permission to expose unfinished modules.
+
+The pilot must use the canonical protected Event Core and Local Admin BFF path. The synthetic Local Demo mode is a developer harness, has no login, and is not an acceptable pilot environment. A local Event Core authentication mode is still a local candidate path and is not a production-connected environment. Neither may be described as a real-client pilot.
+
+This WP defines the operational wrapper around the product:
+- organization and environment readiness before any user invitation;
+- role-based onboarding and first-session success;
+- a narrow, explicitly approved pilot cohort and workflow scope;
+- supervised daily operation, support and issue triage;
+- feedback and adoption measurement without surveillance or vanity metrics;
+- pause, rollback, exit and expansion decisions;
+- evidence required to demonstrate that the pilot was safe and useful.
+
+It does not create a second task system, ticket system, CRM, notification engine, analytics engine, or finance workflow. Existing approved systems remain the source of truth for their respective functions. KEY OS remains the operational CRM and management read model within its approved scope; the bank remains the executor of actual transfers.
+
+### 79.2 Entry gates: no onboarding before the environment is approved
+
+Before any real employee account is invited or real client data is loaded, the owner must explicitly accept all applicable gates:
+
+| Gate | Required evidence | Stop condition |
+|---|---|---|
+| Product scope | Approved pilot roles, journeys, feature flags/capabilities and exclusions | Any pilot user would depend on a deferred or unauthorized workflow |
+| Security and identity | WP-09Q sign-off; trusted session, MFA policy, recovery, offboarding and access review | Unknown identity, role, organization boundary or session revocation behavior |
+| Environment and release | WP-09R sign-off; named staging/production environment, immutable artifact and release manifest | Candidate/demo mode, unknown configuration, unreviewed deployment or secret exposure |
+| Data and privacy | Approved data classification, lawful purpose, minimization, retention, support access and incident path | Unapproved real-client data, unmasked support access or undefined retention |
+| Reliability and recovery | WP-09P sign-off; monitored service, backup and restore evidence, on-call and incident ownership | No tested restore path or no accountable incident owner |
+| Domain acceptance | WP-09S journeys and applicable negative authorization cases passed with evidence | A critical workflow is blocked, leaks data or creates ambiguous business state |
+| Operations | Named pilot lead, support owner, escalation path, participant list and training schedule | No one is accountable for daily supervision or user support |
+
+A green UI, successful login, source-tree CI, local demo, or a single successful manual walkthrough does not substitute for these gates. A gate may be accepted only against recorded evidence and an accountable approver. Gate status must be explicit: NOT STARTED, IN PROGRESS, BLOCKED, ACCEPTED, or EXPIRED/REVOKED. An expired or materially invalidated approval returns the affected gate to BLOCKED.
+
+**Current status:** all gates remain unaccepted for real-client use; the project remains `INTERNAL_ONLY / NOT_RELEASE_READY`. No pilot is authorized by this document.
+
+### 79.3 Pilot scope and cohort contract
+
+The first pilot should be deliberately small and bounded by real operational capacity, not by an arbitrary adoption target. The owner must name:
+- one accountable pilot sponsor;
+- one pilot operations lead;
+- one technical/support owner and one backup;
+- the participating manager(s) and agent(s), with exact role and organization scope;
+- the approved start/end window and working hours for supervised support;
+- the exact workflows each participant is expected to use;
+- the system of record for any workflow that remains outside KEY OS;
+- a maximum cohort size based on training and support capacity;
+- the real-data decision, including which data classes and record populations are allowed.
+
+The first pilot should validate only the journeys that have passed their own release gates. Candidate workflow scope, subject to owner approval:
+1. manager creates or accepts a lead through the approved manual intake boundary and assigns it;
+2. agent opens assigned work, reviews the client context, records an interaction and completes or cancels an owned task;
+3. agent records showing-related work only where the corresponding route, permission and evidence path have passed acceptance;
+4. manager records a confirmed booking using the approved manager-only command and immutable agent snapshot;
+5. manager reviews deal lifecycle and document milestones with precise staff-entered evidence semantics;
+6. manager uses approved sales/marketing/finance read models within their scopes;
+7. users resolve exceptions through documented human decisions, not hidden automation.
+
+The pilot must explicitly exclude:
+- agent finance, agent compensation self-service and agent payout visibility;
+- automatic client messaging, dialer, bulk outreach and autonomous follow-up;
+- unselected provider integrations or generic webhook assumptions;
+- KEY OS reservation, locking, release or mutation of developer inventory;
+- automatic identity/contact merging and unapproved bulk imports;
+- unapproved KPI plans, ROMI, causal attribution or forecast claims;
+- any workflow whose BFF route, named action, resource scope or evidence semantics are not accepted;
+- use of Local Demo synthetic JSON as if it were live operational data.
+
+The owner may narrow this scope. Expansion requires a new recorded decision and evidence; it must not occur merely because users request a feature during the pilot.
+
+### 79.4 Organization and environment preparation
+
+The pilot operator must complete a preflight checklist against the approved environment:
+
+1. Confirm the exact environment identity, release version, source commit, artifact digest and configuration schema version.
+2. Confirm that the runtime is the protected canonical Event Core behind the approved Local Admin BFF and trusted authentication boundary.
+3. Confirm that demo/local JSON routes and synthetic seed data are not serving pilot users.
+4. Confirm organization and user records, role assignments, active status, team/ownership scope and least-privilege access.
+5. Confirm MFA enrollment and recovery procedure according to the accepted security policy; do not treat successful password login as complete security acceptance.
+6. Confirm session expiry, logout, revocation and offboarding behavior, including the operator who can revoke access.
+7. Confirm approved data import/intake boundaries, PII masking, retention and deletion responsibilities.
+8. Confirm monitoring, redacted logs, alert routing, backup completion and a rehearsed restore/incident procedure.
+9. Confirm support access is separately authorized, time-bounded where applicable, audited and limited to the minimum data needed.
+10. Record the preflight evidence and obtain explicit go/no-go approval before invitations.
+
+No passwords, activation tokens, MFA secrets, session tokens, API keys, raw client contact data or unredacted diagnostic payloads may be placed in training documents, issue trackers, chat transcripts or screenshots.
+
+### 79.5 User onboarding lifecycle
+
+Each participant follows the same auditable lifecycle, with role-specific training content:
+
+`Nominated → Approved → Account provisioned → Invitation issued → Credential activated → MFA completed (when required) → First login → Role orientation → Guided first task → Independent-use check → Active / Suspended / Offboarded`
+
+The lifecycle is not complete merely because an invitation was sent or a password was set.
+
+**Before invitation**
+- Verify the person's employment/engagement status, identity and intended organization/team.
+- Assign only the approved role and resource scope.
+- Explain pilot scope, expected use, data handling, support route and what must remain in existing systems.
+- Confirm the participant knows that KEY OS is not an authority for live developer inventory or bank transfers.
+
+**Activation and first login**
+- Use the approved account activation flow and one-time credential link.
+- The current UI has activation/password-reset URL handling, password validation, login, logout and session restoration logic. This is a source-level observation, not proof of a production email delivery channel, secure deployment or complete account recovery lifecycle.
+- The participant must not share activation links, passwords or MFA factors.
+- If activation expires or fails, support uses the approved identity process to issue a new credential flow; operators must not bypass authentication or manually set a password in an unapproved database workflow.
+- MFA enrollment, recovery and step-up behavior must match the accepted WP-09Q policy. Any gap blocks the affected user or privileged action.
+
+**Role orientation**
+- Agent: assigned leads and tasks, client context, interaction history, follow-up task semantics, showing evidence, escalation to manager, and explicit absence of agent finance access.
+- Manager: lead intake/assignment, workload oversight within approved privacy limits, booking recording, deal/document evidence, exception resolution, manager finance and sales/marketing read models where approved.
+- Sales lead/agency head: approved goals, KPI definitions, cohort/denominator interpretation, operational decisions and escalation; no assumption of access to unapproved personal or financial detail.
+- All roles: difference between no data, no permission, stale data and load failure; how to report a problem; how to avoid duplicate writes after a timeout; and which external systems remain authoritative.
+
+**Guided first task**
+The pilot lead observes the participant completing one representative, low-risk journey using synthetic or specifically approved pilot records. The observer records task completion, points of confusion, permission outcomes and support needed. The observer does not take over the user's account or collect credentials.
+
+**Independent-use check**
+The participant repeats the journey without step-by-step prompting. Record whether the user can identify the correct starting point, complete the command, recognize its outcome, recover from a safe read failure and escalate an unresolved state.
+
+### 79.6 Role-based first-week playbooks
+
+| Role | Daily operating routine | First-week success evidence |
+|---|---|---|
+| Agent | Open My Day/assigned work; review due items; contact client using approved external channel; record the interaction; create a next task only when follow-up is actually needed; update showing feedback when applicable; escalate booking confirmation to manager | Can find assigned records, preserve client context, record accurate activity, avoid duplicate actions and explain what remains manager-only |
+| Manager | Review manager workbench/Needs Attention; triage leads and assignments; inspect team workload without unnecessary PII; resolve booking/deal/document exceptions; review sales outcomes and manager-only finance where approved | Can identify actionable exceptions, assign responsibility, record booking correctly, distinguish recorded facts from external confirmation and verify outcome |
+| Sales lead / agency head | Review approved funnel and KPI cohorts; inspect trend/quality and unresolved decisions; agree corrective actions with accountable owner and due date | Can explain metric definitions and limitations, make a documented human decision and avoid treating incomplete projections as a forecast |
+
+These routines are target operating guidance, not a claim that every corresponding UI capability currently exists or has passed acceptance. A pilot must not train users to rely on a missing screen, disabled button or manual workaround that bypasses canonical authorization.
+
+### 79.7 Training materials and change management
+
+The minimum training pack consists of:
+- one role-specific quick-start guide;
+- a short glossary for lead, task, interaction, showing, feedback, booking, deal, signed contract, completed deal, commission basis, received cash and reconciled movement;
+- a one-page data-handling and privacy guide;
+- a support/escalation guide with severity definitions and working hours;
+- a known-limitations sheet naming deferred functionality and the authoritative external system for each excluded operation;
+- a guided practice script using synthetic or explicitly approved training records;
+- a version/date and owner for each document.
+
+Training content must be generated from the accepted release, not from aspirational architecture. Each instruction must identify the screen/action available in that release. Screenshots must be redacted and must not expose real client PII, tokens, credentials or sensitive finance records.
+
+Training is complete only when the participant can demonstrate the relevant task and explain its business meaning. Attendance alone is not competency evidence. Material UI or permission changes require review of affected guides before the next pilot session.
+
+### 79.8 Daily pilot operations and support model
+
+The pilot lead owns the daily operating rhythm:
+- **Start of day:** confirm service health and release version, check open incidents and known limitations, verify the support owner is available.
+- **During the day:** observe workflow friction, classify issues, keep a record of blocked work and direct users to approved fallback systems without bypassing KEY OS controls.
+- **End of day:** review unresolved exceptions, user feedback, failed/duplicate commands, data-quality concerns and next-day actions; communicate only verified status.
+- **Weekly checkpoint:** review safety, workflow completion, adoption, support burden and whether the pilot remains within its approved scope.
+
+Use the agency's already approved support/ticketing channel if one exists. No new in-product ticket system or second notification engine is proposed. If no approved support channel exists, the owner must select one before pilot start and define access, retention, escalation and privacy controls.
+
+Every issue record should contain only:
+- issue ID and timestamp;
+- environment and release identifier;
+- affected workflow and role (not unnecessary client identity);
+- severity and reproducible steps using a synthetic/redacted record;
+- expected versus observed behavior;
+- correlation/request identifier when safe and available;
+- impact, workaround and accountable owner;
+- status, resolution, verification evidence and closure time.
+
+Never paste raw session cookies, authorization headers, secrets, full phone/email values, unredacted client notes, audio/transcripts or document contents into support tickets. Evidence collection must follow WP-09Q minimization rules.
+
+### 79.9 Severity, escalation and stop-the-line policy
+
+| Severity | Definition | Required response |
+|---|---|---|
+| S0 — Critical security/data incident | Cross-user or cross-organization disclosure, privilege escalation, credential/session compromise, destructive unauthorized write, confirmed sensitive-data exposure | Stop affected use immediately; isolate/revoke access as appropriate; activate incident response and privacy/security owner; preserve redacted evidence |
+| S1 — Critical business integrity | Incorrect booking/deal identity, duplicate financial/business event, corrupted lifecycle, unauthorized or irreversible state change, unreliable recovery | Stop affected workflow; no manual database correction; escalate to domain and technical owner; resume only after verified correction/compensation |
+| S2 — Major workflow blocker | Core approved journey unavailable, command result ambiguous, repeated failure without safe recovery, material data freshness issue | Pause affected workflow or cohort; use approved fallback; assign owner and target resolution |
+| S3 — Minor usability defect | Confusing label, layout issue or non-critical friction with no integrity/privacy impact | Record and prioritize; may continue under pilot lead oversight |
+| S4 — Improvement request | Enhancement outside accepted scope or convenience request | Add to product backlog; no pilot scope expansion without owner approval |
+
+S0/S1 events trigger immediate stop-the-line for the affected environment or workflow. S2 may require a partial pause based on impact. The pilot lead cannot waive a security, privacy, authorization or data-integrity blocker. Resumption requires named approval and recorded verification.
+
+A timeout after a write is not proof that the write failed. Users must not repeat a business command with a new idempotency key merely to “try again”. The operator must inspect canonical state through an authorized read path and follow the documented idempotent retry/reconciliation procedure. No support person may claim success without canonical readback.
+
+### 79.10 Adoption and outcome measurement
+
+Pilot success is measured by safe task completion and operational usefulness, not logins, clicks, page views or raw activity volume.
+
+The pilot report should use a small, pre-approved set of measures:
+
+| Measure | Definition | Guardrail |
+|---|---|---|
+| Eligible journey completion | Completed accepted journeys / eligible attempts | Publish cohort, period and exclusions; do not count a failed or bypassed workflow as complete |
+| First-use success | Participants who independently complete their role's guided task / participants scheduled for the check | Report role and sample size; no individual leaderboard |
+| Time to complete | Median elapsed time for a defined journey, measured consistently | Separate training from independent runs; do not compare unlike cohorts |
+| Support burden | Issues and support minutes by severity/workflow | Exclude secrets and client PII; distinguish product defect from training gap |
+| Data quality | Duplicate/conflict, missing required evidence and reconciliation exceptions in approved scope | Do not treat phone/email match as proof of same person; do not auto-merge |
+| User confidence | Structured qualitative feedback on clarity, trust and recoverability | Voluntary, purpose-limited; do not infer productivity or employee performance from sentiment |
+| Safety | Authorization denials, privacy incidents, ambiguous writes and integrity exceptions | Any S0/S1 is a stop signal, not a metric to average away |
+
+No target percentage is invented here. The owner must set thresholds only after defining the eligible denominator, observation window, workflow criticality and acceptable sample size. A small pilot may produce directional evidence only; it must not be used to claim statistically reliable productivity gains or causal business impact.
+
+Do not create a new performance ranking or agent leaderboard from pilot telemetry. Do not equate activity count with sales quality. Sales outcomes must retain WP-09Q/WP-09J cohort, attribution and signed/completed outcome semantics.
+
+### 79.11 Feedback, defect triage and change control
+
+Feedback is classified into:
+1. defect against an accepted requirement;
+2. permission/security/privacy concern;
+3. data-quality or source-provenance concern;
+4. training/documentation gap;
+5. workflow friction;
+6. enhancement request;
+7. out-of-scope request.
+
+Each item receives a decision: FIX BEFORE CONTINUING, WORKAROUND WITH APPROVAL, DEFER, or REJECT WITH REASON. The decision records owner, impact, evidence, release target and whether training material changes.
+
+Pilot feedback does not authorize direct production edits. Source changes follow the existing branch/PR/review process and require their own source-edit authorization. Permission, migration, data, environment and deployment changes retain their separate gates. Emergency fixes must use the approved incident and release process, never an undocumented manual patch.
+
+A pilot release is immutable for the duration of a measurement window unless an approved hotfix is required. Every update records release ID, source/artifact identity, change summary, approver, deployment time, verification evidence and rollback/forward-fix decision. Training guides and known limitations must be version-aligned.
+
+### 79.12 Pause, rollback, exit and expansion
+
+**Pause** the affected workflow or whole pilot when:
+- any S0/S1 incident occurs;
+- authorization or data scope is uncertain;
+- a canonical write has an ambiguous or inconsistent result;
+- backup/restore, monitoring or support ownership becomes unavailable;
+- the running artifact/configuration cannot be identified;
+- users must bypass a permission or domain rule to finish work.
+
+**Rollback** is a release operation, not a database undo. Before any rollback, the release owner and DB owner must apply the WP-09R compatibility decision. If data migrations are irreversible or incompatible, use the approved forward-fix or restore plan. Do not run ad hoc down migrations, edit applied SQL, or restore a database without reconciling private object storage and audit implications.
+
+**Exit** the pilot when the agreed window ends, a stop condition cannot be resolved, or the owner decides the product is not ready. Exit checklist:
+- suspend/revoke pilot access as appropriate;
+- reconcile open tasks and business records through authorized workflows;
+- preserve required audit and incident evidence;
+- return any external operational process to its named system of record;
+- handle pilot data under the approved retention/deletion policy;
+- communicate what is and is not migrated;
+- produce a closeout report with unresolved risks and owner decisions.
+
+**Expand** only when:
+- all relevant gates remain accepted;
+- no unresolved S0/S1 and no unmitigated S2;
+- critical journeys have passed with recorded evidence;
+- users complete the approved workflows without unsafe workarounds;
+- support and on-call capacity can absorb the larger cohort;
+- data-quality and recovery evidence remain acceptable;
+- owner approves the new cohort, scope and release window.
+
+Expansion is a new go/no-go decision, not an automatic consequence of pilot completion.
+
+### 79.13 First-release onboarding and pilot backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| PIL-01 | P0 | Define named sponsor, pilot lead, support owner and incident owner | Accepted responsibility matrix |
+| PIL-02 | P0 | Close WP-09P/Q/R and domain/UX release gates | Evidence-backed gate approvals |
+| PIL-03 | P0 | Approve pilot cohort, role scope, data classes and workflow exclusions | Signed pilot charter |
+| PIL-04 | P0 | Define account nomination, provisioning, activation, MFA, recovery and offboarding runbook | Rehearsed identity lifecycle |
+| PIL-05 | P0 | Verify canonical environment, release manifest and demo-mode exclusion | Environment preflight evidence |
+| PIL-06 | P0 | Define incident severity, stop-line, escalation and safe write-recovery procedures | Tabletop exercise and owner sign-off |
+| PIL-07 | P1 | Produce role-based quick-start guides and domain glossary | Versioned approved training pack |
+| PIL-08 | P1 | Create synthetic/redacted guided practice scripts for approved journeys | Reproducible training scripts |
+| PIL-09 | P1 | Select approved support channel and define issue template/access/retention | Support operating procedure |
+| PIL-10 | P1 | Define pilot metrics, denominators, window and sample limitations | Approved measurement specification |
+| PIL-11 | P1 | Establish daily/weekly pilot review cadence and decision log | Named cadence and report owner |
+| PIL-12 | P1 | Define feedback taxonomy and change-control linkage to backlog/PR | Traceable triage workflow |
+| PIL-13 | P1 | Prepare pause, exit, access revocation and data disposition checklist | Rehearsed exit checklist |
+| PIL-14 | P1 | Conduct pilot readiness tabletop before inviting participants | Recorded go/no-go decision |
+| PIL-15 | P2 | Evaluate expansion criteria and second-cohort proposal | Evidence-backed expansion decision |
+
+### 79.14 Pilot acceptance scenarios
+
+These scenarios are specification only and are NOT RUN.
+
+1. An unaccepted security or environment gate prevents pilot invitations and real-data use.
+2. The operator can identify the exact environment, artifact, source commit and configuration before onboarding.
+3. A Local Demo session cannot be mistaken for an authenticated canonical pilot.
+4. An employee with unknown or inactive identity cannot be onboarded.
+5. A user receives only the approved role and organization/resource scope.
+6. Activation link expiry leads to a safe reissue path without credential bypass.
+7. MFA and recovery steps match the approved security policy.
+8. A user can complete first login without exposing credentials or tokens to support.
+9. A revoked or offboarded user cannot continue using an existing session.
+10. Agent training explicitly excludes finance self-service and payout visibility.
+11. Manager training distinguishes recorded developer confirmation from KEY OS inventory reservation.
+12. Sales lead training explains KPI cohort, denominator and attribution limitations.
+13. A participant can complete the guided first task using approved synthetic/training data.
+14. A participant can repeat the task independently without step-by-step prompting.
+15. A user can distinguish no data, no permission, stale projection and service failure.
+16. A read failure can be retried without repeating the preceding write command.
+17. A timed-out write is reconciled by canonical readback and safe idempotency handling.
+18. A support ticket contains no raw credentials, session tokens or unnecessary client PII.
+19. An S0 security incident triggers stop-the-line and documented escalation.
+20. An S1 business-integrity incident blocks the affected workflow until verified resolution.
+21. An S2 workflow blocker activates the approved fallback and owner assignment.
+22. A pilot operator cannot waive an authorization or privacy gate.
+23. Daily review records unresolved exceptions and accountable owners without creating duplicate tasks/lifecycles.
+24. Pilot metrics publish their cohort, denominator, observation period and exclusions.
+25. Small samples are described as directional, not statistically conclusive.
+26. User feedback does not create an employee leaderboard or unsupported productivity score.
+27. An enhancement request cannot silently expand the pilot scope.
+28. A source change follows the approved PR/review process and does not arise from an informal support workaround.
+29. A release update records immutable artifact identity and verification evidence.
+30. Rollback decision accounts for schema compatibility and private object storage.
+31. Exit revokes access and preserves required audit/incident evidence.
+32. Exit data disposition follows the approved retention policy.
+33. Expansion requires accepted gates, adequate support capacity and a new owner decision.
+34. The closeout report distinguishes completed, blocked, deferred and untested journeys.
+35. No pilot report claims production readiness solely from a successful supervised session.
+
+### 79.15 Open owner decisions
+
+1. Who is the named pilot sponsor and who has final go/no-go authority?
+2. Who owns daily pilot operations, technical support, security incidents and privacy incidents?
+3. Which team and how many participants form the first cohort, based on actual support capacity?
+4. Which exact journeys are included in the first pilot, and which remain excluded?
+5. Is any real-client data permitted in the pilot; if yes, which record population, data classes and lawful purpose are approved?
+6. Which staging/production environment and hosting provider are approved, and who owns them?
+7. Which identity/MFA recovery procedure and support escalation are accepted?
+8. Which existing support/ticketing channel is approved, or which one must be selected before start?
+9. What are the pilot start/end dates, support hours and expected participant availability?
+10. Which baseline and target thresholds are approved for completion, time, support burden and data quality?
+11. What sample size is sufficient for a directional pilot decision, and who approves the interpretation?
+12. Which business processes remain in external systems during the pilot, and who reconciles them?
+13. Who signs off training materials and role competency?
+14. What constitutes a mandatory full-pilot stop versus a workflow-only pause?
+15. Who authorizes a hotfix, rollback, forward-fix or restoration?
+16. What is the approved data retention/deletion period after pilot exit?
+17. What evidence is required before inviting a second cohort?
+
+### 79.16 Readiness conclusion and next sequence
+
+**Verdict: onboarding and pilot execution are NOT AUTHORIZED.** The source contains an account activation/password-reset/login/logout UI path, but that is not proof of a production identity lifecycle, MFA recovery, mail delivery, approved environment, operational support, or permission to use real client data. Local Admin documentation explicitly limits current modes to local synthetic or local candidate use. WP-09P, WP-09Q and WP-09R gates remain open; the product and UX acceptance scenarios remain unexecuted.
+
+Recommended sequence:
+1. Resolve owner decisions and appoint accountable pilot roles.
+2. Close WP-09P operational recovery, WP-09Q security/privacy and WP-09R environment/release blockers with evidence.
+3. Close the P0 domain, permission and UX issues from WP-09S.
+4. Approve a bounded pilot charter, data boundary, cohort and support procedure.
+5. Rehearse onboarding, incident, ambiguous-write and exit scenarios using synthetic data.
+6. Obtain explicit go/no-go approval before any employee invitation or real-client data.
+7. Run a supervised pilot only in the approved canonical environment; publish a closeout report before expansion.
+
+Documentation-only. Static documentation and source/README/auth-UI inspection only. No account, invitation, credential, MFA, data, source, UI, route, permission, workflow, provider, test, CI, browser, runtime, database, migration, environment, support-system, deployment or production changes. All 35 pilot scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
