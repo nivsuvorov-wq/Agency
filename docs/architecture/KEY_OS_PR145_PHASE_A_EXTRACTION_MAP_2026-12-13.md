@@ -1,0 +1,139 @@
+# PR #145 — Phase A extraction map for the 10-person agency
+
+**Дата:** 2026-12-13  
+**Статус:** extraction plan / static source review only  
+**Источник:** Draft PR [#145](https://github.com/nivsuvorov-wq/Agency/pull/145), branch `feature/key-os-twenty-workspace-foundation`  
+**Цель:** выбрать ограниченные доменные срезы для агентства до 10 человек. Документ не разрешает wholesale merge, применение миграций, production deployment или использование реальных клиентских данных.
+
+## 1. Текущий статус источника
+
+На момент сверки PR #145 открыт и Draft; PR меняет 160 файлов (+24,617 / −191). Сравнение его ветки с текущим `main` показывает divergence: 1,836 commits ahead и 62 behind. Это cumulative donor branch, не безопасная база для merge.
+
+В текущем `main` в candidate Event Core SQL-каталоге подтверждены миграции 001–019. В PR #145 обнаружены повторяющиеся номера новых миграций:
+
+| Номер | Вариант A | Вариант B | Решение |
+|---|---|---|---|
+| 020 | `object_field_metadata` | `background_job_queue` | Не переносить оба под исходными номерами |
+| 021 | `custom_field_values` | `job_scheduler` | Не переносить оба под исходными номерами |
+| 022 | `crm_saved_views` | `object_relation_metadata` | Выбрать только по утверждённой зависимости |
+| 023 | `real_estate_catalog` | `record_relations` | Каталог — Phase A кандидат; generic relations — отложить |
+
+Миграции 024–026 (buyer matching, canonical booking inventory, deal lifecycle) зависят от базовых доменных таблиц и требуют отдельного review. Нельзя просто переименовать файлы: необходимо проверить FK, функции/триггеры, seed/backfill, rollback и зависимости репозиториев.
+
+## 2. Решение по объёму
+
+### Phase A — сначала агентство до 10 человек
+
+**A1. Канонический каталог недвижимости**
+- Застройщики → жилые комплексы → объекты/квартиры.
+- Статусы доступности, базовые характеристики, цена, площадь, этаж, история изменения цены/статуса.
+- Менеджер создаёт/редактирует записи; агенты и менеджеры читают доступные записи.
+- Один PostgreSQL/Event Core source of truth; никаких параллельных каталогов.
+
+Кандидатные файлы:
+- `apps/event-core/server/sql/023_real_estate_catalog.sql`
+- `apps/event-core/server/src/real-estate-catalog-repository.mjs`
+- соответствующие catalog routes в `crm-http.mjs`
+- ограниченные catalogue views/forms из `apps/local-admin/public/app.js` и `styles.css`.
+
+**A2. Потребность покупателя и подбор**
+- Одна структурированная карточка потребности на существующий lead.
+- Бюджет, город/районы, комнаты, площадь, способ оплаты/ипотека, желаемый срок.
+- Подбор доступного инвентаря с прозрачными критериями совпадения.
+- Shortlist с состояниями proposed / presented / interested / rejected / removed.
+- Никакого «AI-прогноза» или непрозрачного score: текущий candidate score — детерминированная доля совпавших атрибутов.
+
+Кандидатные файлы:
+- `apps/event-core/server/sql/024_buyer_matching.sql`
+- `apps/event-core/server/src/buyer-matching-repository.mjs`
+- ограниченные routes и вкладка «Подбор» в карточке лида.
+
+**A3. Бронирование и жизненный цикл сделки**
+- Связать бронирование с каноническими `project_id` / `property_id`, сохранив legacy text snapshots для обратной совместимости.
+- Проверять доступность объекта и блокировать конкурентное бронирование транзакционно.
+- История этапов сделки — append-only; подтверждённое бронирование остаётся неизменяемым фактом.
+- При завершении сделки объект становится sold; при отмене — возвращается в available только по утверждённому правилу.
+- Внешнее бронирование/доступность застройщика не считается автоматически синхронизированной с KEY OS.
+
+Кандидатные файлы:
+- `apps/event-core/server/sql/025_canonical_booking_inventory.sql`
+- `apps/event-core/server/sql/026_deal_lifecycle.sql`
+- `apps/event-core/server/src/deal-repository.mjs`
+- `apps/event-core/server/src/deal-lifecycle-repository.mjs`
+- ограниченные deal routes и формы/таймлайн в Local Admin.
+
+**A4. Показы и follow-up**
+- Нужны для полного клиентского пути, но это отдельный вертикальный срез.
+- Не импортировать календарь/напоминания вслепую из PR #145: calendar event repository импортирует background-job repository; reminder flow требует queue/worker/scheduler.
+- Сначала согласовать с бизнес-процессом показов и материалами PR #151, затем выделить только calendar/showing lifecycle, attendance outcome и follow-up. Generic scheduler/notifications не должны быть скрытой зависимостью MVP.
+
+**A5. Минимальный cockpit руководителя**
+- Использовать существующие канонические источники лидов, бронирований и Finance.
+- Только проверенные показатели: входящие лиды, активная работа, показы, бронирования, этапы сделок, фактические поступления и расходы — с явным разделением expected / accrued / received / paid.
+- Не переносить из PR #145 новые KPI-планы, маркетинговую атрибуцию и широкую аналитику, пока не доказана потребность и не согласованы определения показателей.
+
+### Phase B — после работающего цикла продаж и пилота
+- Расширенные saved views и compound filters.
+- Generic global search и reusable object workspaces.
+- Object/field metadata engine, custom fields, relation metadata и persisted generic record relations — только если доменные формы перестанут покрывать подтверждённые нужды.
+- Уведомления, scheduler, reminders и durable background jobs — после определения operational SLO и worker lifecycle.
+- Вложения/сканирование/хранилище — после утверждения политики хранения, доступа и восстановления.
+- Расширенная аналитика продаж, marketing spend/attribution, KPI plans.
+- Page layouts, widget configuration, configurable record pages.
+
+### Phase C — рост к 50+ сотрудникам
+- Workflow builder / execution / activation / versioning / trigger outbox.
+- Универсальная платформа объектов и отношений, расширяемая оргструктура, сложные роли и делегирование.
+- Расширенная BI, маркетинг, HR/обучение и управляемые quality processes.
+- Эти функции не являются условием первого рабочего агентства на 10 человек.
+
+## 3. Миграционный план — только предложение для отдельной extraction branch
+
+После проверки зависимостей Phase A-кандидатам предлагается выделить уникальные номера, начиная после подтверждённого `019`:
+
+1. `020_real_estate_catalog.sql`
+2. `021_buyer_matching.sql`
+3. `022_canonical_booking_inventory.sql`
+4. `023_deal_lifecycle.sql`
+
+Это предложение, а не утверждение, что SQL уже безопасен или применён. Исходные donor-файлы не переименовывать и не изменять: они остаются доказательством происхождения. В extraction branch нужно создать новые адаптированные миграции, обновить все references/fixtures, завести явный migration registry с checksum и зависимостями и проверить fresh-install + upgrade path на PostgreSQL.
+
+### Важные зависимости и проверки
+
+- Текущий `023_real_estate_catalog.sql` вставляет записи в `key_object_metadata`, созданную альтернативной миграцией `020_object_field_metadata.sql`. Для минимального Phase A не тащить весь metadata engine только ради каталога: убрать необязательную регистрацию каталога в generic metadata, если после проверки нет других потребителей.
+- `024_buyer_matching.sql` зависит от каталога, `key_leads` и `key_users`.
+- `025_canonical_booking_inventory.sql` зависит от каталога, `key_deals`, `key_audit_events`; отдельно проверить существующую функцию/триггер `key_deals_audit_insert`, FK, повторный запуск и атомарность резервирования.
+- `026_deal_lifecycle.sql` зависит от `key_deals` и `key_users`; проверить backfill существующих бронирований, уникальность sequence/idempotency и все terminal effects.
+- До импорта кода сверить каждый новый route с auth/session runtime из #163/#164 и с действующей role/action/record-scope матрицей. Нельзя переносить новую версию `first-slice-crm-runtime.mjs` или `crm-http.mjs` целиком: это широкая композиционная замена, а не узкий доменный модуль.
+- Candidate repositories нормализуют денежные поля через JavaScript `Number` (в частности, каталог/потребности). До интеграции цен и бюджетов нужно применить exact-decimal boundary, согласованный с уже импортированным Finance guard из #165; суммы передавать decimal strings, не терять копейки.
+- Текущие candidate files и миграции не прошли runtime/PostgreSQL/browser acceptance. Это статический review, не подтверждение работоспособности.
+
+## 4. Что не переносить из PR #145 как часть первого релиза
+
+- `020_background_job_queue.sql`, `021_job_scheduler.sql`, scheduler/worker и generic reminder infrastructure.
+- Generic object/field/custom-field engine, relation metadata и persisted generic record relations.
+- Saved views/defaults, global search, dynamic filters и generic record-page builder/widgets.
+- Generic workflow policy/engine/conditions/versions/activation/execution/outbox.
+- Marketing spend/attribution/analytics, agent KPI plans.
+- Generic notification receipts.
+- Attachment storage/scanning until approved security and retention design.
+- Wholesale replacement of Event Core runtime, HTTP handler, Local Admin application or package manifest.
+
+## 5. Порядок реализации и acceptance gates
+
+1. Создать чистую ветку от актуального `main`; donor PR/branch сохранить без изменений.
+2. Зафиксировать точный source SHA и список выбранных файлов, сверить ancestry и уже существующие эквиваленты в `main`.
+3. Сформировать migration registry и dependency graph; устранить конфликт 020–023 в адаптированных файлах.
+4. Перенести A1 (каталог) как отдельный slice; review authz, money types, audit, SQL constraints и UI API contract.
+5. Перенести A2 (buyer requirement + shortlist) отдельным slice.
+6. Перенести A3 (booking + lifecycle) отдельным slice после проверки deal audit trigger и concurrency.
+7. Затем отдельно A4 (showings/follow-up) с зависимостями PR #151.
+8. Свести A1–A4 в одну acceptance matrix и только после неё подключать показатели A5.
+
+Для каждого slice обязательны: migration fresh/upgrade acceptance, repository tests, HTTP contract tests, role × resource scope negative tests, idempotency/concurrency/rollback checks, browser E2E на синтетических manager + минимум двух agents. До прохождения gates статус — `SOURCE_CANDIDATE` / `ACCEPTANCE_PENDING`, не production-ready.
+
+## 6. Итоговое решение
+
+**Первый безопасный функциональный пакет для агентства:** каталог недвижимости → потребность покупателя и подбор → каноническое бронирование → жизненный цикл сделки. Показы — следующий самостоятельный срез, не повод тащить весь scheduler. Generic Twenty-inspired platform capabilities остаются на Phase B/C.
+
+PR #145 остаётся открытым Draft и сохраняется как donor/provenance. Ни одна часть PR #145 этим документом не интегрирована в `main`; миграции не применялись, тесты/CI не запускались, production не развёртывался.
