@@ -3499,3 +3499,121 @@ WP-07E is complete only when:
 **Do not build:** a second event store, universal workflow engine, generic pub/sub service, global cache daemon, new audit log, or a full workspace reload after every mutation. The existing Event Core audit/outbox, domain repositories and Local Admin loaders remain the sources to reuse.
 
 **Boundary:** static source inspection and documentation only. No production source, schema, migration, route, permission or UI changed. No tests, GitHub Actions/CI, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 27. WP-AUTH-DYNAMIC-07E-1 — Query-Backed Projection Dependency Audit
+
+**Status:** source SQL traced for the critical lead/task/calendar/deal/finance journeys. This section narrows the candidate matrix in §26.6. It is still a static source audit; no runtime behavior or live deployment is inferred.
+
+### 27.1 Source set
+
+Inspected on \`feature/key-os-phase2-won-milestone-ui\`:
+- \`lead-scope-repository.mjs\`, \`lead-assignment-repository.mjs\`, \`lead-details-command-repository.mjs\`;
+- \`crm-repository.mjs\`, \`task-scope-repository.mjs\`, \`timeline-scope-repository.mjs\`;
+- \`crm-calendar-repository.mjs\`, \`crm-calendar-event-repository.mjs\`, \`crm-showing-feedback-repository.mjs\`;
+- \`buyer-matching-repository.mjs\`, \`real-estate-catalog-repository.mjs\`;
+- \`deal-repository.mjs\`, \`deal-scope-repository.mjs\`;
+- \`crm-operations-repository.mjs\`, \`crm-sales-analytics-repository.mjs\`, \`agent-kpi-repository.mjs\`;
+- \`finance-repository.mjs\`, \`finance-read-model.mjs\`.
+
+The map below is based on actual FROM/JOIN/aggregate predicates and not merely on names of routes or screens.
+
+### 27.2 Confirmed query dependencies
+
+| Projection / repository method | Source tables and material dependencies |
+|---|---|
+| Lead list/detail — \`lead-scope-repository\` | \`key_leads\` + \`key_contacts\`; list filters/order/count/grouping use lead fields and contact identity; configured custom lead columns additionally read object/field metadata and custom field values. |
+| Lead timeline — \`timeline-scope-repository.listLeadTimeline\` | \`key_interactions\`, \`key_audit_events\`, \`key_tasks\`, \`key_calendar_events\`, \`key_calendar_event_properties\`, \`key_properties\`, \`key_projects\`, \`key_users\`; current responsible-lead scope is applied. It does not currently union \`key_deals\` or showing-feedback rows. |
+| Task list/detail — \`task-scope-repository\` | \`key_tasks\` joined to \`key_leads\`; selected fields include status, assignment, due date, priority, lead/contact IDs and task metadata. |
+| Combined CRM calendar — \`crm-calendar-repository.listCalendarTasks\` | UNION of \`key_tasks\`, \`key_interactions\`, and \`key_deals\`, joined to \`key_leads\`, \`key_contacts\`, \`key_users\`; all three branches affect the calendar projection. |
+| Showing calendar — \`crm-calendar-event-repository.list\` | \`key_calendar_events\` joined to \`key_leads\`, \`key_contacts\`, \`key_users\`; nested attendee projection reads \`key_calendar_event_attendees\`; property projection reads \`key_calendar_event_properties\`, \`key_properties\`, \`key_projects\`. |
+| Showing feedback list | \`key_calendar_events\`, \`key_interactions\`, \`key_calendar_event_properties\`, \`key_properties\`, \`key_projects\`, \`key_calendar_event_property_feedback\`. |
+| Buyer Matching read/suggestions | \`key_leads\`, \`key_buyer_requirements\`, \`key_buyer_shortlist_items\`, \`key_properties\`, \`key_projects\`, \`key_developers\`, \`key_calendar_event_property_feedback\`, \`key_calendar_events\`, \`key_calendar_event_properties\`. Feedback history and property availability/attributes participate in matching output. |
+| Deal list — \`finance-read-model.listDeals\` / deal scope | \`key_deals\`, \`key_leads\`, \`key_contacts\`, \`key_users\`, plus commission basis/allocation/evidence/attachment/revocation state for financial columns. |
+| Deal finance drill-down — \`getDealFinance\` | \`key_deals\`, \`key_finance_commission_bases\`, \`key_finance_commission_basis_evidence\`, \`key_crm_attachments\`, \`key_finance_commission_basis_evidence_revocations\`, \`key_finance_expenses\`, \`key_finance_movements\`. |
+| Manager operations overview | Workload query aggregates \`key_leads.responsible_user_id\` and \`key_tasks.assigned_to/status/due_at\`; task queue reads \`key_tasks\`, \`key_leads\`, \`key_users\`, \`key_contacts\`; signal query counts overdue tasks, due tasks, unassigned leads and untouched leads using \`key_interactions\`. |
+| Sales analytics — \`getSalesAnalytics\` | Lead cohort by \`key_leads.received_at\`; deal funnel/stages by \`key_deals\` + \`key_deal_lifecycle_events\`; response/interaction activity by \`key_interactions\`; task activity by \`key_tasks\`; showing summary and agent activity by \`key_calendar_events\` plus showing-linked \`key_tasks\`. |
+| Agent KPI — \`getPerformance\` | Plans/targets from \`key_agent_kpi_plans\` + \`key_agent_kpi_plan_targets\`; actuals from \`key_leads\`, \`key_interactions\`, \`key_deals\`, \`key_deal_lifecycle_events\`, \`key_tasks\`. |
+| Finance overview | \`key_finance_movements\`, \`key_finance_expenses\`, \`key_finance_commission_bases\`, evidence validity through \`key_finance_commission_basis_evidence\`, \`key_crm_attachments\`, and evidence revocations. |
+| Finance compensation | Commission allocations, deals, users, commission bases/evidence, movements and payout reconciliation; expense payment totals also feed expense list via movement aggregation. |
+| Finance account balances/journal | Accounts and movements for balances; journal combines movements, expenses, commission basis and marketing spend source rows. |
+
+### 27.3 Query-backed dependency matrix
+
+Legend:
+- **P** — proven direct read dependency from inspected SQL;
+- **C** — conditional dependency (only if the command changes the exact joined/aggregated fact, selected date range, or current actor's scope);
+- **—** — no dependency found in the inspected query; do not invalidate on the basis of this audit alone.
+
+| Command / changed fact | Lead list/detail | Lead timeline | Task list | Combined calendar | Showing calendar | Buyer Matching | Deal list/detail | Operations | Sales analytics | Agent KPI | Finance |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Lead create / intake | P | — | — | — | — | C | — | P | P | P | — |
+| Lead detail field update | P | P* | — | — | — | C | — | — | — | — | — |
+| Lead assignment / reassignment | P | P | C | C | C | — | — | P | C | P | — |
+| Interaction + follow-up task | — | P | P | P | — | — | — | P | P | P | — |
+| Task status transition | — | P | P | P | — | — | — | P | P | P | — |
+| Calendar/showing create/update | — | P | C | — | P | C | — | — | P | — | — |
+| Showing attendance record/correction | — | P | — | — | P | C | — | — | P | — | — |
+| Showing property feedback | — | — | — | — | P | P | — | — | — | — | — |
+| Buyer requirement / shortlist write | — | — | — | — | — | P | — | — | — | — | — |
+| Confirmed booking → deal | — | — | — | P | — | — | P | — | P | P | C |
+| Commission basis / allocation / evidence / revocation | — | — | — | — | — | — | P | — | — | — | P |
+| Deal-linked expense create/update | — | — | — | — | — | — | P | — | — | — | P |
+| Finance movement / reconciliation | — | — | — | — | — | — | P | — | — | C | P |
+| Property/project catalogue update | — | — | — | — | C | P | C | — | — | — | — |
+
+\* Timeline's SQL includes lead detail audit events (such as \`lead.details_updated\`), not arbitrary changes to every lead column. A detail update must invalidate timeline only if it emits one of the timeline-supported audit event types and the timeline query can display it.
+
+**Important scope qualifications:**
+- Lead assignment changes the lead list's responsible owner and the manager workload aggregates. Reassignment can also change open task assignees through the same transaction. The agent's calendar visibility is affected because task/interaction/deal calendar branches join the lead and apply current lead ownership; exact manager calendar behavior depends on its optional assignee filter.
+- Lead assignment changes the KPI lead-received grouping because \`getPerformance\` groups \`key_leads\` by current \`responsible_user_id\`; it does not change the received-at cohort itself.
+- Lead intake changes the sales-analytics cohort denominator and KPI leads-received actuals. It affects Buyer Matching only when the lead's active requirement/read surface is created or becomes visible.
+- Interaction + task changes timeline, task list, combined calendar, operations workload/signals, sales analytics and KPI because those queries read the inserted rows. The first-response/untouched-lead values change only when the interaction is an eligible outbound response after lead receipt.
+- Task status changes task/calendar/operations and the completed-task aggregates in sales analytics/KPI. A status audit row also appears in lead timeline.
+- Showing creation/update changes the showing calendar, lead timeline and showing analytics; the combined CRM calendar does not query \`key_calendar_events\` (it reads task, interaction and deal events), so do not refresh it merely because a showing event changed.
+- Attendance changes showing calendar, timeline event fields and showing analytics. Feedback changes the feedback list and Buyer Matching history/suggestions; the timeline SQL does not read feedback rows.
+- Deal booking changes the combined CRM calendar, deal list, sales analytics and KPI. It does not currently appear in the inspected lead timeline SQL. Finance drill-down becomes available for the new immutable deal identity, but the deal has no commission/expense/movement facts merely by being booked.
+- Commission/evidence changes affect deal financial columns, commission validity, finance overview, compensation and the same deal's Finance drill-down. Evidence revocation can change confirmation eligibility even though no deal/expense/movement row changes.
+- Expense writes affect finance overview, expense list, journal and the same deal's drill-down when deal-linked. They do not affect cash account balances until a movement is recorded.
+- Movement writes affect finance overview, movement list, journal and account balances; commission receipt/payout and expense payment types also affect their respective compensation/expense projections. KPI is not driven by finance movement tables in the inspected \`getPerformance\` query.
+- Catalogue changes affect Buyer Matching because property/project/developer attributes participate in candidate scoring and detail. They affect showing/property pickers and deal references only when those projections display the changed catalogue fields.
+
+### 27.4 Key corrections to §26.6 candidate edges
+
+1. **Remove** the proposed unconditional \`deal.book → lead timeline\` edge: current \`timeline-scope-repository\` query does not include \`key_deals\`.
+2. **Remove** the proposed \`showing.feedback → lead timeline\` edge: current timeline query does not read feedback rows.
+3. **Remove** the proposed \`showing.* → combined CRM calendar\` edge: the combined calendar query is a UNION of task, interaction and deal rows, not showing-event rows. The separate showing calendar is the direct dependency.
+4. **Add** the explicit \`showing feedback → Buyer Matching\` dependency: matching reads feedback history.
+5. **Add** \`lead assignment → Agent KPI\`: KPI lead actuals group current lead rows by \`responsible_user_id\`.
+6. **Split** finance invalidation by write type. Expenses, commission basis/evidence, movements, reconciliations and account updates do not share identical dependent projections.
+7. **Do not refresh account balances on expense-only writes**; balances are derived from account opening balances and movement rows.
+8. **Do not refresh finance on deal booking solely because a deal exists**; the Finance deal picker/list may need the new deal, while deal-finance history remains empty until finance facts are recorded.
+
+### 27.5 Safe orchestration rules derived from query structure
+
+- A command registry entry must specify the changed fact, not only the endpoint name. For example, \`finance.movement.record\` carries movement type, dealId, expenseId, accountRef and agentId so only affected projections are invalidated.
+- Use resource IDs to scope detail invalidation (\`leadId\`, \`eventId\`, \`dealId\`, \`expenseId\`, \`propertyId\`); list/aggregate projections still need refresh when row membership, ordering, counts or totals can change.
+- A list refresh must preserve its filter/saved view only if the saved view remains authorized and its query semantics are still valid. Existing WP-AUTH-DYNAMIC-03 replay rules continue to apply.
+- Current actor's visibility can change after lead reassignment. Clear or reload both previous and new assignee scoped projections; do not merely refresh the manager's selected lead detail.
+- For a multi-write transaction (lead reassignment + task handoffs; interaction + task; finance transfer pair), emit one post-commit invalidation batch only after the whole transaction is confirmed committed.
+- No invalidation should be emitted for rejected commands, rolled-back transactions, or idempotent no-op commands unless the response proves a previously committed resource was not yet reflected in a projection.
+- Time-windowed analytics/KPI are conditional: invalidate only if the changed record's effective timestamp falls within the currently selected report window or if a current-state predicate (such as open overdue tasks) can change independently of that window.
+- Projection reads remain authoritative. Client invalidation only asks the existing read model to reload; it must not calculate or patch server aggregates locally.
+
+### 27.6 Remaining source questions before implementation
+
+- Inspect the exact Event Core/UI route wiring for every repository above and confirm which UI loaders correspond to each read method.
+- Confirm whether the CRM deal page currently loads deal detail and Finance drill-down independently, and identify its selected-deal state owner.
+- Confirm whether lead detail updates always emit \`lead.details_updated\` with the exact \`entity_type/entity_id\` and timeline-supported audit shape.
+- Confirm all finance command HTTP response shapes expose enough canonical resource IDs for scoped invalidation; do not infer IDs from labels or list position.
+- Confirm the selected report period and report refresh policy for sales analytics/KPI; avoid reloading expensive analytics for mutations outside the selected cohort unless current-state aggregates are affected.
+- Confirm Buyer Matching cache/read behavior after catalogue changes and feedback corrections.
+- Confirm that session/role change clears all projection and widget cache state, including hidden dirty markers.
+
+### 27.7 WP-07E-1 exit status
+
+**Completed for the critical SQL paths**: lead list/detail, assignment, task list, lead timeline, both calendar projections, showing feedback, Buyer Matching, deal finance, operations, sales analytics, agent KPI and Finance read models have query-backed source dependencies documented.
+
+**Not complete for implementation**: exact route-to-loader wiring, all finance response identifiers, report-window conditional refresh, and browser/PostgreSQL acceptance remain open. No source changes or tests were made.
+
+Next bounded step: WP-07E-2 — define the minimal typed command dependency registry using this corrected matrix, after route-to-loader wiring is checked. No event engine, table, queue or server projection service is proposed.
