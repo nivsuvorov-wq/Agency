@@ -481,3 +481,56 @@ The items below are genuine product/security-policy choices, not facts that can 
 Technical preflights that do not require a product choice remain mandatory: existing calendar lead/contact pair mismatches; partial deal property/project pairs; lifecycle seed coverage and sequence collisions; attachment actor orphan inventory; existing outbox event/entity pairs; historical request intent; and all historical status values before 038/036 constraint replacement.
 
 No choice above authorizes SQL/source changes. The final executable allowlist remains DRAFT / NOT APPROVED until decisions, runner design, and PostgreSQL 16 fresh-install + known-baseline upgrade evidence are complete.
+
+
+## 15. Canonical migration manifest inventory — source identity freeze (2026-12-13)
+
+This is a **review inventory**, not an executable manifest. It freezes the exact donor source identity observed during this pass. The 40-character values below are Git blob object SHAs returned by GitHub; they are **not** SHA-256 content digests. The future runner must calculate and store SHA-256 over the exact canonical file bytes after any approved rewrite. No rewritten canonical SQL file exists yet.
+
+Source root for every donor row:
+candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/
+
+| Canonical ID / proposed filename | Donor ref + original filename | Git blob SHA | Depends on | Current disposition |
+|---|---|---|---|---|
+| 021_background_job_queue.sql | feature/key-os-phase2-won-milestone-ui / 020_background_job_queue.sql | 7eae5a2488302e8934149167a331995b23e8e68b | main 001 (pgcrypto) | Candidate; queue only |
+| 022_lead_request_type_purchase.sql | New bounded migration; no donor | — | main 001 leads/users; AP-02 ingress contract | Must author; nullable legacy intent, purchase-only new ingress, unresolved history |
+| 023_real_estate_catalog.sql | integration/pr145-phase-a-extraction-2026-12-13 / 020_real_estate_catalog.sql | 59950697b33a21506aa7958b27e7b0087cad40a5 | main users | Rewrite with availability/price timestamp CHECKs; no property status |
+| 024_buyer_matching.sql | feature/key-os-phase2-won-milestone-ui / 024_buyer_matching.sql | c6ac91a6ac0ca85110846e6faf9469545f0f96c5 | 022, 023, main leads/users | Candidate; enforce purchase-only requirements |
+| 025_canonical_booking_inventory.sql | feature/key-os-phase2-won-milestone-ui / 025_canonical_booking_inventory.sql | 5978c1fb3947f0e4b88bd78dd43178773458dd52 | 023, main 011 deals | Rewrite; partial pair CHECK + guarded/ledger-controlled constraints |
+| 026_deal_lifecycle.sql | feature/key-os-phase2-won-milestone-ui / 026_deal_lifecycle.sql | 95c6257dd86467d82b0a0742c07f4fc0d21e441f | main 011 deals/users | Candidate after seed/sequence preflight and transition-boundary decision |
+| 027_crm_attachments.sql | feature/key-os-phase2-won-milestone-ui / 034_crm_attachments.sql | f11f66be91628d5506c7f4c7d642a583cf5db617 | main users; migration runner transaction | Candidate; metadata only; actor FK decision open |
+| 028_crm_calendar_events.sql | feature/key-os-phase2-won-milestone-ui / 035_crm_calendar_events.sql | 9d44fcc7fa3091643a05eeb85725ce6e0aa27538 | main leads/contacts/users + 009 composite key | Rewrite with lead/contact pair FK |
+| 029_workflow_trigger_outbox.sql | feature/key-os-phase2-won-milestone-ui / 040_workflow_trigger_outbox.sql | ad9cec1959c6d1b89892a55f0705e60740e45ea3 | 021 + main audit events | Candidate; narrow outbox only |
+| 030_crm_showing_integrity.sql | feature/key-os-phase2-won-milestone-ui / 054_crm_showing_integrity.sql | 19a9b3c65a323b7cd9d4f287bfbd8fad9073aa13 | 028 + main interactions/users | Candidate after historical event preflight |
+| 031_crm_showing_recontact_tasks.sql | feature/key-os-phase2-won-milestone-ui / 055_crm_showing_recontact_tasks.sql | ffd40e8d72af6fd2d3fd0ec2373bb7987ea010a5 | 030 + main tasks | Defer from first executable allowlist pending owner scope decision |
+| 032_calendar_event_properties.sql | feature/key-os-phase2-won-milestone-ui / 057_calendar_event_properties.sql | fc2f5b27aa3656a2f8fa735e0f23b23f424f2000 | 023, 028, 030 | Candidate; showing-only property link |
+| 033_calendar_event_command_idempotency.sql | feature/key-os-phase2-won-milestone-ui / 074_calendar_event_command_idempotency.sql | 19c3725477c487f8de41119d96e696bd7365c7ae | 028 + runner transaction | Harden with TRUNCATE guard; command/event atomicity required |
+| 034_buyer_matching_v2_requirement_metadata.sql | feature/key-os-phase2-won-milestone-ui / 062_buyer_matching_v2_requirement_metadata.sql | 4f374e1574bd84533d62a5744713ece39407598d | 024; PostgreSQL 16 target | Candidate; JSONPath supported on PG16 |
+| 035_calendar_event_property_feedback.sql | feature/key-os-phase2-won-milestone-ui / 063_calendar_event_property_feedback.sql | f5057986d446ac21b65d7931ec516d134e3605fe | 030, 032, users | Harden with TRUNCATE guard and approved actor/end-time enforcement |
+| 036_workflow_outbox_property_feedback_events.sql | feature/key-os-phase2-won-milestone-ui / 064_workflow_outbox_property_feedback_events.sql | 55d73b4834fdd5131a63df78299230848d6e547f | 029, 035 | Candidate after existing event/entity type preflight |
+| 037_buyer_feedback_history_lookup_index.sql | feature/key-os-phase2-won-milestone-ui / 065_buyer_feedback_history_lookup_index.sql | 1643780b2a449f855909fede0fd5b246df7daf7a | 035 | Candidate; verify against actual history query |
+| 038_deal_lifecycle_schema_alignment.sql | feature/key-os-phase2-won-milestone-ui / 071_deal_lifecycle_schema_alignment.sql | 457588ba0018e3a296f5e926aff0b56dff38443f | 026, 027 | Candidate after legacy status/evidence preflight |
+| 039_signed_contract_evidence_attachment_retention.sql | feature/key-os-phase2-won-milestone-ui / 072_signed_contract_evidence_attachment_retention.sql | 67aacc34162cc8372ff59082d3e24c9d7bf7b4b8 | 027, 038 | Candidate; concurrency and same-deal checks required |
+| 040_signed_contract_evidence_database_validation.sql | feature/key-os-phase2-won-milestone-ui / 073_signed_contract_evidence_database_validation.sql | 711832e0f696c7b7ac4fc16b08d516cd553f3e99 | 027, 038, main users | Candidate; optional attachment, active manager actor |
+
+### 15.1 Main foundation identities observed
+
+These are source identity anchors, not a complete historical migration ledger:
+
+| Main path | Git blob SHA | Role |
+|---|---|---|
+| apps/event-core/server/sql/001_init.sql | 6df653ed637988a958fd6bd32c424352bd6d041a | Core tables and pgcrypto |
+| apps/event-core/server/sql/009_relational_integrity_constraints.sql | 9486a7fd132aa46a8444619d1f8a1755661779a8 | Lead/contact composite unique key |
+| apps/event-core/server/sql/011_crm_deals.sql | 8271dd030ae3be4aa3e98e179db6f6474349e778 | Deals foundation |
+| apps/event-core/server/sql/020_crm_history_integrity.sql | 108b6a9093484faa57f4425def04396ae3b82da6 | Existing main history integrity; preserve untouched |
+
+### 15.2 Important interpretation
+
+- Canonical IDs 021–040 are proposed new identities; donor filenames/IDs are retained only as provenance.
+- 022 is custom and mandatory for the purchase-only CRM contract; historical rows without unambiguous intent remain unresolved, not backfilled to purchase.
+- 031 is not approved for first release. Its place in the numbered inventory is reserved provenance only; if deferred, the executable manifest must omit it and explicitly declare 032's dependency unaffected (032 depends on 023/028/030, not 031).
+- 023, 025, 028, 033 and 035 require rewritten SQL before inclusion. Other "candidate" rows are not approved merely because a donor blob SHA is known.
+- The final manifest must pin both Git provenance and SHA-256 of the rewritten canonical bytes. The Git blob SHA alone is not the runner checksum.
+- The main baseline must be pinned to an exact commit and its actual applied migration history independently verified. File inventory or current branch contents cannot prove which migrations a deployed database has already applied.
+
+**Manifest inventory disposition:** all 20 proposed identity slots have been reconciled to source provenance or explicitly marked custom. This closes the *inventory* task only. The executable allowlist remains DRAFT / NOT APPROVED; no SQL was created, modified, applied or tested.
