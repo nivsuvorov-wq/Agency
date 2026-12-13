@@ -9,3 +9,7 @@
 - Add MVP readiness and code-health audit; preserve the INTERNAL_ONLY release boundary.
 - Reconcile candidate snapshot documentation with the current Event Core / Local Admin ownership boundary and later PostgreSQL 16 CI evidence.
 - Align candidate package and lockfile Node engine declarations at `>=22`; refresh and verify the lockfile integrity manifest.
+
+- Audit the complete main tree inventory (903 tracked files) and add a current source/wiring catalog plus machine-readable manifest for the 2026-12-14 main snapshot.
+- Refresh root README, repository index, agent instructions, Local Admin README/manifest and technical status; mark pre-integration source baselines as historical.
+- Record the current BFF catalogue routing gap and distinguish mounted source from modules that are present but not runtime-wired.
