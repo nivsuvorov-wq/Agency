@@ -25,8 +25,8 @@ function requiredText(value, field, max = 200) {
   }
   return value.trim();
 }
-function fingerprint(fn, namespace, value) {
-  const result = fn(Object.freeze({ namespace, value }));
+function fingerprint(fn, namespace, value, fingerprintVersion) {
+  const result = fn(Object.freeze({ namespace, value, keyVersion: fingerprintVersion }));
   if (typeof result !== 'string' || !SHA256.test(result)) throw invalid('invalid_registry_fingerprint');
   return result;
 }
@@ -55,7 +55,8 @@ export function buildTochkaStatementRegistryDraft({
   parserVersion,
   adapterVersion,
   actorRef = null,
-  fingerprintIdentity
+  fingerprintIdentity,
+  fingerprintKeyVersion
 } = {}) {
   if (!preparedImport || preparedImport.provider !== 'tochka' ||
       preparedImport.importStatus !== 'prepared_for_review_not_persisted' ||
@@ -65,6 +66,7 @@ export function buildTochkaStatementRegistryDraft({
     throw invalid('registry_requires_unpersisted_prepared_import');
   }
   if (typeof fingerprintIdentity !== 'function') throw invalid('registry_fingerprint_provider_required');
+  const fingerprintVersion = requiredText(fingerprintKeyVersion, 'fingerprint_key_version', 40);
 
   const accountRef = requiredText(canonicalAccountRef, 'canonical_account_ref', 120);
   const importedAtValue = requiredText(importedAt, 'imported_at', 40);
@@ -75,8 +77,8 @@ export function buildTochkaStatementRegistryDraft({
   const adapter = requiredText(adapterVersion, 'adapter_version', 80);
   const actor = requiredText(actorRef, 'actor_ref', 120);
 
-  const accountFingerprint = fingerprint(fingerprintIdentity, 'tochka.account', requiredText(preparedImport.accountId, 'provider_account_id', 256));
-  const statementFingerprint = fingerprint(fingerprintIdentity, 'tochka.statement', requiredText(preparedImport.statementId, 'provider_statement_id', 256));
+  const accountFingerprint = fingerprint(fingerprintIdentity, 'tochka.account', requiredText(preparedImport.accountId, 'provider_account_id', 256), fingerprintVersion);
+  const statementFingerprint = fingerprint(fingerprintIdentity, 'tochka.statement', requiredText(preparedImport.statementId, 'provider_statement_id', 256), fingerprintVersion);
   const archive = preparedImport.archive;
   if (!archive || typeof archive.storageKey !== 'string' ||
       !archive.storageKey.startsWith(PRIVATE_ARCHIVE_PREFIX) ||
@@ -113,7 +115,7 @@ export function buildTochkaStatementRegistryDraft({
       throw invalid('registry_transaction_id_required');
     }
     const transactionFingerprint = fingerprint(
-      fingerprintIdentity, 'tochka.transaction', line.sourceTransactionId
+      fingerprintIdentity, 'tochka.transaction', line.sourceTransactionId, fingerprintVersion
     );
     if (seen.has(transactionFingerprint)) throw invalid('registry_duplicate_transaction_identity');
     seen.add(transactionFingerprint);
@@ -144,6 +146,7 @@ export function buildTochkaStatementRegistryDraft({
       lineIdentity: batchIdentity + ':' + transactionFingerprint,
       batchIdentity,
       provider: 'tochka',
+      fingerprintKeyVersion: fingerprintVersion,
       canonicalAccountRef: accountRef,
       providerAccountFingerprint: accountFingerprint,
       providerStatementFingerprint: statementFingerprint,
@@ -168,6 +171,7 @@ export function buildTochkaStatementRegistryDraft({
   const batch = Object.freeze({
     batchIdentity,
     provider: 'tochka',
+    fingerprintKeyVersion: fingerprintVersion,
     canonicalAccountRef: accountRef,
     providerAccountFingerprint: accountFingerprint,
     providerStatementFingerprint: statementFingerprint,
