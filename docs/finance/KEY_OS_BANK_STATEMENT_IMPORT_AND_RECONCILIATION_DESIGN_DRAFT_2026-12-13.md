@@ -233,3 +233,14 @@ Import batch должен отличать «файл прочитан» от «
 ## Relationship to the unified financial journal
 
 The unified journal design is documented in `KEY_OS_UNIFIED_FINANCIAL_JOURNAL_AND_TRACEABILITY_DESIGN_DRAFT_2026-12-13.md`. Bank statement batches/lines and provenance are source evidence in the bank-account timeline; only explicitly accepted and reconciled canonical movements enter cash reporting. Statement rows must not become a second cash ledger. The journal projection must preserve the original bank evidence reference, distinguish statement booking/value dates, and expose import coverage/completeness. This relationship does not authorize implementation or real bank data import.
+## 14. WP-0.4cc — existing movement-to-account traceability (2026-12-13)
+
+**Status:** SOURCE IMPLEMENTED / TESTS AUTHORED-NOT-RUN / NOT RUNTIME VERIFIED. This is a safe read-only readiness slice, not bank statement import.
+
+The current canonical schema contains account aliases and opening-balance evidence in `key_finance_accounts`, plus `account_ref`, `movement_date`, `direction`, `amount`, `currency`, `evidence_ref` and one-way reconciliation state in `key_finance_movements`. It contains no statement batch, statement line, provider transaction ID or movement-to-statement-line provenance record. Therefore no statement-to-movement match can truthfully be exposed yet.
+
+The journal now returns `bank_movement_traceability`, a bounded (maximum 200 groups, plus has-more signal) aggregation of existing movement records by account reference and currency for the requested date/currency scope. It separates reconciled and unreconciled inflow/outflow amounts, counts evidence references and missing evidence references, and classifies account linkage as linked, missing account reference, unknown account reference or currency mismatch. This is movement/account hygiene only; evidence_ref is an opaque reference and is not presumed to identify a bank statement line.
+
+The response explicitly sets `statement_provenance_status=not_available` and explains that this diagnostic does not prove a bank statement was imported or matched. It is not a reconciliation coverage metric and cannot support a claim that the bank account statement is fully reconciled.
+
+No new table, migration, parser, upload endpoint, connector, file storage, raw bank data handling, or movement mutation was added. Actual statement batch/line ingestion and append-only provenance linkage remain blocked by the owner decisions in §12, especially bank format/storage/access choices and approval of a separate provenance link. Existing reconciled movement facts remain immutable.
