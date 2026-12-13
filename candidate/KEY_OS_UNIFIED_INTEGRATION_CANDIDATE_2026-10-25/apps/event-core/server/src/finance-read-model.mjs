@@ -626,21 +626,27 @@ export function createFinanceReadModel(pool, {
                         AND attachment.state='available' AND attachment.scan_result='clean'
                         AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
                     ) AS evidence_valid,
-                    COALESCE(sum(m.amount) FILTER (
-                      WHERE m.movement_type='commission_receipt' AND m.reconciliation_status='reconciled'
-                    ),0) AS net_received,
-                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'),0) AS paid_total,
-                    COALESCE(sum(m.amount) FILTER (
-                      WHERE m.movement_type='agent_payout' AND m.reconciliation_status='reconciled'
-                    ),0) AS reconciled_paid,
-                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'
-                      AND m.reconciliation_status='unreconciled'),0) AS pending_paid
+                    COALESCE(receipts.net_received,0) AS net_received,
+                    COALESCE(payouts.paid_total,0) AS paid_total,
+                    COALESCE(payouts.reconciled_paid,0) AS reconciled_paid,
+                    COALESCE(payouts.pending_paid,0) AS pending_paid
              FROM key_finance_agent_commission_allocations a
              JOIN key_users u ON u.id=a.agent_id
-             LEFT JOIN key_finance_movements m
-               ON m.deal_id=a.deal_id AND m.currency=a.currency
-               AND m.movement_type IN ('commission_receipt','agent_payout')
-             GROUP BY a.agent_id,a.currency,a.rate_percent,a.deal_id
+             LEFT JOIN LATERAL (
+               SELECT COALESCE(sum(m.amount),0) AS net_received
+               FROM key_finance_movements m
+               WHERE m.deal_id=a.deal_id AND m.currency=a.currency
+                 AND m.movement_type='commission_receipt'
+                 AND m.reconciliation_status='reconciled'
+             ) receipts ON true
+             LEFT JOIN LATERAL (
+               SELECT COALESCE(sum(m.amount),0) AS paid_total,
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled'),0) AS reconciled_paid,
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled'),0) AS pending_paid
+               FROM key_finance_movements m
+               WHERE m.deal_id=a.deal_id AND m.currency=a.currency
+                 AND m.movement_type='agent_payout'
+             ) payouts ON true
            )
            SELECT p.agent_id,u.display_name AS agent_name,p.currency,
                   sum(p.net_received*p.rate_percent/100)::text AS earned,
