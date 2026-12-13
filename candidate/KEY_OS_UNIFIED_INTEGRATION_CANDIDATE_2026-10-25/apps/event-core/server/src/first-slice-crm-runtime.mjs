@@ -31,8 +31,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const assignmentRuntime = createLeadAssignmentRuntime({
     pool,
     authRuntime,
-    // Lead and task recipients are active agents; the assignment repository
-    // independently validates the target lead assignee and active user rows.
+    // Owner-approved Issue #48 Option A (2026-12-12): lead and task recipients
+    // must be active agents. The repository locks/revalidates authoritative user rows.
     isEligibleTaskRecipient: async ({ recipient }) => recipient.active === true && recipient.role === 'agent'
   });
   const taskRepository = createTaskScopeRepository(pool, {
