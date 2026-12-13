@@ -342,7 +342,7 @@ test('attachment upload intent and completion are forwarded with session and CSR
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/attachments/' + leadId + '/unknown', headers, body: {} })).status, 404);
 });
 
-test('management analytics reads remain available while unapproved KPI and marketing writes are blocked', async () => {
+test('management analytics reads and approved marketing spend writes are forwarded with scoped protections', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
@@ -366,9 +366,9 @@ test('management analytics reads remain available while unapproved KPI and marke
     headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
     body: { spendDate: '2026-12-01', source: 'avito', amount: 1200 }
   });
-  assert.equal(spend.status, 405);
+  assert.equal(spend.status, 200);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/analytics/sales', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 9);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31');
 });
 
@@ -416,12 +416,16 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal((await get('/api/crm/finance/agent-compensation/summary?from=2026-12-01&to=2026-12-31')).status, 200);
   assert.equal((await get('/api/crm/finance/agents?limit=100&offset=0')).status, 200);
   assert.equal((await get('/api/crm/finance/cfo-snapshot?from=2026-01-01&to=2026-12-31&asOf=2026-12-31&currency=RUB')).status, 200);
+  assert.equal((await get('/api/crm/finance/accounts/balances?asOf=2026-12-31')).status, 200);
+  assert.equal((await get('/api/crm/finance/movements/history?from=2026-12-01&to=2026-12-31&type=commission_receipt&direction=inflow&currency=RUB&status=reconciled&dealId=' + leadId + '&limit=100&offset=0')).status, 200);
+  assert.equal((await get('/api/crm/finance/movements/history?unexpected=1')).status, 400);
 
   assert.equal((await post('/api/crm/finance/expenses')).status, 200);
   assert.equal((await post('/api/crm/finance/expenses/' + leadId + '/payments')).status, 200);
   assert.equal((await post('/api/crm/finance/agent-compensation/allocations')).status, 200);
   assert.equal((await post('/api/crm/finance/agent-compensation/payouts')).status, 200);
-  assert.equal((await post('/api/crm/finance/agent-compensation/payout-reversals')).status, 200);
+  assert.equal((await post('/api/crm/finance/accounts')).status, 200);
+  assert.equal((await post('/api/crm/finance/transfers')).status, 200);
   assert.equal((await post('/api/crm/finance/commission-basis-evidence/add')).status, 200);
   assert.equal((await post('/api/crm/finance/commission-basis-evidence/revoke')).status, 200);
   assert.equal((await post('/api/crm/finance/commission-bases')).status, 200);
@@ -449,11 +453,10 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   })).status, 405);
   assert.equal((await get('/api/crm/finance/private-admin-export')).status, 404);
 
-  assert.equal(calls.length, 20);
+  assert.equal(calls.length, 23);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/finance/deals?limit=100&offset=200');
   assert.equal(calls[3].url, 'http://127.0.0.1:8787/api/crm/finance/deals/' + leadId);
-  assert.equal(calls[12].url, 'http://127.0.0.1:8787/api/crm/finance/agent-compensation/payout-reversals');
   assert.equal(calls[13].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/add');
   assert.equal(calls[14].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/revoke');
   assert.equal(calls[17].options.headers['x-csrf-token'], csrfToken);
