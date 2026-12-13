@@ -16750,3 +16750,212 @@ Recommended sequence:
 7. Defer advanced LMS features, offline learning, external course marketplaces and automated permission/HR decisions.
 
 Documentation-only. No source, schema, route, permission, UI, employee record, training environment, content repository, course, assessment, CRM, finance, HRIS, payroll, notification, migration, test, CI, runtime, browser, database, environment, export, external provider or deployment change is made. All 44 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 89. WP-10D — Internal Knowledge Base & Operating Playbooks
+
+**Status:** documentation-only target contract. This package defines how KEY OS organizes, publishes, finds and maintains authoritative internal knowledge: policies, SOPs, playbooks, decision records, reference material, templates and checklists. It complements WP-09V business-process configuration, WP-09L documents, WP-09Q security governance and WP-10C learning. It is not a second CRM, file dump, legal document repository, LMS or autonomous policy engine.
+
+### 89.1 Purpose and operating principle
+The knowledge base must answer: what is the current approved rule; who owns it; whom and which workflows it applies to; when it became effective and what it replaced; and what to do when guidance is missing, stale, contradictory or inapplicable. Use one authoritative home per knowledge object, with contextual links elsewhere. My Day, Client 360, Deal Workspace, Finance and Academy may surface excerpts or links, but the canonical record remains singular and versioned. Guidance does not execute CRM commands, authorize restricted actions, determine legal sufficiency or override canonical business state. An instruction is not proof an action occurred.
+
+### 89.2 Content taxonomy and authority
+Supported types:
+- **Policy:** approved organizational rule or boundary.
+- **SOP / operating procedure:** ordered steps, preconditions, permitted actions, exceptions and escalation.
+- **Playbook:** decision support for a class of situations, including options, trade-offs and limits.
+- **Checklist:** bounded verification list; completion belongs in the canonical workflow, not merely in the article.
+- **Decision record:** approved decision, rationale, owner, date, scope, alternatives and review trigger.
+- **Reference guide:** glossary, field definitions or system navigation.
+- **Template:** approved reusable text/structure with permitted use and review requirements.
+- **FAQ:** concise answer linked to authoritative policy/SOP; cannot override it.
+- **Release note/change notice:** verified shipped change and operational impact.
+- **Incident/lesson learned:** sanitized learning from a verified event, without unnecessary personal data.
+- **External-source brief:** summary of external rules or market information with jurisdiction, source, verification date and review date.
+
+Types must not collapse into generic pages with ambiguous authority. An FAQ or playbook cannot silently become binding policy. Personal notes, chat summaries and meeting minutes are not policy by default. A conversation becomes authoritative only after an authorized owner records and approves a decision.
+
+### 89.3 Canonical record, metadata and lifecycle
+Every object needs stable ID, type, title, purpose, scope, accountable owner, reviewer, author, publisher, version, status, audience, role/team scope, sensitivity class, source/provenance, related workflows/commands, effective and review dates, change summary, supersession links, retention class and controlled tags.
+
+Lifecycle: draft → in_review → approved → scheduled → published → superseded/withdrawn → archived. Not every type needs every state, but transitions are explicit and authorized. Draft is not guidance; approved-but-not-effective content is labelled; withdrawn content is not current.
+
+Published versions are immutable. Corrections create a new version with reason and change summary. Urgent safety/security corrections may temporarily withdraw or warn through an audited emergency path, followed by retrospective review. Hard deletion of published policy/SOP/decision history is prohibited except through an approved retention/privacy process that preserves required audit evidence.
+
+### 89.4 Ownership and separation of duties
+Each domain needs an accountable owner: sales process, client communications, property catalogue, document handling, marketing, finance operations, security, onboarding and platform operations. Ownership of content does not grant access to all data in that domain.
+
+Roles:
+- **Author:** drafts a proposed change.
+- **Domain owner:** confirms process/policy correctness.
+- **Reviewer:** checks cross-domain impact, risk, privacy and clarity.
+- **Approver:** makes the required owner decision.
+- **Publisher:** makes an approved version effective.
+- **Reader:** accesses content within role/team/classification scope.
+
+High-risk content (security, privacy, finance controls, legal handoff, booking boundaries and access policy) should require independent review where practical. No editing a published page or replacing a linked file to bypass review. Delegation has explicit scope and expiry. Publication, withdrawal and restoration are audited.
+
+### 89.5 Distinguish guidance, notes and operational evidence
+The UI distinguishes approved effective rule, draft proposal, working/personal note, pending decision, approved decision, unverified external information, historical instruction, training material and canonical operational evidence. A knowledge article cannot prove that a customer was contacted, property confirmed, booking made, contract signed or money received. Those facts remain in canonical domain records and audit trail. A decision mentioned in chat does not silently alter policy.
+
+### 89.6 SOP structure and execution boundaries
+An SOP contains: purpose/outcome; scope/roles; preconditions/source records; steps/permitted actions/expected results; decision points/exceptions/escalation; required evidence and its canonical location; prohibited shortcuts/limitations; escalation owner; related policies/workflows/learning; owner/version/effective/review dates.
+
+Steps link to named KEY OS actions/screens only when verified. They must not promise a button, permission, integration or automation that does not exist. Manual steps are labelled manual. External-party confirmation is distinguished from staff-recorded confirmation. An SOP recommends; it does not authorize. Server-side policy and canonical commands remain decisive. If guidance conflicts with current UI/server behavior, employees must not bypass controls; route the discrepancy to the owner.
+
+### 89.7 Canonical references and impact graph
+Knowledge objects reference canonical IDs rather than duplicate domain state. Examples: lead lifecycle SOP → lead states and interaction/task commands; showing playbook → calendar/showing states and feedback; booking procedure → manager-only deal.booking.record_confirmed and immutable booking-agent snapshot; deal-document SOP → WP-09L states and attachment safety; marketing guide → reviewed UTM mappings and finance reconciliation; property guide → developer/project/property provenance and no-inventory-mutation boundary; security policy → session/MFA/access review; onboarding path → WP-10C modules and current SOP versions.
+
+Typed dependencies support impact analysis when a workflow, command, permission or policy changes. This is a relationship register, not a workflow engine. Broken/stale references are flagged; resolving a link does not prove article correctness.
+
+### 89.8 Search and contextual discovery
+Search supports exact terms, synonyms, content type, domain, role, owner, status, effective date and related workflow. Authorization is enforced before exposing titles, snippets, attachments or metadata. Ranking prioritizes current effective content applicable to the employee, approved policies/SOPs over FAQs/notes, verified recent content and relevant workflow matches. Historical material appears only when explicitly requested. Stale popular content must not outrank current policy. Conflicting applicable sources are surfaced and routed to the owner.
+
+Results open the exact version and show effective date. Contextual excerpts in My Day, lead/deal workspaces, calendar/showing and manager workbench obey the same authorization/freshness rules as direct search. An excerpt is not a separate source of truth. AI-generated summaries, if separately approved, must cite exact source versions, preserve uncertainty and never convert draft/external content into approved policy.
+
+### 89.9 Templates and customer-facing claims
+Templates/scripts require intended audience, permitted channel, owner and review date. They distinguish approved facts from optional wording. Claims about availability, price, developer confirmation, mortgage terms, legal status, expected returns or delivery dates require authoritative current sources and appropriate limitations.
+
+No template may invent availability/hold status; promise financing/legal outcomes or returns; imply developer confirmation when only staff recorded it; claim contract/payment milestones without canonical evidence; bypass consent/suppression controls; or expose internal notes/other clients' data. Templates do not dispatch messages. Existing communication provider and explicit send command remain separate. No bulk/autonomous messaging is introduced.
+
+### 89.10 External-source provenance
+External briefs record publisher, URL/stable reference, jurisdiction, subject, publication date if known, checked-at timestamp, reviewer, confidence/limitations and next verification date. Dynamic facts (rates, government programs, developer prices, inventory and legal rules) require a short validity window or explicit manual recheck. Distinguish primary official sources from commentary, vendor marketing and user-generated discussion. An external page changing does not silently update internal policy. If a source is unavailable, outdated or contradictory, mark the limitation and direct staff to verify with the authoritative party. KEY OS does not infer live developer inventory, bank decisions or registry status from a stored article.
+
+### 89.11 Change management and release notes
+A change notice links to an approved decision/change request, affected domain/workflow, impacted roles/screens/actions, old/new behavior, effective release, employee communication, affected SOPs/templates/Academy modules, retraining/acknowledgement decision and owner. Release notes describe verified shipped behavior, not planned features. Policy publication is not software deployment; deployment is not policy approval. Impact review identifies dependent content and active learning assignments. Retraining/acknowledgement is required only when an authorized owner defines it with reason and effective date. A content edit does not automatically block work.
+
+### 89.12 Freshness and content health
+Every published item has a review interval or event trigger. Review outcomes: reaffirm, revise, supersede, withdraw or escalate. Overdue review is visible; configured high-risk rules may exclude stale items from current guidance.
+
+Content health view surfaces overdue reviews, missing owners, stale external sources, unresolved conflicts, broken references, duplicate pages, high-traffic low-confidence articles, retired-feature references and emergency withdrawals awaiting review. These are governance metrics, not employee performance measures. Do not rank authors by views or employees by searches.
+
+### 89.13 Feedback and corrections
+Readers submit a correction against exact version/section with issue type and explanation. States distinguish submitted, triaged, accepted, rejected, needs_evidence and resolved. Published text remains unchanged until approved replacement or emergency withdrawal. A request does not grant edit rights. The requester sees status and resolution summary. High-risk errors (privacy leak, unsafe instruction, incorrect payment/booking/security guidance) support urgent escalation and temporary warning/withdrawal. Disagreement with policy is a proposal/decision request, not an edit.
+
+### 89.14 Privacy, security, records and retention
+Content, metadata, comments and attachments are classified and scoped. Search indexes/snippets cannot bypass authorization. Never place credentials, tokens, private URLs, customer PII or bank details in general articles/screenshots.
+
+Use WP-09L private attachment handling when needed. The knowledge base is not a general store for signed contracts, passports, bank statements or customer files; link to canonical records with authorization.
+
+Audit create, draft edit, review submission, approval, publish, supersede, withdraw, restore, permission change, export and correction resolution with actor, target version, reason and timestamp. Retention/deletion follows WP-09Q and approved policy. Exports are permissioned, minimized and audited.
+
+### 89.15 Integration boundaries
+- WP-10C Academy references current SOPs/policies; lessons may explain but cannot fork authoritative steps.
+- WP-10B My Day may show a relevant article link with exact version and freshness.
+- WP-09V remains source for configured business-process rules.
+- WP-09Q remains source for security/access governance.
+- WP-09L remains source for deal documents and attachments.
+- Manager Workbench surfaces knowledge exceptions but does not silently change policy.
+- Unified Search indexes knowledge only with authorization-aware filtering and version preservation.
+- Decision Center records owner decisions; a decision record and an SOP remain different objects.
+
+### 89.16 Implementation backlog
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| KB-01 | P0 | Approve taxonomy, authority levels and first-release scope | Owner-approved taxonomy |
+| KB-02 | P0 | Assign domain owners, reviewers, approvers and publishers | Responsibility register |
+| KB-03 | P0 | Define immutable versioning and publication lifecycle | State machine/audit contract |
+| KB-04 | P0 | Define role/team/classification access matrix | Resource/action/field matrix |
+| KB-05 | P0 | Define typed references to workflows, commands and records | Relationship contract |
+| KB-06 | P0 | Define urgent withdrawal and high-risk correction path | Audited emergency procedure |
+| KB-07 | P1 | Inventory SOPs, policies, playbooks and duplicates | Content inventory/provenance |
+| KB-08 | P1 | Approve initial lead, showing, booking, deal and client-service SOPs | First-release content set |
+| KB-09 | P1 | Define search relevance and authorization-before-snippet rules | Search acceptance contract |
+| KB-10 | P1 | Define freshness, review intervals and stale-source behavior | Review policy |
+| KB-11 | P1 | Define external-source provenance and verification | Source register |
+| KB-12 | P1 | Govern customer-facing templates and claims | Template approval contract |
+| KB-13 | P1 | Define change notices and workflow impact review | Change traceability |
+| KB-14 | P1 | Add contextual knowledge links to My Day/workspaces | UI/source/permission trace |
+| KB-15 | P1 | Define reader correction and dispute workflow | Correction lifecycle |
+| KB-16 | P1 | Define privacy, export, audit and retention | Data governance approval |
+| KB-17 | P2 | Define content health dashboard and duplicate detection | Quality indicators |
+| KB-18 | P2 | Define multilingual content and translation review | Translation version contract |
+| KB-19 | P2 | Define AI search/summary guardrails, if separately approved | Citation/non-authority policy |
+| KB-20 | P2 | Define legacy file/wiki migration without provenance loss | Controlled migration plan |
+
+### 89.17 Acceptance scenarios
+Specification only; NOT RUN.
+
+1. Every knowledge object has stable ID, type, owner, status and version.
+2. Content type determines required metadata and review path.
+3. Draft is never presented as approved current guidance.
+4. Published versions are immutable.
+5. Correction creates a new version with change summary and provenance.
+6. Withdrawal removes an item from current guidance while preserving required history.
+7. Only authorized publishers make approved content effective.
+8. High-risk policy receives required independent review.
+9. Personal notes and meeting summaries are not automatically policy.
+10. Chat cannot silently change an approved SOP.
+11. SOP action links correspond to verified commands/screens or are labelled conceptual.
+12. SOP cannot authorize actions denied by server policy.
+13. Manual steps and external confirmation are explicitly distinguished.
+14. Knowledge links reference canonical workflow/domain IDs, not copied state.
+15. Broken/retired references are flagged.
+16. Search filters unauthorized content before exposing titles/snippets/metadata.
+17. Search ranks current applicable policies/SOPs above FAQs and stale content.
+18. Conflicting applicable sources are surfaced, not silently reconciled.
+19. Search opens exact version and displays effective date.
+20. Contextual excerpts preserve authorization and freshness.
+21. External briefs include source, jurisdiction, checked-at date and review rule.
+22. Stale/unavailable external sources are visibly marked.
+23. Static article is not represented as live developer availability/pricing.
+24. Customer scripts do not invent financing, legal, booking or availability guarantees.
+25. Template does not dispatch a client message or bypass communication controls.
+26. Release notes distinguish shipped behavior from planned/draft features.
+27. Policy publication does not claim software deployment occurred.
+28. Software deployment does not silently approve policy.
+29. Change notice identifies impacted roles, workflows, SOPs and Academy modules.
+30. Retraining/acknowledgement occurs only under explicit owner-approved trigger.
+31. Overdue review is visible and follows stale-content policy.
+32. Content health metrics do not rank employees/authors by readership.
+33. Correction request references exact version and section.
+34. Correction request does not mutate published text.
+35. High-risk error supports urgent warning/withdrawal with audit.
+36. Search index/snippets do not bypass content permissions.
+37. General knowledge pages cannot store credentials, tokens or unnecessary client PII.
+38. Signed contracts and identity documents remain in secure canonical domain.
+39. Export is permissioned, minimized and audited.
+40. Academy lessons reference current SOP versions rather than forked instructions.
+41. My Day contextual links expose only employee-authorized knowledge.
+42. Manager Workbench surfaces exceptions without silently changing policies.
+43. AI summaries, if approved, cite exact source versions and preserve uncertainty.
+44. Migration preserves source, owner, version and review status or labels unknown provenance.
+45. No agent-finance, payroll, HRIS or autonomous external messaging capability is introduced.
+
+### 89.18 Open owner decisions
+1. Which knowledge types are in first-release scope?
+2. Who owns policies/SOPs in each business domain?
+3. Which content requires independent review and approval?
+4. Who may publish, schedule, withdraw and restore content?
+5. What is the approved first-release SOP set?
+6. Which repository is canonical for content and version history?
+7. What review intervals apply to stable SOPs versus dynamic external information?
+8. Which stale-content conditions prevent an item appearing as current guidance?
+9. Which external sources are approved for legal, mortgage, developer and market briefs?
+10. What is the emergency correction SLA and who may issue a temporary warning?
+11. Who may submit correction requests and view their resolution?
+12. Which metadata is sensitive and requires narrower visibility?
+13. What retention applies to drafts, comments, published versions and audit events?
+14. Which customer-facing scripts require legal/compliance review?
+15. Which workflow changes require acknowledgement or retraining?
+16. Which existing files/wiki sources should migrate first, and who validates provenance?
+17. Which languages are required and who approves translations?
+18. Is AI-assisted search/summary in scope or deferred?
+19. Which content-health measures help owners without employee surveillance?
+20. Who owns ongoing knowledge operations, quarterly review and incident response?
+
+### 89.19 Readiness conclusion and next sequence
+**Verdict: the knowledge base and operating playbooks are specified as a target contract, not implemented or operationally accepted.** The safest first slice is a small owner-approved set of high-frequency SOPs with explicit authority, immutable versions, role-scoped access, source links and review dates. Establish governance before broad migration or AI summarization.
+
+Recommended sequence:
+1. Resolve KB-01..KB-06: taxonomy, owners, publication roles, permissions, canonical links and emergency withdrawal.
+2. Inventory existing guidance and identify duplicates, stale pages and unknown provenance; do not bulk-import blindly.
+3. Approve initial lead handling, client communications, showing, booking, deal-document and escalation SOPs.
+4. Link each procedure to verified workflows/commands; mark unavailable or manual steps honestly.
+5. Establish authorization-aware search and contextual links before broad discovery.
+6. Integrate approved SOP versions with WP-10C Academy and WP-10B My Day without duplicating authority.
+7. Defer AI-generated policy answers, external content automation, public knowledge portal and large-scale legacy migration until governance and source quality are proven.
+
+Documentation-only. No source, schema, route, permission, UI, knowledge repository, content record, SOP, policy, playbook, search index, AI feature, CRM, finance, HRIS, payroll, notification, migration, test, CI, runtime, browser, database, environment, export, external provider or deployment change is made. All 45 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
