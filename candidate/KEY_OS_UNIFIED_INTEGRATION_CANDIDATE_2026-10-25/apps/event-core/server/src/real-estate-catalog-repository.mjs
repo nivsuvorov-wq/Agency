@@ -88,6 +88,8 @@ export function normalizeCatalogInput(kind,input){
   if(out.external_availability!==undefined&&!PROPERTY_AVAILABILITY.includes(out.external_availability))throw invalid('invalid_externalAvailability');
   if(out.source_kind!==undefined&&!SOURCE_KINDS.includes(out.source_kind))throw invalid('invalid_sourceKind');
   if(kind==='properties'){
+    if(out.price===null&&out.price_checked_at===undefined)out.price_checked_at=null;
+    if(out.external_availability==='unknown'&&out.availability_checked_at===undefined)out.availability_checked_at=null;
     if(out.price!==undefined&&out.price!==null&&!out.price_checked_at)throw invalid('price_check_timestamp_required');
     if(out.external_availability&&out.external_availability!=='unknown'&&!out.availability_checked_at)throw invalid('availability_check_timestamp_required');
   }
