@@ -281,3 +281,12 @@ RBAC is enforced at API/read-model level, not just by hiding UI. Manager/team sc
 This document is a management analytics design draft. It does not activate candidate repositories or assert production readiness. No new schema, migration, API, UI, KPI target, scoring weights, ranking or automated performance action is approved. Reuse existing read models after source semantics, ownership history, permissions and acceptance are approved.
 
 No tests, GitHub Actions, PostgreSQL, browser, server, runtime, migrations or deployment were run for this package.
+
+
+## 13. Qualification and loss reason alignment (WP-0.4bw)
+
+Qualification, operational lifecycle, journey stage, lead close reason and deal loss are independent dimensions. Use the proposed `pending/qualified/disqualified` qualification states only after the dedicated qualification lifecycle is approved and wired. Do not infer qualification from lifecycle status, stage, calls, bookings or free-text notes.
+
+Lead close reasons reuse the buyer CRM lifecycle contract. Disqualification reasons require a separate controlled taxonomy. Deal loss belongs to the canonical deal outcome. An unreachable lead remains pending and follows the inactive-exchange rule; do-not-contact is a lead close outcome and must never enter exchange. A qualified lead later closed as buyer_declined remains historically qualified.
+
+Disqualification, lead close and deal loss analytics must use their own event dates and denominators. Missing qualification event/reason, immature cohort or ambiguous owner produces not_calculated/not_comparable/provisional, not zero. See `docs/operations/KEY_OS_LEAD_QUALIFICATION_AND_LOSS_REASON_DESIGN_DRAFT_2026-12-13.md`.
