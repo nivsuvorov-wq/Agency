@@ -20,7 +20,7 @@ const statement = overrides => ({
   importStatus: 'normalized_not_persisted',
   ...overrides
 });
-function fixture({ result = statement(), existing = [], matches = [] } = {}) {
+function fixture({ result = statement(), existing = [], matches = [], archiveAlreadyExists = false } = {}) {
   const calls = [];
   const adapter = {
     getStatus: () => ({ configured: true }),
@@ -30,7 +30,7 @@ function fixture({ result = statement(), existing = [], matches = [] } = {}) {
     enabled: true,
     async putStatementArtifact(args) {
       calls.push(['archive', args]);
-      return { storageKey: 'key-os/private/bank-statements/tochka/' + 'a'.repeat(64) + '/' + 'b'.repeat(64) + '.json', contentSha256: 'c'.repeat(64), contentLength: rawBytes.length };
+      return { storageKey: 'key-os/private/bank-statements/tochka/' + 'a'.repeat(64) + '/' + 'b'.repeat(64) + '.json', contentSha256: 'c'.repeat(64), contentLength: rawBytes.length, alreadyExists: archiveAlreadyExists };
     }
   };
   const identityLookup = {
@@ -189,7 +189,7 @@ test('pipeline rejects malformed period and normalized transaction semantics bef
 });
 
 test('pipeline continues after an identical archive retry but routes conflicting artifact content to review', async () => {
-  const { pipeline } = fixture();
+  const { pipeline } = fixture({ archiveAlreadyExists: true });
   const sameContent = await pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
   assert.equal(sameContent.importStatus, 'prepared_for_review_not_persisted');
 
