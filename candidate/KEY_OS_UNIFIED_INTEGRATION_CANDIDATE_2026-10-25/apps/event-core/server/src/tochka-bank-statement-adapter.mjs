@@ -87,7 +87,16 @@ export function createTochkaBankStatementAdapter({
       to: toDate
     });
     const statementId = requiredText(initialized?.statementId, 'statement_id', 200);
-    const raw = await transport.getStatement({ statementId });
+    const fetched = await transport.getStatement({ statementId });
+    if (!fetched || typeof fetched !== 'object' || Array.isArray(fetched)) throw invalid('envelope');
+    // The future provider transport may return the original response bytes alongside
+    // its normalized envelope. Bytes are preserved for evidence archiving; they are
+    // never reconstructed from normalized rows or logged by this adapter.
+    const rawArtifactBytes = fetched.rawBody ?? fetched.rawBytes ?? null;
+    if (rawArtifactBytes != null && !(Buffer.isBuffer(rawArtifactBytes) || rawArtifactBytes instanceof Uint8Array)) {
+      throw invalid('raw_artifact_bytes');
+    }
+    const raw = fetched.envelope ?? fetched;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw invalid('envelope');
     if (requiredText(raw.statementId, 'statement_id', 200) !== statementId) throw invalid('statement_id_mismatch');
     if (requiredText(raw.accountId, 'account_id', 128) !== configuredAccountId) throw invalid('account_id_mismatch');
@@ -147,6 +156,7 @@ export function createTochkaBankStatementAdapter({
       openingBalance,
       closingBalance,
       transactions: Object.freeze(transactions),
+      rawArtifactBytes: rawArtifactBytes == null ? null : Buffer.from(rawArtifactBytes),
       importStatus: 'normalized_not_persisted',
       reconciliationStatus: 'not_started',
       cashMovementCreated: false,
