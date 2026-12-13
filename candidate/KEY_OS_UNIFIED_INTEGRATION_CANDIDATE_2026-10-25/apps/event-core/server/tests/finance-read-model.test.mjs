@@ -88,6 +88,11 @@ test('monthly compensation separates historical earnings from evidence-gated pay
   const lifetimeSql = calls.find(x => x.sql.includes('WITH per_deal AS'))?.sql || '';
   assert.match(monthlySql, /sum\(received\*rate_percent\/100\) AS earned/);
   assert.match(monthlySql, /sum\(CASE WHEN evidence_valid THEN received\*rate_percent\/100 ELSE 0 END\) AS payable_earned/);
+  assert.match(monthlySql, /date_trunc\('month',m\.compensation_month\)::date AS month/);
+  assert.match(monthlySql, /date_trunc\('month',m\.movement_date\)::date AS month/);
+  assert.match(monthlySql, /cash_by_movement_month AS/);
+  assert.match(monthlySql, /m\.compensation_month >= date_trunc\('month',\$1::date\)/);
+  assert.match(monthlySql, /m\.movement_date >= \$1::date/);
   assert.match(monthlySql, /\(earned-paid_total\)::text AS net_due/);
   assert.match(monthlySql, /GREATEST\(payable_earned-paid_total,0\)::text AS payable_due/);
   assert.match(lifetimeSql, /sum\(p\.net_received\*p\.rate_percent\/100\)::text AS earned/);
