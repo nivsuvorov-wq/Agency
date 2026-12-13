@@ -1069,3 +1069,257 @@ The Resource Authorization Layer is ready for implementation review only when:
 - positive and negative tests cover list/detail/count/filter/sort/group/relation/custom-field/widget/saved-view/write paths.
 
 **Implementation boundary:** this section is a design contract only. No source code, schema, migration, UI, route allowlist, permission policy or runtime behavior is changed. No tests or CI are run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 17. WP-AUTH-DYNAMIC-01 — Object / Action Policy Registry
+
+**Status:** target policy inventory and owner-decision register. This section distinguishes existing named role capabilities from resource scope and from capabilities that are not approved. It does not grant new access.  
+**Source baseline:** active candidate \`authz.mjs\` currently recognizes \`agent\`, \`manager\`, \`admin\`, \`operations\`; \`KEY_OS_FIRST_SLICE_ACTION_POLICY\` is the current named role-capability map. \`requireResourceAccess()\` is an injected checker primitive, not a complete object/field policy registry.  
+**Design decision:** the registry is server-owned, versioned and fail-closed. It is not populated from UI roles, saved views, metadata, user-supplied permissions or client payloads.
+
+### 17.1 Authorization dimensions
+
+Every operation must resolve all dimensions below; a role match alone is insufficient.
+
+| Dimension | Question | Source of truth |
+|---|---|---|
+| Principal | Who is acting, and is the account active? | Trusted server session + authoritative user record |
+| Named action | Is this role allowed to attempt this operation? | Owner-approved action policy |
+| Object | Which canonical resource type is addressed? | Static server object registry |
+| Record scope | Which exact records may this actor access? | Repository SQL predicate / transaction invariant |
+| Field projection | Which fields may be returned? | Server-owned field policy |
+| Query capability | Which fields/operators may be filtered, sorted, grouped or expanded? | Server-owned query policy |
+| State transition | Is this transition allowed from the current state? | Domain transition policy checked under lock |
+| Mutation integrity | Is the request protected against CSRF/replay/tampering? | Host mutation verifier |
+| Exposure | Is this method/path deliberately exposed to the client? | BFF route/method allowlist and Event Core route |
+| Audit | What actor/action/resource/evidence must be recorded? | Domain audit policy |
+
+All required dimensions must pass. A missing dimension is not "not applicable"; it is a deny until explicitly documented as not required for that operation.
+
+### 17.2 Role semantics
+
+| Role | Intended responsibility | Default authorization posture |
+|---|---|---|
+| \`agent\` | Own assigned leads, assigned/lead-linked work, own sales workflow | Narrow assigned-record scope; no agency-wide data |
+| \`manager\` | Agency lead oversight, assignment and approved management/finance actions | Explicit manager actions only; no automatic contact/task/timeline/deal-wide access |
+| \`admin\` | Employee identity provisioning/deactivation administration | Auth administration only; no automatic CRM, finance or sales access |
+| \`operations\` | Reserved operational role | No business-data capability until an owner-approved operational responsibility is defined |
+| unknown/inactive | None | Deny |
+
+Role labels describe organizational responsibility; they are not hierarchical inheritance. In particular, \`admin\` does not implicitly inherit manager or agent capabilities, and \`operations\` does not implicitly inherit manager read access.
+
+### 17.3 Existing named role capabilities — source baseline
+
+The following entries are present in \`KEY_OS_FIRST_SLICE_ACTION_POLICY\` in the inspected active branch. "Present" means the role-capability map contains the entry; it does not certify that the route is exposed, the repository scope is correct, the feature is enabled, or production authentication is mounted.
+
+| Named action | Agent | Manager | Admin | Operations | Additional mandatory scope |
+|---|:---:|:---:|:---:|:---:|---|
+| \`lead.read.assigned\` | ✓ | — | — | — | Current responsible agent |
+| \`lead.read.agency\` | — | ✓ | — | — | Leads in same agency, incl. unassigned; D-05 field projection |
+| \`contact.read.via_assigned_lead\` | ✓ | — | — | — | Contact reachable through current assigned lead |
+| \`task.read.visible\` | ✓ | — | — | — | Assignee OR current responsible agent of linked lead; D-07 |
+| \`lead.create\` | — | ✓ | — | — | Contact and agency rules |
+| \`lead.create_from_existing_contact\` | — | ✓ | — | — | Narrow lead-creation lookup only; not general contact browsing |
+| \`lead.update.details\` | — | ✓ | — | — | Approved mutable lead fields |
+| \`lead.assign\` | — | ✓ | — | — | Same-agency eligible active agent; assignment invariants |
+| \`lead.reassign\` | — | ✓ | — | — | Same-agency eligible active agent; handoff rules |
+| \`interaction.record_and_followup\` | ✓ | — | — | — | Current assigned lead and interaction transaction |
+| \`calendar.event.create/update/complete/cancel\` | ✓ | ✓ | — | — | Calendar repository scope and state graph |
+| \`calendar.event.assign\` | — | ✓ | — | — | Manager assignment scope |
+| \`calendar.event.attendance.record\` | ✓ | ✓ | — | — | Event participation/ownership rules |
+| \`calendar.event.attendance.correct\` | — | ✓ | — | — | Correction scope and audit |
+| \`calendar.event.respond\` | ✓ | ✓ | — | — | Recipient/participant scope |
+| \`calendar.event.recontact_task.create\` | ✓ | — | — | — | Agent's permitted lead scope |
+| \`task.status.complete/cancel\` | ✓ | — | — | — | Task row scope, transition graph, transaction |
+| \`deal.contract.confirm_signed\` | — | ✓ | — | — | Manager deal scope, signedAt and audit |
+| \`deal.document_item.read/create/transition/attachment.link\` | ✓ | ✓ | — | — | Deal-document repository scope, state and attachment checks |
+| \`finance.read\` | — | ✓ | — | — | Finance read-model policy and agency/account scope |
+| \`finance.commission_basis.record\` | — | ✓ | — | — | Deal/agent/period scope, evidence and audit |
+| \`finance.commission_basis.evidence.add/revoke\` | — | ✓ | — | — | Parent commission-basis scope and evidence lifecycle |
+| \`finance.agent_compensation.configure/pay/refund\` | — | ✓ | — | — | Agent, period, amount, account and transaction invariants |
+| \`finance.expense.record\` | — | ✓ | — | — | Agency expense/account/period scope |
+| \`finance.movement.record/reconcile\` | — | ✓ | — | — | Registered account, movement, reconciliation and idempotency |
+| \`auth.employee.provision\` | — | ✓ | ✓ | — | Identity-administration policy; role-specific constraints |
+| \`auth.employee.deactivate\` | — | — | ✓ | — | Identity-administration policy and last-admin safeguards |
+| \`auth.employee.activation.issue/password_reset.issue\` | — | ✓ | ✓ | — | Identity-administration policy, expiry and audit |
+
+The action map intentionally contains no general manager contact read, manager task queue read, manager timeline read, manager generic deal read, generic catalogue write, Buyer Matching write, attachment upload/review/delete, marketing write or operations-wide task read action. Do not add these by inference.
+
+### 17.4 Object registry — canonical resource inventory
+
+The object registry is a static server-owned catalog. It maps public object keys to canonical repositories, immutable primary-key definitions, supported actions, fields, relation endpoints and audit behavior. Public object keys are not SQL identifiers.
+
+| Object family | Canonical resource | Agent default | Manager default | Admin / Operations default |
+|---|---|---|---|---|
+| Sales intake | Lead | Assigned leads | Agency leads under D-05 | Deny |
+| People | Contact | Via current assigned lead | Deny direct detail; narrow lead-creation lookup only | Deny |
+| Work management | Task | Assignee OR current lead owner | Deny general queue; D-07 handoff exception only | Deny |
+| Activity | Interaction / timeline | Assigned lead workflow | Deny general read | Deny |
+| Sales pipeline | Deal / booking | Explicit booking-agent/current-lead scope | Explicit approved deal capability only; currently not granted by generic role | Deny |
+| Deal evidence | Deal document item | Existing named document actions + parent deal scope | Existing named document actions + parent deal scope | Deny |
+| Files | Attachment | Parent scope; upload currently blocked by action/repository mismatch | Parent scope; manager review/delete/upload actions not approved in named map | Deny |
+| Property inventory | Project / property | Catalogue read only where route policy allows | Catalogue read; writes require separate approved action | Deny |
+| Buyer qualification | Buyer matching / shortlist | Read only where assigned-lead scope permits | Read only only after explicit scope approval; no generic manager expansion | Deny |
+| Calendar | Calendar event / attendance | Participant/assigned scope | Approved calendar manager scope | Deny |
+| Analytics | Sales analytics / KPI | Own-agent metrics only where explicit action exists | Approved agency aggregate only where explicit action exists | Deny |
+| Operations | Operations overview / queue | Deny manager overview | Aggregate-only after WP-AUTH-CRM-00; no task details | Deny |
+| Finance | Account, movement, expense, compensation, commission basis, evidence | Deny | Existing finance named actions + finance repository's independent account/deal/agent/period scope | Deny |
+| Marketing | Campaign, spend, attribution, analytics | Deny unless a separate agent action is approved | Deny until explicit marketing action and data scope are approved | Deny |
+| Automation | Workflow definition, run, rule, execution | Deny | Deny until explicit action, target scope and execution guard are approved | Deny |
+| Notifications | Notification / delivery | Recipient-only read/acknowledge if separately approved | No agency-wide read by role alone | Deny |
+| Metadata | Object/field/relation metadata | Role-filtered schema metadata only | Schema administration only under explicit config actions | Deny |
+| Saved views | Personal/shared view | Own personal views; shared definitions revalidated at execution | Own/shared management under explicit configuration policy | Deny |
+| Record layout/widgets | Layout and widget config | Read presentation config; data fetched under target object scope | Configure only with explicit config action; widget data scope unchanged | Deny |
+| Generic/custom object | Custom record/value | Deny until object-specific policy exists | Deny until object-specific policy exists | Deny |
+| Identity | Employee/session | Self identity only | Provision/activation/reset actions as mapped | Admin provision/deactivate actions as mapped |
+
+This table defines safe defaults, not a declaration that all listed canonical routes are currently mounted or operational. Existing route and BFF allowlists remain independent gates.
+
+### 17.5 Action namespace and required policy entries
+
+Action names are stable, server-owned identifiers with the format:
+
+\`<domain>.<resource>.<verb_or_capability>\`
+
+Examples:
+- \`lead.read.assigned\`
+- \`lead.read.agency\`
+- \`task.status.complete\`
+- \`deal.contract.confirm_signed\`
+- \`finance.movement.reconcile\`
+
+Do not create a broad \`crm.read\`, \`manager.read.all\`, \`records.write\` or \`metadata.admin\` wildcard. A wildcard would erase the distinction between record types and undermine the object scope registry.
+
+For each proposed action, the policy entry must declare:
+- stable action ID and human-readable purpose;
+- permitted roles;
+- object type(s);
+- operation (read/create/update/delete/transition/execute/configure);
+- row-scope policy identifier;
+- field projection / writable field-set identifier;
+- allowed query dimensions and operators, if list/search;
+- required mutation-integrity level;
+- transaction and state-transition policy, if mutation;
+- audit event and evidence requirements;
+- BFF route/method exposure status;
+- owner, approval date and policy version;
+- negative and positive acceptance cases.
+
+The action registry is not a substitute for domain-specific invariants. E.g. \`deal.contract.confirm_signed\` must still check the deal's current state and valid signed timestamp; \`finance.movement.reconcile\` must still reconcile the correct movement/account pair under transaction.
+
+### 17.6 Resource scope policy identifiers
+
+Use explicit, reusable scope identifiers only where semantics are identical. Initial catalog:
+
+| Scope ID | Definition | Allowed use |
+|---|---|---|
+| \`scope.lead.assigned_current\` | Lead currently assigned to principal | Agent lead reads and lead-linked workflows |
+| \`scope.lead.agency\` | All leads in principal's agency, including unassigned | Manager lead read under D-05 |
+| \`scope.contact.via_assigned_lead\` | Contact has at least one currently assigned lead for principal | Agent contact workflow only |
+| \`scope.task.visible_agent\` | Task assigned to principal OR linked lead currently assigned to principal | Agent task visibility under D-07 |
+| \`scope.task.handoff_recipient\` | Open tasks linked to the exact lead being reassigned, limited to selecting eligible recipients | Narrow manager handoff only |
+| \`scope.interaction.assigned_lead\` | Interaction linked to a currently assigned lead | Agent timeline/interaction |
+| \`scope.deal.booking_agent_or_lead\` | Deal access via exact approved booking-agent/current-lead relationship | Agent deal workflow only after action approval |
+| \`scope.deal.manager_approved\` | Manager deal visibility defined by an explicit owner-approved deal rule | Not active until owner decision |
+| \`scope.catalogue.agency\` | Canonical project/property catalogue available to agency | Read only under catalogue route policy |
+| \`scope.finance.account_agency\` | Registered accounts and financial records assigned to the agency and authorized finance context | Manager finance actions only |
+| \`scope.finance.deal_agent_period\` | Commission basis and compensation constrained by deal, agent and accounting period | Manager finance workflow |
+| \`scope.calendar.participant_or_manager\` | Actor's participant/assigned scope or explicit manager calendar authority | Calendar routes only |
+| \`scope.parent_record\` | Child/evidence record inherits only the exact authorized parent scope | Attachments, document items, custom values |
+| \`scope.deny\` | No rows | Unsupported/undecided resource/action combinations |
+
+A scope ID is not a SQL string. The repository maps it to a reviewed, parameterized predicate. Do not allow metadata to choose arbitrary scope IDs or SQL fragments.
+
+### 17.7 Field policy and query capability catalog
+
+Fields must be described independently from record scopes. Initial classifications:
+
+| Field class | Examples | Default read | Default filter/sort/group | Default write |
+|---|---|---|---|---|
+| Public operational | status, created_at, received_at | By object scope | Only when approved for that object/action | Only explicit mutable fields |
+| Contact PII | phone, email, personal identifiers | Agent assigned-lead workflow only | Same or stricter than read; never manager lead-list query | Dedicated contact/lead action only |
+| Contact label | display name | Agent workflow; manager lead list pending owner decision | No manager filtering/sorting until approved | Dedicated action only |
+| Task content | title, description, due_at, assignee | Agent D-07 scope | Agent only unless narrow manager action explicitly approved | Task-specific action and transition |
+| Interaction content | notes, direction, outcome | Agent assigned-lead workflow | Same or stricter than read | Interaction action only |
+| Deal commercial | booked_at, project/property refs, booking agent | Exact deal scope | Exact deal scope; no inferred access | Immutable or dedicated lifecycle action |
+| Finance sensitive | amounts, balances, bank references, compensation, evidence | Manager finance action + account/deal/period scope | Restricted; no unrestricted aggregation | Dedicated finance action only |
+| Document evidence | file metadata, signed evidence, commission basis | Parent + document action + scan state | Not generally filterable/groupable | Dedicated upload/review/link/revoke action |
+| Custom field | user-defined value | Parent scope AND role visibility | Only if field capability allows | Explicit writable field allowlist |
+| System/security | session hashes, internal IDs, auth settings, scanner internals | Never in ordinary CRM projection | Never | Dedicated security administration only |
+
+For any field not explicitly declared, all read/filter/sort/group/relation/write capabilities are false. Sensitive field projection does not become safe merely because the user can read the parent record.
+
+### 17.8 Cross-domain policy boundaries
+
+- **Finance:** bank statement ingestion, account balances, expenses, movement reconciliation, commissions and compensation remain inside the finance domain. CRM permissions do not authorize bank operations. Financial operations continue through the bank/finance integration; KEY OS stores and controls its business records and reconciliation state. Finance actions require manager capability plus independent account/period/deal/agent scope. No finance read is granted to agents by generic CRM visibility.
+- **Marketing:** campaign/spend/attribution visibility and write access require separate owner-approved actions and exact agency/campaign scope. Manager role alone is insufficient.
+- **Automation:** a workflow definition's visibility does not authorize its execution. Execution requires a named action, target-record scope, allowed trigger, idempotency/replay control and audit.
+- **Notifications:** recipient ownership is the default boundary. Manager role does not create agency-wide access to message content.
+- **Attachments and documents:** parent-record scope, scan state, evidence class and lifecycle policy all apply. Storage access URLs are not authorization tokens beyond their constrained expiry and operation.
+- **Metadata:** schema configuration authority does not imply record-value access. Metadata must never contain a hidden data projection or bypass repository authorization.
+- **Custom objects:** unsupported until object-specific read/write/scope/field/audit policy is registered. No generic "manager can read custom objects" fallback.
+
+### 17.9 Policy decision contract
+
+The internal decision result should be immutable and descriptive, without embedding SQL:
+
+\`\`\`js
+{
+  effect: "allow" | "deny",
+  action: "task.read.visible",
+  resourceType: "task",
+  scopeId: "scope.task.visible_agent",
+  projectionId: "projection.task.agent_visible",
+  queryPolicyId: "query.task.agent_visible",
+  writePolicyId: null,
+  policyVersion: "2026-12-13.1",
+  reasonCode: "role_and_scope_match"
+}
+\`\`\`
+
+Only server-owned policy code may construct this result. A caller cannot submit a decision object. Repositories must reject unknown policy IDs and map recognized IDs to static SQL/projection definitions.
+
+Distinguish policy denial from dependency failure:
+- deny / unsupported policy → 403 or scoped 404 according to endpoint disclosure contract;
+- authorization dependency unavailable → 503;
+- invalid query shape → 400;
+- no matching scoped row → 404 or empty list according to established route contract.
+
+Do not return policy internals, hidden field names, SQL fragments or foreign-record existence in client errors.
+
+### 17.10 Owner decisions still open
+
+These are intentionally unresolved; the registry must not guess:
+1. Manager contact display name in agency lead list — allow minimal label or omit entirely?
+2. Manager task queue — is any narrow queue approved beyond exact-lead handoff inspection?
+3. Manager timeline/interaction read — any explicit operational use case and field projection?
+4. Manager deal read — agency-wide booked deals, lead-linked deals, or no manager read?
+5. Catalogue status editing — may managers record reserved/sold status, and what developer source/evidence/verified timestamp is mandatory?
+6. Buyer Matching manager access — read scope and whether any shortlist mutation is ever manager-approved?
+7. Custom objects — which object keys are real product requirements, and who owns their policy?
+8. Sensitive read audit — which PII, attachment and finance reads require a separate access audit event?
+9. Marketing and automation — which roles may inspect, configure, approve and execute?
+10. Operations role — what concrete operational responsibility justifies any data access?
+
+### 17.11 Implementation acceptance and sequencing
+
+Before coding:
+- owner approves the resource/action/field decisions above;
+- map every currently implemented route/method to one action and one object scope;
+- map every generic object key to a canonical repository and explicit policy;
+- confirm no route or BFF allowlist is widened by registry creation;
+- preserve existing first-slice named action map as the baseline, not a source of implied grants.
+
+Implementation order:
+1. Add static registry types/validation and unit fixtures without changing route behavior.
+2. Register the already-approved lead, contact, task and calendar capabilities.
+3. Add explicit deny entries for unsupported manager generic objects and all unsupported roles.
+4. Adapt generic records/relation/custom-field repositories to consume reviewed policy IDs.
+5. Register finance actions only through finance repository-specific policy adapters; do not route finance through generic CRM SQL.
+6. Add deal, catalogue, Buyer Matching, attachment, marketing, automation and notification policies only after the relevant owner decisions.
+7. Compare every BFF route/method with Event Core action and repository scope; no automatic exposure.
+8. Run the required positive/negative test suite only after the project execution gate is lifted.
+
+**Exit criterion:** every supported resource/action has a named role grant, record scope, field/query policy, write/transition rule, audit requirement and route exposure state. Unsupported combinations deny. The matrix must be reviewable by a product/security owner before any implementation changes.
+
+**Boundary:** this is a documentation and policy-design artifact only. No source code, permission map, SQL, schema, BFF route, UI or runtime behavior is modified. No tests/CI/database/runtime/deployment are run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
