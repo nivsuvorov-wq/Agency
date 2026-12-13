@@ -2069,3 +2069,6 @@ WP-0.4ci runtime composition refinement: Event Core exposes the pure registry dr
 - Added persistence contract design doc. Candidate provenance events are suggestions only; confirmation requires separate evidence-backed review and does not reconcile the movement.
 - Fingerprint key version is now required in the metadata contract. HMAC key rotation and cross-version identity remain unresolved owner/security gates.
 - Tests authored, NOT_RUN. No repository writer, migration, DB, API, scheduler, Actions or runtime activation. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+WP-0.4cj integrity refinement: the non-executable transaction planner validates the complete metadata envelope and recomputes line digests bound to provider transaction fingerprints; actor and candidate provenance constraints are explicit. Tests AUTHORED / NOT_RUN.
