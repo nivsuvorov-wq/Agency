@@ -446,3 +446,18 @@ This addendum supersedes earlier historical snapshots in this file that state lo
 - The password-login service tests cover all four roles with both null and legacy `enabled` MFA state. Runtime acceptance asserts the disabled MFA route; runtime-config tests use no MFA variables. These are test specifications, not executed results.
 - No local test runner, CI, PostgreSQL, actual-server HTTP/browser, deployment or network acceptance was run for these changes. GitHub Actions monthly quota remains exhausted.
 - No production exposure, real client data, production migration or release is authorized. `INTERNAL_ONLY / NOT PRODUCTION APPROVED` remains in force.
+
+
+### 2026-12-13 — Event Core HTTP/PostgreSQL acceptance harness
+
+The mounted internal Event Core candidate now has an authored end-to-end acceptance helper
+(`tests/event-core-http-postgres-acceptance.mjs`) invoked by the existing disposable-PostgreSQL
+acceptance harness. It exercises the real Node HTTP server, password login/session runtime, CRM
+runtime, role/record scopes, manager lead assignment, agent interaction/task lifecycle, CSRF/Origin
+denials and audit request IDs. CRM requests now receive a server-generated request UUID so task
+status audit events are attributable.
+
+This is **AUTHORED / NOT_RUN**: no local test, real PostgreSQL, HTTP, browser or CI execution has
+occurred for this follow-up. Run only through the guarded `npm run test:postgres:safe` flow against
+the dedicated disposable PostgreSQL 16 database. CI remains unavailable due to the exhausted
+monthly GitHub Actions quota. The candidate remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
