@@ -719,3 +719,8 @@ Static review of the proposed donor SQL found 034_crm_attachments.sql and 074_ca
 Additional gates: 025 adds unguarded unique/FK constraints and requires strict preflight plus ledger-controlled one-time application; 026 seeds lifecycle events for existing deals and requires existing-row/sequence collision preflight. Detailed inventory is in AP-01 proposal §15.5.
 
 No SQL/runtime/runner changes, migration execution or PostgreSQL/CI tests occurred. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED; INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+## 29. AP-01 append-only/TRUNCATE boundary review (2026-12-13)
+
+Static donor review identified missing TRUNCATE protection on append-only calendar command idempotency (slot 033 / donor 074) and showing property feedback (slot 035 / donor 063), even though UPDATE/DELETE are blocked. Canonical rewrites must add TRUNCATE guards and direct SQL refusal tests. Calendar event-property links (032 / donor 057) have an insert/showing guard but no complete mutation policy; calendar events (028 / donor 035) are operationally mutable and require app-role TRUNCATE denial and cascade tests, not an invented append-only contract. See AP-01 proposal §15.6.
+
+No source/SQL/grant changes, migrations or PostgreSQL/CI tests occurred. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED; INTERNAL_ONLY / NOT PRODUCTION APPROVED.
