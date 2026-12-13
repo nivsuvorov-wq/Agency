@@ -5758,3 +5758,199 @@ No source edits, test runs, CI, runtime, browser, database, migrations, imports,
 **Next sensible package:** WP-08G — implementation authorization and execution packet: define the exact first source tranche, branch/commit boundary, review checklist and stop conditions, while leaving execution locked until the owner explicitly approves the named decisions and source-edit gate.
 
 **Boundary:** documentation-only. No application source, schema, action policy, route, UI gate, database, environment, migration, import, test, CI, deployment or production data changed or accessed.
+
+
+## 40. WP-08G — First Source Tranche Authorization and Execution Packet
+
+**Status:** execution packet documented; **source-edit authorization remains CLOSED**. This section defines the exact scope, branch boundary, commit sequence, review requirements and stop conditions for a future first implementation tranche. It is not itself an authorization to edit source, create an implementation branch, run tests, or change any policy.
+
+### 40.1 Purpose and strict scope
+
+The first source tranche is limited to making the already-existing manager booking command reachable through the canonical protected path and enforcing the owner-approved named action at the Event Core boundary.
+
+In scope, only after both authorization gates below are satisfied:
+1. Add one exact UUID-constrained BFF route: `POST /api/crm/leads/:leadId/deals`.
+2. Enforce one exact owner-approved named action in the Event Core booking branch before repository invocation.
+3. Register that exact action only after the owner approves its literal identifier and role grant.
+4. Add the minimum booking confirmation evidence contract only if the owner approves it and existing evidence facilities can support it.
+5. Preserve existing repository/domain behavior; fix it only if a concrete acceptance failure demonstrates a defect.
+
+Explicitly out of scope:
+- opening the UI booking gate;
+- broadening the CRM route namespace or adding Buyer Matching routes;
+- changing lead/task/calendar/deal lifecycle;
+- adding another CRM, repository, event bus, ledger or authorization engine;
+- changing finance permissions or finance write behavior;
+- inventory reservation/status mutation;
+- provider adapters;
+- schema/migrations unless a separately approved evidence requirement proves them unavoidable;
+- production configuration, data, deployment or cutover.
+
+### 40.2 Two independent authorization gates
+
+**Gate A — Owner policy approval (G0).** Before implementation, the owner must record:
+- exact named action string for developer-confirmed booking;
+- exact allowed role(s), currently proposed manager-only;
+- required developer confirmation evidence type and validation rule;
+- booking-agent snapshot rule and correction policy;
+- any required showing/property freshness behavior affecting booking eligibility.
+
+The proposed identifier `deal.booking.record_confirmed` is a suggestion only. It must not be added to code or treated as active until explicitly approved.
+
+**Gate B — Source-edit authorization.** Separately, an authorized project owner must explicitly approve:
+- the repository and exact implementation base branch;
+- the bounded file list in §40.3;
+- whether evidence contract changes are included or excluded;
+- permitted test commands and isolated environment;
+- reviewer/approver roles;
+- explicit exclusions: no main changes, no merge, no deployment, no production data, no migrations unless separately approved.
+
+Approval of the architecture document, this package, a draft PR, or a conversational "continue" is not equivalent to this explicit source-edit gate.
+
+### 40.3 Exact first-tranche file allowlist
+
+| File | Allowed change | Prohibited expansion |
+|---|---|---|
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | Add one exact POST route constrained to UUID lead ID and empty query allowlist; add focused route tests only if an existing test location is identified | No wildcard CRM route, no extra methods, no Buyer Matching routes |
+| `apps/event-core/server/src/crm-http.mjs` | Invoke approved named-action authorization before the existing booking repository call; preserve trusted principal, role check, mutation integrity and response semantics | No generalized rewrite of CRM authorization or command handling |
+| `apps/event-core/server/src/authz.mjs` | Register the one literal owner-approved booking action and exact role grant | No guessed identifier, blanket deal permission or broad role grants |
+| Existing focused test files | Add BFF allowlist and Event Core booking authorization tests in the repository's existing test conventions | No new test framework or CI workflow without separate approval |
+
+Conditional evidence files — not in the default allowlist:
+- booking request validation and repository file only if existing command contract cannot enforce approved evidence;
+- existing attachment/evidence storage code only if approved evidence must use that facility and a source-grounded gap is found;
+- schema/migration files only after an explicit schema decision and separate migration authorization.
+
+`apps/local-admin/public/app.js` is explicitly excluded from the first source tranche. The existing booking gate remains closed until server-side acceptance passes. `first-slice-crm-runtime.mjs` and `deal-repository.mjs` are read/reuse touchpoints, not planned edits.
+
+### 40.4 Branch and PR boundary
+
+When Gate A and Gate B are explicitly approved:
+- Create a dedicated implementation branch from the then-current approved base `feature/key-os-phase2-won-milestone-ui`, after confirming its exact HEAD and clean diff.
+- Suggested branch name: `feature/key-os-booking-authz-first-slice`.
+- Do not branch from the documentation branch and do not retarget PR #154.
+- Open a separate implementation PR targeting `feature/key-os-phase2-won-milestone-ui`; keep it Draft until required review and acceptance evidence is attached.
+- Preserve PR #154 as the architecture/contract record. It remains separate from source implementation.
+- Do not merge automatically. Any merge, promotion to another branch or release action requires its own explicit approval.
+
+If the approved base branch has moved, inspect the delta and revalidate the file allowlist before writing. Do not silently rebase, cherry-pick or merge.
+
+### 40.5 Commit sequence and change isolation
+
+Recommended sequence:
+1. **C1 — BFF route allowlist:** exact path/method/UUID/query contract and focused positive/negative route tests.
+2. **C2 — Event Core action enforcement:** exact approved action check before repository invocation; missing/wrong action must fail closed.
+3. **C3 — Action registry:** exact approved identifier and role grant, kept in the same reviewable change as enforcement if repository conventions require atomicity.
+4. **C4 — Evidence contract (conditional):** server-side validation and audit linkage for the approved developer confirmation evidence; separate commit to expose its scope.
+5. **C5 — Regression hardening:** only fixes directly required by failed acceptance cases, each linked to an EV ID and defect.
+
+Every commit must:
+- have one responsibility and a descriptive message;
+- avoid unrelated formatting/refactors;
+- state affected EV IDs;
+- state schema/config impact explicitly, including "none";
+- include focused tests when permitted;
+- be reviewable independently where dependencies allow.
+
+Do not change the UI gate in any of these commits.
+
+### 40.6 Mandatory code-review checklist
+
+**BFF boundary**
+- [ ] Exact UUID-constrained POST route only.
+- [ ] Empty query allowlist; unexpected query parameters rejected.
+- [ ] Unsupported methods and neighboring paths fail closed.
+- [ ] Session/principal is forwarded through the established protected proxy path.
+- [ ] No user-controlled actor, role or permission is trusted.
+
+**Event Core boundary**
+- [ ] Exact approved named action is checked server-side before repository invocation.
+- [ ] Missing, malformed or wrong action is denied with no mutation.
+- [ ] Manager role and all other owner-approved constraints remain enforced.
+- [ ] Mutation integrity/CSRF verification remains mandatory.
+- [ ] Body allowlist and UUID validation remain strict.
+- [ ] Actor identity comes only from trusted authenticated principal.
+- [ ] Error responses do not leak PII, tokens or internal authorization details.
+
+**Domain and integrity**
+- [ ] Lead contact is canonical and cannot be substituted by request body.
+- [ ] Booking agent matches the approved lead-responsible snapshot rule.
+- [ ] Deal ID is generated by server and immutable.
+- [ ] Exact idempotent retry returns the original deal.
+- [ ] Reused key with changed payload conflicts.
+- [ ] Audit/outbox behavior remains atomic with committed mutation.
+- [ ] No property inventory reservation/status mutation occurs.
+- [ ] Correction behavior follows the approved append-only/audited policy.
+
+**Change hygiene**
+- [ ] Only allowlisted files changed, unless conditional evidence scope was separately approved.
+- [ ] No accidental UI gate removal.
+- [ ] No schema/migration/config/dependency changes without explicit approval.
+- [ ] No unrelated CRM/finance behavior changed.
+- [ ] Tests and evidence are tied to the exact commit SHA.
+
+### 40.7 Required verification sequence
+
+After source-edit and test authorization, use the isolated disposable acceptance environment only:
+
+1. Static diff and route inventory review.
+2. BFF exact-route positive and negative tests.
+3. Event Core named-action positive, missing-action and wrong-action tests.
+4. Authenticated manager success path.
+5. Anonymous, invalid-session and non-manager denial.
+6. Mutation-integrity failure and invalid-body denial.
+7. Canonical lead/contact and booking-agent invariant.
+8. Idempotent exact retry and changed-payload conflict.
+9. Audit/outbox and no-inventory-mutation assertions.
+10. Confirm UI gate remains closed.
+11. Record all artifacts against EV-G3-09..10 and EV-G4-07..12 as applicable.
+12. Independent code/security/business review of evidence.
+
+Do not run the full suite, CI, browser, runtime, database, migrations or deployment unless the explicit authorization packet names the permitted commands and environment. A test failure is recorded as FAIL with a defect; a missing prerequisite is BLOCKED. Neither may be silently relabeled PASS.
+
+### 40.8 Stop conditions
+
+Stop implementation immediately and return to owner review if:
+- exact action identifier or role grant is ambiguous;
+- confirmation evidence requirements cannot be represented without unapproved schema/storage changes;
+- the approved base branch differs materially from the audited source baseline;
+- the route requires a broader namespace or additional permission than approved;
+- actor identity or resource scope cannot be derived from trusted server context;
+- the repository invariant conflicts with the approved business rule;
+- a test reveals duplicate deal, unauthorized access, missing audit/outbox, inventory mutation or financial side effect;
+- any change requires touching excluded UI, finance, lifecycle or production configuration;
+- source diff exceeds the approved file allowlist.
+
+P0 security, privacy or data-integrity findings block the tranche. Do not solve them with a waiver or by hiding the UI control.
+
+### 40.9 Handoff and authorization record
+
+Before the first source write, the implementation PR description must include:
+- owner decision references for G0;
+- explicit source-edit authorization reference and approver;
+- approved base branch and observed base SHA;
+- exact file allowlist;
+- test commands and isolated environment authorization;
+- assigned implementation/review/acceptance roles;
+- explicit non-goals and stop conditions;
+- linked EV IDs and expected evidence artifacts.
+
+The handoff is not complete until these fields are filled with real approvals. Blank fields are blockers, not implied consent.
+
+### 40.10 Current execution state
+
+At authoring time:
+- Gate A: **BLOCKED — OWNER DECISIONS PENDING**.
+- Gate B: **CLOSED — NO EXPLICIT SOURCE-EDIT AUTHORIZATION**.
+- Implementation branch: **NOT CREATED**.
+- Implementation PR: **NOT CREATED**.
+- Source files changed: **NONE**.
+- Tests/CI/runtime/database/migrations/deployment: **NOT RUN / NOT PERFORMED**.
+- UI booking gate: **MUST REMAIN CLOSED**.
+- PR #154: architecture documentation only, Draft, open and unmerged.
+
+**WP-08G exit:** the first source tranche has an exact file allowlist, branch/PR boundary, commit sequence, review checklist, verification order, stop conditions and explicit dual-approval gate.
+
+**Next safe action:** obtain and record G0 owner decisions and the separate source-edit authorization. Once both exist, re-fetch the approved base and source files, compare them to this packet, then implement only C1–C3 as the first bounded tranche. C4 remains conditional.
+
+**Boundary:** documentation-only. No implementation branch was created; no application source, schema, policy, route, UI gate, database, environment, migration, import, test, CI, deployment or production data was changed or accessed.
