@@ -231,6 +231,43 @@ Status is the GitHub state at the snapshot. “Merged” does not necessarily me
 | #167 | merged | `main` | `integration/infrastructure-and-recovery-docs-2026-12-13` | docs: preserve infrastructure and disaster recovery baseline |
 | #168 | open · draft | `main` | `integration/pr145-phase-a-extraction-2026-12-13` | Phase A A1: bounded real-estate catalogue foundation |
 
+
+## PR #168 — first source-level integration checkpoint (2026-12-14)
+
+Snapshot main HEAD: `3b90ef0b18a423d914ac7299abc49e129ca44c0e`.
+PR #168 head: `6f4e7ca89b3f8c6de9993a5ac072925e676ea818`; PR base: `bac11174d2eec0959e57723545c7cd4a2ac797c5`.
+
+GitHub compare:
+- PR base → #168 head: 43 commits ahead, 0 behind, 14 changed files.
+- current main → #168 head: diverged, 43 commits ahead and 278 behind.
+- GitHub reports PR #168 `mergeable=false`; it is a draft and is not a direct merge candidate.
+
+### What is genuinely new and useful
+- `real-estate-catalog-repository.mjs` (286 lines) is absent from current main.
+- `020_real_estate_catalog.sql` (172 lines) is absent from current main.
+- two focused catalogue tests are absent from current main.
+- #168 adds catalogue routes and a catalogue workspace to existing CRM files.
+
+### Why whole-file import is unsafe
+- #168's `crm-http.mjs` also removes the existing task-status PATCH handling while adding catalogue routes. Preserve current main task behavior and port only catalogue routes.
+- #168's `app.js` removes the current manager-specific masking of contact details in the lead list/detail. Do not copy this file wholesale; preserve main's privacy behavior and port only the catalogue UI.
+- #168's auth proxy is based on a substantially older snapshot; its small catalogue route allowlist additions should be ported into the current proxy, not replace it.
+- #168 changes the existing CRM HTTP tests and PostgreSQL acceptance harness; selectively add catalogue assertions without replacing newer auth/CRM coverage.
+- Its migration is numbered 020, while current main's migration history already reserves/uses the 020 namespace. Do not rename or apply it mechanically: canonical numbering/dependencies and timestamp availability checks must be reconciled first.
+
+### Bounded integration decision
+**Accept as source material, not as a mergeable PR.** Create a fresh integration branch from current main and port:
+1. catalogue repository;
+2. catalogue SQL rewritten into the approved canonical migration sequence (proposed 023 only after AP-01 dependency checks);
+3. catalogue HTTP routes and their permission/mutation guards;
+4. catalogue UI into current app.js while retaining manager contact masking and task status actions;
+5. catalogue proxy allowlist and focused tests.
+
+Do not import PR #168's full app.js, crm-http.mjs, auth proxy, migration registry or acceptance harness unchanged. Do not close the donor PR until all unique behavior is preserved and verified.
+
+### Acceptance target for this slice
+A manager can create/update developers, projects and properties; an agent can read permitted catalogue records; unavailable/stale developer availability is not presented as guaranteed stock. This slice is useful only when the UI, API and database migration work together. Merely adding the repository file is not completion.
+
 ## Verification boundaries
 
 - This register is generated from GitHub PR metadata, not from a complete file-by-file diff of every PR.
