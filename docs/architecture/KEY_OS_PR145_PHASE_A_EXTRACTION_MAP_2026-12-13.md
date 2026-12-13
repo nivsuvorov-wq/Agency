@@ -204,7 +204,7 @@ PR #145 остаётся открытым Draft и сохраняется как
 ### Проверки, выполненные во время authoring
 
 - JavaScript syntax parsing для repository, HTTP handler, runtime composition и Local Admin — успешно в изолированном V8 harness.
-- 7 focused repository contract assertions — успешно в изолированном V8 harness.
+- 8 focused repository contract assertions — успешно в изолированном V8 harness.
 - 6 focused HTTP route assertions — успешно в изолированном V8 harness.
 - SQL-файлы ветки перечислены: 015–019 плюс единственная `020_real_estate_catalog.sql`; конфликтующих 020/021/022/023 в этой ветке нет.
 
