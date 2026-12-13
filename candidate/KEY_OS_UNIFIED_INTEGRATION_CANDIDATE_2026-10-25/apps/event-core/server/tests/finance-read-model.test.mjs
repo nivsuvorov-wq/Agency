@@ -81,7 +81,7 @@ test('monthly compensation separates historical earnings from evidence-gated pay
     }
   };
   const model = createFinanceReadModel(pool, policies);
-  await model.listAgentCompensationSummary({
+  const result = await model.listAgentCompensationSummary({
     actorId, fromDate: '2026-11-01', toDate: '2026-11-30'
   });
   const monthlySql = calls.find(x => x.sql.includes('WITH earned_per_deal AS'))?.sql || '';
