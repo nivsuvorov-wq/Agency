@@ -3112,3 +3112,44 @@ No implementation may guess these values.
 - Synthetic end-to-end staging acceptance passes after explicit release of the runtime/DB/browser gate.
 
 **Boundary:** source inspection and documentation only. No provider selected, credentials requested, source code, schema, migration, route or permission changed. No tests, CI/Actions, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+### 24.13 Provider discovery result — repository-wide source inventory
+
+Repository-wide read-only search and source inspection completed for provider names, webhook routes, form submission contracts, environment configuration and marketing channel references.
+
+**Result: no actual external form provider is selected or evidenced.**
+
+Evidence and interpretation:
+- \`MARKETING_ANALYTICS_INTEGRATION_SPEC.md\` is an app-side attribution contract. It explicitly states that Yandex Metrica, the external form provider, backend and CRM API are not connected. Its \`source: "yandex"\`, \`utm_source: "yandex"\` and example \`formService: "provider-name"\` are synthetic/example values, not a provider selection.
+- \`server/README.md\` explicitly says the actual form provider is unknown, the production CRM is unidentified, and the PostgreSQL reference store does not push into an external CRM.
+- \`server/.env.example\` uses generic \`FORM_PROVIDER_ID=external-form\` and placeholder secret. \`server.mjs\` accepts a single configured provider ID/secret. This is a generic configuration seam, not a named vendor adapter or evidence that credentials exist.
+- \`POST /webhooks/forms/:provider\` is a generic route. It authenticates exact raw-body HMAC according to the scaffold's own contract; it does not prove compatibility with any particular vendor's signature format.
+- The legacy CFO channel selector includes labels such as Yandex Search, Yandex RSYA, Telegram Bot and VK lead forms. These are marketing channel labels only; no corresponding provider account, webhook, token, API client or delivery mapping was found in the inspected source. Do not infer integrations from these labels.
+- Local Admin's \`external_event_ledger\` and \`/api/events/ingest\` belong to a separate local JSON prototype. The canonical architecture decision assigns CRM backend/API/persistence ownership to Event Core; Local Admin is client-only. The local ledger is not the Event Core provider intake ledger and must not become a second CRM writer.
+- The canonical source mapping and repository status documents independently confirm that the Event Core ingress reference store, Local Admin JSON and browser localStorage are not one shared operational dataset; no canonical provider-to-CRM synchronization is proven.
+- Repository search for Tilda, Yandex Forms and named form provider configuration did not establish a selected provider. Absence of a repository hit is not proof that no external account exists; it means no evidence is present in this codebase.
+
+**Decision:** keep provider selection OPEN / OWNER INPUT REQUIRED. Do not build Tilda, Yandex Forms, VK, Telegram or any other vendor-specific adapter until the owner identifies the actual production form/source and supplies its official webhook/API contract. Do not request or store production credentials in this documentation phase.
+
+#### Provider-neutral work that can proceed without vendor selection
+
+- Keep the generic ingress boundary and canonical normalized envelope.
+- Define provider registry as server-side configuration mapping provider ID → verifier implementation → field mapper → allowed event types; fail closed for unknown IDs.
+- Prepare the durable receipt/outbox and canonical CRM command contracts independently of vendor-specific code.
+- Keep marketing channel/source classification separate from transport provider identity.
+- Add a provider onboarding checklist requiring official docs, account ownership, stable event ID, signature algorithm/canonical bytes, timestamp/replay semantics, retry policy, deletion/consent events, staging access and data-processing/privacy review.
+- Do not expose a generic unsigned manual HTTP ingestion endpoint. Authorized manual lead creation remains a separate CRM command.
+
+#### Evidence classification
+
+| Evidence | What it proves | What it does not prove |
+|---|---|---|
+| Generic HMAC webhook scaffold | A provider-neutral ingress pattern exists in candidate source | Any vendor can call it unchanged |
+| Generic \`external-form\` env placeholder | A configuration seam exists | A real provider is configured |
+| Yandex UTM/click ID fields | Attribution payload can preserve Yandex campaign metadata | Yandex Forms or Direct Lead Forms webhook exists |
+| Legacy CFO channel labels | Historical channel taxonomy exists | API/webhook integrations or live traffic |
+| Local Admin event ledger | Local prototype can record generic events | Canonical Event Core intake or CRM sync |
+| Canonical Event Core ownership decision | One CRM persistence/API owner is selected | CRM routes or provider sync are production-ready |
+
+**Exit criterion for provider selection:** one named owner-approved source, official documentation/version, verified account ownership, staging endpoint/event sample, signature and retry specification, stable submission identity, consent/privacy terms, and an explicit mapping to the canonical lead contract. Until then, WP-07A-1 remains blocked on external information while provider-neutral design can continue.
