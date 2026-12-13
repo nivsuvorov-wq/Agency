@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPrincipalResolver, hasPermission, requirePermission, getTrustedActorId, requireResourceAccess, KEY_OS_FIRST_SLICE_ACTION_POLICY } from '../src/authz.mjs';
+import { createPrincipalResolver, hasPermission, requirePermission, getTrustedActorId, requireResourceAccess, KEY_OS_FIRST_SLICE_ACTION_POLICY, createFirstSliceActionAuthorizer } from '../src/authz.mjs';
 
 const userId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const sessionIdHash = 'a'.repeat(64);
@@ -135,4 +135,33 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   assert.equal(hasPermission(admin, 'lead.read.agency', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(admin, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(Object.isFrozen(KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+});
+
+
+test('runtime action authorizer binds named D-05 capability to authoritative role and denies by default', async () => {
+  const authorize = createFirstSliceActionAuthorizer();
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  const admin = { userId, role: 'admin', active: true };
+
+  assert.equal(await authorize(agent, 'task.status.complete'), true);
+  assert.equal(await authorize(agent, 'task.status.cancel'), true);
+  assert.equal(await authorize(agent, 'interaction.record_and_followup'), true);
+  assert.equal(await authorize(manager, 'lead.assign'), true);
+  assert.equal(await authorize(manager, 'lead.reassign'), true);
+  assert.equal(await authorize(manager, 'task.status.complete'), false);
+  assert.equal(await authorize(admin, 'interaction.record_and_followup'), false);
+  assert.equal(await authorize(agent, 'crm.admin.export'), false);
+  assert.equal(await authorize({ ...agent, role: 'unknown' }, 'task.status.complete'), false);
+});
+
+test('runtime action authorizer validates custom policy shape and snapshots it immutably', async () => {
+  assert.throws(() => createFirstSliceActionAuthorizer(null), /valid_action_permission_policy_required/);
+  assert.throws(() => createFirstSliceActionAuthorizer({ broken: 'agent' }), /invalid_action_permission_policy/);
+  assert.throws(() => createFirstSliceActionAuthorizer({ broken: ['root'] }), /invalid_action_permission_policy/);
+  const roles = ['agent'];
+  const policy = { 'example.action': roles };
+  const authorize = createFirstSliceActionAuthorizer(policy);
+  roles.push('manager');
+  assert.equal(await authorize({ userId, role: 'manager', active: true }, 'example.action'), false);
 });
