@@ -569,7 +569,7 @@ A direct review of the main SQL files corrected the earlier shorthand dependenci
 **Corrected dependency edges (object-level):**
 - 021 → 001 (pgcrypto only; no key_users FK).
 - 022 → 001 (key_leads).
-- 023 → 003 (key_users).
+- 023 → 003 (key_users) and 005 (key_audit_events), because catalogue writes append to the canonical CRM audit stream.
 - 024 → 001 (key_leads), 003 (key_users), 023 (key_properties), 022 (purchase request contract).
 - 025 → 011 (key_deals), 023 (key_properties/key_projects), 005 (key_audit_events); 011 itself requires 003/005/009.
 - 026 → 011 (key_deals), 003 (key_users).
@@ -692,3 +692,8 @@ Static comparison performed 2026-12-14 using current main `3b90ef0b18a423d914ac7
 - The catalogue acceptance slice is not complete until SQL, repository, API, proxy, UI and focused tests operate together. A repository-only import is not a releasable feature.
 
 **Decision:** PR #168 remains a donor/source PR, not a merge target. Its catalogue functionality is the next first-release vertical slice because it directly enables buyer matching against developer-owned supply. Do not broaden this task into generic workflow-engine or PostgreSQL-role redesign.
+
+
+### 16.1 Catalogue migration dependency correction (2026-12-14)
+
+The catalogue repository's `appendAudit()` writes `key_audit_events`; that table is created by main migration 005, while `key_users` is created by main migration 003. Therefore canonical migration 023 has explicit object dependencies on both 003 and 005. This is a static source dependency correction; it does not approve the executable manifest or authorize applying migration 023.
