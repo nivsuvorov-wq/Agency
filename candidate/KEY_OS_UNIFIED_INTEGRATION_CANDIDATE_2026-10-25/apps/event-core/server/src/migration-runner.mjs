@@ -108,15 +108,35 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
     `);
     if (!exists.rows?.[0]?.present) {
       const objects = await client.query(`
-        SELECT count(*)::integer AS count
-        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f')
-          AND c.relname <> 'key_schema_migrations'
-          AND NOT EXISTS (
-            SELECT 1 FROM pg_depend d
-            WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid
-              AND d.deptype = 'e'
-          )
+        SELECT count(*)::integer AS count FROM (
+          SELECT c.oid
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f')
+            AND c.relname <> 'key_schema_migrations'
+            AND NOT EXISTS (
+              SELECT 1 FROM pg_depend d
+              WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid
+                AND d.deptype = 'e'
+            )
+          UNION ALL
+          SELECT p.oid
+          FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+          WHERE n.nspname = 'public'
+            AND NOT EXISTS (
+              SELECT 1 FROM pg_depend d
+              WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid
+                AND d.deptype = 'e'
+            )
+          UNION ALL
+          SELECT t.oid
+          FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+          WHERE n.nspname = 'public' AND t.typelem = 0 AND t.typtype IN ('d','e','r')
+            AND NOT EXISTS (
+              SELECT 1 FROM pg_depend d
+              WHERE d.classid = 'pg_type'::regclass AND d.objid = t.oid
+                AND d.deptype = 'e'
+            )
+        ) untracked_public_objects
       `);
       if (Number(objects.rows?.[0]?.count || 0) !== 0) {
         throw new Error('Existing public-schema objects found without a migration ledger. Refusing implicit adoption; reconcile this database separately.');
@@ -136,6 +156,28 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
       'SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations ORDER BY version'
     );
     const applied = appliedResult.rows || [];
+    if (applied.length === 0) {
+      const objects = await client.query(`
+        SELECT count(*)::integer AS count FROM (
+          SELECT c.oid
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f')
+            AND c.relname <> 'key_schema_migrations'
+            AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+          UNION ALL
+          SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+          WHERE n.nspname = 'public'
+            AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
+          UNION ALL
+          SELECT t.oid FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+          WHERE n.nspname = 'public' AND t.typelem = 0 AND t.typtype IN ('d','e','r')
+            AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_type'::regclass AND d.objid = t.oid AND d.deptype = 'e')
+        ) untracked_public_objects
+      `);
+      if (Number(objects.rows?.[0]?.count || 0) !== 0) {
+        throw new Error('Migration ledger is empty but public-schema objects already exist. Refusing to replay from 001.');
+      }
+    }
     if (applied.length > names.length) throw new Error('Migration ledger contains versions unknown to this manifest.');
     for (let i = 0; i < applied.length; i++) {
       const row = applied[i];
