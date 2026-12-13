@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
-const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,6})?$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const CURRENCY = /^[A-Z]{3}$/;
 const PRIVATE_ARCHIVE_PREFIX = 'key-os/private/bank-statements/tochka/';
@@ -67,7 +66,7 @@ export function buildTochkaStatementRegistryDraft({
 
   const accountRef = requiredText(canonicalAccountRef, 'canonical_account_ref', 120);
   const importedAtValue = requiredText(importedAt, 'imported_at', 40);
-  if (Number.isNaN(Date.parse(importedAtValue)) || !/[zZ]|[+-]\\d{2}:?\\d{2}$/.test(importedAtValue)) {
+  if (Number.isNaN(Date.parse(importedAtValue)) || !/[zZ]|[+-]\d{2}:?\d{2}$/.test(importedAtValue)) {
     throw invalid('invalid_registry_imported_at');
   }
   const parser = requiredText(parserVersion, 'parser_version', 80);
@@ -115,10 +114,10 @@ export function buildTochkaStatementRegistryDraft({
     const bookingDate = date(line.bookingDate, 'booking_date');
     const valueDate = date(line.valueDate, 'value_date');
     if (bookingDate < periodFrom || bookingDate > periodTo) throw invalid('registry_booking_date_outside_period');
-    if (typeof line.amount !== 'string' || !MONEY.test(line.amount) || /^0(?:\\.0{1,6})?$/.test(line.amount)) {
+    if (typeof line.amount !== 'string' || !MONEY.test(line.amount) || /^0(?:\.0{1,6})?$/.test(line.amount)) {
       throw invalid('registry_amount_invalid');
     }
-    if (line.amountNat != null && (typeof line.amountNat !== 'string' || !MONEY.test(line.amountNat) || /^0(?:\\.0{1,6})?$/.test(line.amountNat))) {
+    if (line.amountNat != null && (typeof line.amountNat !== 'string' || !MONEY.test(line.amountNat) || /^0(?:\.0{1,6})?$/.test(line.amountNat))) {
       throw invalid('registry_amount_nat_invalid');
     }
     if (line.currency !== preparedImport.currency || !CURRENCY.test(line.currency) ||
