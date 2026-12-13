@@ -16176,3 +16176,283 @@ Recommended sequence:
 7. Treat formal HR, compensation and disciplinary integration as a separate governed boundary.
 
 Documentation-only. No source, schema, route, permission, UI, goal, review, employee, coaching, HR, finance, migration, test, CI, runtime, browser, database, environment, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 87. WP-10B — Employee Experience, Personal Workspace & Self-Service Boundaries
+
+**Status:** documentation-only target contract. This package defines the employee-facing experience and safe self-service boundary for KEY OS. It reuses canonical CRM, task, calendar, communication, goal and coaching capabilities; it does not create a second CRM, task manager, inbox, calendar, HRIS, payroll system or agent-finance workspace.
+
+### 87.1 Purpose and product boundary
+
+The employee workspace should make the next legitimate work action clear without exposing data or controls the employee is not authorized to use. It should answer:
+1. What work is assigned to me, and what is due next?
+2. Which client and deal records may I access for that work?
+3. What meetings, showings and follow-ups require preparation?
+4. What goals, feedback and development actions have been explicitly shared with me?
+5. What can I update myself, what requires manager approval, and what is read-only?
+
+The workspace is a role-scoped view over existing domains, not a new source of truth. Every item must retain its canonical owner, lifecycle, permission check and audit trail. The employee experience must not make an unavailable action appear possible or imply that a submitted request has been approved.
+
+**First-release principle:** provide a coherent, useful personal work surface using already approved employee capabilities. Any new self-service mutation, employee-visible performance record, cross-team visibility or employee finance access requires explicit owner approval and a separate authorization contract. Agent finance remains DEFERRED.
+
+### 87.2 Canonical navigation and workspace composition
+
+The proposed employee navigation is intentionally small:
+- **My Day:** prioritized personal work queue assembled from assigned tasks, upcoming calendar events/showings and authorized follow-up reminders.
+- **My Leads:** leads currently assigned to the employee, limited to permitted fields and actions.
+- **My Calendar:** the employee's authorized calendar events and showing coordination.
+- **My Inbox:** existing internal notifications and permitted interaction context; no second messaging engine.
+- **My Goals:** only approved goals explicitly assigned/shared with the employee.
+- **My Development:** published coaching actions and development plans in which the employee is a participant.
+- **Profile & Availability:** minimum employee profile and approved availability controls, if separately authorized.
+
+Navigation entries are capability-driven. If a capability is unavailable, the UI must not display a dead-end action or silently fall back to a manager route. Hidden navigation is presentation only; every server read and command still enforces authorization.
+
+### 87.3 My Day — personal work queue contract
+
+My Day is a read model over existing canonical records. It may group:
+- overdue and due-today tasks assigned to the employee;
+- upcoming calendar events/showings for which the employee has an explicit responsibility;
+- newly assigned leads requiring review;
+- authorized reminders and manager-assigned actions;
+- blocked work requiring a permitted next step;
+- approved coaching/development actions due for check-in.
+
+Each card must expose source type, canonical record reference, responsible person, due basis, current status, last-updated/as-of time and permitted next action. It must distinguish overdue from due soon, scheduled from confirmed, and blocked from merely waiting. Priority labels must be explainable from explicit rules; no opaque employee score or hidden productivity ranking.
+
+Ordering may consider due date, explicit urgency and business dependencies, but must not silently change ownership, due dates or priority. A manager's assignment policy remains authoritative. Employee personal sorting/filtering is presentation preference only and cannot alter shared team queues.
+
+An item can appear in My Day only if its source record is visible to the employee and its assignment/responsibility semantics explicitly include that employee. Being the lead owner does not automatically grant access to every related deal, finance record, document, interaction or contact field. Being a task assignee does not imply ownership of the parent lead or deal.
+
+### 87.4 Employee task actions and handoff
+
+The employee may use only the task commands explicitly authorized for their role and resource scope. The workspace must not invent task states or bypass the existing task lifecycle (open → completed/cancelled). Reopening terminal tasks, editing another employee's task, changing ownership, bulk reassignment, changing team policy or silently transferring due dates require separate named permissions and owner-approved workflow.
+
+Completing a task must record the canonical actor, timestamp, expected version and idempotency key. A task completion is not proof that a client call connected, a showing occurred, a document was accepted or a deal advanced. Where the task represents a follow-up, the employee records the actual interaction through the appropriate interaction command; task completion must not fabricate an interaction.
+
+Handoff must be explicit:
+- current assignee and proposed recipient are visible;
+- handoff reason and effective time are recorded;
+- parent-resource access is re-evaluated for the recipient;
+- unrelated tasks, calendar events, deals, finance or documents are not transferred implicitly;
+- manager approval is required wherever the current policy reserves reassignment to a manager;
+- the old and new assignment history remains auditable.
+
+### 87.5 My Leads and client workspace boundaries
+
+My Leads is a scoped entry point into the existing lead lifecycle and Client 360 (WP-09F/WP-09E). It must not be a second lead database. It may show only records for which the employee has an authorized current responsibility or an explicitly approved historical read scope.
+
+Field visibility is independent from record visibility. A visible lead does not imply unrestricted access to every contact point, interaction body, attachment, custom field, audit record or related deal. The Resource Authorization Layer must enforce row, action and field policy on list, detail, search, export, deep link and mutation.
+
+The employee may perform approved lead workflow actions, record permitted interactions, schedule or update their own authorized follow-up and submit a manager request. They may not silently change lead owner, booking recorder, immutable booking-agent snapshot, developer inventory, commission basis or finance state. A lead can have multiple deals; access to a lead does not automatically grant access to all related deals.
+
+Client-facing communication remains manual-first under WP-09M. A task or notification is not a sent message. No automatic bulk messaging, autonomous follow-up, dialer or AI outreach is introduced by this workspace.
+
+### 87.6 Calendar, showings and availability
+
+My Calendar is a view over the canonical calendar/showing domain, not a separate event store. It distinguishes tentative scheduling, confirmed appointment, attendance and feedback. A calendar entry does not prove a showing took place. Showing freshness remains warning-only and must not become an automatic booking block.
+
+Employees may view and update only calendar items for which their role and explicit assignment permit access. Availability controls, if introduced, represent a narrow operational fact with effective dates; they must not collect sensitive leave reasons or infer personal circumstances. Calendar visibility must not expose unrelated private calendar details.
+
+A showing may be marked attended only through the authorized command and with its expected version/idempotency controls. Feedback is a separate evidence event. A concrete property is required where the domain contract requires it. KEY OS does not reserve, lock, release or change developer inventory or property availability.
+
+### 87.7 My Inbox, notifications and communication context
+
+The employee Inbox reuses the existing unified inbox and notification primitives (WP-09C/WP-09M). It distinguishes:
+- internal notification from client communication;
+- assigned task/reminder from outbound message;
+- employee-authored interaction note from provider-confirmed delivery;
+- queued, sent, accepted, delivered, read, replied and failed states;
+- inbound client message from manager/team instruction.
+
+An unread notification is not a missed client contact. Marking a notification read does not complete its linked task or send a response. An employee cannot see notification or interaction content outside their resource scope. Notification actions must not bypass the underlying domain permission.
+
+No second notification table/queue or external communication transport is introduced. If a notification mutation is not available through the canonical BFF route and authorized command, the UI must present it as unavailable rather than simulate success.
+
+### 87.8 Goals, feedback and development
+
+My Goals displays only approved, effective goals explicitly shared with the employee, including target definition, period, metric formula, source, attribution, freshness and limitations. The employee can see whether a value is preliminary, stale, unavailable or under review. They cannot change approved targets, metric formulas or historical results.
+
+My Development displays only published coaching/development actions in which the employee is an explicit participant. Proposed manager-only notes remain private. The employee may add a response, provide evidence of practice, request factual correction or acknowledge discussion where those capabilities are approved. Acknowledgement means the employee saw or discussed the item; it does not mean agreement with its contents.
+
+An employee response does not directly mutate source CRM, finance, goal or metric facts. Corrections must be routed to the canonical owning domain and resolved by an authorized actor. Prior versions and disagreement remain auditable under WP-10A.
+
+### 87.9 Profile, preferences and availability
+
+Employee profile data is separated into:
+- identity and employment membership maintained by authorized workforce administration;
+- optional personal display preferences;
+- operational availability facts, only if approved;
+- security settings handled by the authentication/security domain.
+
+Employees may update only explicitly designated low-risk personal preferences (for example, display name preference or notification presentation) if owner-approved. They cannot change canonical employee identity, role, team membership, manager, employment status, permission grants or security factors through a generic profile form.
+
+A personal preference must not alter a shared business record. Notification preferences do not revoke legally/operationally required security alerts. Availability is not a leave-management system; approved leave workflows remain outside this contract unless separately scoped.
+
+### 87.10 Self-service request and approval pattern
+
+Where an employee needs an action outside their authority, the workspace may offer a request path rather than an unauthorized mutation. A request must have:
+- request type and target resource;
+- requesting employee identity from the trusted session;
+- concise reason and optional permitted evidence reference;
+- explicit current state (submitted, under_review, approved, rejected, withdrawn, expired);
+- designated reviewer/approver and decision timestamp;
+- decision reason and audit reference;
+- idempotency and duplicate-submission behavior.
+
+A request is not the underlying business command. Approval must not imply the mutation has already happened; the approved command must still execute through its canonical authorization, validation, concurrency and audit path. Rejection or expiry must not alter the underlying CRM record. No generic request mechanism may be used to smuggle arbitrary payloads or grant access.
+
+First-release requests, if approved, should be narrowly enumerated (for example, request lead reassignment or request correction of an employee-visible metric). Do not create a general-purpose employee-admin console.
+
+### 87.11 Permissions and data minimization
+
+Target access model, subject to owner approval and WP-09Q:
+- employee reads only self-scoped work queue, assigned leads, explicitly responsible calendar items, own notifications and explicitly shared goals/development records;
+- employee mutations are limited to named task, interaction, calendar and response commands;
+- manager-only lead intake, booking recording, team assignment, finance operations and workforce administration remain manager-only;
+- agent finance remains unavailable;
+- employee cannot read other employees' private notes, review drafts, personal notifications or private calendar data;
+- team membership alone does not grant cross-team access;
+- technical admin/operations role does not automatically grant business access to client or personnel data.
+
+Authorization is server-side on every route, query, field, deep link, export and command. UI capability projection improves usability but is not a security boundary. List and detail must use consistent scope. Search results must not leak existence or masked values of unauthorized records. Client-side cache must be scoped to authenticated principal and invalidated on session/permission change.
+
+### 87.12 Offline, mobile and failure behavior
+
+The first-release contract is online-first. No offline mutation queue, background synchronization or conflict-merging client is assumed. If a future mobile/offline mode is approved, it requires explicit device security, encrypted local storage, expiry, revocation, conflict policy and data minimization.
+
+On network or projection failure:
+- do not display missing values as zero or completed;
+- do not claim a command succeeded until canonical server confirmation;
+- preserve user-entered unsent text locally only within approved client behavior and clearly mark it unsent;
+- prevent duplicate writes through idempotency;
+- show stale/as-of metadata and retry only safe reads;
+- never automatically replay a write after an ambiguous timeout without the same idempotency key and a verified command status;
+- provide a clear recovery path without bypassing server authorization.
+
+A session expiry or permission revocation clears protected cached content and prevents stale deep links from continuing to expose data. Error messages must be useful without disclosing PII, tokens, internal secrets or unauthorized record existence.
+
+### 87.13 Accessibility, usability and employee trust
+
+The workspace must support narrow mobile screens as well as desktop, readable typography, keyboard navigation, accessible labels, visible focus, adequate contrast and non-color-only status indicators. Dense data tables must have a usable mobile alternative. Critical actions require clear confirmation and explain their consequence; destructive or irreversible actions require stronger safeguards and are not introduced by convenience shortcuts.
+
+The UI must distinguish:
+- “assigned to me” from “I can view”;
+- “request submitted” from “approved”;
+- “approved” from “executed”;
+- “scheduled” from “completed”;
+- “notification read” from “client contacted”;
+- “goal shared” from “goal editable”;
+- “feedback acknowledged” from “feedback accepted”.
+
+Avoid gamified streaks, public leaderboards, manipulative nudges, artificial urgency, employee surveillance and shame-based productivity language. The employee should understand why an item is shown, why an action is unavailable and who can approve a request.
+
+### 87.14 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| EXS-01 | P0 | Approve employee-facing first-release scope and navigation | Owner scope decision |
+| EXS-02 | P0 | Approve employee role/action/resource/field matrix | Authorization matrix and negative cases |
+| EXS-03 | P0 | Trace My Day sources and responsibility semantics | Canonical source-to-card map |
+| EXS-04 | P0 | Reconcile task action contract and assignment handoff | Command/permission acceptance |
+| EXS-05 | P0 | Define My Leads field-level access and related-deal boundary | Resource/field scope tests |
+| EXS-06 | P0 | Define calendar/showing employee actions | Event lifecycle and authorization trace |
+| EXS-07 | P0 | Confirm unified inbox/notification route parity | BFF/API/UI trace |
+| EXS-08 | P1 | Compose personal work queue from existing read models | Freshness and failure contract |
+| EXS-09 | P1 | Define employee-visible goals and development publication | WP-10A visibility integration |
+| EXS-10 | P1 | Define profile preference allowlist | Field ownership and audit policy |
+| EXS-11 | P1 | Design narrow manager-approval request types | Request state machine and named actions |
+| EXS-12 | P1 | Define cache/session invalidation behavior | Revocation and stale-cache acceptance |
+| EXS-13 | P1 | Define mobile accessibility and responsive acceptance | Device-width/accessibility evidence |
+| EXS-14 | P1 | Define unsent draft and ambiguous-timeout behavior | No-duplicate-write scenarios |
+| EXS-15 | P2 | Consider offline mode only after threat and conflict review | Separate owner approval |
+| EXS-16 | P2 | Define employee workspace adoption/support measures | Privacy-safe operational measures |
+| EXS-17 | P2 | Define retention for personal requests and employee-visible records | Approved retention schedule |
+| EXS-18 | P2 | Reconcile employee navigation with unified navigation/settings | No-duplicate-surface review |
+
+### 87.15 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. My Day includes only records visible and assigned/responsible to the authenticated employee.
+2. Lead ownership alone does not grant access to every related deal or finance record.
+3. Task assignment does not imply ownership of the parent lead or deal.
+4. Every card identifies its canonical source and current status.
+5. Missing projection data is unknown, not zero or completed.
+6. Stale data displays its as-of time and freshness state.
+7. Priority ordering follows disclosed rules and does not change canonical due dates.
+8. Personal sorting does not alter shared team queues.
+9. Task completion uses canonical command, expected version and idempotency.
+10. Task completion does not fabricate a call, showing, document receipt or deal transition.
+11. Terminal task states cannot be reopened without an approved command.
+12. Employee cannot reassign another person's task without explicit permission.
+13. Handoff records old/new assignee, reason, time and audit history.
+14. Handoff does not silently transfer unrelated tasks, deals, documents or calendar events.
+15. My Leads applies row and field scope independently.
+16. Search and deep links do not reveal unauthorized record existence or fields.
+17. Employee cannot change lead owner or immutable booking-agent snapshot.
+18. Employee cannot reserve or alter developer inventory.
+19. Calendar distinguishes tentative, confirmed, attended and feedback states.
+20. A scheduled showing is not counted as attended.
+21. Showing freshness remains warning-only for booking.
+22. Calendar view does not expose unrelated private calendar details.
+23. Notification read does not complete a task or send a client message.
+24. Employee Inbox reuses canonical notification/interaction sources.
+25. Employee cannot send automated bulk client messages through My Day or Inbox.
+26. Goals shown to employee are approved, effective and explicitly shared.
+27. Employee cannot silently change goal targets or metric definitions.
+28. Proposed manager-only coaching notes are not exposed as published feedback.
+29. Acknowledgement does not imply agreement.
+30. Employee comments do not mutate canonical CRM/finance facts.
+31. Employee profile cannot change role, team, manager or employment status.
+32. Personal preferences do not mutate shared business records.
+33. Availability does not collect sensitive leave reasons.
+34. A submitted approval request is not represented as an approved or executed command.
+35. An approved request still passes canonical command authorization and validation.
+36. Duplicate request submission is idempotent.
+37. Admin/operations role alone does not grant employee client-data access.
+38. Permission revocation invalidates protected cached content and deep links.
+39. Ambiguous write timeout does not trigger a new non-idempotent write.
+40. Offline mode is not implied or enabled without separate security/conflict approval.
+41. Mobile layout preserves readable status, labels and critical actions.
+42. Status meaning is not conveyed by color alone.
+43. UI explains unavailable actions without leaking sensitive authorization details.
+44. No agent-finance workspace, agent payout, commission self-read or finance mutation appears.
+
+### 87.16 Open owner decisions
+
+1. Which employee-facing modules are included in first operational release: My Day, My Leads, Calendar, Inbox, Goals, Development, Profile?
+2. Is the first employee workspace read-only except existing approved CRM commands, or are new self-service mutations in scope?
+3. Which employee role and resource scope is authoritative for each module?
+4. Which lead fields and contact points may an employee see and edit?
+5. Which related deal/document records may an employee open from a lead?
+6. Which task commands may an employee execute, and can they request reassignment?
+7. Are employee-created tasks allowed, or are tasks manager-created/assigned only?
+8. Which calendar/showing commands are employee-accessible?
+9. Are availability controls in first release, and which minimal fields are permitted?
+10. Which notification types and interaction bodies may appear in employee Inbox?
+11. Is employee-visible goal and development self-view approved, given WP-10A visibility decisions?
+12. Which profile preferences may an employee edit?
+13. Which approval request types are allowed in first release, and who reviews each?
+14. What are the retention and withdrawal rules for employee requests?
+15. Is mobile browser/app support part of first-release acceptance, and which devices/browsers are supported?
+16. Is offline access explicitly out of scope for first release?
+17. Which accessibility standard and acceptance owner apply?
+18. Who owns employee onboarding, support and workspace adoption?
+
+### 87.17 Readiness conclusion and next sequence
+
+**Verdict: employee workspace and self-service boundaries are specified as a target contract, not implemented or operationally accepted.** The safest first slice is a read-only, scope-correct My Day assembled from existing canonical task/calendar/lead read models, followed by only those existing employee commands whose route, BFF, server authorization and UI wiring are proven. New self-service writes, employee-visible performance records and approval requests remain gated by owner decisions.
+
+Recommended sequence:
+1. Resolve EXS-01..EXS-07 and map every employee card/action to an existing canonical source and route.
+2. Reconcile route/BFF/UI parity and server-side Resource Authorization Layer enforcement before exposing any capability.
+3. Build the My Day read-only slice with freshness, partial failure, principal-scoped cache and mobile accessibility.
+4. Add My Leads/Calendar/Inbox only after each module passes row, field, action and deep-link scope checks.
+5. Integrate WP-10A goals/development only after employee visibility is explicitly approved.
+6. Add approval requests only as narrowly typed workflows with separate reviewer and canonical command.
+7. Keep offline, agent finance, HRIS/payroll, autonomous messaging and developer inventory mutation out of scope.
+
+Documentation-only. No source, schema, route, permission, UI, task, calendar, notification, employee profile, request, finance, migration, test, CI, runtime, browser, database, environment, export, offline sync or deployment change is made. All 44 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
