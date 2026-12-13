@@ -8,7 +8,7 @@ import { assertEmployeeCredentialLifecycle } from './employee-credential-postgre
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
-import { assertLivePostgresTestTarget } from '../src/postgres-test-safety.mjs';
+import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
@@ -18,6 +18,17 @@ if (!connectionString || !explicitConsent) {
     'REFUSED: set KEY_OS_TEST_DATABASE_URL to a disposable PostgreSQL database and ' +
     'KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1. No database was contacted.'
   );
+  process.exit(2);
+}
+
+try {
+  // Validate the supplied URL before importing the driver or opening any socket.
+  validatePostgresTestTarget({
+    connectionString,
+    allowDestructiveTests: process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS
+  });
+} catch (error) {
+  console.error(error.message);
   process.exit(2);
 }
 
