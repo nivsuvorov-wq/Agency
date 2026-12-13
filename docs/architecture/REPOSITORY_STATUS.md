@@ -552,3 +552,18 @@ Reviewed the current lead schema, manual lead creation repository, CRM HTTP adap
 A design-only recommendation is recorded in `KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`: minimal operational graph `new → in_progress → closed`, manager-only reopen with reason, and no new operational use of `qualified`. Existing `status='qualified'` rows must remain unchanged until a row-count/data-consumer inventory supports a safe mapping. New lead creation should default to `new` and must not accept an arbitrary operational status once the command is implemented.
 
 **Status:** DESIGN REVIEW RECORDED / NOT OWNER-APPROVED FOR IMPLEMENTATION. No source, schema, permission, UI or data changes were made. No tests or CI were run for this documentation-only update. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 13. Lead qualification model review (2026-12-13)
+
+Confirmed from source and roadmap: `key_leads.qualification_status` defaults to `pending`; `disqualification_reason` exists; scoped lead reads expose both fields. The manual lead create path does not set qualification, the manager lead update payload does not allow qualification fields, and the Local Admin workspace has no qualification control. No qualification mutation command or qualification-decision audit event is implemented in the reviewed first-slice runtime.
+
+Added a design-only proposal to the lead lifecycle contract:
+- minimal qualification states `pending / qualified / disqualified`, independent from operational work status and commercial deal outcome;
+- evidence-based, request-type-aware checklist;
+- closed disqualification reason taxonomy, with no-response and opt-out explicitly kept separate;
+- manager-reviewed corrections/requalification;
+- transactional, idempotent, append-only qualification decision history and a dedicated version;
+- explicit owner decisions required before any implementation.
+
+**Status:** DESIGN REVIEW RECORDED / NOT OWNER-APPROVED. No source, schema, permission, UI or data changes were made. No tests or CI were run for this documentation-only update. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
