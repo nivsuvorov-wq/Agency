@@ -8789,3 +8789,190 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
 
 This section is a documentation-only architecture and static source trace. No source code, schema, index, migration, route allowlist, permission policy, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 60. WP-09A — Unified Navigation Architecture: Role Workspaces, Global Shell, Route State and Mobile Information Architecture
+
+**Status:** architecture and static source reconciliation only. This documents the current authenticated UI and defines a consolidation target. No source-edit authorization is granted.
+
+#### 60.1 Correction to WP-08Z: global search UI already exists
+
+A deeper inspection of the full authenticated `app.js` disproves the earlier statement that no integrated universal search UI exists. The authenticated CRM shell already renders a visible “Поиск по KEY OS” field, Ctrl/⌘+K shortcut, ARIA combobox/listbox results, 250 ms debounce, minimum two-character query, request-sequence guard, GET `/api/crm/search?q=&limit=50`, and canonical navigation for leads, contacts, tasks, interactions, deals, developers, projects and properties.
+
+Therefore WP-08Z Z-03 is corrected: the global search UI exists in the authenticated CRM shell; it is embedded in the workspace header rather than a persistent shared application shell. It is not missing. This correction supersedes the negative statement in §59.2 and Z-03 in §59.9. Z-01 manager task scope leak and Z-02 agent deal-scope inconsistency remain open.
+
+#### 60.2 Current UI architecture — static source trace
+
+The inspected `index.html`, `styles.css` and `app.js` establish two distinct surfaces:
+
+**Legacy Local Admin / synthetic sandbox**
+- Fixed desktop sidebar: Overview, Leads, Tasks, Event Journal, Audit.
+- Explicit LOCAL SANDBOX / DEV LOCAL ONLY labels, synthetic-data warning and local JSON store context.
+- Hash-based view navigation and local demo actions.
+- This is not the authenticated Event Core workspace and must not be used as the production permission/navigation baseline.
+
+**Authenticated Event Core CRM workspace**
+- Identity bootstrapped from `GET /api/crm/me`; role comes from authenticated response.
+- Agent and manager are supported; unsupported roles see a no-access state.
+- One shared CRM workspace shell with role-conditioned controls, not separate manager and agent navigation trees.
+- Section switches include lead records, generic CRM objects, real-estate catalog, analytics, finance, metadata, access and document review.
+- Manager-only controls include lead creation, metadata, employee access, document review, sales analytics and finance. Agent task panel and own lead scope are rendered separately.
+- Global search and notifications are in the workspace header.
+- Object browser has its own object-type switch; lead records support table/kanban/calendar and saved views.
+- Section/record state is represented in URL query parameters and browser history; `popstate` restores section/record/UI state.
+- UI history snapshots are associated with ownerUserId and discarded when a different authenticated user is detected.
+- Request sequences and section invalidation prevent stale loads from overwriting the current workspace.
+
+This is a functional role-aware CRM shell, but not yet a coherent product-wide navigation system. Header actions act as section switches; the full product's workspaces are not presented in a stable grouped information architecture.
+
+#### 60.3 Target information architecture
+
+One application shell, two role-specific navigation configurations. Role configuration controls presentation only; Event Core authorization remains authoritative.
+
+**Shared shell**
+- Brand/product identity and environment indicator.
+- Global search (reuse existing component/state/API).
+- Notifications (reuse existing read model; read receipt is not issue resolution).
+- Workspace title and breadcrumb.
+- Session/profile and logout.
+- Contextual system status only when grounded in real runtime state.
+
+**Manager navigation**
+- **Главная:** Today / Manager Workbench, Needs Attention, Decisions Center.
+- **Продажи:** Leads, Buyer Matching, Showings/Calendar, Deals and lifecycle.
+- **Команда:** Team, Agent profiles, lead assignment and task handoff (only accepted capabilities).
+- **Аналитика:** Sales, Marketing, KPI.
+- **Финансы:** Manager finance, deal finance, movements, expenses, commission basis, compensation and reconciliation.
+- **Недвижимость:** Developers, Projects/Residential Complexes, Properties.
+- **Документы:** Deal document register and attachment review.
+- **Администрирование:** Employees/access, CRM metadata and permitted configuration.
+
+**Agent navigation**
+- **Мой день:** Personal work queue and assigned tasks.
+- **Мои лиды:** Current assigned leads and authorized details.
+- **Календарь:** Meetings/showings under current scope.
+- **Подбор:** Buyer Matching for visible leads and permitted property catalog.
+- **Сделки:** Deals visible as current responsible agent OR immutable booking-agent snapshot, with permitted lifecycle/document actions.
+- **Поиск:** Existing global search, scoped to agent-visible records.
+- Agent finance remains excluded from first release.
+- Manager team, agency-wide finance, employee access, metadata administration, manager-wide analytics and manager decision controls are not agent destinations unless separately approved.
+
+These are proposed navigation groupings, not a claim that every target section is implemented or release-ready. Map existing features; do not create duplicate screens or domain services.
+
+#### 60.4 Navigation item contract
+
+Every item has stable `navId`, localized `label`, `group`, canonical `destination`, server-projected `requiredCapability`, `availability` (available / preview / gated / unavailable / error), existing bounded `badgeSource`, `mobilePriority`, and `preserveContext`.
+
+Do not encode permissions as a role-string allowlist in UI. Hidden navigation is not access control; each destination and command reauthorizes on the server.
+
+#### 60.5 Route and browser-history contract
+
+- Reuse the current URL/history approach; do not introduce a second router.
+- Stable route identifiers for role workspace sections and canonical records.
+- URL may preserve safe view state (selected tab, date range, catalog kind, record ID); never tokens, access claims, credentials, private notes or full finance/contact payloads.
+- Back/Forward restores workspace and safe selection; every data fetch rechecks current authenticated scope.
+- On user/session change, discard user-owned UI history snapshots and private cached record data.
+- Deep links load through canonical scoped endpoints; valid ID is not proof of access.
+- Unknown route keys fall back safely; URL values cannot dispatch arbitrary components or commands.
+- Preserve request-sequence guards and invalidate obsolete section loaders.
+- No search query history by default. Existing browser history may retain route identifiers, but not search query strings absent explicit privacy approval.
+- Safe filters/views may be restored; stale record payload is never authority.
+
+#### 60.6 Desktop and mobile behavior
+
+**Desktop:** persistent grouped sidebar; collapsible groups; selected destination and parent group; global search, notifications and profile in stable top bar; secondary object tabs remain inside workspaces; breadcrumbs show workspace → collection → record.
+
+**Mobile:** compact top bar with title/search/notifications; choose one primary navigation pattern (bottom bar OR accessible drawer) after prototype review; bottom bar limited to 4–5 high-frequency destinations with remaining sections in “Ещё”; touch-friendly targets; no hover dependency; stacked cards/sections at narrow widths; tables cannot make horizontal overflow the only way to reach essential actions. Manager decisions and agent tasks should be reachable within one or two navigation steps.
+
+Mobile is responsive presentation of the same authorized workspace, not separate business logic or permissions.
+
+#### 60.7 State ownership
+
+- **Canonical domain state:** server-owned and fetched through scoped endpoints.
+- **Shareable view state:** safe filters, sort, tab, date range and catalog kind; URL only when useful and bounded.
+- **User preference:** default workspace/view, sidebar state and density; persistence requires approved preference store and retention policy.
+- **Ephemeral interaction:** open menu, focus, temporary panel and loading; memory only.
+- **Sensitive:** tokens, credentials, private notes, finance/contact payloads; never URL, history snapshot or local storage.
+
+Current source snapshots filters, object views, selected records, catalog and analytics/finance ranges into browser history state. This is navigation convenience, not canonical data. The ownerUserId check remains mandatory; logout/session-switch cleanup must be verified before expanding snapshots.
+
+#### 60.8 Capability and release-gate presentation
+
+Availability states must reflect actual source/runtime status. Preserve current gates:
+- Booking recording remains manager-only and closed until exact BFF route, named action and canonical E2E acceptance.
+- Lead assignment/reassignment remains closed until Gate B and E2E acceptance.
+- KPI plan write remains gated; read-only KPI is separate.
+- Manager task detail/reassignment unavailable pending scoped read/action contract.
+- Agent finance deferred.
+- Buyer Matching write-route parity deferred unless separately approved.
+- Manager finance manager-only.
+- No workflow scheduler/autonomous action implied by navigation.
+- No developer inventory mutation through catalog.
+
+A visible destination is not proof that its source/runtime/acceptance is ready. Label preview, gated, unavailable and error distinctly; do not turn errors into empty counts.
+
+#### 60.9 Gaps and implementation backlog
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| NAV-01 | P1 | Authenticated shell uses a long row of header action buttons; consolidate into grouped persistent navigation without replacing section loaders. |
+| NAV-02 | P1 | Manager and agent share one shell with role-conditioned controls; define two explicit nav configurations with common shell and server authorization. |
+| NAV-03 | P1 | Legacy sidebar is synthetic sandbox; do not reuse it as production baseline. |
+| NAV-04 | P1 | URL state is split across section/object helpers; define one canonical route map and safe fallback behavior. |
+| NAV-05 | P1 | Verify logout/session-switch cleanup and ensure snapshots contain no private payload or search query. |
+| NAV-06 | P1 | Mobile navigation is not established by inspected shell; prototype drawer OR bottom navigation. |
+| NAV-07 | P1 | Use server-projected capabilities for presentation; role checks are not authorization. |
+| NAV-08 | P1 | Consistent preview/gated/unavailable/error labels needed. |
+| NAV-09 | P2 | Preference persistence requires owner approval for storage and retention. |
+| NAV-10 | P2 | Accessibility review: keyboard traversal, focus restoration, screen-reader labels, mobile targets, reduced motion. |
+| NAV-11 | P1 | Promote existing search component into shared shell without duplicating state/API calls. |
+| NAV-12 | P1 | Promote existing notifications toggle into shared shell while preserving read-receipt semantics. |
+
+#### 60.10 Acceptance scenarios
+
+1. Agent and manager receive distinct navigation configurations.
+2. Direct access to a hidden manager route as agent is rejected by canonical server authorization.
+3. Hidden menu item never substitutes for server authorization.
+4. Every item has stable ID independent of visible label.
+5. Capabilities come from authenticated server identity/server projection, not client role edits.
+6. Booking, assignment, KPI write and manager task gates remain closed.
+7. Manager finance appears only to manager and endpoints enforce manager scope.
+8. Agent finance absent from first-release navigation and search.
+9. Global search remains one shared component/state/API path in the shell.
+10. Search results remain scope-filtered and canonical destinations reauthorize.
+11. Notifications preserve read-receipt semantics.
+12. Authorized lead deep link opens canonical record and restores safe selected tab/view.
+13. Unauthorized/deleted record does not reveal existence outside scope.
+14. Back/Forward restores prior section and safe view context.
+15. User A history is not restored for User B.
+16. Logout/session expiry clears authenticated private UI.
+17. URL values cannot dispatch arbitrary components or commands.
+18. URL/history contains no tokens, credentials, private notes or full finance/contact payloads.
+19. Section changes invalidate obsolete requests; late responses cannot overwrite current workspace.
+20. Failed projection is shown as error, not empty.
+21. Desktop groups collapse without losing current selection.
+22. Mobile primary daily tasks reachable within one or two actions.
+23. Mobile destinations do not require hover.
+24. Tables/detail panels remain usable at narrow widths.
+25. Breadcrumb navigation rechecks destination scope.
+26. Local sandbox is visibly distinguished from authenticated Event Core.
+27. Preview/gated/unavailable destinations are not labelled production-ready.
+28. Navigation cannot trigger autonomous assignment, bank transfer, external messaging or inventory mutation.
+29. Saved filters/views remain user-scoped and reauthorized.
+30. Preference persistence is not added without approved store/retention contract.
+
+#### 60.11 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/local-admin/public/index.html` | `cb3287672974249a3c433c9b7f8907b921e7291a` |
+| `apps/local-admin/public/styles.css` | `29b3bf9e0b9707a5ca44718d0e85a8b6b5546fb4` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+| `apps/local-admin/public/auth-ui.js` | `6af8fe367b1d88b77ce1ba8561753f749ae9280e` |
+| `crm-global-search-repository.mjs` | `e89ac9f93da2914f8497a7380ef292329ca30a11` |
+
+This section is documentation-only. No source code, styles, route, permission policy, storage, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
