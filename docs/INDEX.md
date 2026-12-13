@@ -5,6 +5,12 @@
 
 ## Рекомендуемый порядок чтения
 
+- [Phase A MVP Readiness Audit](audits/KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md) — инвентаризация уже существующих модулей, критических P0 gaps и условий допуска к пилоту.
+
+- [KEY OS Product Strategy & Phased Architecture Roadmap](strategy/KEY_OS_PRODUCT_STRATEGY_AND_PHASED_ROADMAP_2026-12-13.md) — главный приоритетный документ: MVP до 10 человек, расширение до 50 и корпоративный уровень до 150.
+
+- [Integration Inventory & Recovery Checkpoint](audits/KEY_OS_INTEGRATION_INVENTORY_RECOVERY_CHECKPOINT_2026-12-13.md) — verified PR dependency map, recovery branches, merge status and integration policy; not a release-readiness claim.
+
 ### Общие правила и стартовая точка
 
 1. [Рабочее соглашение](WORKING_AGREEMENT.md) — обязательные правила взаимодействия, технической автономии, проверки и фиксации решений.
