@@ -103,18 +103,18 @@ test('executive cash-flow totals use exact decimal aggregation and never combine
   const panelEnd = appSource.indexOf('\nasync function createBuyerNoShowRecontactTask', panelStart);
   const panel = appSource.slice(panelStart, panelEnd);
   assert.match(panel, /const sumMoney=values=>/);
-  assert.match(panel, /BigInt\\(match\\[2\\]\\)/);
+  assert.match(panel, /BigInt\(match\[2\]\)/);
   assert.match(panel, /movementCurrencies=currencyCodes/);
   assert.match(panel, /Сверенные внешние поступления и расходы/);
   assert.match(panel, /Сверенные внешние списания/);
-  assert.match(panel, /sumMoney\\(\\[inflow,'-'\\+outflow\\]\\)/);
+  assert.match(panel, /sumMoney\(\[inflow,'-'\+outflow\]\)/);
 });
 
 test('expense obligation totals are hidden when the expense register is truncated', () => {
   const panelStart = appSource.indexOf('function renderCrmFinancePanel');
   const panelEnd = appSource.indexOf('\nasync function createBuyerNoShowRecontactTask', panelStart);
   const panel = appSource.slice(panelStart, panelEnd);
-  assert.match(panel, /expenseSummaryComplete=state\\.loadedSections\\?\\.expenses===true&&!state\\.pagination\\.expenses\\.hasMore/);
+  assert.match(panel, /expenseSummaryComplete=state\.loadedSections\?\.expenses===true&&!state\.pagination\.expenses\.hasMore/);
   assert.match(panel, /Полный реестр расходов не загружен/);
   assert.match(panel, /Ожидает сверки/);
   assert.match(panel, /pending_payment_total/);
@@ -127,4 +127,6 @@ test('agent summary distinguishes historical outstanding from currently payable 
   assert.match(panel, /Исторический остаток/);
   assert.match(panel, /Доступно к выплате/);
   assert.match(panel, /payable_outstanding/);
+  assert.match(panel, /Подтверждено сверкой/);
+  assert.match(panel, /до закрытия месяца не учтены все ретроактивные условия/);
 });
