@@ -770,7 +770,7 @@ export function createFinanceReadModel(pool, {
       const entityType = query.entityType == null ? null : query.entityType;
       const entityId = query.entityId == null ? null : uuid(query.entityId, 'entity_id');
       if (currency != null && !/^[A-Z]{3}$/.test(currency)) throw invalid('currency');
-      const layers = new Set(['cash', 'accrual', 'commitment', 'contractual_basis', 'operational']);
+      const layers = new Set(['cash', 'accrual', 'commitment', 'contractual_basis', 'operational', 'control']);
       if (layer != null && !layers.has(layer)) throw invalid('layer');
       const entityTypes = new Set(['deal', 'expense', 'agent', 'campaign']);
       if (entityType != null && !entityTypes.has(entityType)) throw invalid('entity_type');
@@ -790,7 +790,7 @@ export function createFinanceReadModel(pool, {
              SELECT
                'movement:' || m.id::text AS item_id, 'movement'::text AS source_type,
                m.id::text AS source_record_id, m.movement_type::text AS event_type,
-               'cash'::text AS layer, m.movement_date AS effective_date,
+               CASE WHEN m.reconciliation_status='reconciled' THEN 'cash' ELSE 'control' END::text AS layer, m.movement_date AS effective_date,
                m.created_at AS recorded_at, m.amount::text AS amount, m.currency::text AS currency,
                m.direction::text AS direction, m.reconciliation_status::text AS basis,
                m.deal_id, m.expense_id, m.agent_id, NULL::uuid AS campaign_id,
@@ -809,7 +809,7 @@ export function createFinanceReadModel(pool, {
                e.id::text, CASE WHEN e.status='accrued' THEN 'expense_accrued'
                                 WHEN e.status='cancelled' THEN 'expense_cancelled'
                                 ELSE 'expense_planned' END,
-               CASE WHEN e.status='accrued' THEN 'accrual' ELSE 'commitment' END,
+               CASE WHEN e.status='accrued' THEN 'accrual' WHEN e.status='cancelled' THEN 'control' ELSE 'commitment' END,
                COALESCE(e.incurred_date,e.planned_date,e.created_at::date),
                e.created_at, e.amount::text, e.currency::text, NULL::text, e.status::text,
                e.deal_id, e.id, NULL::uuid, NULL::uuid,
