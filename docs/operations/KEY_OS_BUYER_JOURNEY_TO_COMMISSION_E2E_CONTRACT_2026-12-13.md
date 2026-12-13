@@ -158,4 +158,4 @@ Aligned references:
 
 ## 11. Implementation traceability
 
-Use `../audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md` as the operational acceptance map. It distinguishes documented source presence from runtime acceptance, identifies the canonical data owner and responsible role at every step, and records the remaining P0 gaps. The matrix is not a new implementation authorization.
+Use `../audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md` as the operational acceptance map. It distinguishes documented source presence from runtime acceptance, identifies the canonical data owner and responsible role at every step, and records the remaining P0 gaps. The matrix is not a new implementation authorization.
