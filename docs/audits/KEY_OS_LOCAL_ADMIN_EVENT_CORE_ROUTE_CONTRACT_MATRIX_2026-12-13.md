@@ -101,7 +101,7 @@ This aligns the BFF surface with the deferred-MFA policy. It does not activate M
 - Repository serializes retries by request ID, stores a normalized payload hash, and returns the original lead/contact for an identical retry. Reusing the request ID with different content returns 409 `idempotency_conflict`.
 - Lead, contact and `lead.created.manual` audit event are committed in one transaction.
 
-**UI note:** the form generates a request ID for each submit attempt. Identity uniqueness currently prevents a second contact from being silently created, but a timeout/retry may surface as an identity conflict rather than a clean idempotent replay. A stable form-level request ID across unchanged retries remains a UX improvement to schedule.
+**UI retry behavior:** the form now retains its request ID after a failed request, reuses it on an unchanged retry, clears it after success, and rotates it when the user edits the form. This matches the repository's payload-hash idempotency contract.
 
 ### 8.2 Lead assignment
 
@@ -129,8 +129,7 @@ This aligns the BFF surface with the deferred-MFA policy. It does not activate M
 
 ## 9. Remaining evidence gaps and decisions
 
-1. Manual lead creation should eventually retain its request ID across unchanged UI retries, just as interaction creation now does.
-2. Task status has state-based replay behavior (same target status returns current state without a second audit); it does not expose a caller-supplied idempotency key. This is acceptable for the current simple complete/cancel action but should be revisited if status workflows become richer.
-3. No end-to-end browser test currently proves form-level retry behavior; the interaction fix is source-reviewed only.
-4. Repository unit and PostgreSQL acceptance specifications exist for transactionality, concurrency, audit and idempotency, but none were executed in this review.
-5. The first-slice HTTP contract does not yet prove the whole path against a live auth runtime, real CRM repositories and PostgreSQL in one run.
+1. Task status has state-based replay behavior (same target status returns current state without a second audit); it does not expose a caller-supplied idempotency key. This is acceptable for the current simple complete/cancel action but should be revisited if status workflows become richer.
+2. No end-to-end browser test currently proves form-level retry behavior; the lead and interaction fixes are source-reviewed only.
+3. Repository unit and PostgreSQL acceptance specifications exist for transactionality, concurrency, audit and idempotency, but none were executed in this review.
+4. The first-slice HTTP contract does not yet prove the whole path against a live auth runtime, real CRM repositories and PostgreSQL in one run.
