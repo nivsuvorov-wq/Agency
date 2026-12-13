@@ -49,6 +49,12 @@ const migrationClient = new pg.Client({
   connectionTimeoutMillis: 5000,
   application_name: 'key-os-migration-acceptance'
 });
+const runtimeClient = new pg.Client({
+  connectionString: runtimeUrl,
+  ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
+  connectionTimeoutMillis: 5000,
+  application_name: 'key-os-runtime-role-acceptance'
+});
 
 try {
   await guardClient.connect();
@@ -59,6 +65,23 @@ try {
   console.log(`DISPOSABLE TARGET VERIFIED: ${liveTarget.database} on PostgreSQL 16 at ${liveTarget.host}:${liveTarget.port}`);
 
   await migrationClient.connect();
+  await runtimeClient.connect();
+  const runtimeIdentity = await runtimeClient.query(`
+    SELECT current_database() AS database_name, current_user AS role_name,
+           r.rolsuper AS is_superuser, r.rolcreatedb AS can_create_database,
+           r.rolcreaterole AS can_create_roles,
+           has_database_privilege(current_user, current_database(), 'CREATE') AS can_create_in_database,
+           has_schema_privilege(current_user, 'public', 'CREATE') AS can_create_public
+    FROM pg_roles r WHERE r.rolname = current_user
+  `);
+  const runtimeRole = runtimeIdentity.rows[0];
+  if (!runtimeRole || runtimeRole.database_name !== 'keyos_test' ||
+      runtimeRole.role_name !== decodeURIComponent(new URL(runtimeUrl).username) ||
+      runtimeRole.role_name === process.env.KEY_OS_MIGRATION_ROLE ||
+      runtimeRole.is_superuser || runtimeRole.can_create_database || runtimeRole.can_create_roles ||
+      runtimeRole.can_create_in_database || runtimeRole.can_create_public) {
+    throw new Error('Runtime role must connect to keyos_test as a distinct, non-privileged role with no schema/database CREATE rights.');
+  }
   const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const first = await runMigrations({
     client: migrationClient,
@@ -117,6 +140,7 @@ try {
   console.error(`FAIL: ${error.message}`);
   process.exitCode = 2;
 } finally {
+  await runtimeClient.end().catch(() => {});
   await migrationClient.end().catch(() => {});
   await guardClient.end().catch(() => {});
 }
