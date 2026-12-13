@@ -1,8 +1,8 @@
 -- KEY OS canonical migration 023: developer-owned real-estate catalogue.
 -- Re-numbered from donor PR #168 migration 020; main already owns migration 020.
 -- External availability is a sourced observation; deal lifecycle must not mutate it.
--- Requires the accepted main foundation through migration 020 and canonical 021-022 prerequisites.
-BEGIN;
+-- Object dependencies: main 003 (key_users) and 005 (key_audit_events).
+-- Canonical migration runner owns the transaction; this file has no BEGIN/COMMIT.
 
 CREATE TABLE IF NOT EXISTS key_developers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -172,4 +172,3 @@ CREATE TRIGGER key_catalog_commands_no_truncate
   BEFORE TRUNCATE ON key_catalog_commands
   FOR EACH STATEMENT EXECUTE FUNCTION key_catalog_commands_reject_truncate();
 
-COMMIT;
