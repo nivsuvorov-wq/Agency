@@ -183,3 +183,8 @@ Donor 025 unguarded constraint additions and donor 026 lifecycle seed backfill r
 ### AP-01 append-only enforcement gaps (2026-12-13)
 
 Append-only enforcement must cover UPDATE, DELETE and TRUNCATE. Donor 074/slot 033 and 063/slot 035 block UPDATE/DELETE but lack TRUNCATE guards; canonical rewrites must add them. Donor 057/slot 032 has an insert/showing guard but no update/delete/truncate policy for event-property links. Donor 035/slot 028 calendar events are operationally mutable and have no dedicated TRUNCATE guard; application roles must be denied TRUNCATE and cascade behavior tested. Detailed table-level review is in proposal §15.6.
+### AP-01 database role/grant evidence gap (2026-12-13)
+
+No CREATE ROLE, GRANT, REVOKE or ALTER DEFAULT PRIVILEGES statements were found in the inspected main foundation or selected donor SQL. The Event Core server source uses one DATABASE_URL for the application pool; a separate migration identity is not evidenced. Effective deployment grants are therefore UNKNOWN, not assumed safe or unsafe.
+
+AP-01 requires a restricted migration role separate from a non-owner runtime role; runtime cannot perform DDL, disable triggers, escalate privileges or TRUNCATE; append-only tables deny UPDATE/DELETE/TRUNCATE. Acceptance must inspect actual role memberships, schema/table/sequence/function/default privileges and prove both allowed operations and denied escalation/mutation paths. See proposal §15.7.
