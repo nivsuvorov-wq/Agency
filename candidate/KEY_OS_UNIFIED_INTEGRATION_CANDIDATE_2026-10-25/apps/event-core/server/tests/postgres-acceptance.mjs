@@ -8,6 +8,7 @@ import { assertEmployeeCredentialLifecycle } from './employee-credential-postgre
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
+import { assertLivePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
@@ -1551,6 +1552,11 @@ async function assertLeadAssignmentAtomicity() {
 
 try {
   await client.connect();
+  const liveTarget = await assertLivePostgresTestTarget(client, {
+    connectionString,
+    allowDestructiveTests: process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS
+  });
+  console.log(`LIVE TARGET PASS: PostgreSQL 16; database=${liveTarget.database}; user=keyos_test; address=${liveTarget.serverAddress}; public schema has no objects.`);
   await createSchema(freshSchema);
   await client.query(await sql('../sql/001_init.sql'));
   await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
