@@ -330,3 +330,14 @@ Static source review confirms that `key_finance_expenses` is currently a typed e
 Do not create a parallel agent payable ledger and do not force agent accruals into current expense rows with a fake deal/cost class. Before implementation, the owner must decide whether to extend the existing canonical obligation register or approve a controlled generalized obligation model. A payout allocation bridge should support one payout to multiple obligations and multiple payouts to one obligation, with append-only, amount/currency/agent/month validation. Reconciled bank movement remains the only payout evidence. No automatic agent debt, clawback, refund/reversal or bank payment execution.
 
 The proposed design is not approved for schema/runtime. No migration or source behavior was changed; all finance movements remain immutable and bank-executed.
+
+
+## 7.15. Unified obligation register design gate
+
+Design draft: `docs/finance/KEY_OS_UNIFIED_OBLIGATION_REGISTER_DESIGN_DRAFT_2026-12-13.md`.
+
+Recommended architecture: evolve existing `key_finance_expenses` as the sole operational obligation register, retaining its physical name initially and adding typed obligation semantics only after owner approval. Do not create parallel agent-accrual, supplier-bill, tax-payable or generic payable ledgers. Keep obligations, month-close snapshots, commission bases, bank movements, budgets and P&L recognition separate.
+
+The current expense table is limited to direct-deal/company-overhead classes; movement `expense_id` is a single target. A future append-only movement-to-obligation allocation bridge is proposed to support one actual bank movement allocated across multiple obligations and multiple partial movements settling one obligation. Legacy `expense_id` compatibility and duplicate-settlement prevention require explicit preflight and precedence rules.
+
+P&L treatment must be an independent approved dimension: not every payable is an expense, tax payment is not automatically tax expense, and owner distribution is not operating expense. Agent compensation obligation must reference an approved immutable month-close snapshot and canonical agent identity. No payment initiation; only reconciled bank movements establish paid settlement. Design is not approved for schema/runtime.
