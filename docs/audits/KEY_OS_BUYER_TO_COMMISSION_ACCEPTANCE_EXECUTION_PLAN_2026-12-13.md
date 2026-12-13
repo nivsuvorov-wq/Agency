@@ -355,3 +355,10 @@ Do not finalize the executable allowlist until these decisions are resolved or e
 The 021–040 inventory has now been reconciled to exact donor Git blob SHAs and source refs, with 022 marked custom and 023/025/028/033/035 marked for rewrite/hardening. The main foundation anchors 001, 009, 011 and the protected 020 history-integrity migration are also recorded. These values are provenance identifiers, not SHA-256 runner checksums. The future runner must hash the exact canonical bytes after approved rewrites. Migration 031 remains deferred from the first executable allowlist pending owner scope decision. See AP-01 proposal §15.
 
 This closes source inventory/provenance only; it does not approve any migration. The executable allowlist remains draft pending owner decisions, preflights, Event Core runner implementation, and PostgreSQL 16 fresh/upgrade evidence.
+### AP-01 dependency graph correction: main 003–011 (2026-12-13)
+
+A direct SQL-header/DDL pass refined the manifest's base chain. Main 003 creates key_users/interactions/tasks; 004 adds lead responsible_user_id and explicitly depends on 003; 005 creates key_audit_events and its own header requires both 003 and 004; 009 supplies the lead/contact composite integrity key; 011 creates key_deals and its insert-audit trigger writes to key_audit_events, so it requires 003/005/009. Existing 020 remains protected and unchanged.
+
+The manifest dependency table has been corrected: 022 alters key_leads and does not require key_users; 023 does require 003; 025 requires 023 + 011 + 005; 029 requires 021 + 005; other actor/user references explicitly depend on 003. Fresh install must begin the proposed 021–040 sequence only after the approved existing main chain through 020. Upgrade must verify actual applied history/checksums. See AP-01 proposal §§15.3–15.4.
+
+This is static dependency review only; no migration was applied or executed.
