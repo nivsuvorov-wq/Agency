@@ -117,3 +117,12 @@ This register's inventory and "no code merged" statements are a snapshot from be
 - MFA is deferred for every role. Valid password login issues the normal session for all active roles; no MFA enrollment or challenge is required. The MFA route seam returns `404 { error: 'mfa_deferred' }` and MFA modules/configuration are not startup prerequisites.
 - This supersedes the older register rows that treat PR #137 as wholly blocked on source mounting, but it does not close actual-server HTTP, Origin/CSRF, PostgreSQL, network/TLS/proxy or production acceptance gates.
 - The code and test expectations were updated on `main`; no tests or CI were run for this update. No database migration or deployment was performed. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+## Event Core HTTP acceptance follow-up — 2026-12-13
+
+- Added `tests/event-core-http-postgres-acceptance.mjs` and wired it into the guarded PostgreSQL acceptance harness.
+- Scope: actual Node HTTP server + real employee-auth runtime + CRM runtime + disposable-schema PostgreSQL; login/session cookie, deferred MFA, role/record scopes, lead assignment, interaction/task mutations, Origin/CSRF denials and audit request IDs.
+- The HTTP server now injects server-generated UUID request IDs into CRM handler requests; task-status audit no longer receives an empty request ID from the active HTTP composition.
+- **Status: AUTHORED / NOT_RUN.** The new helper and existing PostgreSQL harness have not been executed. CI is unavailable due to exhausted monthly Actions quota. Do not infer runtime acceptance or production readiness from source integration.
+- Production remains blocked; no migrations or deployments were applied to a production environment.
