@@ -45,25 +45,23 @@ The existing finance mutation routes were not broadened. In particular, `/api/cr
 |---|---|---|
 | `from` | Inclusive effective-date start | ISO date; required with `to` for bounded range |
 | `to` | Inclusive effective-date end | ISO date; required with `from` |
-| `asOf` | Knowledge/state cutoff | ISO date; separate from effective date |
 | `currency` | Optional exact currency filter | Never sum currencies together |
 | `layer` | Optional semantic event layer | Exact enum; no fuzzy values |
 | `entityType` | Optional linked entity type | Exact enum |
 | `entityId` | Optional linked canonical entity ID | Requires `entityType` |
 | `limit` | Page size | Default 100; maximum 200 |
-| `cursor` | Opaque continuation token | Server-issued; bound to filters, as-of, sort and access scope |
+| `offset` | Page offset | Integer 0–100,000; stable ordering; bounded maximum page size 200 |
 
-Unknown, repeated, malformed or method-inappropriate query parameters return `400 invalid_query`. Missing or unauthorized resources do not leak existence through journal rows.
+Unknown, repeated, malformed or method-inappropriate query parameters return `400 invalid_query`. Missing or unauthorized resources do not leak existence through journal rows. The first implemented slice uses bounded offset pagination; cursor pagination is deferred.
 
 ### 3.2 Response envelope
 
 ```json
 {
   "schema_version": 1,
-  "as_of": "YYYY-MM-DD",
   "range": { "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" },
   "items": [],
-  "page": { "limit": 100, "next_cursor": null, "has_more": false },
+  "page": { "limit": 100, "offset": 0, "hasMore": false },
   "completeness": {
     "status": "complete | partial | not_available",
     "missing_sources": [],
@@ -93,7 +91,7 @@ The journal may expose multiple rows for one business process because accrual, b
 
 ## 4. Semantic layer enum — proposed
 
-- `operational`: CRM deal/lead lifecycle facts.
+- `operational`: CRM deal/lead lifecycle facts and recorded marketing-spend entries (not proof of payment).
 - `contractual_basis`: commission basis and evidence.
 - `forecast`: expected future values.
 - `budget`: approved budget version/line.
@@ -157,3 +155,24 @@ Regression test source change:
 - Marketing spend POST is now expected to forward with CSRF and reject without CSRF.
 
 These tests are authored but not executed. No Actions, database, migrations, runtime, browser, deployment or real bank operations were run.
+
+
+## 9. WP-0.4cb — first implemented journal slice (2026-12-13)
+
+**Status:** SOURCE IMPLEMENTED / TESTS AUTHORED-NOT-RUN / NOT RUNTIME VERIFIED.
+
+Implemented read-only endpoint: `GET /api/crm/finance/journal`.
+
+Initial query parameters: `from`, `to`, `currency`, `layer`, `entityType`, `entityId`, `limit`, `offset`. There is deliberately no `asOf` parameter in this slice: current reconciliation state is not historized sufficiently to reconstruct a true historical knowledge-state snapshot. There is also no cursor yet; ordering is deterministic by effective date, source type and source record ID, with bounded offset pagination.
+
+The Event Core read model uses one `UNION ALL` branch per canonical source and no cross-register one-to-many joins:
+- `key_finance_movements` → `cash` layer;
+- `key_finance_expenses` → `accrual` or `commitment` according to source status;
+- `key_finance_commission_bases` → `contractual_basis`;
+- `key_marketing_spend_entries` → `operational`, explicitly marked `recorded_not_reconciled_cash`.
+
+Every row has a stable namespaced source identity, source type/record ID, event type, effective date, recorded timestamp, amount/currency, typed entity references, evidence references, basis and quality diagnostics. Expense/commission/marketing rows do not pretend to be cash movements. Missing bank statement provenance, agent month-close/obligation, settlement allocation, approved attribution/recognition events, budgets and forecasts are reported in `completeness.status=partial` with explicit missing-source and warning lists.
+
+The endpoint is manager/finance.read protected, GET-only, validates an explicit query allowlist, and calls the existing finance read model. Local Admin BFF forwards the exact GET route and query allowlist. No write route, payment execution, new ledger, schema migration or new table was added.
+
+The response exposes current reconciliation status, not historical status as-of a prior date. The projection is not a full financial journal yet and must not be used to calculate P&L, contribution margin or ROMI. Tests have been authored for source isolation, validation, authorization, HTTP query scope and BFF forwarding; they remain `AUTHORED / NOT_RUN`.
