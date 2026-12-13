@@ -2072,3 +2072,20 @@ WP-0.4ci runtime composition refinement: Event Core exposes the pure registry dr
 
 
 WP-0.4cj integrity refinement: the non-executable transaction planner validates the complete metadata envelope and recomputes line digests bound to provider transaction fingerprints; actor and candidate provenance constraints are explicit. Tests AUTHORED / NOT_RUN.
+
+
+### WP-0.4ck — Working Product First: финансовый контур (2026-12-13)
+
+**Решение владельца:** переориентировать разработку на рабочую KEY OS, а не на самостоятельную инфраструктуру банковского подтверждения. Расширение statement registry persistence приостановлено после WP-0.4cj. WP-0.4ck — product-first переоценка и корректировка приоритетов; repository writer, миграция 080, statement tables, HMAC lifecycle и дальнейшее расширение provenance не входят в текущий план.
+
+Static review подтверждает, что Local Admin уже содержит финансовый workspace: остатки, очередь сверки, историю движений, ДДС-сводку, расходы/обязательства, агентские начисления/выплаты, помесячную ведомость, основания комиссий и формы регистрации фактических движений. Event Core содержит manager-scoped finance repository/read model/routes. Marketing UI показывает funnel, UTM, campaign costs и раздельные финансовые компоненты; contribution margin/ROMI остаются gated. Отдельный root CFO Cockpit не считается интегрированным интерфейсом без отдельной проверки.
+
+**P0:** довести существующие сценарии до ежедневного управленческого использования; корректно показывать остатки, ДДС, обязательства, фактические оплаты, агентские начисления/выплаты и неполные данные; устранить ложные месячные нули/carry-forward ambiguity; после отдельного разрешения провести runtime/browser/PostgreSQL acceptance. Не создавать второй ledger.
+
+**P1:** минимальная read-only интеграция Точка на один счёт, простой импорт и точная сверка с ручной обработкой исключений — только после P0 и подтверждения продуктовой необходимости.
+
+**P2:** P&L, contribution margin, ROMI, бюджеты и прогнозы — после утверждения recognition/attribution/FX policy.
+
+Local Admin finance UI теперь явно сообщает, что платежи/переводы выполняются вне KEY OS; формы переименованы в «Записать факт оплаты/выплаты/состоявшийся перевод», учётный счёт — «Добавить счёт в управленческий учёт». Это только UI wording, API/финансовая семантика не менялись. Source-contract test AUTHORED / NOT_RUN.
+
+Статус: source-level reassessment, не release acceptance. Тесты, Actions, PostgreSQL, browser, migrations, bank API, storage и deployment не запускались. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
