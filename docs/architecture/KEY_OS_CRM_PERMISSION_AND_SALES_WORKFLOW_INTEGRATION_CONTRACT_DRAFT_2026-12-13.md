@@ -575,3 +575,131 @@ No owner decision is needed to remove phone/email or to make the manager operati
 **WP-AUTH-CRM-00 exit:** manager lead list/detail and operations overview satisfy D-05/D-07 at the server boundary; agent access remains scoped; narrow contact-search and lead-specific handoff exceptions remain intact; acceptance evidence covers both allowed and denied cases. Only then proceed to WP-AUTH-CRM-01 route/action/scope matrix.
 
 **Execution restriction:** this section is a plan only. No application source, tests, permissions, database schema, migrations, runtime, CI or deployment are changed or authorized by this document.
+
+
+## 14. WP-AUTH-CRM-01 — CRM route / action / scope matrix (audit baseline)
+
+**Status:** source-audited baseline and gap register; not an authorization change.  
+**Source baseline:** active branch \`feature/key-os-phase2-won-milestone-ui\`, candidate \`KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25\`.  
+**Audit layers:** Event Core HTTP handler → named-action policy → repository record/field/transition scope → Local Admin BFF route/method/query allowlist → UI gate. All five layers must agree before a capability is considered available.
+
+### 14.1 Authorization model
+
+| Layer | Question answered | What it does not grant |
+|---|---|---|
+| Trusted principal | Is the caller authenticated, active and represented by a server-resolved principal? | No business capability or record access by itself. |
+| Named action | May this role attempt this business operation? | No access to every record or field of that type. |
+| Record / field / transition scope | Which records, fields and state transitions are permitted for this actor? | No permission to call an unexposed HTTP route. |
+| BFF allowlist | May this browser-facing application call this exact path, method and query shape? | No Event Core authorization and no data entitlement. |
+| UI gate | Is the operation currently exposed in the user experience? | No security boundary; server must independently deny unauthorized requests. |
+
+The current first-slice policy is a role allowlist, not a complete permission catalogue. Resource-scoped authorization calls are made separately by handlers and repositories. An action absent from the policy must be treated as denied unless another explicitly documented authorization mechanism is present.
+
+### 14.2 Route family matrix
+
+The table below is the consolidated route-family inventory. It records current source behavior at family level; repository-specific scope still needs to be checked for every operation and is not inferred from the role column alone.
+
+| Domain / route family | Event Core methods found | Named action / role boundary found | Record scope / notable contract | BFF state |
+|---|---|---|---|---|
+| Identity: \`GET /api/crm/me\` | GET | Authenticated principal | Current principal profile | Allowlisted |
+| Agent directory: \`GET /api/crm/agents\` | GET | Manager + \`lead.assign\` | Assignable active agents only | Allowlisted |
+| Leads collection: \`GET /api/crm/leads\` | GET | \`lead.read.agency\` manager / \`lead.read.assigned\` agent | Manager agency-wide; agent currently assigned leads. Field projection is WP-AUTH-CRM-00 finding. | Allowlisted |
+| Lead creation: \`POST /api/crm/leads\` | POST | Manager role + mutation integrity; action policy contains \`lead.create\` | Existing/new contact validation; manager create flow | Allowlisted; UI gate must be checked independently |
+| Lead detail: \`GET /api/crm/leads/:id\` | GET | \`lead.read.agency\` / \`lead.read.assigned\` | Manager agency scope; agent assigned scope. Contact projection must comply with D-05. | Allowlisted |
+| Lead details update: \`PATCH /api/crm/leads/:id/details\` | PATCH | Manager + \`lead.update.details\` + mutation integrity | Explicit allowlist of business detail fields; expectedVersion required | Allowlisted |
+| Lead assignment: \`GET/POST /api/crm/leads/:id/assignment\` | GET, POST | \`lead.assign\` / \`lead.reassign\` manager actions | Assignment preview and reassignment must remain tied to target lead; handoff is not a general task-list grant | Allowlisted |
+| Lead timeline: \`GET /api/crm/leads/:id/timeline\` | GET | No explicit named action visible in route branch | Repository timeline scope; approved manager-wide timeline read is not granted | Allowlisted; scope/policy mismatch risk |
+| Lead interactions: \`POST /api/crm/leads/:id/interactions\` | POST | \`interaction.record_and_followup\` agent | Assigned lead check repeated by repository; actor-bound interaction and next task; idempotency key | Allowlisted |
+| Lead relations: \`GET /api/crm/leads/:id/relations\` | GET | No explicit named action visible in route branch | Relation repository must independently enforce parent/related-record scope | Allowlisted |
+| Buyer Matching: requirement and shortlist | GET requirement, GET suggestions; PUT requirement, POST shortlist, PATCH shortlist item exist in Event Core | No matching named actions in first-slice policy | Agent/manager repository scope differs; manager-wide scope needs explicit owner approval. Version/idempotency limitations are documented in §9. | Read routes allowlisted; write routes intentionally absent and UI gated |
+| Contact search: \`GET /api/crm/contacts?q=...\` | GET | Manager + \`lead.create_from_existing_contact\` | Narrow lead-creation exception only; not general contact browsing | Allowlisted |
+| Contact detail: \`GET /api/crm/contacts/:id\` | GET | Agent + \`contact.read.via_assigned_lead\` with lead resource context | Contact reachable only through assigned lead | No direct detail route in BFF inventory |
+| Contact-linked leads: \`GET /api/crm/contacts/:id/leads\` | GET | No explicit named action visible in route branch | Must inherit contact/lead parent scope from repository | Allowlisted |
+| Generic records: \`GET /api/crm/records/:object\`, \`:id\`, columns, relations | GET | No per-object named action visible in HTTP route branch | Dynamic repository owns object, row, field, custom-field, related-column and relation scope. Must be audited per object key, not treated as blanket CRM read. | Allowlisted |
+| Generic task/contact details: \`PATCH /api/crm/records/(tasks\|contacts)/:id/details\` | PATCH | Mutation integrity; no named action visible in route branch | Repository must enforce role and record scope. | Not present in BFF allowlist |
+| Task list/detail: \`GET /api/crm/tasks\`, \`:id\` | GET | Agent + \`task.read.visible\` | Assigned/visible task only | Allowlisted |
+| Task status: \`PATCH /api/crm/tasks/:id/status\` | PATCH | Agent + \`task.status.complete\` or \`task.status.cancel\`; reopen explicitly denied | Assigned task; only complete/cancel transitions | Allowlisted |
+| Catalogue: \`GET/POST /api/crm/catalog/{developers,projects,properties}\`, \`PATCH .../:id\` | GET, POST, PATCH | Writes currently manager-role + mutation integrity; no dedicated catalogue named action visible | Repository manager scope, audit/history; availability remains externally sourced and does not become reserved by deal creation | GET allowlisted; POST/PATCH not allowlisted |
+| Booking creation: \`POST /api/crm/leads/:id/deals\` | POST | Manager role + mutation integrity + injected \`authorizeCreateDeal\`; \`deal.create\` action absent from first-slice policy | Booking agent must match lead responsible agent; repository validates canonical lead/contact/property identity and idempotency. No inventory reservation. | Not allowlisted; UI gated |
+| Deal detail: \`GET /api/crm/deals/:id\` | GET | No explicit named action visible in route branch | Deal repository scope; manager/agent scope must be validated against deal and lead relationship | Allowlisted |
+| Deal lifecycle: \`GET/POST /api/crm/deals/:id/lifecycle\` | GET, POST | Lifecycle transition actions and manager-only signed-contract confirmation | Current lead owner for agent writes; manager agency scope; append-only events and transition sequence | Allowlisted |
+| Deal document register: \`GET/POST /api/crm/deals/:id/document-items\`, detail GET, transitions POST, attachment link POST | GET, POST | \`deal.document_item.read/create/transition/attachment.link\` | Deal-scoped document item; action policy includes agent and manager; repository must enforce deal scope and state | Allowlisted |
+| Attachments: list, upload intent, complete, download, review, delete | GET, POST, DELETE | HTTP calls \`attachment.upload\`, \`attachment.upload.complete\`, \`attachment.review\`, \`attachment.delete\`; these are absent from first-slice action policy | Parent-record scope; manager-only writes in repository; clean scan required for download; evidence retention restrictions | Partial allowlist: list, upload-intent, complete, review-queue, download; review POST and DELETE absent |
+| Calendar: \`GET /api/crm/calendar\` | GET | No explicit named action visible | Calendar repository scope; agent cannot use arbitrary assigneeId; manager calendar visibility does not grant task/timeline/feedback access | Allowlisted |
+| Calendar event create/update/assign | POST events; PATCH event | \`calendar.event.create/update/assign\` | Event resource scope; manager-only assignment action; repository checks event and lead linkage | Allowlisted |
+| Calendar event completion/cancellation | PATCH event | \`calendar.event.complete/cancel\` | Explicit transition action | Allowlisted |
+| Attendance | POST attendance | \`calendar.event.attendance.record\`; manager additionally requires \`calendar.event.attendance.correct\` | Event-scoped; manager correction privilege is explicit | Allowlisted |
+| Event response and recontact | POST response; POST recontact-task | \`calendar.event.respond\`; \`calendar.event.recontact_task.create\` agent | Event scope; recontact task is agent-only | Allowlisted |
+| Showing feedback | GET event property-feedback; POST lead/event/property feedback | No manager read grant identified; POST calls \`interaction.record_and_followup\` | Must remain event + lead + property scoped; no inferred manager feedback access from calendar access | Allowlisted |
+| Global search: \`GET /api/crm/search\` | GET | No explicit named action visible | Search repository must apply role-specific entity and field projection; potential aggregate cross-domain disclosure | Allowlisted |
+| Saved views | GET collection/detail/defaults | No explicit named action visible | Principal/personal/team visibility and object scope in repository | Allowlisted |
+| Metadata: objects, fields, layouts, widgets, relations, record values | GET and selected metadata writes | No single CRM named action visible in route branch | Metadata visibility and mutation permissions must be separated; custom field visibility must not leak hidden record data | Read routes allowlisted; metadata writes generally absent |
+| Operations overview | GET | No explicit named action visible | Manager-only repository check; current detailed task projection conflicts with D-07; WP-AUTH-CRM-00 reduces to aggregates | Allowlisted |
+| KPI agents/plans/performance | GET; plans POST | No explicit named action visible in route branches inspected | Repository role/agency/period scope must be independently specified; do not assume KPI access from manager role alone | GET routes allowlisted; POST plans absent |
+| Sales/marketing analytics and widgets | GET | No explicit named action visible | Aggregate-only outputs still require agency, period, metric and field scope | Allowlisted |
+| Notifications | GET | No explicit named action visible | Principal-specific notification scope | Allowlisted |
+| Automation workflows/policies/preview/notifications/run | GET and selected POST | No explicit named action visible in inspected route branches | Workflow ownership, preview vs execution, trigger scope and side effects require separate action matrix | GET policies/preview/workflows/notifications allowlisted; run route absent |
+| Finance read models | GET balances, journal, history, expenses, compensation, deals, CFO snapshot, overview, etc. | \`finance.read\` manager | Finance read model authorizer; manager only. Deal finance read also requires finance.read. | Many read routes allowlisted |
+| Finance writes | POST expenses/payments, allocations/payouts, commission basis/evidence, movements/transfers/accounts, reconciliation | Dedicated \`finance.*\` actions for record/reconcile/pay/configure/evidence | Repository authorizers and transaction integrity; bank adapter/import is separate from KEY OS payment execution | Many write routes allowlisted |
+| Marketing campaigns, UTM, spend, expense allocations | GET/POST | No dedicated marketing action visible in inspected route branches | Must define who can create/change spend and campaign attribution; finance expense allocation must not be conflated with campaign edit | Most listed routes allowlisted |
+| Unknown/unmatched CRM routes | Any | No implicit grant | Fail closed at route resolver/BFF; no wildcard route | Not allowlisted unless explicitly listed |
+
+### 14.3 First-slice action policy inventory
+
+The current \`KEY_OS_FIRST_SLICE_ACTION_POLICY\` explicitly includes:
+
+- Lead: \`lead.read.assigned\`, \`lead.read.agency\`, \`lead.create\`, \`lead.create_from_existing_contact\`, \`lead.update.details\`, \`lead.assign\`, \`lead.reassign\`.
+- Contact/task: \`contact.read.via_assigned_lead\`, \`task.read.visible\`, \`task.status.complete\`, \`task.status.cancel\`.
+- Interaction/calendar: \`interaction.record_and_followup\`, \`calendar.event.create/update/complete/cancel/assign/attendance.record/attendance.correct/respond/recontact_task.create\`.
+- Deal documents and lifecycle: \`deal.contract.confirm_signed\`, \`deal.document_item.read/create/transition/attachment.link\`.
+- Finance: \`finance.read\`, \`finance.commission_basis.record/evidence.add/evidence.revoke\`, \`finance.agent_compensation.configure/pay/refund\`, \`finance.expense.record\`, \`finance.movement.record/reconcile\`.
+- Employee administration: \`auth.employee.provision\`, \`auth.employee.deactivate\`, \`auth.employee.activation.issue\`, \`auth.employee.password_reset.issue\`.
+
+Important omissions from this policy despite Event Core route/repository behavior:
+- \`deal.create\` / booking record action.
+- \`attachment.upload\`, \`attachment.upload.complete\`, \`attachment.review\`, \`attachment.delete\`.
+- Catalogue create/update actions.
+- Buyer Matching requirement and shortlist write actions.
+- Dedicated manager task-queue action (must remain absent unless separately approved).
+- Explicit read actions for operations, KPI, analytics, notifications, automation, global search, saved views, metadata, generic records, calendar read and showing feedback read.
+
+An omission is not permission to add the action automatically. For each gap, decide whether the route should remain unavailable, be guarded by an existing narrowly scoped action, or receive a new owner-approved action with exact record and field scope.
+
+### 14.4 Confirmed BFF / Event Core asymmetries
+
+1. Event Core implements Buyer Matching write handlers, catalogue create/update, lead booking creation, attachment review/delete, finance/marketing writes and other operations that are not all exposed by the BFF. This is intentional fail-closed behavior unless a later acceptance decision says otherwise.
+2. BFF permits attachment upload-intent and completion routes, but Event Core named-action policy currently has no matching attachment actions. The repository also enforces manager-only upload writes. A BFF route being present does not make the feature authorized or usable.
+3. BFF permits \`GET /api/crm/operations/overview\`; the current response contains task-level details beyond the approved manager task scope. Route exposure must be paired with a safe aggregate-only response.
+4. Generic records, metadata, relations, global search and saved views are broad dynamic surfaces. Their scope cannot be certified from the HTTP route alone; every object key, field projection, relation expansion, filter/sort dimension and saved-view replay must be checked at repository level.
+5. The route-level \`isCrmPath\` guard identifies protected CRM namespaces, but does not replace per-route method checks, named actions, or repository scope.
+6. A route may have role checks without a named action, or a named action without an explicit resource context. Both patterns must be recorded as separate review findings, not treated as equivalent.
+7. BFF query allowlists differ by route and are part of the public API contract. Any query parameter not explicitly permitted must remain rejected.
+
+### 14.5 Gap severity and required follow-up
+
+| Priority | Gap / audit item | Required decision or evidence |
+|---|---|---|
+| P0 | WP-AUTH-CRM-00 manager lead PII and task-level operations projection | Resolve before enabling new writes; see §13. |
+| P0 | Dynamic generic records and metadata surfaces | Enumerate allowed object keys, field visibility, relation expansion, filter/sort fields and per-role record predicates. |
+| P1 | Missing named actions for booking, attachments, catalogue and Buyer Matching writes | Owner decision for each action; keep all writes gated until approved. |
+| P1 | Read routes with no explicit named action: timeline, relations, generic records, calendar, global search, KPI, analytics, notifications, automation, saved views | Decide if read actions are required; document repository scope and response projection. |
+| P1 | Finance and marketing write/read matrix | Verify every route has exact action, role, resource, amount/period/entity bounds, idempotency and audit behavior. |
+| P1 | Calendar and showing feedback | Confirm manager/agent event scope, feedback visibility and interaction write boundaries separately. |
+| P2 | BFF vs Event Core method/query drift | Produce an automated or static route parity report after authorization to run the approved validation workflow. |
+| P2 | UI gates and disabled affordances | Map each control to its route and action; no UI control may be treated as server permission. |
+
+### 14.6 Acceptance criteria for WP-AUTH-CRM-01
+
+- Every Event Core CRM route/method is listed, including routes intentionally unavailable through BFF.
+- Every route has an explicit principal role, named action or documented alternative authorization mechanism, resource context, repository scope and field projection.
+- Every BFF route has a matching Event Core handler and a deliberate UI exposure state.
+- Every Event Core handler reachable only internally is marked as such and remains protected by the same server authorization contract.
+- Generic records, metadata, search, relations and saved views are covered by object/field-level matrices, not blanket statements.
+- Positive and negative cases cover agent, manager and inactive/unknown roles; same-agency and cross-agency records; assigned and unassigned leads; task assignee vs linked-lead owner; record state and field restrictions.
+- No new action is added and no route is enabled merely to make the matrix appear complete.
+- WP-AUTH-CRM-00 is completed and accepted before write-route enablement.
+- Release remains INTERNAL_ONLY / NOT_RELEASE_READY until separately authorized end-to-end acceptance.
+
+**Current result:** this section is an audit baseline and gap register. It does not claim that every repository has been exhaustively audited, does not certify the current implementation as compliant, and does not approve any permission expansion. The next audit pass must inspect each repository's SQL predicates, returned columns, transaction checks and state transitions, then close the dynamic-record and route/action gaps above.
+
+**Execution restriction:** no source code, tests, permissions, database schema, migrations, runtime, CI or deployment are changed or authorized by this section.
