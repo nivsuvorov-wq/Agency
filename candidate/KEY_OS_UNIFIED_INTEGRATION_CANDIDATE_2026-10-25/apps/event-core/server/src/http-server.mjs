@@ -1,9 +1,12 @@
 import http from 'node:http';
+import { randomUUID } from 'node:crypto';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 
-export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null }) {
+export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, loginMaxBodyBytes = 4096 }) {
   if (crmHandler !== null && typeof crmHandler !== 'function') throw new TypeError('crm_handler_must_be_function');
+  if (employeeLoginHandler !== null && typeof employeeLoginHandler !== 'function') throw new TypeError('employee_login_handler_must_be_function');
+  if (employeeLoginHandler !== null && (!Number.isSafeInteger(loginMaxBodyBytes) || loginMaxBodyBytes < 256 || loginMaxBodyBytes > 65536)) throw new TypeError('invalid_login_body_limit');
   const server = http.createServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
       if (res.headersSent || res.destroyed || req.socket.destroyed) return;
@@ -46,11 +49,13 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         }
       }
 
+      const requestBodyLimit = url.pathname === '/api/auth/login' && employeeLoginHandler
+        ? loginMaxBodyBytes : 256 * 1024;
       const chunks = [];
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 256 * 1024) {
+        if (size > requestBodyLimit) {
           if (!res.headersSent && !res.destroyed && !req.socket.destroyed) {
             res.writeHead(413);
             res.end();
@@ -60,9 +65,33 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         chunks.push(chunk);
       }
       const rawBody = Buffer.concat(chunks).toString('utf8');
+      if (url.pathname === '/api/auth/login') {
+        if (!employeeLoginHandler) return send(404, { error: 'not_found' });
+        if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' }, { allow: 'POST' });
+        if (size > loginMaxBodyBytes) return send(413, { error: 'request_too_large' });
+        const contentType = req.headers['content-type'] || '';
+        if (typeof contentType !== 'string' ||
+            contentType.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
+          return send(415, { error: 'json_required' });
+        }
+        let body;
+        if (rawBody.length > 0) {
+          try { body = JSON.parse(rawBody); }
+          catch { return send(400, { error: 'invalid_json' }); }
+        }
+        const result = await employeeLoginHandler({
+          method: req.method,
+          url: url.pathname + url.search,
+          headers: req.headers,
+          body,
+          bodyBytes: size,
+          requestId: randomUUID(),
+          remoteAddress: req.socket.remoteAddress || null
+        });
+        return send(result.status, result.body, result.headers);
+      }
       if (/^\/api\/crm(?:\/|$)/.test(url.pathname)) {
-        // The active server composition deliberately supplies no CRM handler. This
-        // injection seam exists for actual-server acceptance and future reviewed wiring.
+        // CRM is mounted only by the explicit Event Core server composition.
         if (!crmHandler) return send(404, { error: 'not_found' });
         let body;
         if (rawBody.length > 0) {
