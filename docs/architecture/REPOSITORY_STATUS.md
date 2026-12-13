@@ -621,3 +621,8 @@ Owner clarified: the agency works with developers. Correct product flow is buyer
 The first-release request type is purchase only. Seller/owner-side sale intake, seller-owned property, owner mandates, secondary-market workflow and Avito owner listings are out of scope and must not appear in schema/API/UI/roadmap. Investment is a purchase purpose. Rental is deferred and not to be silently relabelled as purchase. The earlier sale/secondary-market scope in the lead request contract and property matrix is superseded and corrected.
 
 Corrected documents: `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md` and `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md`. This is a business-scope correction; no source, schema, migration, API or UI changed. No tests/DB/browser/CI acceptance. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 19. Buyer-to-commission process contract (2026-12-13)
+
+Added `docs/operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md`, connecting buyer intake through developer inventory, matching, showing, booking, signed contract, commission basis, actual receipt, reconciliation and agent payout. It preserves the buyer-only/developer-inventory boundary, the one-deal-per-confirmed-booking model, signed-contract `won`, and the distinction between expected commission and cash received. Booking confirmation does not require a separate uploaded link/document; finance commission basis still requires verified terms/evidence. Documentation only; no source/schema/API/UI/finance calculation changed and no acceptance tests were run.
