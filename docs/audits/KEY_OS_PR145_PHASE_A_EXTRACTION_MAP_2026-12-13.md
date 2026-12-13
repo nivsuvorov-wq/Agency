@@ -11,7 +11,7 @@
 
 Do not merge PR #145 as a whole and do not use its cumulative branch as the integration base.
 
-At the time of this review, PR #145 contains 160 changed paths, approximately 24,617 additions and 191 deletions. Its donor branch compares to current `main` as **1,836 commits ahead / 62 behind**, with a divergent history and a 229-path cumulative comparison. A mergeable GitHub flag is not evidence that the branch is a safe product integration.
+At the time of this review, PR #145 contains 160 changed paths, approximately 24,617 additions and 191 deletions. Its donor branch compares to current `main` as **1,836 commits ahead / 62 behind**, with a divergent history and a 229-path cumulative comparison. A later implementation branch, `feature/key-os-phase2-won-milestone-ui`, compares to `main` as **5,292 commits ahead / 70 behind** (300 paths in the compare response). It contains a substantially evolved version of the same candidate application and later showing, buyer-feedback, signed-contract and document-handoff migrations. Neither branch is a safe merge base. A mergeable GitHub flag is not evidence that a branch is a safe product integration.
 
 The PR contains valuable agency-domain slices, but it also combines unrelated platform capabilities, overlapping CRM/runtime changes, broad UI changes and conflicting migration numbers. Extract only bounded behavior onto a clean branch from the latest `main`, after dependency and source-of-truth reconciliation.
 
@@ -66,7 +66,7 @@ The PR #145 donor branch contains duplicate migration prefixes inside its own ch
 - `022_crm_saved_views.sql` and `022_object_relation_metadata.sql`
 - `023_real_estate_catalog.sql` and `023_record_relations.sql`
 
-This makes filename order insufficient as a migration plan. No migration from this set may be copied or applied until a canonical registry has been created.
+This makes filename order insufficient as a migration plan. The later implementation branch also contains duplicate migration prefixes `030_finance_audit_completeness.sql` / `030_notification_receipts.sql` and `061_deal_developer_document_handoff.sql` / `061_finance_accounts_transfers.sql`. Therefore the collision problem is not limited to PR #145. No migration from these branches may be copied or applied until a canonical registry has been created.
 
 Required pre-extraction work:
 
@@ -85,7 +85,7 @@ The calendar/showing path must be mapped separately against the existing canonic
 
 ## 5. Source extraction boundaries
 
-Candidate PR #145 source paths are under:
+PR #145 source paths and the later implementation branch's evolved source are under the same candidate application tree:
 
 `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/`
 
@@ -99,6 +99,13 @@ Bounded domain modules to inspect as candidates:
 - `src/buyer-matching-repository.mjs`
 - `src/deal-repository.mjs`
 - `src/deal-lifecycle-repository.mjs`
+
+Later branch additions that materially refine the Phase A journey and must be compared before choosing code:
+
+- `src/crm-showing-feedback-repository.mjs`
+- `src/buyer-matching-v2-evaluator.mjs` and `src/buyer-matching-explainer.mjs`
+- `src/crm-calendar-event-repository.mjs` (showing/property linkage and command idempotency)
+- migrations `054`, `055`, `057`, `062`, `063`, `065`, `066`, and the signed-contract/evidence migrations `067`–`073`
 
 Cross-cutting dependencies that must be traced, not copied automatically:
 
@@ -129,7 +136,7 @@ No tests, PostgreSQL, browser acceptance, migrations or deployment were executed
 
 ## 7. Next work sequence
 
-1. Reconcile the current `main` baseline with the roadmap's implementation branch and the latest lifecycle/showing/attachment source refs. The roadmap branch is itself highly divergent from `main`; it is evidence/source material, not a merge candidate.
+1. Reconcile the current `main` baseline with `feature/key-os-phase2-won-milestone-ui` and the latest lifecycle/showing/attachment source refs. The latter is the most evolved implementation evidence currently identified, but it is highly divergent from `main`; treat it as a donor for bounded extraction, not a merge candidate.
 2. Produce a path-level diff for the four domain slices (catalogue, buyer matching, booking, lifecycle) against the current canonical implementation.
 3. Produce the migration registry and resolve the 020–023 collisions.
 4. Select only missing Phase A behavior; create a clean integration branch from the latest `main`.
