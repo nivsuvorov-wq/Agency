@@ -3617,3 +3617,136 @@ Legend:
 **Not complete for implementation**: exact route-to-loader wiring, all finance response identifiers, report-window conditional refresh, and browser/PostgreSQL acceptance remain open. No source changes or tests were made.
 
 Next bounded step: WP-07E-2 — define the minimal typed command dependency registry using this corrected matrix, after route-to-loader wiring is checked. No event engine, table, queue or server projection service is proposed.
+
+
+## 28. WP-AUTH-DYNAMIC-07E-2 — Route → Repository → Read Model → UI Loader Wiring
+
+**Status:** critical route-to-loader paths inspected. The architecture dependency registry must not assume every Event Core route is reachable through Local Admin BFF. Several UI command calls currently have no matching BFF allowlist entry.
+
+### 28.1 Runtime composition
+
+\`first-slice-crm-runtime.mjs\` constructs and injects the core repositories into \`createCrmHttpHandler\`, including:
+- CRM/lead, task, timeline and assignment runtime;
+- combined calendar and calendar-event repositories;
+- Buyer Matching and showing feedback;
+- deal command and deal scope;
+- Finance repository and Finance read model;
+- sales analytics, KPI and operations.
+
+This confirms source composition, not default server mounting, production deployment or acceptance. Existing server opt-in/release gates from §23 remain in force.
+
+### 28.2 Critical read path map
+
+| UI loader / state owner | Local Admin request | Event Core route → repository/read model | Refresh owner currently observed |
+|---|---|---|---|
+| \`loadCrmLeads\` / lead workspace | \`GET /api/crm/leads\` | \`crm-http\` → \`leadRepository.listAllLeadsForManager/listAssignedLeads\` | Lead workspace loader; saved-view/filter state preserved |
+| Lead record detail | \`GET /api/crm/leads/:id\` | \`crm-http\` → lead detail/scope repository | Record selection loader |
+| \`loadCrmTimeline\` | \`GET /api/crm/leads/:id/timeline\` | \`crm-http\` → \`timelineRepository.listLeadTimeline\` | Timeline tab loader |
+| \`loadCrmCalendar\` | \`GET /api/crm/calendar\` | \`crm-http\` → \`calendarRepository.listCalendarTasks\` + \`calendarEventRepository.list\` | Calendar loader; cursor/date/assignee context |
+| Task object workspace | \`GET /api/crm/records/tasks\` and/or \`GET /api/crm/tasks\` | \`crm-http\` → generic record scope / \`taskRepository\` | Record-object loader |
+| \`loadBuyerMatching\` | \`GET /api/crm/leads/:id/buyer-matching\`, \`GET .../suggestions\` | \`crm-http\` → \`buyerMatchingRepository.get/suggest\` | Buyer Matching tab loader |
+| Deal object workspace | \`GET /api/crm/records/deals\` | \`crm-http\` → \`crmRecordScopeRepository\` | Record-object loader |
+| \`loadCrmSalesAnalytics\` | \`GET /api/crm/analytics/widgets\` | \`crm-http\` → \`widgetAggregationRepository\` → sales analytics repository | Analytics loader (not the direct \`/analytics/sales\` route) |
+| \`loadCrmKpi\` | \`GET /api/crm/kpi/agents\`, \`/plans\`, \`/performance\` | \`crm-http\` → \`agentKpiRepository\` | KPI loader; month + analytics tab context |
+| \`loadCrmOperations\` | \`GET /api/crm/operations/overview\` | \`crm-http\` → \`operationsRepository.getManagerOverview\` | Operations loader |
+| \`loadCrmFinanceOverview\` | balances, overview, deals, unreconciled, movements/history, expenses, compensation, summary | \`crm-http\` → \`financeReadModel\` methods | Finance workspace loader; eight independent read groups with partial errors |
+| \`loadCrmDealFinanceEvidence\` | \`GET /api/crm/finance/deals/:id\` | \`crm-http\` → \`financeReadModel.getDealFinance\` | Selected deal + Finance workspace request sequence |
+
+**Important naming correction:** the UI function \`loadCrmSalesAnalytics\` calls \`/api/crm/analytics/widgets\`, not \`/api/crm/analytics/sales\`. The latter route exists separately. Refresh dependencies must follow the actual endpoint used by the active UI and its widget aggregation composition.
+
+### 28.3 Critical command path map
+
+| UI command | Event Core route/repository | UI refresh after success | BFF allowlist finding |
+|---|---|---|---|
+| Manual lead create | \`POST /api/crm/leads\` → \`manualLeadRepository.createLead\` | Lead workspace flow reloads list/detail | Route/method is allowed |
+| Lead assignment | \`POST /api/crm/leads/:id/assignment\` → assignment runtime | Local assignment handlers; refresh is not a common cross-panel batch | Route/method is allowed |
+| Interaction + next task | \`POST /api/crm/leads/:id/interactions\` → atomic interaction/task command | One UI path reloads interaction object records; another local flow may refresh related record state | Route/method is allowed |
+| Task completion/cancel | \`PATCH /api/crm/tasks/:id/status\` → task scope repository | Task object records; not all operations/KPI/calendar panels are refreshed | Route/method is allowed |
+| Showing create/update/attendance | \`POST /api/crm/calendar/events\`, \`PATCH /api/crm/calendar/events/:id\`, \`POST .../attendance\` → calendar event repository | Calendar reload; attendance flow also reloads notifications | Routes/methods are allowed |
+| Per-property feedback | \`POST /api/crm/leads/:leadId/calendar-events/:eventId/properties/:propertyId/feedback\` → showing feedback repository | Current handler reloads calendar | Route/method is allowed |
+| Buyer requirement save | \`PUT /api/crm/leads/:id/buyer-matching\` → \`buyerMatchingRepository.save\` | Buyer Matching reload | **No matching BFF PUT entry** |
+| Shortlist add/update | \`POST /api/crm/leads/:id/shortlist\`, \`PATCH .../shortlist/:itemId\` → Buyer Matching repository | Buyer Matching reload | **No matching BFF POST/PATCH entries** |
+| Confirmed booking → deal | \`POST /api/crm/leads/:id/deals\` → \`dealCommandRepository.createDeal\` | Deal object list reload only; no lead/analytics/KPI/Finance invalidation | **No matching BFF POST entry** |
+| Finance commission evidence add/revoke | \`POST /api/crm/finance/commission-basis-evidence/add\` and \`/revoke\` → Finance repository | Finance refresh helper | **No matching BFF entries** |
+| Finance account/transfer/basis/movement/reconcile/expense/payment/allocations/payouts | Corresponding POST routes → Finance repository | \`refreshCrmFinanceAfterMutation\` if Finance workspace is visible | Most listed write routes have BFF entries; verify exact route per action before treating as reachable |
+| Deal lifecycle | \`POST /api/crm/deals/:id/lifecycle\` → lifecycle repository | Reloads deal detail + lifecycle widget source | Route/method is allowed |
+
+The BFF findings are static allowlist comparison against \`CRM_ROUTES\` in \`event-core-auth-proxy.mjs\`. They do not prove a request was attempted in a running application. They do establish that the inspected BFF allowlist has no matching route/method entry for those UI calls.
+
+### 28.4 Critical integration blockers
+
+**P0 — booking command is not wired end-to-end through the current BFF allowlist.**
+- Event Core contains the manager-only \`POST /api/crm/leads/:id/deals\` branch and injected deal command repository.
+- Local Admin UI submits this exact POST.
+- The current BFF \`CRM_ROUTES\` list does not contain this route.
+- Consequently source presence in Event Core + UI does not establish a callable integrated booking flow through the current BFF.
+- Do not mark \`deal.book\` as a working command or depend on its post-command invalidation until the BFF route is explicitly reviewed, authorized and added under its own release gate.
+
+**P0 — Buyer Matching write UI is not wired through the current BFF allowlist.**
+- Event Core implements PUT buyer requirement and POST/PATCH shortlist writes.
+- UI submits all three methods.
+- BFF currently exposes GET and suggestions GET only.
+- Read-side refresh code after a write does not fix a write that cannot traverse the BFF. Keep the write dependency map documented but gated.
+
+**P1 — Finance evidence add/revoke route mismatch.**
+- Event Core has add/revoke command branches and UI submits them.
+- No matching BFF allowlist entries were found in the inspected route array.
+- Finance refresh helper is present but cannot make these commands reachable through an absent BFF route.
+- Treat evidence update/revocation flow as gated pending explicit route/action review.
+
+**P1 — Current command refresh is narrower than its read-model dependency graph.**
+- Booking refreshes the deal object list only; it does not refresh the lead record, sales analytics, KPI or Finance deal picker.
+- Task status refreshes the task object list; other dependent projections are not centrally refreshed.
+- Interaction + task path reloads the interactions object surface; it does not establish a shared post-commit refresh batch for lead timeline, task list, combined calendar, operations, analytics and KPI.
+- Showing feedback handler reloads calendar; Buyer Matching history/suggestions are not refreshed in the same handler.
+- Lead assignment handlers do not consistently refresh manager workload, analytics/KPI and old/new assignee task/calendar projections.
+- Finance helper reloads Finance only when that workspace is visible; no universal dirty-on-return mechanism was verified.
+
+### 28.5 Minimal implementation boundary for WP-07E-2
+
+Do not implement the projection registry by blindly wrapping every \`crmRequest\` call. Use a typed post-success command integration point only after the actual BFF route/method is authorized and reachable.
+
+Required command outcome envelope (client-side, not a new server response contract unless necessary):
+- stable command key;
+- confirmed success vs duplicate/no-op;
+- canonical resource IDs already returned by the response or known from the submitted resource path;
+- affected fact type (e.g. task status, assignment owner, showing attendance, expense payment, commission evidence revocation);
+- request/context identity needed to avoid invalidating another selected record.
+
+For commands with missing BFF route:
+- keep command family in the registry specification as \`blocked_by_route_gate\`;
+- do not simulate success, optimistic patch, or emit a success invalidation event;
+- route allowlist and named action policy must be approved independently under WP-AUTH-DYNAMIC-04 before enablement.
+
+For reachable commands:
+- one invalidation batch after confirmed HTTP success;
+- preserve existing request sequence guards;
+- visible projection reloads via existing loader;
+- hidden projection marked dirty and refreshed on activation;
+- no global workspace reload;
+- post-commit refresh failure never resubmits mutation.
+
+### 28.6 Route-to-loader acceptance matrix (authored, NOT RUN)
+
+| Scenario | Expected result |
+|---|---|
+| Event Core route exists but BFF method absent | UI command remains blocked; no success or invalidation assumed |
+| BFF and Event Core route/method are present | Command can proceed to authorization and repository |
+| Booking route is enabled after approval | Deal list, lead context, combined calendar, analytics/KPI and Finance deal picker update according to §27 dependencies |
+| Buyer Matching writes are enabled after approval | Buyer requirements/shortlist and suggestions reload; no unrelated panel refresh |
+| Finance evidence add/revoke is enabled after approval | Finance overview, deal financial columns and selected deal drill-down refresh |
+| Task status succeeds | Task list/detail, combined calendar, operations, analytics/KPI and timeline update where query dependencies apply |
+| Interaction + task succeeds | Timeline, task list, combined calendar, operations, analytics/KPI update from existing loaders |
+| Showing feedback succeeds | Showing calendar and Buyer Matching read model refresh; timeline is not refreshed solely for feedback |
+| Finance write succeeds while Finance hidden | Finance projection dirty marker persists and refreshes on next activation |
+| Refresh fails after command success | Command remains committed; stale state + retry refresh; no mutation replay |
+
+### 28.7 WP-07E-2 exit status
+
+**Completed:** critical Event Core route → repository → UI loader paths inspected; runtime injection points confirmed; exact BFF route/method mismatches identified; current post-success refresh behavior compared with query-backed dependencies.
+
+**Not complete:** the booking, Buyer Matching write and Finance evidence add/revoke command paths remain blocked by missing BFF allowlist entries in the inspected source. This document does not approve or implement those route changes. A full endpoint inventory and permission approval remain under WP-AUTH-DYNAMIC-04.
+
+Next bounded step: WP-07E-3 — author the minimal deterministic registry contract and map only currently reachable commands; keep route-gated commands explicitly disabled until the separate route/action gate is resolved.
+
+**Boundary:** documentation only. No source, BFF route allowlist, permission policy, schema, UI or runtime changed. No tests, CI, server, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
