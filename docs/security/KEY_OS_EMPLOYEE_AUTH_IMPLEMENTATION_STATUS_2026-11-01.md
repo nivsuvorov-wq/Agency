@@ -7,7 +7,7 @@
 - Native employee accounts; immutable assigned username is the login identity; work email is optional metadata.
 - Administrator provisions an account; employee sets their own password through one-time activation. No public self-registration, shared accounts or default passwords.
 - Argon2id is the selected algorithm; concrete production parameters must be benchmarked on the target deployment runtime.
-- Managers/admins require MFA before access to real CRM data; agent MFA is deferred in the first slice.
+- **Superseded by owner decision 2026-12-12:** MFA is deferred for every role in the first slice; a valid password may issue the normal session for agent, manager, admin and operations.
 - Deactivation revokes all sessions.
 - Principal is `server-session`; cookie is `__Host-key_os_session` with Secure, HttpOnly, Path=/, SameSite=Lax and no Domain. Browser mutations require exact Origin, session-bound CSRF and JSON content-type validation.
 - Event Core owns credentials, session persistence, authentication and authorization. No external SSO/IdP is required for the first slice.
@@ -95,3 +95,13 @@
 The 2026-12-12 owner decision supersedes earlier mandatory-MFA statements in this historical status report: **MFA is deferred for every role in the first slice**. A valid password issues a normal server-side session for agent, manager, admin and operations. Login does not issue MFA enrollment or TOTP challenges, including when a legacy MFA state is enabled. MFA cryptographic/storage/enrollment/recovery modules remain deferred and are not login prerequisites.
 
 The 2026-12-13 source update removes the manager/admin challenge branch from `employee-login-service.mjs`, removes challenge dependencies from password-login composition, and updates unit/integration expectations. No tests were run for this update; CI, PostgreSQL, actual-server HTTP and deployment acceptance remain outstanding. Historical statements above about mandatory MFA describe earlier design states and are superseded by this section.
+
+
+## Current owner policy and runtime disposition — 2026-12-13 (supersedes historical status above)
+
+- MFA is deferred for every role. Password login does not branch on role or legacy MFA state and issues the normal server-side session after successful password verification.
+- `employee-login-runtime.mjs` does not initialize MFA repositories, TOTP services, challenge storage or key providers. MFA configuration is not required for Event Core startup.
+- The reserved `/api/auth/mfa/*` seam returns `404 { error: 'mfa_deferred' }` in this first-slice release. MFA enrollment, challenge, recovery and reset are not available features and must not be described as operational.
+- `first-slice-runtime-config.mjs` requires the password-login, rate-limit, session and Origin settings only; there are no MFA encryption/TOTP/challenge environment requirements. The config tests use a valid environment without MFA variables.
+- Login and CRM handlers are source-mounted in the internal Event Core candidate under the owner's 2026-12-13 authorization. Source mounting is not runtime or production acceptance. The release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+- The 2026-12-13 changes are source/test-specification updates only. Tests were not executed; CI quota is exhausted. No actual-server HTTP, PostgreSQL, deployment or network acceptance is claimed.
