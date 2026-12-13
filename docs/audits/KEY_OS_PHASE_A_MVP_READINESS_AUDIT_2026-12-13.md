@@ -296,6 +296,6 @@ This is a documentation/acceptance baseline, not an implementation claim. Critic
 
 The next required artifact — one end-to-end traceability matrix — has been created:
 
-`../audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md`
+`../audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md`
 
-It maps the 14 buyer-to-commission steps to current modules, canonical data owners, operational roles, operations, dependencies, source status and missing acceptance. It does not assign a false ready percentage and does not treat SOURCE_PRESENT as acceptance. The matrix preserves the developer-owned inventory/booking boundary and the latest Finance rules. It is documentation-only; no tests/CI/DB/browser/deployment acceptance was run.
+It maps the 14 buyer-to-commission steps to current modules, canonical data owners, operational roles, operations, dependencies, source status and missing acceptance. It does not assign a false ready percentage and does not treat SOURCE_PRESENT as acceptance. The matrix resolves provenance at capability level: PR #163–164 CRM/auth and Buyer Matching v2 are identified as main-baseline source; PR #151 remains open and its evolved showing/property-link work is donor-only. Booking/deal and Finance Core remain partial pending database, runtime and browser acceptance. The matrix preserves the developer-owned inventory/booking boundary and the latest Finance rules. It is documentation-only; no tests/CI/DB/browser/deployment acceptance was run.
