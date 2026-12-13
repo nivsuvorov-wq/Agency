@@ -659,9 +659,17 @@ export function createFinanceReadModel(pool, {
            GROUP BY p.agent_id,u.display_name,p.currency
            ORDER BY u.display_name,p.currency`
         );
-        const balancesAsOf = await client.query(
-          `WITH per_deal AS (
-             SELECT a.agent_id, a.currency, a.rate_percent,
+        const balancesByMonth = await client.query(
+          `WITH calendar AS (
+             SELECT month_start::date AS month,
+                    LEAST((month_start + interval '1 month - 1 day')::date,$2::date) AS as_of_date
+             FROM generate_series(
+               date_trunc('month',$1::date),
+               date_trunc('month',$2::date),
+               interval '1 month'
+             ) AS months(month_start)
+           ), per_deal_month AS (
+             SELECT a.agent_id,a.currency,a.rate_percent,cal.month,cal.as_of_date,
                     EXISTS(
                       SELECT 1
                       FROM key_finance_commission_bases basis
@@ -684,13 +692,14 @@ export function createFinanceReadModel(pool, {
                     COALESCE(payouts.pending_paid,0) AS pending_paid
              FROM key_finance_agent_commission_allocations a
              JOIN key_users u ON u.id=a.agent_id
+             CROSS JOIN calendar cal
              LEFT JOIN LATERAL (
                SELECT COALESCE(sum(m.amount),0) AS net_received
                FROM key_finance_movements m
                WHERE m.deal_id=a.deal_id AND m.currency=a.currency
                  AND m.movement_type='commission_receipt'
                  AND m.reconciliation_status='reconciled'
-                 AND m.movement_date <= $1::date
+                 AND m.movement_date <= cal.as_of_date
              ) receipts ON true
              LEFT JOIN LATERAL (
                SELECT COALESCE(sum(m.amount),0) AS paid_total,
@@ -699,10 +708,10 @@ export function createFinanceReadModel(pool, {
                FROM key_finance_movements m
                WHERE m.deal_id=a.deal_id AND m.currency=a.currency
                  AND m.movement_type='agent_payout'
-                 AND m.movement_date <= $1::date
+                 AND m.movement_date <= cal.as_of_date
              ) payouts ON true
            )
-           SELECT p.agent_id,u.display_name AS agent_name,p.currency,
+           SELECT p.agent_id,u.display_name AS agent_name,p.currency,p.month,p.as_of_date,
                   sum(p.net_received*p.rate_percent/100)::text AS earned_to_date,
                   sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)::text AS evidence_eligible_to_date,
                   sum(p.paid_total)::text AS registered_payouts_to_date,
@@ -710,12 +719,12 @@ export function createFinanceReadModel(pool, {
                   sum(p.pending_paid)::text AS pending_reconciliation_payouts_to_date,
                   (sum(p.net_received*p.rate_percent/100)-sum(p.reconciled_paid))::text AS earned_minus_reconciled_paid,
                   GREATEST(sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)-sum(p.paid_total),0)::text AS provisional_available_to_date
-           FROM per_deal p JOIN key_users u ON u.id=p.agent_id
-           GROUP BY p.agent_id,u.display_name,p.currency
-           ORDER BY u.display_name,p.currency`,
-          [toDate]
+           FROM per_deal_month p JOIN key_users u ON u.id=p.agent_id
+           GROUP BY p.agent_id,u.display_name,p.currency,p.month,p.as_of_date
+           ORDER BY p.month DESC,u.display_name,p.currency`,
+          [fromDate,toDate]
         );
-        return Object.freeze({ items: result.rows, totals: totals.rows, balancesAsOf: balancesAsOf.rows, asOfDate: toDate, from: fromDate, to: toDate });
+        return Object.freeze({ items: result.rows, totals: totals.rows, balancesByMonth: balancesByMonth.rows, asOfDate: toDate, from: fromDate, to: toDate });
       });
     },
 
