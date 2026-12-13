@@ -533,3 +533,13 @@ No production database touched. No code merged to main.
 - Test-double behavior tests cover fresh install, rerun, checksum drift, unknown history and rollback. Tests are authored but not executed.
 - No database connection or migration was performed; no production access; no CI rerun due exhausted monthly quota; no merge to main.
 - Next step is actual Node 22+ test execution, followed by the guarded local PostgreSQL 16 harness after the disposable DB and roles are provisioned. Do not mark accepted or merge before those results.
+
+
+### Follow-up checkpoint — real-PostgreSQL refusal-path coverage (2026-12-14)
+
+- PR #169 head before this register update: `1e40a6d5177a0c83f547a275b29938b2672937a3`; base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`.
+- PR metadata at checkpoint: open, draft, mergeable=true; 66 commits, 30 changed files. Mergeability is not acceptance.
+- Extended `npm run test:migrations:postgres` to exercise two refusal paths against a real PostgreSQL ledger: temporarily alter and restore migration 001's checksum, and temporarily insert and remove an unknown history row. The harness must refuse both cases before it reports PASS.
+- Updated the migration-runner audit note to distinguish these real-PostgreSQL refusal checks from rollback coverage: rollback remains covered only by the test double; the harness does not yet prove PostgreSQL transactional rollback.
+- These changes are authored but not executed. No PostgreSQL connection was made, no database was migrated, no CI rerun was triggered, and main remains unchanged.
+- Next gate: run Node 22+ tests and the guarded PostgreSQL 16 harness when a local disposable instance is available; add a real PostgreSQL failure/rollback fixture before calling migration acceptance complete.
