@@ -15384,3 +15384,248 @@ Recommended sequence:
 7. Only after separate explicit authorization, implement narrowly scoped organization functionality and run approved acceptance evidence.
 
 Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, employee/team membership, access grant, reassignment, finance or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 84. WP-09Y — First-Release Employee Directory, Membership Lifecycle & Workforce Administration Contract
+
+**Status:** documentation-only. Defines canonical employee identity, directory, employment/account state separation, controlled onboarding/offboarding, team membership linkage, work handover and privacy boundaries. This contract does not create a second identity store or authorize employee data, account, permission, team or source changes.
+
+### 84.1 Purpose and scope
+
+KEY OS needs one reliable operational roster for current employees, organizational membership and assignment eligibility. It must not conflate employment relationship, organizational placement, technical account, authentication credentials, team membership or ownership of CRM work.
+
+In scope: minimal employee directory; canonical identity/account lifecycle; invitation, activation, reset and deactivation; primary/additional membership references governed by WP-09X; joiner/mover/leaver procedures; open-work handover; historical attribution; privacy, audit, access review and retention.
+
+Out of scope: payroll, salary, benefits, time tracking, leave balances, HR case management, employment contracts, identity/medical documents, HRIS integration, selected invitation provider, agent finance, self-service compensation, bank transfers, new identity provider, parallel users table, generic workflow engine or new technical roles.
+
+### 84.2 Canonical identity and source of truth
+
+Event Core remains the only canonical owner of employee identity and authentication credentials. Local Admin is a client/BFF, not an employee identity database. Organizational membership and workforce directory views reference the canonical employee ID; they must not create shadow users.
+
+Keep these facts separate:
+1. Employee identity: stable internal ID, never reused for another person.
+2. Login identity: immutable username, not display name or email alias.
+3. Contact metadata: work email and approved contact channels; mutable and purpose-limited.
+4. Employment relationship: agency/HR fact with effective dates and employment status.
+5. Application account: invited, active, suspended or deactivated.
+6. Organizational membership: primary/additional team membership and reporting relationship with effective dates.
+7. Operational responsibility: current responsibility for leads, tasks, showings or transaction coordination.
+8. Historical actor attribution: immutable identity reference for past actions.
+
+Account activation does not prove employment commencement; leave does not silently rewrite account state; team membership does not grant data access; role changes do not rewrite historical activity.
+
+### 84.3 Existing source evidence and limitations
+
+Static source inspection on the candidate branch identifies:
+- Event Core migration 014 defines key_user_credentials and one-time activation/password-reset token schema, with immutable username, Argon2id PHC constraints, provisioner/updater attribution, versioning and audit events.
+- employee-credential-repository.mjs contains internal provisioning, activation/reset-token, password update and deactivation primitives. Authorization policies are injected; repository presence does not establish a mounted HTTP workflow.
+- employee-provision-http.mjs defines a narrowly validated POST handler for /api/auth/employees, but accepts only role=agent, requires active manager/admin and named auth.employee.provision authorization; this is not proof of a mounted production endpoint.
+- employee-directory-repository.mjs exposes listAssignableAgents to an active manager with a valid server session; it returns active agents and credential activation timestamp. It is not a full directory and has no team/unit filters.
+- KEY_OS_EMPLOYEE_ACCOUNT_LIFECYCLE_INTEGRATION_GAP_2026-12-11.md records that credential lifecycle primitives are not composed into the mounted Event Core server; provisioning, activation/reset, deactivation HTTP paths and Local Admin workforce UI are missing from the mounted product path. Password-breach policy, token delivery and MFA recovery remain unresolved.
+- Local Admin 001_team_scaling_schema_draft.sql is explicitly a design artifact, not an approved migration. It introduces separate users and organization_memberships tables, role vocabulary including viewer, and parallel leads/tasks/audit structures. Do not adopt it as-is: it conflicts with canonical Event Core identity and existing CRM domain tables.
+
+Conclusion: source contains partial identity/credential primitives and a manager assignable-agent lookup, not a complete employee directory or operational workforce administration path. No production employee provisioning/account creation is authorized while INTERNAL_ONLY.
+
+### 84.4 Two independent lifecycle state machines
+
+**Employment relationship — agency-owned fact, initially maintained outside KEY OS:** proposed labels are planned/offer accepted, onboarding, active, leave/temporarily not working, notice/transition and ended. The agency must define legal meaning, source of truth and effective-date policy. These are not technical account statuses.
+
+**Application account — Event Core security state:** not provisioned, invited/activation pending, active, suspended, deactivated. Only canonical credential/account lifecycle commands may change it. Employment labels must not automatically grant/revoke permissions without a separately approved mapping to a named auditable command.
+
+Safety rules:
+- Future start date does not grant early production access absent approved exception.
+- Leave follows a named access policy, not an assumed universal suspension.
+- Leaver access is revoked at approved effective time; urgent termination uses security/offboarding procedure.
+- Rehire does not create a duplicate identity or reactivate a deactivated account without identity/security review.
+- Invited but unactivated account is not an active session.
+- Deactivation revokes active sessions and outstanding one-time tokens under WP-09Q.
+
+### 84.5 Minimal employee directory profile
+
+The directory is an operational roster, not an HR file cabinet.
+
+| Field | Purpose | Rule |
+|---|---|---|
+| employee_id | Stable canonical reference | Immutable Event Core identity |
+| display_name | Roster/assignment display | Editable with audit; actor ID stable |
+| username | Login identity | Immutable after provisioning |
+| work_email | Invitation/contact metadata | Verification distinct from supplied value |
+| application_status | Account lifecycle | Read from canonical sources |
+| technical_role | Existing role | agent, manager, admin, operations only; changes separately authorized |
+| primary_team_id | Organizational placement | Effective-dated; grants no access |
+| additional_team_memberships | Secondary membership | Purpose- and time-bounded |
+| reporting_manager_id | Reporting line | Separate from technical manager role |
+| employment_effective_from/to | Agency-maintained dates | Provenance required |
+| directory_status | Roster visibility | Does not replace account/employment status |
+| created_at / updated_at / version | History and concurrency | Server-controlled/versioned |
+
+Do not place salary, bank details, government identifiers, personal addresses, medical data, disciplinary notes, passwords, credential tokens, MFA secrets or private HR documents in the general directory.
+
+### 84.6 Provisioning and invitation lifecycle
+
+Target flow:
+1. Authorized administrator receives an approved onboarding request from the agency's authoritative process.
+2. Identity collision check finds any existing canonical employee account; ambiguity/rehire is escalated, not auto-merged.
+3. Administrator provisions canonical identity with immutable username, display name, approved contact metadata and explicitly authorized technical role.
+4. System records actor, target, request/idempotency key, timestamp and audit outcome.
+5. Single-use, short-lived activation process is delivered through an owner-approved secure channel.
+6. Employee sets their own password through approved password policy and completes required MFA before protected CRM access.
+7. Employee is assigned to primary team/reporting manager through a separately authorized membership command.
+8. Manager confirms intended access and operational assignment before real client work.
+
+No administrator chooses/sees final password. Raw activation/reset tokens never enter logs, audit metadata or CRM notes. Delivery failure revokes token and leaves account inactive. Repeated requests are idempotent. Invitation acceptance does not assign a team or broaden permissions. Provisioning authority follows owner-approved policy, not role-name assumptions. No live account creation while G0–G7 remain blocked.
+
+### 84.7 Directory views and access boundaries
+
+- Manager roster: active agents eligible for authorized assignment, with only necessary assignment/work-coordination fields.
+- Admin account directory: minimum identity/account lifecycle fields required for provisioning, suspension, deactivation and access review.
+- Operations support: scoped account state/diagnostic references; no client conversations, secrets or unrestricted HR information.
+- Employee self-profile: only if separately approved; own display/contact metadata and security actions.
+- Owner/governance: approved aggregate staffing/access-review status, not unrestricted personal employee records.
+
+No universal employee search is assumed. Search, filters, counts, exports and autocomplete are protected read paths and must enforce the same authorization/field minimization as direct reads. Avoid exposing personal email or credential activation metadata to managers unless required for assignment.
+
+### 84.8 Membership and reporting-line integration
+
+WP-09X defines organization/unit/team structure. This employee contract requires:
+- primary membership with explicit effective interval;
+- additional membership with named purpose and expiry/review;
+- reporting manager as business relationship, not access grant;
+- acting-manager coverage through WP-09W delegation, not permanent membership mutation;
+- team transfer preserves prior membership history;
+- team membership changes do not reassign leads, tasks, showings or deals;
+- no membership or title change grants a technical role;
+- a flat team model remains valid for first release.
+
+### 84.9 Mover workflow and work handover
+
+A team/reporting-line/role/responsibility change requires a review packet: employee/effective date; previous/new team and manager; previous/new responsibility; technical role/access review; open leads/tasks/showings/bookings/deals/document handoffs; explicit bounded reassignment plan; receiving owner; reason/approver; execution evidence/read-back; post-change access verification.
+
+Reassignment uses existing supported domain commands and preserves history. No generic employee transfer may bulk-update arbitrary owner fields. Team move must not alter booking-agent snapshots, deal identity, document events, finance evidence, actor attribution or interaction authorship. If no eligible successor exists, work remains explicitly unassigned/escalated.
+
+### 84.10 Leave, suspension and leaver workflow
+
+**Temporary leave:** agency defines whether account remains active, restricted or suspended. Review session/device risk, delegated responsibilities and work coverage. Do not infer suspension from calendar absence.
+
+**Security suspension:** distinct action for suspected compromise or identity risk; named, reasoned, audited, independently reviewable and revokes sessions/tokens as required.
+
+**Offboarding:** verify authoritative end instruction/effective time; identify open work and receiving owners; reassign through supported commands; revoke sessions, credentials, outstanding activation/reset tokens and relevant provider credentials; remove/expire memberships and delegation; verify access denial; preserve historical audit; complete external HR/legal checklist; retain/restrict profile under approved retention/legal-hold policy.
+
+No hard deletion of employee identity, credential audit or historical actor references. Deactivation is not erasure. Data-subject requests, retention, anonymization and legal hold follow WP-09Q with referential-integrity review.
+
+### 84.11 Rehire, duplicate identity and correction
+
+A returning employee is matched to canonical identity through controlled review. Email or display-name equality alone is not proof. Username remains immutable; reactivation/replacement of a deactivated account requires explicit owner/security decision and reason.
+
+For a duplicate: do not silently merge employee IDs; pause conflicting provisioning/assignment changes where needed; identify credentials, sessions, memberships, authored events and open work; preserve actor history; record identity-review case and continuity decision; execute only a separately approved migration/merge with audit and compensation plan. No employee identity merge/unmerge feature is assumed in first release.
+
+### 84.12 Audit, privacy and retention
+
+Audit provisioning actor/target/role/outcome; invitation issue/expiry/revocation/activation (never raw token); password reset outcome without password material; MFA events without secrets; activation/suspension/deactivation/session revocation; profile/contact changes; membership/reporting-line create/change/end; role/access reviews; handover/reassignment references; and rejected high-risk administration attempts.
+
+Use append-only attributable events and minimal metadata. Do not duplicate employee PII into generic audit details. Define separate retention for employee profile, credentials, security audit and employment evidence. Legal hold overrides routine deletion only through documented authorized process. Admin cannot erase evidence of own privileged action.
+
+### 84.13 First-release administrative UX
+
+Candidate screens: employee directory; minimal employee profile with membership history and assigned-work summary; invite employee with immutable username and role/access preview; activation status without displaying token; mover checklist; offboarding checklist with revocation evidence; access review; redacted audit history.
+
+Clearly distinguish invited, active, suspended and deactivated. An active account is not automatically eligible for assignment: eligibility may depend on employment status, team, leave policy, role and manager approval. Eligibility is a separately derived, freshness-labelled decision.
+
+### 84.14 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| EMP-01 | P0 | Confirm Event Core as sole identity owner | Approved identity authority |
+| EMP-02 | P0 | Complete mounted employee credential runtime and HTTP lifecycle routes | Protected route/source trace |
+| EMP-03 | P0 | Approve provisioning authority and permitted role assignment | Owner-approved action matrix |
+| EMP-04 | P0 | Select secure activation/reset delivery and fallback | Provider/handoff decision |
+| EMP-05 | P0 | Approve password policy incl. compromised-password block | Policy and evidence |
+| EMP-06 | P0 | Approve MFA recovery and last-admin protection | WP-09Q security decision |
+| EMP-07 | P0 | Define employment/account state mapping and effective dates | State/transition policy |
+| EMP-08 | P0 | Prevent duplicate identity and define rehire review | Identity resolution procedure |
+| EMP-09 | P1 | Build scoped employee directory read model/UI | Role/field-scope acceptance |
+| EMP-10 | P1 | Define primary/additional membership commands | WP-09X-aligned contract |
+| EMP-11 | P1 | Define reporting-line display without access inheritance | Governance acceptance |
+| EMP-12 | P1 | Build mover handover checklist and command map | Reassignment evidence |
+| EMP-13 | P1 | Build offboarding checklist and revocation verification | Access revocation evidence |
+| EMP-14 | P1 | Add authorized employee profile/membership history | History acceptance |
+| EMP-15 | P1 | Define eligibility-for-assignment read model | Status/freshness policy |
+| EMP-16 | P1 | Define privacy, retention and legal-hold policy | WP-09Q schedule |
+| EMP-17 | P2 | Define access recertification cadence | Periodic review evidence |
+| EMP-18 | P2 | Verify directory/search/count/export/autocomplete scopes | Negative acceptance |
+
+### 84.15 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Event Core is sole canonical employee identity owner.
+2. Local Admin creates no parallel employee identity.
+3. Every directory employee ID resolves to one stable identity.
+4. Employee IDs are never reused.
+5. Username is immutable after provisioning.
+6. Email is not silently treated as login identity.
+7. Employment and application account status are independently represented.
+8. Account activation does not prove employment commencement.
+9. Leave does not silently mutate account state.
+10. Future start date does not grant early production access without exception.
+11. Leaver access is revoked at approved effective time.
+12. Rehire is matched through explicit review.
+13. Duplicate identity is not silently merged.
+14. Only approved authority can provision an employee.
+15. Provisioning is idempotent.
+16. Provisioning records actor, target, request and outcome.
+17. Administrator cannot choose or observe final password.
+18. Raw activation/reset token never appears in logs/audit/CRM notes.
+19. Delivery failure revokes token and leaves account inactive.
+20. Activation token is single-use, time-bounded and employee-bound.
+21. Password policy enforces approved length and compromised-password controls.
+22. Required MFA precedes protected CRM access.
+23. MFA recovery follows approved audited process.
+24. Directory exposes only fields required for viewer's purpose.
+25. Manager roster omits unnecessary personal email/credential metadata.
+26. Admin account administration does not imply unrestricted CRM access.
+27. Operations support does not expose hashes/tokens/MFA secrets.
+28. Search/filter/count/autocomplete/export enforce direct-read scope.
+29. Primary team membership is effective-dated.
+30. Additional membership has purpose and expiry/review.
+31. Reporting-line change grants no resource access.
+32. Team transfer does not silently reassign leads/tasks/showings/deals.
+33. Acting-manager coverage is bounded and fails closed at expiry.
+34. Mover packet includes open work, access review, approver and receiver.
+35. Reassignment preserves assignment history and booking-agent snapshot.
+36. Leaver deactivation revokes sessions and outstanding tokens.
+37. Leaver workflow preserves historical actor/audit references.
+38. Security suspension is distinct from termination and independently reviewable.
+39. No hard delete removes employee identity or audit evidence.
+40. Assignment eligibility is not inferred from account-active status alone.
+
+### 84.16 Open owner decisions
+
+1. Which source is authoritative for employment start/end dates and status?
+2. Which minimum employment states are needed in first release?
+3. Who may provision accounts: admin only or separately approved owner process?
+4. Which existing technical roles may be assigned at provisioning, and who approves?
+5. Is work email mandatory, and how is it verified?
+6. Which secure activation/reset delivery channel and fallback are selected?
+7. Who approves password breach-check mechanism and privacy behavior?
+8. What MFA recovery process is approved for managers/admins?
+9. What happens when the last active administrator must be deactivated?
+10. What is the approved access policy for temporary leave?
+11. Which events require immediate suspension versus scheduled deactivation?
+12. How are rehires and duplicate identities reviewed?
+13. Which directory fields may managers, admins, operations and employees see?
+14. Is employee self-service profile editing needed in first release?
+15. Who approves team membership and reporting-line changes?
+16. Which open work must be transferred before mover/leaver completion?
+17. What are required session/token revocation time targets?
+18. What are employee profile, security audit and employment evidence retention periods?
+
+### 84.17 Readiness conclusion and next sequence
+
+**Verdict: employee identity and credential primitives exist, but workforce administration is not operationally integrated.** Candidate source does not establish a complete mounted employee lifecycle, full directory, team membership administration or Local Admin workforce workspace. The isolated Local Admin team-scaling SQL draft is not an approved schema and must not be adopted as a parallel identity/CRM model.
+
+Recommended sequence: confirm Event Core identity authority and employment/account boundary; resolve provisioning authority, activation delivery, password policy and MFA recovery; complete mounted protected credential lifecycle only after separate source authorization; define membership commands against WP-09X without access inheritance; build scoped directory and mover/leaver workflows after route/field/audit contracts; verify revocation, handover, rehire and privacy evidence; only then implement under explicit authorization.
+
+Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, employee record, credential, invitation, session, MFA, team membership, reassignment, finance or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
