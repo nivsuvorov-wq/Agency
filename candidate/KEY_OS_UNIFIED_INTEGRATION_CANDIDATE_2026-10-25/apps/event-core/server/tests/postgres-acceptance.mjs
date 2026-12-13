@@ -8,6 +8,7 @@ import { assertEmployeeCredentialLifecycle } from './employee-credential-postgre
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { assertRealEstateCatalog } from './real-estate-catalog-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -1579,6 +1580,8 @@ try {
   await client.query(await sql('../sql/018_employee_mfa_state.sql'));
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
+  await client.query(await sql('../sql/020_real_estate_catalog.sql'));
+  await client.query(await sql('../sql/020_real_estate_catalog.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
@@ -1593,6 +1596,7 @@ try {
   await assertLeadScopeIsolation();
   await assertTaskStatusAuditAtomicity();
   await assertAuditLedgerAppendOnly();
+  await assertRealEstateCatalog(client, scopedPool(freshSchema));
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
   await assertAuthSessionStore(client, scopedPool(freshSchema));
@@ -1600,7 +1604,7 @@ try {
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, catalogue exact-money/provenance/idempotency/optimistic-concurrency invariants, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
 
   await createSchema(bootstrapSchema);
   await client.query(await sql('../sql/001_init.sql'));
