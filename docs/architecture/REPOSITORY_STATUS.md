@@ -601,3 +601,14 @@ Static review also inspected the current Local Admin manual lead form. It has a 
 A separate data-contract draft now proposes `request_type` (`purchase` / `sale`), preserves `interest_type` / `interest` as narrower enquiry topic and free-text, keeps legacy/unverified provider submissions unresolved, and defines optional type-specific details plus a purchase-purpose subtype. It includes a nullable additive migration plan, manual-create and webhook payload examples, UI guidance, rollout sequence and acceptance criteria.
 
 **No implementation is authorized yet.** Physical field names, exact investment-purpose values, detail allowlists, provider mapping, API/UI and migration require separate approval. No code/schema/API/UI/data changed. No tests, PostgreSQL or CI run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 17. Real-estate property/request domain matrix (2026-12-13)
+
+A new domain matrix compares the existing developer/project/property catalogue, buyer requirement profile and Buyer Matching v2 evaluator. It distinguishes buyer requirements from seller-owned property intake and from owned inventory, publication listing, partner inventory and parser/comparable.
+
+Current matching can evaluate city, RUB budget, rooms and area; district remains unknown and property type, payment methods, mortgage preference and desired move-in are unsupported by current canonical property evidence. The current property catalogue requires a project and therefore must not be used as a general seller-owned property record.
+
+Recommendation: separate progressive buyer and seller intake. Seller first-release handling is lead intake + qualification and basic property facts only; full owned-property mandate/management and per-channel publication remain separate future contexts. No schema/API/UI/source changes approved by this review. Topnlab field-level schema was not directly inspected; only documented domain distinctions were applied.
+
+See `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md`.
