@@ -13394,3 +13394,374 @@ Two concrete source-level issues deserve priority: the Local Admin draft migrato
 Recommended order: choose and isolate environments → close the migrator and workflow inconsistencies → approve secret/key and database ownership → establish immutable signed artifact and release manifest → rehearse staging and restore → approve human deployment/rollback governance → only then consider a production release gate.
 
 Documentation-only. Static source inspection only. No source, workflow, manifest, environment, secret, credential, key, database, migration, artifact, release, deployment, hosting, DNS, test, CI, runtime, browser, backup, restore or production changes. Acceptance scenarios are NOT RUN. WP-09P operational ownership/backup evidence and WP-09Q security/privacy P0 evidence remain open. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 78. WP-09S — Product Readiness, UX Quality & First-Release Acceptance
+
+**Status:** documentation and static UI/source audit only. This section does not approve source edits, route activation, permission expansion, release or production use.
+
+### 78.1 Objective and audit method
+
+Evaluate KEY OS as a working product rather than a collection of screens. The test is whether each first-release persona can complete a realistic daily workflow, understand the current state and next action, recover from errors, and verify the canonical result without crossing role/data boundaries.
+
+Static inspection was performed on `feature/key-os-phase2-won-milestone-ui`, source snapshot `2f2be7a853ecb578b268503ea2ea36012f9ce915`, including:
+- `apps/local-admin/public/app.js` (authenticated workspace, lead table/kanban/calendar, record details, tasks, notifications, search, catalog, analytics, finance, operations, documents and access panels);
+- previously audited Event Core/BFF route, repository, authorization, read-model and workflow contracts in WP-08R..WP-09R;
+- existing first-release control/evidence register and integrated acceptance plan.
+
+This is not a browser usability test, accessibility test, mobile-device test, runtime test or customer pilot. No production-like data was loaded and no acceptance scenario was executed.
+
+### 78.2 Product-level readiness verdict
+
+The candidate has a substantial working foundation: authenticated role-aware CRM shell, manager manual lead intake, agent-owned lead workflow, lead table/kanban/calendar views, saved views, custom fields, global search, notifications, Buyer Matching UI, showing/calendar flows, developer/project/property catalog, document register and attachments, manager sales/marketing analytics, manager finance and operational/KPI panels.
+
+However, the product is **not yet a coherent first-release daily workspace**. Main reasons:
+1. Core navigation still exposes a dense set of header actions instead of a role-based workbench with clear daily priorities.
+2. Manager daily work is fragmented: operations is nested inside analytics; no manager task queue/control workspace or integrated Team/Needs Attention/Decision Center navigation is exposed.
+3. Agent work is split between lead records and a task list; no single prioritized My Day queue with due/overdue/follow-up context is exposed.
+4. The interaction form requires a next task even where no further contact is needed.
+5. Notification read UI has a known BFF POST parity gap; the current panel is an internal notification inbox, not a unified customer communications inbox.
+6. Existing feature presence is not end-to-end availability: booking, Buyer Matching writes, catalog mutations, assignment controls, KPI writes and other commands have separately documented route/authorization gates.
+7. Several data-scope and semantic risks remain: broad manager operations task/contact rows, incomplete client 360, local developer inventory freshness, manually recorded document acknowledgment, and cohort/attribution caveats in analytics.
+8. The authenticated shell footer still describes the workspace as a local MVP and says VPS is not connected; this is a truthful status cue for the inspected candidate, but it is not a production deployment indicator.
+
+Therefore, the recommended first-release goal is a narrow, reliable operational slice with obvious role-specific daily actions, not exposing every existing panel at once.
+
+### 78.3 Persona A — Agency manager / CRM operator
+
+**Primary job:** receive and qualify inbound enquiries, create/resolve contact identity safely, assign a responsible agent, inspect team execution, support showings/bookings and documents, and maintain management-level sales/finance visibility.
+
+**Existing usable foundation**
+- Manager can create a lead manually, search/select an existing contact, and enter source/channel/interest/UTM fields.
+- Manager can view leads across the agency and use table, kanban, calendar, filtering, grouping and saved views.
+- Manager can edit lead details, assign/reassign a responsible agent in the UI, inspect catalog and document/attachment panels.
+- Manager has access to analytics, KPI, operations, finance and employee-access panels.
+
+**Critical workflow gaps**
+- Contact collision handling remains inconsistent: provider intake may silently attach to one matched contact; manual intake raises a conflict without a durable review queue. WP-09N remains a prerequisite for safe scale.
+- Assignment controls are present but previously audited as explicitly gated pending end-to-end BFF/Event Core authorization acceptance. UI visibility is not permission proof.
+- Manager task list/detail/reassignment is not available as a dedicated authorized workspace; the broad operations panel is not an acceptable substitute.
+- Operations is rendered as part of the analytics panel, so a manager seeking urgent work must navigate through analytics rather than a daily exception queue.
+- Operations rows currently include task title, contact name, assignee and due date. This violates the manager aggregate-only D-07 data boundary; remove individual rows from broad overview before first release. Any future drill-down must be separately authorized and scope-minimized.
+- Manager sees analytics and finance as separate sections; no unified decision card currently links signal → canonical record → permitted action → verified outcome.
+- The current manager UI can expose a booking-related workspace affordance, but booking POST BFF parity and named-action enforcement remain a hard gate. Do not treat visible buttons as operational approval.
+- Catalog CRUD controls exist, but WP-09K records missing BFF POST/PATCH parity and dedicated named-action enforcement. Keep mutations unavailable until fixed and accepted.
+
+**Manager first-release experience**
+- Start page: compact Today summary with urgent exceptions, unassigned leads, overdue tasks as aggregate counts, upcoming showings and data-health warnings.
+- Work queue: Needs Attention cards with severity, reason, age, source freshness and one canonical deep link. No task/contact PII in aggregate cards.
+- Team: roster and denominator-backed workload/outcome indicators; no leaderboard or invented capacity score. Assignment action only when server capability and route acceptance are proven.
+- Sales: clear lead cohort, booking/signed/completed distinctions, stage aging, source quality and attribution limitations.
+- Finance: existing manager-only controls and reconciled facts, clearly separating planned/accrued/paid/reconciled; no agent self-service finance.
+- Decision flow: inspect evidence, execute one approved command, read back canonical result, then verify dependent projection freshness.
+
+### 78.4 Persona B — Real-estate agent
+
+**Primary job:** understand who to contact next, manage assigned clients, record actual interactions, plan showings, capture feedback, shortlist matching properties, progress confirmed bookings and maintain the client relationship.
+
+**Existing usable foundation**
+- Agent sees assigned leads, with table/kanban/calendar presentation and lead detail.
+- Agent can view customer facts, custom fields allowed by metadata, timeline/history, relations and Buyer Matching.
+- Agent has a task list with completion/cancellation actions for open tasks.
+- Agent can create showing-related follow-up tasks from relevant notification cases.
+- Agent sees notifications and can open a client/lead context.
+
+**Critical workflow gaps**
+- Tasks are rendered as a separate list below the lead workspace rather than one prioritized My Day queue. No clear unified view of due today, overdue, next client action and upcoming showing is presented.
+- Task list is limited to the currently loaded page; WP-09D notes no next-cursor response contract and a broader read scope than mutation scope. The interface must not imply “all tasks” if only a bounded subset is loaded.
+- Interaction capture requires both `dueAt` and `taskTitle`. A completed conversation with no follow-up cannot be recorded naturally. The form must allow “follow-up required” vs “no follow-up”, with task creation conditional and explicit.
+- The interaction command and task creation are coupled. The user must see whether both were committed; retries must not duplicate either. If no follow-up is required, interaction still needs a valid canonical audit/timeline record.
+- Agent lead detail tabs omit timeline from manager view by design; do not infer that role differences are defects unless owner scope changes.
+- Agent-visible relations/deal visibility have documented scope subtleties; no contact-wide sibling lead leakage is acceptable.
+- Buyer Matching and booking actions are not all reachable through approved BFF write routes; preserve disabled/blocked states and explain why rather than showing a misleading success path.
+- Developer catalog availability is local agency data, not live inventory. UI must label source/freshness and ask staff to recheck before consequential steps; never promise reservation or current availability.
+- Showing freshness is warn-only by owner decision. Warnings must be clear but must not silently block manager-recorded confirmed booking.
+- Document checklist and handoff states are staff-entered evidence, not proof that a developer, lender or registry received/approved a document.
+
+**Agent first-release experience**
+- My Day: overdue, due today, upcoming, waiting-for-client and follow-up-needed groups with timezone-aware dates and a visible “last updated” time.
+- Each task opens its canonical lead/showing/deal context; completion requires a clear terminal result and preserves history.
+- Lead card: client identity, request, source, current status, responsible agent and next action without duplicate or irrelevant fields.
+- Interaction: choose channel/direction/outcome; optionally create a follow-up task. If a task is created, show its title and due date after successful commit.
+- Showing: concrete property, appointment, attendance, structured feedback and next-step capture; availability warning is explicit and non-authoritative.
+- Matching: shortlist and property details clearly state that catalog status is agency-maintained and may be stale.
+- Booking: manager-only recording remains explicit; agent cannot imply that KEY OS reserved developer inventory.
+- Finance: no agent finance workspace, personal compensation ledger or payout controls in first release.
+
+### 78.5 Persona C — Sales leader / commercial director
+
+**Primary job:** identify bottlenecks, evaluate acquisition quality, understand team execution and signed outcomes, set priorities and make evidence-backed interventions.
+
+**Existing usable foundation**
+- Manager sales analytics includes funnel/stage counts, transitions, aging/bottlenecks, agent activity/outcomes and showing measures.
+- Marketing analytics composes campaign/UTM mappings, spend, expenses and financial outcome facts with explicit limitations.
+- KPI plan and performance read models exist; plan write integration remains gated.
+- Finance workspace exposes manager finance evidence and reconciliation concepts.
+
+**Critical workflow gaps**
+- Metrics use different cohorts and attribution dimensions. A single unlabelled “conversion” or “agent result” number would mislead. Each metric needs a visible definition, denominator, cohort, attribution rule, date range and freshness.
+- Signed contract (`won`) is distinct from confirmed booking and operational completion. The signed headline metric is present in repository calculations but was previously found omitted from widget headline/comparison.
+- Lead owner, first-response actor, interaction actor, showing responsible agent, immutable booking-agent snapshot and task assignee are not interchangeable. The UI must label each attribution basis.
+- No calibrated forecast is available; pipeline value must not be presented as a probability-weighted revenue forecast without a validated model.
+- ROMI/contribution margin remains not calculated pending owner accounting policy. Observed UTM is not reviewed attribution.
+- KPI targets and write UI remain gated. Do not show editable controls that appear active without an authorized write path.
+
+**Leader first-release experience**
+- One date-range and cohort control shared consistently within a report.
+- Metric glossary accessible from every key number.
+- Funnel distinguishes leads, bookings, signed contracts and completed deals.
+- Stage bottlenecks show sample size and age distribution, not only averages.
+- Agent outcomes show attribution basis and small-sample warning.
+- Campaign report separates observed source tags, reviewed attribution, recorded spend, allocated expense and reconciled cash.
+- No forecast confidence or ROMI until calculation policy and validation evidence exist.
+
+### 78.6 Cross-persona UX and quality contract
+
+1. **One primary next action:** each landing page prioritizes the most useful next action for the current role, not a flat list of every module.
+2. **Progressive disclosure:** show essential facts first; expose advanced filters, custom fields and diagnostics on demand.
+3. **Canonical record navigation:** every card, notification and metric deep-links to the exact authorized record/period; no guessed or stale IDs.
+4. **Capability-aware controls:** hidden/disabled/unavailable states are server-derived and explain whether the action is unavailable by role, release gate, missing data or temporary failure.
+5. **No false completion:** success is shown only after canonical command success; duplicate/no-op and stale-version conflicts have distinct messages.
+6. **Partial-load clarity:** each panel can show loading, empty, stale, partial failure and retry separately. A failed secondary panel must not erase a successful primary action.
+7. **Freshness:** show `generated_at`/last-updated and cohort/period where the value is derived. A cached or partial projection is never labelled live.
+8. **Privacy by design:** aggregate overview by default; individual record detail only through separately authorized scope. No contact PII in broad manager queue or search results outside scope.
+9. **Undo/correction:** terminal business facts are not silently edited. Corrections use explicit audited compensating operations where domain policy permits.
+10. **Mobile-first practicality:** primary workflows must be usable on a phone: readable cards, no mandatory wide tables for daily actions, sticky but non-obstructive primary actions, touch targets, keyboard alternatives and no hover-only meaning.
+11. **Accessibility:** semantic headings/labels, keyboard navigation, visible focus, screen-reader state, contrast, zoom/reflow, error association and accessible confirmation for asynchronous changes.
+12. **Localization/time:** explicit timezone and locale formatting; never compare naive local timestamps to UTC without a documented conversion; currency and decimal formatting remain unambiguous.
+13. **Performance:** avoid loading every dashboard panel on initial login; lazy-load role-authorized modules and cancel stale requests; preserve current request-sequence guards.
+14. **No demo ambiguity:** synthetic/local demo mode must be visually unmistakable and cannot be mistaken for canonical Event Core data or production.
+15. **No agent finance:** all first-release navigation, notifications, search and deep links must exclude agent self-finance routes and compensation facts.
+
+### 78.7 First-release scope recommendation
+
+**Must be usable and accepted**
+- Protected login/session/role resolution and clear expired-session recovery.
+- Manager manual lead intake with safe collision warning/review boundary; until WP-09N is implemented, intake must stop safely on ambiguous identity.
+- Agent assigned-lead view, interaction recording with optional follow-up task, task completion/cancellation, showing schedule/attendance/feedback.
+- Manager lead assignment only after named-action + BFF + Event Core + acceptance parity is proven.
+- Manager-only confirmed booking recording after its exact BFF route and named-action acceptance are proven; no developer document/link required.
+- Deal lifecycle, document register and manager commission-basis evidence using existing attachment scan boundary.
+- Manager sales analytics with corrected signed-contract headline and clear metric definitions.
+- Manager finance workspace and bank reconciliation facts; bank remains executor of transfers.
+- Safe, role-scoped search and notifications; read receipt stays visibly unavailable until BFF POST parity is accepted.
+- Canonical Event Core runtime, private attachment storage/scanner, operational ownership, backup/restore and security gates from WP-09P/Q/R.
+
+**Should be included if delivered without delaying core safety**
+- Compact manager Today/Needs Attention read-only summary.
+- Agent My Day read-only composition using existing task/calendar/lead projections.
+- Mobile usability/accessibility pass for lead, task, showing and booking/document flows.
+- Metric glossary, source/freshness badges and partial-load states.
+
+**Explicitly deferred**
+- Agent finance and compensation self-service.
+- Full autonomous workflow, auto-assignment, AI outreach, dialer and customer message dispatch.
+- Provider adapters until provider and official integration contract are selected.
+- Developer live inventory, reservation and price synchronization until provider contract selected; KEY OS never owns developer stock.
+- Full CRM bulk import until WP-09N identity and WP-09O import controls are implemented.
+- Contact merge until separately approved and fully reversible/compensating workflow is designed.
+- Calibrated sales forecast, ROMI and contribution margin until policy and validation exist.
+- KPI plan editing, catalog CRUD, Buyer Matching write flows, booking write activation and notification mark-read until their exact BFF/action/acceptance gates pass.
+
+### 78.8 UX issue register and implementation backlog
+
+| ID | Priority | Issue / work item | Required outcome |
+|---|---|---|---|
+| UX-01 | P0 | Remove individual task/contact rows from broad manager operations overview | Aggregate-only overview; no D-07 PII leak |
+| UX-02 | P0 | Correct manager daily navigation and entry point | Role-based manager workbench; operations not buried in analytics |
+| UX-03 | P0 | Add safe optional follow-up to interaction capture | Record interaction with or without a next task |
+| UX-04 | P0 | Resolve notification mark-read BFF parity | GET/POST contract, named action, idempotency and readback accepted |
+| UX-05 | P0 | Expose only commands with proven BFF/action parity | No misleading active controls for gated writes |
+| UX-06 | P0 | Correct signed-contract headline/comparison | Signed count and denominator visible; booking/completion separate |
+| UX-07 | P0 | Make identity collision behavior safe and consistent | No silent provider attach; durable review boundary per WP-09N |
+| UX-08 | P0 | Establish protected canonical first-release path | Event Core/BFF, auth, attachment/scanner, operational and release gates accepted |
+| UX-09 | P1 | Agent My Day composition | Tasks, due/overdue, showings and next actions in one prioritized queue |
+| UX-10 | P1 | Manager Team/Needs Attention read-only views | Existing read models, aggregate-first, scope-safe drill-down |
+| UX-11 | P1 | Improve mobile daily workflows | Lead/task/showing/booking/document journeys usable on target phones |
+| UX-12 | P1 | Add consistent empty/loading/stale/partial-error patterns | Users can distinguish no data from failed or incomplete data |
+| UX-13 | P1 | Metric glossary and attribution labels | Definition, denominator, cohort, owner basis and freshness shown |
+| UX-14 | P1 | Correct calendar/task pagination and timezone semantics | No hidden truncation or misleading “all tasks” claim |
+| UX-15 | P1 | Accessibility pass | Keyboard, screen reader, contrast, zoom and error feedback |
+| UX-16 | P1 | Clarify property source and freshness in matching/showings | Local catalog status never presented as live developer availability |
+| UX-17 | P1 | Clarify staff-entered document acknowledgment language | No implied external receipt/approval |
+| UX-18 | P2 | Unified role-based shell and personalization | One coherent navigation system, personal/team defaults and deep-link restoration |
+
+### 78.9 First-release acceptance journeys
+
+The following journeys define what “usable” means. They are test specifications, not evidence that the current candidate passes.
+
+**Journey A — Manager receives and assigns a lead**
+1. Manager authenticates through protected Event Core.
+2. Creates a manual enquiry with source/channel and minimum contact fields.
+3. A matching phone/email produces a safe warning/review candidate; it never silently attaches or merges.
+4. Lead is created once with stable ID and audit.
+5. Manager assigns a responsible agent through the approved command.
+6. Agent sees only the assigned lead and permitted contact fields.
+7. Manager aggregate dashboard updates without exposing task/contact rows.
+8. Both roles can open the same canonical lead with role-specific fields/actions.
+
+**Journey B — Agent manages a client**
+1. Agent opens My Day and sees overdue/today/upcoming tasks and showings with explicit timezone.
+2. Opens a task and reaches the exact authorized lead.
+3. Records an inbound/outbound interaction.
+4. Chooses whether a follow-up is required.
+5. If required, creates one task with due date; if not, interaction still commits without a task.
+6. Repeated submission does not duplicate interaction/task.
+7. Timeline and task queue refresh from canonical state; a failed refresh does not replay the write.
+
+**Journey C — Agent conducts a showing**
+1. Opens a scheduled showing for a concrete property.
+2. Sees local catalog status, source/freshness and a non-authoritative availability warning.
+3. Records attendance result.
+4. Records structured property feedback for the exact showing/property.
+5. Chooses next action and creates follow-up only if required.
+6. Buyer Matching uses the feedback without exposing another agent's lead.
+7. Any projection failure is labelled stale/partial, not treated as command failure.
+
+**Journey D — Manager records confirmed booking**
+1. Manager opens the correct lead and concrete property context.
+2. Reviews freshness warning; does not treat local status as live inventory.
+3. Records developer-confirmed booking using manager-only command.
+4. No developer URL, document, attachment or evidence ID is mandatory.
+5. KEY OS does not reserve, lock or mutate developer inventory.
+6. Exactly one deal is created for the confirmed booking; repeated idempotent request does not create a second deal.
+7. Immutable booking-agent snapshot and trusted recorder are distinct.
+8. Agent sees only the authorized deal scope; manager sees the manager record.
+
+**Journey E — Manager tracks deal documents and finance**
+1. Manager opens the canonical deal.
+2. Creates/checks manually defined document requirements.
+3. Upload is private, same-deal, scanned and scope-checked.
+4. Staff-entered handoff/acknowledgment is labelled as an agency record, not external verification.
+5. Signed contract requires signedAt; attachment is optional.
+6. Manager records commission basis only with the required clean-scanned evidence.
+7. Expected commission, accrued, received, paid and reconciled amounts remain distinct.
+8. Bank executes actual transfers; KEY OS records/imports/reconciles facts.
+
+**Journey F — Sales leader reviews performance**
+1. Selects a reporting period and lead-received cohort.
+2. Sees leads, confirmed bookings, signed contracts and completed deals as distinct measures.
+3. Every conversion displays denominator and cohort definition.
+4. Agent outcome displays the attribution basis (current owner, booking snapshot, task assignee, etc.).
+5. Stage aging shows sample size and median/percentile context.
+6. Campaign view distinguishes observed UTM, reviewed mapping, spend, expense allocation and reconciled cash.
+7. ROMI/forecast remains explicitly unavailable until owner policy and validation exist.
+
+**Journey G — User handles notification and recovery**
+1. User opens an internal notification and follows a canonical authorized deep link.
+2. Read receipt changes only after the accepted mark-read command; otherwise action is visibly unavailable.
+3. Expired session prompts safe reauthentication without replaying the previous mutation.
+4. Partial service failure shows which panel is unavailable and allows retry.
+5. Stale projection is refreshed without resubmitting a successful command.
+6. No internal notification is represented as proof that a customer message was sent or delivered.
+
+### 78.10 Acceptance matrix and stop conditions
+
+| Area | First-release pass condition | Stop condition |
+|---|---|---|
+| Role experience | Manager and agent see role-specific, coherent daily actions | Wrong role, confusing demo/production or missing primary task |
+| Lead intake | Durable identity warning/review and one canonical lead | Silent attach/merge, duplicate lead or PII leak |
+| Interaction/task | Interaction can commit with optional follow-up | Required task blocks legitimate no-follow-up interaction |
+| Assignment | Authorized, versioned, idempotent command and readback | UI-only gate, missing BFF/action or cross-agent visibility |
+| Showings | Concrete property, attendance and feedback linked correctly | Feedback detached from showing/property or unauthorized read |
+| Booking | Manager-only confirmed booking, one deal, no inventory mutation | Agent booking, duplicate deal, mandatory developer evidence or stock mutation |
+| Documents | Same-deal clean-scanned private evidence and honest staff status | Unscanned download, cross-deal attachment or false external acknowledgment |
+| Finance | Manager-only evidence and reconciled bank facts | Agent finance exposure, inferred payout or bank execution by KEY OS |
+| Analytics | Definitions/cohorts/denominators/attribution visible | Signed/booking/completed conflated or unsupported forecast/ROMI |
+| Inbox/search | Scope-safe result, canonical link, accepted read receipt | PII leak, false read success or missing route treated as working |
+| Operations | Aggregate-first manager view with safe drill-down | Individual task/contact rows in broad overview |
+| Reliability/security | Protected runtime, scanner, backups, audit, runbooks and release approval | Demo mode, auth bypass, missing restore/security evidence |
+| Mobile/accessibility | Critical workflows usable by keyboard/screen reader and phone | Critical action inaccessible or layout blocks completion |
+
+### 78.11 Acceptance scenario inventory
+
+1. Manager landing screen exposes the primary daily queue without navigating through analytics.
+2. Agent landing screen exposes prioritized My Day with tasks and showings.
+3. Unsupported role receives an explicit safe no-access state.
+4. Local demo mode is visually unmistakable and cannot be confused with canonical Event Core.
+5. Manager can create a manual lead only through approved intake.
+6. Identity collision never silently selects one candidate.
+7. Duplicate submission returns the same canonical outcome without duplicate lead.
+8. Manager assignment is unavailable until named-action and BFF parity pass.
+9. Agent cannot see another agent's lead/contact/task through list, search, timeline or relation.
+10. Manager aggregate overview contains no individual task title/contact name or other D-07 prohibited row data.
+11. Manager task detail is unavailable unless a separate task-scope policy authorizes it.
+12. Agent task list exposes pagination/truncation and never claims complete results when bounded.
+13. My Day groups due/overdue/upcoming by explicit timezone.
+14. A task deep link opens the exact canonical lead/showing/deal record.
+15. Interaction can be saved without a follow-up task.
+16. Interaction with follow-up creates exactly one task.
+17. Duplicate interaction submission does not duplicate interaction or task.
+18. Interaction/task partial refresh failure does not replay the command.
+19. Completed/cancelled task remains terminal; no silent reopen.
+20. Showing requires a concrete property, not only a project.
+21. Showing availability warning is visible but warn-only.
+22. Attendance result is tied to exact calendar event.
+23. Property feedback is tied to exact showing and property.
+24. Buyer Matching uses authorized feedback and does not leak sibling leads.
+25. Booking is manager-only.
+26. Booking requires no developer link/document/attachment/evidence ID.
+27. Booking creates exactly one deal and immutable booking-agent snapshot.
+28. KEY OS never reserves/locks/releases or mutates developer inventory.
+29. Stale property status is never labelled live developer availability.
+30. Document acknowledgment wording identifies staff-entered status.
+31. Contract signing requires signedAt; attachment remains optional.
+32. Commission basis requires clean-scanned same-deal evidence.
+33. Finance workspace is manager-only; no agent finance/self-service routes appear.
+34. Bank transfers are not executed by KEY OS.
+35. Sales report distinguishes booking, signed and completed deal outcomes.
+36. Signed-contract headline and comparison include correct count/denominator.
+37. Every conversion metric displays cohort and denominator.
+38. Agent outcome labels attribution basis and protects small samples.
+39. Campaign report distinguishes observed UTM from reviewed attribution.
+40. ROMI/contribution margin remains unavailable until policy is approved.
+41. Search results are filtered by authorization before matching/ranking.
+42. Search deep links re-check current authorization on open.
+43. Notification mark-read does not show success without accepted BFF/Event Core POST.
+44. Notification read receipt does not change underlying CRM business state.
+45. Notification is not represented as a delivered customer communication.
+46. Partial panel failure does not erase successful primary content.
+47. Stale projection shows freshness and refreshes without command replay.
+48. Retry of a failed read is safe; retry of a write uses same idempotency context.
+49. Keyboard navigation and visible focus cover primary workflows.
+50. Screen reader announces validation errors, loading, success and failure.
+51. Critical phone workflows reflow without horizontal table dependency.
+52. Zoom/reflow does not hide primary actions or status.
+53. All date/time displays identify the effective timezone.
+54. Currency/decimal values remain unambiguous across reports.
+55. Manager Team metrics show denominator and attribution semantics.
+56. No leaderboard or unsupported agent capacity score is displayed.
+57. User can distinguish no data, no permission, stale data and load failure.
+58. Auth expiry returns to safe login and never replays an unconfirmed mutation.
+59. Release candidate uses protected canonical Event Core/BFF, not demo JSON.
+60. All P0 acceptance journeys A–G have recorded evidence before first real-client use.
+
+### 78.12 Open owner decisions
+
+1. Which role-specific start page is the first-release default: manager Today or agent My Day, with role-specific routing?
+2. Which manager Today/Needs Attention cards are mandatory for day one versus read-only later?
+3. Is the first-release manager task detail/reassignment required, or is aggregate-only manager operations sufficient for the pilot?
+4. Which exact follow-up fields are required when a follow-up task is selected, and what is the allowed “no follow-up” reason set?
+5. Which mobile devices/browser versions define the supported first-release target?
+6. Which accessibility conformance target is required for the first release?
+7. Which timezone is the agency default, and can individual users override it?
+8. Which metrics are mandatory on the first manager start page, and what are their approved denominators/cohorts?
+9. Who accepts the sales metric glossary and attribution policy?
+10. Which read-only Decision Center cards must ship in first release versus phase 2?
+11. Which unresolved source gates must be fixed before exposing each gated UI control?
+12. Who performs and signs off the first-release usability/pilot sessions, and what minimum evidence is required?
+13. What is the approved first-pilot team size and synthetic/real-data boundary?
+
+### 78.13 Readiness conclusion and next sequence
+
+**Verdict: product foundation is substantial, but first-release UX and acceptance readiness is BLOCKED.** The most important first-release work is not adding more modules. It is making a small number of canonical daily journeys coherent, secure, predictable and testable.
+
+Recommended sequence:
+1. Close P0 privacy and command gates: manager operations aggregate-only, identity intake safe boundary, interaction with optional follow-up, exact BFF/action parity for any exposed write.
+2. Define role-specific landing information architecture and deliver manager Today + agent My Day as read-only compositions over existing sources.
+3. Fix signed-contract headline and metric definitions; preserve cohort/attribution boundaries.
+4. Complete mobile/accessibility and partial-load/freshness semantics on journeys A–G.
+5. Execute synthetic end-to-end acceptance with evidence IDs and negative authorization tests.
+6. Rehearse a small supervised pilot only after WP-09P operational, WP-09Q security/privacy and WP-09R environment/release gates are accepted.
+
+Documentation-only. Static UI/source audit only. No UI, source, API, route, permission, workflow, provider, test, CI, browser, runtime, database, migration, environment, deployment or production changes. All 60 scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
