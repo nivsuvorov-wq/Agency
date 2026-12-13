@@ -360,13 +360,15 @@ document.addEventListener('submit', async event => {
     return;
   }
   button.disabled = true; errorNode.textContent = '';
+  const requestId = createForm.dataset.requestId || (createForm.dataset.requestId = crypto.randomUUID());
   try {
     const result = await crmRequest('/api/crm/leads', { method: 'POST', body: {
-      requestId: crypto.randomUUID(),
+      requestId,
       contact: { name: data.get('name'), phone: data.get('phone'), email: data.get('email') },
       source: data.get('source'), channel: data.get('channel'), property: data.get('property'),
       interestType: data.get('interestType'), interest: data.get('interest'), status: 'new'
     }});
+    delete createForm.dataset.requestId;
     createForm.reset(); createForm.hidden = true;
     toast(result.item?.duplicate ? 'Запрос уже был обработан.' : 'Лид и контакт созданы.');
     await loadCrmWorkspace();
@@ -377,7 +379,7 @@ document.addEventListener('submit', async event => {
   } finally { if (button.isConnected) button.disabled = false; }
 });
 document.addEventListener('input', event => {
-  if (event.target.form?.id === 'crmInteractionForm') {
+  if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id)) {
     delete event.target.form.dataset.idempotencyKey;
   }
 });
