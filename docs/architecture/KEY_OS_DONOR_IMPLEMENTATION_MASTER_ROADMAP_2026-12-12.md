@@ -1654,3 +1654,8 @@ Static review of donor catalogue, buyer requirements and matching v2 confirms bu
 ## Owner correction — agency works with developers (2026-12-13)
 
 The owner clarified that the agency works with developers, not owner-side sellers. The first-release commercial flow is buyer lead → buyer requirements → developer/project/unit inventory → matching/shortlist → showing → booking → deal → signed contract → commission. Purchase is the only first-release request type; investment is a purchase purpose. Seller requests, seller-owned property, owner mandates, secondary-market workflows and owner listing/Avito publication are excluded. Rental is deferred. This correction supersedes the earlier buyer/seller matrix and any draft proposal to support `sale` or secondary-market purchase. See `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md` and `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md`. No implementation authorized by this roadmap note.
+
+
+## Buyer journey traceability matrix — execution map (2026-12-13)
+
+The complete end-to-end execution map is now recorded in `docs/audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md`. Use it together with the Phase A readiness audit and buyer-to-commission process contract. It maps the buyer flow to canonical modules, data owners, operational responsibilities, dependencies, and acceptance gaps. It does not replace source reconciliation or runtime acceptance and does not authorize a new implementation package by itself.
