@@ -254,3 +254,10 @@ These decisions are authoritative and replace earlier unresolved recommendations
 - **Phone/email collision:** warn and send for manual review. Never automatically merge contacts. Any merge is a separate manual, audited action.
 
 The detailed access predicates, allowed task recipients, manager task capabilities and manual merge procedure must be specified before implementation. These are design gates, not permission to expose contact/task data broadly.
+
+
+## 13. Developer-led buyer scope and commission handoff (2026-12-13)
+
+Owner clarified that the agency works with developers. This process is therefore limited to buyer purchase requests for developer inventory. Seller/owner-side requests, seller-owned property, secondary-market workflow and owner publication are excluded. The complete process from inbound request to actual commission receipt is now specified in `KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md`.
+
+Key alignment: pre-booking activity remains on the lead; one CRM deal is created at confirmed booking; booking is not `won`; `won` is the signed-contract milestone; expected commission, confirmed commission basis, actual receipt and agent payout are separate facts. The developer's booking confirmation does not require a separate link or uploaded document. Financial commission basis still requires verified partner terms/evidence. No implementation is authorized by this process note.
