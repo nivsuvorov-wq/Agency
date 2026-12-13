@@ -297,3 +297,21 @@ These remain drafts. Railway is not approved, proposed RPO/RTO targets are untes
 ## Infrastructure and recovery docs — PR #167
 
 PR #167 imported the four documentation-only files from PR #127 into main at `04bf505e68ced92e1521cd554804fe867e06d078`. The Railway readiness audit includes a dated addendum for the #163–#165 source integrations. Provider selection remains open, RPO/RTO targets remain untested, and no off-platform backup or restore rehearsal has been performed. These documents are drafts, not operational authorization.
+
+
+## PR #145 — Phase A extraction map (2026-12-13)
+
+PR #145 remains an open Draft donor; it was **not merged**. Current PR diff: 160 files, +24,617 / −191. Its branch is divergent from current `main` (1,836 commits ahead / 62 behind), so wholesale merge remains prohibited.
+
+A static extraction map is now recorded in [KEY_OS_PR145_PHASE_A_EXTRACTION_MAP_2026-12-13.md](../architecture/KEY_OS_PR145_PHASE_A_EXTRACTION_MAP_2026-12-13.md). The selected Phase A sequence is:
+1. canonical real-estate catalogue;
+2. buyer requirements, deterministic matching and shortlist;
+3. canonical booking/inventory linkage and append-only deal lifecycle;
+4. showings/follow-up as a separate subsequent slice, after reconciling PR #151 dependencies;
+5. minimal manager cockpit based only on accepted canonical data.
+
+The donor branch contains duplicate migration numbers 020–023: object-field metadata/background-job queue; custom-field values/job scheduler; saved views/relation metadata; real-estate catalogue/record relations. Current main has candidate SQL migrations 001–019. Do not copy donor filenames or renumber in place. The extraction branch must create an explicit, unique migration registry and dependency map. Proposed Phase A-only numbering 020–023 is documented as a proposal, not applied schema.
+
+The Phase A map also records blockers: the catalogue migration's optional `key_object_metadata` insert depends on the generic metadata migration; the booking migration replaces an existing deal audit function and requires trigger review; candidate catalogue/buyer repositories use JavaScript `Number` for monetary fields and must be reconciled with the exact-decimal boundary imported through #165; the donor's full runtime/HTTP/UI replacements must not be copied wholesale.
+
+No PR #145 code or SQL was integrated by this checkpoint. No migrations were applied; no CI, local tests, PostgreSQL, browser acceptance or deployment is claimed. Preserve PR #145 and its branch unchanged.
