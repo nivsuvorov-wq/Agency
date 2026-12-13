@@ -137,3 +137,14 @@ The following stacked PRs have been retargeted to and merged into `integration/m
 - PR #135 exact decimal money remains held until full CI executes with usable runner evidence and the staged integration into Finance kernel/adapters is reviewed.
 - No production migration, VPS deployment, production credentials or real customer data were used.
 - Pre-merge CI for PRs #138–#144 was successful on the reported heads. No post-merge push workflow run was returned for the combined integration branch; integrated stack acceptance is still required.
+
+
+## Latest PR-history reconciliation and CI blocker
+
+The full PR preservation register and first technical reconciliation are now included from the latest `main` sync:
+- `docs/audits/KEY_OS_PR_001_151_PRESERVATION_INTEGRATION_REGISTER_2026-12-13.md`
+- `docs/audits/KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md`
+
+The technical reconciliation records that the latest workflow attempts for PR #137's source head `d511687dfaac44ac5a1a9ad89496722fa610e1b1` failed (run IDs `49128083209` and `49128083213`), while older attempts on the same head passed. The log endpoint returned a missing-blob error, so the cause is not established. This is a current CI blocker, independent of GitHub's mergeable flag. Therefore, the earlier green PR evidence for #137 and the downstream #138–#144 is historical pre-merge evidence only; the cumulative integration branch must pass a fresh full CI run before it can be considered a release candidate.
+
+The separate draft PR #158 is an attempt to integrate #131/#137 into a different branch `integration/pr-1-151-preservation-2026-12-13`; it is not the authoritative integration branch for this work. Do not merge #158 into this branch or into `main` without resolving its failed checks and comparing its cumulative patch against the already-integrated #131/#137 code.
