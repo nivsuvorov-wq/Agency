@@ -66,7 +66,7 @@ The PR #145 donor branch contains duplicate migration prefixes inside its own ch
 - `022_crm_saved_views.sql` and `022_object_relation_metadata.sql`
 - `023_real_estate_catalog.sql` and `023_record_relations.sql`
 
-This makes filename order insufficient as a migration plan. The later implementation branch also contains duplicate migration prefixes `030_finance_audit_completeness.sql` / `030_notification_receipts.sql` and `061_deal_developer_document_handoff.sql` / `061_finance_accounts_transfers.sql`. Therefore the collision problem is not limited to PR #145. No migration from these branches may be copied or applied until a canonical registry has been created.
+The migration runner currently sorts by numeric prefix and then filename, and its history records filenames/checksums. Therefore duplicate prefixes are not automatically duplicate migration identities; they do, however, leave dependency order implicit in lexical filename order and there is no semantic dependency registry in the inspected runner. This is deterministic but brittle and must be reviewed before extraction. The later implementation branch also contains duplicate migration prefixes `030_finance_audit_completeness.sql` / `030_notification_receipts.sql` and `061_deal_developer_document_handoff.sql` / `061_finance_accounts_transfers.sql`. Therefore the collision problem is not limited to PR #145. No migration from these branches may be copied or applied until the full sequence has been reconciled and an explicit dependency/order registry (or equivalent validated manifest) has been created.
 
 Required pre-extraction work:
 
