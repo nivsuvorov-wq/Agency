@@ -12,8 +12,8 @@
 | D-01 | Canonical backend/domain-write owner | OWNER-DECIDED | Event Core is the sole CRM backend/API and persistence owner; Local Admin is client-only | All CRM integration |
 | D-02 | Business/organization boundary | OWNER-DECIDED | One agency, one legal entity; no multi-tenant or organization/membership layer | Scope/schema |
 | D-03 | Identity/session authority | OWNER-DECIDED (2026-10-31) | Native KEY OS employee accounts: each employee has an individual login and password; Event Core owns credential verification and opaque server-side sessions. No external SSO/managed IdP dependency in the initial model. Login identifier and credential lifecycle details remain open. | Protected API |
-| D-04 | Trusted principal contract | OWNER-APPROVED (2026-12-12); environment/runtime acceptance pending | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
-| D-05 | Role and permission matrix | FIRST-SLICE ACTION POLICY OWNER-APPROVED (2026-12-12); broader matrix remains open | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
+| D-04 | Trusted principal contract | OWNER-APPROVED (2026-11-01); runtime/environment acceptance pending | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
+| D-05 | Role and permission matrix | FIRST-SLICE ACTION POLICY OWNER-APPROVED (2026-11-01); broader matrix remains open | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
 | D-06 | Lead assignment lifecycle | PARTIALLY OWNER-DECIDED | Manager assigns/reassigns; initial reason optional, reassignment reason mandatory; same-agent no-op; atomic current state/history/audit | Lead routing |
 | D-07 | Task assignee, visibility and reassignment handoff | OWNER-DECIDED | Independent task assignee; task visible to assignee OR current lead owner; manager chooses each open task recipient during lead reassignment | Task schema/API |
 | D-08 | Contact identity and deduplication | PARTIALLY OWNER-DECIDED | Shared contact across leads/agents; normalized phone/email collision warns for manual review; merge manual only, never automatic | Contacts/PII |
@@ -59,7 +59,7 @@ Internal security remains mandatory: server authentication, employee roles, agen
 
 **Explicitly not decided:** whether the login identifier is email or a separately assigned username; password enrollment/reset process; invitation/bootstrap ownership; MFA; session idle/absolute lifetimes; rate-limit and lockout thresholds; production secret and email-delivery services. Do not silently infer these from this decision.
 
-**D-04 policy contract was OWNER-APPROVED on 2026-12-12.** The trusted-principal/session and HTTP integration is source-mounted in the current Event Core candidate; runtime, environment and production acceptance remain pending. Do not equate source mounting with permission for public exposure or real customer data.
+**D-04 policy contract was OWNER-APPROVED on 2026-11-01.** The feature modules are integrated in the current Event Core candidate, but the active server entrypoint is intentionally contained and does not mount employee-auth or CRM handlers under the owner's 2026-12-12 containment authorization. Runtime, environment and production acceptance remain pending.
 
 **Minimum principal**
 - `user_id`
