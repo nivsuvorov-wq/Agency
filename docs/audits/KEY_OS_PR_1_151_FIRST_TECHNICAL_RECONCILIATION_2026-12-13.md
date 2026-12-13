@@ -255,7 +255,7 @@ The branch's own static workflow audit records important operational gaps:
 3. #145 — preserve; decompose later workspace capabilities into independently reviewed slices.
 4. #146–#150 — preserve as duplicate alternatives; no merge.
 5. #151 — preserve; freeze generic workflow engine expansion and defer product-aligned business slices.
-6. Continue with the remaining direct-main candidates (including Finance exact-decimal PR #135) through separate review, not by merging divergent donor branches.
+6. Continue with the remaining direct-main candidates through separate review; PR #135's bounded exact-money source slice is already integrated through PR #165, while its CI workflow changes remain deferred.
 
 **Release status remains NOT RELEASE READY.** CI quota is exhausted; no CI success or local PostgreSQL acceptance is claimed for the two merged slices or the deferred candidates.
 
