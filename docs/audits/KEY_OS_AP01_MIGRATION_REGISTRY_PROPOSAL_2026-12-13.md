@@ -366,3 +366,6 @@ Main \`key_leads\` has no \`commercial_outcome\` column. Its \`status\` is opera
 6. Disposable PostgreSQL, exact migration ledger/history and executable test path remain unavailable; no migration is approved to execute.
 
 This section records static source inspection only. No code, SQL, database, test or deployment changes were made.
+
+
+**Showing-feedback trigger precision:** migration 063's insert trigger enforces showing + completed + held, and its event-update trigger prevents later invalidation (including moving `ends_at` into the future). The insert trigger does not itself check the end-time condition, and neither trigger binds feedback `actor_id` to `responsible_agent_id`. Those two invariants currently rely on the repository path; direct-SQL bypass must be explicitly tested or blocked by additional database guards.
