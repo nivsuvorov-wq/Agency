@@ -119,6 +119,19 @@ Cross-cutting dependencies that must be traced, not copied automatically:
 
 The runtime and Local Admin files are broad integration surfaces. A safe extraction must be a focused patch against the current canonical implementation, not a file replacement from the donor branch.
 
+## 5A. Findings from the evolved Phase 2 implementation branch
+
+The later branch is materially more advanced than the original PR #145 snapshot. Prefer its domain decisions as the current implementation evidence, subject to static and runtime acceptance:
+
+- **Showing is an extension of the existing calendar event**, not a second showing aggregate. Migration 054 adds purpose, responsible agent and attendance result; 055 allows an event-linked recontact task without fabricating an interaction; 057 links one showing to multiple canonical properties/projects.
+- **Showing feedback is append-only and versioned** (migrations 063/065). The repository restricts feedback to the responsible agent and held showings. Its current implementation imports `crm-workflow-trigger-outbox-repository.mjs`; this coupling must be traced and kept from turning on the frozen generic workflow engine merely to record buyer feedback.
+- **Buyer matching v2 supersedes the simple equal-weight score** from the original PR #145 description. Migration 062 adds explicitness and per-criterion importance; the v2 evaluator exposes match/mismatch/unknown/unsupported criteria and explanations. Use this model as the candidate baseline, not the original ratio, after SQL/API/UI parity and permission review.
+- **Signed contract is a commercial milestone, not a legal review.** Migration 056 initially required an attachment, migration 060 relaxed attachment evidence to optional, and migration 071 aligns the schema so `contract_signed` requires `signed_at` while a supporting attachment remains optional. This matches the product decision: manager confirmation from an authoritative developer update; no mandatory copied contract or legal approval queue.
+- **Developer document handoff and deal document register are distinct.** Migration 061 extends the append-only lifecycle with handoff milestones; migration 066 adds manually created per-deal document items. Do not turn this into a generic legal-document platform or seeded checklist engine.
+- The evolved lifecycle repository has a stricter explicit transition graph than the original PR #145 snapshot. Do not reintroduce the old transition graph or treat booking/registration/completion as the `won` milestone.
+
+These are static source observations only. The evolved branch's presence of migrations and repositories does not establish that they were applied, tested, or accepted in a running environment.
+
 ## 6. Required acceptance before any Phase A import is called complete
 
 - Catalogue reads and manager writes are authenticated, audited and scoped.
