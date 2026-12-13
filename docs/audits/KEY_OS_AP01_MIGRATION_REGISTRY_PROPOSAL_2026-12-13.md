@@ -241,7 +241,7 @@ The planning inventory was captured at `e2d0af977bd4e9735fad2c7fb65dc56a346029a3
 
 ### 10.2 Lead outcome synchronization is not supplied by the donor lifecycle repository
 
-Static inspection of the Phase2 `deal-lifecycle-repository.mjs` shows that a `contract_signed` transition appends a deal lifecycle event and a `deal.lifecycle_changed` audit event. It does not update the lead's CRM commercial outcome to `won`. Therefore the business rule `contract_signed = won` is not yet a complete cross-aggregate command. AP-05 must implement and test an atomic lead/deal outcome synchronization or a clearly defined idempotent reconciliation mechanism. Do not mark the lead won merely because a booking exists; do not allow signed-contract and lead outcome to drift silently.
+Static inspection confirms the donor `deal-lifecycle-repository.mjs` appends `contract_signed` and a deal audit event but does not write a separate lead outcome. Main `key_leads` has operational `status` and `qualification_status`, but no `commercial_outcome` column; the deal lifecycle enum also has no literal `won` state. Therefore do not write `won` into `key_leads.status` or add an unapproved second source of truth. AP-05 must choose and test one canonical representation: preferably derive read-model commercial outcome `won` from the manager-confirmed `contract_signed` lifecycle event, while keeping `closed` and qualification independent. `lost` remains unavailable until its reason/evidence and transition policy are approved. If a persisted outcome field is later required, it must be separately approved and transactionally synchronized with the lifecycle event.
 
 ### 10.3 Calendar reminder queue is not notification delivery
 
@@ -249,7 +249,7 @@ The donor `crm-calendar-event-repository.mjs` imports `background-job-repository
 
 ### 10.4 Property feedback has a narrow outbox dependency, not a workflow-engine dependency
 
-The donor `crm-showing-feedback-repository.mjs` uses `crm-workflow-trigger-outbox-repository.mjs`. Its database dependency is the narrow migration 040 outbox plus migration 064's property-feedback event-type extension. This does not justify importing generic workflow policy/execution migrations 031–053. Any downstream workflow dispatch remains deferred until separately approved and tested.
+The donor `crm-showing-feedback-repository.mjs` uses `crm-workflow-trigger-outbox-repository.mjs`. Its database dependency is the narrow outbox migration 029 plus migration 036's property-feedback event-type extension (donor filenames 040 and 064 respectively). This does not justify importing generic workflow policy/execution migrations 031–053. Any downstream workflow dispatch remains deferred until separately approved and tested.
 
 ### 10.5 Signed-contract optional evidence boundary
 
@@ -279,7 +279,7 @@ The static dependency review now has four cross-cutting blockers before a final 
 1. Align the selected external-availability catalogue with Buyer Matching, Calendar and Showing Feedback reads; define freshness semantics without inventing a time threshold.
 2. Add the calendar lead/contact composite FK using main migration 009's existing unique target; confirm the showing actor/time-window boundary.
 3. Decide transaction wrappers, rerun policy and immutability behavior for migrations 025, 027 and 033–036; pin the PostgreSQL major version.
-4. Complete the purchase-only `request_type` data preflight and lead `contract_signed → won` cross-aggregate command design.
+4. Complete the purchase-only `request_type` data preflight and decide the canonical `contract_signed → won` read-model representation; do not overload lead work status.
 
 These are review findings, not proposed code changes. No SQL or runtime tests were run.
 
@@ -309,3 +309,64 @@ These are review findings, not proposed code changes. No SQL or runtime tests we
 | 040 manager validation | Explicit transaction | Manager-only signed-contract actor; optional evidence must be clean and same-deal. |
 
 This matrix is static. No SQL parser, PostgreSQL execution, EXPLAIN plan, transaction-failure simulation or migration rerun was performed.
+
+
+## 11. AP-01 source-contract reconciliation (static, 2026-12-13)
+
+### 11.1 Canonical property availability contract
+
+The selected PR #168 migration \`020_real_estate_catalog.sql\` defines:
+
+| Entity | Field | Meaning |
+|---|---|---|
+| \`key_developers\` | \`status\` | Agency-maintained partner record state: active/inactive |
+| \`key_projects\` | \`status\` | Agency-maintained project record state: active/completed/paused/archived |
+| \`key_properties\` | \`external_availability\` | Developer/source-reported observation: available/unavailable/unknown |
+| \`key_properties\` | \`availability_checked_at\` | Timestamp of latest availability observation |
+| \`key_properties\` | \`source_kind\`, \`source_label\`, \`source_note\` | Observation provenance |
+| \`key_properties\` | \`price_checked_at\` | Timestamp of latest price observation |
+
+There is **no \`key_properties.status\` column** in the selected catalogue schema. The PR #168 repository's \`status\` filter and payload validation are intentionally limited to developers/projects; properties use the separate \`externalAvailability\` filter. Do not create a compatibility alias that silently maps property \`status\` to agency inventory state.
+
+The donor Buyer Matching repository has four incompatible property-status uses: shortlist/read projection (\`p.status AS property_status\`), shortlist insertion (\`status='available'\`), candidate query (\`p.status='available'\`) and interested-state validation (\`p.status='available'\`). Calendar reads property \`status\` in its linked-unit projection and JSON aggregate. Showing Feedback reads \`p.status AS property_status\`. All these must move to \`external_availability\` plus \`availability_checked_at\`, and expose the source observation as such. \`key_projects.status\` and \`key_developers.status\` remain independent partner/catalogue record states.
+
+The catalogue repository requires \`availability_checked_at\` for non-unknown observations and \`price_checked_at\` when price is supplied; the SQL table currently has no matching cross-field CHECK constraints. Add database-level checks in the canonical catalogue migration after verifying legacy/import preflight. Unknown availability should have a null checked timestamp; available/unavailable must have one. A non-null price must have a price-check timestamp.
+
+No approved numeric freshness window was found in the source or owner decisions. Do not invent one. Until an owner-approved freshness policy exists, expose the value as the **last reported observation**, never as live/guaranteed stock; a positive client-facing availability promise requires fresh manual/developer reconfirmation. Missing timestamps remain unknown. The booking/deal lifecycle must never mutate \`external_availability\`, \`availability_checked_at\` or property history.
+
+### 11.2 Calendar and showing integrity
+
+- Main migration 009 provides \`key_leads_lead_contact_uq (lead_id, contact_id)\`. The proposed calendar migration must add a composite FK from \`key_calendar_events(lead_id, contact_id)\` to that exact target after an identifier-only mismatch preflight; separate FKs do not prove the pair belongs together.
+- Calendar property reads must use the canonical availability observation fields above. Calendar commands may link catalogue properties but cannot reserve or change developer stock.
+- Showing Feedback repository checks agent ownership, completed/held showing state and that \`ends_at <= clock_timestamp()\` before recording feedback. Existing SQL trigger coverage must be verified against these rules; actor binding and time-window checks currently rely on the repository path. Acceptance must test wrong agent, before-end, not-held, not-completed, correction and concurrent retries. Consider equivalent DB guards so direct SQL cannot bypass critical invariants.
+- Calendar event/property and feedback history are append-/audit-sensitive; preserve existing trigger and outbox semantics. The feedback outbox dependency is migration 029 plus event-type extension 036, not a generic workflow engine import.
+
+### 11.3 Purchase-only ingress contract and legacy safety
+
+The main \`key_leads\` schema and read models expose \`property\`, \`interest_type\`, \`interest\`, operational \`status\` and \`qualification_status\`; no \`request_type\` or buyer \`request_details\` exists. The reviewed manual ingress HTTP adapter accepts \`property\`, \`interestType\`, \`interest\` and caller-supplied \`status\`; the manual repository persists the legacy interest fields and allows status values including \`qualified\` and \`closed\`. Therefore migration 022 alone does not deliver the buyer-only contract.
+
+AP-02 must update the manual form, HTTP allowlist/validation, manual repository, trusted provider/webhook normalization and lead read models together:
+- new supported records require \`request_type='purchase'\`;
+- \`purchase_purpose\` may represent own-use/investment; investment is not a separate pipeline;
+- \`request_details\` contains only approved buyer criteria (location/complex, budget/currency, rooms, area, timing, payment/mortgage and other explicitly approved buyer fields);
+- no seller identity, owner mandate, seller-owned property, expected sale price or secondary-market fields;
+- \`interest_type\` and \`interest\` remain enquiry topic/details and are never repurposed as request direction;
+- caller-supplied operational \`status\` is removed from create payload; server starts new leads at \`new\` and qualification \`pending\`;
+- legacy records are NULL/unresolved unless purchase meaning is proven by trusted structured source metadata; do not infer from free text, property code, campaign or \`interest_type\`; rental/unrecognized requests remain manager review.
+
+The current corrected request-data contract document is buyer-only. Older seller/sale paragraphs in the lifecycle contract are historical and superseded by its later owner clarification; they must not be used as implementation requirements.
+
+### 11.4 Commercial outcome representation
+
+Main \`key_leads\` has no \`commercial_outcome\` column. Its \`status\` is operational work status and \`qualification_status\` is qualification; neither may hold \`won\`/\`lost\`. Donor deal lifecycle emits \`contract_signed\`, requires \`signed_at\` and manager authorization, permits null attachment evidence, and explicitly avoids changing developer stock. Its status enum has no \`won\`/\`lost\` values. The safest current design is a derived commercial outcome in the read model: \`won\` when a manager-confirmed \`contract_signed\` event exists; \`lost\` remains unresolved until its own approved policy/event. Do not create duplicate writable outcome state without explicit approval.
+
+### 11.5 Remaining AP-01 acceptance blockers after this pass
+
+1. Owner approval of availability freshness policy (or explicit manual-reconfirmation-only first-release behavior).
+2. Canonical catalogue SQL CHECK constraints for availability/price checked timestamps.
+3. Calendar composite lead/contact FK and direct-SQL vs repository showing-feedback integrity boundary.
+4. Purchase-only request_type preflight and AP-02 ingress/read-model contract; no seller-side fields.
+5. Derived \`won\` read-model contract and deferred \`lost\` policy; no write to operational \`key_leads.status\`.
+6. Disposable PostgreSQL, exact migration ledger/history and executable test path remain unavailable; no migration is approved to execute.
+
+This section records static source inspection only. No code, SQL, database, test or deployment changes were made.
