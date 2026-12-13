@@ -167,3 +167,8 @@ No tests, PostgreSQL, browser acceptance, migrations or deployment were executed
 - Donor roadmap: `docs/architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md`
 
 **Owner decision:** this map narrows engineering scope. It does not authorize production data, migrations, deployment, external integrations or a pilot.
+
+
+## 8. AP-00 current-main correction (2026-12-13)
+
+The later AP-00 direct source review is authoritative for the current main baseline: `docs/audits/KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`. It confirms that main already owns `020_crm_history_integrity.sql`; therefore the bounded catalogue donor migration `020_real_estate_catalog.sql` in PR #168 cannot be imported as numbered. The complete PR #145 donor filename inventory also reveals duplicate prefixes 020, 021, 022 and 023; the evolved phase2 branch adds duplicate prefixes 030 and 061. The dedicated catalogue, Buyer Matching v2, deal lifecycle and showing/property-link repositories remain donor-only/missing from main. Do not rely on older statements in this extraction map as evidence of main integration; use AP-00 plus the current traceability matrix.
