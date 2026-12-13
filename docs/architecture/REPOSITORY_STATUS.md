@@ -705,3 +705,10 @@ No source/SQL/runner/database changes, no migration execution, and no PostgreSQL
 AP-01 proposal §15 now contains a 021–040 source identity inventory: exact donor refs and Git blob SHAs, custom 022, main foundation anchors 001/009/011, protected main 020, and dispositions for every slot. Required rewrites/hardening are 023, 025, 028, 033 and 035. Migration 031 is deferred from first-release allowlist pending owner decision. Git blob SHAs are provenance IDs, not SHA-256 migration checksums.
 
 Inventory/provenance review is complete for this pass; executable manifest and migration allowlist are still DRAFT / NOT APPROVED. No SQL or runtime source was changed, no migration was applied, and no PostgreSQL/CI/API/browser tests were run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+## 27. AP-01 main migration prerequisite graph correction (2026-12-13)
+
+The AP-01 static dependency graph was refined against actual main SQL. Relevant foundation order: 001 (contacts/leads/pgcrypto) → 003 (users/interactions/tasks) → 004 (responsible_user_id FK; requires 003) → 005 (audit events; header requires 003 + 004) → 009 (lead/contact composite integrity) → 011 (deals; insert audit trigger writes key_audit_events, so requires 003/005/009) → 020 (protected existing history-integrity migration).
+
+The proposed 021–040 rows now explicitly identify these object dependencies. In particular 022 alters key_leads and does not need key_users; 023 does; 025 requires 005 + 011 + 023; 029 requires 005 + 021. See AP-01 proposal §§15.3–15.4.
+
+This remains static source review. No SQL/runtime change, migration execution, PostgreSQL test or CI run occurred. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED; INTERNAL_ONLY / NOT PRODUCTION APPROVED.
