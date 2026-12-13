@@ -54,6 +54,13 @@ test('pipeline is disabled unless both read-only adapter and private archive are
   assert.equal(pipeline.getStatus().databasePersistenceEnabled, false);
   await assert.rejects(pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }),
     error => error.code === 'TOCHKA_IMPORT_PIPELINE_DISABLED');
+  const noLookups = createTochkaStatementImportPipeline({
+    adapter: { getStatus: () => ({ configured: true }), fetchStatement: async () => statement() },
+    archiveStorage: { enabled: true, putStatementArtifact: async () => ({}) }
+  });
+  assert.equal(noLookups.getStatus().enabled, false);
+  assert.equal(noLookups.getStatus().identityLookupConfigured, false);
+  assert.equal(noLookups.getStatus().movementMatcherConfigured, false);
 });
 
 test('pipeline archives original bytes, performs exact-only duplicate and movement lookups, and returns review candidates', async () => {
