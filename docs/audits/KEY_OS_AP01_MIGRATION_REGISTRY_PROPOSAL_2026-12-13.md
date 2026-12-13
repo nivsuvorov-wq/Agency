@@ -606,3 +606,37 @@ Inspection of the SQL headers and DDL adds an explicit prerequisite chain that t
 For a fresh-install baseline, the canonical 021–040 sequence must begin only after the approved existing main chain has completed through 020. For an upgrade, the actual applied history and checksums for the existing main chain must be independently verified; a current file snapshot is not proof of database state.
 
 Corrected foundation order for the relevant main objects: 001 → 003 → 004 → 005 → 009 → 011 → 020. This is a dependency summary for the inspected files, not a substitute for verifying every intervening main migration and the target database ledger.
+
+### 15.5 Transaction-boundary reconciliation across donor SQL (2026-12-13)
+
+Static review of the 19 donor SQL files shows that 034_crm_attachments.sql and 074_calendar_event_command_idempotency.sql have no explicit BEGIN/COMMIT boundary. The other 17 donor files contain BEGIN/COMMIT (comments may precede BEGIN). This is not a reason to run 034/074 outside a transaction: the canonical runner must own the transaction for every migration.
+
+**Atomicity rule for the canonical format:** canonical migration SQL must not issue its own transaction-control statements. The Event Core runner opens one transaction, executes the complete canonical SQL body, inserts the migration ID + SHA-256 + manifest revision into migration history, and commits once. If either DDL or history insertion fails, it rolls back both. Therefore donor BEGIN/COMMIT wrappers must be removed when producing canonical files; 034/074 must be included in the same runner-owned transaction rather than treated as special autocommit migrations.
+
+Static donor transaction inventory:
+
+| Canonical slot | Donor file | Donor transaction boundary | Required canonical treatment |
+|---|---|---|---|
+| 021 | 020_background_job_queue.sql | BEGIN/COMMIT | Strip donor wrapper; runner-owned transaction |
+| 023 | 020_real_estate_catalog.sql | BEGIN/COMMIT | Strip donor wrapper; add timestamp CHECKs |
+| 024 | 024_buyer_matching.sql | BEGIN/COMMIT | Strip donor wrapper; runner-owned transaction |
+| 025 | 025_canonical_booking_inventory.sql | BEGIN/COMMIT | Strip wrapper; rewrite unguarded constraints and add preflight |
+| 026 | 026_deal_lifecycle.sql | BEGIN/COMMIT | Strip wrapper; preflight seed/sequence collisions |
+| 027 | 034_crm_attachments.sql | No explicit wrapper | Runner must wrap entire file |
+| 028 | 035_crm_calendar_events.sql | BEGIN/COMMIT | Strip wrapper; add composite lead/contact FK |
+| 029 | 040_workflow_trigger_outbox.sql | BEGIN/COMMIT | Strip wrapper; runner-owned transaction |
+| 030 | 054_crm_showing_integrity.sql | BEGIN/COMMIT | Strip wrapper; preflight legacy rows and approved DB guards |
+| 031 | 055_crm_showing_recontact_tasks.sql | BEGIN/COMMIT | Strip wrapper; optional/deferred scope |
+| 032 | 057_calendar_event_properties.sql | BEGIN/COMMIT | Strip wrapper; runner-owned transaction |
+| 033 | 074_calendar_event_command_idempotency.sql | No explicit wrapper | Runner must wrap entire file; add TRUNCATE guard |
+| 034 | 062_buyer_matching_v2_requirement_metadata.sql | BEGIN/COMMIT | Strip wrapper; test JSONPath on PostgreSQL 16 |
+| 035 | 063_calendar_event_property_feedback.sql | BEGIN/COMMIT | Strip wrapper; add approved actor/end-time enforcement and TRUNCATE guard |
+| 036 | 064_workflow_outbox_property_feedback_events.sql | BEGIN/COMMIT | Strip wrapper; preflight current event/entity type rows |
+| 037 | 065_buyer_feedback_history_lookup_index.sql | BEGIN/COMMIT | Strip wrapper; validate query/index fit |
+| 038 | 071_deal_lifecycle_schema_alignment.sql | BEGIN/COMMIT | Strip wrapper; preflight legacy status/evidence; NOT VALID needs explicit disposition |
+| 039 | 072_signed_contract_evidence_attachment_retention.sql | BEGIN/COMMIT | Strip wrapper; test concurrency/locking and same-deal relation |
+| 040 | 073_signed_contract_evidence_database_validation.sql | BEGIN/COMMIT | Strip wrapper; verify active manager actor rule |
+
+**Additional non-rerun safety:** donor 025 adds unique/FK constraints without existence guards; it must not be made rerunnable by blindly swallowing duplicate-object errors. The runner's immutable ledger prevents a legitimate second application; fresh/upgrade preflight must prove whether the migration is absent or already applied. Donor 026 seeds lifecycle events for existing deals; preflight must detect existing lifecycle rows and sequence collisions before any seed write. These are explicit rewrite/acceptance gates.
+
+All findings are static. No SQL rewrite, runner change, database execution or PostgreSQL test occurred.
