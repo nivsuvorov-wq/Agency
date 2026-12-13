@@ -331,3 +331,40 @@ These files do not define a safe migration sequence. Later project source/audit 
 **Phase boundary:** for an agency up to 10 people, Phase A needs the real sales cycle, safe access, basic manager visibility and minimum finance controls. It does not need a generic workflow designer, full marketing analytics, advanced custom-object builder, multi-team hierarchy, HRIS, BI warehouse or enterprise governance.
 
 **Evidence limits:** this is a static GitHub source/document review. No tests, CI, PostgreSQL, browser, deployment or production migration were run. PR #145 and its branch remain preserved; no files or refs were deleted or rewritten.
+
+
+## Third reconciliation checkpoint — PRs #166–#167 (2026-12-13)
+
+### PR #166 — Argon2id decision record
+
+**Disposition: merged into main as documentation-only checkpoint.**
+
+- PR #166 preserves the original package comparison and acceptance gates.
+- The record now distinguishes source integration from operational acceptance: `argon2@0.45.1` is pinned in the Event Core package/lockfile and the Argon2id adapter/login source is integrated.
+- Native-addon tests, deployment-image compatibility and load benchmarks remain unverified.
+- Production Argon2 parameters and deployment are not approved.
+- No CI run or local test run is claimed.
+
+### PR #167 — infrastructure and disaster-recovery baseline
+
+**Disposition: merged into main as a four-file documentation-only import.**
+
+- Imported the Infrastructure Design v1, Provider Selection Matrix, Disaster Recovery Runbook v1 and Railway staging-readiness audit.
+- These remain design/review documents, not deployment approval.
+- Railway remains a candidate provider, not an approved production provider.
+- Proposed RPO/RTO targets are not proven; the disaster-recovery runbook has not been exercised.
+- Source-level auth/CRM/MFA integrations do not establish runtime acceptance, deployment readiness or permission to use real customer data.
+- No code, secrets, provider configuration or CI workflows were changed.
+
+### Updated main baseline
+
+PRs #163–#167 are now confirmed merged. The previously documented dispositions remain unchanged:
+- #163–#164: candidate auth/CRM/MFA runtime slices, statically reviewed but not locally or CI tested.
+- #165: bounded exact-money input hardening; the broader Finance migration remains incomplete.
+- #166–#167: decision/infrastructure documentation only.
+
+### Next reconciliation rule
+
+Continue importing only bounded, independently reviewed packages based on the latest `main`. Do not merge cumulative donor branches (#145/#151) wholesale or treat preserved PRs as automatically accepted. Before each import, compare every changed path against the merge base and current `main`; record exact path counts, deletions, migration/dependency effects and verification limits. CI quota exhaustion remains a verification limitation, never a test-pass claim.
+
+**Release status: NOT RELEASE READY.** No new CI, local test, PostgreSQL, browser, deployment or production-data acceptance is claimed by this checkpoint.
