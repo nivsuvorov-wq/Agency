@@ -388,3 +388,6 @@ Added `tochka-statement-registry-contract.mjs`, a pure metadata draft builder. I
 
 
 WP-0.4ci runtime composition follow-up: Event Core exposes the pure draft builder as `bankIntegrations.tochkaStatementRegistry.buildDraft`. No HMAC key is configured by default, no durable records are written, and bank import/reconciliation remain disabled.
+
+
+WP-0.4cj: documented the persistence transaction contract, including sorted advisory locks, immutable batch/line/observation inserts, digest conflict semantics, rollback and candidate-only provenance. Added a pure non-executable transaction-plan builder and a `.sql.draft` artifact outside migration discovery. Fingerprint key version is explicit; key rotation and cross-version identity remain unresolved. Tests AUTHORED / NOT_RUN. No database writer, migration, endpoint or runtime activation.
