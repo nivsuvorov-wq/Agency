@@ -17209,3 +17209,246 @@ Recommended sequence:
 7. Defer external guests, client chat, federation, voice/video, autonomous participants, offline send and broad attachments.
 
 Documentation-only. No source, schema, route, permission, UI, message store, conversation, notification, Inbox, task, approval, external communication, finance, CRM, employee record, attachment, migration, test, CI, runtime, browser, database, environment, export, provider or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 91. WP-10F — Employee Feedback, Ideas & Continuous Improvement
+
+**Status:** documentation-only target contract. This package defines a safe, traceable way for employees and managers to report friction, propose improvements, identify defects and follow approved changes through to verified outcomes. It complements WP-10E internal collaboration, WP-10D knowledge governance, WP-09P incident/reliability, WP-09S product readiness and WP-09V business-process configuration. It is not a second task system, public suggestion box, employee surveillance mechanism, automatic policy editor or autonomous product backlog.
+
+### 91.1 Purpose and principles
+
+KEY OS should make operational friction visible without requiring employees to know the internal organizational structure or engineering terminology. A person should be able to describe what they were trying to do, what happened, the impact and what would help. The system routes the report to an accountable owner, preserves its status and communicates the disposition.
+
+Core principles:
+- reporting a problem is safe and does not itself become a negative performance signal;
+- feedback is not automatically a defect, policy change, task, approval or product commitment;
+- one canonical record exists for each accepted improvement/incident/change, with links from related reports;
+- the reporter can see the handling state and a reasoned outcome, subject to confidentiality;
+- duplicate reports are linked, not silently discarded;
+- evidence is minimized and permissioned;
+- no automatic production changes or broad employee scoring.
+
+### 91.2 Intake channels and report types
+
+Provide a contextual “Report an issue / Suggest an improvement” entry point in supported workspaces, plus a central feedback inbox for the submitter's own reports. Supported report types:
+1. **Product defect:** behavior differs from approved contract or expected shipped behavior.
+2. **Data quality issue:** incorrect, missing, duplicate or stale canonical data.
+3. **Process friction:** an approved process is unclear, redundant or difficult to execute.
+4. **Knowledge correction:** policy/SOP/reference is outdated, contradictory or unclear; route to WP-10D.
+5. **Security/privacy concern:** suspected access leak, credential exposure, suspicious activity or personal-data mishandling; route to restricted WP-09Q/security incident handling.
+6. **Reliability incident:** outage, failed job, repeated timeout, lost projection or degraded service; route to WP-09P incident handling.
+7. **Workflow/access request:** request for a capability, role or access change; route to explicit approval and access governance, never self-grant.
+8. **Training/support need:** route to WP-10C Academy/support; does not become competency failure by default.
+9. **Business improvement idea:** proposal for a measurable operational outcome.
+10. **Positive feedback / observed good practice:** capture reusable learning without exposing customer or employee data.
+
+The intake type is an initial classification, not a final diagnosis. A triage owner may reclassify with reason and notify the reporter.
+
+### 91.3 Structured intake contract
+
+A report includes stable ID, submitter identity, created timestamp, report type, short title, description, affected workspace/process, expected vs observed behavior where applicable, impact/severity as perceived by reporter, frequency, safe reproduction steps, optional authorized canonical record reference, optional sanitized attachment/evidence, sensitivity label, consent/contact preference where appropriate, routing owner, status, timestamps and resolution summary.
+
+Fields must be conditional by type. Do not force an employee to attach a client record or include personal data to submit a report. Client names, phone numbers, emails, bank data, passwords, tokens and session material must not be copied into free text or logs. Prefer a permission-checked canonical record reference over a pasted screenshot/export. Attachments, if enabled, reuse WP-09L private scanning/storage controls and remain inaccessible outside the report's authorized scope.
+
+The reporter's impact estimate is retained as their perspective, not an objective SLA or severity determination. Triage may adjust priority with a recorded rationale.
+
+### 91.4 Identity, confidentiality and anti-retaliation
+
+Reports are attributable to an authenticated employee by default to enable follow-up and prevent impersonation. Whether confidential or anonymous reporting is supported is an explicit owner/legal decision, not an implied promise. Do not label a report anonymous if administrators or audit systems can identify its source.
+
+Visibility is purpose-limited:
+- reporter can view their own report and non-confidential status/outcome;
+- triage team sees only reports in its assigned scope;
+- security/privacy reports use restricted reviewers and must not appear in ordinary manager dashboards;
+- line managers do not automatically see every private report submitted by their team;
+- organization-wide analytics use aggregation and minimum cohort thresholds;
+- reporter identity is hidden from broader audiences unless disclosure is authorized and necessary.
+
+Submitting feedback, declining an idea, reporting a defect or raising a safety concern must not automatically affect performance ratings, goals, compensation, promotion or task assignment. Retaliation concerns route to a separate protected process defined by the owner; ordinary product triage cannot adjudicate employment disputes.
+
+### 91.5 Triage, priority and routing
+
+Triage states: submitted → acknowledged → triaging → classified → accepted / declined / duplicate / needs_information / routed_external → in_progress → resolved / verified / closed. Some paths may skip states with an audit reason. Reopened reports preserve prior history.
+
+Priority uses impact, affected scope, reproducibility, security/privacy risk, business criticality and available workaround. Security/privacy exposure and suspected data loss follow incident response immediately; they must not wait in a normal ideas queue. A high reporter-selected severity is a signal for triage, not an automatic priority override.
+
+Each active item has one accountable owner, next action, due basis or review date, status, last update and escalation path. Team queues may have collaborators, but accountability remains singular. SLA targets and response commitments require owner approval; do not invent deadlines in UI copy.
+
+### 91.6 Duplicate and related-report handling
+
+Reports that describe the same root issue may be linked to a canonical parent item with a duplicate/related classification, preserving each reporter's submission and notification. Duplicate detection may suggest matches but must not auto-merge or expose restricted report contents. A reporter receives a safe status such as “linked to an existing issue” without disclosure of confidential details.
+
+One underlying defect may have many reporters; one report may reveal multiple independent causes. Split/merge decisions require triage authority, reason and audit. Closing a duplicate does not close the canonical issue until its own acceptance criteria are met.
+
+### 91.7 From feedback to canonical work
+
+Accepted reports may create or link to a canonical task, incident, knowledge correction, access request, product backlog item or approved change request. Conversion is explicit, typed, permission-checked and idempotent. The source report remains linked and retains its own lifecycle.
+
+An idea is not a commitment. Acceptance into discovery does not promise implementation or delivery date. A product change follows normal prioritization, owner approval, implementation, review, release and evidence. A workflow policy change requires WP-09V governance and, where applicable, WP-10D publication. A defect report cannot authorize a production hotfix; emergency response follows controlled incident/change procedures.
+
+### 91.8 Status visibility and reporter communication
+
+The reporter's view shows submission receipt, current state, responsible queue or public-facing owner label, last update, request for information, linked public-safe issue reference, disposition and resolution summary. It should not expose internal security analysis, other reporters' identities, private comments, sensitive architecture or unapproved delivery estimates.
+
+Notifications use the existing typed Inbox/notification infrastructure. A notification is not a resolution. The system must not send external client messages as a result of employee feedback. If more information is requested, the report enters needs_information with a clear prompt; reminders and closure rules require approved policy.
+
+Declined ideas receive a concise reason category and explanation where safe: out of scope, duplicate, insufficient evidence, risk/constraint, not currently prioritized or alternative already exists. “No” is a valid outcome; silent disappearance is not.
+
+### 91.9 Improvement experiment and outcome verification
+
+For accepted process/product improvements, define before implementation:
+- problem statement and affected users/workflow;
+- baseline measure and source, if measurable;
+- expected outcome and guardrail metrics;
+- scope, owner, hypothesis and time window;
+- risk, dependencies and rollback/stop criteria;
+- approval and change record;
+- post-change verification method.
+
+Distinguish shipped change from measured outcome. A release can be successful technically while the business hypothesis fails. Do not claim ROI or productivity improvement without valid baseline, comparable cohorts and attributable evidence. Avoid individual employee before/after scores where context or sample size is insufficient.
+
+For small operational experiments, use limited scope, explicit owner, opt-in or approved audience, synthetic/test data where possible, and a time-bounded review. Experiments may not bypass access controls, client consent, financial reconciliation, legal review or production change governance.
+
+### 91.10 Feedback analytics and learning loops
+
+Manager and product views may summarize:
+- report volume by type/domain and time;
+- acknowledgement and resolution aging against approved targets;
+- recurring friction themes;
+- reopened/duplicate rate;
+- affected workflows and employee cohorts at safe aggregation;
+- accepted/declined/implemented disposition;
+- verified outcome and unresolved guardrail effects.
+
+Metrics must disclose denominator, period, scope and data freshness. Low-volume cohorts are suppressed or combined to prevent identification. Raw report volume is not proof of poor performance; high reporting may indicate trust and transparency. Do not create employee rankings by number of complaints, ideas, reports, response speed or adoption.
+
+Trend analysis may identify training gaps, outdated SOPs, UI defects or process ambiguity, but recommendations remain proposals until reviewed by the accountable owner.
+
+### 91.11 Integration with existing workspaces and systems
+
+- **WP-10E Collaboration:** discussions may link a report; chat is not the report's canonical status.
+- **WP-10D Knowledge:** knowledge corrections route to the exact article version/section and remain pending until approved.
+- **WP-10C Academy:** training/support feedback informs content review; it does not automatically alter competency records.
+- **WP-10B My Day:** reporter sees own reports and requested follow-ups, not a duplicate task engine.
+- **Manager Workbench:** surfaces authorized aggregate themes and owned exceptions; no private report leakage.
+- **Decision Center:** records material owner decisions and links accepted/declined ideas.
+- **WP-09P Reliability:** incidents and service degradation route to operational incident lifecycle.
+- **WP-09Q Security:** sensitive reports enter restricted security/privacy response.
+- **WP-09S Product readiness:** accepted defects feed release acceptance and evidence register.
+- **WP-09V Process governance:** approved process changes use canonical configuration and owner sign-off.
+
+### 91.12 Reliability, privacy and abuse controls
+
+Intake must be durable and idempotent. Duplicate submit retries with the same idempotency key return the same report; same key with materially different payload is rejected. A timeout is resolved by lookup before retry. Upload failure must not discard the text report. Rate limits and abuse controls prevent spam without blocking legitimate safety reports.
+
+All state transitions, reassignment, classification changes, duplicate linking, access, export, redaction and closure are audited. Audit stores minimal metadata; report body and attachments remain in protected storage. Export is restricted and purpose-bound. Retention and deletion follow approved record classes and WP-09Q privacy governance.
+
+The system must distinguish unavailable service from successful submission. If durable receipt cannot be confirmed, display “not submitted / confirmation unavailable” and preserve a safe retry path; never show a false success state. No offline submission queue is enabled in the first slice unless separately designed.
+
+### 91.13 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| FB-01 | P0 | Approve report types, scope and exclusions | Owner-approved taxonomy |
+| FB-02 | P0 | Define confidentiality, anonymity and anti-retaliation boundaries | Privacy/HR/legal decision |
+| FB-03 | P0 | Define restricted security/privacy routing | Security incident handoff |
+| FB-04 | P0 | Define structured intake, PII minimization and attachment policy | Data contract |
+| FB-05 | P0 | Define triage states, ownership and escalation | State/role matrix |
+| FB-06 | P0 | Define conversion to canonical task/incident/change records | Typed command contract |
+| FB-07 | P1 | Design contextual report entry points and reporter inbox | UX/permission specification |
+| FB-08 | P1 | Define duplicate/related issue linking and split/merge governance | Triage/audit contract |
+| FB-09 | P1 | Define priority rubric and service targets | Owner-approved rubric |
+| FB-10 | P1 | Define status visibility and safe reporter communication | Notification/privacy contract |
+| FB-11 | P1 | Define accepted/declined rationale categories | Disposition policy |
+| FB-12 | P1 | Define improvement experiment and outcome verification | Experiment template |
+| FB-13 | P1 | Define aggregate analytics and small-cohort suppression | Metrics/privacy policy |
+| FB-14 | P1 | Integrate knowledge corrections with WP-10D version references | Cross-reference contract |
+| FB-15 | P1 | Integrate defect/incident/security routes with WP-09P/Q/S | Routing and evidence map |
+| FB-16 | P1 | Define audit, retention, export and redaction | Records policy |
+| FB-17 | P2 | Define localization/accessibility and mobile capture | UX acceptance |
+| FB-18 | P2 | Define feedback trend review cadence and governance forum | Operating calendar |
+| FB-19 | P2 | Define opt-in bounded experiments and stop criteria | Experiment governance |
+| FB-20 | P2 | Define legacy feedback migration, if required | Provenance-preserving migration |
+
+### 91.14 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Employee can submit a report without attaching a client record.
+2. Report type controls conditional fields and routing.
+3. Reporter impact estimate is not treated as objective severity.
+4. Security/privacy concern routes to restricted response without ordinary manager exposure.
+5. Report submission does not affect performance or compensation automatically.
+6. Anonymous/confidential status is never promised without an approved model.
+7. Reporter can view their own safe status and disposition.
+8. Triage sees only assigned/authorized report scopes.
+9. Duplicate reports preserve each original submission and reporter visibility.
+10. Duplicate suggestion does not expose restricted report details.
+11. Reclassification records actor, reason and notification.
+12. Every active item has one accountable owner and next action.
+13. Security incident bypasses normal product triage queue.
+14. Accepted feedback links to a canonical task/incident/change record.
+15. Conversion is typed, permissioned and idempotent.
+16. Source report remains traceable after conversion.
+17. Idea acceptance does not promise delivery or date.
+18. Workflow change requires canonical process governance.
+19. Knowledge correction references exact published version and section.
+20. Chat conversation does not substitute for report status.
+21. Reporter receives a safe acknowledgement without false success.
+22. Ambiguous timeout is resolved by idempotent lookup.
+23. Attachment failure does not discard the text report.
+24. Export and redaction are restricted and audited.
+25. Low-volume analytics suppress identifying cohorts.
+26. Report volume is not used as an employee performance score.
+27. Analytics disclose denominator, time period, scope and freshness.
+28. Improvement experiment defines baseline, hypothesis, guardrails and stop criteria.
+29. Shipped change is distinguished from verified business outcome.
+30. No ROI/productivity claim is made without valid evidence.
+31. Reopened issue preserves history and prior disposition.
+32. Declined idea receives a safe reason rather than disappearing.
+33. Retention/deletion follows approved record policy.
+34. No raw client PII, credentials or session material is placed in generic logs.
+35. No report silently changes CRM, finance, property or access state.
+36. No automatic production hotfix or policy publication occurs.
+37. My Day shows own reports without duplicating canonical tasks.
+38. Manager Workbench displays only authorized aggregate themes.
+39. No autonomous client messaging or agent-finance feature is introduced.
+40. Failure to confirm durable receipt never appears as successful submission.
+
+### 91.15 Open owner decisions
+
+1. Which report types are included in first release?
+2. Are confidential or anonymous reports required, and what can administrators technically see?
+3. Who owns anti-retaliation and employment-related complaints outside product triage?
+4. Which roles triage product, process, data, training and security reports?
+5. What acknowledgement and resolution targets are approved?
+6. Which priority rubric and escalation thresholds apply?
+7. Who may reclassify, link duplicates, split reports and close issues?
+8. Which report details may line managers see?
+9. What information may be shared back when an issue is confidential?
+10. Which canonical systems receive accepted reports: task, incident, change, knowledge correction or backlog?
+11. Which reports require explicit reporter consent before linking a client record?
+12. What retention periods apply to ordinary, confidential and security reports?
+13. Which analytics cohort thresholds protect employee identity?
+14. What baseline and outcome measures are approved for process experiments?
+15. Who approves experiments that affect customer-facing workflows?
+16. Which existing channels or files must be migrated, if any?
+17. Who owns the periodic improvement review forum?
+18. Are external integrations or AI-assisted clustering allowed, or deferred?
+
+### 91.16 Readiness conclusion and next sequence
+
+**Verdict: employee feedback and continuous improvement are specified as a target contract, not implemented or operationally accepted.** The safest first slice is a simple authenticated report form, restricted routing for security/privacy concerns, accountable triage, safe reporter status and explicit links to canonical work. Anonymous reporting, automated clustering, broad analytics and experiments remain owner decisions.
+
+Recommended sequence:
+1. Resolve FB-01..FB-06: taxonomy, confidentiality, restricted routing, PII, triage and typed conversion.
+2. Select a small first-release set of contextual entry points and reporter status view.
+3. Approve priority, ownership, escalation, retention and safe response language.
+4. Connect accepted reports to canonical tasks, incidents, knowledge corrections or change records without duplicating state.
+5. Establish privacy-safe aggregate reporting and outcome verification.
+6. Run a limited internal pilot only after WP-09P/Q/R and release gates are satisfied.
+7. Defer anonymous intake, AI clustering, automated prioritization and cross-company feedback integrations until governance is proven.
+
+Documentation-only. No source, schema, route, permission, UI, feedback store, issue tracker, task, incident, change request, knowledge base, Academy, collaboration, CRM, finance, HRIS, payroll, notification, attachment, migration, test, CI, runtime, browser, database, environment, export, external provider or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
