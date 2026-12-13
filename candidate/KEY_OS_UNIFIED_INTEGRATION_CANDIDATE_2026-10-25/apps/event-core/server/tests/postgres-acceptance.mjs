@@ -52,6 +52,7 @@ const legacySchema = `${root}_legacy`;
 const duplicateSchema = `${root}_dupes`;
 const phoneCollisionSchema = `${root}_phone_collisions`;
 const relationalMismatchSchema = `${root}_relational_mismatch`;
+const historyMismatchSchema = `${root}_history_mismatch`;
 const bootstrapSchema = `${root}_bootstrap`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
@@ -1992,6 +1993,81 @@ async function assertLeadAssignmentAtomicity() {
   console.log('PASS: transactional lead assignment, explicit task handoff, recipient policy, idempotency, concurrency, audit rollback and append-only history');
 }
 
+
+async function assertCrmHistoryIntegrityPreflightRollback() {
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/009_relational_integrity_constraints.sql'));
+  await client.query(await sql('../sql/017_lead_assignment.sql'));
+
+  const contacts = await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('History Preflight A', '+7 999 103-10-01', 'history-preflight-a@example.test'),
+            ('History Preflight B', '+7 999 103-10-02', 'history-preflight-b@example.test')
+     RETURNING id`
+  );
+  const users = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ('history-preflight-a@example.test','History A','agent'),
+            ('history-preflight-b@example.test','History B','agent')
+     RETURNING id`
+  );
+  const leadA = randomUUID();
+  const leadB = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at)
+     VALUES ($1,$2,'history-preflight','lead-a',now()),($3,$4,'history-preflight','lead-b',now())`,
+    [leadA, contacts.rows[0].id, leadB, contacts.rows[1].id]
+  );
+  const interaction = await client.query(
+    `INSERT INTO key_interactions
+       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+     VALUES ($1,$2,$3,'history-preflight-interaction','phone','outbound',now()) RETURNING id`,
+    [contacts.rows[0].id, leadA, users.rows[0].id]
+  );
+  const task = await client.query(
+    `INSERT INTO key_tasks
+       (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
+     VALUES ($1,$2,$3,'History preflight task',$4,$4,now()+interval '1 hour') RETURNING id`,
+    [contacts.rows[0].id, leadA, interaction.rows[0].id, users.rows[0].id]
+  );
+  await client.query(
+    `INSERT INTO key_task_assignments
+       (task_id, lead_id, previous_assignee_id, new_assignee_id, actor_id, request_id)
+     VALUES ($1,$2,$3,$4,$3,'history-preflight-invalid')`,
+    [task.rows[0].id, leadB, users.rows[0].id, users.rows[1].id]
+  );
+
+  const preflight = await client.query(await sql('../sql/020_crm_history_integrity_preflight.sql'));
+  assert.equal(preflight.rowCount, 1);
+  assert.equal(preflight.rows[0].issue_code, 'task_assignment_lead_mismatch');
+  assert.equal(preflight.rows[0].record_id != null, true);
+  assert.equal(preflight.rows[0].related_id, task.rows[0].id);
+
+  await assert.rejects(
+    client.query(await sql('../sql/020_crm_history_integrity.sql')),
+    error => /task assignment history preflight failed/.test(error?.message || '')
+  );
+  await client.query('ROLLBACK');
+  const preserved = await client.query(
+    `SELECT a.id, a.task_id, a.lead_id, t.lead_id AS actual_task_lead
+     FROM key_task_assignments a JOIN key_tasks t ON t.id=a.task_id
+     WHERE a.task_id=$1`,
+    [task.rows[0].id]
+  );
+  assert.equal(preserved.rowCount, 1, 'failed migration must preserve the mismatched source history row');
+  assert.equal(preserved.rows[0].lead_id, leadB);
+  assert.equal(preserved.rows[0].actual_task_lead, leadA);
+  const constraint = await client.query(
+    `SELECT 1 FROM pg_constraint
+     WHERE conname='key_task_assignments_task_lead_fk'
+       AND connamespace=current_schema()::regnamespace`
+  );
+  assert.equal(constraint.rowCount, 0,
+    'failed migration must not leave a partially installed history constraint');
+}
+
+
 try {
   await client.connect();
   const liveTarget = await assertLivePostgresTestTarget(client, {
@@ -2073,6 +2149,10 @@ try {
   await createSchema(phoneCollisionSchema);
   await assertRussianPhoneMigrationCollisionRollback();
   console.log('PASS: Russian phone normalization migration detects collisions and preserves rows');
+
+  await createSchema(historyMismatchSchema);
+  await assertCrmHistoryIntegrityPreflightRollback();
+  console.log('PASS: CRM history-integrity preflight reports identifiers only and migration fails closed');
 
   await createSchema(relationalMismatchSchema);
   await client.query(await sql('../sql/001_init.sql'));
