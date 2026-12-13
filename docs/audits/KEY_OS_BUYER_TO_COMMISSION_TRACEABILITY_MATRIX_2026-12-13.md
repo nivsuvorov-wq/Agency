@@ -175,3 +175,8 @@ The proposed canonical migration slots 021–040 now have a source identity inve
 The base dependency graph is now object-level rather than shorthand. Main 003 creates key_users/interactions/tasks; 004 adds responsible_user_id and depends on 003; 005 creates key_audit_events and explicitly requires 003 + 004; 009 creates the lead/contact composite key; 011 creates key_deals and its insert trigger writes key_audit_events, therefore requiring 003/005/009. Main 020 remains protected. Proposed 022 requires 001 leads only (not users); 023 requires 003; 025 requires 005/011/023; 029 requires 005/021. Full edges and blob provenance are in proposal §§15.3–15.4.
 
 The proposed donor sequence remains static review only; fresh install requires the existing main chain through 020, while upgrade requires independently verified applied history. No SQL changes or execution occurred.
+### AP-01 migration atomicity reconciliation (2026-12-13)
+
+Canonical migration atomicity requires the Event Core runner to own each transaction, execute the canonical SQL body, write the migration ID/checksum history row, then commit once. Donor 034 attachments and 074 calendar idempotency have no explicit BEGIN/COMMIT; the other 17 donor files do. Canonical rewrites must strip donor transaction controls so no embedded COMMIT can split DDL from the history insert. Runner must wrap all 20 proposed slots uniformly.
+
+Donor 025 unguarded constraint additions and donor 026 lifecycle seed backfill remain mandatory preflight/rewrite gates. See proposal §15.5. No migration was executed.
