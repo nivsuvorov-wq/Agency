@@ -1312,8 +1312,8 @@ async function assertLeadAssignmentAtomicity() {
     return task.rows[0].id;
   };
   const policy = {
-    // Explicit test fixture only. It does not decide the unresolved production
-    // task-recipient policy tracked by Issue #48.
+    // Explicit test fixture mirrors the owner-approved Issue #48 Option A:
+    // recipients must be active agents in authoritative key_users rows.
     authorize: async ({ actor, action }) =>
       actor.active === true && actor.role === 'manager' &&
       ['lead.assign', 'lead.reassign'].includes(action),
