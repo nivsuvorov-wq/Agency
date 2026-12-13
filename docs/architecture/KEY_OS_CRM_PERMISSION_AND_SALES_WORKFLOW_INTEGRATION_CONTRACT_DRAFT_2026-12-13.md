@@ -15877,3 +15877,302 @@ Recommended sequence:
 6. Only after separate authorization, implement narrowly scoped UI/API work and run the approved acceptance plan.
 
 Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, employee availability, assignment, reassignment, finance or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 86. WP-10A — First-Release Employee Performance, Coaching & Development
+
+**Status:** documentation-only target contract. This package defines a fair, evidence-based manager workflow for performance review and coaching. It does not create an HRIS, payroll system, employee surveillance layer, automatic ranking, compensation engine or disciplinary workflow.
+
+### 86.1 Purpose and first-release boundary
+
+WP-10A connects goals and planning (WP-09I), management analytics (WP-09G), sales and finance outcome semantics (WP-08Q), manager workbench/Decision Center (WP-08T/WP-09H), employee directory and lifecycle (WP-09Y), workload and assignment (WP-09Z), and role/privacy governance (WP-09Q/WP-09W).
+
+The first-release objective is to help a manager answer four questions with traceable evidence:
+1. What outcomes and responsibilities were agreed for this employee and period?
+2. What reliable evidence is available, and what are its limitations?
+3. What conditions affected the opportunity to produce those outcomes?
+4. What concrete coaching or development action was agreed, by whom, and when will it be reviewed?
+
+The workspace is an aid to a human conversation. A metric is not a verdict; an observation is not automatically a finding; a coaching note is not a formal HR decision. No score, dashboard alert or recommendation may independently determine pay, bonus, discipline, promotion, access, continued employment or termination.
+
+First release is manager-led and evidence-led. Employee self-service goal editing, peer review, 360 feedback, automated performance scoring, AI-generated employee judgments, payroll integration and formal HR case management are out of scope unless separately approved.
+
+### 86.2 Canonical concepts and separation of records
+
+| Concept | Meaning | Must not be conflated with |
+|---|---|---|
+| Goal | Approved outcome or development objective for a defined period | KPI actual or disciplinary requirement |
+| Metric definition | Versioned formula, unit, cohort, source and attribution rule | A label in a dashboard |
+| Actual | Observed value computed from canonical source facts | Goal attainment judgment |
+| Evidence reference | Link/identifier to a canonical source record or report snapshot | Copied client PII or an unverified claim |
+| Context factor | Documented condition affecting comparability or opportunity | Excuse, inferred motive or personal diagnosis |
+| Manager observation | Specific, dated, attributable description | Objective fact unless supported |
+| Employee response | Employee comment, correction request or contextual explanation | Manager approval or automatic data mutation |
+| Coaching action | Agreed practical step with owner and review date | Formal warning or HR sanction |
+| Development plan | Skills/knowledge practice objective with evidence of completion | Permission grant or qualification by implication |
+| Review | Human discussion and documented outcome for a period | Automated rating |
+| Formal HR decision | Separate process owned by authorized HR/agency governance | A CRM coaching record |
+
+Performance records must reference existing employee identity and canonical business evidence. They must not duplicate the CRM lead, deal, task, showing, finance, attendance or interaction record. A coaching record may link to a canonical record by stable ID and permitted evidence type; it must not copy a client's phone, email, message body, passport, bank information or unrelated case details into a personnel note.
+
+### 86.3 Metric dictionary and source-of-truth rules
+
+Every displayed metric must disclose:
+- human-readable name and business purpose;
+- definition/formula and unit;
+- numerator, denominator and exclusions where applicable;
+- cohort basis and reporting period;
+- attribution subject (current owner, event-time actor, booking-agent snapshot, task assignee, or other explicit role);
+- source domain and canonical query/read model;
+- calculation/version identifier;
+- as-of timestamp, freshness and partial-failure state;
+- minimum evidence/sample disclosure and known limitations;
+- currency treatment, where relevant.
+
+Activity and outcomes are separate. Registered interactions, tasks completed, appointments held, bookings recorded, signed contracts ('won') and operationally completed deals are different facts. High activity does not prove quality; a signed contract does not prove cash receipt; expected commission does not prove payout. Manager finance remains a separately authorized read domain. Agent finance remains DEFERRED and must not be surfaced in this employee-performance workspace.
+
+Do not construct a single composite “performance score” by default. If a later owner-approved proposal uses a composite, it must expose all components, weights, missing-data behavior, version, sensitivity and fairness review; it must never become an automatic employment decision.
+
+### 86.4 Attribution and cohort semantics
+
+Performance reporting must preserve the distinctions already established in WP-08Q/WP-09G:
+- lead-received cohort measures leads received in the period and follows their outcomes through an explicitly stated observation horizon;
+- event-period measures activity that occurred during the period;
+- assignment cohort measures work assigned during the period;
+- booking attribution uses the immutable booking-agent snapshot;
+- signed-contract attribution uses the authorized event-time actor and the approved business definition;
+- current owner is an operational dimension, not a rewrite of historical attribution;
+- task completion belongs to the task assignee at the relevant event time;
+- showing attendance and property feedback are distinct events.
+
+A lead may have multiple deals. Do not divide all outcomes by a mismatched lead denominator or attribute every deal to the current lead owner. If historic event-time attribution is absent, show “unavailable”; do not infer it from current team membership, title or reporting line.
+
+No metric may be called conversion without naming its numerator, denominator, cohort, window and attribution rule. First-response timing is not a reliable SLA unless receipt and response timestamps, timezone, channel coverage and operating calendar are all authoritative. The existing 48-hour untouched signal is elapsed time without a registered outbound interaction, not proof of no contact and not a working-hours SLA.
+
+### 86.5 Opportunity, workload and fairness context
+
+A fair review must show context before comparison:
+- lead volume, source mix, lead quality and completeness;
+- distribution of new, unassigned and reassigned leads;
+- current and event-time ownership, including team transfers;
+- workload components from WP-09Z (open leads, tasks, upcoming showings, active deal coordination, blocked/unassigned work);
+- employee tenure, onboarding stage and approved work schedule where legitimately available;
+- approved leave/availability only as a minimal effective-dated operational fact, never sensitive reason;
+- project, price band, geography, product availability and market conditions;
+- campaign/source changes, seasonality and observation-window maturity;
+- sample size, missing records, projection freshness and data-quality warnings.
+
+Comparisons require comparable role, period, opportunity mix, source mix and workload definitions. Small samples must be labelled insufficient for comparison rather than converted into a ranking. A change of manager, team, territory, lead allocation policy or product availability must be visible as a cohort boundary.
+
+Do not infer laziness, motivation, loyalty, honesty, attitude, personality, health, family circumstances or intent from CRM activity, response times, device presence, message volume or missing data. Do not use surveillance signals, keystrokes, location tracking, private communications or off-hours activity as performance evidence.
+
+### 86.6 Goals and review periods
+
+Goals originate in the approved planning hierarchy in WP-09I. A performance review may reference only a goal that has:
+- a stable ID and owner;
+- an explicit period and effective dates;
+- an approved metric definition or a clearly labelled qualitative development outcome;
+- a target, unit and baseline where meaningful;
+- a named approver and approval timestamp;
+- version history and change reason;
+- explicit applicability to the employee's role/team and effective interval.
+
+No retroactive target changes. A goal amendment creates a new version and preserves the prior target and its review history. A manager may not silently change a metric formula mid-period and recalculate past performance as though the new definition had always applied.
+
+Where a goal is not measurable with reliable source data, label it qualitative or not measurable; do not fabricate precision. Individual targets must not be mechanically copied from agency/team goals without approved allocation and context.
+
+Suggested cadence is a planning conversation at period start, lightweight monthly check-in, and period-end review. Cadence is configurable and must not be represented as an employment policy until approved. A missed review is an operational exception, not evidence of poor employee performance.
+
+### 86.7 Coaching workflow
+
+The canonical coaching loop is:
+1. **Prepare:** manager reviews approved goals, source-backed metrics, workload/opportunity context and prior agreed actions.
+2. **Select evidence:** manager records a small number of specific examples with source references, dates and known limitations.
+3. **Discuss:** employee receives the relevant factual summary and can add context or challenge inaccuracies.
+4. **Agree:** manager and employee document one or more practical actions, expected support, responsible owner and review date.
+5. **Follow up:** completion and outcome are reviewed against the agreed evidence, not merely a checkbox.
+6. **Close or revise:** close with an outcome, or append a new action/version and reason; never erase the prior record.
+
+A coaching action should include objective, action owner, due/review date, support required, evidence of completion, outcome and status. Status vocabulary should remain small and explicit: proposed, agreed, in_progress, completed, deferred, cancelled. A manager-only proposed note is not an agreed employee commitment. The record must show whether the employee participated and whether the action was agreed, declined or remains pending discussion.
+
+Coaching must focus on controllable work practices and support: qualification quality, follow-up planning, product knowledge, needs discovery, meeting preparation, documentation accuracy or prioritization. Avoid vague labels such as “weak”, “not hungry”, “bad attitude” or “not a team player”. Record observable behavior and business impact, with source evidence and a fair opportunity to respond.
+
+### 86.8 Employee response, factual correction and review integrity
+
+The employee must be able to:
+- see the approved performance summary and feedback explicitly shared with them;
+- add a response or contextual comment;
+- flag a factual error and identify the affected metric/source record;
+- request review of attribution, period, cohort or data completeness;
+- see whether the request is pending, accepted, rejected with reason or superseded.
+
+An employee comment does not directly rewrite canonical CRM or finance facts. Corrections must be made in the owning domain by an authorized actor, with its normal audit/version controls. The performance view then refreshes from the corrected source. A disagreement remains visible as a disagreement; it is not silently removed.
+
+Managers may append corrections or clarifications, but must preserve prior versions, actor, timestamp and reason. No retroactive deletion of a review because the employee disagrees. Any restriction of employee visibility must be explicitly justified by a separate privacy/HR policy and recorded; it cannot be used to hide ordinary performance feedback.
+
+### 86.9 Permissions, privacy and separation of duties
+
+Target access model, subject to WP-09Q and explicit owner approval:
+- **Employee:** read own explicitly shared goals, approved summary and feedback; add own response and factual correction request; no access to another employee's review or manager-only draft.
+- **Direct manager:** read/write reviews and coaching for employees within explicit manager/resource scope; access only the evidence fields permitted by the Resource Authorization Layer.
+- **Agency leadership:** aggregate team/agency views only where separately approved; individual review access requires explicit purpose and scope.
+- **HR/authorized reviewer:** access only through a separately approved HR capability and defined purpose; no assumption that a generic admin role grants HR access.
+- **Admin/operations:** no routine performance-record access merely by technical role.
+- **Auditor:** narrowly scoped read-only access to specified audit evidence, not unrestricted personnel or client records.
+
+Team membership and reporting relationship do not automatically grant data access. Permission checks are server-side and apply to every read, search, export, write and evidence link. UI hiding is not authorization. Evidence deep links must re-check access to the underlying record and field. Cross-team exports require a distinct named action, purpose, audit and retention rule.
+
+Private manager preparation notes, shared feedback and formal HR records are separate visibility classes. Do not store sensitive HR reasons, medical/family details, protected characteristics, bank details, credentials or identity documents in CRM performance notes. Data minimization, retention, access review, correction and deletion/anonymization policies remain governed by WP-09Q and owner-approved legal requirements.
+
+### 86.10 Development and skills framework
+
+Development plans should describe a skill or job-relevant capability, current observable baseline, practice activity, support/resource, evidence of learning, application opportunity and review date. Completion of a course or checklist does not automatically grant system permission, formal qualification or authorization to perform a regulated task.
+
+A skills catalogue requires owner-approved definitions, role relevance, evidence standards, effective dates and a named steward. Avoid subjective universal traits and personality profiling. Skills may be marked not assessed; absence of evidence is not evidence of absence. Employee development data must not be repurposed into an unapproved automated eligibility or termination score.
+
+### 86.11 Manager workspace and employee view
+
+Target manager workspace:
+1. **Review due:** employees and periods with a scheduled review, with explicit due basis.
+2. **Performance summary:** approved goals, metric values, attribution, cohort, sample and freshness.
+3. **Context panel:** workload, opportunity mix, source/project constraints and data-quality warnings.
+4. **Evidence timeline:** selected canonical evidence references with scoped deep links.
+5. **Coaching plan:** agreed actions, support, owner, due date and follow-up outcome.
+6. **Employee response:** factual correction requests, comments and resolution status.
+7. **History:** immutable versions of goals, review publication, feedback and action changes.
+
+Target employee view:
+- own approved goals and their effective versions;
+- own shared performance summary with definitions and limitations;
+- feedback explicitly published to the employee;
+- agreed development/coaching actions and review dates;
+- own comments and factual correction requests with status;
+- clear indication when data is stale, incomplete or under review.
+
+The first release may remain manager-only if the owner has not approved employee self-read/write scope. Do not infer approval from this target design. No second inbox or task engine is introduced; reminders, if later approved, reuse existing task/notification primitives and do not send external client communications.
+
+### 86.12 Reporting and decision boundaries
+
+Performance reporting is descriptive and diagnostic. It may help a manager identify where support, training, lead-allocation review or process improvement is needed. It must not:
+- generate an automatic employee rank or opaque composite score;
+- infer causation from correlation;
+- compare employees with materially different opportunity sets without adjustment and disclosure;
+- use manager finance data as agent-visible compensation information;
+- treat expected commission, recorded basis or unreconciled movement as cash paid;
+- convert a coaching action into a formal warning;
+- recommend dismissal, pay reduction or promotion as an automatic result;
+- export individual performance data without a separate permission and purpose.
+
+Formal compensation, disciplinary, promotion and termination decisions remain outside this CRM contract and require the agency's separately approved governance and applicable legal/HR process. KEY OS is not an HRIS, payroll system or legal decision-maker.
+
+### 86.13 Projection freshness and failure behavior
+
+Every metric and evidence panel discloses source/as-of time, cohort window, calculation version and partial-failure state. A missing projection is unknown, not zero. A stale lead or deal projection is not a final employee outcome. A failed finance read does not imply no commission or no payment. A corrected canonical source does not become visible until the dependent projection is refreshed; the UI must disclose that delay.
+
+Performance review publication is a separate human action from source calculation. A review snapshot must record the exact metric-definition versions and as-of timestamps used. Refreshing metrics must not silently rewrite an already published review. A new review amendment records the changed evidence, reason, actor and timestamp and preserves the original published snapshot.
+
+### 86.14 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| EPD-01 | P0 | Approve first-release performance purpose, user groups and prohibited decisions | Signed owner scope |
+| EPD-02 | P0 | Approve metric dictionary and event/cohort attribution | Versioned metric contract |
+| EPD-03 | P0 | Resolve current-owner vs event-time attribution for each KPI | Source trace and metric tests |
+| EPD-04 | P0 | Define employee-visible vs manager-private record classes | Field-level permission matrix |
+| EPD-05 | P0 | Approve evidence-reference allowlist and PII minimization | Evidence contract and negative cases |
+| EPD-06 | P0 | Define review snapshot/version and correction semantics | Immutable review contract |
+| EPD-07 | P1 | Compose goal and actual read models from WP-09I/WP-09G | Reconciled read-model trace |
+| EPD-08 | P1 | Add workload/opportunity context from WP-09Z | Comparable context specification |
+| EPD-09 | P1 | Define coaching action lifecycle and ownership | Coaching workflow acceptance |
+| EPD-10 | P1 | Define employee response and factual correction path | Scoped response contract |
+| EPD-11 | P1 | Define development plan and skills evidence vocabulary | Approved skills catalogue |
+| EPD-12 | P1 | Define manager review workspace information architecture | Role-based UX acceptance |
+| EPD-13 | P1 | Define employee self-view only after explicit scope approval | Owner decision and permission tests |
+| EPD-14 | P1 | Define retention, access review and audit for performance records | Privacy/retention approval |
+| EPD-15 | P2 | Evaluate fair cohort comparisons and minimum sample rules | Fairness review |
+| EPD-16 | P2 | Consider reminders using existing task/notification primitives | Separate owner approval and no-duplicate-engine proof |
+| EPD-17 | P2 | Define export and cross-team analytics restrictions | Named permission and audit evidence |
+| EPD-18 | P2 | Define integration boundary with formal HR/compensation process | Approved handoff contract |
+
+### 86.15 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. A goal without an approved owner and effective period is not treated as an active target.
+2. A goal amendment preserves the prior version and reason.
+3. A metric displays its formula, unit, cohort and attribution rule.
+4. Activity counts are not presented as outcome counts.
+5. Booking, signed contract and completed deal remain distinct outcomes.
+6. Expected commission is not labelled as cash received.
+7. Agent finance data is not exposed in the performance workspace.
+8. Lead-received and event-period cohorts are not combined.
+9. Booking attribution uses the immutable booking-agent snapshot.
+10. Current lead owner does not rewrite historical attribution.
+11. Missing event-time attribution is shown as unavailable.
+12. A metric with mismatched numerator/denominator is blocked from conversion labelling.
+13. The 48-hour untouched signal is not labelled a working-hours SLA.
+14. Small sample sizes are disclosed and not ranked.
+15. Lead source and opportunity mix are visible before comparison.
+16. Workload and assignment changes are included as context.
+17. Team/territory reorganization is visible as a reporting boundary.
+18. Missing projection data is unknown, not zero.
+19. Stale data is visibly labelled with as-of time.
+20. A published review records exact metric and calculation versions.
+21. Refreshing a projection does not silently rewrite a published review.
+22. A correction creates an append-only amendment with actor, reason and timestamp.
+23. Employee response does not directly mutate canonical CRM facts.
+24. A factual correction is resolved in the owning domain.
+25. An employee cannot read another employee's review.
+26. A manager cannot read records outside explicit resource scope.
+27. Admin/operations role alone does not grant performance-record access.
+28. Team membership alone does not grant review access.
+29. Private manager preparation notes are not exposed as shared feedback.
+30. Employee-visible feedback is explicitly published/shared.
+31. Employee comments remain attributable and cannot erase prior review history.
+32. Coaching action distinguishes proposed from agreed.
+33. Every agreed coaching action has an owner and review date.
+34. Coaching completion records evidence and outcome, not only a checkbox.
+35. Development-course completion does not grant system permission.
+36. Skills are not inferred from job title or sales history.
+37. No personality, motivation or health inference is generated from CRM activity.
+38. No opaque composite score or automatic leaderboard is enabled by default.
+39. No performance metric automatically triggers pay, discipline, promotion or termination.
+40. Export requires a separate authorized action, purpose and audit record.
+
+### 86.16 Open owner decisions
+
+1. Is any performance/review workspace included in the first operational release, or is this a later phase?
+2. Which user groups may access the first version: manager only, employee self-view, agency leadership or authorized HR?
+3. Which manager/resource scope defines access to an individual employee's review?
+4. Which goals from WP-09I are formally binding for an individual employee?
+5. Which metrics are approved for coaching, and which remain operational diagnostics only?
+6. What minimum sample size is required before comparative reporting?
+7. Which cohort and attribution definitions are authoritative for each metric?
+8. What observation horizon applies to lead-received cohorts?
+9. Which workload/opportunity factors may be shown in an individual review?
+10. Which minimal employee schedule/availability facts may be used for context?
+11. Are employee comments visible to the manager only, or to an explicitly authorized reviewer as well?
+12. Who may publish, amend or close a review?
+13. What review cadence and period boundaries apply?
+14. What retention period applies to drafts, published reviews, employee responses and coaching actions?
+15. Are private manager preparation notes allowed at all, and if so, what is their retention/access policy?
+16. Which formal HR/compensation process receives a handoff, and who is authorized to make that decision?
+17. Is employee self-service for goals/coaching actions approved for a later phase?
+18. Who owns the skills catalogue and approves evidence standards?
+
+### 86.17 Readiness conclusion and next sequence
+
+**Verdict: employee performance and coaching are specified as a target contract, not implemented or operationally accepted.** The safest first step is to approve purpose, metric definitions, attribution, privacy classes and evidence rules before any UI or data model is designed. Existing KPI/analytics read models are not automatically a complete or fair employee review system.
+
+Recommended sequence:
+1. Resolve EPD-01..EPD-06 owner decisions and reconcile metrics with WP-09I/WP-09G/WP-08Q.
+2. Verify each candidate metric against canonical source, event-time attribution, cohort, freshness and sample limitations.
+3. Approve manager/employee visibility and retention under WP-09Q.
+4. Design coaching and employee correction flows without creating a second task or notification engine.
+5. Deliver read-only manager evidence first; employee self-view only after explicit permission approval.
+6. Run the acceptance scenarios only after a separately authorized test window.
+7. Treat formal HR, compensation and disciplinary integration as a separate governed boundary.
+
+Documentation-only. No source, schema, route, permission, UI, goal, review, employee, coaching, HR, finance, migration, test, CI, runtime, browser, database, environment, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
