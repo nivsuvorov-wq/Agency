@@ -3153,3 +3153,135 @@ Evidence and interpretation:
 | Canonical Event Core ownership decision | One CRM persistence/API owner is selected | CRM routes or provider sync are production-ready |
 
 **Exit criterion for provider selection:** one named owner-approved source, official documentation/version, verified account ownership, staging endpoint/event sample, signature and retry specification, stable submission identity, consent/privacy terms, and an explicit mapping to the canonical lead contract. Until then, WP-07A-1 remains blocked on external information while provider-neutral design can continue.
+
+
+## 25. WP-AUTH-DYNAMIC-07D — Deal → Finance Read-Only Drill-Down: Source Reconciliation
+
+**Status:** source path is already present end-to-end through Event Core and Local Admin BFF; CRM deal-page presentation is incomplete. This section supersedes earlier section 23/PR wording that said the deal-finance endpoint itself was absent or unmounted. No new backend endpoint is required for the first UI integration slice.
+
+### 25.1 Corrected current source trace
+
+Inspected on \`feature/key-os-phase2-won-milestone-ui\`:
+- \`server/src/finance-read-model.mjs\`
+- \`server/src/first-slice-crm-runtime.mjs\`
+- \`server/src/crm-http.mjs\`
+- \`apps/local-admin/src/event-core-auth-proxy.mjs\`
+- \`apps/local-admin/public/app.js\`
+- finance read-model tests and finance route/BFF contract references.
+
+Confirmed path:
+1. \`createFinanceReadModel(pool, { authorizeReadFinance, authorizeReadDealFinance })\` exposes \`getDealFinance({ actorId, dealId })\`.
+2. Runtime constructs the read model and injects explicit read policies. Both overview and deal-finance policy currently require manager role and \`finance.read\`.
+3. Event Core exposes \`GET /api/crm/finance/deals/:dealId\`. Handler checks GET-only, \`requireFinanceRead()\`, rejects query parameters, validates UUID, calls \`getDealFinance\` and returns \`{ item }\`.
+4. Local Admin BFF has an exact UUID-constrained GET route for \`/api/crm/finance/deals/:id\`, with no query parameters.
+5. The manager Finance workspace calls this endpoint through \`loadCrmDealFinanceEvidence\`, selected from the Finance workspace deal dropdown.
+6. The read-model response already includes:
+   - canonical deal identity (deal, lead, contact, booking agent, booked timestamp);
+   - commission basis and current evidence-validity result;
+   - commission evidence attachments and revocation history;
+   - deal-linked expenses;
+   - cash movements directly linked to the deal or linked through its expenses.
+
+**Correction:** the route and BFF forwarding are not missing. The endpoint is not absent/unmounted. The remaining gap is the presentation and navigation contract: the current browser UI loads the full response from the Finance workspace's manual deal selector, but the selected-deal panel primarily renders commission evidence and a short basis-validity statement. It does not render the complete deal financial history (basis details, deal expenses, linked receipts/payments/reconciliation state) as a coherent read-only timeline/table, and no CRM deal-page drill-down is wired to it.
+
+### 25.2 Existing query and consistency behavior
+
+- \`getDealFinance\` runs in a read-only \`REPEATABLE READ\` transaction.
+- It verifies the actor exists and is active before reading deal data.
+- It reads the canonical \`key_deals\` row, then invokes \`authorizeReadDealFinance\` with actor and deal identity.
+- Commission basis is selected by canonical \`deal_id\`; evidence is joined to CRM attachments and revocation records.
+- Expenses are selected by \`key_finance_expenses.deal_id\`.
+- Movements include either direct \`movement.deal_id\` references or movements whose \`expense_id\` belongs to the deal.
+- The response is a read model only. It does not mutate finance records or move money.
+- The read model does not create a second deal identity or financial ledger.
+
+### 25.3 Current integration gap
+
+| Layer | Current state | Remaining gap |
+|---|---|---|
+| Finance domain tables | Present | None for this narrow read |
+| Deal finance read model | Present | UI does not render all returned collections |
+| Runtime composition | Present | Existing policy is manager + \`finance.read\`; confirm final role/action decision |
+| Event Core route | Present | No new route required for current manager slice |
+| Local Admin BFF | Exact GET allowlist present | No new BFF route required |
+| Finance workspace | Loads one selected deal by UUID | Manual navigation; evidence-centric rendering |
+| CRM deal page | Canonical deal and lifecycle/document surfaces exist | No visible finance section linked by the same deal ID |
+| Cross-panel refresh | Finance workspace refreshes selected deal after evidence mutation | CRM deal view must invalidate/refetch when returning from finance writes; avoid stale duplicate state |
+| Agent access | Not granted by current read policy | Keep hidden/denied unless owner explicitly approves a separate scoped agent finance projection |
+
+### 25.4 Target user experience — reuse, do not rebuild
+
+Inside the existing canonical CRM deal detail page, add a read-only **Финансы по сделке** section:
+- Link by immutable \`deal.id\`; never by lead ID, contact ID, property ID or display label.
+- Fetch the existing \`GET /api/crm/finance/deals/:dealId\` endpoint via the current BFF.
+- Display commission basis (expected amount, currency, type, confirmation/evidence status and relevant contractual dates).
+- Display evidence rows with current availability/scan status and revocation history; do not make evidence mutations available from the CRM page unless reusing the existing manager-only commands and confirmations.
+- Display deal-linked expenses and actual movement facts, including date, type, direction, amount, currency and reconciliation status.
+- Distinguish expected commission, recorded commission basis, cash receipt, expense/obligation and actual payout. Never sum different currencies.
+- Clearly label unreconciled movements as pending, not verified bank cash. Expected commission is not cash received.
+- Show empty, loading, forbidden, unavailable and stale states distinctly. Do not convert request failure into zero totals.
+- Keep writes in the existing Finance workspace. The deal page is read-only for this slice.
+- Preserve deep links and the selected canonical deal ID when navigating between CRM and Finance if the existing router supports it; otherwise use an explicit return-to-deal action.
+- Reuse the same response and rendering components; do not create a second finance data store or another endpoint.
+
+### 25.5 Authorization and data contract
+
+- Event Core remains the only authorization authority. Client-side manager checks only hide controls; they do not grant access.
+- Preserve the existing route \`requireFinanceRead()\` and read-model policy check. Both currently require manager role plus \`finance.read\`.
+- Do not silently grant agents finance data because they own the deal or were the booking agent.
+- If the owner later approves agent visibility, define a separate minimal projection/action and explicit row/field policy. Do not reuse the manager response wholesale.
+- The CRM deal page must not fetch the endpoint until the server-provided capability projection indicates the action is available; server still rechecks.
+- The deal UUID must come from the trusted canonical deal record already loaded by CRM. Never accept arbitrary client-supplied contact/lead IDs as substitutes.
+- Preserve generic error behavior and do not expose SQL, raw evidence storage paths, bank secrets or provider credentials.
+- Consider existence-oracle behavior for inaccessible deal IDs if future policies become narrower than current manager-wide Finance read; keep not-found/forbidden behavior consistent with the approved policy.
+
+### 25.6 Implementation work packages
+
+**07D-1 — UI read-only deal section**
+- Add the Finance section to the existing CRM deal detail view.
+- Call the existing BFF route with canonical deal ID.
+- Render basis, evidence, expenses and movements as separate semantic groups.
+- Do not add a new Event Core route, schema, migration, ledger or mutation.
+
+**07D-2 — Shared rendering and refresh**
+- Reuse the Finance workspace's existing response model and evidence-status rules.
+- Add request sequencing/cancellation guard so changing deals cannot render stale prior results.
+- Refetch after returning from Finance mutations; distinguish committed write from failed refresh.
+- Avoid duplicating mutable client-side financial records.
+
+**07D-3 — Capability and permission confirmation**
+- Confirm manager \`finance.read\` includes deal drill-down in the owner-approved matrix.
+- Keep agent access denied unless separately approved.
+- Ensure UI visibility, BFF forwarding and Event Core policy are consistent.
+
+**07D-4 — Authorized acceptance**
+- Manager with \`finance.read\` can open a deal's finance section.
+- Agent without approved finance capability is denied server-side even if the UI is manipulated.
+- Unknown/inactive principal and dependency failure fail closed.
+- Invalid UUID, missing deal and query parameters receive safe errors.
+- Commission basis/evidence, revocation, direct expenses, expense-linked movements and direct deal movements appear once and are linked to the correct immutable deal.
+- Unreconciled cash remains pending; expected commission is not represented as received.
+- Currency totals remain separate.
+- Empty datasets display an explicit empty state; failed requests never display zero.
+- Rapidly switching deals cannot display stale data for the newly selected deal.
+- Finance mutation refresh does not submit the mutation twice.
+- CRM deal page and Finance workspace show consistent read-only facts from the same endpoint.
+
+### 25.7 Acceptance status and correction
+
+| Item | Status |
+|---|---|
+| Read-model method source | PRESENT |
+| Runtime composition and injected policy | PRESENT |
+| Event Core GET route | PRESENT |
+| Local Admin BFF allowlist | PRESENT |
+| Finance workspace endpoint call | PRESENT |
+| Complete deal history rendering | PARTIAL / GAP |
+| CRM deal-page navigation/drill-down | GAP |
+| Agent finance policy | NOT APPROVED |
+| Browser journey / runtime acceptance | NOT RUN |
+| PostgreSQL acceptance in this audit | NOT RUN |
+
+Earlier section 23's statement that the deal-finance route was absent is superseded by this current-branch source trace. The endpoint exists and is already forwarded; the missing work is primarily a CRM deal-page UI integration and complete rendering, not backend construction.
+
+**Boundary:** static source inspection and documentation only. No source, route, BFF allowlist, UI, schema, migration, permission or finance record changed. No tests, Actions/CI, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
