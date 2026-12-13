@@ -7795,3 +7795,276 @@ Static source inspection for this section covered:
 - Prior WP-08R / WP-08S findings — operations overview task-row scope conflict and manager task-detail gap.
 
 This section is a screen and metric contract based on static source inspection. It does not assert that every source is mounted in canonical runtime, that the manager task scope exists, or that end-to-end acceptance has passed. No source code, permission policy, API/BFF route, UI, test, CI, runtime, browser, database, migration or deployment was changed.
+
+
+---
+
+### 56. WP-08W — Sales Screen: Funnel, Conversion, Stage Velocity, Source Quality and Forecast Boundary
+
+**Status:** architecture and static source reconciliation only. This section does not authorize source edits, UI activation, new permissions, KPI policy, forecast publication or release.
+
+#### 56.1 Purpose and management questions
+
+The Sales screen is the commercial outcome view of the existing CRM lifecycle. It should answer:
+
+1. How many leads entered the selected cohort, and how many progressed to each distinct commercial outcome?
+2. At which stage do active deals accumulate, and how long have they remained there?
+3. Which transitions are advancing or stalling?
+4. Which lead sources/channels and reviewed UTM campaigns bring leads that respond, book and ultimately complete?
+5. How many bookings remain active, were cancelled, or reached signed-contract and operational-completion milestones?
+6. What can be stated about the current portfolio without presenting an unsupported forecast as fact?
+
+The screen is a composition of existing CRM sales analytics and marketing analytics. It must not create another deal lifecycle, a second sales ledger, an independent attribution engine or a duplicate metric store.
+
+#### 56.2 Static source trace — current capability
+
+Read-only source inspection on `feature/key-os-phase2-won-milestone-ui` confirmed:
+
+- `crm-sales-analytics-repository.mjs` exposes manager-only `getSalesAnalytics({from,to})`. It validates an active manager principal and a bounded date range (maximum 366 calendar dates).
+- `crm-marketing-analytics-repository.mjs` exposes manager-only lead-source/channel, UTM and campaign outcome analytics.
+- `crm-widget-aggregation-repository.mjs` composes those two repositories, optionally computes an equal-length previous-period comparison, and returns summary metrics, funnel rows, source/campaign rows, stage counts, bottlenecks, stage durations, transitions and selected agent/showing aggregates.
+- Event Core exposes GET `/api/crm/analytics/widgets?from=&to=&compare=`, GET `/api/crm/analytics/sales?from=&to=` and GET `/api/crm/analytics/marketing?from=&to=`. The inspected handlers reject unsupported methods/query keys and call manager-validated repositories.
+- The Local Admin BFF has explicit GET allowlist entries for all three analytics routes. The existing sales UI currently loads the combined `/api/crm/analytics/widgets` route with `compare=previous`, rather than independently loading the sales and marketing endpoints.
+- The existing UI already renders a “Продажи и воронка” panel with metric cards, period comparison, lead-cohort funnel, stage distribution, transition table, stage aging/bottlenecks, stage duration, agent outcome/activity tables, source/channel conversion and showing operations.
+- Deal lifecycle remains the canonical source for booking-to-signed-to-completed progression. The lifecycle repository separately protects the manager-only `contract_signed` action and records `signed_at`; no sales screen action may manufacture a lifecycle transition.
+
+This is evidence that a substantial sales analytics slice already exists in source. It is not evidence that the canonical runtime is mounted, the UI has been accepted end-to-end, or the numbers have been validated against production data.
+
+#### 56.3 Funnel and cohort semantics
+
+**Primary cohort:** leads whose `received_at` falls within the selected inclusive date range, evaluated using the repository's UTC date boundaries.
+
+The current sales query joins deals to those cohort leads and includes deals booked before the exclusive end of the selected range. Therefore the report is a lead-received cohort with outcomes observed through the report end; it is not a pure “events that happened during this month” report.
+
+Display the following as separate stages/outcomes:
+
+| Funnel measure | Meaning | Required caveat |
+|---|---|---|
+| Leads received | Distinct leads received in cohort | Source query currently groups by received date |
+| Leads with booking | Distinct cohort leads with at least one booking | One lead may have multiple bookings |
+| Bookings | Number of deal/booking records | Not interchangeable with leads-with-booking |
+| Leads won | Distinct cohort leads with a signed deal | A lead may have more than one deal |
+| Signed / won deals | Deal records with first `contract_signed` milestone | Business date is `signed_at`, fallback to event creation time for legacy events |
+| Leads completed | Distinct cohort leads whose deal is operationally completed | Not the same as signed |
+| Completed deals | Deal records whose latest lifecycle state at period end is `completed` | Operational terminal state, not bank receipt |
+| Active bookings | Deal records not completed/cancelled at period end | A portfolio count, not expected revenue |
+| Cancelled bookings | Deal records whose latest lifecycle state at period end is cancelled | Distinguish deals cancelled from leads that had any cancelled booking |
+
+**Required UI language:** “Бронь”, “Договор подписан”, and “Сделка завершена” must remain separate labels in every chart, export, tooltip and summary. Never call bookings “won” merely because the booking record exists.
+
+**Cohort maturity warning:** a lead received near the end of the selected period has had less time to book or complete than a lead received near its beginning. Current-period conversion is therefore provisional and may rise as the cohort matures. The screen must show the cohort window and “результаты наблюдаются по состоянию на конец периода”; comparisons should either use equally mature cohorts or visibly mark unequal maturity. Do not silently interpret an immature cohort as poor source/agent performance.
+
+#### 56.4 Stage progression and bottlenecks
+
+Reuse the existing lifecycle-derived fields:
+
+- Current stage distribution: count of deals by latest lifecycle state before period end.
+- Stage transitions: deals entering a stage during the selected period and whether a later transition was recorded before period end.
+- Stage duration: sample count, average and median duration between recorded lifecycle events.
+- Active-stage bottlenecks: active deal count, average/median/maximum elapsed stage age and descriptive 24h/72h/7d buckets.
+
+Rules:
+
+1. Show sample count beside average/median duration; small samples must not look statistically stable.
+2. Stage age is elapsed wall-clock time since the recorded stage event. It is not a contractual SLA or working-hours clock.
+3. 24h/72h/7d buckets are descriptive filters, not breach states. Do not color them as overdue unless a separately approved stage SLA exists.
+4. A transition rate is valid only for the exact stage-entry cohort and transition definition returned by the repository. Do not calculate it from unrelated current-stage totals.
+5. A deal with no next transition by period end is “не продвинулась к концу периода”, not necessarily abandoned or lost.
+6. Cancellation is a distinct terminal path. Do not mix cancelled deals into successful conversion or suppress cancellations from funnel context.
+7. Do not infer stage reasons from age alone. A manager must open the canonical deal/lifecycle history to inspect actual blockers.
+
+#### 56.5 Source and campaign quality
+
+Reuse the existing marketing analytics fields rather than adding a second attribution model:
+
+- CRM source and channel;
+- UTM source, medium and campaign, with content/term/landing-page/referrer retained where available;
+- lead volume and leads with first response;
+- leads with booking, completed deal, and cancelled booking;
+- booking/completion/cancellation rates;
+- average and median lead-to-first-booking time;
+- average and median booking-to-operational-completion time;
+- reviewed campaign mapping where an exact reviewed UTM tuple and effective date match.
+
+Display missing source/channel/UTM as “Не указан” or “Без UTM”; never discard unattributed leads from the denominator without an explicit filter and visible denominator change.
+
+Attribution limits:
+- The inspected source uses lead-level source/channel and UTM fields; this is not evidence of multi-touch attribution or causal incrementality.
+- Canonical campaign association uses an exact reviewed UTM tuple and effective-from date. Unmapped or incomplete tuples must remain unassigned, not guessed by fuzzy campaign name.
+- Source/campaign conversion is cohort-based and subject to the same maturity warning as the primary funnel.
+- A source with few leads must show its sample size and avoid being declared “best” from a single booking.
+- Marketing spend, allocated expenses and reconciled marketing cash cost are separate finance/marketing facts. Do not calculate ROI/ROMI from recorded spend alone or treat unreconciled amounts as final cash cost. Any return metric requires an owner-approved revenue/commission basis, cost basis, currency, attribution window and reconciliation rule.
+- Keep source quality (response/conversion/completion) distinct from source volume (lead count). High volume does not imply quality; high conversion on a tiny sample does not imply scalable performance.
+
+#### 56.6 Signed-contract and operational outcomes
+
+The Sales screen must expose three separate milestone views:
+
+1. **Booking:** created deal/booking count, leads with at least one booking, active bookings and cancellations.
+2. **Signed contract:** first `contract_signed` lifecycle event, using `signed_at` as business milestone date and legacy event creation fallback as already implemented.
+3. **Operational completion:** latest lifecycle state `completed` as of the selected period end.
+
+Do not infer any of the following:
+- a booking means the developer has legally accepted or signed the contract;
+- a signed contract means the transaction is operationally complete;
+- operational completion means commission cash has arrived;
+- a manager-entered signed date is independent external legal verification;
+- a cancellation is a lost lead if the same lead has another active booking.
+
+Finance stays a separate manager-authorized source. If a later owner-approved Sales summary references commission, it must distinguish confirmed expected commission, accrued commission if the source defines it, bank-reconciled receipts, payout records and refunds/reversals. The bank executes transfers; KEY OS records and reconciles evidence. Agent finance remains deferred.
+
+#### 56.7 Portfolio view and forecast boundary
+
+**First release: descriptive portfolio, not probabilistic forecast.**
+
+Allowed:
+- active deal count by canonical lifecycle stage;
+- elapsed stage age and stage-age buckets;
+- known next document/lifecycle milestone where the canonical deal read model exposes it;
+- upcoming/overdue document checklist facts where the authorized read model exposes them;
+- explicit current state, last recorded lifecycle event and data freshness;
+- manager drill-down to the canonical deal and its lifecycle/document evidence.
+
+Not allowed:
+- multiplying active deal count by an invented stage probability;
+- presenting “expected sales this month” from stage counts or historical averages alone;
+- assuming a deal will sign by its current stage-age bucket;
+- treating unsigned booking amount, expected commission or agent payout as revenue/cash;
+- forecasting from immature cohorts without a maturity adjustment and validated historical baseline.
+
+A future forecast may be proposed only as a separate, owner-approved derived analytics contract. Minimum prerequisites:
+1. sufficiently mature historical cohorts with stable stage-entry and stage-transition timestamps;
+2. explicit forecast target (booking, signed contract, operational completion, or reconciled commission receipt — never an ambiguous “sale”);
+3. explicit forecast horizon and cohort cut-off;
+4. calibration by lifecycle stage and relevant segment/source, with minimum sample-size rules;
+5. back-testing against historical as-of snapshots, including calibration error and drift;
+6. low/base/high range or probability distribution, with sample count, assumptions, confidence/uncertainty and data freshness;
+7. no automatic write, reassignment, commission change or employee evaluation from forecast output.
+
+Until those prerequisites are met, label the portfolio “текущие активные сделки” and show factual counts/ages only.
+
+#### 56.8 Screen layout contract
+
+Recommended information hierarchy:
+
+**A. Period and cohort controls**
+- Date range, timezone/date basis, comparison period and maturity note.
+- Default 30-day view; 90-day comparison remains available as existing UI supports.
+- Every panel states its cohort or event-date basis.
+
+**B. Executive outcome strip**
+- Leads received.
+- Leads with booking and bookings.
+- Signed contracts.
+- Operationally completed deals.
+- Active bookings and cancelled bookings.
+- First-response coverage and median first-response elapsed hours where sample exists.
+
+**C. Funnel**
+- Lead cohort → leads with booking → signed deals / leads won → completed deals.
+- Display both lead-level and deal-level counts where relevant; do not visually imply each count is a one-to-one stage.
+- Use explicit denominators and avoid a single conversion chain when multiple bookings per lead exist.
+
+**D. Stage control**
+- Current stage distribution.
+- Transition table and period comparison.
+- Stage duration and bottleneck table with samples and descriptive age buckets.
+
+**E. Sources and campaigns**
+- Source/channel table and previous-period comparison.
+- UTM/campaign drilldown using reviewed mapping only.
+- Sample counts, cohort maturity and attribution caveats.
+
+**F. Portfolio**
+- Active deals by stage, age and next recorded milestone.
+- Drill down to canonical deal/lifecycle/documents.
+- No forecast total in first release.
+
+**G. Exceptions and manager decisions**
+- Link relevant WP-08U exception cards (stale projection, stage age, overdue document, missing evidence where applicable).
+- “Open deal” and other read navigation are preferred.
+- Any write action remains subject to its own existing permission, route and release gate; this screen does not grant a new action.
+
+#### 56.9 Metric and presentation safeguards
+
+- Show counts and rates together; every rate has a named numerator and denominator.
+- Distinguish lead-level conversion from deal-level lifecycle outcomes.
+- Do not sum “leads with booking”, “bookings”, “signed deals” and “completed deals” as if they were mutually exclusive.
+- Compare only equivalent date windows, cohort definitions, outcome cut-offs and attribution bases.
+- Previous-period comparison is not automatically a same-maturity cohort comparison.
+- Null/unknown values remain unknown; they are not zero.
+- Zero denominator produces no rate, not 0% or infinity.
+- Averages and medians include sample counts; median is preferred for skewed elapsed-time distributions.
+- Show generatedAt/freshness per projection when the UI can obtain it; the current analytics payload does not itself establish a universal atomic snapshot.
+- If source or finance sections fail independently, preserve successful sections and mark failed data unavailable/stale; never turn a failed query into zero.
+- No global composite “sales score”, agent leaderboard, AI cause attribution or automatic performance verdict is introduced.
+
+#### 56.10 Authorization and integration boundaries
+
+- Analytics endpoints are manager-only at repository validation; BFF allowlist is method/path/query constrained.
+- The UI is a presentation layer only. Server-side manager authorization remains authoritative for every read.
+- Deal drill-down must use existing deal scope and canonical route; an analytics row or guessed ID is not authorization.
+- No broadening of agent permissions, finance scope or manager task detail follows from this screen.
+- No new booking, lifecycle, document, commission, bank or inventory command is introduced.
+- KEY OS does not reserve, release or change developer inventory.
+- The screen must not bypass the closed booking UI gate, the lead-assignment gate, KPI-plan write gate or unresolved manager-task scope.
+- The combined widgets endpoint is a composition of existing repositories, not a new independent source of truth.
+
+#### 56.11 Gaps and implementation backlog
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| W-01 | P0 release gate | Canonical Event Core/auth/BFF runtime and database readiness remain unproven under WP-08P; analytics source presence is not release acceptance. |
+| W-02 | P1 | Current cohort outcome semantics can make recent cohorts appear weaker due to unequal time-to-mature; add visible maturity context and/or an approved mature-cohort comparison. |
+| W-03 | P1 | Funnel combines lead-level and deal-level outcomes; UI must show both units and denominators and avoid misleading one-to-one visual steps. |
+| W-04 | P1 | Current dashboard exposes stage age buckets but no owner-approved stage SLA; retain neutral descriptive labels. |
+| W-05 | P1 | Source/campaign quality requires sample-size and attribution completeness context; no causal or multi-touch claims. |
+| W-06 | P1 | The existing dashboard does not provide a calibrated portfolio forecast; keep forecast out of first release. |
+| W-07 | P1 | Add per-section generatedAt/freshness and partial-failure presentation through the existing projection contract; do not claim atomic snapshot. |
+| W-08 | P2 | Consider a dedicated portfolio table with next milestone and canonical deal deep link, only from already-authorized deal/document projections. |
+| W-09 | P2 | Any commission/ROI summary requires separate owner-approved metric and finance reconciliation contract; manager finance remains separate by default. |
+
+#### 56.12 Acceptance scenarios
+
+1. A cohort of 10 leads with 12 bookings displays 10 leads-with-booking and 12 bookings, without capping bookings at 10.
+2. One lead with two bookings and one signed deal is not counted as two signed leads.
+3. A booking is never displayed as a signed contract.
+4. A signed contract is never displayed as an operationally completed deal.
+5. A completed deal is not presented as a bank-reconciled commission receipt.
+6. A contract signed date uses `signed_at`; legacy fallback is labelled/documented.
+7. Deals booked after the selected cohort's end are excluded from outcomes observed at that period end.
+8. Recent cohort results are marked provisional/unequal maturity rather than judged against mature cohorts.
+9. Stage transition rates use the correct stage-entry cohort and do not divide by current stage totals.
+10. A deal without a later stage event is “not advanced by period end”, not automatically lost.
+11. Stage age 72h is not labelled SLA breach without an approved SLA.
+12. Average and median stage durations show sample counts; empty samples are unknown.
+13. Missing source/UTM remains in the denominator as unattributed unless the user explicitly filters it out.
+14. UTM campaign mapping requires exact reviewed tuple and effective date; fuzzy matches are not silently assigned.
+15. A low-volume source is not ranked as best based on a single booking.
+16. Recorded marketing spend is not treated as reconciled cash cost or ROI denominator without the required finance evidence.
+17. Source conversion and campaign conversion use the same cohort window and outcome cut-off as their displayed denominator.
+18. Cancelled booking count and leads-with-cancelled-booking remain separate.
+19. A lead with one cancelled booking and another active booking is not labelled as a fully lost lead.
+20. A forecast is absent from first-release UI unless its separate owner-approved calibration and back-test requirements are satisfied.
+21. An analytics failure is shown as unavailable/stale, not zero; successful sections remain visible.
+22. A manager-only analytics endpoint denies a non-manager even if the UI route is opened directly.
+23. Analytics IDs do not bypass canonical deal-scope checks on drill-down.
+24. No Sales screen action bypasses booking, assignment, KPI, task or finance gates.
+25. No screen operation mutates developer inventory.
+
+#### 56.13 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `crm-sales-analytics-repository.mjs` | `659397ecb40fb9f8252bbe8e5b014e32fa3744ca` |
+| `crm-widget-aggregation-repository.mjs` | `a04f7c992fe686c23f1b5b8272cf1e434dd59340` |
+| `crm-marketing-analytics-repository.mjs` | `a353f787396c40d4932c3c456ec46a7d26d9d562` |
+| `crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+| `deal-lifecycle-repository.mjs` | `797af558e4955d9c409fe42bea3d4ab4a1829c76` |
+| `deal-repository.mjs` | `d5564a027db833086b23c24aaef202e6e0348b0c` |
+
+This section is a documentation-only architecture and static source trace. No source code, schema, migration, route allowlist, permission policy, UI, tests, CI, runtime, browser, database, deployment or external provider configuration was changed or executed. All acceptance scenarios remain NOT RUN. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
