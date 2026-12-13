@@ -10300,3 +10300,210 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
 
 Documentation-only. No source code, schema, migration, route, permission policy, KPI write route, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+## 67. WP-09H — Decision Center: Evidence-to-Action and Outcome Verification
+
+### 67.1 Purpose and boundary
+
+The Decision Center is the manager's controlled decision surface over existing canonical CRM, task, calendar/showing, deal, analytics, finance, notification and workflow read models. It is not a second CRM, task queue, approval engine, event journal, autonomous manager or new domain lifecycle.
+
+A decision card is a derived, read-only projection of an actionable condition. The underlying lead, task, showing, deal, document, finance movement or KPI plan remains canonical. A card does not own or mutate the source condition and must never be treated as proof that the underlying condition has been resolved.
+
+The manager loop is:
+
+1. Detect a condition from a bounded, authorized source projection.
+2. Explain the condition using an explicit rule, source timestamp and data-health state.
+3. Open the canonical record and inspect the evidence.
+4. Choose one separately authorized command, if any.
+5. Execute it with the existing command's idempotency, version and domain invariants.
+6. Read back the canonical result.
+7. Refresh affected projections and mark the card resolved only when the source condition no longer qualifies.
+
+A dismissed/read card is not a resolved business condition. No generic "fix", "approve all", "assign automatically" or "close exception" command is introduced.
+
+### 67.2 Static source findings
+
+The source review confirms these existing building blocks:
+
+- `crm-operations-repository.mjs` exposes a manager-only overview composed from workload, task and signal queries. The returned shape includes individual task rows; this remains a known D-07 data-scope defect from WP-08R and must be corrected before any Decision Center consumes the overview. The Decision Center must not copy or re-expose task titles, descriptions or contact PII from that broad endpoint.
+- `crm-notification-repository.mjs` derives inbox entries at read time from existing operational sources and KPI/notification inputs. Read receipts are per actor and notification key. Mark-read records a receipt; it does not change the underlying CRM state or establish resolution. WP-09C separately records the Event Core POST vs BFF GET-only route parity defect.
+- Workflow definitions, condition evaluation, action/provider registry, activation, trigger outbox, execution records and background-job lease/fencing infrastructure exist as separate modules. Their presence proves technical workflow infrastructure, not that every workflow is activated, safe, correctly permissioned, externally connected or accepted for production.
+- Workflow execution uses persisted execution/step state and background-job machinery. It must not be conflated with the human Decision Center, nor used as a substitute for source-command authorization, domain transactions, audit or read-back verification.
+- Existing manager Sales, Team, Finance, KPI, lead, task, calendar, showing, deal and document read models remain the evidence sources. They have different cohort, attribution, freshness and authorization semantics; the Decision Center must preserve those differences rather than flatten them into a single score.
+
+Static source hashes on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/crm-operations-repository.mjs` | `b95db020ce2120c0f5058f2c2b8cf58deade4684` |
+| `apps/event-core/server/src/crm-notification-repository.mjs` | `6f76191f4c27820c69f451bcbfe5a7267dca915b` |
+| `apps/event-core/server/src/crm-workflow-engine-repository.mjs` | `810ab11c9a5a42d1754a055accef84023b6cebf3` |
+| `apps/event-core/server/src/crm-workflow-execution-repository.mjs` | `a01e1d59d99fee96cf0dcd6845468f8755aaea6e` |
+| `apps/event-core/server/src/crm-workflow-trigger-outbox-repository.mjs` | `99930b4e1f3cd7eb40df3a050e259b7bd08bc04c` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+### 67.3 Decision-card contract
+
+Each card is a deterministic projection with, at minimum:
+
+- `decisionId`: stable derived identity, not a new domain-record ID;
+- `sourceType` and `sourceId`: canonical entity reference;
+- `reasonCode` and `policyVersion`: explicit rule identity;
+- `title` and concise factual explanation;
+- `severity`: Blocking, Overdue, Attention or Information;
+- `confidence`: rule/evidence completeness label, never an opaque AI score;
+- `ownerRef`: canonical responsible user/team when available; unknown ownership remains explicit;
+- `occurredAt`, `dueAt`, `generatedAt`, `asOf`, timezone and clock basis where applicable;
+- `evidenceRefs`: bounded canonical record references and metric numerator/denominator where relevant;
+- `dataHealth`: Fresh, Stale, Failed, Unauthorized, Unknown or Partial;
+- `allowedActions`: server-projected affordances, each linked to an exact existing command contract;
+- `canonicalDestination`: typed internal destination, never an arbitrary URL supplied by source data.
+
+Deduplication reuses the exception identity rule from WP-08U: source type, source ID, reason code and policy version. Distinct audit events must not be collapsed into one card when they represent separate facts.
+
+The card may display a suggested next step as guidance. It cannot infer an action permission from the user's role label or from a UI button. The server must authorize every command again against the current principal, resource scope, named action, version and domain rules.
+
+### 67.4 Evidence and explanation rules
+
+Every decision explanation must state what is known, what is not known and which clock/denominator applies.
+
+- A lead with no registered outbound interaction is not proof that no real-world contact occurred.
+- An overdue task is based on its due timestamp and status; a task without due date is not overdue.
+- A completed showing without attendance evidence is "attendance not recorded", not "buyer no-show".
+- A stage-age threshold is descriptive unless an owner-approved SLA calendar exists.
+- A KPI pace deviation is a calendar-day heuristic unless work schedules, holidays and target phasing are defined.
+- A booking is not a signed contract; a signed contract is not an operationally completed deal.
+- Expected commission, confirmed commission basis, accrual, recorded payout and bank-reconciled movement are separate facts.
+- An unmatched or unreconciled movement is not automatically a loss, fraud or unpaid commission.
+- Missing, stale, failed or unauthorized source data must never be represented as zero or as a positive/negative business conclusion.
+- Cross-panel data is not an atomic snapshot. Each card and evidence panel carries its own period/as-of/generatedAt and freshness.
+
+A decision explanation must include the triggering rule and enough evidence to reproduce why the card appeared. Do not expose private contact fields, task descriptions, interaction notes, document contents or finance details beyond the viewer's record/field authorization.
+
+### 67.5 Command and verification boundary
+
+The Decision Center does not introduce new mutations. It may deep-link to an existing authorized workflow:
+
+| Decision context | Existing canonical action path | First-release treatment |
+|---|---|---|
+| Unassigned lead / reassignment | Existing lead assignment/reassignment command with explicit open-task handoff | UI remains gated until Gate B and canonical end-to-end acceptance |
+| Follow-up required | Existing interaction + next-task atomic command | Use only within current agent/lead scope |
+| Task overdue | Existing task status command; no generic manager task reassignment | Manager task detail/control scope remains unresolved |
+| Showing attendance/feedback missing | Existing attendance and per-property feedback commands | Do not infer no-show; respect actor and showing-responsibility checks |
+| Booking confirmation | Manager-only `deal.booking.record_confirmed` | BFF route/named-action gap and Gate B remain blocking; no developer evidence required |
+| Deal lifecycle/document work | Existing deal lifecycle and document checklist commands | Preserve manager/agent scope and stage-specific rules |
+| Contract signed | Existing manager-only `deal.contract.confirm_signed` action | Signed timestamp required; attachment remains optional |
+| Commission evidence/basis | Existing manager finance named actions | Clean-scanned same-deal evidence required for confirmed basis |
+| Bank movement reconciliation | Existing manager finance reconciliation action | KEY OS records/imports/reconciles; bank executes transfer |
+| KPI plan change | Existing Event Core capability only | UI remains gated; BFF POST and owner authorization unresolved |
+
+After a successful command, the UI reads the canonical entity and dependent projections. A read/refresh failure must be shown as stale/failed and must never cause the write to be replayed. A duplicate idempotent command must not create a second effect. A version conflict returns the user to the canonical record for review; the Decision Center must not silently overwrite or retry with a new idempotency key.
+
+### 67.6 Automation boundary
+
+Workflow infrastructure is a capability, not a blanket authorization to automate decisions.
+
+First-release Decision Center is human-in-the-loop:
+- detect and explain;
+- prioritize using transparent deterministic rules;
+- navigate to canonical evidence;
+- present only already-approved actions;
+- require a human to initiate business mutations;
+- verify the resulting canonical state.
+
+No automatic lead assignment, manager approval, booking, deal-stage transition, document acknowledgement, commission basis confirmation, expense payment, bank movement, payout or external customer communication is authorized by this section.
+
+A future automation must have its own owner-approved scope, trigger/action allowlist, actor model, idempotency and concurrency rules, failure/retry/dead-letter handling, kill switch, audit evidence, external-provider contract and acceptance cases. Workflow action availability alone is not sufficient. No workflow activation, scheduler configuration or provider connection is implied.
+
+### 67.7 Information architecture
+
+Manager Decision Center is a composition, not a replacement for existing sections:
+
+1. **Needs attention** — ranked deterministic exception queue with filters and data-health states.
+2. **Decision detail** — factual explanation, evidence, period/clock, source freshness and canonical links.
+3. **Action handoff** — exact authorized action or an explicit "no action available" reason.
+4. **Outcome verification** — canonical post-command state and dependent projection refresh status.
+5. **History/context** — existing audit and workflow records where authorized; not a new decision journal.
+
+The Home/Today workbench may show a bounded summary and counts, but every count must reconcile to the same filtered card set and disclose truncation. Decision cards are not tasks and do not inflate task/KPI counts. Inbox read receipts remain separate from decision resolution. Existing canonical task creation remains the mechanism when follow-up work is actually needed.
+
+### 67.8 Priority and delivery sequence
+
+| Priority | Work item | Dependency / exit condition |
+|---|---|---|
+| P0 | DEC-01 Correct manager operations overview to aggregate-only D-07 shape | Remove individual task/contact rows; verify no alternate broad leak |
+| P0 | DEC-02 Close canonical runtime and protected-route acceptance gates | WP-08P; no Local Demo acceptance |
+| P1 | DEC-03 Define versioned decision-card schema and reason taxonomy | Reuse WP-08U exception identity; no new lifecycle |
+| P1 | DEC-04 Compose manager-only read-only Decision Center from existing projections | Per-source scope, period, generatedAt, freshness and partial failures |
+| P1 | DEC-05 Add canonical evidence drill-down and exact capability projection | Server-side authorization; no UI-only permission |
+| P1 | DEC-06 Implement post-action read-back and projection refresh mapping | Reuse WP-07E registry; never replay writes |
+| P1 | DEC-07 Repair Inbox mark-read BFF parity separately | WP-09C; read receipt is not resolution |
+| P1 | DEC-08 Add signed-deal headline only through WP-09G metric contract | Explicit numerator/denominator and cohort |
+| P2 | DEC-09 Add decision outcome history only if existing audit is insufficient | Owner decision; do not create duplicate journal |
+| P2 | DEC-10 Consider workflow-assisted recommendations after human-in-loop acceptance | Separate automation owner decision and kill switch |
+| P2 | DEC-11 Consider automatic actions only per separately approved workflow | Not first-release scope |
+
+### 67.9 Open owner decisions
+
+The following are not assumed approved:
+
+1. Which deterministic exception categories must appear on the first-release Home vs remain only in dedicated sections?
+2. What default ordering is preferred when severity is equal: due time, age, business impact or explicit manager pinning?
+3. Should managers be able to assign an owner to a derived exception, or must ownership always be read from its canonical source?
+4. Is a durable decision-resolution record needed beyond existing canonical state and audit history?
+5. Which workflow suggestions, if any, may appear as recommendations without executing actions?
+6. What business calendar/timezone policy governs due-soon and SLA-like indicators?
+
+Until decided, use existing approved severity bands, canonical ownership, current source clocks and read-only human-in-the-loop behavior.
+
+### 67.10 Acceptance scenarios
+
+1. A decision card always references a canonical source record.
+2. A derived card never becomes a second task/deal/lead lifecycle.
+3. Duplicate source condition yields one card per deduplication identity.
+4. Distinct audit facts are not incorrectly collapsed.
+5. Every card exposes reason code and policy version.
+6. Every card shows source freshness independently.
+7. Failed source is not rendered as zero.
+8. Unauthorized source is not rendered as empty success.
+9. Partial source failure remains visible.
+10. No cross-panel atomic snapshot is claimed.
+11. Manager overview contains no individual task title/description/contact PII.
+12. Decision evidence obeys record and field scope.
+13. Contact-wide access does not reveal sibling leads.
+14. Agent cannot open manager-only Decision Center endpoints.
+15. UI capability is server-projected and every command is reauthorized.
+16. A card's suggested action does not imply permission.
+17. Read receipt does not resolve source condition.
+18. Dismissing/reading a card does not mutate canonical CRM state.
+19. Overdue task requires open status and due timestamp before now.
+20. Missing due date is not overdue.
+21. Missing showing attendance is not interpreted as no-show.
+22. No registered outbound interaction is not proof of no contact.
+23. Stage age is not represented as an SLA without approved calendar.
+24. KPI pace is not represented as forecast or final performance verdict.
+25. Booking, signed contract and completed deal remain distinct.
+26. Expected commission is not shown as received cash.
+27. Unreconciled movement is not labelled loss/fraud.
+28. Action uses existing idempotency key and expected version contract.
+29. Duplicate action creates no duplicate effect.
+30. Stale version returns conflict and canonical refresh.
+31. Read-back failure does not replay a committed command.
+32. Dependent projections refresh or are explicitly marked stale.
+33. Booking remains manager-only and requires no developer evidence.
+34. Agent finance remains absent from first-release Decision Center.
+35. Workflow presence does not imply workflow activation.
+36. No automatic external customer message is sent.
+37. No automatic assignment, booking, contract signing or payment occurs.
+38. Every command has a canonical audit trail.
+39. Home summary counts reconcile to the visible filtered set or disclose truncation.
+40. Decision cards do not inflate task or KPI counts.
+
+### 67.11 Readiness verdict
+
+Decision Center is architecturally feasible as a manager-only read-only composition over existing read models, followed by explicit handoff to existing commands. A second decision engine, task lifecycle, approval engine, audit journal, finance ledger or universal event bus is unnecessary.
+
+It is not release-ready. The broad operations task-row scope defect, canonical Event Core runtime/configuration gate, BFF route parity defects, protected action enforcement, source-specific freshness and end-to-end acceptance remain open. Workflow execution infrastructure must be independently reviewed before any activation; this WP authorizes none.
+
+Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, workflow activation, external provider, test, CI, runtime, browser, database or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
