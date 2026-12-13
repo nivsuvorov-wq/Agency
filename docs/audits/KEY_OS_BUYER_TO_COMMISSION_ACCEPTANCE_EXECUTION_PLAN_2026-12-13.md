@@ -77,6 +77,11 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 - Design the purchase-only `request_type` migration with explicit legacy preflight/backfill rules; ambiguous/rental/unsupported records remain NULL/unresolved. API/form/provider/read-model changes belong to AP-02.
 - Reconcile exact dependencies for queue/outbox, calendar/showing, buyer matching, booking/deal lifecycle and optional signed-contract evidence; exclude the generic workflow engine and Finance Agent.
 - Validate ordered migration IDs, checksums, SQL references, constraint idempotency, preflight rules and migration-history strategy.
+- Rewrite 023 to add database timestamp consistency checks; rewrite 025 with guarded constraints and property-requires-project CHECK; rewrite 028 with the composite lead/contact FK.
+- Harden 033 and 035 with TRUNCATE guards; wrap 027 and 033 in the migration runner transaction and ledger boundary.
+- Preflight 026 lifecycle seed coverage/status values, 036 outbox event/entity pairs, 038 historical lifecycle status values, and all existing calendar/deal references.
+- Decide whether 031 no-show recontact tasks belong in the first-release executable allowlist; keep it conditional until the operational scope is confirmed.
+- Add purchase-only enforcement for buyer requirement profiles after 022, not just for intake creation.
 - Review showing actor/time-window enforcement at repository and database boundaries, explicit transaction wrappers, append-only/truncate behavior and pinned PostgreSQL version.
 - Run a fresh database installation from zero.
 - Run supported upgrade path from the documented baseline.
@@ -111,6 +116,7 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 - Test agent record scope, manager PII minimization, guessed IDs and alternate route access.
 - Test interaction + next task + audit atomicity and retry behavior.
 - Verify `closed`, `disqualified`, `won` and `archived` remain distinct dimensions; `won` is derived from signed-contract lifecycle, never written into operational `key_leads.status`.
+- Prevent buyer requirement profiles/shortlists from attaching to rental, unknown or otherwise unresolved leads.
 
 **Exit criteria:**
 - Duplicate delivery creates no duplicate lead.
