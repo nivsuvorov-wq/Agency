@@ -73,8 +73,8 @@ Bounded source review of the candidate files:
 - `crm-http.mjs` accepts a named `authorizeAction` callback for protected mutations, separately from `verifyMutationRequest`; the former checks D-05 capability, the latter checks browser request integrity. Current `server.mjs` composes the employee-auth runtime and `createFirstSliceCrmRuntime`, passes `crmRuntime.handleCrmRequest` into `createKeyHttpServer`, and starts listening. This is source-level mounting, not proof of a running or externally reachable deployment.
 - `crm-http.mjs` contains manager lead-assignment preview/command and agent interaction + follow-up routes. `http-server.mjs` forwards `/api/crm/*` to the injected handler. These routes are source-mounted by the current Event Core entrypoint; actual-server and deployment acceptance remain separate gates.
 - The canonical candidate now contains `lead-assignment-repository.mjs` and migration `017_lead_assignment.sql`: manager-only assignment/reassignment, lead/task row-version checks, exact open-task set, explicit per-task recipients, append-only assignment history, audit and immutable idempotency receipts are transactional. Both action authorization and task-recipient eligibility are mandatory injected policies; there is no default recipient policy.
-- `createLeadAssignmentRuntime()` resolves the actor from the trusted auth runtime and passes authoritative DB actor state into the named D-05 action authorizer. It is not mounted in HTTP. The handoff preview is one-lead-only and omits title/description/contact details; its field allowlist remains a technical proposal pending owner review.
-- `task-scope-repository.mjs` enforces the narrow `task_assignee` SQL predicate and hard-coded first-slice graph `open → completed|cancelled` under row lock; same-state is a no-op. A separate injected transition callback is still required and fails closed. `crm-http.mjs` separately checks the named action and request-integrity callback. Issue #47 still conflicts with section 9's owner-approved label; no active route is mounted.
+- `createLeadAssignmentRuntime()` resolves the actor from the trusted auth runtime and passes authoritative DB actor state into the named D-05 action authorizer. It is composed by `createFirstSliceCrmRuntime()` and source-mounted through `server.mjs` → `createKeyHttpServer()`. This proves repository/source wiring only, not a running or externally reachable deployment. The handoff preview is one-lead-only and omits title/description/contact details; its field allowlist remains a technical proposal pending owner review.
+- `task-scope-repository.mjs` enforces the narrow `task_assignee` SQL predicate and hard-coded first-slice graph `open → completed|cancelled` under row lock; same-state is a no-op. A separate injected transition callback is still required and fails closed. `crm-http.mjs` separately checks the named action and request-integrity callback. Issue #47's owner decision closes the transition-policy question; the issue remains open for implementation/acceptance. The task-status route is source-mounted, not production-accepted.
 - `crm-repository.mjs` accepts an `actorId` command field and now locks/re-reads the lead by lead ID + contact ID before contact access or writes, then requires `responsible_user_id = actorId`. The command rejects a former owner before contact access and before interaction/task/audit writes. Unit tests cover the denial; PostgreSQL acceptance additionally tests the reassignment-first lock race. The HTTP route remains absent.
 - `lead-scope-repository.mjs`, `contact-scope-repository.mjs` and `task-scope-repository.mjs` contain useful SQL read scopes; those are not a complete route-level policy.
 
@@ -89,7 +89,7 @@ Still required for release acceptance: verify the source-mounted routes through 
 
 ## 5. HTTP policy wiring contract
 
-Before a route is mounted:
+For each source-mounted route:
 - inject an immutable, versioned server-side permission policy into the handler/service;
 - require a named capability before calling a mutation repository;
 - repository methods independently enforce resource scope and transaction invariants;
@@ -111,7 +111,7 @@ Avoid a generic `requirePermission(role)` wrapper that is not tied to an action.
 | Agent interaction + follow-up | Assigned lead, contact matches, follow-up assigned to actor | Other/unassigned lead, forged actor, inactive actor, changed lead owner during transaction, cross-agent task recipient |
 | Manager assignment | Unassigned lead, eligible recipient | Agent/admin/operations, already assigned lead, inactive/ineligible recipient, two-manager race |
 | Manager reassignment/handoff | Assigned lead + explicit map for every open task | Missing reason, missing task choice, unrelated task ID, stale lead/task version, task status changed after preview, inactive/ineligible recipient, audit failure |
-| Task status | No route until Issue #47 closed | All status mutation denied while policy unresolved |
+| Task status | Current assignee only; `open → completed|cancelled`; terminal states immutable in ordinary command | Wrong actor, other transitions, missing action policy, failed Origin/CSRF, stale state, audit failure |
 | Search/export/merge/admin support | No first-slice route | Deny all roles until separately specified |
 
 For each mounted action, run:
@@ -132,7 +132,7 @@ For each mounted action, run:
 
 ## 8. Stop conditions
 
-Keep CRM writes and routes unmounted until:
+Do not expose CRM writes to production or real customer data until:
 - D-03/D-04 are approved and the real session lifecycle/browser boundary is implemented;
 - the owner approves the exact D-05 capability rows needed for the first release;
 - every route has named permission wiring and positive/negative HTTP tests;
@@ -162,11 +162,11 @@ This section supersedes conflicting proposed/open labels in the earlier draft. I
 - `task.status.complete`: current task assignee only, from `open` to `completed`.
 - `task.status.cancel`: current task assignee only, from `open` to `cancelled`.
 - `completed` and `cancelled` are terminal in the ordinary status command. Same-state requests are no-op. No generic PATCH may reopen, restore or cross-transition a terminal task. Any correction requires a separate named action, mandatory reason, append-only audit and a new owner decision.
-- Lead assignment/reassignment remains manager-only under the already-approved business contract. Every open-task recipient is selected explicitly and atomically with the lead owner change. This section records active agents only as the approved recipient set; Issue #48 and the decision register still conflict, so the code keeps the recipient policy injected and the route disabled pending reconciliation.
+- Lead assignment/reassignment remains manager-only under the already-approved business contract. Every open-task recipient is selected explicitly and atomically with the lead owner change. This section records active agents only as the approved recipient set. Issue #48's 2026-12-12 owner reconciliation and D-07 decision-register entry agree; the policy choice is closed. The repository still requires an explicit injected policy, and the active runtime supplies the approved active-agent-only rule. Issue #48 remains open for implementation/acceptance, not policy selection.
 
 ### Denied / not in first slice
 Manager task status mutation or general task list/detail access; admin/operations client-data access by role; generic task update/reopen; cross-agent task delegation; broad search/count/export; dashboards with client data; contact merge; stage changes; client-data deletion.
 No permission is granted by UI visibility, lead-read, task-read, handoff preview, role name alone or CSRF validation.
 
 ### Implementation gates
-Implement and inject named action policy; keep missing policy fail-closed; enforce task transitions inside the locked repository transaction and preserve shared task version used by handoff; add actual HTTP positive/negative tests for actions, forged actor fields, Origin/CSRF and no-write behavior. Validate actual origins and TLS/proxy topology. CRM routes remain unmounted until all gates pass.
+Implement and inject named action policy; keep missing policy fail-closed; enforce task transitions inside the locked repository transaction and preserve shared task version used by handoff; add actual HTTP positive/negative tests for actions, forged actor fields, Origin/CSRF and no-write behavior. Validate actual origins and TLS/proxy topology. CRM routes are source-mounted but remain INTERNAL_ONLY and must not be exposed to production or real customer data until all gates pass.
