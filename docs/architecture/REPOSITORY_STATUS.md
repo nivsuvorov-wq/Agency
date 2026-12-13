@@ -683,3 +683,15 @@ The exact donor SQL blobs for proposed migrations 021–040 were inspected again
 The buyer requirement table in 024 currently accepts any lead; after 022, both API and database boundary must prevent profiles/shortlists for rental, unknown or unresolved leads. The purchase-only discriminator must be enforced beyond intake.
 
 No SQL or runtime source was changed, no migration applied, and no PostgreSQL/CI test was run. AP-01 remains preparation-only / execution-blocked. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+## 24. AP-01 migration runner boundary (2026-12-13)
+
+A further source review distinguished the two migration mechanisms in the candidate tree:
+
+- Event Core has a PostgreSQL 16 acceptance harness (server package scripts → run-postgres16-acceptance.mjs → tests/postgres-acceptance.mjs). The test file applies explicitly named SQL assets; it is not a manifest-backed migration runner and does not maintain a canonical applied-migration/checksum registry for Event Core.
+- Local Admin has a separate draft migrator for apps/local-admin/docs/db/migrations. It uses advisory locking, per-file transactions and SHA-256 history, but it does not apply Event Core server/sql. Its runner checks only the internal opt-in flag and URL presence; host/database target validation exists in the separate acceptance wrapper, not before the runner's connection. Do not reuse it as an Event Core/deployment command without redesign and independent safety tests.
+- Event Core's current acceptance target is PostgreSQL 16. AP-01 should use that exact major unless separately changed by an owner-approved architecture decision.
+
+**New AP-01 blocker:** an Event Core-specific explicit immutable manifest/runner is required, with a pre-connection target guard, serialized execution, transactional migration+history/checksum, fail-closed handling of unknown/changed history, and separate fresh-install and known-baseline upgrade paths. The detailed static contract is in KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md §13.
+
+No source, SQL, runner, API, UI, permissions or database was changed. No PostgreSQL/CI/API/browser tests were run. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
