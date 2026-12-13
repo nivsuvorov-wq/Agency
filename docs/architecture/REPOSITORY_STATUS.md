@@ -700,3 +700,8 @@ No source, SQL, runner, API, UI, permissions or database was changed. No Postgre
 The AP-01 proposal §14 separates owner decisions from technical preflight requirements. Unresolved decisions: first-release scope for no-show recontact migration 031; DB-level enforcement of showing actor/end-time and deal transition graph; attachment actor FK/retention semantics; historical signed-evidence validation; availability freshness SLA; and project-only booking validity. Conservative defaults are recommendations only, not owner approvals. Until these are resolved or explicitly deferred, the 021–040 proposal remains DRAFT / NOT APPROVED.
 
 No source/SQL/runner/database changes, no migration execution, and no PostgreSQL/CI/API/browser tests occurred. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+## 26. AP-01 canonical migration source inventory (2026-12-13)
+
+AP-01 proposal §15 now contains a 021–040 source identity inventory: exact donor refs and Git blob SHAs, custom 022, main foundation anchors 001/009/011, protected main 020, and dispositions for every slot. Required rewrites/hardening are 023, 025, 028, 033 and 035. Migration 031 is deferred from first-release allowlist pending owner decision. Git blob SHAs are provenance IDs, not SHA-256 migration checksums.
+
+Inventory/provenance review is complete for this pass; executable manifest and migration allowlist are still DRAFT / NOT APPROVED. No SQL or runtime source was changed, no migration was applied, and no PostgreSQL/CI/API/browser tests were run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
