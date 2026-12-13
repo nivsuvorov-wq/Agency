@@ -561,3 +561,13 @@ No production database touched. No code merged to main.
 - Post-sync comparison: integration branch is 69 commits ahead and 0 behind main; the 30-file feature diff remains. PR #169 is still open and draft; GitHub reports mergeable=true.
 - This is branch synchronization only. No PR merge, no main write, no CI execution, no test execution, and no database access occurred.
 - Next: obtain Node 22+ execution and PostgreSQL 16 acceptance evidence. Keep the PR draft until code behavior is tested; then proceed to buyer intake/catalogue end-to-end acceptance.
+
+
+### Follow-up checkpoint — real PostgreSQL rollback fixture authored (2026-12-14)
+
+- Added a guarded acceptance scenario that runs the actual migration runner against the disposable PostgreSQL 16 target with a temporary copy of migration 023 containing deliberately invalid SQL.
+- Expected assertions: migrations 001–022 remain committed; migration 023's DDL and ledger insert are rolled back; the unmodified migration 023 then applies successfully; the next invocation is idempotent.
+- The harness already includes real-PostgreSQL checksum-drift and unknown-history refusal checks.
+- No local Node/PostgreSQL runtime was available through this GitHub-only execution path, so none of these tests have been run. This is not a pass.
+- Branch synchronization remains complete: integration is based on current main with 0 commits behind; main has not been modified by this work.
+- PR #169 remains draft. No production DB access, no schema migration, no CI execution, no merge.
