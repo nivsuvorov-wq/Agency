@@ -470,3 +470,8 @@ Tests for repository commands, read-model projections and HTTP contracts are aut
 ## Bank statement registry scaffold (WP-0.4ci)
 
 The pure module `src/tochka-statement-registry-contract.mjs` converts a prepared Tochka import result into immutable-shaped metadata drafts. It requires an injected identifier-fingerprinting function, emits keyed fingerprints instead of raw provider account/statement/transaction IDs, validates dates, positive amounts, currency/direction, private archive reference and candidate movement references, and computes normalized line SHA-256. It does not persist records, create provenance links, reconcile or create cash movements. Tests are authored and have not been run. The proposed durable schema and owner/security gates are documented in the repository finance design docs; no migration is included.
+
+
+## Statement registry persistence contract (WP-0.4cj)
+
+The pure module `src/tochka-statement-registry-persistence-contract.mjs` produces a deterministic future transaction plan only. It has no database client and returns `persistenceEnabled: false`. The non-runnable SQL draft is stored under `sql/drafts/080_tochka_statement_registry.sql.draft`, outside migration discovery. Same statement identity and same artifact digest is a read-only replay; a different or unverifiable digest is a hard conflict. Candidate provenance is not reconciliation. Tests are authored, not run; no DB persistence or migration is enabled.
