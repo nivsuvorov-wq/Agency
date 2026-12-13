@@ -1,0 +1,171 @@
+-- DESIGN DRAFT ONLY. NOT A MIGRATION. DO NOT APPLY.
+-- WP-0.4cj: immutable bank statement import registry and provenance.
+-- Depends on existing key_finance_accounts(account_ref) and key_finance_movements(id).
+-- Owner/security decisions (HMAC lifecycle, account mapping, provenance cardinality,
+-- retention, permissions and reconciliation evidence policy) must be approved first.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS key_finance_bank_statement_imports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider text NOT NULL CHECK (provider = 'tochka'),
+  account_ref text NOT NULL
+    REFERENCES key_finance_accounts(account_ref) ON DELETE RESTRICT,
+  fingerprint_key_version text NOT NULL
+    CHECK (length(trim(fingerprint_key_version)) BETWEEN 1 AND 40),
+  provider_account_fingerprint char(64) NOT NULL
+    CHECK (provider_account_fingerprint ~ '^[a-f0-9]{64}$'),
+  provider_statement_fingerprint char(64) NOT NULL
+    CHECK (provider_statement_fingerprint ~ '^[a-f0-9]{64}$'),
+  period_from date NOT NULL,
+  period_to date NOT NULL,
+  currency char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  opening_balance numeric(24,6) NOT NULL,
+  reported_closing_balance numeric(24,6) NOT NULL,
+  calculated_closing_balance numeric(24,6) NOT NULL,
+  balance_check_status text NOT NULL
+    CHECK (balance_check_status IN ('matched', 'review_required')),
+  archive_storage_key text NOT NULL
+    CHECK (archive_storage_key ~ '^key-os/private/bank-statements/tochka/[a-f0-9]{64}/[a-f0-9]{64}\.json$'),
+  archive_content_sha256 char(64) NOT NULL
+    CHECK (archive_content_sha256 ~ '^[a-f0-9]{64}$'),
+  parser_version text NOT NULL CHECK (length(trim(parser_version)) BETWEEN 1 AND 80),
+  adapter_version text NOT NULL CHECK (length(trim(adapter_version)) BETWEEN 1 AND 80),
+  imported_at timestamptz NOT NULL,
+  actor_ref text NOT NULL CHECK (length(trim(actor_ref)) BETWEEN 1 AND 120),
+  request_id text NOT NULL CHECK (length(trim(request_id)) BETWEEN 1 AND 200),
+  line_count integer NOT NULL CHECK (line_count BETWEEN 0 AND 50000),
+  record_version integer NOT NULL DEFAULT 1 CHECK (record_version = 1),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (period_from <= period_to),
+  UNIQUE (provider, account_ref, fingerprint_key_version, provider_statement_fingerprint),
+  UNIQUE (archive_storage_key)
+);
+
+COMMENT ON TABLE key_finance_bank_statement_imports IS
+  'Immutable source-import metadata only. Never a cash ledger, payment or reconciliation record.';
+COMMENT ON COLUMN key_finance_bank_statement_imports.archive_content_sha256 IS
+  'Digest of the original private archived artifact; same identity with another digest is a conflict, never an update.';
+COMMENT ON COLUMN key_finance_bank_statement_imports.fingerprint_key_version IS
+  'Version label for deployment-managed HMAC fingerprints; key rotation and cross-version identity policy require owner approval.';
+
+CREATE TABLE IF NOT EXISTS key_finance_bank_statement_lines (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  statement_import_id uuid NOT NULL
+    REFERENCES key_finance_bank_statement_imports(id) ON DELETE RESTRICT,
+  line_number integer NOT NULL CHECK (line_number BETWEEN 1 AND 50000),
+  provider_transaction_fingerprint char(64) NOT NULL
+    CHECK (provider_transaction_fingerprint ~ '^[a-f0-9]{64}$'),
+  booking_date date NOT NULL,
+  value_date date NOT NULL,
+  amount numeric(24,6) NOT NULL CHECK (amount > 0),
+  amount_nat numeric(24,6) CHECK (amount_nat IS NULL OR amount_nat > 0),
+  currency char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  direction text NOT NULL CHECK (direction IN ('inflow', 'outflow')),
+  line_sha256 char(64) NOT NULL CHECK (line_sha256 ~ '^[a-f0-9]{64}$'),
+  review_status text NOT NULL CHECK (length(trim(review_status)) BETWEEN 1 AND 80),
+  record_version integer NOT NULL DEFAULT 1 CHECK (record_version = 1),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (statement_import_id, line_number),
+  UNIQUE (statement_import_id, provider_transaction_fingerprint)
+);
+
+COMMENT ON TABLE key_finance_bank_statement_lines IS
+  'Immutable statement-line occurrences. The same provider transaction may occur in multiple overlapping statement batches.';
+
+CREATE TABLE IF NOT EXISTS key_finance_bank_statement_transaction_observations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_ref text NOT NULL
+    REFERENCES key_finance_accounts(account_ref) ON DELETE RESTRICT,
+  fingerprint_key_version text NOT NULL
+    CHECK (length(trim(fingerprint_key_version)) BETWEEN 1 AND 40),
+  provider_account_fingerprint char(64) NOT NULL
+    CHECK (provider_account_fingerprint ~ '^[a-f0-9]{64}$'),
+  provider_transaction_fingerprint char(64) NOT NULL
+    CHECK (provider_transaction_fingerprint ~ '^[a-f0-9]{64}$'),
+  statement_line_id uuid NOT NULL UNIQUE
+    REFERENCES key_finance_bank_statement_lines(id) ON DELETE RESTRICT,
+  observed_at timestamptz NOT NULL DEFAULT now(),
+  record_version integer NOT NULL DEFAULT 1 CHECK (record_version = 1)
+);
+
+CREATE INDEX IF NOT EXISTS key_finance_bank_statement_transaction_identity_idx
+  ON key_finance_bank_statement_transaction_observations
+    (account_ref, fingerprint_key_version, provider_transaction_fingerprint, observed_at);
+
+COMMENT ON TABLE key_finance_bank_statement_transaction_observations IS
+  'Append-only observations for account-scoped duplicate detection across overlapping statement periods; repeated identities are retained.';
+
+CREATE TABLE IF NOT EXISTS key_finance_statement_movement_provenance (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  statement_line_id uuid NOT NULL
+    REFERENCES key_finance_bank_statement_lines(id) ON DELETE RESTRICT,
+  movement_id uuid NOT NULL
+    REFERENCES key_finance_movements(id) ON DELETE RESTRICT,
+  decision text NOT NULL CHECK (decision IN ('candidate', 'confirmed', 'rejected')),
+  match_basis text NOT NULL CHECK (length(trim(match_basis)) BETWEEN 1 AND 120),
+  evidence_ref text,
+  actor_ref text NOT NULL CHECK (length(trim(actor_ref)) BETWEEN 1 AND 120),
+  request_id text NOT NULL CHECK (length(trim(request_id)) BETWEEN 1 AND 200),
+  supersedes_event_id uuid
+    REFERENCES key_finance_statement_movement_provenance(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  record_version integer NOT NULL DEFAULT 1 CHECK (record_version = 1),
+  CHECK (decision <> 'confirmed' OR
+    (evidence_ref IS NOT NULL AND length(trim(evidence_ref)) BETWEEN 1 AND 300))
+);
+
+CREATE INDEX IF NOT EXISTS key_finance_statement_provenance_line_idx
+  ON key_finance_statement_movement_provenance(statement_line_id, created_at);
+CREATE INDEX IF NOT EXISTS key_finance_statement_provenance_movement_idx
+  ON key_finance_statement_movement_provenance(movement_id, created_at);
+
+COMMENT ON TABLE key_finance_statement_movement_provenance IS
+  'Append-only source-to-movement decision history. Confirmation establishes provenance only; it does not reconcile or mutate the cash movement. No cardinality uniqueness is imposed pending owner approval.';
+
+CREATE OR REPLACE FUNCTION key_finance_bank_statement_reject_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'bank statement registry records are append-only'
+    USING ERRCODE = '55000';
+END;
+$$;
+
+DO $$
+DECLARE
+  table_name text;
+BEGIN
+  FOREACH table_name IN ARRAY ARRAY[
+    'key_finance_bank_statement_imports',
+    'key_finance_bank_statement_lines',
+    'key_finance_bank_statement_transaction_observations',
+    'key_finance_statement_movement_provenance'
+  ] LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I',
+      table_name || '_reject_update_delete', table_name);
+    EXECUTE format(
+      'CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION key_finance_bank_statement_reject_mutation()',
+      table_name || '_reject_update_delete', table_name);
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I',
+      table_name || '_reject_truncate', table_name);
+    EXECUTE format(
+      'CREATE TRIGGER %I BEFORE TRUNCATE ON %I FOR EACH STATEMENT EXECUTE FUNCTION key_finance_bank_statement_reject_mutation()',
+      table_name || '_reject_truncate', table_name);
+  END LOOP;
+END;
+$$;
+
+COMMIT;
+
+-- Repository transaction contract (implemented separately as a non-executable plan):
+-- 1. Archive original privately before this transaction. Never overwrite an archive key.
+-- 2. Acquire sorted transaction-scoped advisory locks for account fingerprint and batch identity.
+-- 3. Find the existing batch by provider/account/key-version/statement fingerprint.
+-- 4. Same content digest: return existing batch and lines, with zero writes.
+-- 5. Different or unverifiable digest: conflict; preserve all existing records.
+-- 6. Otherwise insert batch, all line occurrences, identity observations and candidate events
+--    in one transaction. Any failure rolls back every database insert.
+-- 7. Candidate events are not confirmations. Confirmation is an explicit later review action.
+-- 8. No movement INSERT/UPDATE, no reconciliation call, no payment execution.

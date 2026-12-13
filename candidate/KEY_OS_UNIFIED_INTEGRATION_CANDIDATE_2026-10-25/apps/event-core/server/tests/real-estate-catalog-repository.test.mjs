@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRealEstateCatalogRepository } from '../src/real-estate-catalog-repository.mjs';
+
+const principal = Object.freeze({
+  userId: '11111111-1111-4111-8111-111111111111',
+  role: 'manager',
+  active: true
+});
+
+test('catalog list binds limit and offset as SQL parameters', async () => {
+  let captured;
+  const pool = {
+    async query(sql, values) {
+      captured = { sql, values };
+      return { rows: [{ id: 'property-1' }] };
+    },
+    async connect() {
+      throw new Error('connect_not_expected_for_list');
+    }
+  };
+
+  const repository = createRealEstateCatalogRepository(pool);
+  const items = await repository.list(principal, 'properties', {
+    limit: 25,
+    offset: 50,
+    query: 'корпус',
+    projectId: '22222222-2222-4222-8222-222222222222',
+    status: 'available'
+  });
+
+  assert.deepEqual(items, [{ id: 'property-1' }]);
+  assert.match(captured.sql, /LIMIT \$4 OFFSET \$5$/);
+  assert.deepEqual(captured.values, [
+    '%корпус%',
+    '22222222-2222-4222-8222-222222222222',
+    'available',
+    25,
+    50
+  ]);
+});
+
+test('catalogue page reads rows and total in one repeatable-read snapshot', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, values) {
+      calls.push({ sql, values });
+      if (sql === 'COMMIT' || sql.startsWith('BEGIN') || sql === 'ROLLBACK') return { rows: [] };
+      return sql.includes('COUNT(*)')
+        ? { rows: [{ total: 17 }] }
+        : { rows: [{ id: 'property-1' }] };
+    },
+    release() { calls.push({ release: true }); }
+  };
+  const pool = {
+    async query() { throw new Error('pool_query_not_expected_for_snapshot_page'); },
+    async connect() { return client; }
+  };
+  const repository = createRealEstateCatalogRepository(pool);
+  const page = await repository.listPage(principal, 'properties', {
+    limit: 25,
+    offset: 50,
+    query: 'корпус',
+    projectId: '22222222-2222-4222-8222-222222222222',
+    status: 'available'
+  });
+
+  assert.deepEqual(page, { items: [{ id: 'property-1' }], total: 17 });
+  assert.equal(calls[0].sql, 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  const listWhere = calls[1].sql.match(/ WHERE (.*) ORDER BY /)?.[1];
+  const countWhere = calls[2].sql.match(/ WHERE (.*)$/)?.[1];
+  assert.equal(listWhere, countWhere);
+  assert.deepEqual(calls[1].values.slice(0, -2), calls[2].values);
+  assert.equal(calls[3].sql, 'COMMIT');
+  assert.deepEqual(calls[4], { release: true });
+});
+
+test('catalog list and count share the exact parameterized filter predicates', async () => {
+  const captured = [];
+  const pool = {
+    async query(sql, values) {
+      captured.push({ sql, values });
+      return sql.includes('COUNT(*)')
+        ? { rows: [{ total: 17 }] }
+        : { rows: [{ id: 'property-1' }] };
+    },
+    async connect() {
+      throw new Error('connect_not_expected_for_catalog_reads');
+    }
+  };
+
+  const repository = createRealEstateCatalogRepository(pool);
+  const options = {
+    limit: 25,
+    offset: 50,
+    query: 'корпус',
+    projectId: '22222222-2222-4222-8222-222222222222',
+    status: 'available'
+  };
+  const items = await repository.list(principal, 'properties', options);
+  const total = await repository.count(principal, 'properties', options);
+
+  assert.deepEqual(items, [{ id: 'property-1' }]);
+  assert.equal(total, 17);
+  const listWhere = captured[0].sql.match(/ WHERE (.*) ORDER BY /)?.[1];
+  const countWhere = captured[1].sql.match(/ WHERE (.*)$/)?.[1];
+  assert.equal(listWhere, countWhere);
+  assert.deepEqual(captured[0].values.slice(0, -2), captured[1].values);
+  assert.deepEqual(captured[1].values, [
+    '%корпус%',
+    '22222222-2222-4222-8222-222222222222',
+    'available'
+  ]);
+});
+
+test('catalog list keeps pagination bound when optional filters are absent', async () => {
+  let captured;
+  const pool = {
+    async query(sql, values) {
+      captured = { sql, values };
+      return { rows: [] };
+    },
+    async connect() {
+      throw new Error('connect_not_expected_for_list');
+    }
+  };
+
+  const repository = createRealEstateCatalogRepository(pool);
+  await repository.list(principal, 'developers', { limit: 10, offset: 0 });
+
+  assert.match(captured.sql, /LIMIT \$1 OFFSET \$2$/);
+  assert.deepEqual(captured.values, [10, 0]);
+});
+
+test('property search matches residential complex names without treating availability as a booking gate', async () => {
+  let captured;
+  const pool = {
+    async query(sql, values) {
+      captured = { sql, values };
+      return { rows: [{ id: 'property-1', project_name: 'ЖК Северный' }] };
+    },
+    async connect() {
+      throw new Error('connect_not_expected_for_list');
+    }
+  };
+  const repository = createRealEstateCatalogRepository(pool);
+  const items = await repository.list(principal, 'properties', {
+    limit: 25,
+    offset: 0,
+    query: 'Северный'
+  });
+
+  assert.deepEqual(items, [{ id: 'property-1', project_name: 'ЖК Северный' }]);
+  assert.match(captured.sql, /EXISTS \(SELECT 1 FROM key_projects kp WHERE kp\.id=key_properties\.project_id AND kp\.name ILIKE \$1\)/);
+  assert.deepEqual(captured.values, ['%Северный%', 25, 0]);
+  assert.doesNotMatch(captured.sql, /status\s*=\s*\$/);
+});

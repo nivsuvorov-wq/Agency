@@ -1,0 +1,53 @@
+-- Enforce signed-contract evidence integrity at the database boundary.
+-- FOR SHARE serializes lifecycle evidence registration against attachment mutation.
+BEGIN;
+
+CREATE OR REPLACE FUNCTION key_deal_signed_evidence_validate()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  actor_role text;
+  actor_active boolean;
+BEGIN
+  IF NEW.to_status <> 'contract_signed' THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT role, active INTO actor_role, actor_active
+  FROM key_users
+  WHERE id=NEW.actor_id
+  FOR SHARE;
+
+  IF actor_active IS DISTINCT FROM true OR actor_role IS DISTINCT FROM 'manager' THEN
+    RAISE EXCEPTION 'signed_contract_confirmation_manager_required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.evidence_attachment_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM key_crm_attachments a
+    WHERE a.id=NEW.evidence_attachment_id
+      AND a.parent_type='deal'
+      AND a.parent_id=NEW.deal_id
+      AND a.state='available'
+      AND a.scan_result='clean'
+      AND a.sha256_hex IS NOT NULL
+      AND a.scanned_at IS NOT NULL
+    FOR SHARE
+  ) THEN
+    RAISE EXCEPTION 'signed_contract_evidence_requires_clean_attachment_on_same_deal'
+      USING ERRCODE = '23514';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS key_deal_signed_evidence_validate_trigger
+  ON key_deal_lifecycle_events;
+CREATE TRIGGER key_deal_signed_evidence_validate_trigger
+  BEFORE INSERT ON key_deal_lifecycle_events
+  FOR EACH ROW EXECUTE FUNCTION key_deal_signed_evidence_validate();
+
+COMMIT;
