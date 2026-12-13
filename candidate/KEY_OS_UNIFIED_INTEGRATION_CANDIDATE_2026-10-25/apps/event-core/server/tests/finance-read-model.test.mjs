@@ -106,7 +106,7 @@ test('monthly compensation separates historical earnings from evidence-gated pay
   assert.match(balanceSql, /movement_type='commission_receipt'[\s\S]*?\) receipts ON true/);
   assert.match(balanceSql, /movement_type='agent_payout'[\s\S]*?\) payouts ON true/);
   assert.match(balanceSql, /earned_minus_reconciled_paid/);
-  assert.match(balanceSql, /provisional_available_to_date/);
+  assert.match(balanceSql, /provisional_available_under_current_evidence_state/);
   assert.doesNotMatch(balanceSql, /m\.compensation_month/);
 });
 
