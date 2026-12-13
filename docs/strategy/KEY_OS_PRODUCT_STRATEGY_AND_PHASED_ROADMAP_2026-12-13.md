@@ -371,3 +371,8 @@ WP-10R не создаётся в рамках текущей работы. Дл
 ## 16. Non-goals
 
 Этот roadmap не утверждает бизнес-модель, юридическую форму, налоговый режим, тарифы, комиссионную политику, маркетинговый бюджет, кадровые решения или production deployment. Он не меняет исходный код, БД, API, миграции, permissions, UI, CI или runtime. Он задаёт порядок продуктовой приоритизации и критерии будущих решений.
+
+
+## Owner clarification — developer-led buyer agency (2026-12-13)
+
+The owner clarified the actual agency model: work with developers and buyers. First-release product flow is buyer lead → requirements → developer/project/unit catalogue → matching/shortlist → showing → booking → deal → signed contract → commission. Request type is purchase only; investment is a purchase purpose. Seller-side requests, seller-owned inventory, owner mandates, secondary-market workflow and owner property publication are excluded. Rental is deferred. Any earlier scope implying seller-side or secondary-market service is superseded. No new implementation is approved by this clarification.
