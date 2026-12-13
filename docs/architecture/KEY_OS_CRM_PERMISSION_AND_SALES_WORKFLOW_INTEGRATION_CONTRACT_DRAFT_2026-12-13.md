@@ -17747,3 +17747,273 @@ Recommended sequence:
 7. Defer public voting, sentiment scoring, employee rankings, autonomous prioritization and automatic production changes.
 
 Documentation-only. No source, schema, route, permission, UI, feedback store, issue tracker, task, incident, change, knowledge, Academy, collaboration, CRM, finance, HRIS, payroll, notification, attachment, migration, test, CI, runtime, browser, database, environment, provider, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 92. WP-10G — Agency Meetings, Agendas & Outcome Management
+
+**Status:** documentation-only target contract. This capability structures preparation, conduct and follow-up for agency meetings while reusing the canonical Calendar, CRM, Tasks, Decision Center, Knowledge Base and WP-10E collaboration domains. It must not create a second calendar, task manager, chat, approval engine or decision registry.
+
+### 92.1 Purpose and boundaries
+
+A meeting is a scheduled or held business event. Its agenda and minutes are supporting records. Decisions and tasks remain owned by their canonical domains.
+
+Distinguish:
+- calendar event and its scheduling/attendance lifecycle;
+- meeting purpose, agenda and preparation materials;
+- participant list and attendance evidence;
+- private facilitator notes and approved shared minutes;
+- internal discussion and collaboration messages (WP-10E);
+- canonical decision record (Decision Center);
+- canonical task and due date (Tasks/CRM);
+- client interaction and its channel/evidence (CRM);
+- deal milestone, booking, contract and finance state.
+
+A calendar event does not prove a meeting occurred. Attendance does not prove a client commitment. Minutes do not change a deal, booking, contract, task or payment. A decision is authoritative only when recorded through the authorized Decision Center/domain command. A follow-up becomes operational work only when created through the canonical task/CRM action.
+
+### 92.2 First-release scope
+
+Proposed first controlled slice:
+1. Internal one-to-one and team meetings attached to existing calendar events.
+2. Reusable templates for daily stand-up, pipeline review, deal review, coaching, operations and retrospectives.
+3. Agenda items with owner, purpose, time allocation and optional linked records.
+4. Pre-read links to authorized CRM records, approved SOP versions and existing documents.
+5. Participant roles and explicit attendance evidence.
+6. Structured meeting summary/minutes with draft, review and published states.
+7. Outcome capture as links to canonical decisions, tasks and CRM follow-ups.
+8. Meeting history/search constrained by participant, team and parent-record access.
+9. Follow-up completeness reporting without employee surveillance.
+
+Defer automatic recording/transcription, AI-generated minutes, public booking pages, broad external guest access, calendar replacement, automatic task creation from free text and automatic client follow-up messages until separately approved.
+
+### 92.3 Identity and lifecycle
+
+A meeting workspace references the existing canonical calendar event wherever one exists. The event ID remains the scheduling identity; the meeting workspace adds preparation/outcome metadata without duplicating event time, organizer or attendance as a competing source of truth.
+
+Lifecycle:
+- proposed;
+- scheduled;
+- rescheduled;
+- cancelled;
+- held;
+- partially held / attendance incomplete;
+- no-show / not held, only when explicitly evidenced;
+- summary pending;
+- summary published;
+- follow-up pending;
+- closed for routine follow-up.
+
+Do not infer held from elapsed calendar time or online presence. Missing attendance remains unknown, not absent. A cancelled event cannot be marked held without an explicit correction path. Reopening/correction preserves prior state and reason. Recurring series and individual occurrences are separately addressable; editing one occurrence must not silently rewrite the series.
+
+### 92.4 Templates, agendas and preparation
+
+Templates are versioned, owned and permissioned. A template provides suggested agenda sections and expected preparation/outcome fields; it does not impose mandatory process unless an approved policy says so.
+
+Agenda item fields may include title, intended outcome, facilitator/presenter, time allocation, linked canonical records, preparation owner/due date, status and confidentiality class. Agenda edits after publication preserve version history and identify material changes. Deferred items require a reason and optional next review date. Agenda completion does not imply completion of a linked task or deal milestone.
+
+Preparation materials use secure links to canonical records/documents. Do not copy entire client records, identity documents, bank statements or unrestricted CRM exports into a meeting packet. Links re-check permissions when opened. Any pre-read snapshot identifies source version and capture time rather than silently presenting stale data as current.
+
+### 92.5 Participants, roles and attendance
+
+Meeting roles are organizer, facilitator, note-taker, required participant, optional participant and invited guest. These roles describe meeting responsibilities, not application permissions. A participant role cannot grant access to a CRM record or private document.
+
+Internal participants resolve to canonical employee IDs and current account/team status. External participants are contact references only where the relevant CRM scope allows them; no external login or guest collaboration is implied.
+
+Attendance is recorded per occurrence and participant with source, actor and timestamp. Distinguish attended, partial, declined, excused, absent and unknown. Absent requires an authorized explicit record; missing data remains unknown. Attendance is not an employee performance score and must not be used as a proxy for productivity or commitment.
+
+If a participant loses access to a linked lead/deal/document, the meeting workspace must not continue exposing protected details through agenda titles, cached previews or notifications.
+
+### 92.6 Notes, minutes and publication
+
+Content visibility classes:
+- personal private notes;
+- facilitator working notes;
+- draft shared summary;
+- approved/published minutes;
+- restricted HR/coaching or sensitive case notes, only if separately authorized.
+
+Private notes are not automatically visible to all attendees or managers. Published minutes have an owner, author, reviewer where required, version, publication time and audience. Editing published minutes creates a new version and preserves prior history. Corrections identify changed statements and reason; silent rewriting is prohibited.
+
+Minutes capture discussion summary, factual observations, unresolved questions, decisions to register, actions to create and deferred topics. They distinguish proposal from agreed decision and intention from confirmed commitment. Avoid unnecessary personal/sensitive data. A summary is not a verbatim transcript.
+
+### 92.7 Decisions and action follow-through
+
+Every material decision is either recorded as a canonical Decision Center item with owner, authority, scope, rationale, effective date and status, or explicitly labelled discussion/recommendation/no decision.
+
+The meeting workspace may link to an existing decision or initiate an authorized Decision Center command. It must not create a shadow decision registry.
+
+Follow-up actions are created through canonical Tasks/CRM commands. Each action requires authorized creator, assignee, due basis, linked record where relevant, expected version and idempotency protection. Meeting completion does not auto-complete actions. Repeated save/retry must not create duplicate tasks or decisions.
+
+A decision may require approval or later implementation; these are distinct states. A task proposed in minutes remains non-operational until accepted by the canonical task command. A client promise is recorded through the approved CRM interaction/commitment workflow, not merely by typing it into minutes.
+
+### 92.8 CRM and deal review integration
+
+Deal review meetings may display authorized pipeline facts, milestone history, blockers, document checklist state, next task and manager finance read models where the viewer already has permission. The meeting layer must not create new CRM projections with divergent definitions.
+
+For client-facing meetings, distinguish internal preparation from the external interaction record. Attendance and minutes do not substitute for CRM interaction evidence required by policy. Any client commitment, next contact, changed qualification, booking confirmation or signed-contract milestone must be recorded using its existing authorized domain action.
+
+Meeting participants see only records they are allowed to access. Organizer status does not automatically grant access to every agent's private lead or deal data. Aggregate pipeline review may use approved aggregate views; drill-down rechecks row-level scope.
+
+### 92.9 Scheduling and calendar integration
+
+Use the existing Calendar/event domain for event creation, update, cancellation and attendance. Templates may prefill title, agenda and duration, but cannot bypass calendar permissions or create duplicate events on retry.
+
+Rescheduling records actor, previous/new time, reason and notification outcome. Time-zone display uses participant configured zone while preserving the canonical event instant. Recurrence exceptions remain explicit. Conflict indicators are advisory unless a separate policy defines a hard constraint.
+
+No email, SMS, messenger or conferencing invitation is sent automatically by this package. If invitation delivery exists elsewhere, it uses its own authorized provider and delivery evidence. The meeting workspace displays delivery status only when the underlying provider actually reports it.
+
+### 92.10 Notifications and reminders
+
+Meeting reminders are typed notifications linked to the canonical event. They are distinct from client communication and task due reminders. Payloads minimize client/deal details and re-check access on open.
+
+Reminder preferences may suppress routine reminders within approved limits, but cannot change meeting state or attendance. Failed delivery is visible as a delivery failure, not silently treated as sent. Rescheduling/cancellation invalidates obsolete reminders idempotently.
+
+No automatic escalation, employee scoring or client follow-up message is triggered solely by a missed meeting or uncompleted agenda.
+
+### 92.11 Search, access, retention and audit
+
+Search supports meeting title, type, date, organizer, authorized participant, linked record and published summary. Authorization applies before returning titles, snippets, counts, participant lists, attachment names or search facets.
+
+Access composes:
+- permission to canonical event;
+- participant/membership visibility;
+- permission to each linked CRM/domain record;
+- permission to note/minutes visibility class;
+- action-specific permission for edit, publish, export, delete or moderation.
+
+A meeting URL is not an access token. Cached pages, mobile previews and notifications re-check current permissions. Export is minimized, permissioned and audited. Retention follows record class and approved legal/operational policy; personal notes, draft minutes, published minutes and audit metadata may have different retention.
+
+Audit records actor, action, timestamp, target, reason and before/after references where appropriate. Generic audit logs must not duplicate confidential note bodies. Legal hold and approved deletion/anonymization preserve required evidence without exposing content to unauthorized users.
+
+### 92.12 Reliability, conflicts and reporting
+
+The UI distinguishes saving, saved, publishing, published and failed states. A timeout after save is ambiguous: query by stable request/idempotency key before retrying. Duplicate event updates, minutes publication or task creation must not create duplicate canonical records.
+
+Concurrent agenda/minutes edits use optimistic version checks. On conflict, show competing version and require explicit resolution; never silently overwrite another participant's edits. Offline edits are excluded from first release unless separate conflict and revocation design is approved. Draft content must never appear published or delivered.
+
+Partial service failure is explicit: calendar event may be available while meeting summary or linked CRM projection is stale. Each section shows source and freshness; failure in one integration must not fabricate a complete meeting view.
+
+Permitted reporting may include required-summary completeness, unresolved agenda items, overdue canonical tasks linked to meetings, decisions awaiting next step, template freshness and integration health. Reports state cohort, time window, denominator, missing-data treatment and source freshness. Do not rank employees by meeting count, duration, attendance, response speed or note volume; do not infer productivity from calendar density.
+
+### 92.13 Integration with existing KEY OS workspaces
+
+- **Calendar:** canonical event identity, schedule, recurrence and attendance.
+- **WP-10B My Day:** upcoming meetings, preparation tasks and linked follow-ups; no duplicate calendar/task lists.
+- **WP-10E Collaboration:** internal discussion and mentions; conversation is not minutes or a decision.
+- **Client 360 / Lead workspace:** authorized client interaction and next-step records remain canonical.
+- **Deal Workspace:** milestone and document status are read from existing domain sources.
+- **Manager Workbench:** surfaces preparation gaps and overdue follow-ups as derived exceptions, not a new lifecycle.
+- **WP-10D Knowledge Base:** pre-read links resolve to the exact approved SOP version.
+- **Decision Center:** authoritative decision record and approval status.
+- **Tasks:** canonical assignment, due date, completion and reassignment.
+- **Finance Core:** permitted read-only finance facts; meeting notes cannot create accrual, obligation, payment or reconciliation state.
+- **WP-10C Academy:** learning sessions may reference training content, but attendance alone is not competency evidence.
+
+### 92.14 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| MTG-01 | P0 | Confirm meeting scope and exclusions | Owner scope decision |
+| MTG-02 | P0 | Map workspace to canonical Calendar event IDs | Source-of-truth map |
+| MTG-03 | P0 | Define lifecycle and correction semantics | State transition contract |
+| MTG-04 | P0 | Define agenda/template versioning | Versioned template contract |
+| MTG-05 | P0 | Define participant roles and access composition | Authorization matrix |
+| MTG-06 | P0 | Define note visibility, publication and retention | Content governance policy |
+| MTG-07 | P0 | Define decision/task conversion boundaries | Domain command contract |
+| MTG-08 | P0 | Define client interaction/deal milestone boundaries | CRM traceability contract |
+| MTG-09 | P1 | Design agenda item and preparation metadata | Domain/UI specification |
+| MTG-10 | P1 | Define attendance evidence and unknown-state handling | Attendance contract |
+| MTG-11 | P1 | Define published minutes and correction workflow | Minutes lifecycle |
+| MTG-12 | P1 | Define canonical Decision Center linking | Decision trace |
+| MTG-13 | P1 | Define idempotent task/follow-up creation | Command/retry contract |
+| MTG-14 | P1 | Define recurrence and rescheduling integration | Calendar parity matrix |
+| MTG-15 | P1 | Define secure reminders and invalidation | Notification contract |
+| MTG-16 | P1 | Define authorized search, export and retention | Records/access policy |
+| MTG-17 | P1 | Define concurrency, freshness and partial-failure UX | Reliability contract |
+| MTG-18 | P2 | Define meeting templates and reporting measures | Owner-approved set |
+| MTG-19 | P2 | Define localization, accessibility and mobile behavior | UX acceptance |
+| MTG-20 | P2 | Define migration of existing meeting notes | Provenance/migration plan |
+
+### 92.15 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Meeting workspace references canonical calendar event rather than creating a parallel event identity.
+2. Elapsed event end time does not automatically prove meeting was held.
+3. Missing attendance remains unknown, not absent.
+4. Recurring series edits do not silently rewrite individual exceptions.
+5. Agenda templates are versioned and do not silently change existing meetings.
+6. Agenda item completion does not complete linked task or deal milestone.
+7. Participant role does not grant CRM or document permissions.
+8. Meeting URL does not grant access to event or linked records.
+9. Parent-record access is checked before agenda titles and previews are returned.
+10. Access revocation removes protected details from search, cache and notification surfaces.
+11. Private notes are not automatically visible to attendees or managers.
+12. Published minutes preserve author, reviewer, version and publication time.
+13. Editing published minutes creates a new version with auditable correction.
+14. Draft minutes are never displayed as approved/published.
+15. Minutes distinguish proposal, recommendation, decision and unresolved question.
+16. Material decision is stored in Decision Center, not a parallel registry.
+17. Task is created only through canonical task command.
+18. Retrying task creation does not create duplicates.
+19. Meeting completion does not complete linked tasks.
+20. Client commitment is recorded through authorized CRM workflow.
+21. Attendance/minutes do not substitute for required client interaction evidence.
+22. Organizer status does not grant unrestricted agent lead/deal access.
+23. Aggregate pipeline review and record drill-down enforce separate scopes.
+24. Meeting reminders are typed notifications, not client messages.
+25. Rescheduling/cancellation invalidates obsolete reminders idempotently.
+26. Invitation delivery is not claimed without provider evidence.
+27. Time-zone display preserves canonical event instant.
+28. Concurrent edits produce explicit conflict rather than silent overwrite.
+29. Timeout after save is resolved by idempotent lookup before retry.
+30. Calendar availability with stale CRM data is shown as partial/stale view.
+31. Search filters unauthorized meetings before snippets, counts and facets.
+32. Export is permissioned, minimized and audited.
+33. Retention differs by approved content class and legal-hold policy.
+34. Meeting volume/duration/attendance is not an employee performance score.
+35. Reporting shows denominator, cohort, time window and source freshness.
+36. Meeting linked to finance record cannot create a financial event or payment.
+37. Knowledge pre-read resolves to exact current approved SOP version.
+38. Training attendance alone does not establish competency.
+39. Recording, transcription and AI-generated minutes remain disabled absent separate approval.
+40. No second calendar, task manager, chat, approval engine or decision registry is introduced.
+
+### 92.16 Open owner decisions
+
+1. Which meeting types are in first-release scope?
+2. Which existing Calendar event types may have a meeting workspace?
+3. Who may create and publish meeting templates?
+4. Which agenda fields are mandatory by meeting type?
+5. Which parent record types may be linked to agenda items?
+6. Who may invite external participants, if anyone?
+7. Which participant roles may edit agendas and shared minutes?
+8. Which note classes are required and who can access each?
+9. Can published minutes be corrected by author alone or require review?
+10. What retention periods apply to private notes, drafts and published minutes?
+11. Which meeting types require attendance evidence?
+12. Who may mark attendance and correct attendance records?
+13. What evidence is sufficient to mark a meeting held?
+14. Which decisions require formal Decision Center registration?
+15. Which follow-up types may be created from a meeting?
+16. Which reminders are mandatory and which may be muted?
+17. Are external conferencing integrations excluded from first release?
+18. Are recording/transcription/AI summaries explicitly deferred?
+19. Which operational meeting-quality measures are useful without employee surveillance?
+20. Who owns meeting templates, minutes quality, retention and dispute resolution?
+
+### 92.17 Readiness conclusion and next sequence
+
+**Verdict: meeting management is specified as a target contract, not implemented or operationally accepted.** The safest first slice is a structured workspace attached to existing Calendar events: versioned agenda, authorized pre-read links, explicit attendance evidence, controlled minutes and links to canonical decisions/tasks. The highest-risk boundaries are private-note visibility, CRM parent-record authorization and preventing minutes from becoming a shadow task/decision/finance system.
+
+Recommended sequence:
+1. Resolve MTG-01..MTG-08: scope, canonical event identity, lifecycle, authorization, note visibility and domain boundaries.
+2. Inventory existing Calendar event and attendance contracts before designing new storage.
+3. Approve note classes, publication/correction and retention policies.
+4. Specify Decision Center and task command links with idempotency and authorization.
+5. Prove parent-record revocation and secure search/notification behavior.
+6. Add agenda/minutes UI only after canonical source and permissions are verified.
+7. Defer recording, transcription, AI summaries, external guests and conferencing integrations.
+
+Documentation-only. No source, schema, route, permission, UI, calendar event, meeting, agenda, note, task, decision, notification, CRM, finance, employee record, attachment, migration, test, CI, runtime, browser, database, environment, provider, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
