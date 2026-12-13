@@ -124,6 +124,7 @@ test('composed CRM handler reads through scoped repositories and denies manager 
   assert.equal(runtime.bankIntegrations.tochkaStatementArchive.enabled, false);
   assert.equal(runtime.bankIntegrations.tochkaImportPipeline.getStatus().enabled, false);
   assert.equal(runtime.bankIntegrations.tochkaImportPipeline.getStatus().cashMovementCreationEnabled, false);
+  assert.equal(typeof runtime.bankIntegrations.tochkaStatementRegistry.buildDraft, 'function');
   assert.equal('deleteStatementArtifact' in runtime.bankIntegrations.tochkaStatementArchive, false);
   const preparedRuntime = createFirstSliceCrmRuntime({
     pool: fakePool(),
