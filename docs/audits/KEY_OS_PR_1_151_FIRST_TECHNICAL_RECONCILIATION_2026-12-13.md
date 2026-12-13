@@ -446,3 +446,43 @@ Resolve the exact PR head ref/path before any decision about these files.
 PR #43 is an early design package, not an atomic feature. Its core policy decisions have since been clarified in current-main contracts and later implementation PRs. Do not merge the PR or import its entire donor tree. First reconcile the donor-only assignment artifacts against current assignment code and accepted D-07/D-05 policy; import only a clearly missing, still-valid artifact with its original DRAFT/INTERNAL_ONLY status and explicit supersession links.
 
 **Verification limits:** this was a GitHub contents/path/blob review plus bounded reading of the key donor drafts. No code execution, local tests, CI, PostgreSQL, HTTP/browser, deployment or production acceptance was performed. Release remains INTERNAL_ONLY.
+
+
+## Second-stage reconciliation checkpoint — PR #43 donor-only assignment artifacts vs PRs #163–#167 (2026-12-13)
+
+**Disposition: selective preservation only; no donor branch merge; no old assignment design imported as current implementation.** PR #43 remains open/draft and unmerged. Its exact head is `38a7bb8bdb50c73d64946ab381664f8f309c5b7f` on `docs/identity-session-contract-d03-d04`; base was `main` at `1006e3015b433fd6f868e99bcf500dfba7429f9c`. The current `main` has moved materially since that snapshot.
+
+### Source facts established on current main
+
+- PR #163 integrated `lead-assignment-repository.mjs`, migration `017_lead_assignment.sql`, auth/session composition and the first manager assignment/handoff runtime seam. PR #164 extended manager MFA/bootstrap and CRM/Local Admin integration. These PRs are merged, but their source remains an internal candidate; no current CI/local/PostgreSQL acceptance is claimed here.
+- Migration 017 adds `assignment_version` to leads and tasks, assignment-history tables (`key_lead_assignments`, `key_task_assignments`) and `key_lead_assignment_commands`. History rows reject update/delete/truncate. Command receipts are immutable and keyed by actor/request; payload hash and terminal result are stored.
+- The current assignment repository uses trusted manager principal validation, named `lead.assign`/`lead.reassign` authorization callback, exact locked open-task set comparison, optimistic version checks, explicit per-task recipients, transactional history/audit and request replay protection. Same-agent assignment is a no-op without domain history/audit.
+- The current task-status repository increments the same task `assignment_version` on status changes, so a status change after preview invalidates the stale task version. Its ordinary transition graph is `open → completed|cancelled`; a separately injected transition policy remains mandatory.
+- The manager preview method is present in the assignment repository and returns a bounded one-lead open-task projection (task ID, assignee, due date, priority and version). The HTTP handler has an assignment endpoint in its factory, but the factory is not proof that the active server has mounted and accepted the protected route. Do not promote route/runtime status from source presence alone.
+- The assignment schema is not identical to the older PR #43 schema proposal: the implemented command receipt does not use the proposed processing/completed lifecycle or command_type column; the implemented concurrency token is assignment-specific, not a generic database-enforced row_version trigger. The old proposal must not be copied over migration 017 or treated as the exact canonical schema.
+- The task recipient policy is deliberately injected and fail-closed. Lead owner target is separately constrained to an active agent. D-05 section 9 describes active agents only as owner-approved, but D-05 section 3 still records a conflict with open Issue #48. Until the decision register and Issue #48 are reconciled, keep the injected callback mandatory and do not claim the recipient-policy gate is closed.
+- The task transition callback is also mandatory; repository source alone does not close the active-server HTTP, Origin/CSRF, trusted-session lifecycle or route acceptance gates.
+
+### Disposition of PR #43 donor-only artifacts
+
+- `KEY_OS_ASSIGNMENT_CONCURRENCY_VERSIONING_DRAFT_2026-10-31.md`: historical technical proposal. Its statement that there is no manager assignment writer is superseded by PR #163. Preserve as donor provenance; do not import as a current spec. Its generic row-version/trigger proposal differs from the implemented `assignment_version` contract.
+- `KEY_OS_ASSIGNMENT_HISTORY_IDEMPOTENCY_SCHEMA_DRAFT_2026-10-31.md`: historical schema proposal. History and idempotency primitives now exist through migration 017, but with a materially different receipt shape. Do not import as migration authority or overwrite current schema.
+- `KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`: historical read-only source audit. Its “no assignment/reassignment writer/history” finding was accurate for its 2026-10-31 snapshot and is now superseded by PR #163. Do not import as a current audit.
+- `KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md`: useful historical planning register, but its source/route gaps predate PRs #163–#164 and its release conclusions must be reconciled with current Phase A readiness evidence before any reuse. Not imported.
+- `KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAFT_2026-10-31.md` and `KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DRAFT_2026-10-31.md`: still useful provenance for options and acceptance cases, but not approved policy artifacts. Issue #48 and the D-05/decision-register wording remain inconsistent. Not imported; callback stays mandatory.
+- `KEY_OS_IDENTITY_AUTHORIZATION_WIRING_AUDIT_2026-10-31.md`: historical audit of the earlier unmounted candidate. PRs #163–#164 materially changed auth/MFA/CRM source; this document must not be presented as a current wiring audit. Not imported.
+- `KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md`: superseded for the initial identity model by the owner decision for native KEY OS employee accounts and Event Core credentials/opaque sessions. No external IdP selection or procurement is implied. Not imported.
+- `KEY_OS_LEGACY_RESPONSIBLE_ID_EXTERNAL_CONSUMER_INVENTORY_WORKSHEET_2026-10-31.md`: still valid and materially useful because the real-world BI/report/export/integration consumer check remains open. Imported unchanged as a collection template and linked from `docs/INDEX.md`. This does not claim the inventory is complete. Keep `responsible_id` unchanged; no dual-write, backfill, nulling, repurposing or drop.
+
+### Correction to the earlier “three paths requiring recheck” note
+
+The earlier checkpoint listed three guessed/incorrect path spellings. The exact PR #43 changed paths are:
+- `docs/architecture/KEY_OS_ROLE_PERMISSION_RECORD_SCOPE_MATRIX_DRAFT_v0.1.md`
+- `docs/architecture/KEY_OS_SOURCE_TO_CANONICAL_MAPPING_DRAFT_v0.1.md`
+- `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md`
+
+All three were fetched from the exact PR head and compared with current `main`; each exists in both locations with a different blob SHA. Current-main versions remain authoritative; no donor overwrite or import.
+
+### Verification and release boundary
+
+This checkpoint is a static GitHub source/document comparison. It does not claim execution of migration 017, local tests, CI, PostgreSQL, HTTP/browser, deployment or production acceptance. The GitHub Actions monthly quota remains exhausted. PRs #163–#167 are merged, but KEY OS remains `INTERNAL_ONLY / NOT RELEASE READY`; no production route activation, real customer data use or production migration is authorized.
