@@ -108,9 +108,7 @@ export async function createEmployeeLoginRuntime({
     verifyPassword: password.verifyPassword,
     dummyPasswordHash,
     rateLimiter,
-    sessionStore,
-    challengeRepository,
-    challengeTtlSeconds: authChallengeTtlSeconds
+    sessionStore
   });
   const handleLoginRequest = createEmployeeLoginHttpHandler({
     loginService,
