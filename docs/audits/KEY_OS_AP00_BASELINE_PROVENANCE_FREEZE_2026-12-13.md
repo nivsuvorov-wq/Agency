@@ -119,7 +119,9 @@ Therefore AP-01 must not apply the PR #168 registry or catalogue migration as wr
 - PR #151 showing/deal donor migrations 054–060 and 057 assume catalogue/property and calendar foundations from PR #145.
 - Buyer Matching v2 donor migrations include 062+ and depend on catalogue/requirements structures.
 - Signed-contract refinements include later migrations 067–073; they must be reconciled as a single lifecycle chain, not selected by filename alone.
-- PR #145 extraction audit records duplicate prefixes in its donor branch (020 and 023); later donor branch has further duplicate prefixes. No wildcard or numeric-prefix discovery is allowed.
+- Direct filename inventory of PR #145 finds four duplicate-prefix groups: `020_background_job_queue.sql` / `020_object_field_metadata.sql`; `021_custom_field_values.sql` / `021_job_scheduler.sql`; `022_crm_saved_views.sql` / `022_object_relation_metadata.sql`; and `023_real_estate_catalog.sql` / `023_record_relations.sql`.
+- The evolved `feature/key-os-phase2-won-milestone-ui` branch adds further collisions: `030_finance_audit_completeness.sql` / `030_notification_receipts.sql` and `061_deal_developer_document_handoff.sql` / `061_finance_accounts_transfers.sql`. Latest compare: 5,292 ahead / 304 behind current main. PR #145 latest compare: 1,836 ahead / 304 behind.
+- No wildcard or numeric-prefix discovery is allowed.
 
 No migration was applied during AP-00.
 
