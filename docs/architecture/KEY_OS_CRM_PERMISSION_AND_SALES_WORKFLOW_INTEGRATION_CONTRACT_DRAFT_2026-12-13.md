@@ -6610,3 +6610,101 @@ This does not authorize new finance actions, new roles, bank integrations, schem
 - `app.js`: `7e3dcb801a00ac942bbe7c1528db919f8aa771db`
 
 **WP-08N exit:** the core showing → attendance → interaction/follow-up → per-property feedback → Buyer Matching → manager booking path exists. The most material first-release gap is timeline visibility of property feedback; booking must remain independent of mandatory feedback evidence per owner decision. Agent finance remains deferred. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
+
+
+## 48. WP-08O — Booking → Deal Lifecycle → Documents → Commission Basis Trace
+
+**Scope:** static source trace of the post-booking journey, including manager finance only. Agent finance remains deferred under WP-08L. Source baseline: candidate tree `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`, branch `feature/key-os-phase2-won-milestone-ui`. No runtime/database/tests were executed.
+
+### 48.1 Deal lifecycle
+
+The canonical deal lifecycle repository, HTTP route, BFF allowlist and UI panel all exist.
+
+Canonical progression:
+`booking_confirmed → documents_preparation → documents_requested → documents_received → [mortgage_approval] → documents_handed_to_developer → contract_preparation → contract_signed → registration → completed`.
+Cancellation is permitted from non-terminal stages; completed/cancelled are terminal. From `documents_received`, the manager can proceed directly to handoff or record mortgage approval first.
+
+- Lifecycle is an append-only event history with sequence number, trusted actor, from/to status, note, signed timestamp and optional evidence attachment.
+- Writes are transactionally locked and idempotent; same key/same payload returns prior event, changed payload conflicts.
+- Agent may read a deal if current responsible agent or booking-agent snapshot; only current lead owner may write ordinary lifecycle transitions.
+- `contract_signed` is manager-only and separately checks `deal.contract.confirm_signed`.
+- `signedAt` is mandatory and must be a valid past timestamp (five-minute clock-skew allowance). A contract file attachment is optional, not mandatory.
+- Lifecycle never changes property inventory or developer availability.
+
+### 48.2 Document register
+
+The existing document register is a separate checklist/evidence workflow, not the deal lifecycle itself.
+
+- Manager/agent can create document requirements; manager can manage deal-wide, agent write scope is current responsible lead owner. Booking-agent snapshot retains read access only.
+- Each item has a required/optional flag, optional responsible employee and due date.
+- Item statuses are `needed → requested → received → handed_off → acknowledged`; terminal acknowledged.
+- Each transition requires `expectedVersion`, idempotency key and server-side scope check; events and audit records are written in the transaction.
+- Attachments can be linked only when they belong to the same deal and are available, clean-scanned, checksummed and scanned.
+- The UI explicitly states that document status reflects actions entered by agency staff. KEY OS does not automatically receive developer acknowledgement or legally validate document sufficiency.
+- There is no automatic mandatory developer confirmation document or URL at booking. The document checklist is manually populated per deal; no evidence attachment is required to create the booking.
+
+### 48.3 Commission basis and bank reconciliation
+
+The existing manager finance boundary connects a deal to expected commission and later actual receipts:
+
+1. Manager records one commission basis per deal, including deal type, currency, expected commission, confirmation flag, optional partner/terms/date references and one or more evidence attachment IDs.
+2. Source requires expected commission to be confirmed and at least one valid clean-scanned attachment belonging to that deal. This is a **commission-basis control after booking**, not a developer-confirmation requirement for booking.
+3. Manager can add/revoke commission evidence through separate named actions; revocation requires a reason and is serialized against receipts/allocations.
+4. Commission receipt movement is not treated as reconciled until there is a confirmed commission basis with valid active evidence. Bank evidence reconciliation remains a separate fact.
+5. Agent allocation/payout and other finance commands remain manager-only in this release. No agent finance workspace or agent finance permissions are included.
+
+Important product distinction:
+- Booking confirmation: manager records the external developer confirmation; no link/document/attachment required.
+- Contract signed: manager records a factual signed timestamp; contract copy is optional.
+- Commission basis: expected commission amount must be supported by at least one clean-scanned deal attachment before the basis can be recorded/reconciled.
+
+### 48.4 Reachability and release risk
+
+- Event Core contains the lifecycle and document HTTP routes.
+- Local Admin BFF allowlist contains exact UUID-constrained lifecycle GET/POST and document list/detail/transition/attachment routes.
+- UI contains the lifecycle panel, document checklist, upload/scan and link-to-requirement flows.
+- Manager finance UI contains deal-finance drilldown; the finance read model exposes commission basis, active/revoked evidence, deal expenses and related movements.
+- However, the active Event Core `server.mjs` calls `readEmployeeAuthConfig` and mounts CRM/auth only when `KEY_OS_AUTH_ENABLED=true`. If the flag is absent or false, CRM/auth handlers are not mounted. If true, all Argon2, rate-limit, session and allowed-origin parameters are mandatory; startup fails closed if any are missing.
+- Local Admin proxy mode also requires the paired Event Core URL/origin configuration; otherwise the candidate follows its separate local JSON runtime path. A local demo path is not canonical acceptance.
+- Thus source-level existence/reachability through route code is not proof of an enabled canonical runtime. The auth/config/DB/attachment-storage startup and protected-route acceptance gate remains P0 and must be evidenced before any first-release claim.
+
+### 48.5 Gaps and implementation priorities
+
+**O-01 — Document checklist is manually authored.** No standard per-deal document template/automatic checklist population was established in this trace. The UI allows manager/agent to add requirements one by one. **P1 product/operations decision:** whether first release needs a small configurable checklist template per deal type/project. Do not invent legal requirements or make every item mandatory by default.
+
+**O-02 — Staff-entered acknowledgement can be mistaken for developer-confirmed acknowledgement.** Status `acknowledged` is a staff-entered fact; no developer-side integration or external verification exists. The UI already explains this. Keep labels and reports explicit about who recorded the fact and when; do not imply automatic developer confirmation.
+
+**O-03 — Commission evidence is stricter than booking evidence by design.** Keep these gates distinct in UI, docs and acceptance tests. A booking can exist without developer attachment; commission basis/receipt reconciliation cannot be treated as confirmed without its required clean evidence.
+
+**O-04 — Lifecycle/UI transition matrix must stay identical.** Repository, HTTP validation, UI choices and acceptance matrix must share the same transition graph. In particular, only managers can mark `contract_signed`; signedAt is mandatory; attachment is optional. Verify stale-version, duplicate and role-denial cases.
+
+### 48.6 Acceptance cases
+
+- Manager-only booking creates exactly one canonical deal from lead/contact/current responsible agent snapshot; no inventory mutation.
+- Deal lifecycle starts at `booking_confirmed`; no lifecycle history is inferred from document checklist.
+- Agent cannot write lifecycle or document requirements after lead reassignment; booking-agent snapshot is read-only historical access.
+- Manager can move through permitted lifecycle transitions; invalid/skipped transitions conflict; terminal stages cannot reopen.
+- Non-manager cannot mark `contract_signed`; manager must supply signedAt; optional attachment may be omitted.
+- Document checklist transitions follow the strict graph, expectedVersion and idempotency; invalid stale writes conflict.
+- Acknowledgement remains staff-entered; audit history identifies actor/time; no claim of external developer verification.
+- Attachment link rejects other-deal, pending, quarantined, unscanned, checksum-missing or non-clean files.
+- Booking is allowed without developer evidence attachment; commission basis creation requires confirmed expected commission and at least one clean scanned deal attachment.
+- Commission receipt reconciliation fails closed without confirmed basis/valid active evidence; evidence revocation and receipt reconciliation serialize safely.
+- CRM/auth startup is not accepted unless explicit auth flag, all security parameters, canonical Event Core runtime, DB/schema and attachment storage/scanner configuration are verified.
+
+### 48.7 Source hashes inspected
+
+- `deal-lifecycle-repository.mjs`: `797af558e4955d9c409fe42bea3d4ab4a1829c76`
+- `deal-document-register-repository.mjs`: `d55e3fbd33357f8fbbacf3f8b44fc20e649f6efe`
+- `deal-repository.mjs`: `d5564a027db833086b23c24aaef202e6e0348b0c`
+- `crm-http.mjs`: `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5`
+- `authz.mjs`: `006b94bb44fda630077c816a888b1940a833ed64`
+- `first-slice-crm-runtime.mjs`: `d341aae32f14364ceeb9a5ce78131afd53f73e44`
+- `server.mjs`: `4037580dff511ea7193c3b73133cfbe00c733242`
+- `employee-auth-config.mjs`: `db4b426e69c0e9fb64cf6f32790b2d6d4e6aff40`
+- `finance-repository.mjs`: `0852dd35156fd88548cd4567dda41528fb8a18c8`
+- `finance-read-model.mjs`: `307785670871ec801ba99c0540650fb21f559b9f`
+- `event-core-auth-proxy.mjs`: `d8a19833357420f085edf40e91feb2096f6c2bf1`
+- `app.js`: `7e3dcb801a00ac942bbe7c1528db919f8aa771db`
+
+**WP-08O exit:** post-booking lifecycle, document register and manager commission-basis flows are present in source and wired through Event Core/BFF/UI. No developer evidence is required for booking; contract copy is optional; commission-basis evidence remains mandatory for finance integrity. The highest release blocker is proving canonical auth/CRM runtime startup and protected-route acceptance. Agent finance remains deferred. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
