@@ -10,6 +10,7 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 - `apps/event-core/server/sql/migrations.manifest.json`: fixed, ordered allowlist of migrations 001–023. Preflight SQL files are deliberately excluded.
 - `apps/event-core/server/tests/migration-runner.test.mjs`: unit coverage for SHA-256, manifest validation, outer transaction normalization, fresh install, idempotent rerun, checksum drift refusal, unknown history refusal, and rollback behavior using an isolated PostgreSQL-client test double.
 - `npm run migrate`: explicit command. Server startup does not invoke migrations.
+- `npm run test:migrations:postgres`: guarded PostgreSQL 16 acceptance harness. It first verifies the exact local disposable `keyos_test` database is empty using the test guard account, then applies 001–023 through the separate migration role, verifies a second idempotent invocation, checks the ledger and buyer/catalogue/queue schema objects, and verifies the runtime role is distinct and has no database/schema CREATE rights.
 - `.env.example`: documents separate runtime and migration database credentials.
 
 ## Safety behavior
@@ -37,14 +38,14 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 
 1. Install the pinned server dependencies under Node 22+.
 2. Run `node --test tests/migration-runner.test.mjs` and the full server unit suite when local execution is available.
-3. Create a disposable PostgreSQL 16 database with separate least-privilege runtime and migration roles.
+3. Create a disposable PostgreSQL 16 database named `keyos_test`. The guard account is used only to prove the local disposable target is empty; create a dedicated migration role with database-level CREATE and `public` schema CREATE (but no superuser/CREATEDB/CREATEROLE), plus a runtime role with no database/schema CREATE rights.
 4. Verify fresh install of 001–023, idempotent second invocation, rollback on a deliberately failing migration in a disposable copy, checksum mismatch refusal, unknown-ledger refusal, and existing-schema/no-ledger refusal.
 5. Review and execute the relevant data preflights against a disposable upgrade fixture before attempting any upgrade path.
 6. Keep PR #169 draft until unit and PostgreSQL acceptance evidence exists.
 
 ## Example invocation
 
-Only in a disposable, non-production PostgreSQL 16 environment, after independently verifying the credentials and exact target database:
+Only in a disposable local PostgreSQL 16 environment with `keyos_test`, after creating the roles above and independently verifying the credentials and exact target database, the full fresh-install/idempotency harness can be run with:
 
 ```sh
 KEY_OS_MIGRATION_ENV=development \
@@ -55,4 +56,19 @@ DATABASE_MIGRATION_URL='postgres://key_migrator:...@localhost:5432/key_os_dev' \
 npm run migrate
 ```
 
-Do not copy example credentials into a real environment. Never point this command at production.
+
+```sh
+KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 \
+KEY_OS_TEST_DATABASE_URL='postgres://key_os_test:...@127.0.0.1:5432/keyos_test' \
+KEY_OS_MIGRATION_ENV=test \
+KEY_OS_MIGRATION_ROLE=key_migrator \
+KEY_OS_MIGRATION_CONFIRM_DATABASE=keyos_test \
+DATABASE_MIGRATION_URL='postgres://key_migrator:...@127.0.0.1:5432/keyos_test' \
+DATABASE_URL='postgres://key_runtime:...@127.0.0.1:5432/keyos_test' \
+PGSSL=disable \
+npm run test:migrations:postgres
+```
+
+The guard account is read-only for the purpose of this harness; schema changes use only the separately checked migration role. The runtime role must be distinct and lack database/schema CREATE privileges. This harness is destructive to the empty disposable target only; it refuses remote hosts, non-`keyos_test` database names, non-empty public schemas and non-PostgreSQL-16 targets.
+
+Do not copy example credentials into a real environment. Never point either command at production.
