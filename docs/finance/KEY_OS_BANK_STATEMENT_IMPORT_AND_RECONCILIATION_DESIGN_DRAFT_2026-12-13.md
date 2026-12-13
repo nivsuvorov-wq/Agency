@@ -369,3 +369,6 @@ The storage design is documented in docs/finance/KEY_OS_BANK_STATEMENT_ARCHIVE_S
 ## 19. WP-0.4ch — Tochka statement import pipeline
 
 Added a read-only orchestration module in the isolated Event Core candidate. The Tochka transport can now preserve original response bytes alongside the normalized envelope; the pipeline requires those bytes and archives them before producing review candidates. It supports exact source-identity duplicate lookup and an injected exact-only movement matcher. A single exact movement candidate remains review-required; multiple candidates are ambiguous; no candidate remains unmatched. A decimal-safe statement balance check compares opening balance plus inflows less outflows with reported closing balance. Existing immutable archive conflicts stop processing for identity review. Results are in-memory only. No import-batch/line persistence, API endpoint, scheduler, raw Tochka JSON mapper, JWT, credentials, bank API or movement mutation was added. Tests AUTHORED / NOT_RUN.
+
+
+WP-0.4ch runtime follow-up: Event Core composition now exposes explicit future injection points for the fixed Tochka account ID, read-only transport, private archive storage, exact identity lookup and exact movement matcher. Defaults remain disabled. No bank API client, credentials, DB persistence, reconciliation or deployment was introduced.
