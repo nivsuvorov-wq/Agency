@@ -3907,3 +3907,116 @@ The registry must not accept client-supplied SQL, table names, arbitrary project
 Next step: WP-07E-4 — reconcile exact mutation response envelopes and resource ID availability against each repository command, then reduce the registry to only dependencies that can be resolved without guessing.
 
 **Boundary:** documentation only. No production source, schema, BFF route, permission, UI or runtime changed. No tests, CI, server, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 30. WP-AUTH-DYNAMIC-07E-4 — Mutation Response Envelope & Canonical ID Audit
+
+**Status:** response envelopes inspected in Event Core route handlers and command repositories. The registry must distinguish IDs returned by the command from IDs known only through the request route/body. No production response contract is changed here.
+
+### 30.1 Evidence rules
+
+- **Returned ID:** emitted by the repository command result and included in the route response.
+- **Route ID:** exact UUID from the path whose route handler passes it to the repository.
+- **Request-context ID:** validated command input copied from the submitted body; useful for a dependent reference only when the route/repository binds it to the committed mutation.
+- **Not returned:** cannot be reconstructed from a UI label, selected row, inferred parent, or assumed relation.
+- **Duplicate:** command replay returned from idempotency storage; it is not a new domain fact. A read refresh may be conservative, but no second write or new audit occurrence is allowed.
+- **No-op:** explicit no-op result or repository same-state return; do not emit a changed-fact event.
+
+### 30.2 CRM command envelopes
+
+| Command | HTTP response envelope | Canonical IDs available | Duplicate/no-op evidence | Registry consequence |
+|---|---|---|---|---|
+| Manual lead create | \`{ item: { duplicate, leadId, contactId } }\` | \`leadId\`, \`contactId\` returned | \`duplicate\` explicit | On new lead: targeted lead detail + lead list/aggregates; duplicate is read-refresh only |
+| Lead assignment/reassignment | \`{ item: { duplicate, noOp, leadId, previousAssigneeId, assigneeId, leadVersion, changedTaskIds } }\` | lead ID, previous/new assignee IDs and exact changed task IDs returned | Both \`duplicate\` and \`noOp\` explicit; idempotent retry returns stored result with duplicate true | Exact old/new owner invalidation is safe only when \`noOp=false\` and \`duplicate=false\`; task list/calendar scope for both assignees can be marked dirty |
+| Assignment preview | \`{ item: { leadId, currentAssigneeId, leadVersion, tasks[] }\` | lead, current owner, task IDs and task assignee/version | Read only | Preview is not command result; do not emit invalidation |
+| Interaction + follow-up task | \`{ item: { duplicate, interactionId, taskId } }\` | interaction/task IDs returned; lead ID is exact route ID; optional calendarEventId is request context | \`duplicate\` explicit; retry returns same two IDs | Invalidate lead timeline by route lead ID, task list and combined calendar; include event-related projections only when the committed request included calendarEventId |
+| Task status transition | \`{ item: task row }\` with \`id, contact_id, lead_id, status, assignment_version, updated_at\` | task ID, lead ID returned | Same-state repository branch returns existing row without a \`noOp\` field; missing/stale task can return 404 | Do not assume every 200 means a changed fact. Compare returned status/version with pre-command snapshot or add explicit \`changed\`/ \`noOp\` response semantics in a later implementation contract. On confirmed change, invalidate task, lead timeline, combined calendar and aggregates |
+| Showing create | \`{ item: calendar-event row + properties[] }\` | event \`id\`, \`lead_id\`, contact, responsible agent, property refs | Duplicate replay adds \`duplicate:true\` to stored item | Use event ID + lead ID + property IDs from returned row; duplicate means no new event |
+| Showing update | \`{ item: updated calendar-event row + properties[] }\` | event ID from route and returned row; lead ID, responsible agent, properties returned | Duplicate replay adds \`duplicate:true\`; no explicit no-op flag for same-value patch | Refresh showing calendar and lead timeline only when returned state/version changed; no-op semantics need pre/post version or explicit response flag |
+| Attendance record/correction | \`{ item: calendar-event row }\` | event ID from route/row; lead ID is available in selected event context but the route returns \`SELECT *\` row, including event columns | Exact same attendance result returns stored row with \`duplicate:true\`; idempotent replay also duplicate true | Compare returned version/attendanceResult to pre-command snapshot; no invalidation for same-state duplicate |
+| Per-property feedback | \`{ item: { id, eventId, propertyId, version, reaction, duplicate } }\` | feedback ID, event ID, property ID returned; lead ID exact route ID | \`duplicate\` explicit; append-only correction increments version | Invalidate feedback by event/property and Buyer Matching by route lead ID only for new version; no lead-timeline invalidation |
+
+**Task status caution:** \`task-scope-repository.updateAssignedTaskStatus\` returns the current row on same-state request, with no explicit \`noOp\` flag. It returns the updated row on a real transition. The existing HTTP wrapper returns both as \`{item}\` and status 200. The UI registry cannot reliably infer a changed fact from status code alone. Preserve a pre-command \`assignment_version\` snapshot if already available, or make a narrowly scoped response-contract enhancement during implementation; do not introduce a new status lifecycle.
+
+**Showing update caution:** the update repository returns a full updated row but does not expose a distinct no-op marker. Version comparison is the reliable signal when the pre-command version is already in the caller's authorized state. Do not fetch arbitrary records only to guess whether an update was a no-op.
+
+### 30.3 Finance command envelopes
+
+| Finance command | Repository result fields | Relationship IDs | Registry consequence |
+|---|---|---|---|
+| Commission basis create | \`{ duplicate, commissionBasisId, dealId }\` | Deal ID returned | Target Finance overview, compensation, deal list financial columns and selected deal drill-down |
+| Commission evidence add | \`{ duplicate, commissionBasisId, attachmentId }\` | Basis and attachment IDs returned; deal ID **not** returned | Finance overview/compensation can be invalidated. Deal-specific detail requires an authoritative basis→deal mapping from existing loaded read data; do not infer from attachment or selected deal |
+| Commission evidence revoke | \`{ duplicate, commissionBasisId, attachmentId }\` | Same as add; deal ID **not** returned | Same rule; do not target a deal drill-down without known canonical mapping |
+| Agent compensation allocation | \`{ duplicate, allocationId }\` | No deal ID returned in command result | Finance overview/compensation/payout projections; deal drill-down only if an authoritative loaded allocation context proves the deal association |
+| Expense create | \`{ duplicate, expenseId }\` | Optional \`dealId\` is validated request context, but not echoed by result | Expense/overview/journal. Deal drill-down only when the submitted validated body contains dealId and the command success is confirmed. No cash-balance invalidation |
+| Account create | \`{ duplicate, accountId, accountRef }\` | Account ID/ref returned | Account balances, Finance overview and journal |
+| Internal transfer | \`{ duplicate, transferGroupId, outflowMovementId, inflowMovementId }\` | Both movement IDs and transfer group returned | Movement history, balances and journal |
+| Movement create | \`{ duplicate, movementId }\` | Optional deal/expense/agent references are accepted as command context, but not echoed in result | Finance overview, movement history, unreconciled list, balances/journal; linked drill-down only with authoritative submitted relation context |
+| Movement reconciliation | \`{ duplicate, movementId }\` | Movement ID returned; relation IDs are not echoed | Finance overview, movement history, unreconciled list, balances/journal; linked deal/expense/compensation projection only if relation was resolved before command from authoritative read context |
+| Expense payment | \`{ item: { duplicate, movementId } }\` | Expense ID is exact route ID; movement ID returned | Expense/payment status, movement history, unreconciled, balances/journal; linked deal detail requires existing expense→deal association from authoritative read data |
+
+Finance command route wrappers generally return \`{ item }\` with 200 for duplicate and 201 for new records (reconciliation returns 200 in both cases). Never use status code alone to classify duplicate/no-op; use the repository's explicit \`duplicate\` field.
+
+### 30.4 Response-contract gaps and safe fallbacks
+
+1. **Task status lacks explicit \`duplicate\`/\`noOp\`/ \`changed\` result.** Same-state transition returns existing row, real transition returns updated row. A stable version snapshot is required to distinguish them; a future additive \`changed\` boolean is preferable if caller state is not guaranteed.
+2. **Showing update lacks explicit no-op marker.** Compare returned \`version\` with pre-command version; otherwise use conservative read refresh without claiming a domain change.
+3. **Finance evidence add/revoke omit dealId.** Repository knows the commission basis row and its deal association internally, but response returns only basis/attachment IDs. Do not make a per-deal drill-down refresh depend on UI selection. Either:
+   - use an already-authorized in-memory map from the current Finance read projection keyed by commissionBasisId; or
+   - in a future additive response change return the canonical \`dealId\` alongside existing IDs after policy approval.
+4. **Allocation result omits dealId.** Do not infer deal linkage from allocation ID; use a read projection's authoritative relation or a future additive response field.
+5. **Movement result omits optional dealId/expenseId/agentId.** Command input contains validated relation fields; caller may retain those exact values only within the same request context. For retry/duplicate replay, the stored result itself does not restore them; use the idempotency command context, not a selected UI row.
+6. **Lead assignment preview is not a mutation.** Its \`currentAssigneeId\` is useful to form expected concurrency input, but only the committed assignment result's \`previousAssigneeId\` and \`assigneeId\` may drive old/new scope invalidation.
+7. **Interaction response omits leadId/contactId/calendarEventId.** Lead ID comes from the exact route; calendarEventId from the validated submitted command; contact ID is intentionally not required by the projection registry. Do not add PII to the response just for invalidation.
+8. **Feedback response omits leadId.** Lead ID is the exact validated route parameter; event/property IDs are echoed by the command result.
+
+### 30.5 Revised command outcome contract
+
+The registry caller should normalize a successful mutation into an internal outcome object without altering public API payloads:
+
+| Internal field | Source |
+|---|---|
+| \`commandKey\` | Static UI command handler mapping |
+| \`httpStatus\` | Response wrapper |
+| \`result\` | Exact parsed \`item\` or direct result envelope |
+| \`resourceIds\` | Only returned IDs + exact route IDs + same-request validated relation context |
+| \`changed\` | Explicit \`noOp/duplicate/changed\`, or pre/post version comparison where available |
+| \`retryClass\` | \`new\`, \`duplicate\`, \`no_op\`, \`unknown_change\` |
+| \`requestContext\` | Immutable local snapshot of submitted route/body fields; never mutable current selection |
+| \`projectionKeys\` | Static registry mapping, not caller-supplied |
+
+Rules:
+- \`new\`: commit succeeded and command reports a changed fact; emit targeted invalidation.
+- \`duplicate\`: prior commit returned; no new fact event. A read-only refresh may be scheduled if caller state is stale.
+- \`no_op\`: no changed fact; no invalidation except explicitly stale read repair.
+- \`unknown_change\`: commit succeeded but response cannot distinguish no-op. Do not invent a changed fact. Use conservative read refresh for the affected resource only, or require a pre/post version comparison.
+- A 2xx response with malformed/missing required canonical ID is not a registry success. Preserve mutation result display but mark dependent projection stale/unresolved and log a safe diagnostic; never invent an ID.
+
+### 30.6 Finalized registry dispatch rules by command family
+
+| Command family | Resource resolution | Change detection | Safe dispatch |
+|---|---|---|---|
+| Lead create | returned leadId/contactId | duplicate flag | New: lead list/detail + operations/analytics/KPI; duplicate: read-only list refresh if needed |
+| Lead assignment | returned leadId, previousAssigneeId, assigneeId, changedTaskIds | duplicate + noOp | New only: old/new owner scoped lead/task/calendar + manager operations + analytics/KPI |
+| Interaction + task | route leadId + returned interactionId/taskId + same-request calendarEventId | duplicate flag | New only: lead timeline, task list, combined calendar, operations/analytics/KPI |
+| Task status | returned task row ID/leadId/version + pre-command version | version comparison | Changed only: task, timeline, combined calendar, operations/analytics/KPI; otherwise no-op |
+| Showing create/update/attendance | returned event ID/lead ID; update/attendance route event ID | duplicate flag/version comparison | Showing calendar + lead timeline + sales analytics; widgets for exact event/lead |
+| Showing feedback | route leadId + returned eventId/propertyId/version | duplicate flag | New version: feedback + Buyer Matching; not timeline |
+| Finance basis | returned commissionBasisId/dealId | duplicate flag | New: Finance overview/compensation + deal list + deal drill-down |
+| Finance evidence add/revoke | returned commissionBasisId/attachmentId; optional authoritative loaded basis→deal mapping | duplicate flag | Finance overview/compensation; deal detail only when canonical deal mapping is available |
+| Expense | returned expenseId + same-request validated dealId when supplied | duplicate flag | Expenses/overview/journal; linked deal drill-down only with request-context dealId |
+| Account/transfer/movement/reconcile/payment | returned account/movement/transfer IDs + exact route/body relation context | duplicate flag | Finance projections; related deal/expense/agent only with authoritative relation context |
+
+### 30.7 WP-07E-4 exit status
+
+**Completed:** exact response wrappers and repository result identifiers inspected for assignment, interaction+task, task status, showing create/update/attendance/feedback, deal creation, and Finance basis/evidence/allocation/expense/account/transfer/movement/reconciliation/payment commands. Duplicate/no-op behavior and missing relationship identifiers recorded.
+
+**Open implementation choices (bounded):**
+- Add explicit \`changed\`/ \`noOp\` metadata to task status result or guarantee a pre-command version snapshot in UI.
+- Decide whether Finance evidence add/revoke response should add \`dealId\`, or rely on already-loaded authorized basis mapping.
+- Decide whether compensation allocation and movement responses need additive linked IDs for direct drill-down invalidation.
+These are response ergonomics, not reasons to build another read model or ledger.
+
+Next step: WP-07E-5 — consolidate 07E-1..4 into a final implementation-ready dependency matrix and acceptance checklist, preserving unresolved IDs as explicit gates. Then close WP-07E design and proceed to integrated WP-07F acceptance planning.
+
+**Boundary:** documentation only. No public response schema, repository, BFF, UI, permissions or database changed. No tests, CI, runtime, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
