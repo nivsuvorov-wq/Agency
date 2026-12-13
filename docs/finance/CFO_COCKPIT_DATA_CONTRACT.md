@@ -359,3 +359,14 @@ Design draft: `docs/finance/KEY_OS_CFO_FINANCIAL_CALENDAR_AND_LIQUIDITY_FORECAST
 The calendar separates reconciled actual cash, accrued obligation outstandings, approved/planned commitments, and forecast inflows. It is an analytical/read-only management view, not a payment system. Actual cash requires reconciled bank movements and a known account balance; unknown opening balance remains null and makes closing forecast incomplete. Amounts remain partitioned by account and currency unless an approved consolidation/FX policy exists.
 
 Accrued obligations enter due buckets only for their unpaid balance after valid reconciled allocations. Approved/planned commitments remain separate scenario layers. Forecast inflows require unique source identity, evidence class and deduplication across pipeline stages; CRM leads/bookings/expected commission are not cash facts. Base/conservative/stress scenarios must expose assumptions; no probabilities, liquidity buffer or inflow dates may be invented. Cash shortfall is a warning, never an automatic payment, due-date change, agent holdback or obligation cancellation. Forecast snapshots are versioned; late data must not silently rewrite previously published snapshots. Draft is not approved for schema/API/UI/runtime.
+
+
+## 7.18. Budgeting and plan-fact control gate
+
+Design draft: `KEY_OS_BUDGETING_AND_PLAN_FACT_CONTROL_DESIGN_DRAFT_2026-12-13.md`.
+
+No canonical budget register was found in the inspected finance/marketing contract scope; campaign budget therefore remains unavailable/null, not zero. The proposed single versioned budget plan uses hierarchical budget lines and dimensions (agency, department, team, cost center, budget owner, article, campaign/channel, currency, period and accounting basis). Parent/child allocations must not be double-counted; unallocated envelope remains visible.
+
+Budget basis is explicit: recognized P&L, cash, commitment or forecast. Actuals compare only on matching basis, currency, scope and period. Reconciled bank movements are cash actual; accrued obligations and approved/planned commitments remain separate; CRM pipeline and expected commissions are forecast only. Missing or incomparable data yields not_comparable/not_calculated, never zero.
+
+Approved budgets are immutable versions; reforecast/reallocation creates an auditable new version. Marketing budget is not actual spend or ROMI. Agent compensation budget is not accrual and cannot alter approved compensation or payable obligations. Overspend produces a review signal, not a payment block or movement mutation. Draft is not approved for schema/API/UI/runtime.
