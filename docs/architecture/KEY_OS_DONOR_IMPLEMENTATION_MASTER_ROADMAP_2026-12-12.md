@@ -1949,3 +1949,8 @@ Created `docs/finance/KEY_OS_UNIFIED_OBLIGATION_REGISTER_DESIGN_DRAFT_2026-12-13
 ### WP-0.4bs — obligation lifecycle and approval workflow (draft)
 
 Created `docs/finance/KEY_OS_OBLIGATION_LIFECYCLE_AND_APPROVAL_DESIGN_DRAFT_2026-12-13.md`. Static source review found current expense lifecycle limited to planned/accrued/cancelled, with no explicit submit/approve/accrue/cancel command workflow or lifecycle event log in inspected paths. Draft specifies Draft → Planned → Submitted → Approved → Accrued plus pre-accrual Cancelled/Superseded; approval is distinct from recognition/accrual; settlement and overdue are computed projections from accrued obligations and reconciled allocations. Accrued obligations are not silently cancelled/edited. Owner decisions required. No source/schema/migration/tests/runtime changed.
+
+
+### WP-0.4bt — CFO financial calendar and liquidity forecast (draft)
+
+Created `docs/finance/KEY_OS_CFO_FINANCIAL_CALENDAR_AND_LIQUIDITY_FORECAST_DESIGN_DRAFT_2026-12-13.md`. Defines CFO overview, daily/weekly/monthly calendar, upcoming obligation register, expected inflow view, account/currency-separated liquidity forecast, base/conservative/stress scenarios, cash-shortfall signals, as-of cutoffs, immutable forecast snapshots, permissions and audit. Explicitly separates reconciled actual cash, accrued obligations, approved/planned commitments and forecast inflows; no invented opening balance, probabilities, receivables or buffer. No payment initiation. Owner approval required before schema/API/UI/runtime.
