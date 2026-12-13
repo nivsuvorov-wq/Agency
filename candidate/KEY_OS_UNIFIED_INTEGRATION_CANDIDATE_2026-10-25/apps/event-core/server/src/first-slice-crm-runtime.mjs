@@ -43,6 +43,7 @@ import { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';
 import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-storage.mjs';
 import { createTochkaBankStatementAdapter } from './tochka-bank-statement-adapter.mjs';
 import { createTochkaStatementArchiveStorage } from './tochka-statement-archive-storage.mjs';
+import { createTochkaStatementImportPipeline } from './tochka-statement-import-pipeline.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -141,6 +142,10 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   });
   const tochkaBankStatementAdapter = createTochkaBankStatementAdapter();
   const resolvedTochkaStatementArchiveStorage = statementArchiveStorage || createTochkaStatementArchiveStorage({ enabled: false });
+  const tochkaStatementImportPipeline = createTochkaStatementImportPipeline({
+    adapter: tochkaBankStatementAdapter,
+    archiveStorage: resolvedTochkaStatementArchiveStorage
+  });
   const financeRepository = createFinanceRepository(pool, {
     authorizeRecordAgentAllocation: async ({ actor }) =>
       actor.role === 'manager' && await authRuntime.authorizeAction(
@@ -236,7 +241,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     handleCrmRequest: handler,
     bankIntegrations: Object.freeze({
       tochka: tochkaBankStatementAdapter,
-      tochkaStatementArchive: resolvedTochkaStatementArchiveStorage
+      tochkaStatementArchive: resolvedTochkaStatementArchiveStorage,
+      tochkaImportPipeline: tochkaStatementImportPipeline
     })
   });
 }
