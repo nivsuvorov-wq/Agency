@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
+import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 
 const valid = {
   connectionString: 'postgres://keyos_test:keyos_test_local_only@127.0.0.1:55432/keyos_test',
@@ -39,4 +39,56 @@ test('acceptance target rejects non-PostgreSQL URLs', () => {
   assert.throws(() => validatePostgresTestTarget({
     ...valid, connectionString: 'https://127.0.0.1/keyos_test'
   }), /PostgreSQL protocol/);
+});
+
+function liveClient({ identity = {}, objects = {}, staleSchemas = 0 } = {}) {
+  const calls = [];
+  return {
+    calls,
+    async query(sql) {
+      calls.push(sql);
+      if (sql.includes('current_database()')) return { rows: [{
+        database: 'keyos_test', username: 'keyos_test', version_num: 160004,
+        server_address: '127.0.0.1', ...identity
+      }] };
+      if (sql.includes('AS relations')) return { rows: [{
+        relations: 0, routines: 0, types: 0, extensions: 0, ...objects
+      }] };
+      if (sql.includes('information_schema.schemata')) return {
+        rowCount: staleSchemas,
+        rows: Array.from({ length: staleSchemas }, (_, i) => ({ schema_name: 'keyos_it_stale_' + i }))
+      };
+      throw new Error('unexpected_test_query');
+    }
+  };
+}
+
+test('live acceptance guard verifies exact PostgreSQL 16 loopback identity and clean public schema', async () => {
+  const client = liveClient();
+  const result = await assertLivePostgresTestTarget(client, valid);
+  assert.equal(result.database, 'keyos_test');
+  assert.equal(result.serverAddress, '127.0.0.1');
+  assert.equal(client.calls.length, 3);
+});
+
+test('live acceptance guard rejects Unix socket / unknown server address', async () => {
+  const client = liveClient({ identity: { server_address: null } });
+  await assert.rejects(assertLivePostgresTestTarget(client, valid), /TCP server address must be loopback/);
+});
+
+test('live acceptance guard rejects a non-empty public schema even without tables', async () => {
+  const client = liveClient({ objects: { routines: 1 } });
+  await assert.rejects(assertLivePostgresTestTarget(client, valid), /public schema is not empty/);
+});
+
+test('live acceptance guard rejects stale test schemas', async () => {
+  const client = liveClient({ staleSchemas: 1 });
+  await assert.rejects(assertLivePostgresTestTarget(client, valid), /stale keyos_it_\*/);
+});
+
+test('live acceptance guard rejects unexpected live database identity and version', async () => {
+  const wrongDatabase = liveClient({ identity: { database: 'production' } });
+  await assert.rejects(assertLivePostgresTestTarget(wrongDatabase, valid), /live database\/user/);
+  const wrongVersion = liveClient({ identity: { version_num: 170000 } });
+  await assert.rejects(assertLivePostgresTestTarget(wrongVersion, valid), /PostgreSQL 16 required/);
 });
