@@ -141,7 +141,7 @@ The selected lifecycle refinement (071) requires `signed_at` for `contract_signe
 
 ### 5.4 Purchase-only intake discriminator — NEW MIGRATION REQUIRED
 
-Main lead schema currently uses legacy `interest_type` / `interest`; a dedicated `request_type='purchase'` discriminator is not established. Migration 022 is a new bounded change. It must:
+Main lead schema currently uses legacy `interest_type` / `interest`; a dedicated `request_type='purchase'` discriminator is not established. PR #168's donor `crm-http.mjs` intake payload also accepts legacy `property`, `interestType` and `interest`, not an explicit purchase `request_type`. Migration 022 alone is therefore insufficient: AP-02 must update and validate the ingress/API payload contract and any buyer form mapping as one bounded change. Migration 022 must:
 - add an explicit request type with only `purchase` accepted for the first-release intake path;
 - backfill only leads with unambiguous purchase evidence;
 - leave rental, seller, unknown and conflicting historical intent unresolved for manager review;
