@@ -479,3 +479,12 @@ inspection.
 **AUTHORED / NOT RUN:** no Node test or PostgreSQL acceptance command was executed. No DB
 was contacted or changed. CI remains unavailable due to exhausted monthly Actions quota.
 Production remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+### 2026-12-13 — interaction/reassignment concurrency acceptance authored
+
+The canonical PostgreSQL acceptance helper `assertCrmInteractionReassignmentRace()` now exercises both lock orders with the actual Event Core interaction and manager-assignment repositories. Test-only advisory-lock trigger barriers establish deterministic ordering:
+
+- Manager reassignment first: the former owner's waiting interaction fails its locked ownership recheck and writes no interaction, follow-up task or audit.
+- Agent interaction first: interaction + follow-up + both audit events commit; the waiting manager command detects the newly changed exact open-task set and conflicts. The lead remains with the original agent until the manager refreshes the preview and explicitly hands off the new task.
+
+Fixtures use distinct contact identities and a real manager principal with the owner-approved active-agent recipient policy. These PostgreSQL acceptance cases are **AUTHORED / NOT RUN**. No DB, Node runner, actual HTTP, browser or CI acceptance was executed. CI quota remains exhausted. No production data/migrations were touched; release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
