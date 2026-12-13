@@ -6883,3 +6883,112 @@ This is an integration of existing read models, not a second finance ledger, and
 - `app.js`: `7e3dcb801a00ac942bbe7c1528db919f8aa771db`
 
 **WP-08Q exit:** manager sales analytics is substantially present and read-routed; signed contracts and operational completions are distinct in the underlying source. Two deliberate/incomplete boundaries remain: KPI plan writes are gated and lack BFF POST, and the dashboard does not present finance outcomes alongside sales milestones. Agent finance remains out of scope. Documentation only; no source changes or execution.
+
+## 51. WP-08R — Manager Operating Loop: Daily Control, Team Workload, Signals and Decisions
+
+**Scope:** static trace of the manager operating loop across operations overview, notifications/inbox, sales analytics, KPI plans, finance and workflow controls. Agent finance remains deferred. No runtime, DB, tests or CI were executed.
+
+### 51.1 Existing manager workspace composition
+
+The UI has distinct work areas:
+- Operations overview: team workload, overdue tasks, tasks due within 24 hours, unassigned leads and leads without registered outbound contact for 48+ hours.
+- Notifications inbox: assignments/reassignments, task changes, due tasks, meetings/showings, first response, no-show follow-up, manager operational signals and KPI pace deviations.
+- Sales/marketing analytics: lead cohort, booking, signed/won, completion, cancellation, stage, source/campaign and activity measures.
+- KPI planning/performance: monthly targets and actuals; plan-write UI is gated and BFF POST is absent.
+- Finance: separate manager workspace and deal drill-down, with finance facts distinct from sales lifecycle.
+- Workflow controls: automation rules and workflow engine are separate; current engine UI describes explicit/manual processing of CRM journal events, internal notifications only, no background scheduler, no customer messaging and no automatic lead assignment.
+
+The UI composes operations, KPI and sales panels in the analytics workspace; inbox is separately toggled. These are separate read requests and state slices, not a single atomic dashboard snapshot.
+
+### 51.2 Existing daily-control capabilities
+
+**Team workload**
+- Manager-only repository aggregates active agents, assigned leads, open tasks, overdue tasks and tasks due in the next 24 hours.
+- Workload ordering prioritizes overdue tasks, then open tasks, assigned leads and name.
+- No arbitrary threshold labels such as “overloaded” are applied; the UI presents counts.
+
+**Attention queue**
+- Repository returns up to 100 open tasks with due time before now + 24 hours, including overdue items, task title/description, contact name, lead status, agent and due timestamp.
+- UI renders task, contact, responsible agent, due date and overdue/due-soon state.
+- This is actionable visibility, but it exposes individual task/contact details through the broad manager overview. It conflicts with the earlier D-07 decision that the overview should not return individual task rows. Treat this as a permission/data-minimization gap, not as a reason to remove the manager's ability to inspect a task through a separately scoped task detail path.
+
+**Operational signals**
+- Overdue tasks, due within 24 hours, unassigned leads and leads without an outbound interaction in 48+ elapsed wall-clock hours are calculated server-side.
+- The 48-hour signal is explicitly based on registered outbound interactions, not proof that the agent actually contacted the buyer. It is not business-hours aware and should not be described as a working-time SLA.
+
+### 51.3 Inbox and alert semantics
+
+- Notifications are assembled at read time from CRM audit events, task/event queries, meeting/showing data, workflow notifications, operational overview and KPI plan performance.
+- Read receipts are persisted per user; marking a notification read does not mutate a CRM record.
+- Manager receives team-level operational and KPI signals; agent notifications are scoped to their assignment/task/meeting/showing events and own KPI rows.
+- KPI below-plan checks compare actual-to-date against a straight-line calendar-day target pace; this is a warning heuristic, not a forecast and not a working-day-adjusted target.
+- Notification list is a bounded latest-items feed, not a durable event journal. Some operational notification keys are date-based, so repeated GETs on the same day refer to the same signal key.
+- Current markRead endpoint stores a user-scoped receipt for the supplied key; it does not re-run the full notification query to prove the key is still present. It cannot change CRM domain state, but strict notification-key validation is a possible hardening item.
+
+### 51.4 Manager operating loop — what is and is not closed
+
+| Loop step | Existing capability | Status |
+|---|---|---|
+| See team workload | Agent workload and task counts | Exists and reachable in source |
+| Detect overdue/due-soon work | Aggregate signals + task queue | Exists; queue data scope needs correction |
+| Detect unassigned/stale leads | Aggregate signals + inbox alert | Partial; “48h” is wall-clock and interaction-log based |
+| Open and resolve the underlying record | Existing scoped CRM task/lead detail and commands | Separate workflow; not atomic with dashboard |
+| See appointments and showing outcomes | Calendar/showing and inbox events | Exists in separate workspace/read paths |
+| See sales funnel and stage outcomes | Sales analytics | Exists; signed headline gap documented in WP-08Q |
+| Compare target to actual | KPI performance | Read path exists; plan write intentionally gated |
+| See confirmed financial outcome | Manager finance workspace/deal drilldown | Exists separately; not composed into operations summary |
+| Execute automation | Workflow engine manual processing | Partial; no background scheduler/customer messaging/auto-assignment |
+| Verify that a command refreshed all affected panels | Per-loader request guards, no universal verified invalidation bus | Partial; see WP-08E through WP-08Q |
+
+### 51.5 Findings and priorities
+
+**R-01 — Manager overview returns individual task rows.** This conflicts with D-07 and the previously recorded data-minimization requirement. **P0 authorization/data-scope correction:** remove detailed task rows from the broad operations overview; retain aggregate counts and a separate authorized, bounded task drill-down. Do not solve this by exposing all tasks in the manager dashboard.
+
+**R-02 — 48-hour stale-lead signal is not an SLA.** It uses elapsed wall-clock time and absence of an outbound interaction row. **P1 metric correction:** either rename to “no registered outbound interaction for 48+ elapsed hours” and retain as a simple operational flag, or implement an explicitly approved working-hours calendar and SLA policy. Do not silently label it “untouched” or “overdue”.
+
+**R-03 — Manager dashboard is a set of independently loaded projections.** A successful mutation can update one visible panel while other panels retain prior values until separately reloaded. **P1:** finish the existing typed projection dependency/invalidation registry from WP-08E; do not introduce a new event engine or cache service. Read refresh failure must never replay the write.
+
+**R-04 — No single daily decision view.** Operations, inbox, sales, KPI and finance each answer a different question, and finance is not summarized alongside signed/completed sales outcomes. **P1 product integration:** compose existing read models into a manager-only “Today / Team / Sales / Finance / Decisions” view. Each tile must link to the authoritative existing record/workspace; show generated-at/freshness per projection and visibly distinguish missing/stale data from zero.
+
+**R-05 — KPI pace alerts are calendar-day heuristics.** They can be misleading for part-time schedules, non-working days, onboarding or seasonal targets. **P1:** add explicit plan period/pace policy only after owner approves whether targets are calendar-day, working-day or milestone-based. Do not infer agent schedules.
+
+**R-06 — Workflow automation is not autonomous operations.** The current UI describes manual processing and internal notifications only. **P1 scope clarity:** keep controls labeled as preview/manual processing until a separately approved scheduler, retry/dead-letter and external-channel contract exists. Do not imply background automation is active.
+
+**R-07 — Notification receipts are user-scoped but key existence is not revalidated.** **P2 hardening:** validate keys against the current allowed notification namespace or make receipts reference stable persisted notification records if durable notifications become a product requirement. Do not create a second event log merely to harden read receipts.
+
+### 51.6 Proposed manager daily screen contract
+
+Compose, do not duplicate, existing sources:
+
+1. **Today:** overdue tasks, due in 24h, unassigned leads, appointments today, no-show follow-ups, failed/pending evidence and stale projection warnings.
+2. **Team:** per-agent assigned leads/open/overdue tasks, response-time distribution, meetings/showings and workload trend; no raw task/contact PII in aggregate cards.
+3. **Sales:** leads, bookings, signed contracts, completed deals, cancellations, stage bottlenecks and conversion with cohort/time definitions.
+4. **Finance:** confirmed commission basis, valid/revoked evidence, recognized/accrued amounts only where accounting contract defines them, actual bank-reconciled receipts, payouts, refunds and unmatched movements. Keep finance manager-only.
+5. **Decisions:** explicit actionable exceptions with owner, source record, age, severity and next allowed command. The screen recommends attention; it does not autonomously reassign, close, approve or pay.
+
+Each section must display its own generatedAt, period and source. Cross-panel figures must reconcile by canonical IDs and date semantics; do not imply a globally consistent snapshot unless one is actually implemented.
+
+### 51.7 Acceptance cases
+
+- Manager overview returns only permitted aggregate workload/signal fields; no individual task title, description, contact name or row list.
+- Manager can open a task only through the separately authorized task list/detail route with correct scope and pagination.
+- 48-hour signal counts only the documented outbound interaction condition and is labeled elapsed wall-clock; working-hours SLA is not implied.
+- An overdue task appears consistently in aggregate count, authorized queue and inbox, with no duplicate command side effects.
+- Notification read receipt affects only the current actor and never changes task/lead/meeting state.
+- KPI pace warning labels calendar-day heuristic and handles missing actuals as unknown, not zero.
+- Dashboard tiles show source timestamp, period and stale/error state independently.
+- Booking, signed contract, completion, commission basis, accrual, payout and bank-reconciled receipt remain distinct.
+- Finance tiles are manager-only; agent finance stays deferred.
+- Manual workflow preview/run is never presented as a background scheduler or customer notification.
+- Every successful command refreshes affected visible projections according to the existing dependency registry; failed refresh does not replay the command.
+
+### 51.8 Source hashes inspected
+
+- crm-operations-repository.mjs: b95db020ce2120c0f5058f2c2b8cf58deade4684
+- crm-notification-repository.mjs: 6f76191f4c27820c69f451bcbfe5a7267dca915b
+- agent-kpi-repository.mjs: 321be6fd64d16c90bffac2ba37c2aceb5457ef00
+- crm-http.mjs: ed3f2ce6ee4513592784314d8d68edfa4a9b7db5
+- event-core-auth-proxy.mjs: d8a19833357420f085edf40e91feb2096f6c2bf1
+- app.js: 7e3dcb801a00ac942bbe7c1528db919f8aa771db
+
+**WP-08R exit:** the core manager operating loop exists across separate read models and workspaces, but it is not yet a unified, freshness-aware decision surface. The broad operations endpoint leaks individual task rows against D-07; the 48-hour signal is a wall-clock interaction-log heuristic; projection freshness and finance composition remain incomplete. The next implementation-ready priority is to correct the overview data contract, then compose the existing projections into a manager-only daily screen. This is a documentation finding and recommendation only; no source code, permission registry, BFF route, UI, test, database or deployment was changed.
