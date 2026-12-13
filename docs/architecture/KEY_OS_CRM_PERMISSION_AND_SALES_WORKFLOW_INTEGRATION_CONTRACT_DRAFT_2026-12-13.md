@@ -4987,3 +4987,203 @@ No decision should be inferred from a UI control, existing route, current role c
 **Implementation:** blocked pending owner decisions and explicit source-edit gate release.
 
 **Boundary:** documentation-only. No action policy, role grant, route, UI gate, source, schema, finance authority, environment configuration or migration changed. No tests, CI, runtime, browser, database, provider calls or deployment were performed.
+
+
+## 36. WP-08C — First-Release Implementation Specification
+
+**Status:** source-grounded implementation specification; no source edits authorized or performed. This section distinguishes current candidate-source behavior from required changes and proposed contracts. Owner decisions in §35 remain pending.
+
+### 36.1 Source baseline and scope
+
+The inspected source lives under:
+
+`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`
+
+This is the candidate integration tree, not evidence that production is deployed or that every route is active in a configured environment.
+
+Confirmed touchpoints:
+- `apps/local-admin/src/event-core-auth-proxy.mjs` — exact BFF route/method/query allowlist.
+- `apps/local-admin/public/app.js` — manager booking form, submit workflow and `CRM_UNAPPROVED_WRITE_GATES`.
+- `apps/event-core/server/src/crm-http.mjs` — authenticated CRM HTTP routes, mutation protection and named-action helper.
+- `apps/event-core/server/src/authz.mjs` plus the host auth runtime — action policy registry/evaluation.
+- `apps/event-core/server/src/first-slice-crm-runtime.mjs` — repository composition and domain policy injection.
+- `apps/event-core/server/src/deal-repository.mjs` — transactional canonical deal creation, lead lock, booking-agent invariant and idempotency.
+- `apps/event-core/server/src/finance-read-model.mjs` and finance repositories — read-only deal finance plus separately authorized finance facts.
+
+The first release is not a rewrite. Preserve existing lead/task/deal lifecycles, existing finance read models, attachment infrastructure, audit/outbox, and projection loaders. Do not introduce a second event engine, second ledger, new task engine, or inventory reservation subsystem.
+
+### 36.2 Booking route — current contract versus target
+
+**Existing browser intent**
+- Manager-only booking form is rendered in the Deals workspace.
+- Form submits same-origin `POST /api/crm/leads/:leadId/deals`.
+- Current payload includes `idempotencyKey`, `bookingAgentId`, `bookedAt`, optional `projectRef`, `propertyRef`, `projectId`, `propertyId`.
+- The UI clears the picker and refreshes the deal list only after success.
+- `CRM_UNAPPROVED_WRITE_GATES` disables `[data-record-create-deal]` pending named-action and route acceptance.
+
+**Current Event Core behavior**
+- Route validates lead UUID, manager role, empty query, mutation protection and a strict body allowlist.
+- Trusted `actorId` is derived from `principal.userId`.
+- Response is `{ item: result }`; new booking returns 201, exact duplicate returns 200.
+- Runtime-injected repository checks booking agent against the lead's current responsible agent; repository locks the lead and enforces idempotency.
+- Critical gap: this booking branch does not currently call the local `authorizeNamedAction` helper before `createDeal`.
+- Critical BFF gap: `CRM_ROUTES` has no exact `POST /api/crm/leads/{UUID}/deals` entry. Do not add a broad lead namespace or wildcard write permission.
+
+**Target BFF rule (after owner approval)**
+- Exact path: `^/api/crm/leads/{UUID}/deals$` using the existing UUID pattern.
+- Method: `POST` only for this write route.
+- Query allowlist: empty.
+- No sibling path or other method is implicitly enabled.
+- Preserve the existing request body and CSRF/origin protection.
+
+**Target Event Core order**
+1. Resolve trusted principal.
+2. Match exact lead/deals route and validate UUID.
+3. Require manager role as the first-release business boundary.
+4. Require configured `verifyMutationRequest` and successful mutation verification.
+5. Validate strict request body and reject unknown keys.
+6. Call `authorizeNamedAction(<owner-approved-action>, {resourceType:'lead', resourceId:leadId})`; deny if missing, false, or unavailable.
+7. Invoke the existing `dealCommandRepository.createDeal` with trusted actor ID and validated command.
+8. Return existing response shape and status semantics.
+9. Refresh dependent projections after the committed write; a read refresh failure must never replay the write.
+
+The action identifier `deal.booking.record_confirmed` is only a proposal from §35. It must not be added to the registry or used in route code until explicitly approved.
+
+### 36.3 Booking request and response contract
+
+**Current request schema**
+```json
+{
+  "idempotencyKey": "opaque-client-generated-key",
+  "bookingAgentId": "UUID",
+  "bookedAt": "ISO-8601 timestamp",
+  "projectRef": "optional legacy text",
+  "propertyRef": "optional legacy text",
+  "projectId": "optional canonical project UUID",
+  "propertyId": "optional canonical property UUID"
+}
+```
+
+Rules:
+- `leadId` comes from the route.
+- `actorId`, actor role and audit actor come from the trusted server principal, never the body.
+- Contact identity comes from the locked canonical lead, never the browser.
+- `bookingAgentId` is an asserted snapshot; repository must continue to verify it equals the lead's responsible agent at transaction time.
+- Unknown fields are rejected; do not accept caller-supplied contact, deal ID, actor ID, status, inventory state or commission facts.
+- Identical idempotency retry returns the original deal; same key with changed payload conflicts.
+- New deal identity is immutable and unique per confirmed booking.
+
+**Evidence extension — unresolved contract**
+The current request does not contain a dedicated developer confirmation reference or evidence attachment ID. After owner choice, add exactly the approved evidence representation, for example a bounded `developerConfirmationReference` string and/or an existing attachment reference. Do not finalize a field name, require a new table, or accept arbitrary external URLs until the evidence policy is approved. Evidence metadata must preserve source, recorded-by actor and timestamp; verification/revocation is a distinct audited action.
+
+**Response contract**
+- New: HTTP 201, `{ "item": { ...canonical deal fields..., "duplicate": false } }`.
+- Exact duplicate: HTTP 200, same canonical deal identity, `duplicate: true`.
+- Invalid UUID/body/query: 400.
+- Unauthenticated/unauthorized/missing named action/mutation protection failure: 401/403 as applicable.
+- Missing runtime repository: 404.
+- Reused idempotency key with changed payload: conflict response from existing domain error mapping.
+- Do not leak internal stack traces, SQL, auth policy internals or evidence storage paths.
+
+### 36.4 File-level change plan
+
+| File | Required change after approval | Explicit non-change |
+|---|---|---|
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | Add one exact UUID-constrained POST route with empty query allowlist | No broad lead write namespace |
+| `apps/event-core/server/src/crm-http.mjs` | Add approved named-action check to existing booking branch; preserve manager, CSRF, body allowlist and response | No second booking handler |
+| `apps/event-core/server/src/authz.mjs` / host policy source | Register only the exact owner-approved action and manager grant | Do not activate proposed ID before approval |
+| `apps/local-admin/public/app.js` | Add approved confirmation evidence input; retain idempotency; unlock booking form only after route/auth/acceptance gates pass; refresh dependent views | Do not remove gate early or infer developer confirmation from a selected property |
+| `apps/event-core/server/src/first-slice-crm-runtime.mjs` | Reuse existing repository and inject only approved policy/evidence dependencies | No new runtime composition layer |
+| `apps/event-core/server/src/deal-repository.mjs` | Reuse existing transaction, lock, booking-agent and idempotency invariants; extend only if approved evidence persistence requires it | No inventory reservation or status mutation |
+| Finance read/write modules | Reuse existing read model and named finance operations; close only proven authorization/acceptance gaps | No bank payment processor, no duplicate ledger |
+
+### 36.5 Showing and catalogue contract
+
+No showing freshness behavior is to be implemented until the owner selects **block** or **warn-only** for stale/unknown availability.
+
+Whichever option is selected:
+- unknown availability is not treated as available;
+- a freshness timestamp and source must be visible where the catalogue provides them;
+- a showing is an appointment/evidence record, not a reservation;
+- booking requires fresh external developer confirmation;
+- KEY OS must not mutate developer inventory, reserve a unit, or promise that it remains available.
+
+The implementation should reuse the existing catalogue and showing-feedback routes/repositories. No new inventory state machine is permitted in this tranche.
+
+### 36.6 Finance contract and source alignment
+
+The inspected first-slice runtime already injects explicit finance callbacks for:
+- `finance.read` (overview and deal finance read model);
+- `finance.commission_basis.record`;
+- `finance.expense.record`;
+- `finance.movement.record`;
+- `finance.movement.reconcile`;
+- `finance.agent_compensation.configure`;
+- `finance.agent_compensation.pay`;
+- `finance.agent_compensation.refund`;
+- commission evidence revocation.
+
+This is source-level authorization wiring, not proof that every role grant is approved, every UI write path is safe, or reconciliation acceptance has passed. Keep the manager role boundary and per-operation action checks. Do not replace them with a generic `finance.write`.
+
+For the first release:
+- finance reads remain read-model operations;
+- basis, evidence, expense, movement, reconciliation and payout evidence remain distinct facts;
+- bank statement imports and bank-executed transfers remain external/bank-owned;
+- a KEY OS movement record is not a payment instruction;
+- corrections/reversals must preserve the original fact and audit reason;
+- agent finance visibility remains denied until separately approved and tested.
+
+### 36.7 Database and migration plan
+
+No schema change is justified merely to add the booking BFF route and named-action enforcement. First reuse the existing deal, audit, idempotency and attachment records.
+
+If approved booking evidence cannot be represented by existing attachment/evidence records, prepare a separate migration proposal with:
+- exact table/column/index and ownership;
+- immutable reference semantics and uniqueness constraints;
+- retention and access policy;
+- transaction boundary with deal creation;
+- backfill/default behavior for historical deals;
+- rollback and forward-repair procedure.
+
+No migration is authorized or executed in WP-08C. Do not add schema speculatively.
+
+### 36.8 Acceptance test matrix — planned, not run
+
+| Area | Positive assertion | Negative/recovery assertion |
+|---|---|---|
+| BFF | Exact UUID POST reaches Event Core in proxy mode | Wrong method, extra query, malformed UUID and neighboring paths rejected |
+| Authentication | Active manager with approved action may proceed | Anonymous, inactive, agent, missing action and policy service failure denied |
+| Mutation integrity | Valid same-origin/CSRF mutation accepted | Missing/invalid origin or CSRF rejected |
+| Payload | Strict approved evidence/body shape accepted | Unknown fields, client actor/contact/deal IDs and invalid timestamps rejected |
+| Domain invariant | Booking agent equals current responsible agent | Stale or unrelated booking agent rejected |
+| Identity | Contact derived from canonical lead; new immutable deal ID | Caller cannot substitute contact or deal identity |
+| Idempotency | Exact retry returns same deal ID | Same key with changed payload conflicts; no duplicate audit/deal |
+| Evidence | Required developer confirmation evidence linked and auditable | Missing, unverifiable or revoked evidence cannot satisfy confirmation |
+| Inventory | Canonical property reference retained | No reserve/release/status/history mutation in developer inventory |
+| Finance | Manager read model and individually authorized facts reconcile | Agent or unauthorized action denied; payout is not executed by KEY OS |
+| Projections | Deal list, calendar, sales analytics and KPI refresh per dependency registry | Read refresh failure does not replay the committed command |
+| Runtime | Acceptance runs against isolated configured Event Core/PostgreSQL composition | Local JSON/demo mode is not counted as canonical acceptance |
+
+WP-07F remains the integrated acceptance baseline. These assertions extend it for the first implementation tranche; they are test specifications, not test results.
+
+### 36.9 Execution order and stop conditions
+
+1. Obtain owner approvals for §35 booking action, evidence, showing freshness, finance authority and correction model.
+2. Explicitly authorize source editing for the first tranche.
+3. Implement exact BFF route and Event Core named-action check.
+4. Implement approved evidence field/storage using existing infrastructure where possible.
+5. Preserve UI gate until route, auth, domain and projection acceptance pass.
+6. Implement only the owner-selected showing freshness behavior.
+7. Run tests only after explicit test-environment authorization; use disposable isolated configuration and database.
+8. Reconcile finance evidence and bank statement facts; keep all real transfers external.
+9. Release only after WP-07F and release gates are explicitly approved.
+
+Stop immediately if implementation requires a new deal lifecycle, second event bus, inventory mutation, generic finance permission, unapproved provider adapter, or production database access.
+
+### 36.10 Exit status
+
+**WP-08C:** source-grounded technical specification prepared. Booking BFF route is absent; Event Core booking branch lacks named-action enforcement; UI form exists but remains gated; finance already has per-operation runtime authorization wiring that still requires acceptance.
+
+**Owner decisions:** pending. **Source-edit gate:** closed. **Tests/CI/runtime/browser/PostgreSQL/migrations/deploy:** not run. **Production readiness:** not established.
+
+**Boundary:** documentation-only; no candidate source, schema, action registry, route, UI gate, database or environment changed.
