@@ -423,3 +423,42 @@ This pass inspected the exact donor SQL blobs listed in §4 and the correspondin
 - Run no SQL until a disposable PostgreSQL instance and explicit owner approval are available.
 
 **Second-pass disposition:** static dependency review materially advanced, but final allowlist is still **DRAFT / NOT APPROVED**. No migration, application code, API, UI, database or production data was changed.
+
+
+## 13. Migration-runner boundary and canonical execution contract (static, 2026-12-13)
+
+### 13.1 What exists today — two distinct mechanisms
+
+**Event Core candidate**
+- apps/event-core/server/package.json exposes test:postgres / test:postgres:safe as scripts/run-postgres16-acceptance.mjs.
+- That script validates a disposable PostgreSQL 16 target before starting tests/postgres-acceptance.mjs.
+- The acceptance test reads individual SQL files and applies them explicitly in test code. It does not discover migrations through a production-style manifest, record applied migration identities/checksums in a canonical schema history, or provide an upgrade runner.
+- The current test sequence deliberately executes selected files twice (including 010–020) to exercise some repeat behavior. This is test code, not proof that all main and donor migrations form one safe rerunnable chain.
+- The Event Core server package has no db:migrate command in its inspected package scripts. No Event Core migration runner/manifest was found in the inspected server path.
+
+**Local Admin candidate**
+- apps/local-admin/scripts/migrate-postgres.mjs is a separate runner for apps/local-admin/docs/db/migrations; it must not be mistaken for an Event Core SQL runner.
+- It uses a session advisory lock, per-file transaction, checksum verification and an atomic history insert in the same transaction. It fails on NULL/changed checksums.
+- Its target safety is weaker than the Event Core PostgreSQL acceptance wrapper: the runner itself checks only KEY_ALLOW_INTERNAL_MIGRATIONS=1 and presence of KEY_DATABASE_URL; loopback/database-name validation lives in run-postgres-acceptance.sh, not in the migrator. Therefore the migrator must not be reused or exposed as an Event Core/deployment command without moving target validation ahead of the first database connection and independently testing the refusal path.
+- Its checksum/history contract is useful as a reference only. Its migration directory and schema are unrelated to the Event Core server/sql chain.
+
+### 13.2 Required Event Core runner contract — design proposal, not implementation
+
+1. **Explicit immutable manifest:** exact ordered list of canonical migration IDs, filenames, SHA-256 checksums, dependencies and PostgreSQL floor. No wildcard *.sql discovery. Manual preflight/diagnostic scripts are a separate non-executable class.
+2. **Target guard before connection:** reject absent/invalid URL, non-PostgreSQL protocol, non-loopback host, non-dedicated disposable database, wrong PostgreSQL major and any unapproved environment before opening a database socket. No bypass through a generic ALLOW_INTERNAL flag. Destructive acceptance must remain a separate command with its own independently tested guard.
+3. **Serialized execution:** acquire a transaction-scoped or session advisory lock before reading/applying migration history; reject concurrent migrators.
+4. **Per-migration atomicity:** apply exactly one migration and insert its history row/checksum in the same transaction. On any DDL or history insert failure, rollback both. Selected migrations must not use non-transactional DDL unless separately designed.
+5. **Fail-closed history:** reject unknown applied IDs, missing manifest entries, out-of-order dependencies, NULL checksums, changed checksums, duplicate IDs, gaps where dependencies require them, and unrecognized same-prefix SQL files. Never infer historical application from file presence or today's checksum.
+6. **Fresh and upgrade modes:** fresh install starts from empty dedicated schema and applies the full explicit manifest. Upgrade starts from a known, documented baseline with independently verified history and preflight; unknown history is not auto-adopted.
+7. **Post-apply assertions:** verify required relations, columns, constraints, indexes, trigger definitions, expected lifecycle seed coverage and immutable-history protections. Verify rollback of both migration DDL and history-row failure.
+8. **Evidence:** record PostgreSQL server version, manifest revision, runner revision, migration checksum, applied timestamp and sanitized result for each migration. No client data or secrets in logs.
+
+### 13.3 Version and acceptance target
+
+The Event Core acceptance wrapper and live-target assertion are explicitly PostgreSQL 16-oriented (run-postgres16-acceptance.mjs, postgres-test-safety.mjs). Therefore use **PostgreSQL 16 as the AP-01 test target** unless a separate owner-approved architecture decision changes the platform. Migration 034's JSONPath use is compatible with that target. The minimum-version statement PostgreSQL 12+ is a syntax floor, not the chosen project target.
+
+### 13.4 AP-01 consequence
+
+AP-01 cannot pass merely by running the existing Local Admin migrator or the current Event Core acceptance script. Before any migration execution, the project needs an Event Core-specific explicit manifest/runner contract, target guard, baseline/upgrade history strategy and fresh-install + upgrade acceptance. The Local Admin runner may inform the implementation but is not the canonical Event Core execution path.
+
+**Runner review disposition:** no runner implementation was changed or executed. The existing Event Core PostgreSQL 16 script is an acceptance harness; the Local Admin migrator is a separate draft tool with a target-guard gap. AP-01 remains **PREPARATION IN PROGRESS / EXECUTION BLOCKED**.
