@@ -391,3 +391,6 @@ WP-0.4ci runtime composition follow-up: Event Core exposes the pure draft builde
 
 
 WP-0.4cj: documented the persistence transaction contract, including sorted advisory locks, immutable batch/line/observation inserts, digest conflict semantics, rollback and candidate-only provenance. Added a pure non-executable transaction-plan builder and a `.sql.draft` artifact outside migration discovery. Fingerprint key version is explicit; key rotation and cross-version identity remain unresolved. Tests AUTHORED / NOT_RUN. No database writer, migration, endpoint or runtime activation.
+
+
+WP-0.4cj integrity follow-through: the pure transaction planner revalidates the batch and every line, recomputes normalized line SHA-256 against the keyed provider transaction fingerprint, checks account/key-version/currency consistency and UUID candidate references, and rejects actor mismatch or pre-confirmed provenance. Tests added for tampered digest and immutable draft cases; AUTHORED / NOT_RUN.
