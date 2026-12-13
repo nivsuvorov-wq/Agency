@@ -1959,3 +1959,10 @@ Created `docs/finance/KEY_OS_CFO_FINANCIAL_CALENDAR_AND_LIQUIDITY_FORECAST_DESIG
 ### WP-0.4bu — budgeting and plan-fact control (draft)
 
 Created `docs/finance/KEY_OS_BUDGETING_AND_PLAN_FACT_CONTROL_DESIGN_DRAFT_2026-12-13.md`. Defines one versioned hierarchical budget plan for agency/departments/teams/cost centers/budget owners/articles/campaigns, with explicit P&L/cash/commitment/forecast bases, immutable approvals/revisions, parent-child anti-double-counting, plan-fact comparability, marketing budget linkage, agent compensation boundaries, RBAC and overspend review. Budget remains a plan, never a bank movement, obligation or payment rail. No canonical budget register was found in inspected contract scope; campaign budget stays unavailable/null. Owner approval required before schema/API/UI/runtime.
+
+
+### WP-0.4bv — management analytics and KPI framework (2026-12-13)
+
+Created `docs/analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md`. This is a semantic/governance design over existing candidate read models, not a parallel analytics subsystem. It defines agency acquisition, cohort funnel, agent activity/service/outcome scorecards, team/manager effectiveness, financial-result layers, attribution/ownership, KPI formulas, dashboard roles, target fairness and acceptance scenarios.
+
+Static source review covered candidate crm-sales-analytics-repository.mjs, agent-kpi-repository.mjs, crm-marketing-analytics-repository.mjs and marketing integration spec. Key gates: current responsible_user_id is not sufficient historical owner-at-event evidence; qualification lifecycle remains unwired; task completion uses status/update timestamp; agent KPI plan is a limited metric allowlist; signed/won differs from operational completed; candidate code does not prove runtime wiring. Keep composite score disabled by default. No schema/API/UI/source/test/runtime changes; draft requires owner review.
