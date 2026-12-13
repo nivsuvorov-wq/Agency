@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createEmployeeMfaRepository } from '../src/employee-mfa-repository.mjs';
+import { createEmployeeAuthChallengeRepository } from '../src/employee-auth-challenge-repository.mjs';
 import { decryptMfaSecret } from '../src/mfa-secret-envelope.mjs';
 
 const allow = async () => true;
@@ -10,6 +11,12 @@ export async function assertEmployeeMfaState(client, pool) {
   await client.query(
     `INSERT INTO key_users (id, email, display_name, role)
      VALUES ($1,'mfa-manager@example.test','MFA Manager','manager')`,
+    [managerId]
+  );
+  await client.query(
+    `INSERT INTO key_user_credentials
+       (user_id, username, provisioned_by, updated_by, idempotency_key, last_request_id)
+     VALUES ($1, 'mfa.manager', $1, $1, 'mfa-challenge-provision', 'mfa-challenge-provision')`,
     [managerId]
   );
   const encryptionKey = randomBytes(32);
@@ -110,5 +117,69 @@ export async function assertEmployeeMfaState(client, pool) {
   const state = await repo.getState({ userId: managerId, actorId: managerId });
   assert.equal(state.state, 'enabled');
   assert.equal(Object.hasOwn(state, 'secretEnvelope'), false);
-  console.log('PASS: encrypted TOTP enrollment, self-service, atomic replay protection, immutable MFA state and audit');
+  const challengeRepo = createEmployeeAuthChallengeRepository({
+    pool,
+    generateToken: () => randomBytes(32).toString('base64url'),
+    maxFailedAttempts: 5
+  });
+  const firstChallenge = await challengeRepo.issue({
+    userId: managerId,
+    purpose: 'mfa_login',
+    expiresAt: new Date(Date.now() + 300000),
+    requestId: 'pg-mfa-login-challenge-first'
+  });
+  const replacementChallenge = await challengeRepo.issue({
+    userId: managerId,
+    purpose: 'mfa_login',
+    expiresAt: new Date(Date.now() + 300000),
+    requestId: 'pg-mfa-login-challenge-second'
+  });
+  assert.equal(await challengeRepo.inspect(firstChallenge.token), null,
+    'new challenge invalidates the previous challenge for the same purpose');
+  const inspectedChallenge = await challengeRepo.inspect(replacementChallenge.token);
+  assert.equal(inspectedChallenge.userId, managerId);
+  assert.equal(inspectedChallenge.username, 'mfa.manager');
+  assert.equal(inspectedChallenge.purpose, 'mfa_login');
+  const failure = await challengeRepo.recordFailure({
+    token: replacementChallenge.token,
+    requestId: 'pg-mfa-login-challenge-failure'
+  });
+  assert.equal(failure.failedAttempts, 1);
+  const completedChallenge = await challengeRepo.completeTotp({
+    token: replacementChallenge.token,
+    expectedPurpose: 'mfa_login',
+    matchedCounter: 702,
+    requestId: 'pg-mfa-login-challenge-complete'
+  });
+  assert.deepEqual(completedChallenge, { userId: managerId, purpose: 'mfa_login', role: 'manager' });
+  assert.equal(await challengeRepo.inspect(replacementChallenge.token), null,
+    'completed challenge cannot be inspected or reused');
+  assert.equal(await challengeRepo.completeTotp({
+    token: replacementChallenge.token,
+    expectedPurpose: 'mfa_login',
+    matchedCounter: 703,
+    requestId: 'pg-mfa-login-challenge-replay'
+  }), null, 'challenge replay must fail');
+  const enrollmentChallenge = await challengeRepo.issue({
+    userId: managerId,
+    purpose: 'mfa_enrollment',
+    expiresAt: new Date(Date.now() + 300000),
+    requestId: 'pg-mfa-enrollment-challenge'
+  });
+  assert.equal(await challengeRepo.completeEnrollment({
+    token: enrollmentChallenge.token,
+    requestId: 'pg-mfa-enrollment-challenge-complete'
+  }), true);
+  assert.equal(await challengeRepo.inspect(enrollmentChallenge.token), null);
+  const challengeAudit = await client.query(
+    `SELECT event_type FROM key_audit_events
+     WHERE actor_id=$1 AND entity_type='auth_challenge'`,
+    [managerId]
+  );
+  const challengeEvents = challengeAudit.rows.map(row => row.event_type);
+  assert.ok(challengeEvents.includes('auth.challenge.issued'));
+  assert.ok(challengeEvents.includes('auth.challenge.failed'));
+  assert.ok(challengeEvents.includes('auth.challenge.consumed'));
+
+  console.log('PASS: encrypted TOTP enrollment, atomic replay protection, one-time pre-auth challenges and audit');
 }
