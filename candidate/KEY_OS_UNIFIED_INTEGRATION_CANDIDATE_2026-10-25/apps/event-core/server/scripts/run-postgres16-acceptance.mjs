@@ -1,13 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { assertLivePostgresTestTarget } from '../src/postgres-test-safety.mjs';
+import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 
 let target;
 try {
-  // Static URL validation happens before opening a socket. The same module
-  // performs live identity/version/schema checks after connecting below.
-  target = assertLivePostgresTestTarget;
+  // Reject unsafe URLs before opening a database socket.
+  target = validatePostgresTestTarget({
+    connectionString: process.env.KEY_OS_TEST_DATABASE_URL,
+    allowDestructiveTests: process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS
+  });
 } catch (error) {
   console.error(error.message);
   process.exit(2);
@@ -29,10 +31,10 @@ const client = new pg.Client({
 });
 try {
   await client.connect();
-  const liveTarget = await target({
+  const liveTarget = await assertLivePostgresTestTarget(client, {
     connectionString: process.env.KEY_OS_TEST_DATABASE_URL,
     allowDestructiveTests: process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS
-  }, client);
+  });
   console.log(`PREFLIGHT PASS: PostgreSQL 16; database=${liveTarget.database}; host=${liveTarget.host}; port=${liveTarget.port}; live address=${liveTarget.serverAddress}; public schema has no objects.`);
 } catch (error) {
   console.error(error?.message || error);
