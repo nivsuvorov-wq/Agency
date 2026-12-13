@@ -125,6 +125,12 @@ export function buildTochkaStatementRegistryDraft({
         !['inflow', 'outflow'].includes(line.direction)) {
       throw invalid('registry_line_currency_or_direction_invalid');
     }
+    const candidateMovementIds = line.candidateMovementIds ?? [];
+    if (!Array.isArray(candidateMovementIds) || candidateMovementIds.length > 100 ||
+        candidateMovementIds.some(id => typeof id !== 'string' || !id.trim() || id.trim().length > 120) ||
+        new Set(candidateMovementIds).size !== candidateMovementIds.length) {
+      throw invalid('registry_candidate_movement_ids_invalid');
+    }
     const metadata = Object.freeze({
       lineIdentity: batchIdentity + ':' + transactionFingerprint,
       batchIdentity,
@@ -141,7 +147,7 @@ export function buildTochkaStatementRegistryDraft({
       currency: line.currency,
       direction: line.direction,
       reviewStatus: requiredText(line.reviewStatus, 'review_status', 80),
-      candidateMovementIds: Object.freeze([...(line.candidateMovementIds || [])]),
+      candidateMovementIds: Object.freeze(candidateMovementIds.map(id => id.trim())),
       lineSha256: null,
       recordVersion: 1,
       importedAt: importedAtValue,
