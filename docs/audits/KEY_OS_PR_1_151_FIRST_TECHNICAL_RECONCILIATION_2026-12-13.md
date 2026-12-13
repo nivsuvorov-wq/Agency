@@ -82,3 +82,14 @@ This confirms substantial unique work beyond the first CRM slice. It also confir
 - It does not yet explain the exact file-level conflicts reported for PR #158.
 - It does not yet validate the complete PR #145/#151 codebase with current CI.
 - It does not yet reconcile missing PR numbers #32–34, #45–50 and #128.
+
+
+## CI evidence checked after opening draft PR #158
+
+For source head `d511687dfaac44ac5a1a9ad89496722fa610e1b1`, the latest available pull-request workflow runs were:
+- Source Tree CI run `49128083209`: **failure** across its reported jobs.
+- First CRM cycle compatibility audit run `49128083213`: **failure**.
+
+Older runs for the same head were successful (run IDs `48314258715` and `48314258691`), so the current failure is a regression or environment/source-state issue that must be diagnosed. The job log endpoint returned a missing-blob error during retrieval; the failure causes are therefore **not yet established**. Do not treat the older green runs as current acceptance.
+
+PR #158 remains draft and unmerged. The failed latest checks are an additional merge blocker, independent of the current `mergeable=false` result.
