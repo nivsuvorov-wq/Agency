@@ -366,3 +366,47 @@ Before opening booking creation:
 5. Test duplicate retry, changed-payload key reuse, inactive booking agent, stale lead owner, mismatched property/project, two leads referring to the same property and audit atomicity.
 
 The UI gates for catalogue create/update and booking create remain in place until the complete contracts are approved and accepted.
+
+
+## 11. WP-CRM-03 deep audit — attachment permissions and transport
+
+### 11.1 Current repository scope
+
+Source: `crm-attachment-repository.mjs`.
+
+- Read access is checked against the parent record, not merely attachment ID.
+- Agents can read attachments linked to a lead they currently own; contact access requires at least one linked lead currently owned by the agent; deal access allows current lead owner or immutable booking agent for reads; property access is derived from an owned deal or a relevant showing relationship.
+- Managers can read attachments for agency parent records within the repository's manager scope.
+- `authorizeParent(..., write=true)` currently denies non-manager writes. This applies to upload-intent creation and deletion, including attachments on a lead/deal an agent otherwise may read.
+- Review queue and review decisions are manager-only. Rejection and “changes requested” require a non-empty note.
+- Delete is manager-only through the parent write check, is blocked while scanning, and is blocked for attachments referenced as signed-contract or commission-basis evidence. Metadata tombstone/audit is committed before object deletion; failed storage cleanup is reported as pending.
+- Download requires the attachment to be in the clean `available` state and repeats parent-scope authorization.
+
+### 11.2 Named-action and BFF gaps
+
+Event Core HTTP requires named actions for:
+- `attachment.upload`;
+- `attachment.upload.complete`;
+- `attachment.review`;
+- `attachment.delete`.
+
+These actions are **not currently present** in `KEY_OS_FIRST_SLICE_ACTION_POLICY`. The named-action helper therefore fails closed. Repository manager checks are an additional restriction, not a substitute for the missing capability policy.
+
+The current BFF allowlist:
+- permits attachment list, upload-intent, completion, download and review-queue read methods;
+- does **not** permit review POST or attachment DELETE;
+- does not make an upload operational merely because upload-intent/complete are present: Event Core's named-action check still denies the operation until approved policy exists.
+
+The UI contains deal-page upload controls and manager review controls, but `CRM_UNAPPROVED_WRITE_GATES` disables upload and review interactions. The visible agent upload affordance is inconsistent with the repository's manager-only write scope. Do not remove the gate until the intended agent/manager policy is decided and the full path agrees.
+
+### 11.3 Required decisions
+
+1. Decide whether agents may upload files to their own lead/deal records, or whether all uploads remain manager-only.
+2. If agent upload is approved, scope it to the same parent-record rules as reads; do not grant upload through contact/property linkage broader than the intended lead/deal scope.
+3. Define allowed file classes, purpose, retention and whether property-level attachments are needed in V1.
+4. Approve explicit role mappings for upload, upload completion, review and delete as separate actions. Do not treat “manager” as a single blanket document permission.
+5. Keep review optional and operational; it is not legal approval and does not gate `contract_signed`.
+6. Add BFF review POST and DELETE only after the Event Core named actions and repository rules are approved.
+7. Preserve private storage, content validation, malware scanning, clean-state availability, scoped downloads and evidence-retention guards. Production storage/scanner provisioning and end-to-end acceptance remain separate release gates.
+
+**Exit condition:** agent/manager UI, BFF allowlist, named actions, parent scope, repository write checks, audit, retention and storage/scanner lifecycle all express the same approved contract. Until then, attachment write/review remains gated and INTERNAL_ONLY.
