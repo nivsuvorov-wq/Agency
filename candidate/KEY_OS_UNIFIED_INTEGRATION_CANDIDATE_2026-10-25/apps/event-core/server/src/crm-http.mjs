@@ -19,8 +19,10 @@ function parseCursor(value, kind) {
 }
 
 /**
- * Framework-neutral CRM HTTP handler. It is intentionally not wired into server.mjs:
- * the host must supply a real trusted session resolver and authoritative user lookup.
+ * Framework-neutral CRM HTTP handler factory. The active Event Core entrypoint composes
+ * this handler with the employee-auth runtime and scoped repositories over one canonical
+ * PostgreSQL pool. Mounting is explicitly owner-authorized for the internal candidate;
+ * production exposure remains blocked by security and deployment acceptance gates.
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
