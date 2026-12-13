@@ -55,7 +55,7 @@ These PRs are not independent. Their base/head refs form a dependency chain. Do 
 | #137 | Mount first-slice auth and CRM runtime | BLOCKED pending route-by-route HTTP, Origin/CSRF, authorization and deployment-boundary acceptance |
 | #136 | MVP reuse map documentation | Candidate for clean main-based docs integration after freshness check |
 | #135 | Exact decimal RUB handling | Do not merge yet; latest recorded GitHub Actions jobs failed before runner allocation / no usable logs; isolated local checks are not full acceptance |
-| #131 | Argon2id/auth primitives and non-mounted CRM composition | Candidate foundation, but keep draft/hold until current-head CI and security acceptance are verified; migrations 015–018 are not production-applied |
+| #131 | Argon2id/auth primitives and non-mounted CRM composition | MERGED into internal integration branch after 15 successful CI jobs (Node 22/24/26, PostgreSQL 16, Argon2id). Not merged to main. Protected routes remain unmounted; migrations 015–018 are not production-applied; security/operational release gates remain open |
 | #129 | Argon2id package-selection note | Documentation candidate; verify it matches implemented package and owner decision |
 | #127 | Infrastructure design | Defer or extract only MVP deployment requirements; draft |
 | #73 | Agency operating process architecture | Business/process document; reconcile against Phase A scope before integrating |
@@ -98,12 +98,12 @@ PRs #145 and #150–#152 contain larger UI/workflow extensions. They are not MVP
 - Run a fresh CI baseline on the clean integration branch.
 - Prioritize Phase A P0: one canonical Event Core, employee identity/session, scoped CRM lead/task interactions, manager assignment, property/project catalogue, deal/booking, finance exact money and commission ledger, minimum agent/manager workspace, backup/restore and security.
 
-## 8. Explicit non-claims
+## 8. Integration progress and explicit non-claims
 
-At this snapshot:
-- no feature PR has been merged into `main` by this integration effort;
-- no production deployment or migration was performed;
-- no new application code was changed;
-- CI was inspected via existing workflow records, not rerun here;
-- the two backup branches are in the same private repository and are not an independent backup;
-- the product remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED` until release gates pass.
+- PR #155 merged the two-file documentation-only integration register into `main` (merge commit `d8fab67cb5f791eb16cd8204c8bfac064ef84953`).
+- PR #136 and the related main-only documentation updates were already merged by a parallel integration pass; they were synchronized into this integration branch via PR #156 (merge commit `0b20eaf319e299f385f5fbec2c57e44b183368ba`).
+- PR #131 was retargeted to `integration/mvp-code-2026-12-13` and merged there (merge commit `897c22193676e0069c78fb6baf0ffb22313d8c58`). Its 15 existing CI jobs passed before merge. No post-merge push workflow run was returned by the GitHub connector.
+- The current `main` contains the documentation baseline; the auth/CRM foundation from #131 exists only on the integration branch.
+- No production deployment or migration was performed. Protected CRM/login routes remain unmounted in the integrated #131 source.
+- No external/off-platform archive was created. All recovery refs are in the same private GitHub repository/account.
+- The product remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED` until release gates pass.
