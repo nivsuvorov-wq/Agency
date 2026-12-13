@@ -1467,3 +1467,8 @@ WP-0.4cd provider note: Tochka Bank identified by owner as likely first provider
 ### WP-0.4ce — single-account Tochka scope (2026-12-13)
 
 Status: OWNER CONFIRMED SCOPE / DESIGN-ONLY / ACTIVATION BLOCKED. The first Tochka integration targets one settlement account, with one fixed provider account binding mapped to one canonical KEY OS finance account alias and currency. No account switcher, multi-account orchestration or multi-tenant onboarding in the first slice. Exact account ID, legal account owner, currency, auth mode, credential handling and secure storage remain unresolved prerequisites. Statement-read only; no bank-write permissions. No connector, credentials, schema, migration, parser, API/UI, tests, Actions, DB, runtime, browser or deployment. Existing movement/evidence policy is unchanged.
+
+
+### WP-0.4cf — Tochka adapter scaffold
+
+Status: SOURCE SCAFFOLD IMPLEMENTED / TESTS AUTHORED-NOT_RUN / NOT LIVE-CONNECTED. Event Core runtime exposes `bankIntegrations.tochka` as a disabled-by-default, single-account, read-only adapter. The transport contract models asynchronous statement initialization and retrieval; normalized statements are strictly validated, transaction IDs are namespaced, and booking/value dates plus `amount`/`amountNat` are preserved separately. Candidate rows are not persisted and do not create or reconcile finance movements. No payment methods or bank-write permissions exist. Exact provider raw-JSON mapping, API client, JWT/token management, secure secret storage, retry/rate limits, account ID and live provider test remain pending. Tests authored, NOT_RUN. No Actions, DB, migration, deployment, runtime activation or bank requests.
