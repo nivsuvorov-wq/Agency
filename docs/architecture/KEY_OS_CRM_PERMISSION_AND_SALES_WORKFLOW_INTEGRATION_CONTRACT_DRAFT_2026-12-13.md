@@ -6025,3 +6025,82 @@ The following baseline is confirmed by the owner:
 - PR #154 remains a documentation-only Draft PR.
 
 **WP-08H exit:** the booking-evidence requirement is removed; agent finance is promoted into first-release scope; permission boundaries and bank execution boundary are explicit. Source-edit authorization remains a separate gate.
+
+
+## 42. WP-08I — Backlog and Evidence Traceability Delta After Owner Decisions
+
+**Purpose:** make the owner decisions in §41 executable in the backlog and acceptance register. This section is authoritative where earlier sections still describe developer evidence as mandatory or agent-finance operations as conditional/deferred.
+
+### 42.1 Superseded planning statements
+
+The following earlier planning statements are superseded:
+- §35 D-08B-02 and §35.2: no mandatory developer URL, document, attachment or evidence ID is required to record a booking.
+- §25.3–25.4 and §36.6: agent finance is not globally denied/deferred; first-release access is scoped to the agent's own permitted records, with manager oversight.
+- §36.7 and §40.1/§40.2/§40.5: no booking evidence schema, attachment workflow or evidence-contract implementation is required for developer confirmation.
+- §38 EV-G5-10: replace blanket denial of agent finance reads with positive own-scope and negative cross-agent assertions.
+- §39.2, §39.3, §39.5 and §39.8: F-12 agent-finance work is mandatory first-release scope, not optional/conditional finance-write scope.
+
+### 42.2 Authoritative work-item delta
+
+| Work item | Updated first-release disposition | Required outcome |
+|---|---|---|
+| F-00 | **OWNER DECISIONS CONFIRMED** | Record the approved booking action/manager-only role, no-document booking rule, booking-agent snapshot, warn-only freshness, agent-finance inclusion, own-record scope, per-operation permissions, bank boundary, manual intake and provider deferral. |
+| F-06 | **P0 — NO-EVIDENCE BOOKING CONTRACT** | Ensure the booking request does not require developer URL/document/attachment/evidence ID; preserve trusted actor, server timestamp, idempotency, audit/outbox and domain invariants. No schema or attachment work for this purpose. |
+| F-07 | **P0 — BOOKING INVARIANTS** | Validate canonical lead/contact, booking-agent snapshot, immutable deal ID and idempotent retry; no dependency on developer evidence. |
+| F-10 | **P0 — DEAL FINANCE AND AGENT SELF-SCOPE READ ACCEPTANCE** | Accept manager-scoped deal finance read and agent-scoped own compensation/finance read surfaces. Verify field/resource boundaries and empty/forbidden/stale behavior. |
+| F-12 | **P0 — REQUIRED AGENT FINANCE ACCEPTANCE** | Implement/accept first-release agent finance capabilities: own compensation visibility; manager oversight; individually authorized compensation configuration, payment/payout recording, refund/correction and reconciliation. Each operation has a distinct server-side permission. |
+| F-15 | **P0 — FINAL SECURITY REGRESSION** | Include own-agent positive tests, cross-agent negative tests, manager scope, unauthorized operation denials and audit/reconciliation evidence before release. |
+
+F-12 dependencies are F-00, F-01, F-02, F-03, F-10 and F-11. It is not conditional on a later scope decision. Missing routes, projections or field/resource checks must be logged as concrete gaps and assigned before pilot authorization.
+
+### 42.3 Finance acceptance assertions
+
+The existing EV-G5 cases remain the evidence identifiers; update their expected outcomes as follows:
+- EV-G5-01..02: retain manager deal-finance read-model and deal-page drill-down acceptance.
+- EV-G5-03..09: retain operation-by-operation finance acceptance and explicitly include agent compensation configuration, payment/payout, refund/correction and reconciliation where the corresponding action is granted.
+- EV-G5-10: replace blanket agent denial with:
+  1. an agent can read only their own approved compensation/finance records and permitted fields;
+  2. an agent cannot read another agent's records through direct routes, relations, filters, sorts, groups, exports, saved views or metadata-driven access;
+  3. a manager can access only the manager-scoped finance data/actions explicitly granted;
+  4. compensation configure, payout/payment, refund/correction and reconciliation are independently authorized;
+  5. missing, wrong or revoked action fails closed;
+  6. no KEY OS command initiates or executes a bank transfer.
+- Keep expected commission, basis, accrual, payout record, bank movement, receipt and refund semantically separate.
+- Keep the evidence status NOT RUN until the authorized isolated acceptance environment produces artifacts.
+
+### 42.4 Booking acceptance delta
+
+Booking acceptance must verify:
+- no developer confirmation URL/document/attachment/evidence ID is required;
+- actor identity comes from the authenticated principal, not the request body;
+- operation timestamp is server-generated;
+- canonical lead/contact and booking-agent snapshot invariants remain enforced;
+- idempotency and audit/outbox guarantees remain intact;
+- KEY OS does not reserve or mutate developer inventory.
+
+The absence of an external confirmation attachment is not a failed acceptance case.
+
+### 42.5 Release critical path delta
+
+The first-release path is now:
+1. F-00 owner decisions recorded.
+2. F-01 canonical runtime and F-02 data/recovery baseline.
+3. F-03 resource/field authorization remediation.
+4. F-04/F-05 booking BFF and named-action enforcement.
+5. F-06/F-07 booking contract and domain invariant acceptance, with no external evidence prerequisite.
+6. F-08 booking UI/projection refresh only after server acceptance.
+7. F-09 integrated CRM journey.
+8. F-10 manager deal-finance and agent self-scope read acceptance.
+9. F-12 mandatory agent finance operation acceptance.
+10. F-13 observability/runbooks, F-15 security regression, then F-16 pilot authorization.
+
+F-14 data migration remains conditional on a separately approved import need. F-17 Buyer Matching writes and F-18 provider adapter remain deferred.
+
+### 42.6 Authorization boundary
+
+- Gate A / G0 owner product decisions: **CONFIRMED** by the owner's explicit corrections and acceptance of the remaining policy baseline.
+- Gate B / source-edit authorization: **NOT GRANTED**. The first booking tranche file list does not automatically authorize finance source changes. A separate bounded source-edit packet must identify the exact finance files/routes/actions and permitted isolated tests before any finance implementation.
+- No implementation branch created; no application source changed; no tests, CI, runtime, browser, database, migrations or deployment performed.
+- PR #154 remains documentation-only, Draft, open and unmerged.
+
+**WP-08I exit:** the backlog and finance evidence expectations now reflect the owner's first-release scope. The booking evidence requirement is removed, agent finance is mandatory, and source-edit authorization remains a separate explicit gate.
