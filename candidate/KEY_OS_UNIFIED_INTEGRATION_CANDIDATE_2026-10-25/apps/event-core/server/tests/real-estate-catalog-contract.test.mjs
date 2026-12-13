@@ -55,3 +55,14 @@ test('developer and project payloads validate canonical parent identifiers',()=>
   assert.deepEqual(normalizeCatalogInput('developers',{name:'Застройщик'}),{name:'Застройщик'});
   assert.throws(()=>normalizeCatalogInput('projects',{name:'ЖК',developerId:'not-a-uuid'}),/invalid_developerId/);
 });
+
+test('unknown availability and absent price clear stale verification timestamps',()=>{
+  const normalized=normalizeCatalogInput('properties',{
+    externalAvailability:'unknown',
+    price:null
+  });
+  assert.equal(normalized.external_availability,'unknown');
+  assert.equal(normalized.availability_checked_at,null);
+  assert.equal(normalized.price,null);
+  assert.equal(normalized.price_checked_at,null);
+});
