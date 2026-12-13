@@ -126,3 +126,11 @@ This register's inventory and "no code merged" statements are a snapshot from be
 - The HTTP server now injects server-generated UUID request IDs into CRM handler requests; task-status audit no longer receives an empty request ID from the active HTTP composition.
 - **Status: AUTHORED / NOT_RUN.** The new helper and existing PostgreSQL harness have not been executed. CI is unavailable due to exhausted monthly Actions quota. Do not infer runtime acceptance or production readiness from source integration.
 - Production remains blocked; no migrations or deployments were applied to a production environment.
+
+
+## PostgreSQL acceptance isolation follow-up — 2026-12-13
+
+- Closed the alternate-entry-point gap: `test:postgres` and `test:postgres:safe` now use the same guarded runner; the acceptance harness also verifies its live target when invoked directly.
+- Live guard checks exact `keyos_test` database and user, PostgreSQL 16, non-null TCP loopback server address, no relations/routines/types/extensions in `public`, and no stale `keyos_it_*` schemas.
+- Cleanup was statically reviewed: only current-run generated schemas are dropped; failure is non-zero and stale schemas block the next run.
+- Added unit tests for the live guard. **AUTHORED / NOT RUN** — no local tests or PostgreSQL command executed; no database contacted or changed.
