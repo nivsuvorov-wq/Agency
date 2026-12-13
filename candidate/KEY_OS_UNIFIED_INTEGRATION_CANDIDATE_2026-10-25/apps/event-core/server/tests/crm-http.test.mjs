@@ -1670,6 +1670,47 @@ test('finance movement history endpoint requires finance.read and forwards valid
 });
 
 
+test('unified financial journal endpoint is read-only, scoped and forwards strict filters', async () => {
+  const calls = [];
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    financeReadModel: {
+      async listJournal(query) {
+        calls.push(query);
+        return { items: [{ item_id: 'movement:m1' }], page: { limit: query.limit, offset: query.offset, hasMore: false }, completeness: { status: 'partial' } };
+      }
+    },
+    authorizeAction: async (_principal, action) => action === 'finance.read'
+  });
+  const response = await handler({
+    method: 'GET',
+    url: '/api/crm/finance/journal?from=2026-11-01&to=2026-11-30&currency=RUB&layer=cash&entityType=deal&entityId=' + leadId + '&limit=25&offset=50'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.items, [{ item_id: 'movement:m1' }]);
+  assert.deepEqual(calls, [{
+    actorId: otherId, fromDate: '2026-11-01', toDate: '2026-11-30',
+    currency: 'RUB', layer: 'cash', entityType: 'deal', entityId: leadId, limit: 25, offset: 50
+  }]);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/journal?unexpected=x' })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/journal?limit=201' })).status, 400);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/finance/journal' })).status, 405);
+
+  let reads = 0;
+  const denied = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    financeReadModel: { async listJournal(){ reads++; return { items: [] }; } }
+  });
+  assert.equal((await denied({ method: 'GET', url: '/api/crm/finance/journal' })).status, 403);
+  assert.equal(reads, 0);
+});
+
+
 test('finance account opening route requires mutation protection and forwards only the supported payload', async () => {
   const calls = [];
   const common = {
