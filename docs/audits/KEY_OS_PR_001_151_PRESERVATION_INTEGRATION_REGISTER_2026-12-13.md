@@ -221,3 +221,29 @@ No PR is considered accounted for merely because it is closed. Every disposition
 9. Run full checks on the integration branch, then merge the verified integration result into `main` in controlled increments.
 
 **Current release status:** NOT RELEASE READY. This register is an inventory checkpoint, not proof that every historical PR has been integrated.
+
+
+## Integration checkpoint update — 2026-12-13
+
+The controlled integration has now moved two clean, main-based runtime packages into `main`:
+
+| Integration PR | Source scope | Result | Main merge commit |
+|---|---|---|---|
+| [#163](https://github.com/nivsuvorov-wq/Agency/pull/163) | First auth + CRM runtime slice, reconciling #131/#137 | Merged; 53 files (35 added, 18 modified) | `2ae9af9202454729c7fe17d299d456d93033dd69` |
+| [#164](https://github.com/nivsuvorov-wq/Agency/pull/164) | Owner bootstrap, complete MFA challenge flow, manager lead intake, Local Admin CRM, reconciling #138–#144 | Merged; 51 files (21 added, 30 modified) | `c01d2d46c0339437d46e44a5a0efdb644898a3cd` |
+
+Both donor lines and original PRs are preserved. Neither donor branch was merged wholesale into main. The import branches were created from current main and contained only the reviewed file-level deltas. No files were deleted.
+
+### Updated disposition for the next groups
+
+- PRs #131 and #137: their unique first-slice auth/CRM foundation is represented in main through #163.
+- PRs #138–#144: their unique owner bootstrap, MFA lifecycle, manager intake and Local Admin workflow changes are represented in main through #164.
+- PR #145 and PRs #146–#151: still not integrated. Their cumulative Twenty workspace and workflow execution changes require a separate path/dependency reconciliation; do not merge their large divergent branches wholesale.
+- PR #135 Finance exact-decimal: still requires independent code reconciliation; previous failing CI checks remain unverified because Actions quota is exhausted.
+- PRs #129/#130 and #146–#151 remain preserved as separate review candidates; no blanket merge is implied by these integration checkpoints.
+
+### Verification status
+
+GitHub Actions monthly quota is exhausted. No CI pass is claimed for #163 or #164. The source packages received static review, but local Node/PostgreSQL acceptance has not been run. Both packages remain internal integration candidates and are not production release approval.
+
+**Current release status remains: NOT RELEASE READY.**
