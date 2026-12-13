@@ -125,6 +125,21 @@ test('composed CRM handler reads through scoped repositories and denies manager 
   assert.equal(runtime.bankIntegrations.tochkaImportPipeline.getStatus().enabled, false);
   assert.equal(runtime.bankIntegrations.tochkaImportPipeline.getStatus().cashMovementCreationEnabled, false);
   assert.equal('deleteStatementArtifact' in runtime.bankIntegrations.tochkaStatementArchive, false);
+  const preparedRuntime = createFirstSliceCrmRuntime({
+    pool: fakePool(),
+    authRuntime: authRuntime('manager'),
+    tochkaAccountId: 'account-001',
+    tochkaTransport: {
+      async initStatement() { return { statementId: 'statement-001' }; },
+      async getStatement() { return { envelope: {}, rawBody: Buffer.from('{}') }; }
+    },
+    statementArchiveStorage: { enabled: true, async putStatementArtifact() { return {}; } },
+    tochkaIdentityLookup: { async findExistingSourceIdentities() { return []; } },
+    tochkaMovementMatcher: { async findExactMatches() { return []; } }
+  });
+  assert.equal(preparedRuntime.bankIntegrations.tochka.getStatus().configured, true);
+  assert.equal(preparedRuntime.bankIntegrations.tochkaImportPipeline.getStatus().enabled, true);
+  assert.equal(preparedRuntime.bankIntegrations.tochkaImportPipeline.getStatus().reconciliationEnabled, false);
   const leads = await runtime.handleCrmRequest({ method: 'GET', url: '/api/crm/leads' });
   assert.equal(leads.status, 200);
   const tasks = await runtime.handleCrmRequest({ method: 'GET', url: '/api/crm/tasks' });
