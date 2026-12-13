@@ -528,6 +528,9 @@ This checkpoint is a static GitHub source/document comparison. It does not claim
 - Local Admin auth-proxy integration expectation now models HTTP 200 plus a CSRF token and verifies that password-only login does not perform an MFA enrollment round trip.
 - The login handler documentation and first-slice runtime guide were updated to reflect the owner policy.
 
+
+- `apps/local-admin/public/auth-ui.js` now accepts only HTTP 200 password-login success and fails closed on any unexpected challenge response; the client no longer automatically starts enrollment or TOTP verification. Local Admin documentation reflects the disabled MFA seam.
+
 ### Verification and remaining boundary
 
 These are source and test updates only. Tests have **not** been executed, CI remains unavailable due to the exhausted monthly Actions quota, and no PostgreSQL/HTTP/deployment acceptance is claimed. MFA enrollment/recovery is deferred; do not describe MFA as operational or enforced. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
