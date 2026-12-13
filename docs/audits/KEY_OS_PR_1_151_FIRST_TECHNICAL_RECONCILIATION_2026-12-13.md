@@ -280,7 +280,7 @@ The candidate Finance repository now rejects JavaScript Number for monetary comm
 
 ## PR #145 — Phase A extraction and supersession decision (2026-12-13)
 
-**Decision: no source import from PR #145 is justified at this point.** Do not merge the donor branch wholesale and do not transplant its historical catalogue, buyer-matching, booking/deal-lifecycle or calendar implementations. The current Phase A readiness audit and the 2026-12-12 donor implementation master roadmap describe newer source-integrated implementations. The correct work is acceptance closure on the current canonical code, not reintroducing the older snapshot.
+**Decision: no source import from PR #145 is justified at this point.** Do not merge the donor branch wholesale and do not transplant its historical catalogue, buyer-matching, booking/deal-lifecycle or calendar implementations. The current Phase A readiness audit and the 2026-12-12 donor implementation master roadmap describe newer implementations in the project's working/source baseline and later donor branches. However, the exact ancestry of every referenced source slice into current `main` has not been proven by this review. The correct next step is a path-and-commit ancestry reconciliation followed by acceptance of the selected canonical implementation—not importing the older PR #145 snapshot or assuming that a SOURCE_PRESENT label means it is already in `main`.
 
 ### Current PR topology
 
@@ -314,18 +314,18 @@ PR #145's candidate SQL contains duplicate numeric prefixes:
 - `022_crm_saved_views.sql` / `022_object_relation_metadata.sql`;
 - `023_real_estate_catalog.sql` / `023_record_relations.sql`.
 
-These files do not define a safe migration sequence. Current source has evolved beyond this snapshot: the current audits refer to Buyer Matching migration 062, calendar/property relation migration 057, deal lifecycle migration 061 and manual deal document register migration 066. Do not rename or apply historical PR #145 migrations. Build the authoritative manifest from current main and its dependency graph.
+These files do not define a safe migration sequence. Later project source/audit material refers to Buyer Matching migration 062, calendar/property relation migration 057, deal lifecycle migration 061 and manual deal document register migration 066. Some of these are explicitly recorded as source changes on later donor branches, not as proven merges to `main`. Do not treat those version numbers as proof of deployment or main ancestry; do not rename or apply historical PR #145 migrations. First reconcile exact paths and commit ancestry, then build the authoritative manifest from the selected canonical branch and its dependency graph.
 
 ### First safe Phase A work package — acceptance, not reimplementation
 
-1. Reconcile current main migrations into one ordered manifest with unique IDs, checksums, dependencies and fresh-schema/upgrade paths.
+1. Reconcile current `main` against the later source branches and identify the exact accepted migration set; then build one ordered manifest with unique IDs, checksums, dependencies and fresh-schema/upgrade paths.
 2. Repair the disposable-PostgreSQL acceptance fixture without weakening constraints:
-   - Buyer Matching v2: migration 062, SQL/JS parity, lead visibility, inventory availability and shortlist idempotency.
-   - Showings: existing calendar event + property links (057), attendance/outcome, linked interaction and follow-up; no duplicate showing entity.
-   - Booking/deal: canonical inventory lock, append-only lifecycle (061), concurrent booking, cancellation/release, rollback and idempotent retry.
-   - Deal documents: manual register (066), clean attachment linkage and role scope; no legal-review gate.
+   - Buyer Matching v2 candidate: identify whether migration 062 and its matching repository are actually in `main`; then verify SQL/JS parity, lead visibility, inventory availability and shortlist idempotency.
+   - Showings: compare the current calendar implementation with the later property-link slice (057); prove its ancestry before use, then verify attendance/outcome, linked interaction and follow-up; no duplicate showing entity.
+   - Booking/deal: identify the canonical inventory-lock and lifecycle implementation (including the later 061 source slice, if selected); prove ancestry, then verify concurrent booking, cancellation/release, rollback and idempotent retry.
+   - Deal documents: reconcile the later manual register source (066) against `main`; if selected, verify clean attachment linkage and role scope; no legal-review gate.
 3. Reconcile Event Core → BFF → Local Admin route/method/body/response contracts and role × resource scope.
-4. Run authorized disposable-PostgreSQL and browser acceptance only when a permitted runner/environment is available. Until then mark SOURCE_PRESENT / NOT_VERIFIED; no test success is claimed.
+4. Run authorized disposable-PostgreSQL and browser acceptance only after the canonical source branch is fixed and a permitted runner/environment is available. Until then mark SOURCE_PRESENT / NOT_VERIFIED; no test success is claimed.
 5. Update the Phase A readiness audit only from actual acceptance evidence.
 
 **Phase boundary:** for an agency up to 10 people, Phase A needs the real sales cycle, safe access, basic manager visibility and minimum finance controls. It does not need a generic workflow designer, full marketing analytics, advanced custom-object builder, multi-team hierarchy, HRIS, BI warehouse or enterprise governance.
