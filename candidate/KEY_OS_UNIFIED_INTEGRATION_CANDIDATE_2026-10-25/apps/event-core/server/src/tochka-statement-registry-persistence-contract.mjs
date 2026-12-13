@@ -30,6 +30,7 @@ export function buildTochkaStatementRegistryPersistencePlan({
   const actor = required(actorRef, 'actor_ref', 120);
   const batch = draft.batch;
   if (batch.provider !== 'tochka' || typeof batch.batchIdentity !== 'string' ||
+      typeof batch.fingerprintKeyVersion !== 'string' || !batch.fingerprintKeyVersion.trim() ||
       !batch.batchIdentity.startsWith('tochka:') ||
       !SHA256.test(batch.providerAccountFingerprint) ||
       !SHA256.test(batch.providerStatementFingerprint) ||
@@ -49,15 +50,9 @@ export function buildTochkaStatementRegistryPersistencePlan({
         line.batchIdentity !== batch.batchIdentity ||
         !SHA256.test(line.providerTransactionFingerprint) ||
         !SHA256.test(line.lineSha256) ||
-        !UUID.test(line.candidateMovementIds?.[0] ?? '')) {
-      if (!line || line.lineNumber !== expectedLine || line.recordVersion !== 1 ||
-          line.batchIdentity !== batch.batchIdentity ||
-          !SHA256.test(line.providerTransactionFingerprint) ||
-          !SHA256.test(line.lineSha256) ||
-          !Array.isArray(line.candidateMovementIds) ||
-          line.candidateMovementIds.some(id => typeof id !== 'string' || !UUID.test(id))) {
-        throw invalid('registry_line_contract_invalid');
-      }
+        !Array.isArray(line.candidateMovementIds) ||
+        line.candidateMovementIds.some(id => typeof id !== 'string' || !UUID.test(id))) {
+      throw invalid('registry_line_contract_invalid');
     }
     if (lineNumbers.has(line.lineNumber)) throw invalid('registry_duplicate_line_number');
     lineNumbers.add(line.lineNumber);
@@ -95,6 +90,7 @@ export function buildTochkaStatementRegistryPersistencePlan({
     batch: Object.freeze({
       batchIdentity: batch.batchIdentity,
       provider: batch.provider,
+      fingerprintKeyVersion: batch.fingerprintKeyVersion,
       canonicalAccountRef: batch.canonicalAccountRef,
       providerAccountFingerprint: batch.providerAccountFingerprint,
       providerStatementFingerprint: batch.providerStatementFingerprint,
