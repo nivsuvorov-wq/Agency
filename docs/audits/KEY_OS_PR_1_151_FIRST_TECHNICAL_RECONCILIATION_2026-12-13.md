@@ -486,3 +486,31 @@ All three were fetched from the exact PR head and compared with current `main`; 
 ### Verification and release boundary
 
 This checkpoint is a static GitHub source/document comparison. It does not claim execution of migration 017, local tests, CI, PostgreSQL, HTTP/browser, deployment or production acceptance. The GitHub Actions monthly quota remains exhausted. PRs #163–#167 are merged, but KEY OS remains `INTERNAL_ONLY / NOT RELEASE READY`; no production route activation, real customer data use or production migration is authorized.
+
+
+## Owner authorization update — active login, MFA and CRM handler mounting (2026-12-13)
+
+**Decision:** the owner explicitly authorized mounting all employee login, MFA and CRM handlers in the active Event Core candidate before security acceptance is complete. This supersedes the 2026-12-12 instruction to keep those handlers unmounted. It does **not** authorize production exposure, real customer data, production migrations or a production release.
+
+### Source changes committed to main
+
+- `server.mjs` now reads the explicit first-slice runtime configuration, creates the employee-auth runtime over the canonical PostgreSQL pool, creates the first-slice CRM runtime over the same pool, and injects `handleLoginRequest`, `handleMfaRequest` and `handleCrmRequest` into `createKeyHttpServer()`.
+- `resolveSocketClientKey` uses only the TCP peer address; forwarded headers remain untrusted.
+- Startup fails closed if any required auth/security configuration is missing or malformed. No security-sensitive defaults were introduced.
+- `crm-http.mjs` source comment and D-05/decision-register wording were corrected to match the current composition.
+- The implementation remains a source integration. No runtime server was started and no local Node tests, PostgreSQL acceptance, CI, browser, deployment or network tests were run. GitHub Actions monthly quota remains exhausted.
+
+### Outstanding policy and acceptance items
+
+- The current login service still issues MFA enrollment/login pre-auth challenges to manager/admin accounts. This conflicts with the separate owner decision dated 2026-12-12 that MFA is deferred for every role and password-authenticated managers/admins may receive a normal session. Route mounting permission does not silently resolve that policy conflict; reconcile the login behavior before treating manager/admin login as accepted.
+- MFA enrollment key custody/rotation and recovery/reset operations remain operational gaps.
+- Exact HTTPS Origin values, session idle/absolute lifetime values, rate-limit policy/secrets, trusted proxy/TLS topology, bootstrap/provisioning and migration sequence require environment-specific review.
+- Actual HTTP positive/negative acceptance against a disposable PostgreSQL database remains outstanding. Source mounting is not runtime acceptance.
+- Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+### Current source commit
+
+- `66ed6b5` — mount login, MFA and CRM runtimes in Event Core.
+- `41bbaa0` — align CRM handler source comment.
+- `e4a9803` — reconcile D-05 route-mounting status.
+- `4dbe17a` — record the owner authorization and remaining policy conflict.
