@@ -86,10 +86,23 @@ export function createFinanceReadModel(pool, {
           `SELECT currency, direction, reconciliation_status,
                   count(*)::int AS movement_count, COALESCE(sum(amount), 0)::text AS amount_total
            FROM key_finance_movements
-           WHERE ($1::date IS NULL OR movement_date >= $1)
+           WHERE movement_type <> 'internal_transfer'
+             AND ($1::date IS NULL OR movement_date >= $1)
              AND ($2::date IS NULL OR movement_date <= $2)
            GROUP BY currency, direction, reconciliation_status
            ORDER BY currency, direction, reconciliation_status`,
+          [fromDate, toDate]
+        );
+        const internalTransfers = await client.query(
+          `SELECT currency, reconciliation_status,
+                  count(*)::int AS movement_leg_count,
+                  COALESCE(sum(amount), 0)::text AS amount_total
+           FROM key_finance_movements
+           WHERE movement_type='internal_transfer'
+             AND ($1::date IS NULL OR movement_date >= $1)
+             AND ($2::date IS NULL OR movement_date <= $2)
+           GROUP BY currency, reconciliation_status
+           ORDER BY currency, reconciliation_status`,
           [fromDate, toDate]
         );
         const expenses = await client.query(
@@ -133,11 +146,14 @@ export function createFinanceReadModel(pool, {
         return Object.freeze({
           period: Object.freeze({ fromDate, toDate }),
           movements: movements.rows,
+          internalTransfers: internalTransfers.rows,
           expenses: expenses.rows,
           commissions: commissions.rows,
           limitations: Object.freeze([
             'No opening cash balances are recorded; this response is not a cash balance.',
             'Unreconciled movements are shown separately and must not be treated as verified bank cash.',
+            'Internal transfers are reported separately and excluded from external inflow/outflow totals.',
+            'Account attribution is shown in the separate account-balance view; overview movement totals are not per-account balances.',
             'Expected commission is not cash received.',
             'Commission basis totals are a current all-deals snapshot, not filtered by the movement/expense date period.',
             'This is an operational management view, not statutory P&L, tax or accounting reporting.'
