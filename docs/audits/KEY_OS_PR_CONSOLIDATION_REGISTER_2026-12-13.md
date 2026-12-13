@@ -543,3 +543,11 @@ No production database touched. No code merged to main.
 - Updated the migration-runner audit note to distinguish these real-PostgreSQL refusal checks from rollback coverage: rollback remains covered only by the test double; the harness does not yet prove PostgreSQL transactional rollback.
 - These changes are authored but not executed. No PostgreSQL connection was made, no database was migrated, no CI rerun was triggered, and main remains unchanged.
 - Next gate: run Node 22+ tests and the guarded PostgreSQL 16 harness when a local disposable instance is available; add a real PostgreSQL failure/rollback fixture before calling migration acceptance complete.
+
+
+### Merge-base reconciliation note — main contains 9 cleanup commits (2026-12-14)
+
+- At the current PR checkpoint, GitHub reports PR #169 as 67 commits ahead and 9 commits behind `main`; mergeable=true does not remove this review requirement.
+- The 9 commits on `main` are deletions of the nine split archive parts `twenty-main (1).zip.001` through `.009`. These files are not part of the current 30-file PR diff, but the branch has not incorporated the cleanup commits.
+- Do not merge the PR merely because GitHub reports mergeable=true. Before merge, reconcile the branch with `main` and preserve the archive cleanup (do not reintroduce the deleted archive parts).
+- No merge-base reconciliation was performed in this checkpoint; main remains unchanged.
