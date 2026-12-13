@@ -582,3 +582,19 @@ test('CFO snapshot agent directory retains historical booking agents with commis
   assert.match(snapshot, /JOIN key_finance_commission_bases b ON b\.deal_id=d\.id/);
   assert.match(snapshot, /d\.booking_agent_id=u\.id/);
 });
+
+
+test('lifetime agent totals aggregate commission receipts and payouts independently to avoid join multiplication', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const summaryStart = source.indexOf('async listAgentCompensationSummary');
+  const expensesStart = source.indexOf('async listExpenses', summaryStart);
+  const summary = source.slice(summaryStart, expensesStart);
+  const totalsStart = summary.indexOf('WITH per_deal AS');
+  const totalsEnd = summary.indexOf('SELECT p.agent_id', totalsStart);
+  const totals = summary.slice(totalsStart, totalsEnd);
+  assert.match(totals, /LEFT JOIN LATERAL \([\s\S]*?movement_type='commission_receipt'[\s\S]*?\) receipts ON true/);
+  assert.match(totals, /LEFT JOIN LATERAL \([\s\S]*?movement_type='agent_payout'[\s\S]*?\) payouts ON true/);
+  assert.match(totals, /COALESCE\(receipts\.net_received,0\) AS net_received/);
+  assert.match(totals, /COALESCE\(payouts\.paid_total,0\) AS paid_total/);
+  assert.doesNotMatch(totals, /LEFT JOIN key_finance_movements m[\s\S]*?movement_type IN \('commission_receipt','agent_payout'\)/);
+});
