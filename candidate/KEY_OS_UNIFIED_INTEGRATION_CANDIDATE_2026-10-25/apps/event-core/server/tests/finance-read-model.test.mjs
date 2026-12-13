@@ -35,6 +35,7 @@ test('overview is a consistent read-only snapshot and explicitly avoids claiming
         async query(sql, params) {
           calls.push({ sql, params });
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_movements') && sql.includes("movement_type='internal_transfer'")) return { rows: [{ currency: 'RUB', reconciliation_status: 'reconciled', movement_leg_count: 2, amount_total: '200000.00' }], rowCount: 1 };
           if (sql.includes('FROM key_finance_movements')) return { rows: [{ currency: 'RUB', direction: 'inflow', reconciliation_status: 'reconciled', movement_count: 2, amount_total: '500000.00' }], rowCount: 1 };
           if (sql.includes('FROM key_finance_expenses')) return { rows: [{ currency: 'RUB', status: 'accrued', cost_class: 'company_overhead', expense_count: 1, amount_total: '25000.00' }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return { rows: [{ currency: 'RUB', confirmed: true, basis_count: 1, expected_total: '500000.00' }], rowCount: 1 };
@@ -48,6 +49,12 @@ test('overview is a consistent read-only snapshot and explicitly avoids claiming
   const model = createFinanceReadModel(pool, policies);
   const result = await model.getOverview({ actorId, fromDate: '2026-11-01', toDate: '2026-11-30' });
   assert.equal(result.movements[0].amount_total, '500000.00');
+  assert.equal(result.internalTransfers[0].amount_total, '200000.00');
+  assert.equal(result.internalTransfers[0].movement_leg_count, 2);
+  const externalMovementQuery = calls.find(x => x.sql.includes('FROM key_finance_movements') && x.sql.includes('movement_type <>'));
+  const internalTransferQuery = calls.find(x => x.sql.includes('FROM key_finance_movements') && x.sql.includes("movement_type='internal_transfer'"));
+  assert.match(externalMovementQuery.sql, /movement_type <> 'internal_transfer'/);
+  assert.match(internalTransferQuery.sql, /movement_type='internal_transfer'/);
   assert.equal(result.expenses[0].amount_total, '25000.00');
   assert.equal(result.commissions[0].expected_total, '500000.00');
   assert.ok(result.limitations.some(x => x.includes('not a cash balance')));
