@@ -1090,155 +1090,166 @@ async function assertCrmInteractionTaskAtomicity() {
 
 
 async function assertCrmInteractionReassignmentRace() {
-  const contact = await client.query(
-    `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('CRM Reassignment Race', '+7 999 222-44-55', 'crm-reassign-race@example.test')
-     RETURNING id`
-  );
   const actors = await client.query(
     `INSERT INTO key_users (email, display_name, role)
-     VALUES ('crm-race-owner@example.test', 'CRM Race Owner', 'agent'),
-            ('crm-race-new-owner@example.test', 'CRM Race New Owner', 'agent'),
-            ('crm-race-manager@example.test', 'CRM Race Manager', 'manager')
-     RETURNING id, email`
+     VALUES ($1,'CRM Race Owner','agent'),
+            ($2,'CRM Race New Owner','agent'),
+            ($3,'CRM Race Manager','manager')
+     RETURNING id, email`,
+    [
+      `crm-race-owner-${randomUUID()}@example.test`,
+      `crm-race-new-owner-${randomUUID()}@example.test`,
+      `crm-race-manager-${randomUUID()}@example.test`
+    ]
   );
-  const oldOwner = actors.rows.find(row => row.email === 'crm-race-owner@example.test').id;
-  const newOwner = actors.rows.find(row => row.email === 'crm-race-new-owner@example.test').id;
-  const managerId = actors.rows.find(row => row.email === 'crm-race-manager@example.test').id;
-  const leadId = randomUUID();
-  const contactId = contact.rows[0].id;
-  await client.query(
-    `INSERT INTO key_leads
-       (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
-     VALUES ($1,$2,'crm-race','crm-race-lead',now(),$3::text,$3::uuid)`,
-    [leadId, contactId, oldOwner]
-  );
-
-  const blocker = await concurrentPool.connect();
-  let transactionOpen = false;
-  try {
-    await blocker.query(`SET search_path TO "${freshSchema}", public`);
-    await blocker.query('BEGIN');
-    transactionOpen = true;
-    await blocker.query('SELECT lead_id FROM key_leads WHERE lead_id=$1 FOR UPDATE', [leadId]);
-
-    const repository = createCrmRepository(scopedPool(freshSchema));
-    const command = {
-      contactId, leadId, actorId: oldOwner,
-      idempotencyKey: 'crm-reassignment-lock-race',
-      channel: 'phone', direction: 'outbound', outcome: 'connected', notes: '',
-      occurredAt: new Date().toISOString(),
-      nextTask: {
-        title: 'Race follow-up', description: '',
-        dueAt: new Date(Date.now() + 3600000).toISOString(),
-        assignedTo: oldOwner, priority: 'normal'
-      }
-    };
-    const attempt = repository.recordInteractionAndCreateTask(command);
-    // Attach rejection handling immediately; Node 26 treats a later assertion
-    // attachment as an unhandled rejection if the blocked command resumes first.
-    const observedAttempt = attempt.then(
-      value => ({ ok: true, value }),
-      error => ({ ok: false, error })
+  const oldOwner = actors.rows.find(row => row.email.includes('crm-race-owner-')).id;
+  const newOwner = actors.rows.find(row => row.email.includes('crm-race-new-owner-')).id;
+  const managerId = actors.rows.find(row => row.email.includes('crm-race-manager-')).id;
+  const managerPrincipal = {
+    userId: managerId, role: 'manager', active: true,
+    authMethod: 'server-session', sessionIdHash: 'c'.repeat(64)
+  };
+  const assignmentPolicy = {
+    authorize: async ({ actor, action }) =>
+      actor.active === true && actor.role === 'manager' &&
+      ['lead.assign', 'lead.reassign'].includes(action),
+    isEligibleTaskRecipient: async ({ recipient }) =>
+      recipient.active === true && recipient.role === 'agent'
+  };
+  const assignmentRepository = createLeadAssignmentRepository(scopedPool(freshSchema), assignmentPolicy);
+  const interactionRepository = createCrmRepository(scopedPool(freshSchema));
+  const createAssignedLead = async (label) => {
+    const contact = await client.query(
+      `INSERT INTO key_contacts (name, phone, email)
+       VALUES ($1,$2,$3) RETURNING id`,
+      [label, `+7 999 222-${String(Math.floor(Math.random()*90)+10)}-55-56`, `${randomUUID()}@example.test`]
     );
-
-    // Do not rely on arbitrary sleeps: prove the repository command is blocked
-    // on the exact lead row lock before the manager-side ownership change commits.
+    const leadId = randomUUID();
+    await client.query(
+      `INSERT INTO key_leads
+         (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+       VALUES ($1,$2,'crm-race',$3,now(),$4::text,$4::uuid)`,
+      [leadId, contact.rows[0].id, `crm-race-${randomUUID()}`, oldOwner]
+    );
+    return { leadId, contactId: contact.rows[0].id };
+  };
+  const waitForLock = async (predicate, message) => {
     let waiting = false;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 200; i++) {
       const state = await client.query(
-        `SELECT 1
-         FROM pg_stat_activity
+        `SELECT 1 FROM pg_stat_activity
          WHERE application_name='key-os-postgres-concurrency-tests'
-           AND wait_event_type='Lock'
-           AND query ILIKE '%FROM key_leads%'
-           AND query ILIKE '%FOR UPDATE%'
+           AND wait_event_type='Lock' AND ${predicate}
          LIMIT 1`
       );
       if (state.rowCount) { waiting = true; break; }
       await new Promise(resolve => setTimeout(resolve, 10));
     }
-    assert.equal(waiting, true, 'interaction command must wait on the locked lead row');
+    assert.equal(waiting, true, message);
+  };
 
-    await blocker.query(
-      `UPDATE key_leads
-       SET responsible_id=$2::text, responsible_user_id=$2::uuid
-       WHERE lead_id=$1`,
-      [leadId, newOwner]
+  // Order A: manager assignment obtains the lead lock first. The current
+  // assignee's interaction waits, then must fail before any domain/audit write.
+  const assignmentWins = await createAssignedLead('CRM Assignment Wins');
+  const assignmentBarrier = await concurrentPool.connect();
+  let assignmentBarrierHeld = false;
+  let assignmentTriggerInstalled = false;
+  let assignmentPromise;
+  let interactionPromise;
+  try {
+    await assignmentBarrier.query(`SET search_path TO "${freshSchema}", public`);
+    await assignmentBarrier.query('SELECT pg_advisory_lock(842180::bigint)');
+    assignmentBarrierHeld = true;
+    await client.query(`
+      CREATE FUNCTION key_test_pause_crm_assignment() RETURNS trigger LANGUAGE plpgsql AS $body$
+      BEGIN
+        IF NEW.lead_id = '${assignmentWins.leadId}'::uuid THEN
+          PERFORM pg_advisory_xact_lock(842180::bigint);
+        END IF;
+        RETURN NEW;
+      END; $body$;
+      CREATE TRIGGER key_test_pause_crm_assignment BEFORE UPDATE ON key_leads
+      FOR EACH ROW EXECUTE FUNCTION key_test_pause_crm_assignment()
+    `);
+    assignmentTriggerInstalled = true;
+    assignmentPromise = assignmentRepository.assignLead(managerPrincipal, {
+      leadId: assignmentWins.leadId, targetAgentId: newOwner,
+      expectedCurrentAssigneeId: oldOwner, expectedLeadVersion: 1,
+      requestId: 'crm-assignment-wins-reassignment', reason: 'Coverage change',
+      taskHandoffs: []
+    });
+    const observedAssignment = assignmentPromise.then(
+      value => ({ ok: true, value }), error => ({ ok: false, error })
     );
-    await blocker.query('COMMIT');
-    transactionOpen = false;
+    await waitForLock(`query ILIKE '%UPDATE key_leads%'`,
+      'manager assignment must hold lead row while paused at its update');
+    const command = {
+      contactId: assignmentWins.contactId, leadId: assignmentWins.leadId, actorId: oldOwner,
+      idempotencyKey: 'crm-assignment-wins-interaction',
+      channel: 'phone', direction: 'outbound', outcome: 'connected', notes: '',
+      occurredAt: new Date().toISOString(),
+      nextTask: {
+        title: 'Assignment race follow-up', description: '',
+        dueAt: new Date(Date.now() + 3600000).toISOString(),
+        assignedTo: oldOwner, priority: 'normal'
+      }
+    };
+    const attempt = interactionRepository.recordInteractionAndCreateTask(command);
+    interactionPromise = attempt.then(
+      value => ({ ok: true, value }), error => ({ ok: false, error })
+    );
+    await waitForLock(`query ILIKE '%FROM key_leads%' AND query ILIKE '%FOR UPDATE%'`,
+      'interaction must wait on manager-held lead row lock');
+    await assignmentBarrier.query('SELECT pg_advisory_unlock(842180::bigint)');
+    assignmentBarrierHeld = false;
 
-    const attemptResult = await observedAttempt;
-    assert.equal(attemptResult.ok, false);
-    assert.equal(attemptResult.error?.code, 'KEY_CRM_PERMISSION_DENIED');
-    assert.equal(attemptResult.error?.status, 403);
+    const assignmentResult = await observedAssignment;
+    assert.equal(assignmentResult.ok, true);
+    assert.equal(assignmentResult.value.assigneeId, newOwner);
+    const interactionResult = await interactionPromise;
+    assert.equal(interactionResult.ok, false);
+    assert.equal(interactionResult.error?.code, 'KEY_CRM_PERMISSION_DENIED');
+    assert.equal(interactionResult.error?.status, 403);
     const persisted = await client.query(
       `SELECT
-         (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
-         (SELECT count(*)::int FROM key_tasks WHERE lead_id=$3 AND created_by=$1) AS tasks,
-         (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
-      [oldOwner, command.idempotencyKey, leadId]
+         (SELECT responsible_user_id FROM key_leads WHERE lead_id=$1) AS owner,
+         (SELECT count(*)::int FROM key_interactions WHERE lead_id=$1 AND actor_id=$2) AS interactions,
+         (SELECT count(*)::int FROM key_tasks WHERE lead_id=$1 AND created_by=$2) AS tasks,
+         (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$2 AND request_id=$3) AS audits`,
+      [assignmentWins.leadId, oldOwner, command.idempotencyKey]
     );
-    assert.deepEqual(persisted.rows[0], { interactions: 0, tasks: 0, audits: 0 },
-      'reassignment that wins the lead lock must prevent former-owner domain and audit writes');
+    assert.deepEqual(persisted.rows[0], {
+      owner: newOwner, interactions: 0, tasks: 0, audits: 0
+    }, 'assignment that wins the lead lock prevents former-owner interaction/task/audit writes');
   } finally {
-    if (transactionOpen) await blocker.query('ROLLBACK').catch(() => {});
-    blocker.release();
+    if (assignmentBarrierHeld) await assignmentBarrier.query('SELECT pg_advisory_unlock(842180::bigint)').catch(() => {});
+    if (assignmentPromise) await Promise.allSettled([assignmentPromise]);
+    if (interactionPromise) await Promise.allSettled([interactionPromise]);
+    if (assignmentTriggerInstalled) {
+      await client.query('DROP TRIGGER key_test_pause_crm_assignment ON key_leads').catch(() => {});
+      await client.query('DROP FUNCTION key_test_pause_crm_assignment()').catch(() => {});
+    }
+    assignmentBarrier.release();
   }
 
-  // Reverse order: the agent's interaction locks the lead first. The manager
-  // waits on that same row; after interaction+follow-up commit, the manager's
-  // stale empty-task preview must conflict rather than orphan the new task.
-  const reverseContact = await client.query(
-    `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('CRM Interaction Wins Contact', '+7 999 222-44-56', 'crm-interaction-wins@example.test')
-     RETURNING id`
-  );
-  const reverseLeadId = randomUUID();
-  const reverseContactId = reverseContact.rows[0].id;
-  await client.query(
-    `INSERT INTO key_leads
-       (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
-     VALUES ($1,$2,'crm-race','crm-race-interaction-wins',$3::timestamptz,$4::text,$4::uuid)`,
-    [reverseLeadId, reverseContactId, new Date().toISOString(), oldOwner]
-  );
-  const assignmentPolicy = {
-    authorize: async ({ actor, action }) =>
-      actor.active === true && actor.role === 'manager' && action === 'lead.reassign',
-    isEligibleTaskRecipient: async ({ recipient }) =>
-      recipient.active === true && recipient.role === 'agent'
-  };
-  const assignmentRepository = createLeadAssignmentRepository(scopedPool(freshSchema), assignmentPolicy);
-  const managerPrincipal = {
-    userId: managerId, role: 'manager', active: true,
-    authMethod: 'server-session', sessionIdHash: 'c'.repeat(64)
-  };
-  const reverseCommand = {
-    contactId: reverseContactId, leadId: reverseLeadId, actorId: oldOwner,
-    idempotencyKey: 'crm-interaction-wins-assignment-race',
-    channel: 'phone', direction: 'outbound', outcome: 'connected', notes: 'Interaction won lead lock',
-    occurredAt: new Date().toISOString(),
-    nextTask: {
-      title: 'Follow up after interaction', description: 'Created before reassignment',
-      dueAt: new Date(Date.now() + 3600000).toISOString(),
-      assignedTo: oldOwner, priority: 'normal'
-    }
-  };
+  // Order B: current-owner interaction obtains the lead lock first. The manager
+  // waits; after interaction + follow-up commit, its stale empty-task preview
+  // must conflict rather than silently omit the newly created open task.
+  const interactionWins = await createAssignedLead('CRM Interaction Wins');
   const interactionBarrier = await concurrentPool.connect();
   let interactionBarrierHeld = false;
   let interactionTriggerInstalled = false;
-  let interactionPromise;
-  let assignmentPromise;
+  let interactionWinsPromise;
+  let reassignmentPromise;
   try {
     await interactionBarrier.query(`SET search_path TO "${freshSchema}", public`);
-    await interactionBarrier.query('SELECT pg_advisory_lock(842179::bigint)');
+    await interactionBarrier.query('SELECT pg_advisory_lock(842181::bigint)');
     interactionBarrierHeld = true;
     await client.query(`
       CREATE FUNCTION key_test_pause_crm_interaction() RETURNS trigger LANGUAGE plpgsql AS $body$
       BEGIN
-        IF NEW.lead_id = '${reverseLeadId}'::uuid THEN
-          PERFORM pg_advisory_xact_lock(842179::bigint);
+        IF NEW.lead_id = '${interactionWins.leadId}'::uuid THEN
+          PERFORM pg_advisory_xact_lock(842181::bigint);
         END IF;
         RETURN NEW;
       END; $body$;
@@ -1246,59 +1257,44 @@ async function assertCrmInteractionReassignmentRace() {
       FOR EACH ROW EXECUTE FUNCTION key_test_pause_crm_interaction()
     `);
     interactionTriggerInstalled = true;
-    const interactionRepository = createCrmRepository(scopedPool(freshSchema));
-    const interactionAttempt = interactionRepository.recordInteractionAndCreateTask(reverseCommand);
-    interactionPromise = interactionAttempt.then(
-      value => ({ ok: true, value }),
-      error => ({ ok: false, error })
+    const command = {
+      contactId: interactionWins.contactId, leadId: interactionWins.leadId, actorId: oldOwner,
+      idempotencyKey: 'crm-interaction-wins-assignment-race',
+      channel: 'phone', direction: 'outbound', outcome: 'connected', notes: 'Interaction won lead lock',
+      occurredAt: new Date().toISOString(),
+      nextTask: {
+        title: 'Follow up after interaction', description: 'Created before reassignment',
+        dueAt: new Date(Date.now() + 3600000).toISOString(),
+        assignedTo: oldOwner, priority: 'normal'
+      }
+    };
+    const attempt = interactionRepository.recordInteractionAndCreateTask(command);
+    interactionWinsPromise = attempt.then(
+      value => ({ ok: true, value }), error => ({ ok: false, error })
     );
-    let interactionPaused = false;
-    for (let i = 0; i < 200; i++) {
-      const state = await client.query(`SELECT 1 FROM pg_stat_activity
-        WHERE application_name='key-os-postgres-concurrency-tests'
-          AND wait_event_type='Lock'
-          AND query ILIKE '%INSERT INTO key_interactions%'
-        LIMIT 1`);
-      if (state.rowCount) { interactionPaused = true; break; }
-      await new Promise(resolve => setTimeout(resolve, 10));
-    }
-    assert.equal(interactionPaused, true,
+    await waitForLock(`query ILIKE '%INSERT INTO key_interactions%'`,
       'interaction must hold lead row while paused at its first domain write');
-    assignmentPromise = assignmentRepository.assignLead(managerPrincipal, {
-      leadId: reverseLeadId, targetAgentId: newOwner,
+    reassignmentPromise = assignmentRepository.assignLead(managerPrincipal, {
+      leadId: interactionWins.leadId, targetAgentId: newOwner,
       expectedCurrentAssigneeId: oldOwner, expectedLeadVersion: 1,
-      requestId: 'crm-interaction-wins-reassignment',
-      reason: 'Coverage change',
+      requestId: 'crm-interaction-wins-reassignment', reason: 'Coverage change',
       taskHandoffs: []
     });
-    const observedAssignment = assignmentPromise.then(
-      value => ({ ok: true, value }),
-      error => ({ ok: false, error })
+    const observedReassignment = reassignmentPromise.then(
+      value => ({ ok: true, value }), error => ({ ok: false, error })
     );
-    let assignmentWaiting = false;
-    for (let i = 0; i < 200; i++) {
-      const state = await client.query(`SELECT 1 FROM pg_stat_activity
-        WHERE application_name='key-os-postgres-concurrency-tests'
-          AND wait_event_type='Lock'
-          AND query ILIKE '%FROM key_leads%'
-          AND query ILIKE '%FOR UPDATE%'
-        LIMIT 1`);
-      if (state.rowCount) { assignmentWaiting = true; break; }
-      await new Promise(resolve => setTimeout(resolve, 10));
-    }
-    assert.equal(assignmentWaiting, true,
-      'manager reassignment must wait for the interaction transaction lead lock');
-    await interactionBarrier.query('SELECT pg_advisory_unlock(842179::bigint)');
+    await waitForLock(`query ILIKE '%FROM key_leads%' AND query ILIKE '%FOR UPDATE%'`,
+      'manager reassignment must wait for interaction transaction lead lock');
+    await interactionBarrier.query('SELECT pg_advisory_unlock(842181::bigint)');
     interactionBarrierHeld = false;
 
-    const interactionResult = await interactionPromise;
-    assert.equal(interactionResult.ok, true, 'the current owner interaction must commit first');
+    const interactionResult = await interactionWinsPromise;
+    assert.equal(interactionResult.ok, true, 'current-owner interaction must commit first');
     assert.equal(interactionResult.value.duplicate, false);
-    const assignmentResult = await observedAssignment;
-    assert.equal(assignmentResult.ok, false,
+    const reassignmentResult = await observedReassignment;
+    assert.equal(reassignmentResult.ok, false,
       'reassignment based on an empty open-task preview must not omit the newly created follow-up');
-    assert.equal(assignmentResult.error?.code, 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
-
+    assert.equal(reassignmentResult.error?.code, 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
     const persisted = await client.query(`
       SELECT l.responsible_user_id, l.assignment_version,
         (SELECT count(*)::int FROM key_interactions i
@@ -1310,15 +1306,15 @@ async function assertCrmInteractionReassignmentRace() {
         (SELECT count(*)::int FROM key_lead_assignments h
           WHERE h.lead_id=l.lead_id) AS assignment_history
       FROM key_leads l WHERE l.lead_id=$1
-    `, [reverseLeadId, oldOwner, reverseCommand.idempotencyKey]);
+    `, [interactionWins.leadId, oldOwner, command.idempotencyKey]);
     assert.deepEqual(persisted.rows[0], {
       responsible_user_id: oldOwner, assignment_version: 1,
       interactions: 1, tasks: 1, audits: 2, assignment_history: 0
     }, 'interaction, follow-up and both audit events commit atomically; stale reassignment writes nothing');
   } finally {
-    if (interactionBarrierHeld) await interactionBarrier.query('SELECT pg_advisory_unlock(842179::bigint)').catch(() => {});
-    if (interactionPromise) await Promise.allSettled([interactionPromise]);
-    if (assignmentPromise) await Promise.allSettled([assignmentPromise]);
+    if (interactionBarrierHeld) await interactionBarrier.query('SELECT pg_advisory_unlock(842181::bigint)').catch(() => {});
+    if (interactionWinsPromise) await Promise.allSettled([interactionWinsPromise]);
+    if (reassignmentPromise) await Promise.allSettled([reassignmentPromise]);
     if (interactionTriggerInstalled) {
       await client.query('DROP TRIGGER key_test_pause_crm_interaction ON key_interactions').catch(() => {});
       await client.query('DROP FUNCTION key_test_pause_crm_interaction()').catch(() => {});
