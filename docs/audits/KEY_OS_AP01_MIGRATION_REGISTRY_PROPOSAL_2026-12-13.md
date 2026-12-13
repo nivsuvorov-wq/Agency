@@ -462,3 +462,22 @@ The Event Core acceptance wrapper and live-target assertion are explicitly Postg
 AP-01 cannot pass merely by running the existing Local Admin migrator or the current Event Core acceptance script. Before any migration execution, the project needs an Event Core-specific explicit manifest/runner contract, target guard, baseline/upgrade history strategy and fresh-install + upgrade acceptance. The Local Admin runner may inform the implementation but is not the canonical Event Core execution path.
 
 **Runner review disposition:** no runner implementation was changed or executed. The existing Event Core PostgreSQL 16 script is an acceptance harness; the Local Admin migrator is a separate draft tool with a target-guard gap. AP-01 remains **PREPARATION IN PROGRESS / EXECUTION BLOCKED**.
+
+
+## 14. Owner decision register before final allowlist (2026-12-13)
+
+The items below are genuine product/security-policy choices, not facts that can be inferred from donor SQL. The suggested defaults are conservative recommendations only; none is silently approved by this document.
+
+| Decision | Why it matters | Conservative default recommendation | Status |
+|---|---|---|---|
+| Include migration 031 no-show recontact tasks in first-release acceptance? | It changes task schema by making interaction_id nullable and adds an event-linked recontact path. | Defer from the first executable allowlist; preserve as a later operational increment unless no-show follow-up is explicitly required for the initial 10-person agency. | OWNER DECISION REQUIRED |
+| Enforce showing feedback actor/end-time at DB boundary as well as API? | Donor triggers do not bind feedback actor_id to the event's responsible_agent_id and do not enforce ends_at <= clock_timestamp() on insert. | Enforce both at DB and API; keep API checks for clear errors and DB checks against alternate write paths. | OWNER DECISION REQUIRED |
+| Enforce the full deal lifecycle transition graph at DB boundary? | Donor SQL constrains status values but does not independently guarantee every allowed transition edge/sequence. | Enforce transition legality and monotonic sequence in the transactional repository and DB boundary; contract_signed remains manager-only. | OWNER DECISION REQUIRED |
+| Add actor foreign keys for attachment metadata/audit? | 027 has uploaded_by/deleted_by/audit actor UUIDs without key_users FKs; this may preserve history after user deletion but weakens referential integrity. | Prefer key_users FK with RESTRICT/soft-deactivation semantics if user rows are retained; do not cascade-delete audit history. | OWNER DECISION REQUIRED |
+| Validate historical signed-contract evidence rows after 038? | 038 uses NOT VALID for the signed-evidence check, grandfathering existing rows until explicit validation. | Run a read-only count/preflight, remediate or explicitly grandfather legacy exceptions, then validate before production acceptance. | OWNER DECISION REQUIRED |
+| Set numeric availability freshness threshold? | Catalogue stores last-reported timestamps, but no business-approved SLA exists. | Do not invent a threshold; keep stale/missing as unknown and require manual/developer reconfirmation before client promise. | OWNER DECISION REQUIRED |
+| Permit project-only booking/deal references? | 025 allows nullable property/project refs; composite FK alone does not require property_id to have project_id. | Require property_id → project_id consistency; do not infer whether a project-only booking is a valid business case until the booking contract is approved. | OWNER DECISION REQUIRED |
+
+Technical preflights that do not require a product choice remain mandatory: existing calendar lead/contact pair mismatches; partial deal property/project pairs; lifecycle seed coverage and sequence collisions; attachment actor orphan inventory; existing outbox event/entity pairs; historical request intent; and all historical status values before 038/036 constraint replacement.
+
+No choice above authorizes SQL/source changes. The final executable allowlist remains DRAFT / NOT APPROVED until decisions, runner design, and PostgreSQL 16 fresh-install + known-baseline upgrade evidence are complete.
