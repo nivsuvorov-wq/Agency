@@ -162,3 +162,18 @@ test('agent payout history labels actual movement date separately from compensat
   assert.match(panel, /x\.movement_date/);
   assert.match(panel, /x\.compensation_month/);
 });
+
+
+test('agent management summary renders cumulative month-end balances with cash-date and reconciliation basis', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panelEnd = appSource.indexOf('\nasync function createBuyerNoShowRecontactTask', panelStart);
+  const panel = appSource.slice(panelStart, panelEnd);
+  assert.match(panel, /Накопительный расчёт агентских остатков по месяцам/);
+  assert.match(panel, /x\.as_of_date/);
+  assert.match(panel, /x\.earned_to_date/);
+  assert.match(panel, /x\.reconciled_payouts_to_date/);
+  assert.match(panel, /x\.pending_reconciliation_payouts_to_date/);
+  assert.match(panel, /x\.provisional_available_to_date/);
+  assert.match(panel, /Array\.isArray\(value\?\.balancesByMonth\)/);
+  assert.match(panel, /state\.compensationBalancesByMonth=Array\.isArray\(value\.balancesByMonth\)/);
+});
