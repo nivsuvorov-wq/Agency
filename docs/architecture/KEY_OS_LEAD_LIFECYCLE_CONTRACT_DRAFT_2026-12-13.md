@@ -150,3 +150,70 @@ The append-only audit ledger and existing transaction patterns are the implement
 No lead scoring, automatic disqualification, AI qualification, generic workflow engine, bulk archive, hard deletion, qualification questionnaire, contact merge, or additional financial-agent scope is introduced by this draft.
 
 **Current disposition:** lifecycle semantics approved; implementation remains design-gated. No lifecycle migration, mutation route, UI control, permission grant or production change is authorized by this document.
+
+
+## 9. Proposed operational transition graph (DESIGN ONLY)
+
+The following is the recommended minimal graph for the first agency slice. It is a proposal for owner review, not an authorization to change production behavior.
+
+```text
+new ── start work ──> in_progress ── finish agency work ──> closed
+                         ^                                  |
+                         └──── manager reopen + reason ─────┘
+```
+
+Rules proposed:
+- `new → in_progress`: assigned active agent may start work; manager may do so for an unassigned lead or operational correction.
+- `in_progress → closed`: assigned agent or manager may finish agency work; a structured close reason is required. The close reason is operational (for example, client withdrew, no response after the approved contact policy, duplicate resolved, or work transferred outside the agency) and is not a commercial `lost` outcome.
+- `closed → in_progress`: manager-only reopen with mandatory reason. Reopening does not restore a prior deal state, reassign the lead, recreate tasks or change qualification automatically.
+- Direct `new → closed`, arbitrary backward transitions and agent reopening are rejected in the minimal model.
+- Repeating the same committed command with the same idempotency key returns its original result. Reusing the key with a different payload conflicts.
+- Every mutation checks a dedicated lifecycle version under the lead row lock and writes an allowlisted audit event in the same transaction.
+
+No new `qualified` operational transition is proposed. Qualification is represented by `qualification_status`, independently of whether work is currently active.
+
+## 10. Legacy compatibility and source findings
+
+The reviewed source confirms:
+- `key_leads.status` currently defaults to `new`; `qualification_status` defaults to `pending`.
+- `manual-lead-repository.mjs` currently accepts `new`, `in_progress`, `qualified`, and `closed` from the create command. The HTTP adapter also allows a caller-supplied `status` on manual lead creation.
+- Lead read repositories expose both `status` and `qualification_status`.
+- No lifecycle mutation command, lifecycle-specific action permission, or dedicated `lifecycle_version` was found in the reviewed first-slice runtime.
+
+Compatibility recommendation:
+1. Preserve all existing stored `qualified` values unchanged during the first compatibility stage. Do not bulk-map them to `in_progress`, `closed`, or `qualification_status='qualified'`: the old value's historical meaning cannot be safely inferred from the current schema alone.
+2. Treat legacy `status='qualified'` as a read-compatible legacy state. Do not allow new writes of this operational value after the new command is introduced. Existing records require a measured inventory and an explicit, reversible mapping plan before any migration.
+3. New lead creation should always start at `new`; caller-supplied operational status must be removed from the create payload. This prevents creation from bypassing the transition graph.
+4. Keep `qualification_status` authoritative for qualification. Do not infer it from `status='qualified'` or vice versa.
+5. Before migration, count rows by both status fields, inspect consumers (UI, reports, exports, integrations and tests), identify unknown values, and produce a dry-run mapping report. No row should be rewritten if the mapping is ambiguous.
+6. Add a dedicated `lifecycle_version` (or an explicitly approved common record version) before concurrent lifecycle writes. Keep `assignment_version` exclusively for assignment/handoff concurrency.
+
+## 11. Proposed command authorization matrix (NOT OWNER-APPROVED)
+
+| Operation | Agent | Manager | Admin / operations |
+|---|---|---|---|
+| Start own assigned lead | Allow | Allow within agency scope | Deny |
+| Start unassigned lead | Deny | Allow | Deny |
+| Close own assigned lead | Allow with reason | Allow with reason | Deny |
+| Close another agent's lead | Deny | Allow with reason | Deny |
+| Reopen closed lead | Deny | Allow with mandatory reason | Deny |
+| Change qualification on own assigned lead | Candidate: allow | Candidate: allow | Deny |
+| Correct another agent's qualification | Deny | Candidate: allow with mandatory reason | Deny |
+
+All agent permissions are evaluated against current assignment under the same lead-row lock as the mutation. Manager permissions are revalidated against the trusted principal. No permission is inferred from role names alone; named action grants must be explicitly approved and added to the policy.
+
+## 12. Implementation gates and explicit non-changes
+
+Before source implementation, owner approval is still required for:
+- the operational graph and close/reopen permissions;
+- the allowed close-reason vocabulary and whether free text supplements it;
+- treatment of legacy `qualified` rows after the inventory;
+- qualification transition/correction rules and actor permissions;
+- whether a close operation must be blocked while open tasks exist, or require explicit task disposition;
+- lifecycle-version scope and audit event names.
+
+Until those decisions are approved:
+- no migration, lifecycle route, UI control, action grant or source behavior is changed;
+- existing lead rows are not rewritten;
+- manual lead creation's current caller-supplied status is documented as a transition-graph bypass to remove in the implementation phase;
+- the release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
