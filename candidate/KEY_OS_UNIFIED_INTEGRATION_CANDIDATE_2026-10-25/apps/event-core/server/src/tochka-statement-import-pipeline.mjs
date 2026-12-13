@@ -1,5 +1,6 @@
 const MAX_LINES = 50000;
 const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
+const SIGNED_DECIMAL = /^-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CURRENCY = /^[A-Z]{3}$/;
 
@@ -17,6 +18,13 @@ function toMicros(value, field) {
   if (typeof value !== 'string' || !DECIMAL.test(value)) throw invalid('invalid_import_' + field);
   const [whole, fraction = ''] = value.split('.');
   return BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6));
+}
+function toSignedMicros(value, field) {
+  if (typeof value !== 'string' || !SIGNED_DECIMAL.test(value)) throw invalid('invalid_import_' + field);
+  const negative = value.startsWith('-');
+  const unsigned = negative ? value.slice(1) : value;
+  const micros = toMicros(unsigned, field);
+  return negative ? -micros : micros;
 }
 function fromMicros(value) {
   const negative = value < 0n;
@@ -199,8 +207,8 @@ export function createTochkaStatementImportPipeline({
       });
     });
 
-    const opening = toMicros(statement.openingBalance, 'opening_balance');
-    const closing = toMicros(statement.closingBalance, 'closing_balance');
+    const opening = toSignedMicros(statement.openingBalance, 'opening_balance');
+    const closing = toSignedMicros(statement.closingBalance, 'closing_balance');
     const net = statement.transactions.reduce((total, row) => {
       const amount = toMicros(row.amount, 'transaction_amount');
       return total + (row.direction === 'inflow' ? amount : -amount);
