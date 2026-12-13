@@ -2055,3 +2055,6 @@ WP-0.4ch idempotency/enablement refinement: require both exact read-only lookup 
 - Added `tochka-statement-registry-contract.mjs`, a pure builder that returns immutable-shaped version-1 batch/line metadata drafts with `persistenceStatus: not_persisted`; no SQL/DB calls.
 - Open owner/security decisions: HMAC key lifecycle, provider account→canonical account mapping, line↔movement cardinality/splits, role separation, retention, retry/quarantine and reconciliation evidence policy.
 - Tests added, AUTHORED / NOT_RUN. No migration, repository persistence, endpoint, scheduler, Actions, DB or runtime deployment. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+WP-0.4ci runtime composition refinement: Event Core exposes the pure registry draft builder under `bankIntegrations.tochkaStatementRegistry.buildDraft`; it remains a transformation-only seam, with no HMAC key, DB persistence, import activation or reconciliation.
