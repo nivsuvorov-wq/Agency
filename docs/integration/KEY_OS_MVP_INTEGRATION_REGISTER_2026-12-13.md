@@ -148,3 +148,17 @@ The full PR preservation register and first technical reconciliation are now inc
 The technical reconciliation records that the latest workflow attempts for PR #137's source head `d511687dfaac44ac5a1a9ad89496722fa610e1b1` failed (run IDs `49128083209` and `49128083213`), while older attempts on the same head passed. The log endpoint returned a missing-blob error, so the cause is not established. This is a current CI blocker, independent of GitHub's mergeable flag. Therefore, the earlier green PR evidence for #137 and the downstream #138–#144 is historical pre-merge evidence only; the cumulative integration branch must pass a fresh full CI run before it can be considered a release candidate.
 
 The separate draft PR #158 is an attempt to integrate #131/#137 into a different branch `integration/pr-1-151-preservation-2026-12-13`; it is not the authoritative integration branch for this work. Do not merge #158 into this branch or into `main` without resolving its failed checks and comparing its cumulative patch against the already-integrated #131/#137 code.
+
+
+## Cumulative integration CI checkpoint — PR #160
+
+Draft validation PR: [#160](https://github.com/nivsuvorov-wq/Agency/pull/160), head `bbfb8075a814a79a1f00b7ab40eb7b9006402fb8`, base `main`.
+
+- Scope: cumulative internal candidate with PRs #131 and #137–#144 plus integration documentation; 87 changed files at PR creation.
+- Three workflows were triggered: committed-source CI, Local Admin auth proxy/UI tests, and first CRM-cycle compatibility audit.
+- All three first attempts failed. Failed jobs returned empty step lists; fetching job logs returned GitHub Actions artifact storage `BlobNotFound` (HTTP 404).
+- Failed jobs were rerun. They again failed with empty step lists and unavailable log blobs. No source-level failure cause can be established from the available evidence.
+- PR #160 remains Draft, mergeable at GitHub's metadata level, and must not be merged into `main` while CI is red/unexplained.
+- This is an infrastructure/evidence blocker until valid runner logs or a successful fresh run establish whether the cause is code or GitHub Actions storage/execution.
+- The integration branch remains the working candidate; no production deployment or production migration was performed.
+- Recovery ref: `backup/post-phaseA-integration-ci-checkpoint-2026-12-13`.
