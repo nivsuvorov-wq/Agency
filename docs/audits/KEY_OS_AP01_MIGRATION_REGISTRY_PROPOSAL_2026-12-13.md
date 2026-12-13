@@ -521,7 +521,8 @@ These are source identity anchors, not a complete historical migration ledger:
 |---|---|---|
 | apps/event-core/server/sql/001_init.sql | 6df653ed637988a958fd6bd32c424352bd6d041a | Contacts, leads and pgcrypto |
 | apps/event-core/server/sql/003_crm_interactions_tasks.sql | 33825e2a58b0bf981c07738594f48c396a1a7b11 | Users, interactions and tasks |
-| apps/event-core/server/sql/005_crm_audit_events.sql | 710f24bd2c2d03ebefea3d344e746d7ff7f4e053 | Audit events; depends on key_users from 003 |
+| apps/event-core/server/sql/004_responsible_user_fk.sql | 70dde8109e95cff5bed7988ede8aad48f3484051 | Adds lead responsible_user_id FK to key_users; requires 003 |
+| apps/event-core/server/sql/005_crm_audit_events.sql | 710f24bd2c2d03ebefea3d344e746d7ff7f4e053 | Audit events; source header requires 003 and 004 |
 | apps/event-core/server/sql/009_relational_integrity_constraints.sql | 9486a7fd132aa46a8444619d1f8a1755661779a8 | Lead/contact composite unique key |
 | apps/event-core/server/sql/011_crm_deals.sql | 8271dd030ae3be4aa3e98e179db6f6474349e778 | Deals foundation |
 | apps/event-core/server/sql/020_crm_history_integrity.sql | 108b6a9093484faa57f4425def04396ae3b82da6 | Existing main history integrity; preserve untouched |
@@ -570,11 +571,11 @@ A direct review of the main SQL files corrected the earlier shorthand dependenci
 - 022 → 001 (key_leads).
 - 023 → 003 (key_users).
 - 024 → 001 (key_leads), 003 (key_users), 023 (key_properties), 022 (purchase request contract).
-- 025 → 011 (key_deals), 023 (key_properties/key_projects), 005 (key_audit_events).
+- 025 → 011 (key_deals), 023 (key_properties/key_projects), 005 (key_audit_events); 011 itself requires 003/005/009.
 - 026 → 011 (key_deals), 003 (key_users).
 - 027 → no hard FK to key_users in donor DDL; actor UUID retention policy remains an explicit decision.
 - 028 → 001 (leads/contacts), 003 (users), 009 (lead/contact composite uniqueness).
-- 029 → 021 (background jobs), 005 (audit events).
+- 029 → 021 (background jobs), 005 (audit events); 005 requires 003 and 004.
 - 030 → 028 (calendar events), 003 (users/interactions), 009 (lead/contact pair integrity).
 - 031 → 030 (calendar event FK), 003 (tasks); deferred from first-release allowlist unless owner includes it.
 - 032 → 023 (properties), 028 (events), 003 (linked_by user).
@@ -587,6 +588,21 @@ A direct review of the main SQL files corrected the earlier shorthand dependenci
 - 039 → 027 (attachments), 038 (signed-contract lifecycle evidence).
 - 040 → 027/038 (evidence attachment/lifecycle) and 003 (manager actor lookup).
 
-**Important:** main migration 005 is a mandatory dependency omitted from the earlier abbreviated foundation-anchor table. key_users is created in 003, not 001. The manifest dependency graph is now corrected at the table/object level. Migration 031 remains optional/deferred and is not a dependency of 032–040; it must not be pulled into the executable set implicitly.
+**Important:** main migrations 004 and 005 are mandatory foundation anchors omitted from the earlier abbreviated table: 005 explicitly documents that it must follow 003 and 004. Migration 011 also depends on 005 because its deal-insert trigger writes to key_audit_events. key_users is created in 003, not 001. The manifest dependency graph is now corrected at the table/object level. Migration 031 remains optional/deferred and is not a dependency of 032–040; it must not be pulled into the executable set implicitly.
 
 This graph is still a static DDL review. It does not prove that the target database actually applied the main migrations in this order; the deployed database's migration history remains a separate required input.
+
+### 15.4 Main-chain prerequisite correction: 004/005/011 ordering (2026-12-13)
+
+Inspection of the SQL headers and DDL adds an explicit prerequisite chain that the abbreviated graph did not capture:
+
+- 003 creates key_users, key_interactions and key_tasks.
+- 004 adds key_leads.responsible_user_id and its FK to key_users; it requires 003.
+- 005 creates key_audit_events and its own header explicitly says apply only after 003 and 004.
+- 009 creates the lead/contact composite uniqueness and interaction/task integrity constraints.
+- 011 creates key_deals, references key_users and the 009 lead/contact key, and installs a deal-insert trigger that inserts into key_audit_events; therefore 011 requires 003, 005 and 009.
+- 020 is the existing protected main history-integrity migration and remains untouched.
+
+For a fresh-install baseline, the canonical 021–040 sequence must begin only after the approved existing main chain has completed through 020. For an upgrade, the actual applied history and checksums for the existing main chain must be independently verified; a current file snapshot is not proof of database state.
+
+Corrected foundation order for the relevant main objects: 001 → 003 → 004 → 005 → 009 → 011 → 020. This is a dependency summary for the inspected files, not a substitute for verifying every intervening main migration and the target database ledger.
