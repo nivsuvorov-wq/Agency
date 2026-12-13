@@ -180,3 +180,6 @@ The proposed donor sequence remains static review only; fresh install requires t
 Canonical migration atomicity requires the Event Core runner to own each transaction, execute the canonical SQL body, write the migration ID/checksum history row, then commit once. Donor 034 attachments and 074 calendar idempotency have no explicit BEGIN/COMMIT; the other 17 donor files do. Canonical rewrites must strip donor transaction controls so no embedded COMMIT can split DDL from the history insert. Runner must wrap all 20 proposed slots uniformly.
 
 Donor 025 unguarded constraint additions and donor 026 lifecycle seed backfill remain mandatory preflight/rewrite gates. See proposal §15.5. No migration was executed.
+### AP-01 append-only enforcement gaps (2026-12-13)
+
+Append-only enforcement must cover UPDATE, DELETE and TRUNCATE. Donor 074/slot 033 and 063/slot 035 block UPDATE/DELETE but lack TRUNCATE guards; canonical rewrites must add them. Donor 057/slot 032 has an insert/showing guard but no update/delete/truncate policy for event-property links. Donor 035/slot 028 calendar events are operationally mutable and have no dedicated TRUNCATE guard; application roles must be denied TRUNCATE and cascade behavior tested. Detailed table-level review is in proposal §15.6.
