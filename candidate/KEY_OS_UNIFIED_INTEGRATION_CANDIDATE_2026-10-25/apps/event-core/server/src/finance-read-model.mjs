@@ -863,6 +863,8 @@ export function createFinanceReadModel(pool, {
         );
         const hasMore = result.rows.length > limit;
         return Object.freeze({
+          schema_version: 1,
+          range: Object.freeze({ from: fromDate, to: toDate }),
           items: result.rows.slice(0, limit),
           page: Object.freeze({ limit, offset, hasMore }),
           completeness: Object.freeze({
