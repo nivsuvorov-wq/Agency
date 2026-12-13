@@ -304,3 +304,12 @@ It maps the 14 buyer-to-commission steps to current modules, canonical data owne
 ## 15. Buyer-to-commission acceptance execution plan
 
 Created `KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md` with dependency-ordered packages AP-00 through AP-08. AP-00 is the only immediate next slice: freeze main/source provenance and migration dependencies before any test execution or source change. The plan is not implementation authorization. CI remains unavailable due to exhausted monthly quota; no new tests, PostgreSQL, browser or deployment acceptance were run.
+
+
+## 16. AP-00 baseline/provenance freeze — correction (2026-12-13)
+
+Static AP-00 review froze `main` at `8b287a5b06002e3e1d3d249955182b2cf49341cc` and recorded exact source/PR/migration provenance in `KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`.
+
+The review corrects earlier overstatements: PR #163/#164 CRM/auth source is merged into the internal Event Core candidate tree, but Local Admin still defaults to LocalJsonRepository and the fetched server does not establish a complete CRM API proxy. Developer catalogue, Buyer Matching v2, deal lifecycle and showing/property-link extension are not present in the inspected main paths. Main contains deal schema/internal create primitive and Finance schema/repository/read-model primitives, but deal and Finance HTTP routes are not mounted; Finance is not an operational ledger/UI workflow. PR #168, #160 and #151 remain open/draft donors and must not be treated as main-integrated.
+
+**Blocking migration conflict:** main already owns `020_crm_history_integrity.sql`; PR #168 proposes `020_real_estate_catalog.sql` and its registry omits main's 020. AP-01 is blocked until a unique reviewed migration registry preserves main history and records explicit donor dependencies. No migrations or tests were run. This section supersedes earlier broader descriptions of catalogue/matching and Finance source status. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
