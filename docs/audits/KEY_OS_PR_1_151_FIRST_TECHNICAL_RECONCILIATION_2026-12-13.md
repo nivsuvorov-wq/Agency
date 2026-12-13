@@ -576,3 +576,38 @@ Commits for this follow-up:
 - `e7022f5`, `ddd5c40`, `c6e6f5d` — historical MFA finding, D-03 decision and duplicate status-header reconciliation.
 - `2f20d45` — Local Admin authentication documentation.
 - `2e120c8` — audit record of client/UI synchronization.
+
+
+## 2026-12-13 — Event Core mounted HTTP/PostgreSQL acceptance harness authored
+
+The internal candidate now has a dedicated end-to-end acceptance helper at
+`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/event-core-http-postgres-acceptance.mjs`.
+It is invoked by the existing guarded `tests/postgres-acceptance.mjs` harness, so it runs only through
+`npm run test:postgres:safe` after the disposable PostgreSQL 16 target preflight.
+
+The helper composes the real Node HTTP server, Argon2id login runtime, PostgreSQL session store,
+first-slice CRM runtime and schema-scoped test pool. Its authored scenarios cover:
+- invalid credentials and unauthenticated CRM access;
+- password-only login and exact `__Host-key_os_session` cookie attributes;
+- deferred MFA route response (`404 mfa_deferred`);
+- agent-assigned versus manager agency-wide lead reads and agent record isolation;
+- manager lead assignment, including missing-CSRF rejection and successful assignment;
+- agent interaction + follow-up task creation and task completion;
+- manager/agent role denials, hostile Origin, missing CSRF, non-owner writes and denied manual lead creation;
+- unchanged domain/audit row counts after rejected writes;
+- server-generated request IDs persisted into task-status audit events.
+
+A source-level gap was found while adding the acceptance assertion: CRM HTTP requests did not receive a
+server-generated `requestId`, causing task-status audit events to receive an empty request ID. The
+HTTP server now injects a fresh server-generated UUID and the wiring test asserts that contract.
+The stale authz module header and Event Core server README were updated to describe the internal CRM
+mount accurately; historical audit statements remain historical and are superseded by this entry.
+
+**Evidence boundary:** this acceptance suite is `AUTHORED / NOT_RUN`. No local Node tests, PostgreSQL
+acceptance, actual HTTP run, browser run or CI job was executed for these changes. GitHub Actions
+remains unavailable because the monthly quota was exhausted. The helper uses explicitly test-only,
+low-cost Argon2id parameters and does not approve production password parameters. It is designed to
+run only against the existing guarded disposable PostgreSQL 16 target. No production database,
+deployment, secrets, provider configuration or production data were touched. Status remains
+`INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
