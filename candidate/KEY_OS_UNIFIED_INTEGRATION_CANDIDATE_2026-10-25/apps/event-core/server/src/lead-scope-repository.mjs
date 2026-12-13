@@ -41,7 +41,7 @@ export function createLeadScopeRepository(pool) {
         cursorClause = 'AND (l.received_at, l.lead_id) < ($3::timestamptz, $4::uuid)';
       }
       const result = await pool.query(
-        `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
+        `SELECT l.lead_id, l.contact_id, l.request_type, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
                 l.responsible_user_id,
@@ -60,7 +60,7 @@ export function createLeadScopeRepository(pool) {
       validatePrincipal(principal);
       if (!UUID.test(leadId || '')) throw denied();
       const result = await pool.query(
-        `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
+        `SELECT l.lead_id, l.contact_id, l.request_type, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
                 l.responsible_user_id,
@@ -85,7 +85,7 @@ export function createLeadScopeRepository(pool) {
         cursorClause += ' AND (l.received_at, l.lead_id) < ($2::timestamptz, $3::uuid)';
       }
       const result = await pool.query(
-        `SELECT l.lead_id, l.received_at, l.source, l.channel,
+        `SELECT l.lead_id, l.request_type, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
                 l.responsible_user_id
@@ -102,7 +102,7 @@ export function createLeadScopeRepository(pool) {
       validateManagerPrincipal(principal);
       if (!UUID.test(leadId || '')) throw denied();
       const result = await pool.query(
-        `SELECT l.lead_id, l.received_at, l.source, l.channel,
+        `SELECT l.lead_id, l.request_type, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
                 l.responsible_user_id
