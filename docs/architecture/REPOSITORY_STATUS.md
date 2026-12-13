@@ -712,3 +712,10 @@ The AP-01 static dependency graph was refined against actual main SQL. Relevant 
 The proposed 021–040 rows now explicitly identify these object dependencies. In particular 022 alters key_leads and does not need key_users; 023 does; 025 requires 005 + 011 + 023; 029 requires 005 + 021. See AP-01 proposal §§15.3–15.4.
 
 This remains static source review. No SQL/runtime change, migration execution, PostgreSQL test or CI run occurred. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED; INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+## 28. AP-01 donor transaction and DDL idempotency review (2026-12-13)
+
+Static review of the proposed donor SQL found 034_crm_attachments.sql and 074_calendar_event_command_idempotency.sql without explicit BEGIN/COMMIT; the other 17 donor files include explicit transaction boundaries. The future Event Core runner must own each migration transaction and atomically commit canonical DDL plus migration ID/SHA-256 history. Canonical SQL must not embed transaction-control statements; all donor wrappers must be removed before the runner executes them.
+
+Additional gates: 025 adds unguarded unique/FK constraints and requires strict preflight plus ledger-controlled one-time application; 026 seeds lifecycle events for existing deals and requires existing-row/sequence collision preflight. Detailed inventory is in AP-01 proposal §15.5.
+
+No SQL/runtime/runner changes, migration execution or PostgreSQL/CI tests occurred. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED; INTERNAL_ONLY / NOT PRODUCTION APPROVED.
