@@ -254,3 +254,14 @@ These decisions are authoritative and replace earlier unresolved recommendations
 - **Phone/email collision:** warn and send for manual review. Never automatically merge contacts. Any merge is a separate manual, audited action.
 
 The detailed access predicates, allowed task recipients, manager task capabilities and manual merge procedure must be specified before implementation. These are design gates, not permission to expose contact/task data broadly.
+
+
+## 13. Manager dispatch and workload alignment (WP-0.4bx, 2026-12-13)
+
+See `KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md`.
+
+The manager dispatch workspace is a composed view over canonical leads, tasks, activities, assignment history and existing SLA preview; it is not a new queue entity or worker. It should show unassigned intake, first-response exceptions, active workload by agent, overdue/missing next actions and manager-only inactive exchange.
+
+**Superseding clarification:** the inactive-exchange queue is manager-only. The older open-detail bullet in §12 suggesting agent self-claim/availability is superseded by the explicit manager-only decision in §14.3 of the lifecycle contract and the assignment contract. Agents do not browse or self-claim exchange leads. The manager selects an active agent and uses the canonical assignment command.
+
+Workload v0.1 is descriptive factual counts only; no capacity score, automatic balancing, round-robin, AI scoring, threshold or automatic assignment. The 5-minute first-attempt target continues to depend on a configured work calendar; exact hours/holidays/timezone remain open. No source/runtime/schema change is authorized by this design.
