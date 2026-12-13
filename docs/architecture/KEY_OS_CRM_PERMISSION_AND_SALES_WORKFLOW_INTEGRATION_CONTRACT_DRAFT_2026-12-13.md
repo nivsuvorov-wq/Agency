@@ -209,3 +209,89 @@ Static source paths reviewed on the active branch:
 This is a source-level static audit. It does not establish that the CRM runtime is currently mounted, that migrations are applied, that private storage/scanner services are provisioned, that the BFF is reachable in production, or that browser/API/database behavior passes. No tests, Actions/CI, migrations, runtime, browser, database or deployment were executed for this document.
 
 **Release status remains:** `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 9. WP-CRM-02 deep audit — Buyer Matching
+
+**Status:** source present / UI writes intentionally gated / BFF write routes missing / policy and command-integrity decisions required.
+
+### 9.1 Canonical model and user journey
+
+- One `key_buyer_requirements` profile belongs to one existing lead; it is not a second buyer/client entity.
+- `key_buyer_shortlist_items` reference canonical `key_properties` IDs. The unique constraint is one row per requirement/property pair; removal is a status, not a hard delete.
+- Requirement fields: property type and explicit-confirmation flag, city, text districts, budget range, rooms range, area range, payment methods, mortgage preference, desired move-in date, criterion importance, status and notes.
+- Requirement statuses: `active`, `paused`, `closed`.
+- Shortlist statuses: `proposed`, `presented`, `interested`, `rejected`, `removed`.
+- UI separates buyer-stated criteria from verified facts. Budget is a search range, not proof of affordability or a rejection threshold. Notes explicitly discourage storing passport, bank-account, bank-document or excessive debt information.
+- The existing calendar showing and per-property feedback remain the evidence sources for whether an object was actually presented and how the buyer reacted.
+
+### 9.2 Current UI behavior
+
+Source: `apps/local-admin/public/app.js`.
+
+- The Buyer Matching tab loads the requirement/shortlist and a bounded suggestions list.
+- The form prepares `PUT /api/crm/leads/:leadId/buyer-matching`, `POST /api/crm/leads/:leadId/shortlist` and `PATCH /api/crm/leads/:leadId/shortlist/:itemId` payloads.
+- Each submit currently generates a new random `requestId`.
+- These controls are deliberately disabled by `CRM_UNAPPROVED_WRITE_GATES`. The form controls receive disabled/ARIA state and an explanatory message; capture-phase submit/click handlers also stop the interaction. This is an intentional product/security gate, not a broken button.
+- Do not remove the gate as part of BFF wiring alone.
+
+### 9.3 Current Event Core command behavior
+
+Source: `buyer-matching-repository.mjs`, `crm-http.mjs`, migrations `024_buyer_matching.sql` and `062_buyer_matching_v2_requirement_metadata.sql`.
+
+**Scope**
+- Repository accepts active `agent` and `manager` principals.
+- SQL locks the lead and permits an agent only when `responsible_user_id = principal.userId`.
+- The current manager branch permits Buyer Matching reads and writes for any agency lead.
+- That manager-wide Buyer Matching scope is broader than the separately owner-approved `lead.read.agency` capability. Manager lead visibility must not silently imply buyer-requirement/shortlist read or write. Explicitly decide manager Buyer Matching scope before enabling it.
+- Buyer Matching routes enforce mutation-request integrity for writes and repository scope, but do not currently invoke a dedicated named action in `KEY_OS_FIRST_SLICE_ACTION_POLICY`.
+
+**Requirement save**
+- Event Core supports GET and PUT.
+- Validation allowlists fields, bounds text and arrays, validates numeric ranges, status, importance values and date format.
+- Save locks the lead and requirement row, then inserts or updates the single profile and appends an audit event.
+- `requestId` is copied into audit metadata; it is not used as a command-idempotency key or replay record.
+- No `expectedVersion` / optimistic-concurrency check exists in this command. Concurrent edits serialize under row lock, but last writer may overwrite a newer form state.
+- Migration 024 defines timestamps but no version column; migration 062 adds explicit property-type confirmation and criterion-importance metadata.
+
+**Shortlist add**
+- Event Core supports POST.
+- The requirement must exist and be active; the selected property must currently be available.
+- The unique requirement/property key prevents duplicate rows. Repeating an add for an already active item returns the existing item; adding a previously removed item reactivates that row.
+- This is state-level duplicate prevention, not full request-idempotency: a repeated request ID with a different payload is not detected as key reuse.
+
+**Shortlist update**
+- Event Core supports PATCH.
+- Updating to `presented` requires a completed, held showing linked to the exact lead and property.
+- Updating to `interested` requires the property to remain available, its project to be active/completed and its developer to be active.
+- `presented` and `interested` require an active buyer requirement.
+- Other status changes are accepted from the current status; no explicit transition graph is enforced.
+- The row is locked, but there is no `expectedVersion` check. `requestId` is audit metadata only; replay/conflicting-payload detection is absent.
+
+### 9.4 Matching v2 semantics and limitations
+
+- The bounded suggestion query considers currently available properties under active/completed projects and active developers, excludes items already in the active shortlist and caps the requested result count at 50.
+- Searchable/evaluated inventory attributes are city, budget, rooms and area.
+- Districts are text-only and reported as unknown/unverified; property type (unless explicitly confirmed), payment methods, mortgage preference and desired move-in date are not yet comparable against canonical inventory attributes.
+- The UI explains required vs preferred vs informational criteria, match/mismatch/unknown/unsupported, coverage and data-confidence. Preference score is not purchase probability, affordability, mortgage approval or a predicted conversion rate.
+- Completeness/coverage does not prove inventory freshness. The current model does not expose a reliable last-verified timestamp for every catalogue fact.
+- SQL owns canonical ordering before the top-N limit; do not reorder the returned page in the browser.
+- Keep this deterministic, explainable matching model. Do not introduce ML ranking or financial eligibility scoring in this integration task.
+
+### 9.5 Buyer Matching decisions and implementation gaps
+
+Before writes are enabled, decide:
+1. Whether managers may read and edit requirements/shortlists across all agency leads, or whether manager access is read-only / separately permissioned.
+2. The named actions for requirement read/write and shortlist add/update, or an explicitly approved role+scope contract equivalent to the named-action layer.
+3. Whether requirement save and shortlist update require `expectedVersion` and stale-write conflict behavior.
+4. The command idempotency contract: stable request ID across retries, payload-hash comparison, and exact replay result. A new random ID per retry is not enough.
+5. The allowed shortlist transition graph, including whether `removed` can be reactivated only through add, whether rejected can be reopened, and whether `interested` must be revalidated when the item is already interested.
+6. Whether inventory freshness is a release requirement and which source/verification timestamp is authoritative.
+
+Then:
+- Add BFF `PUT` for buyer requirement save and `POST/PATCH` for shortlist only after the above decisions.
+- Keep the existing UI gate until the BFF, Event Core action policy, repository semantics and negative scope tests agree.
+- Add tests for cross-agent lead access, manager scope, inactive principals, malformed fields/ranges, duplicate add, removed-item reactivation, stale versions, idempotency replay/key reuse, presented-without-held-showing, interested-after-inventory-change and every approved transition.
+- Verify partial UI failures do not show a false all-saved state; if multiple writes are introduced later, each item must expose its own save result.
+
+**Do not create:** another buyer record, shortlist table, property inventory, matching engine or separate showing-feedback store.
