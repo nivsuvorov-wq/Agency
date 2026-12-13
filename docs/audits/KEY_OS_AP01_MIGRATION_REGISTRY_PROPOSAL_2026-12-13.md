@@ -679,3 +679,16 @@ The architecture boundary draft already specifies the required separation: a mig
 **Current disposition:** role/grant inventory is MISSING / NOT ACCEPTED.
 
 **Do not conflate two role layers:** `key_users.role` (`agent`/`manager`/`admin`/`operations`) is the employee's application identity and is consumed by D-05 action authorization plus repository record-scope predicates. PostgreSQL's runtime login role is the shared service identity used by the Event Core pool. It is not the employee and must not be changed from client-supplied role/identity fields. Database least privilege constrains the service's maximum capability; it does not replace D-05 per-action authorization or SQL record scoping. Conversely, D-05 alone cannot prevent an over-privileged service credential from issuing direct SQL. Both layers require independent positive/negative tests. The preliminary append-only/mutable table groups in §15.6 are not a complete GRANT script: exact SELECT/INSERT/UPDATE column permissions must be derived from the accepted repository query inventory before any grants are authored. The absence of grants in SQL does not by itself mean PostgreSQL defaults are safe; effective privileges depend on database bootstrap, object owner, default privileges and deployment credential configuration. No role, grant, credential or migration SQL was changed in this pass.
+
+## 16. PR #168 catalogue source reconciliation against current main
+
+Static comparison performed 2026-12-14 using current main `3b90ef0b18a423d914ac7299abc49e129ca44c0e` and PR #168 head `6f4e7ca89b3f8c6de9993a5ac072925e676ea818`.
+
+- PR #168 is 43 commits ahead of its recorded base and current main is 278 commits ahead of its base; current main vs PR head is diverged (43 ahead / 278 behind). GitHub marks it non-mergeable. It is not a direct merge candidate.
+- Catalogue repository, catalogue SQL and two catalogue tests are genuinely absent from current main.
+- The donor HTTP handler adds catalogue endpoints but also drops the current main task-status PATCH path. The donor UI removes current manager contact masking. The donor auth proxy is an older snapshot. These are concrete regressions, not theoretical conflict risk.
+- Donor migration `020_real_estate_catalog.sql` conflicts with the canonical main migration numbering already being reconciled in AP-01. It must be rewritten/renumbered under the canonical manifest, not applied as donor ID 020.
+- Therefore import only bounded catalogue capabilities into a new branch from current main. Preserve current task status handling, contact privacy, auth/session behavior and CRM mutation guards.
+- The catalogue acceptance slice is not complete until SQL, repository, API, proxy, UI and focused tests operate together. A repository-only import is not a releasable feature.
+
+**Decision:** PR #168 remains a donor/source PR, not a merge target. Its catalogue functionality is the next first-release vertical slice because it directly enables buyer matching against developer-owned supply. Do not broaden this task into generic workflow-engine or PostgreSQL-role redesign.
