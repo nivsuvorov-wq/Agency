@@ -323,6 +323,64 @@ test('movement register validates filters before access and returns stable bound
 });
 
 
+test('unified journal uses independent canonical source projections and exposes incomplete provenance', async () => {
+  const calls = [];
+  let connects = 0;
+  const policyCalls = [];
+  const pool = {
+    async connect() {
+      connects += 1;
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('WITH journal_items AS')) return {
+            rows: [{ item_id: 'movement:m1', source_type: 'movement' }, { item_id: 'expense:e1', source_type: 'expense' }],
+            rowCount: 2
+          };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, {
+    authorizeReadFinance: async context => { policyCalls.push(context); return true; },
+    authorizeReadDealFinance: allow
+  });
+  await assert.rejects(model.listJournal({ actorId, entityType: 'deal' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
+  await assert.rejects(model.listJournal({ actorId, layer: 'profit' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
+  await assert.rejects(model.listJournal({ actorId, currency: 'rub' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
+  assert.equal(connects, 0);
+
+  const result = await model.listJournal({
+    actorId, fromDate: '2026-11-01', toDate: '2026-11-30',
+    currency: 'RUB', layer: 'cash', entityType: 'deal', entityId: dealId,
+    limit: 1, offset: 5
+  });
+  assert.equal(result.items.length, 1);
+  assert.deepEqual(result.page, { limit: 1, offset: 5, hasMore: true });
+  assert.equal(result.completeness.status, 'partial');
+  assert.ok(result.completeness.missing_sources.includes('bank_statement_lines_and_import_provenance'));
+  assert.ok(result.completeness.warnings.includes('recorded marketing spend is not bank payment evidence'));
+  assert.equal(policyCalls[0].purpose, 'unified_financial_journal');
+  assert.equal(policyCalls[0].entityType, 'deal');
+  const query = calls.find(x => x.sql.includes('WITH journal_items AS'));
+  assert.deepEqual(query.params, ['2026-11-01', '2026-11-30', 'RUB', 'cash', 'deal', dealId, 2, 5]);
+  assert.equal((query.sql.match(/UNION ALL/g) || []).length, 3);
+  assert.match(query.sql, /FROM key_finance_movements/);
+  assert.match(query.sql, /FROM key_finance_expenses/);
+  assert.match(query.sql, /FROM key_finance_commission_bases/);
+  assert.match(query.sql, /FROM key_marketing_spend_entries/);
+  assert.match(query.sql, /ORDER BY effective_date DESC, source_type ASC, source_record_id DESC/);
+  assert.doesNotMatch(query.sql, /JOIN key_finance_agent_commission_allocations/);
+});
+
+
 test('account balances keep confirmed and pending movements separate by account and currency', async () => {
   const calls = [];
   const pool = {
