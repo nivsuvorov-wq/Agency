@@ -20,7 +20,7 @@ END;
 $$;
 
 -- A task-assignment history row must refer to the same lead as its task.
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -42,7 +42,7 @@ BEGIN
       ON DELETE RESTRICT;
   END IF;
 END;
-$;
+$$;
 
 -- Replace the older single-column SET NULL relationships with composite
 -- RESTRICT relationships. This keeps the historical lead link intact and
