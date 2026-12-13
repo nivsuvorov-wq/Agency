@@ -148,3 +148,53 @@ Snapshot immutable. Повторный запуск создаёт новую в
 - пересмотр утверждённых snapshots без governance.
 
 Допустимы только дальнейшая документация и статические source-level изменения после отдельного согласования. Миграции, тесты, Actions, PostgreSQL, runtime, browser и deployment не запускались.
+
+## 10. Уточнение по фактическому контракту текущего source и рекомендуемое направление
+
+Повторное чтение migration 012 и текущего `finance-repository.mjs` уточняет один важный момент: SQL constraint `key_finance_movement_agent_payout_check` требует `agent_id` и месячный `compensation_month`, но сам по себе не требует `deal_id`. Обязательность `deal_id` сейчас вводится application-level validation в `recordMovement` для `agent_payout`, а repository затем использует deal-specific commission allocation для проверки. Следовательно, проблема находится в repository/domain contract и payout validation path, а не только в SQL constraint. Перед будущим изменением нужно отдельно проверить все HTTP schemas, Local Admin формы, audit payloads и legacy movement fixtures.
+
+### 10.1 Рекомендуемое целевое решение
+
+Рекомендую не создавать отдельный параллельный agent payable ledger и не расширять `key_finance_expenses` одной дополнительной строкой без пересмотра модели. Целевое направление — **один canonical obligations register** с типизированными обязательствами и явными предметными ссылками:
+- `expense` — расходы агентства с текущими direct-deal/company-overhead правилами;
+- `agent_compensation` — утверждённое месячное обязательство перед агентом;
+- будущие типы — только после отдельного owner approval.
+
+Это не означает немедленно создавать новую таблицу. На этапе миграционного проектирования следует сравнить два безопасных варианта:
+1. эволюция `key_finance_expenses` в общий obligation register с явным `obligation_kind`, nullable deal link и отдельными типизированными constraints; существующие expense semantics сохраняются;
+2. контролируемая замена внутренней модели canonical obligations с миграцией существующих expenses и совместимым read interface, чтобы приложения не получили два независимых реестра.
+
+В обоих вариантах должен существовать ровно один source of truth для обязательств. Не допускается временное двойное ведение одних и тех же expense/payable записей без формального периода cutover, reconciliation и запрета двойного учёта. Предпочтителен вариант с наименьшим объёмом разрушительных изменений и доказуемой обратной совместимостью; решение выбирается после полного schema/API impact map, а не по удобству одной формы.
+
+### 10.2 Рекомендуемые сущности и связи
+
+- `agent_month_close_snapshot`: неизменяемая версия расчёта (не обязательство и не cash movement).
+- `canonical_obligation`: одна запись утверждённого обязательства, с типом, контрагентом/payee, валютой, суммой, датой возникновения/сроком, source snapshot reference, статусом и audit metadata.
+- `obligation_settlement_allocation`: append-only явная связь между обязательством и reconciled bank movement с суммой и валютой.
+- `key_finance_movements`: остаётся неизменяемым фактом банковского движения; allocation не изменяет movement.
+
+Это логические роли, не утверждённые имена SQL-таблиц. Allocation должен быть уникальным/idempotent по источнику команды, сериализовать лимиты и запрещать суммарное распределение выше доступной суммы движения или остатка обязательства. Переплата/конфликт не создаёт отрицательное обязательство и не становится долгом агента автоматически.
+
+### 10.3 Обязательные read-model поля
+
+Для каждой записи обязательства CFO должен отдельно показывать:
+- тип обязательства, получателя, compensation month (для agent compensation), валюту;
+- исходный approved snapshot / expense evidence reference;
+- первоначальную утверждённую сумму и дату возникновения;
+- срок выплаты и overdue days, если due date определён;
+- фактически распределённую сумму по reconciled payout movements as-of cutoff;
+- непогашенный остаток только при полной валидности allocation chain;
+- статусы: `not_created`, `awaiting_accrual`, `unpaid`, `partially_paid`, `paid`, `review_required`;
+- раздельные review reasons и audit trail.
+
+Нельзя сводить accrual status и settlement status в один редактируемый флаг. Нельзя считать due date доказательством платежа. Неизвестный срок — null, не искусственно назначенная дата.
+
+### 10.4 Последовательность будущей реализации
+
+1. Утвердить owner decisions из раздела 8.
+2. Выполнить schema/API impact map: migration 012 + последующие finance migrations, repository, route validators, BFF allowlists, Local Admin forms, CFO read model, snapshot parser, reports, audit, historical data.
+3. Подготовить миграционный план с baseline counts, duplicate/orphan detection, rollback/forward-recovery strategy и проверкой неизменности всех исторических movement IDs/amount/date/direction/account.
+4. Реализовать obligation model и allocation bridge в source, но не применять migration до отдельного разрешения.
+5. Добавить тесты как файлы; запускать только после отдельного разрешения пользователя.
+6. Отдельно получить разрешение на миграцию/runtime acceptance; до этого всё остаётся candidate source.
+
