@@ -1456,3 +1456,7 @@ Status: SOURCE IMPLEMENTED / TESTS AUTHORED-NOT_RUN / NOT RUNTIME VERIFIED. Read
 ### WP-0.4cc — bank movement traceability diagnostic (2026-12-13)
 
 Status: SOURCE IMPLEMENTED / TESTS AUTHORED-NOT_RUN / NOT RUNTIME VERIFIED. Journal adds a bounded 200-group diagnostic over existing canonical movement/account aliases: account-link status, reconciled/unreconciled counts, evidence-ref presence and separate inflow/outflow totals. It does not import statements, identify statement lines, prove provenance or calculate bank reconciliation coverage. `statement_provenance_status=not_available`; opaque `evidence_ref` is not a statement-line ID. Actual bank ingestion/provenance remains owner-approval gated. No schema, migration, DB, Actions, runtime, browser, deployment or real bank files.
+
+### WP-0.4cd — bank statement owner decision pack (2026-12-13)
+
+Status: DESIGN-ONLY / OWNER APPROVAL REQUIRED. Proposed safe defaults for all nine bank import decisions are recorded in the bank statement design. No decision is approved by implication. No sample or real bank files received; no storage or bank format selected; no roles, schema, endpoints, parser or upload UI implemented. Existing movement evidence and one-way reconciliation are unchanged. Implementation gate remains blocked pending explicit approval. No tests, Actions, DB, migrations, runtime, browser or deployment.
