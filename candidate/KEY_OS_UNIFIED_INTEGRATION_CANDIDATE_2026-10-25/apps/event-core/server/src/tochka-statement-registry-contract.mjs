@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
-const MAX_LINES = 50000;
-const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,6})?$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const CURRENCY = /^[A-Z]{3}$/;
