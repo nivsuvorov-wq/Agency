@@ -10074,3 +10074,229 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
 
 This section is documentation-only. No source code, schema, migration, route, permission policy, contact merge, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 66. WP-09G — Unified Management Analytics: Metric Dictionary, Cohorts, KPI, Finance Outcomes and Forecast Boundary
+
+**Status:** static source reconciliation and target analytics contract. No new analytics engine, metric store, forecasting model, KPI write route, finance permission or source edit is authorized.
+
+#### 66.1 Architecture: compose existing read models
+
+Existing canonical sources:
+- `crm-sales-analytics-repository.mjs`: lead cohorts, booking/deal outcomes, stage distribution/transitions/durations, agent outcomes, first response, activity/tasks and showing operations.
+- `crm-marketing-analytics-repository.mjs`: source/channel and UTM campaign cohorts, conversion/cancellation/completion, lead-to-booking and booking-to-completion times, mapped campaign spend/cost, reconciled commission receipts and direct deal costs.
+- `crm-widget-aggregation-repository.mjs`: dashboard composition, current-vs-previous comparison, source/agent/stage comparisons and headline metrics.
+- `agent-kpi-repository.mjs`: manager-owned monthly agent targets and actual-vs-target calculations.
+- `finance-read-model.mjs`: manager finance overview/register, balances, movements, expenses, commission basis/evidence and compensation facts.
+
+The unified dashboard is a presentation/composition layer over these read models. Preserve source-specific scope, period, currency, attribution, freshness and limitations. Do not introduce a parallel metric engine, ledger, KPI store or event pipeline.
+
+#### 66.2 Canonical metric dictionary
+
+| Metric | Definition | Not equivalent to |
+|---|---|---|
+| Leads received | Distinct leads by `received_at` in intake cohort | Assigned leads, unique people |
+| Leads with booking | Distinct cohort leads with ≥1 booking by cutoff | Booking count |
+| Bookings | Deal records by `booked_at` | Leads with booking, signed contracts |
+| Leads won | Distinct leads with ≥1 signed deal | Signed deal count |
+| Signed/won deals | Deal records with first `contract_signed` event by `signed_at` (legacy fallback to event creation) | Completed deals |
+| Completed deals | Deal records reaching terminal `completed` by cutoff | Signed contracts or receipts |
+| Cancelled bookings | Deal records whose lifecycle state is cancelled by cutoff | Cancelled leads |
+| Active bookings | Deal records not completed/cancelled at cutoff | Forecasted revenue |
+| First responses | First registered outbound interaction per lead | Verified successful conversation or buyer reply |
+| First-response hours | Elapsed time from `received_at` to first qualifying outbound interaction | Working-hours SLA |
+| Meetings logged | Outbound interactions with channel `meeting` | All scheduled/held showings |
+| Showings held | Showing events with attendance `held` | Property feedback completion |
+| Completed tasks | Tasks moved to completed in period, by assignee | Contacts made or sales outcomes |
+| Stage age | Wall-clock elapsed lifecycle time | Contractual SLA |
+| Expected commission | Expected amount on commission basis | Accrued amount, receipt, available cash |
+| Confirmed basis | Manager-confirmed basis with valid active clean-scanned same-deal evidence | Bank receipt |
+| Accrued expense | Expense recorded with accrued status/date | Paid expense |
+| Recorded payout | Finance movement/payout record | Reconciled bank transfer |
+| Reconciled receipt/payout | Movement reconciled against bank evidence | Expected commission or allocation |
+
+Every tile/chart must expose its definition and denominator. Null, unavailable, stale and zero are different states.
+
+#### 66.3 Cohort and period semantics
+
+- Sales analytics cohorts leads by `received_at`; outcomes are observed up to the requested cutoff. This is an intake cohort report, not a pure event-date report.
+- Deals are counted by `booked_at`; one lead may produce multiple bookings.
+- Signed deal uses the first `contract_signed` milestone, preferring `signed_at` and falling back to event creation for older history.
+- Current stage/bottleneck reflects the latest lifecycle state before cutoff; completed/cancelled are terminal and excluded from active bottlenecks.
+- Lead-to-booking time uses first booking; booking-to-completion uses completion event.
+- Previous-period comparison currently derives an equal calendar-day-length period; it is not necessarily the previous calendar month or equivalent business days.
+- Display explicit timezone and cutoff. Recent cohorts are immature/right-censored: they have had less time to book/complete. Do not compare them with mature cohorts without age alignment.
+
+#### 66.4 Funnel and conversion
+
+Show separate lead and deal funnels. Suggested milestones:
+1. Leads received.
+2. Leads with first registered outbound interaction.
+3. Qualified leads — only after structured qualification contract is accepted.
+4. Leads with at least one held showing.
+5. Leads with at least one booking.
+6. Leads with at least one signed deal.
+7. Leads with at least one completed deal.
+
+For every transition show numerator, denominator, cohort/cutoff, sample size, conversion, median elapsed time where valid, cancellations, not-yet-advanced count and maturity warning.
+
+Definitions:
+- Booking conversion = leads_with_booking / leads_received.
+- Booking completion rate = completed_deals / bookings.
+- Lead completion conversion = leads_with_completed_deal / leads_received.
+
+These are not interchangeable. Existing headline widget includes leads, bookings, booking conversion, completed deals, completion conversion and cancellations. Sales repository calculates signed/won deals, but headline widget has no dedicated signed-deal count/conversion. Add only as a read-model composition delta with an explicit deal denominator; never redefine completed as won.
+
+#### 66.5 Agent performance: outcomes, activity, process quality
+
+**Outcomes:** bookings by immutable `booking_agent_id`; signed deals; completed deals; cancellations; lead-to-booking and booking-to-completion times when sample supports them.
+
+**Registered activity:** first responses by actor of first qualifying outbound interaction; outbound interactions; meetings logged; completed tasks by assignee; overdue tasks as current workload signal, not achievement.
+
+**Process quality:** first-response median/distribution; held showings and attendance outcomes; follow-up coverage; property feedback completeness; lead ownership and unassigned backlog.
+
+Do not create a composite “agent quality score” or rank by one number. Show period, sample and denominator. Booking attribution is immutable booking-agent snapshot; activity is attributed to actor/assignee. They may be different people.
+
+Current KPI metrics are limited to: `leads_received`, `first_responses`, `average_first_response_hours`, `meetings_logged`, `bookings`, `completed_deals`, `completed_tasks`. KPI plan is manager-only, monthly and versioned. Do not add a KPI metric or enable plan writes without a separate contract and owner authorization.
+
+#### 66.6 First response and SLA limitations
+
+- First-response metric means first recorded outbound interaction, not inbound buyer reply or independently verified successful connection.
+- Time is elapsed wall-clock hours from lead receipt.
+- Operations 48h signal is also elapsed time and registered-activity evidence; it does not prove no call happened outside KEY OS.
+- KPI pace is straight-line calendar-day target pace, not working-day-aware and not a calibrated forecast.
+- Labels must say “first registered outbound activity” and “elapsed hours” unless an approved working-hours policy, schedule, holiday calendar and evidence definition exist.
+- Do not call this an SLA breach or factual “missed contact” without that policy.
+
+#### 66.7 Marketing/source attribution
+
+- Current attribution uses source/channel and UTM source/medium/campaign.
+- Canonical campaign mappings are effective-dated; raw UTM and mapped campaign attribution are distinct.
+- Missing source is unattributed, not organic.
+- Analysis is deterministic mapping, not multi-touch attribution or causal incrementality.
+- Campaign spend, allocated marketing cost, accrued direct deal cost and reconciled commission receipts are distinct facts.
+- Keep currency explicit; never sum currencies without approved FX source/rate/date policy.
+- Do not present ROMI as realized profit if spend allocation, direct costs, refunds or reconciled receipts are incomplete.
+- Reconciled commission receipts are cash evidence, not expected commission basis.
+- Do not declare a channel “best” by raw bookings alone; include volume, cohort maturity, conversion, cancellation, completion and cost coverage.
+
+#### 66.8 Finance outcome reconciliation — manager-only
+
+Finance remains manager-only and canonical for expected commission, confirmation/evidence, accrued costs, recorded receipts, bank reconciliation, agent allocation/payout and refunds/reversals.
+
+Show separate milestones:
+1. Expected commission.
+2. Confirmed commission basis with valid evidence.
+3. Accrued/recognized amount under recorded finance model.
+4. Receipt recorded.
+5. Receipt reconciled against bank evidence.
+6. Agent allocation.
+7. Payout recorded.
+8. Payout reconciled.
+
+No opening balance means finance overview is not a cash balance. Unreconciled movement is not verified cash. Internal transfers are separate and excluded from external inflow/outflow. Currencies remain separate. Expense-only record does not change account balance. Bank executes transfers; KEY OS records/imports/reconciles. Agent finance remains deferred; no agent payout/finance data in first-release agent UI.
+
+#### 66.9 Forecast boundary
+
+Current sources support descriptive cohort and operational analytics, not calibrated prediction. First release may show active bookings by stage, historical stage age/median, observed transitions, mature cohort outcomes and explicit exceptions. Scenario ranges are allowed only as clearly labelled user-entered assumptions.
+
+No single “expected revenue” or “probability to close” number may be presented as statistically calibrated. A later forecast requires leakage-safe temporal validation, mature historical cohorts, calibration/error and drift reporting, segment/sample thresholds, treatment of cancellations/multiple deals/right-censoring, and owner-approved model governance. No AI forecast, lead score, agent score or automated commercial decision in first release.
+
+#### 66.10 Management dashboard information architecture
+
+- **Home/Today:** operational exceptions, workload, current-period outcome tiles, period/freshness; no unverified forecast.
+- **Sales:** lead funnel and deal funnel separately; signed vs completed; stage distribution/transitions/age; source/channel conversion and cohort maturity.
+- **Team:** outcomes/activity/process quality separately; booking vs activity attribution; KPI target/actual/sample; no composite rank.
+- **Marketing:** source/channel, canonical campaign mapping, UTM coverage, spend/cost coverage and currency; finance-linked measures under manager policy.
+- **Finance:** separate manager-only workspace; expected/confirmed/accrued/received/reconciled; balances and movements with opening-balance/currency caveats.
+- **Decisions:** explainable exceptions with canonical record, source, age, known facts vs inference; no opaque risk score.
+
+#### 66.11 Data quality and freshness contract
+
+Where available, every panel returns period, timezone, generatedAt/asOf, source read model, cohort/cutoff, sample/denominator, currency, attribution basis, freshness and partial/error status.
+
+A uniform per-panel freshness/error envelope and atomic cross-panel snapshot are not established by this static review. Do not imply Sales, Team, Marketing and Finance are one atomic snapshot. Missing data, null actual, zero, stale projection, failed request and unauthorized panel must be distinct. Panel failure is not zero; read refresh failure never replays a committed write.
+
+#### 66.12 Gaps and backlog
+
+| ID | Priority | Required treatment |
+|---|---|---|
+| ANALYTICS-01 | P1 | Add signed-deal count/conversion to headline composition with explicit deal denominator. |
+| ANALYTICS-02 | P1 | Publish versioned metric dictionary for cohorts, first response, showings, stage age and finance labels. |
+| ANALYTICS-03 | P1 | Show cohort maturity/right-censoring and sample sizes for source/agent conversion. |
+| ANALYTICS-04 | P1 | Label first response as registered outbound activity; elapsed hours are not working-hours SLA. |
+| ANALYTICS-05 | P1 | Clarify previous-period window semantics. |
+| ANALYTICS-06 | P1 | Separate activity actor, lead owner and immutable booking-agent attribution. |
+| ANALYTICS-07 | P1 | Standardize period/timezone/generatedAt/freshness/error envelope. |
+| ANALYTICS-08 | P1 | Keep finance-linked marketing measures manager-only and label cash vs expected vs accrued. |
+| ANALYTICS-09 | P1 | Define campaign cost coverage/currency before ROMI claims. |
+| ANALYTICS-10 | P1 | Keep KPI plan write UI gated; BFF POST parity and owner authorization unresolved. |
+| ANALYTICS-11 | P2 | Add showing-to-booking analysis only with approved denominator and mature cohort window. |
+| ANALYTICS-12 | P2 | Forecast only after temporal validation, calibration, sample thresholds and governance. |
+| ANALYTICS-13 | P2 | Decide calendar-day vs workday vs milestone KPI pace. |
+| ANALYTICS-14 | P2 | Reconcile panel as-of timestamps without claiming atomic snapshot. |
+| ANALYTICS-15 | P2 | Define refunds, reversals, partial receipts and expense allocation before profitability metrics. |
+
+#### 66.13 Acceptance scenarios
+
+1. Lead cohort uses received_at and displays period/cutoff.
+2. Leads-with-booking differs from booking count.
+3. One lead with multiple bookings increments one lead and multiple deals.
+4. Signed deals use contract_signed and signed_at where available.
+5. Signed and completed are distinct.
+6. Completed requires canonical completed lifecycle state.
+7. Cancelled bookings differ from cancelled leads.
+8. Booking conversion uses leads_with_booking / leads_received.
+9. Booking completion uses completed_deals / bookings.
+10. Lead completion conversion uses leads_with_completed_deal / leads_received.
+11. Every conversion displays numerator, denominator and sample.
+12. Immature cohorts are flagged.
+13. First response is labelled registered outbound activity.
+14. First-response wall-clock hours are not labelled working-hours SLA.
+15. Activity actor, lead owner and booking agent are distinct.
+16. Booking outcome uses immutable booking_agent_id.
+17. Completed task is not treated as contact or sales outcome.
+18. Meetings logged are not automatically held showings.
+19. Held showing and feedback completeness are separate.
+20. Stage age is not labelled SLA.
+21. Stage reflects state at cutoff.
+22. Previous period shows exact comparison window.
+23. Missing source is unattributed, not organic.
+24. UTM mapping is effective-dated and deterministic.
+25. Attribution is not called causal/multi-touch.
+26. Spend, allocated cost, accrued cost and reconciled receipt remain distinct.
+27. Currencies are not summed without approved FX policy.
+28. ROMI is qualified when cost/receipt coverage is incomplete.
+29. Expected commission is not received cash.
+30. Confirmed basis requires evidence; booking does not.
+31. Reconciled receipt requires manager scope and bank evidence.
+32. Unreconciled movement is not cash/loss/fraud.
+33. Internal transfers are excluded from external cashflow.
+34. Missing opening balance is not zero balance.
+35. Agent finance/payout details do not appear in first-release agent UI.
+36. KPI plans are manager-owned, monthly and versioned.
+37. Unsupported KPI metrics are rejected.
+38. KPI pace is not a forecast or final verdict.
+39. Panel error is not rendered as zero.
+40. Dashboard identifies period/timezone/source/freshness where available.
+41. No cross-panel atomic snapshot is claimed without shared snapshot mechanism.
+42. No composite agent score or opaque lead probability is shown.
+43. No predictive forecast is presented as calibrated without validation.
+44. Existing read models remain canonical; no parallel ledger/metric engine.
+
+#### 66.14 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/crm-sales-analytics-repository.mjs` | `659397ecb40fb9f8252bbe8e5b014e32fa3744ca` |
+| `apps/event-core/server/src/crm-marketing-analytics-repository.mjs` | `a353f787396c40d4932c3c456ec46a7d26d9d562` |
+| `apps/event-core/server/src/crm-widget-aggregation-repository.mjs` | `a04f7c992fe686c23f1b5b8272cf1e434dd59340` |
+| `apps/event-core/server/src/agent-kpi-repository.mjs` | `321be6fd64d16c90bffac2ba37c2aceb5457ef00` |
+| `apps/event-core/server/src/finance-read-model.mjs` | `307785670871ec801ba99c0540650fb21f559b9f` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+Documentation-only. No source code, schema, migration, route, permission policy, KPI write route, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
