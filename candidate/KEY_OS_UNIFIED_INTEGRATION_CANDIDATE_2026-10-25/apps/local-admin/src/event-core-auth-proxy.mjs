@@ -1,10 +1,21 @@
-const AUTH_ROUTES = new Set([
-  '/api/auth/login',
-  '/api/auth/mfa/enrollment/start',
-  '/api/auth/mfa/enrollment/confirm',
-  '/api/auth/mfa/verify'
+const AUTH_ROUTES = new Map([
+  ['/api/auth/login', new Set(['POST'])],
+  ['/api/auth/mfa/enrollment/start', new Set(['POST'])],
+  ['/api/auth/mfa/enrollment/confirm', new Set(['POST'])],
+  ['/api/auth/mfa/verify', new Set(['POST'])]
 ]);
+const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+const CRM_ROUTES = [
+  { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment$'), methods: new Set(['GET', 'POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/tasks$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
+  { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() }
+];
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+const SAFE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 function configurationUrl(value, label, { httpsOnly = false } = {}) {
   if (typeof value !== 'string' || !value.trim()) throw new TypeError(label + '_required');
@@ -22,19 +33,27 @@ function configurationUrl(value, label, { httpsOnly = false } = {}) {
   return url;
 }
 
+function resolveCrmRoute(pathname, method) {
+  for (const route of CRM_ROUTES) {
+    if (!route.pattern.test(pathname)) continue;
+    if (!route.methods.has(method)) return { error: 'method_not_allowed' };
+    return { route };
+  }
+  return null;
+}
+
 /**
- * A loopback-only BFF bridge. The browser talks only to Local Admin; the
- * bridge forwards the four pre-authentication routes to Event Core and replaces
- * the browser Origin with the exact HTTPS origin configured in Event Core.
- * It never persists challenge tokens, passwords, cookies or TOTP material.
+ * Loopback-only BFF bridge. It forwards a small explicit auth + CRM allowlist,
+ * replaces browser Origin with the exact configured Event Core origin, and
+ * never persists credentials, cookies, CSRF tokens or CRM payloads.
  */
 export function createEventCoreAuthProxy({
   eventCoreUrl,
   eventCoreOrigin,
   fetchImpl = globalThis.fetch,
   timeoutMs = 10000,
-  maxRequestBytes = 4096,
-  maxResponseBytes = 65536
+  maxRequestBytes = 16384,
+  maxResponseBytes = 262144
 } = {}) {
   const upstream = configurationUrl(eventCoreUrl, 'event_core_url');
   if (typeof eventCoreOrigin !== 'string' || !eventCoreOrigin.trim()) {
@@ -51,35 +70,68 @@ export function createEventCoreAuthProxy({
   if (!Number.isSafeInteger(maxRequestBytes) || maxRequestBytes < 256 || maxRequestBytes > 65536) throw new TypeError('event_core_request_limit_invalid');
   if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes < 1024 || maxResponseBytes > 262144) throw new TypeError('event_core_response_limit_invalid');
 
-  return async function proxyAuthRequest(request = {}) {
+  return async function proxyEventCoreRequest(request = {}) {
     let target;
-    try { target = new URL(request.url || '/', upstream); } catch { return { status: 400, body: { error: 'invalid_request' }, headers: {} }; }
-    if (!AUTH_ROUTES.has(target.pathname) || target.search || target.origin !== upstream.origin) {
+    try { target = new URL(request.url || '/', upstream); }
+    catch { return { status: 400, body: { error: 'invalid_request' }, headers: {} }; }
+    if (target.origin !== upstream.origin || target.hash) {
       return { status: 404, body: { error: 'not_found' }, headers: {} };
     }
-    if (String(request.method || '').toUpperCase() !== 'POST') {
-      return { status: 405, body: { error: 'method_not_allowed' }, headers: { allow: 'POST' } };
+
+    const method = String(request.method || 'GET').toUpperCase();
+    const authMethods = AUTH_ROUTES.get(target.pathname);
+    const crmMatch = resolveCrmRoute(target.pathname, method);
+    if (authMethods && target.search) {
+      return { status: 400, body: { error: 'invalid_query' }, headers: {} };
     }
-    if (!request.body || typeof request.body !== 'object' || Array.isArray(request.body)) {
+    let allowedMethods;
+    let isCrm = false;
+    if (authMethods) allowedMethods = authMethods;
+    else if (crmMatch?.error) return { status: 405, body: { error: crmMatch.error }, headers: { allow: 'GET, POST, PATCH' } };
+    else if (crmMatch?.route) {
+      isCrm = true;
+      allowedMethods = crmMatch.route.methods;
+      const seenQueryKeys = new Set();
+      for (const key of target.searchParams.keys()) {
+        if (!crmMatch.route.query.has(key) || seenQueryKeys.has(key)) {
+          return { status: 400, body: { error: 'invalid_query' }, headers: {} };
+        }
+        seenQueryKeys.add(key);
+      }
+    } else {
+      return { status: 404, body: { error: 'not_found' }, headers: {} };
+    }
+    if (!allowedMethods.has(method)) {
+      return { status: 405, body: { error: 'method_not_allowed' }, headers: { allow: [...allowedMethods].join(', ') } };
+    }
+
+    const cookie = request.headers?.cookie;
+    if (isCrm && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
+      return { status: 401, body: { error: 'unauthorized' }, headers: {} };
+    }
+    const mutating = method !== 'GET';
+    const csrf = request.headers?.['x-csrf-token'];
+    if (isCrm && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
+      return { status: 403, body: { error: 'mutation_request_rejected' }, headers: {} };
+    }
+    if (mutating && (!request.body || typeof request.body !== 'object' || Array.isArray(request.body))) {
       return { status: 400, body: { error: 'invalid_request' }, headers: {} };
     }
-    const body = JSON.stringify(request.body);
-    if (Buffer.byteLength(body, 'utf8') > maxRequestBytes) {
+    const body = mutating ? JSON.stringify(request.body) : undefined;
+    if (body && Buffer.byteLength(body, 'utf8') > maxRequestBytes) {
       return { status: 413, body: { error: 'request_too_large' }, headers: {} };
     }
-    const headers = { 'content-type': 'application/json', origin: eventCoreOrigin };
-    if (typeof request.headers?.cookie === 'string' && request.headers.cookie.length <= 8192) {
-      headers.cookie = request.headers.cookie;
-    }
-    if (typeof request.headers?.['x-csrf-token'] === 'string') {
-      headers['x-csrf-token'] = request.headers['x-csrf-token'];
-    }
+
+    const headers = { origin: eventCoreOrigin };
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (typeof cookie === 'string' && cookie.length <= 8192) headers.cookie = cookie;
+    if (typeof csrf === 'string' && SAFE_TOKEN.test(csrf)) headers['x-csrf-token'] = csrf;
 
     try {
       const response = await fetchImpl(target, {
-        method: 'POST',
+        method,
         headers,
-        body,
+        ...(body !== undefined ? { body } : {}),
         cache: 'no-store',
         redirect: 'manual',
         signal: AbortSignal.timeout(timeoutMs)

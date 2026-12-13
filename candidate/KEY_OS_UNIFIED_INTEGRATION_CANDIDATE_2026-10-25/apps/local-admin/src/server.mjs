@@ -114,11 +114,21 @@ const server = http.createServer(async (req, res) => {
       if (!['http:', 'https:'].includes(origin.protocol) || !allowedHosts.has(origin.hostname.toLowerCase()) || origin.port !== String(port)) return send(res, 403, { error: 'origin_not_allowed' });
     }
     if (url.pathname.startsWith('/api/')) {
-      if (eventCoreAuthProxy && ['/api/auth/login', '/api/auth/mfa/enrollment/start', '/api/auth/mfa/enrollment/confirm', '/api/auth/mfa/verify'].includes(url.pathname)) {
-        if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' }, { allow: 'POST' });
-        if (typeof req.headers.origin !== 'string') return send(res, 403, { error: 'origin_required' });
-        const body = await readJson(req, 4096);
-        const result = await eventCoreAuthProxy({ method: req.method, url: url.pathname, headers: req.headers, body });
+      const authRoute = ['/api/auth/login', '/api/auth/mfa/enrollment/start', '/api/auth/mfa/enrollment/confirm', '/api/auth/mfa/verify'].includes(url.pathname);
+      const crmRoute = url.pathname === '/api/crm/leads' || url.pathname.startsWith('/api/crm/leads/') ||
+        url.pathname === '/api/crm/tasks' || url.pathname.startsWith('/api/crm/tasks/');
+      if (eventCoreAuthProxy && (authRoute || crmRoute)) {
+        const method = String(req.method || 'GET').toUpperCase();
+        if (method !== 'GET' && typeof req.headers.origin !== 'string') {
+          return send(res, 403, { error: 'origin_required' });
+        }
+        const body = method === 'GET' ? undefined : await readJson(req, authRoute ? 4096 : 16384);
+        const result = await eventCoreAuthProxy({
+          method,
+          url: url.pathname + url.search,
+          headers: req.headers,
+          ...(body !== undefined ? { body } : {})
+        });
         return send(res, result.status, result.body, result.headers);
       }
       return await api(req, res, url);
