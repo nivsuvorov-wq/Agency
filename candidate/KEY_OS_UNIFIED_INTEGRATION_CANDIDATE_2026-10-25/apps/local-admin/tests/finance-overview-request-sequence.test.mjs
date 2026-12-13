@@ -173,7 +173,7 @@ test('agent management summary renders cumulative month-end balances with cash-d
   assert.match(panel, /x\.earned_to_date/);
   assert.match(panel, /x\.reconciled_payouts_to_date/);
   assert.match(panel, /x\.pending_reconciliation_payouts_to_date/);
-  assert.match(panel, /x\.provisional_available_to_date/);
+  assert.match(panel, /x\.provisional_available_under_current_evidence_state/);
   assert.match(appSource, /Array\.isArray\(value\?\.balancesByMonth\)/);
   assert.match(appSource, /state\.compensationBalancesByMonth=Array\.isArray\(value\.balancesByMonth\)/);
 });
