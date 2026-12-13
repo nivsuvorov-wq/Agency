@@ -19,8 +19,9 @@ function parseCursor(value, kind) {
 }
 
 /**
- * Framework-neutral CRM HTTP handler. It is intentionally not wired into server.mjs:
- * the host must supply a real trusted session resolver and authoritative user lookup.
+ * Framework-neutral CRM HTTP handler. It is composed by first-slice-crm-runtime
+ * and injected into the Event Core HTTP server by server.mjs. The host must supply
+ * a real trusted session resolver and authoritative user lookup.
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
