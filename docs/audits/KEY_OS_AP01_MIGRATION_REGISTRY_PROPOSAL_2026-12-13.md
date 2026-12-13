@@ -232,3 +232,34 @@ Next permitted slice: finish the catalogue↔matching schema contract and run a 
 
 **No code, schema, migration, API, UI, permissions or finance policy was changed.**  
 **Release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
+
+## 10. Additional source-wiring gates from static code inspection
+
+### 10.1 Current main HEAD after documentation synchronization
+
+The planning inventory was captured at `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`. Subsequent documentation-only commits advanced `main` to `2a47b9c0c8af156006f4afd04b5b5802486b59bc`. GitHub compare reports six changed paths, all under `docs/`; no SQL or application source changed. The main SQL inventory and blob identities in §2 therefore remain valid at the current main HEAD.
+
+### 10.2 Lead outcome synchronization is not supplied by the donor lifecycle repository
+
+Static inspection of the Phase2 `deal-lifecycle-repository.mjs` shows that a `contract_signed` transition appends a deal lifecycle event and a `deal.lifecycle_changed` audit event. It does not update the lead's CRM commercial outcome to `won`. Therefore the business rule `contract_signed = won` is not yet a complete cross-aggregate command. AP-05 must implement and test an atomic lead/deal outcome synchronization or a clearly defined idempotent reconciliation mechanism. Do not mark the lead won merely because a booking exists; do not allow signed-contract and lead outcome to drift silently.
+
+### 10.3 Calendar reminder queue is not notification delivery
+
+The donor `crm-calendar-event-repository.mjs` imports `background-job-repository.mjs` and enqueues 24-hour / 1-hour reminder jobs. Migration 021 provides the queue table; it does not provide a worker, provider credentials, delivery receipts, retries at provider boundary or operational monitoring. First-release acceptance may prove event scheduling and queue insertion only. Actual reminder delivery is a separate capability and must remain disabled/unpromised until its worker/provider path is independently accepted.
+
+### 10.4 Property feedback has a narrow outbox dependency, not a workflow-engine dependency
+
+The donor `crm-showing-feedback-repository.mjs` uses `crm-workflow-trigger-outbox-repository.mjs`. Its database dependency is the narrow migration 040 outbox plus migration 064's property-feedback event-type extension. This does not justify importing generic workflow policy/execution migrations 031–053. Any downstream workflow dispatch remains deferred until separately approved and tested.
+
+### 10.5 Signed-contract optional evidence boundary
+
+The selected lifecycle sequence uses attachments metadata migration 027, lifecycle alignment 038, retention 039 and database validation 040. `contract_signed` requires `signed_at`; attachment evidence may be null. If an attachment is supplied, it must belong to the same deal and be clean/available with hash and scan timestamp; the confirmation actor must be an active manager. The database metadata table does not provide object storage, upload authorization, malware scanning service or a delivery/retrieval API. Those remain separate runtime gates. The owner-approved no-document rule for developer booking confirmation remains unchanged.
+
+### 10.6 Migration execution characteristics requiring SQL review
+
+- The selected canonical booking migration 025 adds unique/FK constraints without idempotent existence guards. The final implementation must either add safe catalog guards or rely on a strictly enforced one-time migration ledger; rerun expectations must be explicit.
+- Deal lifecycle migration 026 creates the append-only event table and seeds an initial `booking_confirmed` event for existing `key_deals`. The upgrade preflight must count and validate existing deals and existing lifecycle rows before applying it.
+- The selected lifecycle schema alignment migration 038 replaces status constraints and adds `signed_at`/optional attachment semantics with a `NOT VALID` check. Historical rows and future inserts must be tested separately.
+- The calendar event, showing integrity, property link, feedback, outbox event-type and command-idempotency migrations must be exercised together; source presence alone is insufficient.
+
+These are static source findings only. No tests, SQL execution or database inspection were performed.
