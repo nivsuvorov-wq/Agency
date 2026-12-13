@@ -36,5 +36,5 @@ test('server runtime security policy has no silent defaults and ignores forwardi
 
 
 test('CRM HTTP requests receive server-generated audit request IDs', () => {
-  assert.match(httpServerSource, /crmHandler\\(\\{[\\s\\S]*?requestId:\\s*randomUUID\\(\\)/);
+  assert.match(httpServerSource, /crmHandler\(\{[\s\S]*?requestId:\s*randomUUID\(\)/);
 });
