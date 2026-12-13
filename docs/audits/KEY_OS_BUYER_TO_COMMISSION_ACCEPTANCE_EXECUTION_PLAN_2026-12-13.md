@@ -68,9 +68,12 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 **Prerequisites:** AP-00 static freeze complete; a reviewed unique migration registry preserving main 020 and explicit donor dependencies; disposable PostgreSQL environment available.
 
 **Work:**
-- Validate database identity guards and fail-closed behavior.
-- First resolve the main 020 vs PR #168 020 collision and create an explicit registry preserving `020_crm_history_integrity.sql`; include every selected donor migration exactly once.
-- Validate ordered migration registry, unique IDs, checksums, dependency/preflight rules and history handling.
+- Reconcile the bounded migration proposal in `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`; it is a design document, not an executable allowlist.
+- Preserve main migrations and blob identities, especially `020_crm_history_integrity.sql`; do not apply PR #168's registry as written.
+- Resolve catalogue/matching schema semantics: developer-sourced `external_availability` vs legacy donor `key_properties.status`; matching must use fresh external observations, not an agency-side reservation state.
+- Add the purchase-only `request_type` discriminator with explicit legacy backfill rules; ambiguous/rental/seller records remain unresolved.
+- Reconcile exact dependencies for queue/outbox, calendar/showing, buyer matching, booking/deal lifecycle and optional signed-contract evidence; exclude the generic workflow engine and Finance Agent.
+- Validate ordered migration IDs, checksums, SQL references, constraint idempotency, preflight rules and migration-history strategy.
 - Run a fresh database installation from zero.
 - Run supported upgrade path from the documented baseline.
 - Verify constraints, indexes, foreign keys, transaction rollback and migration idempotency expectations.
@@ -83,7 +86,7 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 - Invalid database identity/history and checksum drift fail closed.
 - A repeat run behaves according to the migration contract without duplicate effects.
 
-**Evidence:** sanitized logs, schema snapshots, migration history, SQL assertions, failure-case results.
+**Evidence:** reviewed registry and provenance manifest, sanitized logs, schema snapshots, migration history, SQL assertions, failure-case results. Current design proposal: `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`.
 
 **Gate:** no CRM, booking or finance acceptance against a database whose migration chain is not proven.
 
@@ -292,14 +295,14 @@ Some work can be prepared in parallel as documentation-only review, but acceptan
 
 ## 6. Immediate next execution slice
 
-AP-00 static review is complete and recorded in `KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`. The next safe slice is **AP-01 preparation only**:
-1. Design a unique migration ID registry for the current main chain and only the bounded donor migrations selected for Phase A.
-2. Preserve main's `020_crm_history_integrity.sql`; do not apply PR #168's `020_real_estate_catalog.sql` or registry as written.
-3. Resolve dependencies for catalogue → buyer matching → booking/deal → showing/lifecycle; document checksums and fresh-install/upgrade behavior.
-4. Re-fetch the current main HEAD before creating any integration branch.
-5. Obtain explicit approval before editing migration files or the registry.
+AP-00 static review is complete. AP-01 migration design is recorded in `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md` against main HEAD `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`. The next safe slice is **static dependency reconciliation only**:
+1. Resolve the catalogue↔matching availability contract (`external_availability` vs donor `status`) and identify the exact source adaptation required.
+2. Review every proposed SQL statement for dependencies, constraint collisions, data preflights, rollback and idempotency.
+3. Confirm purchase-only `request_type` migration/backfill semantics without reclassifying ambiguous records.
+4. Freeze a reviewed allowlist and fresh-install/upgrade plans.
+5. Re-fetch current main before any integration branch; obtain explicit approval before editing SQL/source.
 
-AP-01 execution remains BLOCKED until the registry is reviewed and a disposable PostgreSQL environment plus explicit test execution path are available. Do not treat exhausted CI quota as permission to skip acceptance.
+AP-01 execution remains BLOCKED: no applied migration history, disposable PostgreSQL environment or executable test path has been verified. CI quota exhaustion does not waive acceptance.
 
 ## 7. Release blockers and non-goals
 
@@ -315,6 +318,6 @@ AP-01 execution remains BLOCKED until the registry is reviewed and a disposable 
 
 ## 8. Plan status
 
-This is a dependency-ordered acceptance plan, not evidence that any package has passed. AP-00 is **STATIC REVIEW COMPLETE**, but its migration-registry sub-gate remains blocked. AP-01 through AP-08 are **NOT STARTED / NOT ACCEPTED** unless separate execution evidence is linked. Current release remains:
+This is a dependency-ordered acceptance plan, not evidence that any package has passed. AP-00 is **STATIC REVIEW COMPLETE**. AP-01 is **PREPARATION IN PROGRESS / EXECUTION BLOCKED**; the registry proposal is not yet approved or executable. AP-02 through AP-08 are **NOT STARTED / NOT ACCEPTED** unless separate execution evidence is linked. Current release remains:
 
 **INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
