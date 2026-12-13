@@ -150,4 +150,4 @@ test('cash summary preserves unavailable aggregates instead of rendering fabrica
   assert.doesNotMatch(cash, /amount\('inflow','reconciled'\)\s*\|\|\s*'0/);
   assert.doesNotMatch(cash, /amount\('outflow','reconciled'\)\s*\|\|\s*'0/);
   assert.match(panel, /const amountText=value=>value==null\?'—':number\(value\);/);
-});;
+};
