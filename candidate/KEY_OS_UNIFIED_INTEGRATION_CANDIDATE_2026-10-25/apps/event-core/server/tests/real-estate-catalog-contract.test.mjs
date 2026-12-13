@@ -66,3 +66,9 @@ test('unknown availability and absent price clear stale verification timestamps'
   assert.equal(normalized.price,null);
   assert.equal(normalized.price_checked_at,null);
 });
+
+test('property area must satisfy the positive PostgreSQL numeric constraint',()=>{
+  assert.throws(()=>normalizeCatalogInput('properties',{
+    projectId:UUID,unitNumber:'42',areaSqm:0
+  }),/invalid_areaSqm/);
+});
