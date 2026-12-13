@@ -177,6 +177,7 @@ test('agent management summary renders cumulative month-end balances with cash-d
   assert.match(panel, /x\.recorded_history_difference/);
   assert.match(panel, /x\.balance_status==='not_available'/);
   assert.match(panel, /x\.outstanding_as_of==null\?'—':amountText\(x\.outstanding_as_of\)/);
+  assert.match(panel, /<th>Статус остатка<\/th><th>Значение подтверждённого остатка<\/th>/);
   assert.match(panel, /Не рассчитан: нет подтверждённого входящего остатка/);
   assert.match(panel, /полнота исторических записей и входящий остаток пока не подтверждены/);
   assert.match(appSource, /Array\.isArray\(value\?\.balancesByMonth\)/);
