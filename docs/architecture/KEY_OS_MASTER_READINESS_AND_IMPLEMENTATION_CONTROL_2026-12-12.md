@@ -1504,3 +1504,6 @@ WP-0.4ci runtime composition: `bankIntegrations.tochkaStatementRegistry.buildDra
 ### WP-0.4cj — statement registry persistence
 
 Status: PURE TRANSACTION PLAN + NON-RUNNABLE SQL DRAFT / TESTS AUTHORED-NOT_RUN / NOT PERSISTED. Deterministic sorted advisory locks; same identity + same digest returns existing records without writes; changed/unverifiable digest is a hard conflict. Atomic future insert sequence covers batch, line occurrences, account-scoped transaction observations and candidate-only provenance events. Added `.sql.draft` outside migration discovery with append-only UPDATE/DELETE/TRUNCATE guards. Fingerprint key version is explicit; HMAC rotation and cross-version identity remain owner/security gates. No DB writer, migration, endpoint or runtime activation. Product remains INTERNAL_ONLY / NOT RELEASE_READY.
+
+
+WP-0.4cj integrity refinement: the pure transaction plan revalidates batch/line consistency and recomputes line digests bound to provider transaction identity. Actor mismatch, malformed candidate UUIDs and pre-confirmed provenance are rejected. Tests remain AUTHORED / NOT_RUN.
