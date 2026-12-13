@@ -2043,3 +2043,15 @@ WP-0.4ch validation refinement: strict period/account/statement/currency and per
 
 
 WP-0.4ch idempotency/enablement refinement: require both exact read-only lookup seams before enabling the pipeline. On S3 conditional-create conflict, the archive adapter reads existing object metadata; matching content SHA-256 is an idempotent retry, while mismatched/missing digest is a hard identity conflict and manual review. Validate signed statement balances before archive write. This prevents a retry after a transient lookup failure from being misclassified as a duplicate-file conflict, without permitting overwrite. Tests AUTHORED / NOT_RUN.
+
+
+### WP-0.4ci — bank statement registry and provenance schema (2026-12-13)
+
+**Status:** DESIGN + PURE SOURCE CONTRACT IMPLEMENTED / TESTS AUTHORED-NOT_RUN / NO PERSISTENCE.
+
+- Drafted additive logical schema for immutable statement batches, line occurrences, account-wide transaction identity deduplication across overlapping statements, and append-only provenance decision events linking lines to existing canonical movements.
+- Provider account/statement/transaction identifiers are stored as keyed HMAC fingerprints only; original documents remain in private archive storage. No raw counterparty/purpose values in registry/audit.
+- Provenance candidate/confirmed/rejected events remain distinct from one-way movement reconciliation; no automatic confirmation and no mutation of financial movement facts.
+- Added `tochka-statement-registry-contract.mjs`, a pure builder that returns immutable-shaped version-1 batch/line metadata drafts with `persistenceStatus: not_persisted`; no SQL/DB calls.
+- Open owner/security decisions: HMAC key lifecycle, provider account→canonical account mapping, line↔movement cardinality/splits, role separation, retention, retry/quarantine and reconciliation evidence policy.
+- Tests added, AUTHORED / NOT_RUN. No migration, repository persistence, endpoint, scheduler, Actions, DB or runtime deployment. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
