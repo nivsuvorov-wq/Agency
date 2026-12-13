@@ -8578,3 +8578,214 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
 
 This section is a documentation-only architecture and static source trace. No source code, schema, migration, route allowlist, permission policy, UI, tests, CI, runtime, browser, database, external messaging, bank transfer, deployment or provider configuration was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 59. WP-08Z — Unified Search: Cross-Domain Discovery, Scope-Preserving Results and Canonical Navigation
+
+**Status:** architecture and static source reconciliation only. Reuses the existing global-search repository and canonical domain read routes. This contract does not authorize source edits, a second search engine, a new index service, a new permission, or exposure of currently restricted records.
+
+#### 59.1 Purpose
+
+Unified Search is the navigation layer for finding records across KEY OS without requiring the user to know which workspace contains them. It should answer:
+- Which canonical record matches this name, phone, identifier, project, property or business reference?
+- What type of record is it?
+- What minimal context helps distinguish duplicate/related results?
+- Where can the user open the canonical record?
+- Is the result current and visible under the user's own authorization scope?
+
+Search is discovery, not an alternative record detail API. Search results must be minimal and every destination must re-authorize access to the canonical resource.
+
+#### 59.2 Static source trace — current implementation
+
+Read-only source inspection on `feature/key-os-phase2-won-milestone-ui` confirmed:
+
+- `crm-global-search-repository.mjs` already implements `search(principal, rawQuery, {limit})`.
+- Query normalization uses Unicode NFKC, trims and collapses whitespace, requires 2–100 characters and rejects control characters. Result limit is bounded 1–60 (default 50).
+- Existing UNION search covers leads, contacts linked to at least one visible lead, tasks, interactions, deals/bookings, developers, residential projects and properties/units.
+- Agent search scopes leads, contacts and interactions to leads currently assigned to the agent. Task search includes tasks assigned to the agent or linked to a lead currently assigned to the agent. Deal search currently filters only by current lead owner, unlike the canonical deal detail scope which also permits the immutable booking-agent snapshot. This is an under-inclusive inconsistency for agents after lead reassignment, not a reason to broaden access.
+- The manager search currently searches all tasks, including standalone tasks, and matches against task title/description and linked contact fields. It returns task title and subtitle. This bypasses the separately documented manager task-detail scope gap and conflicts with D-07 aggregate-only policy for broad manager surfaces. Treat this as a P0 search-scope blocker: do not expose manager task results until a dedicated manager task scope is approved and enforced.
+- The repository principal validator accepts only active agent/manager users with UUID user IDs.
+- Event Core exposes GET `/api/crm/search?q=&limit=`; the handler validates query keys and bounds, then delegates to the repository.
+- Local Admin BFF has an explicit GET route allowlist for `/api/crm/search` with only `q` and `limit`.
+- The first-slice runtime constructs and injects the global-search repository.
+- The inspected `app.js` source does not establish an integrated global-search UI/command palette; current source includes local collection-specific search controls, not evidence of a unified authenticated search surface.
+- Existing search does not cover employee directory, calendar events, document register/attachments, finance records, KPI, notifications or audit history. These are not implied to be searchable merely because their workspaces exist.
+
+Source presence and route wiring do not prove canonical runtime activation or end-to-end search acceptance. The Event Core server remains unmounted by default pending WP-08P.
+
+#### 59.3 Searchable entity matrix
+
+| Entity | Current source support | First-release contract |
+|---|---|---|
+| Leads | Existing global search | Search only within canonical lead scope |
+| Contacts | Existing global search | Search only when at least one linked lead is visible; never expose orphan/foreign contact |
+| Tasks | Existing global search | Agent scope as existing; manager results blocked until manager task scope approved |
+| Interactions | Existing global search | Search only through visible linked lead; do not reveal notes from another agent's lead |
+| Deals/bookings | Existing global search | Agent visibility must match canonical deal scope: current responsible agent OR immutable booking-agent snapshot |
+| Developers | Existing global search | Search catalog fields permitted by catalog read policy |
+| Projects/complexes | Existing global search | Search catalog fields permitted by catalog read policy |
+| Properties/units | Existing global search | Search unit/building/section/project and permitted catalog fields; never reserve or mutate inventory |
+| Employees/agents | No global-search branch found | Defer until a narrow directory result contract is approved; existing manager directory is not automatically a universal search index |
+| Calendar/showings | No global-search branch found | Defer or add only minimal event title/time/type under existing calendar scope; do not expose attendee/contact details outside scope |
+| Deal documents/attachments | No global-search branch found | Defer; filenames and document metadata can be sensitive; require same-deal scope and scan/availability rules |
+| Finance | No global-search branch found | Keep out of general search in first release; manager-only finance workspace remains the entry point |
+| KPI, notifications, audit | No global-search branch found | Keep out of first-release global search; use dedicated workspaces and scoped histories |
+
+#### 59.4 Authorization contract: filter before match, projection and limit
+
+Search must follow the same resource scope as the canonical read route. Applying scope only after returning results is insufficient because result existence, count, order, snippets and latency can disclose hidden records.
+
+Required query shape for every entity:
+1. Resolve trusted active principal server-side.
+2. Apply canonical resource visibility predicate inside the SQL query (or call a scope-aware repository that does so).
+3. Apply search terms only to records within that scope.
+4. Project only the minimum fields required for a result card.
+5. Apply deterministic ordering and bounded limit after scope.
+6. On selection, open the canonical route, which independently rechecks resource scope and field authorization.
+
+Specific invariants:
+- Agent lead/contact/interaction visibility remains tied to current assigned lead scope.
+- Agent tasks retain existing rule: linked lead is mandatory and task is visible if assigned to agent OR linked lead is currently assigned to agent.
+- Agent deals must match canonical deal scope: current lead owner OR immutable booking-agent snapshot. Do not silently drop snapshot-owned historical deals from search.
+- Manager task search remains disabled until manager task list/detail scope and standalone-task policy are explicitly approved. Do not use manager role alone as blanket authorization for task descriptions.
+- Manager lead/deal/catalog search may use existing manager-scoped repositories; any contact fields returned remain subject to contact/field policy.
+- Finance and attachments never inherit access from a general search query.
+- Do not use client-side filtering, role-string checks, hidden result cards or guessed URLs as access control.
+
+#### 59.5 Query behavior and relevance
+
+**Input**
+- Preserve current normalization and bounds unless a separate owner decision changes them.
+- Debounce in UI (suggested 200–300 ms) and cancel/ignore stale responses with sequence guards.
+- Minimum 2 normalized characters; do not issue an unbounded empty query.
+- Limit 20 visible results in the initial overlay, with a bounded “show more” page if later supported. Repository maximum remains bounded.
+- Escape all rendered values; treat query and result text as untrusted data.
+- Search by exact UUID/record identifier may be offered as a separate exact-match path; never weaken ordinary text validation or infer entity access from a valid UUID.
+
+**Matching**
+- Prefer exact identifier, exact phone/email, exact name/unit, then prefix and token/substring matches. Ranking must be deterministic and explainable.
+- Existing `position(lower(query) in lower(concat_ws(...)))` behavior is substring matching, not full-text search or typo tolerance. Do not claim fuzzy/semantic search.
+- Do not add fuzzy cross-entity joins that return a result outside the entity's scope.
+- Normalize phone punctuation only in a dedicated comparison expression; preserve original display value and do not rewrite stored data.
+- Do not search attachment binary contents, private notes, finance memo fields or employee credentials.
+- No AI-generated snippets, inferred identities or automatic duplicate merging.
+
+**Grouping**
+- Group by entity type with stable labels: Leads, Contacts, Tasks, Interactions, Deals, Developers, Projects, Properties.
+- Within group order by exactness/relevance then updated/occurred/booked timestamp; current repository uses timestamp-first ordering, so any relevance-ranking change needs a separate tested implementation contract.
+- Display entity type and a minimal, non-sensitive distinguishing subtitle; do not put phone/email or private task descriptions into broad manager results by default.
+
+#### 59.6 Result card and navigation contract
+
+Minimal card:
+- entity type;
+- title/name or safe display label;
+- one-line, non-sensitive distinguishing context;
+- status only where canonical read policy permits;
+- timestamp with explicit basis (received, updated, booked, occurred, due, etc.);
+- canonical entity ID held internally for navigation;
+- no copied detail payload.
+
+Navigation:
+- Lead → canonical lead detail.
+- Contact → canonical contact detail/linked leads, if the user has scope.
+- Task → canonical task detail only when current task scope permits; manager task route remains unavailable until approved.
+- Interaction → canonical lead timeline/interaction detail under lead scope.
+- Deal → canonical deal detail under current-owner or booking-agent snapshot scope.
+- Developer/project/property → canonical catalog detail/read route; inventory remains read-only from search.
+- A stale/deleted/inaccessible record returns the same safe not-found/forbidden handling as canonical route; do not display a stale cached preview.
+- No search result may navigate directly to an attachment download URL or finance detail without canonical authorization.
+
+#### 59.7 Search UI and interaction model
+
+Recommended universal entry:
+- Header search field available from authenticated KEY OS workspaces.
+- Keyboard shortcut may be supported on desktop; mobile gets a visible search affordance.
+- Search overlay/panel with recent query history only if privacy and retention policy is approved; default first release stores no query history.
+- Empty state: examples of supported search targets; do not reveal hidden entity categories.
+- Loading state and explicit error state.
+- Result groups with per-entity counts only for visible results returned in the bounded response; do not expose hidden global counts.
+- “No results” means no visible matches for this user, not necessarily no such record exists.
+- Keyboard navigation and screen-reader labels; focus returns to search field on close.
+- Mobile result cards remain compact and open the canonical page, not require hover.
+- Search must not open a new global dashboard or replace existing workspace navigation.
+
+#### 59.8 Data freshness, pagination and performance
+
+- Search executes against canonical PostgreSQL tables in the current repository; no separate search index is established.
+- Result ordering uses source timestamps and stable entity/id tie-breakers.
+- Limit is bounded; current implementation returns one limited result set and has no cursor/continuation contract.
+- First release should keep the bounded overlay and avoid claiming exhaustive results. A “more results” interaction requires a stable cursor that preserves query and authorization scope; do not implement offset pagination over changing result sets without explicit acceptance.
+- Show a lightweight “обновлено при поиске” timestamp rather than a false universal freshness timestamp.
+- If the query times out or any repository branch fails, return a visible search error; do not silently return partial results unless the API explicitly identifies failed entity groups.
+- Future per-entity partial failures require a response contract that labels each group success/failed and never converts failed to empty.
+- Performance tuning (indexes, trigram/full-text, materialized search projection) must follow query-plan evidence and migration review. No speculative indexes or new service in this architecture-only phase.
+
+#### 59.9 Gaps and implementation backlog
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| Z-01 | P0 | Manager global search currently exposes task titles/descriptions and standalone tasks without an approved manager task detail scope; disable manager task branch/results until scope is approved. |
+| Z-02 | P1 | Agent deal search uses current lead owner only, while canonical deal detail permits current lead owner OR immutable booking-agent snapshot; align search to canonical scope. |
+| Z-03 | P1 | No integrated universal search UI is established in inspected `app.js`; add authenticated header/command-palette entry only after source-edit gate and UI contract approval. |
+| Z-04 | P1 | Search currently omits employees, calendar/showings, documents/attachments, finance, KPI, notifications and audit; keep excluded categories explicit rather than implying universal coverage. |
+| Z-05 | P1 | Existing result projection includes contact phone/email in contact subtitles and searches interaction notes/task descriptions. Review minimal field policy; avoid sensitive snippets in result cards and ensure search predicates remain scoped. |
+| Z-06 | P1 | Current ordering is timestamp-first, not relevance-ranked; either label current behavior or introduce deterministic relevance with tests. |
+| Z-07 | P1 | Single bounded result set has no cursor; do not imply exhaustive results or add “show more” until stable scoped cursor exists. |
+| Z-08 | P1 | No per-entity partial failure/freshness contract; surface full query failure and avoid false empty results. |
+| Z-09 | P2 | Add exact identifier/phone normalization and prefix matching only with explicit query contract and privacy-safe tests. |
+| Z-10 | P2 | Add database indexes/full-text/trigram only after measured query plans, with migration and rollback review. |
+
+#### 59.10 Acceptance scenarios
+
+1. An agent searching another agent's lead name, phone or email receives no result and cannot infer its existence through counts/order/snippets.
+2. An agent searches a contact linked to both visible and hidden leads; only the visible lead association is disclosed.
+3. An agent sees a task assigned to them even when the linked lead is owned by another agent, subject to existing task scope.
+4. An agent sees a task for their lead when assigned to another agent, subject to existing task scope.
+5. A standalone task is not exposed to an agent through global search.
+6. Manager task results are absent until manager task scope is explicitly approved; no task title/description is leaked.
+7. Agent search finds a deal through immutable booking-agent snapshot after lead reassignment, matching canonical deal detail scope.
+8. Agent search does not reveal a deal if neither current lead owner nor booking-agent snapshot matches.
+9. Manager can search agency leads/deals within manager canonical scope.
+10. A hidden contact cannot be surfaced by searching its phone/email when no visible lead links it.
+11. A valid UUID does not bypass entity authorization.
+12. A search result selection rechecks canonical authorization and does not rely on cached card data.
+13. Deleted/inaccessible records do not reveal whether the ID exists outside scope.
+14. Query shorter than two normalized characters is rejected without querying the database.
+15. Query over 100 characters or containing control characters is rejected.
+16. Unicode compatibility forms and repeated whitespace normalize consistently.
+17. Phone normalization does not mutate stored contact values.
+18. Result count/limit is applied after authorization scope.
+19. No hidden entity counts are exposed in empty state or group headers.
+20. Result cards do not show private task descriptions, interaction notes, finance memos or attachment filenames.
+21. Search does not return finance, bank movement or agent compensation records in first release.
+22. Search does not return attachment content or download URLs.
+23. Catalog search never changes property status or developer inventory.
+24. Stale result selection is handled by canonical not-found/forbidden response.
+25. Search timeout is visible as error, not “no results”.
+26. Bounded result list is not labelled exhaustive; no “show more” without stable scoped cursor.
+27. Manager and agent see different result sets from the same query according to repository scope.
+28. Search result rendering safely escapes untrusted query and database values.
+29. Stale network response cannot overwrite a newer query's result set.
+30. No query history is persisted by default.
+31. Search remains read-only and creates no audit/domain event.
+32. BFF rejects unsupported methods, query keys and duplicate query parameters.
+
+#### 59.11 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `crm-global-search-repository.mjs` | `e89ac9f93da2914f8497a7380ef292329ca30a11` |
+| `crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `first-slice-crm-runtime.mjs` | `d341aae32f14364ceeb9a5ce78131afd53f73e44` |
+| `task-scope-repository.mjs` | `e5378364fd7cff677066da76ece7d2cdbaee6bd1` |
+| `deal-scope-repository.mjs` | `82d31b21655e5ea45f113dc71e46ff122ecab21c` |
+| `real-estate-catalog-repository.mjs` | `c376490ead77a2efac9e43942d55dbd8eaca36f4` |
+| `app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+This section is a documentation-only architecture and static source trace. No source code, schema, index, migration, route allowlist, permission policy, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
