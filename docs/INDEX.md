@@ -5,6 +5,8 @@
 
 ## Рекомендуемый порядок чтения
 
+- [Integration Inventory & Recovery Checkpoint](audits/KEY_OS_INTEGRATION_INVENTORY_RECOVERY_CHECKPOINT_2026-12-13.md) — verified PR dependency map, recovery branches, merge status and integration policy; not a release-readiness claim.
+
 ### Общие правила и стартовая точка
 
 1. [Рабочее соглашение](WORKING_AGREEMENT.md) — обязательные правила взаимодействия, технической автономии, проверки и фиксации решений.
