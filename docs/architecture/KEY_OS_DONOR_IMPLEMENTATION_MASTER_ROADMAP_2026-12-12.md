@@ -1639,3 +1639,8 @@ Approval covers business scope only. Existing `interest_type` / `interest` mappi
 ### Request-type field compatibility finding (2026-12-13)
 
 Static source review confirms no dedicated request-direction field exists. `interest_type` / `interest` are used by both manual and external ingress for narrower enquiry topics (including `price`); do not repurpose them as purchase/sale. Recommend a separate `request_type` discriminator, preserve existing interest fields, keep unclassifiable legacy/webhook records unresolved, and never infer from free text or campaign metadata. Investment intent requires its own optional subtype contract under purchase. Actual distinct-value counts and provider form coverage require guarded PostgreSQL/data inventory before migration. No implementation authorized by this finding. See lifecycle contract §16.
+
+
+### Lead request data contract (design gate)
+
+Owner-approved business scope is purchase + owner-side sale; investment acquisition is a purchase intent; rental workflows are deferred. The new draft proposes a distinct nullable `request_type`, preserves `interest_type` / `interest`, leaves legacy/unverified provider records unresolved, and specifies optional purchase/sale detail payloads, manual/webhook contracts, migration and UI rollout. Current Local Admin incorrectly conflates request type and enquiry topic in a free-text field. The design is not implementation-approved; field names, purchase-purpose vocabulary, provider mapping, schema, API and UI still need approval. See `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md`.
