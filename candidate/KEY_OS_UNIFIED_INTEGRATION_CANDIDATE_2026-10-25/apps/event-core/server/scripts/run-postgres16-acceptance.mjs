@@ -35,7 +35,7 @@ try {
     connectionString: process.env.KEY_OS_TEST_DATABASE_URL,
     allowDestructiveTests: process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS
   });
-  console.log(`PREFLIGHT PASS: PostgreSQL 16; database=${liveTarget.database}; host=${liveTarget.host}; port=${liveTarget.port}; live address=${liveTarget.serverAddress}; public schema has no objects.`);
+  console.log(`PREFLIGHT PASS: PostgreSQL 16; database=${liveTarget.database}; host=${liveTarget.host}; port=${liveTarget.port}; server address=${liveTarget.serverAddress}; client address=${liveTarget.clientAddress}; public schema has no objects.`);
 } catch (error) {
   console.error(error?.message || error);
   process.exitCode = 2;
