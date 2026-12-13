@@ -705,13 +705,16 @@ async function assertCrmRelationalIntegrity() {
     `INSERT INTO key_contacts (name, phone, email)
      VALUES ('Relation B', '+7 999 101-10-02', 'relation-b@example.test') RETURNING id`
   );
-  const actor = await client.query(
+  const actors = await client.query(
     `INSERT INTO key_users (email, display_name, role)
-     VALUES ('relation-agent@example.test', 'Relation Agent', 'agent') RETURNING id`
+     VALUES ('relation-agent-a@example.test', 'Relation Agent A', 'agent'),
+            ('relation-agent-b@example.test', 'Relation Agent B', 'agent')
+     RETURNING id`
   );
   const contactAId = contactA.rows[0].id;
   const contactBId = contactB.rows[0].id;
-  const actorId = actor.rows[0].id;
+  const actorId = actors.rows[0].id;
+  const secondActorId = actors.rows[1].id;
   const leadAId = randomUUID();
   const leadBId = randomUUID();
 
@@ -774,24 +777,56 @@ async function assertCrmRelationalIntegrity() {
     error => error?.code === '23505'
   );
 
+  // Assignment history must point to the exact lead currently linked to its task.
+  await assert.rejects(
+    client.query(
+      `INSERT INTO key_task_assignments
+         (task_id, lead_id, previous_assignee_id, new_assignee_id, actor_id, request_id)
+       VALUES ($1,$2,$3,$4,$3,$5)`,
+      [taskId, leadBId, actorId, secondActorId, `wrong-task-lead-${randomUUID()}`]
+    ),
+    error => error?.code === '23503' && error?.constraint === 'key_task_assignments_task_lead_fk'
+  );
+
   await assert.rejects(
     client.query('DELETE FROM key_interactions WHERE id=$1', [interactionId]),
     error => error?.code === '23503'
   );
 
-  await client.query('DELETE FROM key_leads WHERE lead_id=$1', [leadAId]);
+  // Hard deletion must not detach business history or turn an active task into
+  // a standalone row that disappears from lead-scoped task views.
+  await assert.rejects(
+    client.query('DELETE FROM key_leads WHERE lead_id=$1', [leadAId]),
+    error => error?.code === '23503' &&
+      ['key_interactions_lead_contact_fk', 'key_tasks_lead_contact_fk'].includes(error?.constraint)
+  );
   const preserved = await client.query(
-    `SELECT i.contact_id AS interaction_contact, i.lead_id AS interaction_lead,
-            t.contact_id AS task_contact, t.lead_id AS task_lead
-     FROM key_interactions i JOIN key_tasks t ON t.interaction_id=i.id
-     WHERE i.id=$1 AND t.id=$2`,
-    [interactionId, taskId]
+    `SELECT l.lead_id, i.contact_id AS interaction_contact, i.lead_id AS interaction_lead,
+            t.contact_id AS task_contact, t.lead_id AS task_lead, t.status, t.assigned_to
+     FROM key_leads l
+     JOIN key_interactions i ON i.lead_id=l.lead_id
+     JOIN key_tasks t ON t.interaction_id=i.id
+     WHERE l.lead_id=$1 AND i.id=$2 AND t.id=$3`,
+    [leadAId, interactionId, taskId]
   );
   assert.equal(preserved.rowCount, 1);
-  assert.equal(preserved.rows[0].interaction_contact, contactAId, 'lead deletion must preserve interaction contact');
-  assert.equal(preserved.rows[0].task_contact, contactAId, 'lead deletion must preserve task contact');
-  assert.equal(preserved.rows[0].interaction_lead, null, 'lead deletion must clear only optional interaction lead');
-  assert.equal(preserved.rows[0].task_lead, null, 'lead deletion must clear only optional task lead');
+  assert.equal(preserved.rows[0].lead_id, leadAId);
+  assert.equal(preserved.rows[0].interaction_contact, contactAId);
+  assert.equal(preserved.rows[0].interaction_lead, leadAId);
+  assert.equal(preserved.rows[0].task_contact, contactAId);
+  assert.equal(preserved.rows[0].task_lead, leadAId);
+  assert.equal(preserved.rows[0].status, 'open');
+  assert.equal(preserved.rows[0].assigned_to, actorId);
+
+  await assert.rejects(
+    client.query('DELETE FROM key_contacts WHERE id=$1', [contactAId]),
+    error => error?.code === '23503'
+  );
+  const contactStillExists = await client.query(
+    'SELECT id FROM key_contacts WHERE id=$1', [contactAId]
+  );
+  assert.equal(contactStillExists.rowCount, 1,
+    'contact deletion must be restricted while lead, interaction and task history reference it');
 }
 
 async function assertRelationalIntegrityPreflightRollback() {
