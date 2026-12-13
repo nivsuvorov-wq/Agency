@@ -87,6 +87,9 @@ test('archive rejects unsupported content, invalid identities and oversized payl
     accountId: 'a', statementId: 's', body: 'not bytes'
   }), /invalid_statement_archive_body/);
   await assert.rejects(storage.putStatementArtifact({
+    accountId: 'a', statementId: 's', body: Buffer.from('not json')
+  }), /statement_archive_invalid_json/);
+  await assert.rejects(storage.putStatementArtifact({
     accountId: 'a', statementId: 's', body: Buffer.alloc(20 * 1024 * 1024 + 1)
   }), /invalid_statement_archive_body/);
   assert.equal(calls.length, 0);
