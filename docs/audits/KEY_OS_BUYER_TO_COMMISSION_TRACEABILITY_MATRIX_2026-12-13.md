@@ -162,3 +162,7 @@ The 021–040 donor SQL files have now been inspected individually against main 
 Migration safety is not yet operationally established. Event Core has a PostgreSQL 16 acceptance harness that applies SQL files explicitly inside tests, but no manifest-backed Event Core migration runner/history/checksum mechanism was found in the inspected server package. The Local Admin checksum migrator is separate and must not be used for Event Core; its own runner does not enforce the acceptance wrapper's host/database target guard before connecting.
 
 AP-01 therefore also requires an Event Core-specific explicit manifest/runner, pre-connection target guard, advisory serialization, transactional DDL+history checksum, fail-closed history handling, and fresh-install plus known-baseline upgrade acceptance. PostgreSQL 16 is the current candidate test target. Source presence and static test contracts do not count as executed migration acceptance.
+
+### AP-01 owner decisions (2026-12-13)
+
+The migration allowlist remains draft pending the owner/security choices recorded in proposal §14: migration 031 first-release scope; DB guards for showing actor/end-time and lifecycle transitions; attachment actor FK/retention; treatment of historical signed-evidence rows; availability freshness SLA; and project-only booking validity. Technical preflights (pair mismatches, lifecycle seed coverage, outbox event types, historical status/request intent) remain mandatory regardless of those choices. No schema or runtime changes have been applied.
