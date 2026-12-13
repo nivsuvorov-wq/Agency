@@ -268,6 +268,54 @@ Do not import PR #168's full app.js, crm-http.mjs, auth proxy, migration registr
 ### Acceptance target for this slice
 A manager can create/update developers, projects and properties; an agent can read permitted catalogue records; unavailable/stale developer availability is not presented as guaranteed stock. This slice is useful only when the UI, API and database migration work together. Merely adding the repository file is not completion.
 
+
+## First 10-person catalogue integration branch — 2026-12-14
+
+A new branch was created from current main: `integration/key-os-10p-catalogue`.
+Latest branch HEAD: `095f68441d1058a6627df2b44e935030e129eb63`.
+GitHub compare: 12 commits ahead, 0 behind, 12 changed files; main itself has not been changed by this implementation slice.
+
+### Ported bounded capabilities
+- Added `real-estate-catalog-repository.mjs` from #168 as source material.
+- Added canonical `023_real_estate_catalog.sql`, not donor 020. Added database CHECK constraints requiring timestamps for non-unknown availability and for any recorded price.
+- Added catalogue input contract tests and dedicated guarded HTTP route tests.
+- Wired repository into first-slice Event Core runtime.
+- Added catalogue API endpoints with named permissions: `catalog.read` (agent + manager), `catalog.manage` (manager only), plus existing CSRF/mutation verification.
+- Added Local Admin proxy allowlist and proxy tests.
+- Added catalogue UI and styles to the current main version of `app.js`, explicitly preserving the manager contact-data masking and existing task-status PATCH flow.
+
+### Still required before merge
+1. Add catalogue tests to a real executed run; no test has been executed in this session.
+2. Run the Event Core unit suite. Package script is `node --test --test-concurrency=1 tests/*.test.mjs`.
+3. Reconcile migration 023 with AP-01 canonical 021/022 chain and migration registry/runner. 023 exists on the branch but is not yet accepted/applied.
+4. Add/verify PostgreSQL acceptance for the full migration and CRUD path.
+5. Confirm current Local Admin page and Event Core BFF routes in a browser/E2E rehearsal.
+6. Review UI behavior for agent read vs manager write, stale/unknown availability, and exact money input.
+7. Only then open/advance a PR for merge.
+
+**Status:** implementation in progress; not merged; not tested; not production-ready. CI quota remains exhausted. No claim of passing tests or database acceptance.
+
+
+### Updated branch checkpoint — 2026-12-14
+
+Latest `integration/key-os-10p-catalogue` HEAD: `57663481c395222c474b9d1306bfbed2bcf5754d`.
+Current compare against main: 15 commits ahead, 1 behind; 13 changed files. The one behind commit is a subsequent main documentation/register update, not an application-code dependency. Sync this documentation-only main change before PR review.
+
+Static source correction during review:
+- The first route-matcher draft had malformed escaping/truncation in the Local Admin allowlist. It was replaced with a complete explicit route table and the Event Core catalogue regexes were corrected. The current branch source was re-fetched after correction.
+- This is why the slice remains unmerged until an actual test run.
+
+Owner-policy boundary:
+- `catalog.read` (agent + manager) and `catalog.manage` (manager) have been added to the candidate action policy and tests.
+- D-05 documentation marks both as **PROPOSED / owner confirmation pending**, not owner-approved. Do not merge or enable this capability in a release until the owner confirms the role split.
+
+Current state:
+- Implementation files and tests are authored on the isolated integration branch.
+- No tests executed; no PostgreSQL migration applied; no browser/E2E run.
+- CI remains unavailable due monthly quota.
+- No PR opened and nothing merged into main.
+- Next: sync main's latest docs commit, inspect full branch diff, resolve D-05 permission confirmation, then run unit tests if a local runtime is available. If tests cannot be run, keep the branch draft and state the gap; do not claim acceptance.
+
 ## Verification boundaries
 
 - This register is generated from GitHub PR metadata, not from a complete file-by-file diff of every PR.
@@ -275,3 +323,24 @@ A manager can create/update developers, projects and properties; an agent can re
 - CI monthly quota is exhausted; no new CI success is claimed.
 - PostgreSQL/browser/E2E execution is not claimed unless separately recorded for the specific candidate.
 - Next reconciliation must compare current main with the candidate head and list unique files/commits; then select bounded missing functionality. Avoid more broad architecture audits.
+
+### PR #169 — bounded catalogue integration (2026-12-14)
+
+Draft PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+Branch: `integration/key-os-10p-catalogue`.
+
+Owner has confirmed the first-release role split:
+- Manager: create/update developers, projects and properties.
+- Agent: read-only catalogue access for buyer matching.
+- No delete authority; catalogue permissions do not grant buyer PII access.
+
+Migration 023 was corrected to follow the canonical runner contract: no embedded BEGIN/COMMIT; object dependencies are main 003 (`key_users`) and 005 (`key_audit_events`). The canonical runner/manifest itself remains draft/unapproved; migration 023 must not be applied until that runner is accepted.
+
+PR #169 is intentionally draft and not mergeable/releasable yet:
+- 17 commits / 13 changed files at creation.
+- Unit, PostgreSQL and browser tests have not been executed.
+- CI quota is exhausted.
+- Main has two documentation commits not yet in the branch; branch sync is being performed as a merge commit.
+- No production database touched; nothing merged into main.
+
+Next delivery gate: sync main, execute the focused and full unit suites locally if runtime is available, then PostgreSQL acceptance and browser rehearsal. Keep this PR draft until all gates pass.
