@@ -404,3 +404,15 @@ Design draft: `docs/finance/KEY_OS_BANK_STATEMENT_IMPORT_AND_RECONCILIATION_DESI
 - Existing reconciled movement evidence is never overwritten; a separate append-only provenance link is proposed.
 - Batch completeness is distinct from parsed/imported/reconciled counts; partial statements cannot claim full-period reconciliation.
 - No parser, upload endpoint/UI, staging schema, connector, migration or runtime change is authorized by this draft.
+
+## 7.20. Unified financial journal and traceability — WP-0.4by design gate (2026-12-13)
+
+Design draft: `KEY_OS_UNIFIED_FINANCIAL_JOURNAL_AND_TRACEABILITY_DESIGN_DRAFT_2026-12-13.md`.
+
+The unified financial journal is a read-only projection over existing canonical records and source events, not a second ledger or generic event store. It connects Deal → commission basis/evidence/recognition → reconciled receipt → direct costs → approved agent month-close/obligation → reconciled payout/allocation; Campaign → reviewed UTM cohort → lead/deal → approved attribution → marketing spend → canonical expense → reconciled cash; Agent → month-close → obligation → payout; Bank account → statement batch/line → movement → reconciliation → cash flow.
+
+Every item must expose source identity, event layer/basis, effective date, recorded_at, currency, explicit entity references, evidence/provenance, quality reasons and as-of/policy version. Operational, contractual, forecast, budget, commitment, accrual, cash, settlement, attribution, management result and control events remain separate. Do not aggregate across layers or currencies. Movement allocations do not create cash movements; payouts do not create a second P&L expense; recorded marketing spend is not payment evidence.
+
+Static source review found existing separate read models but no complete cross-register journal/timeline contract. `getDealFinance` is deal-centric; CFO snapshot lacks campaign/spend, statement provenance, obligation lifecycle, settlement allocations, approved month-close, budget and recognition snapshots; marketing analytics is a separate campaign read model and ROMI remains not_calculated. This is a candidate-source finding, not production runtime verification.
+
+No new journal table, duplicate event store, source/API/schema/UI/migration/test or runtime behavior is approved by this draft. Read-only projection, stable source IDs, access-checked drill-down and cursor pagination are proposed. P&L/contribution/ROMI remain blocked by existing policy gates.
