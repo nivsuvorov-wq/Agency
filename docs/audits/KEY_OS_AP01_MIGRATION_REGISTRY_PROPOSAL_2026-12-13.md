@@ -237,7 +237,7 @@ Next permitted slice: finish the catalogue↔matching schema contract and run a 
 
 ### 10.1 Current main HEAD after documentation synchronization
 
-The planning inventory was captured at `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`. Subsequent documentation-only commits advanced `main` to `14779db61d1c3505dca0b6658574ee496891cde8`. GitHub compare reports six changed paths, all under `docs/`; no SQL or application source changed. The main SQL inventory and blob identities in §2 therefore remain valid at the current main HEAD.
+The planning inventory was captured at `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`. All subsequent commits in this AP-01 documentation pass change only `docs/` paths; GitHub compare from the planning inventory reports no SQL or application-source changes. The main SQL inventory and blob identities in §2 therefore remain valid on current `main`, including after this documentation update.
 
 ### 10.2 Lead outcome synchronization is not supplied by the donor lifecycle repository
 
