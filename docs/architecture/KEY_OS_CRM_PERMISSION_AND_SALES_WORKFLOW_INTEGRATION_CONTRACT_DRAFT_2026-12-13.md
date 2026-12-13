@@ -1608,3 +1608,276 @@ Exit criteria:
 - all positive/negative acceptance cases are authored and later executed only after the project execution gate is lifted.
 
 **Boundary:** this is a documentation-only architecture and integration plan. No production source, schema, migration, BFF route, UI or permission behavior is modified. No tests, CI, runtime, browser, database, migrations or deployment are run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 19. WP-AUTH-DYNAMIC-03 — Query & Field Authorization
+
+**Status:** source-backed query/field security contract and implementation sequence. Documentation only; no source behavior changed.  
+**Purpose:** ensure that a principal cannot learn a field or record through any query capability when direct projection is not authorized. Authorization applies to *how* a field is used, not only whether its value is returned in a visible column.  
+**Source baseline:** active candidate branch files inspected: \`crm-record-scope-repository.mjs\`, \`crm-filter-group-sql.mjs\`, \`record-relation-repository.mjs\`, \`object-field-metadata-repository.mjs\`, and \`crm-saved-view-repository.mjs\`.
+
+### 19.1 Core rule
+
+A field is not simply "visible" or "hidden". Each actor/resource/field tuple has independent capabilities:
+
+- \`readable\`: may return the field value;
+- \`filterable\`: may use it in a predicate;
+- \`sortable\`: may influence row order;
+- \`groupable\`: may influence buckets and aggregate counts;
+- \`aggregatable\`: may use it in count/distinct/min/max/sum/average operations where the data type permits;
+- \`relationReadable\`: may traverse a relation and read the target field;
+- \`searchable\`: may use it in global or object search;
+- \`writable\`: may create/update the field through an independently authorized mutation.
+
+Every capability defaults to false. A role label or metadata visibility flag is not a capability grant. A capability is granted only by the server-owned Object/Action Policy Registry for the exact resource, action, principal class, field and operation.
+
+**Non-interference requirement:** if an actor is not authorized to read a field, that field must not influence any observable response for that actor—not values, result membership, counts, ordering, group labels, empty/not-empty state, relation cardinality, error differences or saved-view output.
+
+### 19.2 Source-backed findings
+
+#### A. Native fields and shared capabilities
+
+In \`crm-record-scope-repository.mjs\`:
+- \`CRM_RECORD_QUERY_CAPABILITIES\` is generated from a shared object field list and grants the same columns/filters/sorts/groupBy field sets to both supported roles.
+- Native contact fields include \`name\`, \`phone\`, \`email\`; task fields include \`title\`, \`description\`, \`status\`, \`priority\`, \`due_at\`; deal fields include booking/project/property/booking-agent attributes.
+- \`listAvailableColumns\` marks native columns sortable, groupable and filterable. This is not actor/action-specific field authorization.
+- The generic manager scope for contacts/tasks/interactions/deals remains the active-manager existence check documented in sections 15 and 18.
+- Related sort branches use a manager-active check instead of the target object's approved row scope.
+
+#### B. Filter compiler and related-field predicates
+
+In \`crm-filter-group-sql.mjs\`:
+- The compiler validates fields against a supplied field map and binds values, which is a useful SQL-injection boundary.
+- However, its context accepts a role string and uses a manager-active check in related-object predicates instead of target-object authorization.
+- Custom-field visibility checks \`agentVisible\` / \`managerVisible\`, but do not themselves prove the parent record is within the actor's row scope.
+- A related-field filter can affect whether a source record appears even if the target field must not be visible to the actor.
+
+Therefore safe identifier mapping and parameter binding are necessary but insufficient: the compiler must receive an already validated field capability and a target-object row-scope policy.
+
+#### C. Saved views
+
+In \`crm-saved-view-repository.mjs\`:
+- Saved-view definitions have static object-level columns, filters, sorts, groupBy and extension capabilities.
+- Contact saved-view configuration includes phone and email in column/sort/filter sets; task and deal views have their own static lists.
+- Custom and related field extensions are enabled in the configuration.
+- Definition-time validation does not replace execution-time authorization. A view can outlive a role change, field policy change, record reassignment, relation change or metadata change.
+
+Every execution must therefore revalidate the saved definition under the current actor, current row scope, current field capabilities and current target relation scope. A saved view is a query preference, never an authorization grant.
+
+#### D. Metadata and custom fields
+
+In \`object-field-metadata-repository.mjs\` and generic record value paths:
+- Role-visible metadata controls presentation, but is not a substitute for parent record authorization.
+- Custom field values can be read in single and bulk paths; every record in the batch must pass the same object row policy before values are returned.
+- Field visibility must be checked after parent record scope, and field operation capability must be checked separately.
+- Metadata configuration permission does not imply access to records or values.
+
+### 19.3 Canonical field-policy decision
+
+The authorization layer resolves a canonical descriptor from a server-owned registry:
+
+\`\`\`js
+{
+  object: "contacts",
+  field: "phone",
+  capabilities: {
+    readable: false,
+    filterable: false,
+    sortable: false,
+    groupable: false,
+    aggregatable: false,
+    relationReadable: false,
+    searchable: false,
+    writable: false
+  }
+}
+\`\`\`
+
+This is an illustrative deny descriptor, not a literal role policy for all actors. Actual capabilities are defined per approved action and actor scope. The client never supplies the capability map, SQL expression, table, join or policy ID.
+
+The repository maps canonical field keys to static SQL expressions. A field key unknown to the exact object/action is rejected. The compiler must not silently drop an invalid field or replace it with a default.
+
+### 19.4 Capability matrix by query operation
+
+| Query operation | Required capability | Additional authorization |
+|---|---|---|
+| Select/column | \`readable\` | Row scope for every returned record |
+| Filter \`eq\` / \`contains\` | \`filterable\` | Operator and value type allowed for field |
+| Filter \`empty\` / \`not_empty\` | \`filterable\` | Must not reveal hidden-field presence |
+| Sort | \`sortable\` | Same row scope; stable tie-breaker |
+| Group-by | \`groupable\` | Group labels and counts must be authorized |
+| Aggregate | \`aggregatable\` | Function/type allowlist and scoped input rows |
+| Relation projection | \`relationReadable\` + target \`readable\` | Source and target row scope independently |
+| Relation filter/sort/group | Target \`filterable\` / \`sortable\` / \`groupable\` | No target cardinality or existence side channel |
+| Global search | \`searchable\` | Search result record scope and field projection |
+| Custom-field read | \`readable\` | Parent row scope first, then current field visibility |
+| Custom-field write | \`writable\` | Named write action, parent scope, validation and transaction |
+| Saved-view replay | Each capability required by stored operation | Revalidate current actor and all referenced resources |
+
+### 19.5 Operator and type policy
+
+Field capability alone does not authorize every operator. The registry must define allowed operators by field type and action.
+
+Safe baseline:
+- text: exact equality and bounded contains only when explicitly granted;
+- phone/email: exact matching only when explicitly granted; no generic contains or global search by default;
+- dates: approved comparison operators and bounded ranges;
+- numbers/currency: typed comparisons; currency values never mixed across currencies without explicit normalized semantics;
+- enum/status: allowlisted equality/in-list operations;
+- long text/notes: no filter/sort/group/search by default;
+- identifiers, actor IDs and internal references: no user-visible filtering/sorting unless a named workflow requires it;
+- empty/not-empty: treated as a data disclosure operation and denied unless explicitly granted.
+
+No implicit coercion from arbitrary JSON to text should be used to bypass type restrictions. Values are normalized and validated before binding. Wildcards, maximum value length, list length, date range, nesting depth and query cost are bounded per field/operator.
+
+### 19.6 Row scope must survive every query shape
+
+The same object row-scope predicate must constrain:
+- initial page selection;
+- total count and cursor/offset pagination;
+- next-page existence and has-more indicators;
+- grouped result rows and group counts;
+- aggregate and distinct queries;
+- sort subqueries and relation-value subqueries;
+- nested AND/OR filter branches;
+- custom field existence predicates;
+- relation EXISTS/NOT EXISTS predicates;
+- widget data requests and record-page expansions;
+- exports and bulk reads if introduced;
+- saved-view execution and global search.
+
+A query is not safe if its visible page is scoped but its count, group totals, sort key, relation subquery or export query is broader. The query compiler should produce one validated query plan consumed by all repository query paths, while each repository retains control over static SQL and domain joins.
+
+### 19.7 Relation non-interference
+
+A relation is a two-resource authorization problem:
+1. authorize source object and source row;
+2. authorize relation metadata for the exact operation;
+3. authorize target object and target row;
+4. authorize target field and operation;
+5. only then return or use the related value.
+
+If target access is denied, the endpoint must not disclose whether the target exists, its count, labels, sort position or matching status. The API must use a consistent response contract for denied and absent related records, subject to existing not-found/forbidden semantics.
+
+For inverse relations, source/target roles reverse, but both object policies still apply. Relation metadata visibility or configuration rights never imply data access. Related filter/sort/group paths must call the same target policy as direct target reads; they cannot maintain their own role-specific shortcut.
+
+### 19.8 Saved-view and widget replay
+
+At every execution (not only save time):
+- validate the saved view's object and view type;
+- validate every selected column using \`readable\`;
+- validate each filter and operator using \`filterable\`;
+- validate each sort using \`sortable\`;
+- validate grouping and aggregates using their separate capabilities;
+- revalidate custom fields against current active metadata and parent scope;
+- revalidate relation key, target object, target row and target field;
+- reapply current record scope to page, count, grouping and relation subqueries;
+- reject or require user repair if any stored element is no longer authorized.
+
+Do not silently remove a forbidden filter or sort: doing so changes the meaning of the view and can return a broader result set. Do not silently substitute another field. Return a stable \`saved_view_requires_repair\` class error without naming sensitive field values. Widgets must request their data through the same secured repository path; a widget registry entry is not a bypass.
+
+### 19.9 Query plan and compiler boundary
+
+Recommended in-process sequence:
+1. Resolve trusted principal and server-selected named action.
+2. Resolve canonical object and record scope.
+3. Normalize request shape and enforce complexity limits.
+4. Resolve every referenced field and operation capability.
+5. Resolve custom metadata and relation target policy.
+6. Build a typed query plan containing canonical field keys, validated operators, normalized values, scope IDs and policy version.
+7. Repository compiles the plan using static SQL maps and bound parameters.
+8. Apply scope to every query branch and execute within the appropriate snapshot/transaction.
+9. Project only authorized fields and return no hidden-field diagnostics.
+10. Audit the action/resource/policy version without recording sensitive query values unnecessarily.
+
+The query plan is an internal typed value, not client JSON and not SQL. It must be immutable after validation. It cannot contain raw SQL or client-selected identifiers.
+
+### 19.10 Side-channel and abuse controls
+
+- Reject unauthorized field references before database execution; do not reveal whether the field exists.
+- Keep error classes stable for unknown, hidden and non-queryable fields.
+- Bound page size, offset/cursor depth, filter count, nested group depth, sort count, relation expansion count, custom columns and value lengths.
+- Add statement timeout / query budget appropriate to the existing runtime; do not introduce unbounded recursive relation expansion.
+- Avoid expensive unindexed contains queries on PII and notes.
+- Prevent inference via counts, group totals, ordering, null checks, duplicate detection and relation existence.
+- Apply rate limits and audit to sensitive search capabilities where the owner approves them.
+- Do not log raw phone/email/search terms or sensitive notes in authorization diagnostics.
+- Ensure timing differences do not become an obvious existence oracle where practical; do not promise constant-time database queries.
+
+### 19.11 Acceptance matrix (authored, NOT RUN)
+
+| Scenario | Expected result |
+|---|---|
+| Agent reads an authorized lead phone under assigned-lead policy | Allow only approved lead/contact projection |
+| Manager lead list requests contact phone/email | Omit/deny per approved safe projection |
+| Manager filters by hidden phone/email | Reject before query |
+| Manager sorts by hidden contact name/phone | Reject before query |
+| Manager groups by hidden contact field | Reject; no group labels/counts |
+| Manager uses empty/not-empty on hidden field | Reject; no presence oracle |
+| Manager uses related contact field through relation filter | Deny unless target row and field capabilities explicitly allow |
+| Actor reads source but not target record | No target value, existence or count disclosure |
+| Actor can read field but cannot sort it | Projection allowed; sort rejected |
+| Actor can filter but cannot read field | Only if explicit policy approves this unusual case; otherwise default deny |
+| Saved view references field no longer authorized | Stable repair error; no silent filter removal |
+| Saved view references reassigned lead | Current row scope is reapplied |
+| Widget requests related data | Same policy as direct repository access |
+| Custom field value bulk read includes out-of-scope record | Out-of-scope record omitted/denied; no value returned |
+| Hidden field used in aggregate/distinct | Reject |
+| Unknown/hidden field names | Indistinguishable safe validation failure |
+| Nested OR branch references unauthorized field | Reject entire query; do not ignore branch |
+
+### 19.12 Implementation work packages and order
+
+**WP-AUTH-DYNAMIC-03A — Capability schema and registry**
+- Define field capability types and operator/type allowlists.
+- Separate policy descriptors from UI metadata.
+- Add role/action/object/field registry entries only for owner-approved capabilities.
+- Default all unspecified capabilities to false.
+
+**WP-AUTH-DYNAMIC-03B — Query normalization and typed plan**
+- Normalize flat and nested filters, columns, sorts, grouping, aggregate and relation references.
+- Reject unauthorized fields/operators before SQL execution.
+- Preserve current bounded complexity limits or tighten them; do not widen them without query-cost review.
+
+**WP-AUTH-DYNAMIC-03C — Compiler integration**
+- Remove role-based target shortcuts from related-field filter/sort branches.
+- Inject validated target scope and field capability into relation query compilation.
+- Ensure row scope applies to count/group/sort/page and every subquery.
+- Keep SQL identifiers static and values bound.
+
+**WP-AUTH-DYNAMIC-03D — Custom fields and metadata**
+- Parent-row scope before custom value lookup, including bulk paths.
+- Field capability checked after metadata visibility.
+- Metadata presentation settings cannot grant query or write rights.
+
+**WP-AUTH-DYNAMIC-03E — Saved views, widgets and search**
+- Revalidate current actor policy at every execution.
+- Reject invalidated saved definitions rather than broadening them.
+- Route widgets and search through secured query plans.
+
+**WP-AUTH-DYNAMIC-03F — Non-interference verification**
+- Author paired tests where one actor can see a field and another cannot.
+- Verify identical safe response behavior for absent vs hidden records/fields.
+- Cover filters, counts, groups, sorts, relation paths, custom fields, bulk values, saved views and widgets.
+- Do not execute tests until project execution gate is explicitly lifted.
+
+### 19.13 Priority and exit criteria
+
+Priority order:
+1. Manager contact PII query paths (phone/email/name) and generic manager object scope.
+2. Manager related-field filter/sort/group bypass.
+3. Custom-field parent scope in single and bulk reads.
+4. Saved-view replay and widget expansion.
+5. Aggregate/count/distinct/global search and any export surfaces.
+
+Exit criteria:
+- every field capability is explicit, action-scoped and defaults deny;
+- query compiler receives typed authorized field references, not role strings as authorization;
+- all query branches apply current row scope;
+- relation operations independently authorize source, target and target field;
+- hidden fields cannot influence counts, grouping, sorting, empty checks or search;
+- saved views/widgets revalidate at execution and never broaden when a field becomes forbidden;
+- custom field reads and writes enforce parent row scope first;
+- positive/negative non-interference cases are authored and later executed under the separate project gate.
+
+**Boundary:** documentation-only. No production source, schema, migration, BFF route, UI or permission behavior changed. No tests, CI, runtime, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
