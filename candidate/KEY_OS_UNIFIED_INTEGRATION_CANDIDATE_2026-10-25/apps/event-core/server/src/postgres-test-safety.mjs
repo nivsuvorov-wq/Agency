@@ -75,8 +75,11 @@ export async function assertLivePostgresTestTarget(client, {
   if (row.version_num < 160000 || row.version_num >= 170000) {
     throw new Error(`REFUSED: PostgreSQL 16 required; server_version_num=${row.version_num}.`);
   }
-  if (!row.server_address || !['127.0.0.1', '::1'].includes(row.server_address)) {
-    throw new Error(`REFUSED: live TCP server address must be loopback (received ${row.server_address ?? 'null'}).`);
+  if (!isLocalServerAddress(row.server_address)) {
+    throw new Error(`REFUSED: live TCP server address must be loopback or RFC1918 private (received ${row.server_address ?? 'null'}).`);
+  }
+  if (!isLocalServerAddress(row.client_address)) {
+    throw new Error(`REFUSED: live TCP client address must be loopback or RFC1918 private (received ${row.client_address ?? 'null'}).`);
   }
 
   const publicObjects = await client.query(`
