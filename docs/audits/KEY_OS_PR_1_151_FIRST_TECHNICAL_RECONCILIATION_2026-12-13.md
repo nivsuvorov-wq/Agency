@@ -388,3 +388,61 @@ The new document is linked from `docs/INDEX.md`. This is a selective one-file pr
 - PR #43 contains a broad 27-path identity/CRM documentation and spike package. It remains unreviewed at file-level in this checkpoint; no wholesale import is authorized.
 
 **Verification:** GitHub source blobs and current-main presence were inspected. No CI, local tests, PostgreSQL, browser, runtime or deployment validation was performed. The operating-process document remains planning material only.
+
+
+## PR #43 — identity, CRM and assignment design package review (2026-12-13)
+
+**Disposition: no wholesale merge; no donor file imported in this checkpoint.** The PR changes 27 paths. The original branch remains preserved. Review compared the donor copies with current `main` by exact path and blob SHA, and inspected the contents of the principal missing design/audit documents.
+
+### Existing paths in main — donor copy not allowed to overwrite
+
+The following paths already exist in `main` with different, later or more authoritative content/status. Keep current `main` versions:
+
+- `docs/architecture/KEY_OS_CANONICAL_BACKEND_DECISION_REGISTER_DRAFT_v0.1.md` — main marks this historical and explicitly records superseding D-01 and identity/security decisions.
+- `docs/architecture/KEY_OS_CANONICAL_DATA_MODEL_DRAFT_v0.1.md` — main has a distinct current draft; donor blob is not identical.
+- `docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md` — main has a distinct candidate-import record.
+- `docs/architecture/KEY_OS_IDENTITY_AND_TENANT_BOUNDARY_DRAFT_v0.1.md` — main records partially owner-decided status; donor remains proposal/not owner-approved.
+- `docs/architecture/KEY_OS_LEAD_ASSIGNMENT_COMMAND_CONTRACT_DRAFT_v0.1.md` — main copy exists; no donor overwrite.
+- `docs/architecture/KEY_OS_TASK_STATUS_TRANSITION_POLICY_DRAFT_2026-10-31.md` — main is OWNER-APPROVED / IMPLEMENTATION PENDING; donor is only a policy draft.
+- `docs/architecture/REPOSITORY_STATUS.md` — main is newer (2026-11-01) than donor (2026-10-31).
+- `docs/audits/KEY_OS_CANONICAL_SOURCE_MAPPING_2026-10-31.md` — main copy exists; donor is not byte-identical.
+- `docs/audits/KEY_OS_RUNTIME_BOUNDARY_AUDIT_2026-10-31.md` — main copy exists; donor is not byte-identical.
+- `docs/operations/KEY_OS_BUYER_CRM_IMPLEMENTATION_GAP_REPORT_DRAFT_v0.1.md` — main contains version 0.2; donor not imported.
+- `docs/operations/KEY_OS_BUYER_CRM_LIFECYCLE_CONTRACT_DRAFT_v0.1.md` — main copy exists; donor not imported.
+- `docs/operations/KEY_OS_BUYER_OPERATING_PROCESS_DRAFT_v0.1.md` — main copy exists; donor not imported.
+- `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` — main is OWNER-APPROVED FIRST-SLICE POLICY / IMPLEMENTATION PENDING; donor remains an unapproved draft.
+- `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` — main records owner-approved D-03/D-04 decisions; donor is an unapproved proposal.
+- `spikes/postgres-session-resolver/README.md` — main copy exists; donor not imported.
+
+### Donor-only paths — preserve provenance, defer integration
+
+These paths were present on the PR branch but absent from `main` at the checked paths:
+
+- `docs/architecture/KEY_OS_ASSIGNMENT_CONCURRENCY_VERSIONING_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_ASSIGNMENT_HISTORY_IDEMPOTENCY_SCHEMA_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md`
+- `docs/architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DRAFT_2026-10-31.md`
+- `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`
+- `docs/audits/KEY_OS_IDENTITY_AUTHORIZATION_WIRING_AUDIT_2026-10-31.md`
+- `docs/audits/KEY_OS_LEGACY_RESPONSIBLE_ID_EXTERNAL_CONSUMER_INVENTORY_WORKSHEET_2026-10-31.md`
+- `docs/security/KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md`
+
+These are not automatically safe to import merely because their paths are absent. They include proposals explicitly marked not approved, historical source audits tied to an earlier candidate snapshot, and open policy questions. The assignment concurrency/idempotency and first-slice gate material may be useful for provenance, but must first be reconciled against the later assignment implementation, current decision register, PR #163–#167 and the Phase A readiness audit. The identity wiring audit is historical evidence, not proof of the current runtime boundary. The identity-provider evaluation is not a provider selection.
+
+### Paths requiring a branch/path recheck
+
+The GitHub contents lookup did not return a readable donor object for these listed paths in the selected donor ref; they are not classified as absent from the PR and must not be silently dropped:
+
+- `docs/architecture/KEY_OS_ROLE_PERMISSION_RECORD_SCOPE_MATRIX_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_SOURCE_TO_CANONICAL_MAPPING_DRAFT_2026-10-31.md`
+- `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_DRAFT_v0.1.md`
+
+Resolve the exact PR head ref/path before any decision about these files.
+
+### Decision
+
+PR #43 is an early design package, not an atomic feature. Its core policy decisions have since been clarified in current-main contracts and later implementation PRs. Do not merge the PR or import its entire donor tree. First reconcile the donor-only assignment artifacts against current assignment code and accepted D-07/D-05 policy; import only a clearly missing, still-valid artifact with its original DRAFT/INTERNAL_ONLY status and explicit supersession links.
+
+**Verification limits:** this was a GitHub contents/path/blob review plus bounded reading of the key donor drafts. No code execution, local tests, CI, PostgreSQL, HTTP/browser, deployment or production acceptance was performed. Release remains INTERNAL_ONLY.
