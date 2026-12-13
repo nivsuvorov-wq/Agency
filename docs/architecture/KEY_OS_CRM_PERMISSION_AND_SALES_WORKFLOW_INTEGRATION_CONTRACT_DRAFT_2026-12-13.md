@@ -2897,3 +2897,218 @@ A step is not considered complete merely because its repository or UI exists. Fo
 - No unresolved owner decision is silently converted into code or a permission grant.
 
 **Boundary:** static source/documentation audit only. No application source, route, schema, migration, permission or production data changed. No tests, CI/Actions, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 24. WP-AUTH-DYNAMIC-07A — Provider Intake → Canonical CRM Lead Contract
+
+**Status:** source audit and implementation contract; provider not selected; no integration enabled.  
+**Purpose:** close the gap between the existing signed-form ingress reference store and the canonical CRM lead/assignment workflow without introducing a second CRM or assuming an unknown provider contract.
+
+### 24.1 Current source trace
+
+Inspected on \`feature/key-os-phase2-won-milestone-ui\`:
+- \`server/src/server.mjs\`
+- \`server/src/http-server.mjs\`
+- \`server/src/adapter.mjs\`
+- \`server/src/repository.mjs\`
+- \`server/sql/001_init.sql\`
+- \`server/README.md\`
+- \`server/tests/adapter.test.mjs\`
+- \`server/tests/repository.test.mjs\`
+
+Current composition:
+1. \`server.mjs\` always constructs the signed-form ingress repository/handler from \`createLeadRepository(pool)\`.
+2. Employee auth + CRM runtime are separately opt-in and mounted only when complete employee-auth configuration is present.
+3. \`POST /webhooks/forms/:provider\` passes exact raw request body and headers to the ingress adapter.
+4. Adapter resolves provider identity from route, validates HMAC-SHA256, parses/normalizes a narrow lead payload and calls \`repository.acceptLead\`.
+5. \`createLeadRepository\` writes to the reference schema defined in \`sql/001_init.sql\`, with contact and lead tables and unique \`(provider, submission_id)\`.
+6. The ingress README explicitly says this is a scaffold, the actual provider is unknown, and it does not push records into an external/final CRM.
+
+**Critical distinction:** the ingress \`key_contacts/key_leads\` reference-store schema and repository are not proven to be the canonical CRM repositories used by the first-slice CRM runtime. There is no source-backed provider-ingress → canonical CRM lead/contact command → manager assignment queue synchronization path in the inspected composition. Do not mark the provider intake journey complete.
+
+### 24.2 What already exists and should be reused
+
+| Capability | Current source evidence | Assessment |
+|---|---|---|
+| Raw-body HMAC | SHA-256 HMAC over exact raw body; hex validation and timing-safe comparison | Present |
+| Provider namespace | Route-selected provider, not payload-controlled provider | Present |
+| Narrow normalization | Contact channels, UTM, landing URL, property/interest, timestamps | Present |
+| Stable submission identity | provider + submission ID | Present |
+| Duplicate serialization | transaction-scoped advisory lock + unique DB constraint | Present |
+| Contact matching | normalized phone and lowercased email exact-match | Present |
+| Contact identity collision | different phone/email matches fail with non-retryable 409 | Present |
+| Attribution | first-touch preserved; last-paid-touch updated only when paid attribution exists | Present |
+| PII-safe responses/logging | raw payload and contact details are not returned/logged by ingress handler | Present in inspected paths |
+| Canonical CRM synchronization | no adapter/command found in current server composition | **GAP** |
+| Manager queue / assignment | reference schema has legacy \`responsible_id\`; no automatic assignment/queue command | **GAP** |
+| Provider-specific verification | provider, signature format, event envelope, retry semantics unknown | **GATED** |
+| Runtime availability | auth + CRM mounts only with full opt-in configuration | **GATED / NOT PROVEN** |
+
+### 24.3 Important correctness gaps in the current ingress scaffold
+
+1. **Duplicate payload equivalence is not checked.** Repository returns the existing lead when \`(provider, submission_id)\` already exists, before comparing normalized payload/fingerprint. A replay with a reused submission ID but materially changed content is reported as an ordinary duplicate. Required: persist a keyed or cryptographic payload fingerprint over a documented canonical normalized envelope; same identity + same fingerprint is duplicate, same identity + different fingerprint is a non-retryable conflict and review event. Do not store raw PII payload just to compare it.
+2. **Contact conflicts are partly hidden in metadata.** If phone and email resolve to different existing contacts, repository raises a conflict. But differing non-empty submitted name/phone/email values against one matched contact are recorded in \`raw_metadata.contactConflicts\` while the lead is still accepted; no explicit review queue or conflict resolution state is wired. Required: separate identity-resolution outcome and a review workflow; never silently merge or overwrite a non-empty canonical identity.
+3. **Reference store has no canonical assignment semantics.** Its \`responsible_id\` is a text field defaulting to empty, not the current CRM trusted-user assignment contract. It cannot itself power manager queue or agent visibility.
+4. **No canonical CRM transaction.** A webhook accepted into reference tables is not a CRM lead. A sync must map to canonical Contact/Lead commands and their audit, event, authorization and projection rules.
+5. **No durable sync delivery ledger/outbox to canonical CRM.** The current repository transaction writes reference contact/lead rows only. A crash after ingress commit but before a future external sync would otherwise strand the lead. Required: durable intake state/outbox in the same transaction, retryable consumer, dedupe at canonical boundary and dead-letter/reconciliation.
+6. **No provider replay window/timestamp validation.** HMAC protects body integrity but a captured valid body/signature can be replayed. Submission idempotency limits duplicate writes but does not prove freshness. Verify provider timestamp/nonce support and enforce a bounded skew/replay policy when supported; do not invent provider headers.
+7. **Provider identity is not yet a provider adapter.** Current normalizer accepts a generic set of aliases and assumes one HMAC scheme. Actual provider field mapping, signature canonicalization, timestamp, retry, deletion/consent events and rate limits must be verified before selecting this contract.
+8. **Attribution semantics need owner approval.** \`hasPaidAttribution\` is true if any UTM or yclid field exists; this is not proof of paid traffic. Paid channel classification must be based on approved source/medium rules or trusted provider campaign metadata, not mere non-empty UTM.
+9. **Contact key normalization needs review.** Current phone normalization strips punctuation and a leading 7/8 for 11-digit numbers, but does not fully canonicalize country codes or validate number plans. Email matching lowercases but does not define alias/plus-address behavior. Keep exact-match conservative; no automatic fuzzy matching or merges.
+10. **Lead provenance/time.** Adapter currently replaces provider-supplied received time with server clock, which is correct for trusted ingestion time, but the schema should preserve separate provider event time if the provider supplies one and the contract needs it. Never trust a client-supplied ingestion timestamp.
+11. **No explicit consent/legal-basis record contract.** Consent, privacy notice version, source of consent and lawful basis/retention are release requirements before real client data is accepted. Do not add consent assumptions from generic form fields.
+12. **No evidence of queue ordering/operational monitoring.** A manager queue requires canonical CRM assignment/priority/received-time ordering, backlog visibility, retry/dead-letter counts and alert ownership; reference table existence is insufficient.
+
+### 24.4 Target intake pipeline
+
+\`Provider → Provider-specific verifier/mapper → Durable Intake Receipt → Contact Identity Resolution → Canonical CRM Lead Command → Audit/Event → Manager Unassigned Queue → Authorized Assignment\`
+
+Boundaries:
+- The ingress edge authenticates the provider, enforces size/content-type/rate/replay controls, validates the provider envelope and produces a normalized, minimized intake receipt.
+- Intake receipt is not a CRM lead and is not visible as a canonical CRM record until canonicalization succeeds.
+- Contact resolution reuses exact approved identifiers only. Ambiguous or conflicting identity enters a restricted review queue; no silent merge.
+- Canonical lead creation uses the existing CRM Contact/Lead domain command and policy adapter, with server-generated IDs, trusted system-integration principal, explicit \`lead.create_from_provider\` action, provenance and audit.
+- If the system integration principal is not approved by policy, the command fails closed and the receipt remains pending/reviewable; never impersonate a manager or agent.
+- Unassigned lead is created with an explicit unassigned state in the canonical model. Assignment is a separate manager command under existing authorization and handoff rules.
+- No auto-assignment is introduced in this work package. Routing rules, working hours, round-robin and capacity balancing require a separate owner-approved policy.
+- Provider retry must return stable acknowledgement semantics. The provider should receive success only after durable intake receipt/outbox commit; canonical CRM sync may complete asynchronously and remain visible as pending.
+
+### 24.5 Required durable records and command boundaries
+
+Proposed logical records (not approved physical schema or migration):
+- \`provider_intake_receipt\`: provider, provider submission ID, received timestamp, provider event timestamp if trusted, normalized payload fingerprint, status, retry count, last safe error code, correlation ID.
+- \`provider_intake_outbox\`: durable pending canonicalization event keyed by receipt ID, lease/attempt metadata, next retry time.
+- \`provider_identity_review\`: restricted conflict reason, candidate canonical contact IDs, reviewer/status, resolution audit; avoid duplicating PII.
+- \`provider_delivery_attempt\`: outcome, safe error code, duration and correlation ID; no raw payload or secret.
+- Canonical CRM Lead/Contact records remain the only customer-workflow entities.
+
+Required commands:
+1. \`intake.accept_provider_submission\` — provider authentication and durable receipt; idempotent on provider + submission ID + fingerprint.
+2. \`intake.resolve_contact_identity\` — exact match or restricted review; no merge.
+3. \`lead.create_from_provider\` — canonical CRM command; system integration principal + named action + lead policy + audit.
+4. \`intake.mark_canonicalized\` — atomic outbox/receipt state update after canonical lead ID is durably known.
+5. \`intake.mark_review_required\` — terminal/non-retryable identity or policy issue with review record.
+6. \`intake.retry_delivery\` — service-owned retry with bounded exponential backoff and stable correlation; operator replay must not bypass idempotency.
+7. \`lead.assign\` — existing manager-only assignment command, not part of provider intake transaction.
+
+### 24.6 Idempotency and recovery contract
+
+- Primary external identity: \`(provider_id, provider_submission_id)\`.
+- Persist a normalized-envelope fingerprint. Same identity + same fingerprint → return original receipt/result; same identity + different fingerprint → conflict and review, never overwrite.
+- Canonical CRM lead creation has its own idempotency key derived from immutable intake receipt ID, not from mutable contact details.
+- One receipt may map to at most one canonical lead ID. Enforce unique constraints at canonicalization ledger boundary.
+- Outbox delivery is at-least-once; canonical command is idempotent. Do not promise exactly-once transport.
+- Worker claims rows with bounded leases/locking; expired leases are recoverable after process crash.
+- Transient DB/network/service errors retry with bounded exponential backoff + jitter; permanent schema, identity, authorization or invalid-payload errors move to review/dead-letter with alert.
+- Provider receives 2xx only after durable receipt and outbox commit. If receipt commit fails, return retryable 5xx. Once accepted durably, later CRM sync failure must not cause provider to create a second submission; internal worker retries.
+- Operator replay requires explicit permission, reason, original receipt reference and immutable audit. Never edit original provider submission identity or fingerprint.
+- Reconciliation reports: accepted receipts without canonical lead, canonical leads without receipt mapping, duplicate/conflict rates, oldest pending age, retries/dead-letter, provider delivery health.
+
+### 24.7 Security, privacy and operational contract
+
+- Provider secret per provider, secret-manager storage, rotation and overlap procedure; never log or expose it.
+- Exact raw-body signature verification; compare signatures in constant time; enforce content type, maximum bytes, method/path allowlist and provider ID allowlist.
+- Verify provider timestamp/replay nonce only according to actual provider documentation. If provider has no replay metadata, document residual risk and rely on strict idempotency plus rate/monitoring controls.
+- Rate-limit by provider and trusted network boundary; do not trust arbitrary forwarded IP headers.
+- Redacted structured logs: provider ID, receipt ID, safe outcome/error, latency and correlation ID only. No raw body, name, phone, email, notes, signature, token or full URL query.
+- Normalize and minimize fields. Landing URL query allowlist is preferable to blacklist; strip fragments and all unknown query parameters.
+- Consent/legal-basis, privacy notice version, purpose, retention/deletion and data-subject request handling are release blockers before production client data.
+- Encrypt data at rest/in transit; restrict intake/review table access; define retention for failed receipts and payload fingerprints.
+- Monitoring/alerts have named operational owner and actionable thresholds; health endpoint must distinguish liveness from database/provider/outbox readiness.
+
+### 24.8 Manager queue and assignment boundary
+
+The unassigned queue must be a projection over canonical CRM leads only:
+- server-scoped by manager authorization and organizational scope;
+- contains only approved manager-visible fields; no contact PII unless explicitly owner-approved;
+- deterministic ordering by received time + canonical lead ID, with a matching compound cursor;
+- separate counts for unassigned, pending canonicalization, review-required and stale intake; never blend intake receipts with canonical leads;
+- assignment invokes existing manager assignment command, rechecks scope/version, and performs open-task handoff atomically;
+- after assignment, agent sees only the approved lead projection and assigned task scope;
+- provider payload cannot set employee ID, owner, role, lead stage, qualification, booking agent or trusted actor.
+
+### 24.9 Owner decisions required before implementation
+
+1. Actual provider(s): exact name, account/workspace, webhook docs, event types and staging environment.
+2. Provider signature: exact header, canonical bytes, timestamp/nonce, key rotation and retry schedule.
+3. Final canonical CRM contract: confirm first-slice \`key_contacts/key_leads\` are the intended canonical records or formally designate the existing ingress schema as temporary staging only. Current source evidence supports staging-only.
+4. Contact matching: approved phone normalization country context; email policy; conflict review roles and SLA; whether name-only submissions are rejected.
+5. Attribution: paid source/medium mapping, yclid semantics, first-touch/last-paid-touch overwrite policy.
+6. Lead intake defaults: property/project taxonomy, lead source/channel enum, qualification default and consent fields.
+7. Unassigned queue: manager-visible fields, ordering, SLA, routing/assignment owner and working-hour policy.
+8. Privacy: consent/legal basis, notice version, retention/deletion, data location and provider processor terms.
+9. Operations: retry limits, dead-letter owner, alert channels, reconciliation cadence and manual replay permission.
+10. System principal: approve a non-human integration identity and narrowly scoped \`lead.create_from_provider\` permission.
+
+No implementation may guess these values.
+
+### 24.10 Work packages
+
+**07A-1 — Provider discovery and staging contract**
+- Identify actual provider and inspect its official webhook documentation.
+- Capture exact signature, timestamp, retry, event and stable ID contract.
+- Confirm staging form/account and non-production credentials process; no secrets in repository.
+
+**07A-2 — Canonical CRM adapter**
+- Map normalized receipt to existing canonical Contact/Lead command and field policy.
+- Introduce system principal and explicit named action only after owner approval.
+- Ensure no second Contact/Lead identity model is created.
+
+**07A-3 — Durable receipt/outbox and idempotency**
+- Add receipt fingerprint, outbox, lease/retry and canonical lead mapping under a reviewed schema change.
+- Make same-payload replay idempotent and changed-payload replay a conflict.
+- Keep receipt + outbox atomic; canonicalization idempotent.
+
+**07A-4 — Identity review and attribution**
+- Replace hidden metadata-only conflicts with explicit restricted review state.
+- Confirm normalization and paid attribution semantics.
+- Preserve first touch and approved last-paid-touch rules.
+
+**07A-5 — Manager queue and assignment**
+- Expose canonical unassigned leads through existing scoped CRM query.
+- Keep intake pending/review states separate from manager's actionable lead queue.
+- Reuse existing assignment and task-handoff command; no auto-assignment.
+
+**07A-6 — Operational/privacy readiness**
+- Provider secret rotation, rate/replay controls, redacted logs, alerts, retention, deletion and recovery.
+- Reconcile pending receipts, duplicates and dead letters.
+
+**07A-7 — Authorized end-to-end acceptance**
+- Synthetic staging submission → signed webhook → durable receipt → canonical contact/lead → manager queue → assignment → agent scoped read.
+- Cover same-payload replay, changed-payload replay, concurrent delivery, identity collision, provider timeout, outbox crash/recovery, policy denial, deletion/consent and PII log scan.
+- Author tests now; execute only after explicit gate release.
+
+### 24.11 Acceptance matrix (authored, NOT RUN)
+
+| Scenario | Expected result |
+|---|---|
+| Valid provider signature and valid envelope | Durable intake receipt + outbox; stable receipt ID returned |
+| Invalid signature | 401; no receipt or CRM write |
+| Unknown provider | Deny; no fallback secret |
+| Same provider/submission/fingerprint replay | Original receipt/result; no duplicate lead |
+| Same provider/submission but changed normalized payload | Non-retryable conflict + restricted review; original receipt unchanged |
+| Phone and email resolve to different contacts | Review required; no merge and no canonical lead |
+| Existing contact has conflicting non-empty identity fields | Explicit review; no silent metadata-only acceptance or overwrite |
+| Canonical CRM unavailable after receipt commit | Receipt remains pending; provider does not need to resubmit; worker retries |
+| Worker crashes after canonical lead commit before receipt acknowledgement | Retry returns same canonical lead via receipt idempotency |
+| Integration principal lacks \`lead.create_from_provider\` | Fail closed; receipt moves to review/blocked, no impersonation |
+| Provider sends employee/owner/role fields | Ignore/reject; trusted actor and assignment remain server-owned |
+| Intake accepted but not canonicalized | Not shown as an actionable CRM lead; pending intake metric visible to authorized operations |
+| Canonical lead created | Appears in manager unassigned queue under scoped projection |
+| Manager assigns lead | Existing assignment/handoff command applies; agent sees authorized scope |
+| Provider timestamp outside approved replay window | Reject or quarantine per verified provider contract |
+| PII in application logs/errors | No PII; test scan passes |
+| Provider deletion/consent withdrawal event | Process only through approved privacy command and retention policy |
+
+### 24.12 Exit criteria
+
+- Provider and exact signature/envelope/retry contract are verified against official documentation and staging.
+- Intake receipts are durably idempotent with changed-payload conflict detection.
+- Canonical CRM contact/lead creation uses the existing domain model, system principal and named action.
+- Contact conflicts enter explicit review; no silent merge or overwrite.
+- Durable outbox/retry/reconciliation prevents stranded accepted submissions.
+- Manager queue contains canonical unassigned leads only and uses existing assignment semantics.
+- Attribution, consent, retention, deletion and operational ownership are approved.
+- Synthetic end-to-end staging acceptance passes after explicit release of the runtime/DB/browser gate.
+
+**Boundary:** source inspection and documentation only. No provider selected, credentials requested, source code, schema, migration, route or permission changed. No tests, CI/Actions, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
