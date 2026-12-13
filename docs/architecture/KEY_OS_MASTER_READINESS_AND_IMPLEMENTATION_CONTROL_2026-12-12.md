@@ -1488,3 +1488,6 @@ WP-0.4ch runtime configuration: the isolated Event Core factory now accepts expl
 
 
 WP-0.4ch validation refinement: pipeline checks statement period, account/statement identity, currency, exact source-identity composition, line dates/direction and positive transaction amounts before archive/matching. Opening/closing balances may be negative and are compared using integer micros, not floating-point arithmetic. Tests remain AUTHORED / NOT_RUN; no runtime verification.
+
+
+WP-0.4ch safety refinement: pipeline stays disabled unless both exact duplicate-identity and exact movement-matcher read contracts are supplied. Conditional archive retry compares existing object content digest: same digest safely resumes; different or unverifiable digest blocks for identity review. Opening/closing balance validation runs before archive write. No database or financial movement changes. Tests AUTHORED / NOT_RUN; no Actions or runtime verification.
