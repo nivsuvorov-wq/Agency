@@ -647,3 +647,12 @@ AP-00 static source review is recorded in `docs/audits/KEY_OS_AP00_BASELINE_PROV
 The review confirms PR #163/#164 are ancestors of main and contribute the internal Event Core CRM/auth candidate runtime. It also corrects the buyer-domain status: dedicated developer catalogue, Buyer Matching v2, deal lifecycle and showing/property-link repositories are not present in the inspected main paths. Main has deal and Finance persistence primitives, but no mounted deal HTTP/lifecycle or Finance HTTP/UI workflow. Local Admin still defaults to local JSON and a full CRM API bridge is not established by the current main server source.
 
 **AP-01 BLOCKER:** main contains `020_crm_history_integrity.sql`; PR #168 proposes `020_real_estate_catalog.sql` and a registry that omits main's 020. Do not apply or import that registry/migration as written. A unique migration registry and explicit dependency plan must be reviewed before disposable PostgreSQL acceptance. AP-00 is static only; no tests, DB, browser or deployment acceptance were run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 23. AP-01 migration registry design proposal (2026-12-13)
+
+AP-01 preparation created `docs/audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`. It inventories the current main SQL directory with exact Git blob SHAs at planning HEAD `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`, preserves main 020, records selected donor migration provenance, and proposes a bounded 021–040 Phase A sequence. This is a static proposal only; proposed IDs are not committed SQL filenames or an executable runner allowlist.
+
+New blockers identified: the Phase2 Buyer Matching repository expects `key_properties.status='available'`, while the selected PR #168 catalogue schema records developer-sourced `external_availability` and source/check timestamps. These semantics must be reconciled before source integration. A purchase-only `request_type` migration is also required, with ambiguous legacy records left unresolved. The booking command records developer confirmation but must not mutate developer stock; signed-contract evidence remains optional, with manager confirmation and `signed_at` required. Generic workflow engine, scheduler and Finance Agent migrations are excluded from Phase A.
+
+AP-01 is **PREPARATION IN PROGRESS / EXECUTION BLOCKED**. Applied migration history is unknown; no disposable PostgreSQL environment or executed migration tests are available. No SQL, source, API, UI, permissions or finance policy was changed. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
