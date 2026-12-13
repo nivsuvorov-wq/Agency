@@ -158,4 +158,241 @@ document.addEventListener('click', async e => {
 });
 window.addEventListener('hashchange', () => { const view = location.hash.slice(1); if (['overview', 'leads', 'tasks', 'events', 'audit'].includes(view)) go(view); });
 const initial = location.hash.slice(1); go(['overview', 'leads', 'tasks', 'events', 'audit'].includes(initial) ? initial : 'overview');
-loadAll();
+fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok) throw new Error('runtime_unavailable'); return response.json(); }).then(runtime => { if (!runtime.authProxyEnabled) loadAll(); }).catch(() => {});
+
+
+// Authenticated Event Core workspace. This path never reads or writes demo JSON data.
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '' };
+async function crmRequest(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
+  if (method !== 'GET') {
+    const token = window.KEYOS_AUTH?.getCsrfToken?.();
+    if (!token) throw new Error('Сессия не подтверждена. Войдите повторно.');
+    headers['x-csrf-token'] = token;
+  }
+  const response = await fetch(path, { method, cache: 'no-store', credentials: 'same-origin', headers,
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}) });
+  let body; try { body = await response.json(); } catch { body = {}; }
+  if (!response.ok) {
+    const messages = { unauthorized: 'Сессия истекла. Обновите страницу и войдите снова.',
+      forbidden: 'У вашей учётной записи нет доступа к этому действию.',
+      mutation_request_rejected: 'Проверка безопасности не пройдена. Войдите повторно.',
+      crm_temporarily_unavailable: 'CRM временно недоступна.' };
+    throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
+  }
+  return body;
+}
+function renderCrmWorkspace() {
+  document.body.classList.add('event-core-mode');
+  const root = document.querySelector('.page-wrap');
+  if (!root) return;
+  const agent = crmState.user?.role === 'agent';
+  const manager = crmState.user?.role === 'manager';
+  const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
+  const leadRows = crmState.leads.map(lead => {
+    const agent = crmState.agents.find(item => item.id === lead.responsible_user_id);
+    const assignment = manager
+      ? (lead.responsible_user_id
+        ? '<small class="crm-assigned-label">Ответственный: ' + esc(agent?.display_name || agent?.email || 'Агент') + '</small>'
+        : '<label class="crm-assign-control"><span>Назначить</span><select data-crm-assign="' + esc(lead.lead_id) + '"><option value="">Выбрать агента…</option>' +
+          crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') +
+          '</select></label>')
+      : '';
+    return '<div class="crm-lead-entry"><button type="button" class="crm-lead-row ' + (selected?.lead_id === lead.lead_id ? 'selected' : '') + '" data-crm-open="' + esc(lead.lead_id) + '">' +
+      '<span class="crm-lead-main"><strong>' + esc(lead.interest || lead.property || 'Новый запрос') + '</strong><small>' +
+      esc(lead.contact_name || 'Контакт') + ' · ' + esc(lead.contact_phone || lead.contact_email || 'Контакты не указаны') + '<br>' + esc(lead.source || 'Источник не указан') + ' · ' + esc(lead.lead_id) + '</small></span><span class="crm-lead-status">' +
+      esc(lead.status || '—') + '</span><span class="crm-lead-date">' + esc(fmtDate(lead.received_at, true)) + '</span></button>' + assignment + '</div>';
+  }).join('');
+  const createForm = manager
+    ? '<form id="crmCreateLeadForm" class="crm-create-form" hidden>' +
+      '<div class="crm-panel-heading"><div><p class="eyebrow">НОВАЯ ЗАПИСЬ</p><h3>Контакт и лид</h3></div><button type="button" class="text-button" data-crm-create-close>Закрыть</button></div>' +
+      '<div class="crm-form-grid">' +
+      '<label>Имя контакта *<input name="name" required maxlength="120" placeholder="Имя клиента"></label>' +
+      '<label>Телефон<input name="phone" maxlength="40" placeholder="+7 900 000-00-00"></label>' +
+      '<label>Email<input name="email" type="email" maxlength="160" placeholder="client@example.test"></label>' +
+      '<label>Источник<input name="source" maxlength="80" value="Ручное добавление"></label>' +
+      '<label>Канал<select name="channel"><option value="">Не указан</option><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="website">Сайт</option><option value="other">Другое</option></select></label>' +
+      '<label>Объект<input name="property" maxlength="120" placeholder="ЖК / объект"></label>' +
+      '<label>Тип интереса<input name="interestType" maxlength="80" placeholder="Покупка / продажа / аренда"></label>' +
+      '<label class="crm-wide">Потребность клиента<input name="interest" maxlength="500" placeholder="Что ищет клиент"></label></div>' +
+      '<p class="crm-form-error" id="crmCreateLeadError" role="alert"></p>' +
+      '<div class="crm-create-actions"><button class="primary-button" type="submit">Создать лид</button><p class="crm-hint">Контакт и лид создаются одной транзакцией. Совпадение телефона или email останавливает создание — автоматического объединения нет.</p></div></form>'
+    : '';
+  let detail = '<section class="crm-panel crm-empty-detail"><strong>Выберите лид</strong><p>Откройте запись слева.</p></section>';
+  if (selected) {
+    let interaction = '';
+    if (agent) interaction = '<form id="crmInteractionForm" class="crm-interaction-form" data-lead-id="' + esc(selected.lead_id) + '">' +
+      '<div class="crm-panel-heading"><div><p class="eyebrow">РАБОТА С КЛИЕНТОМ</p><h3>Зафиксировать взаимодействие</h3></div></div>' +
+      '<div class="crm-form-grid"><label>Канал<select name="channel" required><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="meeting">Встреча</option><option value="other">Другое</option></select></label>' +
+      '<label>Направление<select name="direction" required><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label>' +
+      '<label>Результат<input name="outcome" maxlength="200" placeholder="Например, договорились о звонке"></label>' +
+      '<label>Следующий контакт<input name="dueAt" type="datetime-local" required></label>' +
+      '<label class="crm-wide">Заметка<textarea name="notes" rows="3" maxlength="5000"></textarea></label>' +
+      '<label class="crm-wide">Следующая задача<input name="taskTitle" required maxlength="200" value="Связаться с клиентом"></label></div>' +
+      '<p class="crm-form-error" id="crmInteractionError" role="alert"></p><button class="primary-button" type="submit">Сохранить взаимодействие и задачу</button>' +
+      '<p class="crm-hint">Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core.</p></form>';
+    else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
+    detail = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
+      esc(selected.interest || selected.property || 'Запрос клиента') + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
+      '</span></div><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
+      '</dd></div><div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div><div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Объект / интерес</dt><dd>' +
+      esc(selected.property || selected.interest || 'Не указан') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
+      esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
+      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
+  }
+  const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
+    crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
+      const open = task.status === 'open';
+      return '<article class="crm-task"><div><strong>' + esc(task.title) + '</strong><small>' + esc(task.status) + ' · ' + esc(task.priority || 'normal') +
+        '</small><time>' + esc(fmtDate(task.due_at, true)) + '</time></div>' +
+        (open ? '<div class="crm-task-actions"><button type="button" class="outline-button" data-crm-task-status="completed" data-task-id="' + esc(task.id) + '">Выполнено</button>' +
+          '<button type="button" class="text-button" data-crm-task-status="cancelled" data-task-id="' + esc(task.id) + '">Отменить</button></div>' : '') +
+        '</article>';
+    }).join('') :
+      '<p class="crm-empty">Назначенных задач пока нет.</p>') + '</section>' : '';
+  root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
+    (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
+    '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
+    (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
+    ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
+    '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
+    (agent ? '<article><span>Мои задачи</span><strong>' + crmState.tasks.length + '</strong></article>' : '') +
+    '<article><span>Роль</span><strong>' + (manager ? 'Менеджер' : 'Агент') + '</strong></article></div>' +
+    '<div class="crm-layout"><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
+    crmState.leads.length + ' загружено</span></div>' + createForm + '<label class="crm-search"><span>Поиск по интересу или источнику</span><input id="crmLeadSearch" type="search" placeholder="Начните вводить…"></label>' +
+    '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') +
+    '</div><p class="crm-hint">Доступ к записям ограничивается Event Core на стороне PostgreSQL, а не фильтром интерфейса.</p></section>' +
+    '<div class="crm-side">' + detail + tasks + '</div></div>') +
+    '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
+  const due = root.querySelector('input[name="dueAt"]');
+  if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
+}
+async function loadCrmWorkspace() {
+  if (crmState.loading) return;
+  crmState.loading = true; crmState.error = '';
+  try {
+    const identity = await crmRequest('/api/crm/me');
+    crmState.user = identity.user;
+    if (!['agent', 'manager'].includes(crmState.user?.role)) {
+      crmState.leads = []; crmState.tasks = [];
+    } else {
+      const leads = await crmRequest('/api/crm/leads?limit=50');
+      crmState.leads = Array.isArray(leads.items) ? leads.items : [];
+      if (crmState.user.role === 'manager') {
+        const agents = await crmRequest('/api/crm/agents?limit=100');
+        crmState.agents = Array.isArray(agents.items) ? agents.items : [];
+      } else crmState.agents = [];
+      if (crmState.user.role === 'agent') {
+        const tasks = await crmRequest('/api/crm/tasks?limit=50');
+        crmState.tasks = Array.isArray(tasks.items) ? tasks.items : [];
+      } else crmState.tasks = [];
+      if (!crmState.leads.some(item => item.lead_id === crmState.selectedLeadId)) crmState.selectedLeadId = crmState.leads[0]?.lead_id || null;
+    }
+  } catch (error) {
+    crmState.error = error.message;
+    if (/Сессия истекла|Войдите повторно/.test(error.message)) {
+      window.KEYOS_AUTH?.clear?.();
+      document.querySelector('.app-shell')?.setAttribute('hidden', '');
+      document.querySelector('#authScreen')?.removeAttribute('hidden');
+    }
+  } finally { crmState.loading = false; renderCrmWorkspace(); }
+}
+window.addEventListener('keyos:authenticated', loadCrmWorkspace);
+document.addEventListener('click', async event => {
+  const taskAction = event.target.closest('[data-crm-task-status]');
+  if (taskAction) {
+    const taskId = taskAction.dataset.taskId;
+    const status = taskAction.dataset.crmTaskStatus;
+    if (!taskId || !['completed', 'cancelled'].includes(status)) return;
+    taskAction.disabled = true;
+    try {
+      await crmRequest('/api/crm/tasks/' + encodeURIComponent(taskId) + '/status', {
+        method: 'PATCH', body: { status }
+      });
+      toast(status === 'completed' ? 'Задача отмечена выполненной.' : 'Задача отменена.');
+      await loadCrmWorkspace();
+    } catch (error) {
+      toast(error.message, 'error');
+      taskAction.disabled = false;
+    }
+    return;
+  }
+  const open = event.target.closest('[data-crm-open]');
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); }
+  if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
+  if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
+  if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
+});
+document.addEventListener('input', event => {
+  if (event.target.id !== 'crmLeadSearch') return;
+  const query = event.target.value.toLowerCase().trim();
+  document.querySelectorAll('.crm-lead-entry').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(query); });
+});
+document.addEventListener('change', async event => {
+  const select = event.target.closest('[data-crm-assign]');
+  if (!select || !select.value) return;
+  const leadId = select.dataset.crmAssign, targetAgentId = select.value;
+  select.disabled = true;
+  try {
+    const preview = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment');
+    if (preview.item.currentAssigneeId || preview.item.tasks?.length) throw new Error('Для этой записи требуется отдельный сценарий переназначения или передачи задач.');
+    await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment', {
+      method: 'POST',
+      body: { targetAgentId, expectedCurrentAssigneeId: null, expectedLeadVersion: preview.item.leadVersion, requestId: crypto.randomUUID() }
+    });
+    toast('Лид назначен агенту.');
+    await loadCrmWorkspace();
+  } catch (error) {
+    toast(error.message, 'error');
+    select.value = '';
+    select.disabled = false;
+  }
+});
+document.addEventListener('submit', async event => {
+  const createForm = event.target;
+  if (createForm.id !== 'crmCreateLeadForm') return;
+  event.preventDefault();
+  const data = new FormData(createForm), button = createForm.querySelector('button[type="submit"]');
+  const errorNode = document.getElementById('crmCreateLeadError');
+  if (!String(data.get('phone') || '').trim() && !String(data.get('email') || '').trim()) {
+    errorNode.textContent = 'Укажите телефон или email контакта.';
+    return;
+  }
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    const result = await crmRequest('/api/crm/leads', { method: 'POST', body: {
+      requestId: crypto.randomUUID(),
+      contact: { name: data.get('name'), phone: data.get('phone'), email: data.get('email') },
+      source: data.get('source'), channel: data.get('channel'), property: data.get('property'),
+      interestType: data.get('interestType'), interest: data.get('interest'), status: 'new'
+    }});
+    createForm.reset(); createForm.hidden = true;
+    toast(result.item?.duplicate ? 'Запрос уже был обработан.' : 'Лид и контакт созданы.');
+    await loadCrmWorkspace();
+  } catch (error) {
+    errorNode.textContent = error.message === 'Ошибка CRM: contact_identity_conflict'
+      ? 'Телефон или email уже есть в CRM. Создание остановлено: автоматическое объединение запрещено.'
+      : error.message;
+  } finally { if (button.isConnected) button.disabled = false; }
+});
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'crmInteractionForm') return;
+  event.preventDefault();
+  const data = new FormData(form), dueAt = new Date(data.get('dueAt'));
+  const errorNode = document.getElementById('crmInteractionError'), button = form.querySelector('button[type="submit"]');
+  if (Number.isNaN(dueAt.getTime())) { errorNode.textContent = 'Укажите корректный срок следующей задачи.'; return; }
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions', {
+      method: 'POST',
+      body: { idempotencyKey: crypto.randomUUID(), channel: data.get('channel'), direction: data.get('direction'),
+        occurredAt: new Date().toISOString(), outcome: data.get('outcome'), notes: data.get('notes'),
+        nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' } }
+    });
+    toast('Взаимодействие и следующая задача сохранены атомарно.');
+    await loadCrmWorkspace();
+  } catch (error) { errorNode.textContent = error.message; }
+  finally { if (button.isConnected) button.disabled = false; }
+});
