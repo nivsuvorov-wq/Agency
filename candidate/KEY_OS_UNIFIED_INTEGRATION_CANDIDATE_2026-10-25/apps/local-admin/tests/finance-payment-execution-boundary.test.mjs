@@ -22,6 +22,8 @@ test('expense payments, agent payouts and internal transfers are recorded as com
   assert.match(panel, /Записать факт оплаты/);
   assert.match(panel, /Записать факт выплаты/);
   assert.match(panel, /Записать состоявшийся перевод/);
+  assert.match(panel, /Факт оплаты фиксируется отдельно после выполнения платежа в банке или кассе/);
+  assert.match(panel, /Чтобы зафиксировать уже выполненный внутренний перевод/);
   assert.doesNotMatch(panel, />Оплатить<\/button>/);
   assert.doesNotMatch(panel, />Выплатить<\/button>/);
   assert.doesNotMatch(panel, />Провести перевод<\/button>/);
