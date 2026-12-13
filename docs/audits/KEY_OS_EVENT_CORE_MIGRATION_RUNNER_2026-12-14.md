@@ -10,7 +10,7 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 - `apps/event-core/server/sql/migrations.manifest.json`: fixed, ordered allowlist of migrations 001–023. Preflight SQL files are deliberately excluded.
 - `apps/event-core/server/tests/migration-runner.test.mjs`: unit coverage for SHA-256, manifest validation, outer transaction normalization, fresh install, idempotent rerun, checksum drift refusal, unknown history refusal, and rollback behavior using an isolated PostgreSQL-client test double.
 - `npm run migrate`: explicit command. Server startup does not invoke migrations.
-- `npm run test:migrations:postgres`: guarded PostgreSQL 16 acceptance harness. It first verifies the exact local disposable `keyos_test` database is empty using the test guard account, then applies 001–023 through the separate migration role, verifies a second idempotent invocation, temporarily tampers with and restores a ledger checksum to prove refusal, temporarily inserts and removes an unknown history row to prove refusal, checks the final ledger and buyer/catalogue/queue schema objects, and verifies the runtime role is distinct and has no database/schema CREATE rights.
+- `npm run test:migrations:postgres`: guarded PostgreSQL 16 acceptance harness. It first verifies the exact local disposable `keyos_test` database is empty using the test guard account, then applies 001–023 through the separate migration role, verifies a second idempotent invocation, first runs 001–022 and injects invalid SQL into a temporary copy of migration 023 to prove PostgreSQL rolls back both its DDL and ledger insert, then recovers by applying the real 023; verifies idempotent rerun; temporarily tampers with and restores a ledger checksum to prove refusal; temporarily inserts and removes an unknown history row to prove refusal; checks the final ledger and buyer/catalogue/queue schema objects, and verifies the runtime role is distinct and has no database/schema CREATE rights.
 - `.env.example`: documents separate runtime and migration database credentials.
 
 ## Safety behavior
@@ -72,3 +72,10 @@ npm run test:migrations:postgres
 The guard account is read-only for the purpose of this harness; schema changes use only the separately checked migration role. The runtime role must be distinct and lack database/schema CREATE privileges. This harness is destructive to the empty disposable target only; it refuses remote hosts, non-`keyos_test` database names, non-empty public schemas and non-PostgreSQL-16 targets.
 
 Do not copy example credentials into a real environment. Never point either command at production.
+
+
+### Real PostgreSQL rollback scenario added (2026-12-14)
+
+The guarded acceptance harness now exercises the runner's transaction boundary on PostgreSQL itself. It copies the migration directory to a temporary OS directory, appends deliberately invalid SQL to the temporary copy of migration 023, and runs the actual runner against the verified empty `keyos_test` database. Expected result: migrations 001–022 remain recorded, all DDL from 023 is rolled back, and the runner reports the migration failure. The harness then removes the temporary fixture and applies the unmodified 023 from the repository, proving recovery from the retained ledger.
+
+This is authored test logic only. It has not been executed. Keep acceptance status pending until the guarded harness completes on a disposable PostgreSQL 16 instance.
