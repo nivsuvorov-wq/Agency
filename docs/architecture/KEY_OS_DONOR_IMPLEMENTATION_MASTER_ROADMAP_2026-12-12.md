@@ -1659,3 +1659,8 @@ The owner clarified that the agency works with developers, not owner-side seller
 ## Buyer journey traceability matrix — execution map (2026-12-13)
 
 The complete end-to-end execution map is now recorded in `docs/audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md`. Use it together with the Phase A readiness audit and buyer-to-commission process contract. It maps the buyer flow to canonical modules, data owners, operational responsibilities, dependencies, and acceptance gaps. The dependency-ordered acceptance program is in `docs/audits/KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`; begin with AP-00 source/migration provenance freeze. Neither document authorizes code changes by itself. The older `KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md` is superseded.
+
+
+## AP-00 baseline correction (2026-12-13)
+
+For current main provenance and migration safety, use `docs/audits/KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`. Dedicated catalogue, Buyer Matching v2, deal lifecycle and showing/property-link repositories remain donor-only/missing from main. Main already uses migration 020 for CRM history integrity; PR #168's catalogue migration 020 and registry cannot be imported as written. PR #145 donor contains duplicate prefixes 020–023; evolved phase2 donor also contains collisions 030 and 061. This correction supersedes any broader main-integration implication in this donor roadmap. No code or migration change is authorized.
