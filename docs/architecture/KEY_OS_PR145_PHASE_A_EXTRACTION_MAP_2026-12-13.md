@@ -199,12 +199,12 @@ PR #145 остаётся открытым Draft и сохраняется как
 - `src/real-estate-catalog-repository.mjs` — manager-only create/update, read для активных agent/manager, exact decimal price strings, обязательные timestamps проверки фактов, idempotency и optimistic concurrency.
 - `src/first-slice-crm-runtime.mjs` и `src/crm-http.mjs` — композиция репозитория и authenticated GET/POST/PATCH endpoints.
 - `apps/local-admin/public/app.js` и `styles.css` — отдельное authenticated workspace каталога; агентам доступно чтение, менеджерам — создание и редактирование.
-- `tests/real-estate-catalog-contract.test.mjs` и дополнения `tests/crm-http.test.mjs` — проверки money/provenance контрактов и HTTP access boundaries.
+- `tests/real-estate-catalog-contract.test.mjs`, дополнения `tests/crm-http.test.mjs`, `tests/real-estate-catalog-postgres-assertions.mjs` и обновлённый `tests/postgres-acceptance.mjs` — unit-contract, HTTP boundary и PostgreSQL acceptance сценарии (последние подготовлены, но не запускались).
 
 ### Проверки, выполненные во время authoring
 
 - JavaScript syntax parsing для repository, HTTP handler, runtime composition и Local Admin — успешно в изолированном V8 harness.
-- 8 focused repository contract assertions — успешно в изолированном V8 harness.
+- 9 focused repository contract assertions — успешно в изолированном V8 harness.
 - 6 focused HTTP route assertions — успешно в изолированном V8 harness.
 - SQL-файлы ветки перечислены: 015–019 плюс единственная `020_real_estate_catalog.sql`; конфликтующих 020/021/022/023 в этой ветке нет.
 
