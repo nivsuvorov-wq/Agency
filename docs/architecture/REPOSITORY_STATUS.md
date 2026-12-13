@@ -661,3 +661,16 @@ AP-01 is **PREPARATION IN PROGRESS / EXECUTION BLOCKED**. Applied migration hist
 ### AP-01 additional static DDL findings
 
 The deeper migration review recorded further design gates in `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`: attachment and calendar idempotency donor migrations lack explicit transaction wrappers; calendar event schema has separate lead/contact FKs without a composite pair guarantee; showing feedback's actor/time-window checks currently rely on repository logic rather than equivalent DB guards; calendar idempotency has no truncate guard; Buyer Matching v2 uses JSONPath and therefore requires a pinned/tested PostgreSQL major version. These findings are static only. AP-01 remains preparation-only; no SQL changes or DB tests were performed.
+
+
+### AP-01 source-contract reconciliation (2026-12-13)
+
+Deeper static inspection has resolved the exact catalogue mismatch: PR #168's `key_properties` has **no `status` column**. Availability is `external_availability` plus `availability_checked_at`; `status` applies only to developer/project records. Donor Buyer Matching, Calendar and Showing Feedback contain property `p.status` reads/filters and must be adapted. The catalogue repository validates checked timestamps, but the selected SQL schema lacks matching CHECK constraints for availability and price timestamps. No numeric freshness window is approved; treat values as last-reported observations and require manual/developer reconfirmation before client-facing availability promises.
+
+Calendar migration must enforce the existing main 009 lead/contact composite identity via `key_leads_lead_contact_uq`. Showing Feedback's agent ownership and showing-window checks are enforced in the repository and need direct-SQL boundary review/acceptance.
+
+Main lead schema has no `request_type`, `request_details` or persisted `commercial_outcome`; manual ingress still accepts legacy interest fields and caller-supplied operational `status`. AP-01 migration design must be paired with AP-02 ingress/form/read-model changes; new supported requests are purchase-only and buyer-detail-only. Legacy unknown requests remain unresolved. The donor lifecycle's `contract_signed` event should yield a derived `won` read-model outcome; do not write `won` to operational lead status or add a duplicate writable outcome field without approval. `lost` remains deferred pending reason/evidence policy.
+
+Historical roadmap/status statements that included seller-side `sale` or secondary-market requests are superseded by the later owner clarification and the corrected buyer-only request-data contract. They are provenance only, not current requirements.
+
+No source, SQL, migration, API, UI or policy was changed. No tests or database execution occurred. AP-01 remains preparation-only / execution-blocked. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
