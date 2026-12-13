@@ -28,6 +28,7 @@
 - [Buyer-to-Commission Traceability Matrix](audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md) — 14 этапов пути покупателя, canonical source of truth, роли, зависимости, provenance main/donor, acceptance gates и конкретные gaps.
 - [Buyer-to-Commission Acceptance Execution Plan](audits/KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md) — последовательность AP-00…AP-08 с зависимостями, входами, критериями выхода и release blockers; не является разрешением на изменения кода.
 - [AP-00 Baseline & Provenance Freeze](audits/KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md) — точный SHA `main`, main/donor source manifest, provenance PR #163/#164/#168/#160/#151 и блокирующая коллизия миграции 020.
+- [AP-01 Migration Registry Proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — полный main SQL inventory с blob SHA, ограниченный набор донорских миграций, proposed IDs, dependency graph и schema blockers; не является исполняемым реестром.
 
 ### Общие правила и стартовая точка
 
