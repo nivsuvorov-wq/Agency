@@ -159,3 +159,34 @@ The imported code is in the repository's candidate Event Core tree. It is not a 
 - reverse-proxy client identity must not be inferred from untrusted forwarding headers.
 
 **Disposition:** the first 53-file auth/CRM package is now preserved in `main` as an integrated candidate slice. Further work should continue with the next dependency group; CI quota exhaustion is recorded as a verification limitation, not an integration stop condition.
+
+
+## Second runtime slice imported into main (2026-12-13)
+
+**PR #164** — [integration: complete manager MFA and Local Admin CRM workflow](https://github.com/nivsuvorov-wq/Agency/pull/164) — was squash-merged into `main`.
+
+- Merge commit: `c01d2d46c0339437d46e44a5a0efdb644898a3cd`.
+- Clean source branch: `integration/manager-mfa-local-admin-slice-2026-12-13`, based directly on the then-current `main`.
+- Exactly 51 changed paths: 21 added, 30 modified, 0 removed (the PR compare endpoint reports 51 files; a pre-PR intermediate compare was captured before the final runtime-config test update).
+- Reconciles the unique functional changes from PRs #138–#144. The original PRs and cumulative donor branch remain preserved.
+- No GitHub Actions workflow files were imported or executed. Monthly Actions quota remains exhausted.
+- Static review found and corrected an attempt-limit mismatch: the MFA challenge SQL constraint permits 0–5 failures, while runtime configuration and repository constructor initially permitted up to 10. Both runtime and repository now cap at 5.
+- No local Node or PostgreSQL test execution is claimed.
+
+### New functionality now present in main
+
+- Owner-operated local first-manager bootstrap CLI and transaction.
+- One-time, short-lived MFA pre-authentication challenges; only SHA-256 token hashes are persisted.
+- TOTP enrollment and manager/admin login challenge flow; full session issuance follows successful MFA verification.
+- MFA HTTP routes and explicit encryption/TOTP/challenge configuration.
+- Manager manual lead creation and active-agent directory API.
+- Local Admin login/MFA UI, authenticated CRM workspace, loopback-only Event Core proxy, and task completion/cancellation controls.
+
+### Remaining security/operational restrictions
+
+- Migration 019 must be applied after migrations 001–018 on a disposable PostgreSQL 16 database; no migration acceptance run is claimed.
+- The first-manager CLI is explicitly local-only and interactive. Do not run it against production or real customer data.
+- MFA encryption-key custody/rotation, lost-device recovery and audited MFA reset are not production-grade workflows yet.
+- Local Admin and Event Core remain internal-only candidates; do not expose them publicly or use real customer data.
+
+**Disposition:** the manager/MFA/Local Admin package is now preserved in `main` as a second integrated candidate slice. This is not a production release approval.
