@@ -105,3 +105,20 @@ test('adapter rejects invalid period, transaction date and amount without creati
   await assert.rejects(make(badAmount).fetchStatement({ from: '2026-12-01', to: '2026-12-31' }),
     error => error.code === 'TOCHKA_STATEMENT_VALIDATION_ERROR');
 });
+
+
+test('adapter preserves original provider response bytes alongside the normalized envelope', async () => {
+  const rawBody = Buffer.from('{"provider":"tochka","rows":[]}');
+  const adapter = createTochkaBankStatementAdapter({
+    accountId: 'account-001',
+    transport: {
+      async initStatement() { return { statementId: 'statement-001' }; },
+      async getStatement() { return { envelope: validEnvelope(), rawBody }; }
+    }
+  });
+  const result = await adapter.fetchStatement({ from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(result.rawArtifactBytes, rawBody);
+  assert.notEqual(result.rawArtifactBytes, rawBody);
+  assert.equal(result.transactions.length, 1);
+  assert.equal(result.cashMovementCreated, false);
+});
