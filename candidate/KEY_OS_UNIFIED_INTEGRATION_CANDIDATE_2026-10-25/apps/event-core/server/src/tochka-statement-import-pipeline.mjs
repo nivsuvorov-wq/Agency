@@ -129,7 +129,7 @@ export function createTochkaStatementImportPipeline({
         contentType: 'application/json'
       });
     } catch (error) {
-      if (error?.name === 'PreconditionFailed' || error?.code === 'PreconditionFailed' || error?.$metadata?.httpStatusCode === 412) {
+      if (error?.code === 'TOCHKA_STATEMENT_ARCHIVE_IDENTITY_CONFLICT' || error?.name === 'PreconditionFailed' || error?.name === 'PreconditionFailedException' || error?.code === 'PreconditionFailed' || error?.code === 'PreconditionFailedException' || error?.$metadata?.httpStatusCode === 412) {
         return frozen({
           provider: 'tochka',
           accountId: statement.accountId,
