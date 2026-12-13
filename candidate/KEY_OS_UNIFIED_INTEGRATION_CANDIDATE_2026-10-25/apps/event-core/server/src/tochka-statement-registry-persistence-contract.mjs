@@ -29,6 +29,7 @@ export function buildTochkaStatementRegistryPersistencePlan({
   const request = required(requestId, 'request_id', 200);
   const actor = required(actorRef, 'actor_ref', 120);
   const batch = draft.batch;
+  if (batch.actorRef !== actor) throw invalid('registry_persistence_actor_mismatch');
   if (batch.provider !== 'tochka' || typeof batch.batchIdentity !== 'string' ||
       typeof batch.fingerprintKeyVersion !== 'string' || !batch.fingerprintKeyVersion.trim() ||
       !batch.batchIdentity.startsWith('tochka:') ||
@@ -110,6 +111,16 @@ export function buildTochkaStatementRegistryPersistencePlan({
       lineCount: batch.lineCount
     }),
     lines: Object.freeze(lineRows),
+    candidateProvenanceEvents: Object.freeze(lineRows.flatMap(line =>
+      line.candidateMovementIds.map(movementId => Object.freeze({
+        lineNumber: line.lineNumber,
+        movementId,
+        decision: 'candidate',
+        matchBasis: line.reviewStatus,
+        actorRef: actor,
+        requestId: request
+      }))
+    )),
     lockKeys,
     existingBatchPolicy: Object.freeze({
       sameIdentitySameDigest: 'return_existing_batch_and_lines_without_writes',
