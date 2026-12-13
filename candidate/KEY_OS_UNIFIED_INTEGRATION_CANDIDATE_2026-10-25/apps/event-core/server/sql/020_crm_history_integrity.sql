@@ -20,14 +20,29 @@ END;
 $$;
 
 -- A task-assignment history row must refer to the same lead as its task.
-ALTER TABLE key_tasks
-  ADD CONSTRAINT key_tasks_id_lead_uq UNIQUE (id, lead_id);
-
-ALTER TABLE key_task_assignments
-  ADD CONSTRAINT key_task_assignments_task_lead_fk
-  FOREIGN KEY (task_id, lead_id)
-  REFERENCES key_tasks (id, lead_id)
-  ON DELETE RESTRICT;
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'key_tasks'::regclass
+      AND conname = 'key_tasks_id_lead_uq'
+  ) THEN
+    ALTER TABLE key_tasks
+      ADD CONSTRAINT key_tasks_id_lead_uq UNIQUE (id, lead_id);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'key_task_assignments'::regclass
+      AND conname = 'key_task_assignments_task_lead_fk'
+  ) THEN
+    ALTER TABLE key_task_assignments
+      ADD CONSTRAINT key_task_assignments_task_lead_fk
+      FOREIGN KEY (task_id, lead_id)
+      REFERENCES key_tasks (id, lead_id)
+      ON DELETE RESTRICT;
+  END IF;
+END;
+$;
 
 -- Replace the older single-column SET NULL relationships with composite
 -- RESTRICT relationships. This keeps the historical lead link intact and
