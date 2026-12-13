@@ -19,6 +19,7 @@
 - [Integration Inventory & Recovery Checkpoint](audits/KEY_OS_INTEGRATION_INVENTORY_RECOVERY_CHECKPOINT_2026-12-13.md) — verified PR dependency map, recovery branches, merge status and integration policy; not a release-readiness claim.
 
 - [Local Admin ↔ Event Core HTTP Route Contract Matrix](audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md) — текущая матрица authenticated UI callers, BFF allowlist, Event Core handlers, auth/CSRF/Origin и границы доказательств.
+- [Event Core Relational Integrity Review](audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md) — ограничения связей CRM, миграции 009/020, защита истории и границы ещё не реализованного архивирования.
 
 ### Общие правила и стартовая точка
 
