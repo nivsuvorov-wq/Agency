@@ -362,3 +362,6 @@ The proposed 021–040 graph now names exact object dependencies: 022 only needs
 ### AP-01 transaction and DDL rerun gates (2026-12-13)
 
 The donor SQL transaction scan found 034 attachments and 074 calendar idempotency without explicit BEGIN/COMMIT, while the other 17 donor files include them. The canonical Event Core runner must own every migration transaction and atomically commit both DDL and migration history/checksum; canonical SQL must have no embedded transaction-control statements. Donor 025 has unguarded constraint additions; donor 026 seeds lifecycle rows for existing deals. Both require explicit preflights and rewrite/acceptance coverage. No source changes or database tests occurred.
+### AP-01 append-only and truncate protection gaps (2026-12-13)
+
+A direct trigger review found missing TRUNCATE guards on the append-only donor tables for calendar command idempotency (slot 033) and showing property feedback (slot 035), despite UPDATE/DELETE guards. Add guards and direct-SQL tests in canonical rewrites. Calendar event-property links (032) lack a complete mutation policy; calendar events (028) are mutable operational records and need least-privilege app-role TRUNCATE denial rather than invented append-only semantics. See proposal §15.6. No SQL or grants were changed.
