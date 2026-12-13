@@ -86,6 +86,15 @@ test('builds metadata-only append-only batch and statement line records', () => 
   assert.equal(JSON.stringify(draft).includes('tx-private-1'), false);
 });
 
+test('normalized line digest changes when provider transaction identity changes', () => {
+  const first = build();
+  const changed = prepared();
+  changed.lines[0].sourceTransactionId = 'tx-private-different';
+  changed.lines[0].sourceIdentity = 'tochka:private-provider-account-id:tx-private-different';
+  const second = build(changed);
+  assert.notEqual(first.lines[0].lineSha256, second.lines[0].lineSha256);
+});
+
 test('same provider identity and same transaction produce stable pseudonymous keys', () => {
   const first = build();
   const second = build();
