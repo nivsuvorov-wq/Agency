@@ -1,0 +1,329 @@
+import assert from 'node:assert/strict';
+import { createServer as createHttpServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
+import { createEmployeeLoginRuntime } from '../src/employee-login-runtime.mjs';
+import { createFirstSliceCrmRuntime } from '../src/first-slice-crm-runtime.mjs';
+import { createKeyHttpServer } from '../src/http-server.mjs';
+import { resolveSocketClientKey } from '../src/first-slice-runtime-config.mjs';
+
+const ORIGIN = 'https://crm.example.test';
+const PASSWORD = 'HttpAcceptance-Only-Password-42';
+
+async function postJson(baseUrl, path, body, { cookie, csrf, origin = ORIGIN, method = 'POST' } = {}) {
+  const headers = { origin, 'content-type': 'application/json' };
+  if (cookie) headers.cookie = cookie;
+  if (csrf) headers['x-csrf-token'] = csrf;
+  const response = await fetch(baseUrl + path, {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  const text = await response.text();
+  let payload = null;
+  try { payload = text ? JSON.parse(text) : null; } catch { /* asserted by caller */ }
+  return { response, payload };
+}
+
+async function login(baseUrl, username, password = PASSWORD) {
+  const { response, payload } = await postJson(baseUrl, '/api/auth/login', { username, password });
+  assert.equal(response.status, 200, 'valid employee credentials must create a session');
+  assert.match(response.headers.get('set-cookie') || '', /^__Host-key_os_session=/);
+  const setCookie = response.headers.get('set-cookie') || '';
+  assert.match(setCookie, /Path=\//i);
+  assert.match(setCookie, /Secure/i);
+  assert.match(setCookie, /HttpOnly/i);
+  assert.match(setCookie, /SameSite=Lax/i);
+  assert.doesNotMatch(setCookie, /Domain=/i);
+  assert.match(payload?.csrfToken || '', /^[A-Za-z0-9_-]{43}$/);
+  return {
+    cookie: setCookie.split(';', 1)[0],
+    csrf: payload.csrfToken
+  };
+}
+
+async function countDomainRows(pool, actorId) {
+  const result = await pool.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1) AS interactions,
+       (SELECT count(*)::int FROM key_tasks WHERE created_by=$1) AS tasks,
+       (SELECT count(*)::int FROM key_audit_events
+         WHERE actor_id=$1 AND event_type IN ('interaction.recorded','task.created','task.status_changed')) AS audits`,
+    [actorId]
+  );
+  return result.rows[0];
+}
+
+/**
+ * Full Node HTTP -> auth runtime -> CRM runtime -> PostgreSQL acceptance.
+ * The caller must pass the isolated schema-scoped pool created by the guarded
+ * PostgreSQL acceptance harness. This function never creates or drops schemas.
+ */
+export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
+  if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
+    throw new TypeError('isolated_transaction_capable_test_pool_required');
+  }
+
+  const managerId = randomUUID();
+  const agentId = randomUUID();
+  const otherAgentId = randomUUID();
+  const suffix = randomUUID();
+  const usernames = {
+    manager: 'http.manager.' + suffix.slice(0, 8),
+    agent: 'http.agent.' + suffix.slice(0, 8)
+  };
+
+  const users = await pool.query(
+    `INSERT INTO key_users (id, email, display_name, role)
+     VALUES
+       ($1, $2, 'HTTP Acceptance Manager', 'manager'),
+       ($3, $4, 'HTTP Acceptance Agent', 'agent'),
+       ($5, $6, 'HTTP Acceptance Other Agent', 'agent')`,
+    [
+      managerId, `http-manager-${suffix}@example.test`,
+      agentId, `http-agent-${suffix}@example.test`,
+      otherAgentId, `http-other-agent-${suffix}@example.test`
+    ]
+  );
+  assert.equal(users.rowCount, 3);
+
+  const argon2Parameters = {
+    memoryCostKiB: 8192,
+    timeCost: 1,
+    parallelism: 1,
+    hashLength: 32,
+    saltLength: 16
+  };
+  const passwordAdapter = createArgon2idAdapter(argon2Parameters);
+  const passwordHash = await passwordAdapter.hashPassword(PASSWORD);
+  await pool.query(
+    `INSERT INTO key_user_credentials
+       (user_id, username, password_hash, activated_at, password_changed_at,
+        provisioned_by, updated_by, idempotency_key, last_request_id)
+     VALUES
+       ($1, $2, $4, now(), now(), $1, $1, $5, $6),
+       ($3, $7, $4, now(), now(), $1, $1, $8, $9)`,
+    [
+      managerId, usernames.manager, agentId, passwordHash,
+      'http-manager-provision-' + suffix, 'http-manager-request-' + suffix,
+      usernames.agent, 'http-agent-provision-' + suffix, 'http-agent-request-' + suffix
+    ]
+  );
+
+  const contactA = await pool.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('HTTP Assigned Contact', '+7 999 510-00-01', 'http-assigned-${suffix}@example.test')
+     RETURNING id`
+  );
+  const contactB = await pool.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('HTTP Other Contact', '+7 999 510-00-02', 'http-other-${suffix}@example.test')
+     RETURNING id`
+  );
+  const assignedLeadId = randomUUID();
+  const otherLeadId = randomUUID();
+  await pool.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+     VALUES
+       ($1, $2, 'http-acceptance', $3, now(), $4::text, $4::uuid),
+       ($5, $6, 'http-acceptance', $7, now(), $8::text, $8::uuid)`,
+    [
+      assignedLeadId, contactA.rows[0].id, 'assigned-' + suffix, agentId,
+      otherLeadId, contactB.rows[0].id, 'other-' + suffix, otherAgentId
+    ]
+  );
+
+  const allowedOrigins = [ORIGIN];
+  const authRuntime = await createEmployeeLoginRuntime({
+    pool,
+    argon2Parameters,
+    rateLimitPolicy: {
+      hmacSecret: 'http-acceptance-only-secret-' + suffix,
+      windowSeconds: 60,
+      maxAttempts: 12,
+      blockSeconds: 60,
+      retentionSeconds: 3600,
+      pruneBatchSize: 100
+    },
+    sessionPolicy: { idleTimeoutSeconds: 1800, absoluteLifetimeSeconds: 3600 },
+    allowedOrigins,
+    maxLoginBodyBytes: 4096,
+    resolveTrustedClientKey: resolveSocketClientKey
+  });
+  const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 404, body: { error: 'not_found' } }),
+    voiceTranscription: async () => ({ status: 404, body: { error: 'not_found' } }),
+    getVoicePrincipal: () => null,
+    maxAudioBytes: 1024,
+    internalApiToken: 'http-acceptance-internal-only',
+    employeeLoginHandler: authRuntime.handleLoginRequest,
+    employeeMfaHandler: authRuntime.handleMfaRequest,
+    crmHandler: crmRuntime.handleCrmRequest,
+    loginMaxBodyBytes: 4096,
+    mfaMaxBodyBytes: 4096
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    const badLogin = await postJson(baseUrl, '/api/auth/login', {
+      username: usernames.agent, password: 'definitely-wrong-password'
+    });
+    assert.equal(badLogin.response.status, 401);
+    assert.equal(badLogin.response.headers.get('set-cookie'), null);
+
+    const noSession = await fetch(baseUrl + '/api/crm/me');
+    assert.equal(noSession.status, 401);
+
+    const mfa = await postJson(baseUrl, '/api/auth/mfa/enroll', { intent: 'test' });
+    assert.equal(mfa.response.status, 404);
+    assert.deepEqual(mfa.payload, { error: 'mfa_deferred' });
+
+    const managerSession = await login(baseUrl, usernames.manager);
+    const agentSession = await login(baseUrl, usernames.agent);
+
+    const agentMe = await fetch(baseUrl + '/api/crm/me', {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(agentMe.status, 200);
+    assert.deepEqual(await agentMe.json(), { user: { id: agentId, role: 'agent' } });
+
+    const managerMe = await fetch(baseUrl + '/api/crm/me', {
+      headers: { cookie: managerSession.cookie }
+    });
+    assert.equal(managerMe.status, 200);
+    assert.deepEqual(await managerMe.json(), { user: { id: managerId, role: 'manager' } });
+
+    const agentLeads = await fetch(baseUrl + '/api/crm/leads?limit=100', {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(agentLeads.status, 200);
+    const agentLeadIds = (await agentLeads.json()).items.map(item => item.lead_id);
+    assert.ok(agentLeadIds.includes(assignedLeadId));
+    assert.equal(agentLeadIds.includes(otherLeadId), false, 'agent must not list another agent\'s lead');
+
+    const managerLeads = await fetch(baseUrl + '/api/crm/leads?limit=100', {
+      headers: { cookie: managerSession.cookie }
+    });
+    assert.equal(managerLeads.status, 200);
+    const managerLeadIds = (await managerLeads.json()).items.map(item => item.lead_id);
+    assert.ok(managerLeadIds.includes(assignedLeadId));
+    assert.ok(managerLeadIds.includes(otherLeadId), 'manager must see agency-wide lead queue');
+
+    const otherLeadRead = await fetch(baseUrl + '/api/crm/leads/' + otherLeadId, {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(otherLeadRead.status, 404, 'agent must not open another agent\'s lead');
+
+    const beforeDenied = await countDomainRows(pool, agentId);
+    const interactionPayload = {
+      idempotencyKey: 'http-interaction-' + suffix,
+      channel: 'phone',
+      direction: 'outbound',
+      occurredAt: new Date().toISOString(),
+      outcome: 'connected',
+      notes: 'HTTP acceptance private note',
+      nextTask: {
+        title: 'HTTP acceptance follow-up',
+        description: 'Do not expose in audit metadata',
+        dueAt: new Date(Date.now() + 3600000).toISOString(),
+        priority: 'normal'
+      }
+    };
+
+    const missingCsrf = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
+      { cookie: agentSession.cookie }
+    );
+    assert.equal(missingCsrf.response.status, 403);
+    assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
+      'missing CSRF must leave domain and audit rows unchanged');
+
+    const hostileOrigin = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, origin: 'https://evil.example' }
+    );
+    assert.equal(hostileOrigin.response.status, 403);
+    assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
+      'hostile Origin must leave domain and audit rows unchanged');
+
+    const managerWrite = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(managerWrite.response.status, 403);
+    assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
+      'manager is not granted agent interaction mutation');
+
+    const otherLeadWrite = await postJson(
+      baseUrl, `/api/crm/leads/${otherLeadId}/interactions`, interactionPayload,
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(otherLeadWrite.response.status, 404);
+    assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
+      'non-owner write must not create interaction, task or audit');
+
+    const createLeadAsAgent = await postJson(
+      baseUrl, '/api/crm/leads',
+      {
+        requestId: 'http-agent-manual-lead-' + suffix,
+        contact: { name: 'Forbidden manual lead' }
+      },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(createLeadAsAgent.response.status, 403);
+
+    const created = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(created.response.status, 201);
+    assert.ok(created.payload?.item?.interactionId);
+    assert.ok(created.payload?.item?.taskId);
+    const taskId = created.payload.item.taskId;
+
+    const beforeTaskDenied = await countDomainRows(pool, agentId);
+    const taskMissingCsrf = await postJson(
+      baseUrl, `/api/crm/tasks/${taskId}/status`, { status: 'completed' },
+      { cookie: agentSession.cookie, method: 'PATCH' }
+    );
+    assert.equal(taskMissingCsrf.response.status, 403);
+    assert.deepEqual(await countDomainRows(pool, agentId), beforeTaskDenied,
+      'missing CSRF on task mutation must leave task and audit unchanged');
+
+    const taskCompleted = await postJson(
+      baseUrl, `/api/crm/tasks/${taskId}/status`, { status: 'completed' },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(taskCompleted.response.status, 200);
+    assert.equal(taskCompleted.payload?.item?.status, 'completed');
+
+    const taskAudit = await pool.query(
+      `SELECT request_id FROM key_audit_events
+       WHERE actor_id=$1 AND entity_type='task' AND entity_id=$2
+         AND event_type='task.status_changed'`,
+      [agentId, taskId]
+    );
+    assert.equal(taskAudit.rowCount, 1);
+    assert.match(taskAudit.rows[0].request_id, /^[0-9a-f-]{36}$/i,
+      'active HTTP server must provide a server-generated request ID to CRM audit');
+
+    const agentTaskList = await fetch(baseUrl + '/api/crm/tasks', {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(agentTaskList.status, 200);
+    const listedTask = (await agentTaskList.json()).items.find(item => item.id === taskId);
+    assert.equal(listedTask.status, 'completed');
+
+    console.log('PASS: Event Core Node HTTP + PostgreSQL login/session, cookie, MFA deferral, role scopes, CSRF/Origin rejection, CRM writes, task transition and audit request IDs');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+}
