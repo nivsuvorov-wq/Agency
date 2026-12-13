@@ -107,3 +107,13 @@ At this snapshot:
 - CI was inspected via existing workflow records, not rerun here;
 - the two backup branches are in the same private repository and are not an independent backup;
 - the product remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED` until release gates pass.
+
+
+## 9. Superseding mainline source update — 2026-12-13
+
+This register's inventory and "no code merged" statements are a snapshot from before the subsequent owner-authorized changes and must not be read as the current `main` state for employee auth/CRM composition.
+
+- The active Event Core candidate now source-mounts employee login, the reserved disabled MFA route seam and first-slice CRM handler in `server.mjs` under explicit owner authorization dated 2026-12-13.
+- MFA is deferred for every role. Valid password login issues the normal session for all active roles; no MFA enrollment or challenge is required. The MFA route seam returns `404 { error: 'mfa_deferred' }` and MFA modules/configuration are not startup prerequisites.
+- This supersedes the older register rows that treat PR #137 as wholly blocked on source mounting, but it does not close actual-server HTTP, Origin/CSRF, PostgreSQL, network/TLS/proxy or production acceptance gates.
+- The code and test expectations were updated on `main`; no tests or CI were run for this update. No database migration or deployment was performed. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
