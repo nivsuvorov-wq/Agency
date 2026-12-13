@@ -461,3 +461,21 @@ This is **AUTHORED / NOT_RUN**: no local test, real PostgreSQL, HTTP, browser or
 occurred for this follow-up. Run only through the guarded `npm run test:postgres:safe` flow against
 the dedicated disposable PostgreSQL 16 database. CI remains unavailable due to the exhausted
 monthly GitHub Actions quota. The candidate remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+### 2026-12-13 — PostgreSQL acceptance target guard hardened
+
+The acceptance harness now independently enforces the disposable PostgreSQL target, even
+when invoked directly. The safe runner and harness share a live check for exact database/user,
+PostgreSQL 16, TCP loopback address, empty public schema objects (relations, routines, types,
+extensions), and absence of stale `keyos_it_*` schemas. Both npm PostgreSQL scripts use the
+same guarded runner. Unit tests for the live guard were added.
+
+Schema lifecycle review confirms the suite creates random per-run schemas, applies migrations
+with a schema-scoped search path, and drops only schemas recorded as created by that run.
+A cleanup failure is non-zero and leaves stale schemas that block the next run pending manual
+inspection.
+
+**AUTHORED / NOT RUN:** no Node test or PostgreSQL acceptance command was executed. No DB
+was contacted or changed. CI remains unavailable due to exhausted monthly Actions quota.
+Production remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
