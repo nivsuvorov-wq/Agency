@@ -500,3 +500,10 @@ The existing Local Admin Finance workspace is the first management interface; no
 - agent deal-level calculated share, registered payouts, bank-reconciled payouts, pending reconciliation, historical difference and provisional availability as distinct values. The deal-level share/availability is not final agent month-close accrual; retroactive tiers, guarantees and cross-month policy decisions are not resolved here, and no automatic agent debt is created.
 
 Event Core `getOverview` now returns `internalTransfers` separately and excludes internal-transfer legs from `movements`. UI aggregation uses exact decimal arithmetic and does not combine currencies. These are source-level changes; tests are AUTHORED / NOT_RUN. No runtime, browser, DB, migration, Actions, bank API, storage or deployment acceptance. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+## 7.26. WP-0.4cp — cumulative agent month-end balance contract
+
+For each agent and currency, each month-end snapshot is calculated as-of the actual date: historical reconciled commission receipts through `as_of_date` multiplied by the immutable deal allocation rate, less payout movements actually dated on or before that date. A payout dated in a later month cannot reduce an earlier month-end balance, even if its `compensation_month` attributes it to the earlier remuneration period.
+
+The snapshot exposes separate values for earned-to-date, evidence-eligible earned-to-date, all registered payouts, reconciled payouts, pending-reconciliation payouts, earned-minus-reconciled-payout difference, and provisional available amount. Provisional availability subtracts all registered payouts (including unreconciled ones) from evidence-eligible earned and is floored at zero. Pending payout amounts reserve availability but do not count as reconciled cash. The historical difference is an analytical comparison only: it is not an agent debt, payable instruction, or automatic obligation. No cross-currency netting, historical movement edits, reversals, or payment execution are permitted. Current-month snapshot uses the supplied `toDate`, not a future calendar month-end.
