@@ -150,3 +150,8 @@ No SQL migration, repository persistence, HTTP endpoint, scheduler, movement lin
 - Movement provenance can be added/rejected without changing movement facts or reconciliation state.
 - Roll-forward/rollback strategy is documented; rollback must not delete imported evidence or rewrite financial history.
 - All tests are run in an explicitly authorized environment before any deployment.
+
+
+### Runtime composition note
+
+The isolated Event Core runtime now exposes this pure builder at `bankIntegrations.tochkaStatementRegistry.buildDraft`. This is a source-level composition seam only. It has no fingerprint key configured by default, does not persist records and does not enable bank import or reconciliation.
