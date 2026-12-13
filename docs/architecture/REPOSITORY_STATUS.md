@@ -327,11 +327,11 @@ At the time of this 11.9 snapshot, D-04 and D-05 remained open/partial. Owner ap
 - До этих решений допустимы source audits, test scaffolding и isolated proofs; нельзя выбирать значения за владельца или подключать CRM routes.
 
 **B. D-05**
-- Сначала утвердить минимальную first-slice action matrix и task transition graph (Issue #47), затем реализовать explicit policy и actual HTTP acceptance. CSRF/request integrity и action authorization остаются независимыми проверками.
-- Не трактовать synthetic `open → completed` callback как утверждённую политику.
+- First-slice action decisions and task transition graph are owner-approved in Issues #46/#47/#48. The canonical runtime injects named action authorization separately from Origin/CSRF request-integrity validation; task transition graph remains enforced in the repository.
+- The full permission matrix beyond first-slice actions (search/export/admin/operations and broader CRM actions) remains out of scope and deny-by-default. Actual HTTP/PostgreSQL acceptance is still required; source composition is not release acceptance.
 
 **C. Assignment/handoff**
-- Использовать #55/#51 только как contract/test evidence. До Event Core implementation закрыть D-04/D-05, recipient eligibility (Issue #48), общий lock/version contract, legacy `responsible_id` consumers и idempotency/audit contract (Issue #34/#45).
+- Canonical Event Core assignment repository/runtime is now source-integrated. Issue #48 Option A (active agents only) was owner-approved on 2026-12-12 and is injected explicitly; authoritative user rows are revalidated under UUID-sorted locks. Lead/task versions, exact open-task set, idempotency, append-only history and atomic audit are implemented in source. Remaining gates are actual Node/PostgreSQL acceptance (including both task-status ↔ handoff race orders), legacy `responsible_id` consumer inventory, retention/grants and deployment review.
 
 **D. Contact identity**
 - Использовать #52/#54/#55 как evidence split-writer collisions. До production path определить versioned RU/international normalization, all ingress/read/write consumers, operational read-only preflight, idempotent backfill, shadow verification, all-writer cutover и rollback/index-retirement gate. Shared identifiers — только manual review; auto-merge запрещён.
@@ -340,7 +340,7 @@ At the time of this 11.9 snapshot, D-04 and D-05 remained open/partial. Owner ap
 
 - KEY OS остаётся `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 - Ни один merge не разрешает production deployment, production migration, real client PII или CRM route mounting.
-- D-03 native employee-account model утверждена; credential lifecycle открыт. D-04 открыт. D-05 частично закрыт только fail-closed seams, полной policy нет.
+- D-03 native employee-account model is approved; credential lifecycle and environment-specific D-04 deployment values remain gated. First-slice D-05 actions are owner-approved and source-integrated; broader permissions remain deny-by-default.
 - CI подтверждает только конкретный commit SHA и выполненные jobs, не production readiness.
 - Synthetic callbacks и spikes не являются owner-approved policies или production implementations.
 
