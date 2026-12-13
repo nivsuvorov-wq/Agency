@@ -695,3 +695,8 @@ A further source review distinguished the two migration mechanisms in the candid
 **New AP-01 blocker:** an Event Core-specific explicit immutable manifest/runner is required, with a pre-connection target guard, serialized execution, transactional migration+history/checksum, fail-closed handling of unknown/changed history, and separate fresh-install and known-baseline upgrade paths. The detailed static contract is in KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md §13.
 
 No source, SQL, runner, API, UI, permissions or database was changed. No PostgreSQL/CI/API/browser tests were run. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+## 25. AP-01 owner-decision register (2026-12-13)
+
+The AP-01 proposal §14 separates owner decisions from technical preflight requirements. Unresolved decisions: first-release scope for no-show recontact migration 031; DB-level enforcement of showing actor/end-time and deal transition graph; attachment actor FK/retention semantics; historical signed-evidence validation; availability freshness SLA; and project-only booking validity. Conservative defaults are recommendations only, not owner approvals. Until these are resolved or explicitly deferred, the 021–040 proposal remains DRAFT / NOT APPROVED.
+
+No source/SQL/runner/database changes, no migration execution, and no PostgreSQL/CI/API/browser tests occurred. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
