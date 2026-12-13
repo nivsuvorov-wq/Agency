@@ -162,3 +162,13 @@ Draft validation PR: [#160](https://github.com/nivsuvorov-wq/Agency/pull/160), h
 - This is an infrastructure/evidence blocker until valid runner logs or a successful fresh run establish whether the cause is code or GitHub Actions storage/execution.
 - The integration branch remains the working candidate; no production deployment or production migration was performed.
 - Recovery ref: `backup/post-phaseA-integration-ci-checkpoint-2026-12-13`.
+
+
+### Latest cumulative CI retry after documentation sync
+
+PR #160 head advanced to `5083e01c28f572f9ae93096e91716525ba74e9ee` after syncing the latest main documentation. New workflow runs again failed:
+- Source Tree CI: `49128774093`
+- Local Admin auth proxy/UI: `49128774107`
+- CRM compatibility audit: `49128774418`
+
+The Source Tree CI run exposes 15 failed jobs with `steps: null`; the previous retry had the same condition. This is still not diagnosable as a code failure because the job step/log artifacts are absent. PR #160 remains Draft and must not be merged to main. Do not retry repeatedly until GitHub Actions returns valid job steps/logs or an alternate reproducible test environment is available.
