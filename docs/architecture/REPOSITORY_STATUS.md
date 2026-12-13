@@ -9,9 +9,6 @@
 **Verification:** source files and documentation were committed to `main`; no local Node tests, CI, PostgreSQL, HTTP/browser, deployment or network acceptance were run for this update. GitHub Actions monthly quota remains exhausted.
 
 
-**Текущая базовая ветка:** `main`  
-**Release status:** `INTERNAL_ONLY` — production запрещён до отдельного решения владельца и закрытия release gates.
-
 **Candidate hardening branch:** `security/voice-proxy-boundary-2026-10-31`; normalized archive refreshed from source commit `e1a6b9fe6108cda10ec1a60e5c951cfe5d8e525a`.
 
 **Merged relational-integrity baseline:** Event Core migration 009, identifier-only preflight and PostgreSQL direct-SQL acceptance are now in `main` via PR #15. Main push CI run [#41206946260](https://github.com/nivsuvorov-wq/Agency/actions/runs/41206946260) passed all 3 jobs. The prior normalized archive remains preserved; the versioned relational-integrity archive is retained as provenance.
