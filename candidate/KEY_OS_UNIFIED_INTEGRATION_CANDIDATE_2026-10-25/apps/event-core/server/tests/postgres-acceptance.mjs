@@ -1567,7 +1567,7 @@ try {
     connectionString,
     allowDestructiveTests: process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS
   });
-  console.log(`LIVE TARGET PASS: PostgreSQL 16; database=${liveTarget.database}; user=keyos_test; address=${liveTarget.serverAddress}; public schema has no objects.`);
+  console.log(`LIVE TARGET PASS: PostgreSQL 16; database=${liveTarget.database}; user=keyos_test; server address=${liveTarget.serverAddress}; client address=${liveTarget.clientAddress}; public schema has no objects.`);
   await createSchema(freshSchema);
   await client.query(await sql('../sql/001_init.sql'));
   await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
