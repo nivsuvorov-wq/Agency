@@ -281,3 +281,14 @@ PR #135 and its source branch remain preserved. The merge does not imply the com
 The single-file engineering decision from PR #129 was preserved and updated through [PR #166](https://github.com/nivsuvorov-wq/Agency/pull/166), merged at `c24492f99304ae8b25d56f116e19c61ef898929e`.
 
 It now records that `argon2@0.45.1` and the adapter are present in the internal Event Core candidate via PR #163, while native runtime acceptance, deployment-image compatibility, resource benchmarking and production approval remain open. PR #129 and its donor branch remain preserved.
+
+
+## Infrastructure and recovery documentation — PR #167
+
+The four documentation-only files from PR #127 were imported through clean-main PR #167, merged at `04bf505e68ced92e1521cd554804fe867e06d078`:
+- Infrastructure Design v1.
+- Provider Selection Matrix.
+- Disaster Recovery Runbook v1.
+- Railway staging readiness audit with a 2026-12-13 source-integration addendum.
+
+These remain drafts. Railway is not approved, proposed RPO/RTO targets are untested, and the recovery runbook has not been exercised. The documents preserve the independent backup/recovery requirement; they do not create an off-platform backup or authorize deployment.
