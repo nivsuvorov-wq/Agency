@@ -1388,3 +1388,8 @@ Draft policy added at docs/finance/KEY_OS_COMMISSION_RECOGNITION_AND_AGENT_ACCRU
 ### WP-0.4bp — agent month-close gate (2026-12-13)
 
 Draft specification: `docs/finance/KEY_OS_MONTH_END_AGENT_COMPENSATION_CLOSE_DRAFT_2026-12-13.md`. Status: DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR RUNTIME. It defines immutable versioned month-close snapshots and strict separation between calculation, approved accrual, and reconciled bank payout. No production accrual, actual period close, schema/migration/runtime change or payment execution is authorized. Cross-month partial receipts and guarantee allocation remain unresolved; approved snapshot revision governance and payout allocation need owner decisions. No tests run; no Actions, DB, migration, runtime, browser or deployment.
+
+
+### WP-0.4bq — agent obligation register and payout allocation gate (2026-12-13)
+
+Draft design: `docs/finance/KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALLOCATION_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Static source review found no canonical agent-compensation obligation and no explicit payout-to-obligation allocation bridge. Current expense register semantics do not safely accept agent compensation, and payout movement currently requires a deal reference. Do not create a second payable ledger or force fake deal-linked expense rows. Owner decision is required on canonical obligation register evolution and nullable deal reference for agent payout. No migration, source, test, Actions, DB, runtime, browser or deployment activity.
