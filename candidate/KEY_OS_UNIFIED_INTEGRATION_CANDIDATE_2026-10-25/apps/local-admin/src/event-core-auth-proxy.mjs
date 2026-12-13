@@ -67,6 +67,7 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/finance\/overview$/, methods: new Set(['GET']), query: new Set(['from','to']) },
   { pattern: /^\/api\/crm\/finance\/cfo-snapshot$/, methods: new Set(['GET']), query: new Set(['from','to','asOf','currency']) },
   { pattern: /^\/api\/crm\/finance\/accounts\/balances$/, methods: new Set(['GET']), query: new Set(['asOf']) },
+  { pattern: /^\/api\/crm\/finance\/journal$/, methods: new Set(['GET']), query: new Set(['from','to','currency','layer','entityType','entityId','limit','offset']) },
   { pattern: /^\/api\/crm\/finance\/movements\/history$/, methods: new Set(['GET']), query: new Set(['from','to','type','direction','currency','status','dealId','limit','offset']) },
   { pattern: /^\/api\/crm\/finance\/agents$/, methods: new Set(['GET']), query: new Set(['limit','offset']) },
   { pattern: /^\/api\/crm\/finance\/deals$/, methods: new Set(['GET']), query: new Set(['limit','offset']) },
