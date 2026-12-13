@@ -1496,3 +1496,6 @@ WP-0.4ch safety refinement: pipeline stays disabled unless both exact duplicate-
 ### WP-0.4ci — statement registry and provenance
 
 Status: DESIGN DRAFT + PURE CONTRACT BUILDER ADDED / TESTS AUTHORED-NOT_RUN / NOT PERSISTED. Draft covers immutable statement import batches, line occurrences, provider transaction identity handling across overlapping statements and append-only provenance decisions. Sensitive provider IDs use deployment-keyed HMAC fingerprints; raw statement documents remain in private archive. Provenance is not reconciliation and cannot mutate cash movements. Added metadata-only contract builder; no database, SQL migration, repository, API, scheduler or runtime activation. Owner/security approval still required for HMAC key lifecycle, account mapping, cardinality, roles, retention and conflict policy. Product remains INTERNAL_ONLY / NOT RELEASE_READY.
+
+
+WP-0.4ci runtime composition: `bankIntegrations.tochkaStatementRegistry.buildDraft` exposes the pure metadata contract. No HMAC key or persistence implementation is injected; no bank integration is activated. Tests AUTHORED / NOT_RUN.
