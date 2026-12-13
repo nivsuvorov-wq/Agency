@@ -9,19 +9,19 @@ const SPECS=Object.freeze({
   developers:{
     table:'key_developers',
     fields:['name','legalName','website','phone','email','description','status'],
-    select:'id,name,legal_name,website,phone,email,description,status,created_by,updated_by,created_at,updated_at',
+    select:'id,name,legal_name,website,phone,email,description,status,created_by,updated_by,created_at,updated_at,version',
     order:'name'
   },
   projects:{
     table:'key_projects',
     fields:['developerId','name','city','address','description','website','status'],
-    select:'id,developer_id,name,city,address,description,website,status,created_by,updated_by,created_at,updated_at',
+    select:'id,developer_id,name,city,address,description,website,status,created_by,updated_by,created_at,updated_at,version',
     order:'name'
   },
   properties:{
     table:'key_properties',
     fields:['projectId','building','section','unitNumber','rooms','areaSqm','floor','floorsTotal','price','currency','finishing','layoutUrl','description','externalAvailability','sourceKind','sourceLabel','sourceNote','availabilityCheckedAt','priceCheckedAt'],
-    select:'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_by,updated_by,created_at,updated_at',
+    select:'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_by,updated_by,created_at,updated_at,version',
     order:'updated_at'
   }
 });
@@ -71,7 +71,7 @@ function requestIdOf(input){
 export function normalizeCatalogInput(kind,input){
   const spec=SPECS[kind];
   if(!spec||!input||typeof input!=='object'||Array.isArray(input))throw invalid('invalid_catalog_payload');
-  const keys=Object.keys(input).filter(key=>key!=='requestId');
+  const keys=Object.keys(input).filter(key=>key!=='requestId'&&key!=='expectedVersion');
   if(!keys.length||keys.some(key=>!spec.fields.includes(key)))throw invalid('invalid_catalog_fields');
   const out={};
   for(const key of spec.fields){
@@ -109,8 +109,13 @@ export function normalizeCatalogInput(kind,input){
   }
   return out;
 }
-function payloadHash(commandType,kind,id,data){
-  return createHash('sha256').update(JSON.stringify({commandType,kind,id:id||null,data})).digest('hex');
+function payloadHash(commandType,kind,id,data,expectedVersion=null){
+  return createHash('sha256').update(JSON.stringify({commandType,kind,id:id||null,data,expectedVersion})).digest('hex');
+}
+function expectedVersionOf(input){
+  const value=input?.expectedVersion;
+  if(!Number.isSafeInteger(value)||value<1)throw invalid('expected_version_required');
+  return value;
 }
 async function beginCommand(client,actorId,requestId,commandType,hash){
   const inserted=await client.query(
@@ -184,6 +189,8 @@ export function createRealEstateCatalogRepository(pool){
       validatePrincipal(principal);if(principal.role!=='manager')throw denied();
       const requestId=requestIdOf(input),data=normalizeCatalogInput(kind,input),spec=SPECS[kind];
       if(!spec)throw invalid('invalid_catalog_object');
+      if((kind==='developers'&&!data.name)||(kind==='projects'&&(!data.name||!data.developer_id))||(kind==='properties'&&(!data.project_id||!data.unit_number)))throw invalid('catalog_required_fields_missing');
+      if('expectedVersion' in input)throw invalid('unexpected_expected_version');
       const commandType=kind+'.create',hash=payloadHash(commandType,kind,null,data);
       const client=await pool.connect();
       try{
@@ -224,7 +231,8 @@ export function createRealEstateCatalogRepository(pool){
       if(!UUID.test(id||''))throw invalid('invalid_catalog_id');
       const requestId=requestIdOf(input),data=normalizeCatalogInput(kind,input),spec=SPECS[kind];
       if(!spec)throw invalid('invalid_catalog_object');
-      const commandType=kind+'.update',hash=payloadHash(commandType,kind,id.toLowerCase(),data);
+      const expectedVersion=expectedVersionOf(input);
+      const commandType=kind+'.update',hash=payloadHash(commandType,kind,id.toLowerCase(),data,expectedVersion);
       const client=await pool.connect();
       try{
         await client.query('BEGIN');
@@ -233,6 +241,7 @@ export function createRealEstateCatalogRepository(pool){
         const currentResult=await client.query('SELECT '+spec.select+' FROM '+spec.table+' WHERE id=$1::uuid FOR UPDATE',[id]);
         if(!currentResult.rowCount){await client.query('ROLLBACK');return null;}
         const before=currentResult.rows[0];
+        if(Number(before.version)!==expectedVersion)throw conflict('catalog_record_version_conflict');
         if(data.developer_id&&data.developer_id!==before.developer_id){
           const parent=await client.query("SELECT id FROM key_developers WHERE id=$1::uuid AND status='active' FOR SHARE",[data.developer_id]);
           if(!parent.rowCount)throw invalid('developer_not_found_or_inactive');
@@ -248,8 +257,139 @@ export function createRealEstateCatalogRepository(pool){
           if(data.external_availability&&data.external_availability!==before.external_availability&&data.external_availability!=='unknown'&&!data.availability_checked_at)throw invalid('availability_check_timestamp_required');
         }
         const values=keys.map(key=>data[key]),sets=keys.map((key,index)=>key+'=$'+(index+1));
-        values.push(principal.userId,id);
-        sets.push('updated_by=$'+(values.length-1)+'::uuid','updated_at=now()');
+        values.push(principal.userId,id,expectedVersion);
+        sets.push('updated_by=
+        const updated=await client.query(
+          'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=
+        if(kind==='properties'){
+          const changed=(a,b)=>String(a??'')!==String(b??'');
+          const events=[];
+          if(changed(before.price,after.price))events.push('price_changed');
+          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
+          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
+          if(!events.length)events.push('details_changed');
+          for(const eventType of events){
+            await client.query(
+              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
+              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
+            );
+          }
+        }
+        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
+        await completeCommand(client,principal.userId,requestId,id,after);
+        await client.query('COMMIT');
+        return after;
+      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+    }
+  });
+}
++(values.length-2)+'::uuid','updated_at=now()','version=version+1');
+        const updated=await client.query(
+          'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,
+          values
+        );
+        const after=updated.rows[0];
+        if(kind==='properties'){
+          const changed=(a,b)=>String(a??'')!==String(b??'');
+          const events=[];
+          if(changed(before.price,after.price))events.push('price_changed');
+          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
+          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
+          if(!events.length)events.push('details_changed');
+          for(const eventType of events){
+            await client.query(
+              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
+              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
+            );
+          }
+        }
+        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
+        await completeCommand(client,principal.userId,requestId,id,after);
+        await client.query('COMMIT');
+        return after;
+      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+    }
+  });
+}
++(values.length-1)+'::uuid AND version=
+        if(kind==='properties'){
+          const changed=(a,b)=>String(a??'')!==String(b??'');
+          const events=[];
+          if(changed(before.price,after.price))events.push('price_changed');
+          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
+          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
+          if(!events.length)events.push('details_changed');
+          for(const eventType of events){
+            await client.query(
+              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
+              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
+            );
+          }
+        }
+        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
+        await completeCommand(client,principal.userId,requestId,id,after);
+        await client.query('COMMIT');
+        return after;
+      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+    }
+  });
+}
++(values.length-2)+'::uuid','updated_at=now()','version=version+1');
+        const updated=await client.query(
+          'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,
+          values
+        );
+        const after=updated.rows[0];
+        if(kind==='properties'){
+          const changed=(a,b)=>String(a??'')!==String(b??'');
+          const events=[];
+          if(changed(before.price,after.price))events.push('price_changed');
+          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
+          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
+          if(!events.length)events.push('details_changed');
+          for(const eventType of events){
+            await client.query(
+              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
+              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
+            );
+          }
+        }
+        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
+        await completeCommand(client,principal.userId,requestId,id,after);
+        await client.query('COMMIT');
+        return after;
+      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+    }
+  });
+}
++values.length+' RETURNING '+spec.select,
+          values
+        );
+        if(!updated.rowCount)throw conflict('catalog_record_version_conflict');
+        const after=updated.rows[0];
+        if(kind==='properties'){
+          const changed=(a,b)=>String(a??'')!==String(b??'');
+          const events=[];
+          if(changed(before.price,after.price))events.push('price_changed');
+          if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
+          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
+          if(!events.length)events.push('details_changed');
+          for(const eventType of events){
+            await client.query(
+              'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
+              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
+            );
+          }
+        }
+        await appendAudit(client,principal,SINGULAR[kind]+'.updated',SINGULAR[kind],id,before,after,requestId);
+        await completeCommand(client,principal.userId,requestId,id,after);
+        await client.query('COMMIT');
+        return after;
+      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+    }
+  });
+}
++(values.length-2)+'::uuid','updated_at=now()','version=version+1');
         const updated=await client.query(
           'UPDATE '+spec.table+' SET '+sets.join(',')+' WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,
           values
