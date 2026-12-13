@@ -7099,3 +7099,203 @@ Acceptance cases:
 - app.js: 7e3dcb801a00ac942bbe7c1528db919f8aa771db
 
 **WP-08S exit:** manager lead assignment and full lead-plus-task handoff are implemented in source with strong transaction and concurrency controls, but the UI is explicitly gated and cannot be treated as operationally accepted. Individual manager task queue/detail/reassignment remains a separate capability gap. Calendar management is broader but still depends on canonical runtime and end-to-end acceptance. This section documents findings only; no source code, permission policy, BFF route, UI, tests, database or deployment changed.
+
+
+## 53. WP-08T — Manager Workbench: Daily Decisions, Actionable Exceptions and Outcome Verification
+
+**Status:** architecture / product contract proposal, documentation only. This section defines how existing manager capabilities should be composed into a daily operating workbench. It does not authorize source edits, UI activation, new permissions, new domain lifecycles, database changes or release. It inherits the owner decisions and release gates recorded in WP-08G through WP-08S.
+
+### 53.1 Product objective
+
+The manager home is not another analytics dashboard and not a second task system. It is an **operating surface** that connects:
+1. a verified signal from an existing domain/read model;
+2. the canonical source record and responsible owner;
+3. the next command that the current actor is actually authorized to execute;
+4. the resulting domain state and audit evidence;
+5. refresh of every affected existing projection.
+
+The screen must not turn a warning into a new business fact, make an automatic decision on behalf of the manager, or create a parallel task/deal/notification lifecycle.
+
+### 53.2 Primary screen structure
+
+**A. Start of day — Today**
+- Appointments and showings scheduled for the selected local business date.
+- Tasks overdue and tasks due during the next 24 elapsed hours, clearly separated.
+- Leads without an assigned agent.
+- No-show and follow-up exceptions derived from attendance/feedback/task evidence.
+- Pending or invalid evidence that blocks a downstream operation, shown with its exact domain meaning.
+- Stale or failed data projections, displayed as data-quality warnings rather than business exceptions.
+
+**B. Needs attention — decision queue**
+A unified presentation of exceptions from existing sources, grouped by domain:
+- Lead ownership and first-response attention.
+- Tasks and follow-up.
+- Meetings/showings and attendance.
+- Booking/deal lifecycle and document bottlenecks.
+- Sales/KPI deviations.
+- Manager finance reconciliation and evidence.
+
+Every item must contain: exception type, canonical record ID, short grounded reason, responsible person (if known), age/time basis, source projection, generated-at timestamp, current state, severity rationale, and a deep link to the authoritative record.
+
+**C. Team — capacity and execution**
+- Active agents and current assignment counts.
+- Open/overdue/due-soon task aggregates.
+- Response and meeting/showing activity with explicit date/cohort definitions.
+- Booking, signed-contract and completed-deal outcomes attributed according to the immutable booking-agent snapshot where specified.
+- No contact PII or task descriptions in aggregate team cards.
+- Do not infer agent capacity, working schedule or “overload” from counts alone. Show counts and policy-defined warnings separately.
+
+**D. Sales — funnel and bottlenecks**
+- Leads received, leads with at least one booking, booking count, signed/won deals, completed deals, cancellations and active bookings.
+- Stage aging and bottlenecks, with the exact cohort and business-date basis.
+- One lead may have multiple bookings; lead conversion and booking count must never be conflated.
+- A signed contract is not the same as operational completion.
+- Showing activity remains its own cohort and is not substituted for lead-to-booking conversion.
+
+**E. Finance — manager-only operational outcome**
+- Confirmed commission basis with current valid evidence.
+- Accrual only if and where the finance contract explicitly defines it.
+- Bank-reconciled receipts separately from unreconciled movements.
+- Payout records separately from bank-executed and reconciled transfer evidence.
+- Refunds/reversals and unmatched movements.
+- Expected commission is not cash; unreconciled movement is not verified bank cash; no opening balance means no cash-balance claim.
+- This is not statutory accounting, tax or P&L reporting. Agent finance remains deferred. No bank API execution is introduced.
+
+**F. Decisions and review**
+- A short list of records requiring an explicit manager decision, not a generic AI-generated recommendation.
+- Each proposed action must show its preconditions, consequences, scope and whether it is currently enabled.
+- The manager confirms a command; the screen does not autonomously assign, cancel, complete, approve, record a booking, alter commission or pay an agent.
+- After the command, show the canonical result and refresh status of dependent projections.
+
+### 53.3 Exception item contract
+
+An exception is a **derived read projection**, not a new domain object or second task lifecycle. Minimum logical fields:
+
+| Field | Contract |
+|---|---|
+| exceptionKey | Stable key derived from source type + canonical record ID + condition; never a client-chosen authorization token |
+| sourceType / sourceId | Existing domain object and canonical identifier |
+| reasonCode | Finite server-defined condition, not arbitrary client text |
+| observedAt / age | Timestamp and explicitly stated clock basis |
+| owner | Current responsible user where domain defines one; otherwise null |
+| severity | Deterministic policy category with a visible rationale |
+| sourceGeneratedAt | Timestamp for the projection that produced the signal |
+| freshness | Fresh / stale / failed / unknown; never silently coerce to zero |
+| allowedActions | Server-projected capabilities for presentation only; server re-authorizes every command |
+| deepLink | Existing authorized record route, not a new unrestricted data endpoint |
+
+Exception lifecycle is derived from source state. When the source condition disappears, the exception disappears on refresh. “Read” or “acknowledged” receipts may be per-user presentation state only; they must not suppress a still-active high-priority condition for the whole team. No “resolve exception” command is added unless it maps to a real domain command.
+
+### 53.4 Prioritization policy
+
+Do not invent a numeric AI priority score or combine unrelated counts into an opaque ranking. Use transparent bands:
+- **Critical / blocking:** a real domain precondition prevents an intended next operation, e.g. missing/invalid required evidence for a commission-basis-dependent finance operation; show the exact blocked operation.
+- **Overdue:** an existing task or domain deadline has passed, using the source's actual due-time semantics.
+- **Due soon / today:** source-defined time window, clearly marked as elapsed time or local calendar date.
+- **Attention:** a documented warning such as unassigned lead, stale interaction-log signal or stage-age threshold; label it as heuristic when it is not an SLA.
+- **Information:** relevant state change or upcoming event without a required intervention.
+
+Within a band, sort by explicit due timestamp, age and domain-defined tie-breaker. Missing timestamps remain unknown; do not fabricate age. Do not equate “critical” with a large monetary amount unless an owner-approved policy explicitly says so.
+
+### 53.5 Action model and capability gates
+
+The workbench must render actions from server-confirmed capabilities, but the backend remains authoritative:
+- Open lead / task / event / deal / finance detail using existing scoped routes.
+- Assign or reassign a lead only after Gate B and canonical end-to-end acceptance; the current UI gate remains closed.
+- Transfer open tasks as part of lead reassignment only with explicit per-task handoff decisions and version checks.
+- Standalone manager task read/detail/reassignment requires a separately designed manager scope and named action; do not reuse agent-only task endpoints or generic record PATCH.
+- Record attendance, feedback, lifecycle transitions, signed contract or finance facts only through their existing operation-specific commands and preconditions.
+- KPI plan write remains gated; no POST route or permission is inferred from read access.
+- Finance actions remain manager/finance-authorized and operation-specific. No generic finance.write.
+- Every mutation requires trusted actor context, resource scope, idempotency, optimistic concurrency where applicable, audit/outbox and exact BFF route allowlisting.
+
+If a control is unavailable, explain why: “not authorized”, “not yet accepted for this release”, “record is stale; reload preview”, or “required evidence missing”. Do not render a button that appears actionable but fails silently.
+
+### 53.6 Daily manager workflow
+
+1. **Open Today:** inspect the date, local timezone and per-source freshness.
+2. **Triage:** review blocking/overdue items first, then due-soon and attention items.
+3. **Inspect:** open the canonical record and verify underlying facts before deciding.
+4. **Act:** execute one explicitly authorized domain command; do not batch unrelated decisions behind a generic “fix all” button.
+5. **Verify:** display returned canonical state, audit reference where available and idempotent command outcome.
+6. **Refresh:** invalidate/reload dependent projections using the typed registry from WP-08E; keep failed reads separate from the successful write result.
+7. **Close the day:** review unresolved exceptions and upcoming commitments; no new close-day lifecycle or forced status transition is introduced.
+
+### 53.7 Data freshness and partial failure contract
+
+- Every independent projection carries `generatedAt`, effective period/date range, timezone/date basis, source identifier and freshness/error status.
+- A screen composed of multiple read models is not a globally consistent snapshot unless a shared snapshot contract is actually implemented.
+- If one section fails, other sections remain usable and the failed section displays an explicit unavailable state.
+- “0” is shown only when the query succeeded and returned zero. Missing, stale, unauthorized and failed are distinct states.
+- A command response is authoritative for the mutation outcome. A subsequent projection refresh failure must never replay the command.
+- Avoid duplicate totals when the same deal/lead appears in multiple panels; canonical IDs and documented cohort semantics govern reconciliation.
+- Keep list pagination and resource scope on the server. Do not fetch an unrestricted dataset and filter it in the browser.
+
+### 53.8 Navigation and interaction contract
+
+- Workbench is a starting point, not a replacement for existing workspaces. Every card opens the canonical CRM record or existing manager workspace.
+- Preserve current workspace state and filters when navigating back, subject to current user authorization.
+- Deep links must be opaque to authorization: knowing an ID or URL never grants access.
+- Filters should include date, responsible agent and domain only where the underlying repository supports them; filter choices must not broaden scope.
+- Mobile layout prioritizes Today and Needs attention, with progressive disclosure for team/sales/finance detail. Do not place all charts above actionable exceptions.
+- No new global search, chat assistant or autonomous agent is required to deliver this workbench.
+
+### 53.9 Release slicing
+
+**Slice T0 — contract and correction prerequisites**
+- Resolve WP-08R R-01 manager operations task-row data-scope conflict.
+- Confirm date/timezone and business-day policy for “today”, due-soon, first response and KPI pace.
+- Preserve all current UI write gates.
+
+**Slice T1 — read-only manager workbench**
+- Compose existing operations aggregates, inbox, calendar, sales analytics and manager finance read models.
+- Add per-projection generated-at/freshness/error metadata only through existing read contracts or a separately approved minimal contract change.
+- Use existing deep links and no new mutation controls.
+- No new database table, event engine, ledger, scheduler or role.
+
+**Slice T2 — manager task control**
+- Specify and approve manager-scoped task list/detail and standalone task reassignment, if required.
+- Add operation-specific authorization, exact BFF routes, idempotency, optimistic concurrency, audit and projection dependencies.
+- Keep agent task endpoints unchanged.
+- Complete acceptance before enabling controls.
+
+**Slice T3 — lead assignment activation**
+- Separate Gate B authorization and canonical runtime acceptance.
+- Verify preview freshness, full task handoff, transaction rollback, audit/outbox, route parity and refresh dependencies.
+- Only then consider removing the current UI assignment gate.
+
+**Slice T4 — operational automation (separate future decision)**
+- Only if owner wants background execution: specify scheduler ownership, retry/dead-letter, observability, idempotency, external channels and opt-out policy.
+- Until then, workflow processing remains manual/preview and internal notification only.
+
+### 53.10 Owner decisions still required
+
+These are not assumed by this proposal:
+1. Whether manager needs standalone task reassignment, or lead reassignment with explicit task handoff is sufficient for first release.
+2. Whether the “Today” date follows the agency's configured timezone and whether business hours/working days should be configurable.
+3. Whether a read-only manager workbench is part of the first release or a later UI tranche.
+4. Whether finance summary tiles belong on the manager home in first release, given the separate manager finance workspace and its non-accounting limitations.
+5. Whether manager can see full showing feedback notes/history or only the current Buyer Matching view; existing raw event feedback list is not manager-wide.
+6. Whether workflow background automation is in product scope; current implementation does not establish an active scheduler.
+
+### 53.11 Acceptance criteria
+
+- The home screen is composed from existing read models and does not create duplicate domain stores.
+- Manager sees only permitted aggregate data on the overview; task/contact detail is obtained through separately scoped routes.
+- Every exception is traceable to a canonical source record and a deterministic reason.
+- Every action is shown only when server capability projection allows presentation; command endpoint independently re-authorizes.
+- No hidden action is available by changing browser payload, route, record ID or query.
+- Current lead-assignment UI gate, KPI plan gate and manager task scope remain intact until their individual acceptance gates pass.
+- Task/lead/deal/calendar/finance lifecycle distinctions remain unchanged.
+- Signed contract, operational completion, commission basis, accrual, payout and bank reconciliation are never merged into one “won/revenue” number.
+- Finance view remains manager-only; agent finance stays deferred.
+- Each section exposes independent period/timezone/generatedAt/freshness/error state.
+- Failed projection refresh never repeats a successful write.
+- Mobile Today/Needs-attention path is usable without loading every analytics/finance detail panel.
+- No new task lifecycle, exception lifecycle, event engine, ledger, scheduler, external messaging or autonomous decision system is introduced by this workbench contract.
+
+### 53.12 Source basis and limitations
+
+This proposal composes source capabilities documented in WP-08Q (sales analytics, KPI and finance reconciliation), WP-08R (manager operating loop), WP-08S (agent management, assignment, task handoff and calendar) and the existing architecture sections for authorization, projections, deal lifecycle and finance. The inspected UI state has separate operations, notification, KPI, analytics, calendar and finance slices; finance read model explicitly warns that expected commission is not cash, unreconciled movements are not verified bank cash, and the output is not statutory accounting.
+
+This is a product/architecture proposal based on static source inspection. It does not prove that the UI is production-ready, that all routes are mounted in canonical runtime, or that end-to-end acceptance has passed. No source code, permission policy, API/BFF route, UI, test, CI, runtime, browser, database, migration or deployment was changed.
