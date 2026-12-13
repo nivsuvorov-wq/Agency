@@ -131,6 +131,6 @@ This register's inventory and "no code merged" statements are a snapshot from be
 ## PostgreSQL acceptance isolation follow-up — 2026-12-13
 
 - Closed the alternate-entry-point gap: `test:postgres` and `test:postgres:safe` now use the same guarded runner; the acceptance harness also verifies its live target when invoked directly.
-- Live guard checks exact `keyos_test` database and user, PostgreSQL 16, non-null TCP loopback server address, no relations/routines/types/extensions in `public`, and no stale `keyos_it_*` schemas.
+- Live guard checks exact `keyos_test` database and user, PostgreSQL 16, loopback URL plus loopback/RFC1918-private TCP server and client addresses (supports local Docker bridge; rejects null and public addresses), no relations/routines/types/extensions in `public`, and no stale `keyos_it_*` schemas.
 - Cleanup was statically reviewed: only current-run generated schemas are dropped; failure is non-zero and stale schemas block the next run.
 - Added unit tests for the live guard. **AUTHORED / NOT RUN** — no local tests or PostgreSQL command executed; no database contacted or changed.
