@@ -222,6 +222,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(agentLeads.status, 200);
     const agentLeadIds = (await agentLeads.json()).items.map(item => item.lead_id);
     assert.ok(agentLeadIds.includes(assignedLeadId));
+    assert.equal(agentLeadIds.includes(unassignedLeadId), false, 'agent must not list the unassigned queue');
     assert.equal(agentLeadIds.includes(otherLeadId), false, 'agent must not list another agent\'s lead');
 
     const managerLeads = await fetch(baseUrl + '/api/crm/leads?limit=100', {
@@ -231,6 +232,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     const managerLeadIds = (await managerLeads.json()).items.map(item => item.lead_id);
     assert.ok(managerLeadIds.includes(assignedLeadId));
     assert.ok(managerLeadIds.includes(otherLeadId), 'manager must see agency-wide lead queue');
+    assert.ok(managerLeadIds.includes(unassignedLeadId), 'manager must see the unassigned queue');
 
     const otherLeadRead = await fetch(baseUrl + '/api/crm/leads/' + otherLeadId, {
       headers: { cookie: agentSession.cookie }
