@@ -47,17 +47,12 @@ Choose Argon2id costs only after benchmarking the actual target machine. Choose 
 
 The existing required Event Core variables remain required: `DATABASE_URL`, `FORM_WEBHOOK_SECRET`, and `INTERNAL_API_TOKEN`. Database TLS verification remains enabled unless the existing local-only `PGSSL=disable` switch is explicitly used.
 
-## Manager/admin authentication and MFA
+## Employee authentication and MFA policy
 
-Manager/admin password login never issues a full session directly. It creates a short-lived, single-use pre-authentication token stored only as a SHA-256 hash in Event Core. If MFA is not enabled, the token is limited to enrollment; after MFA is enabled, subsequent password logins receive a TOTP login challenge.
+**Owner decision (2026-12-12): MFA is deferred for every role in the first slice.** After a valid password check, every active role (agent, manager, admin and operations) receives the normal server-side session. Login does not issue MFA enrollment or TOTP pre-auth challenges, including when a legacy MFA state is present. MFA is not an access prerequisite.
 
-- `POST /api/auth/mfa/enrollment/start`: returns an `otpauth://` URI for the authenticator app.
-- `POST /api/auth/mfa/enrollment/confirm`: enables MFA only after a valid TOTP code is verified.
-- `POST /api/auth/mfa/verify`: completes a login challenge; only then does Event Core issue the normal session cookie.
+The MFA cryptographic, persistence and enrollment/challenge modules are deferred work, not a dependency for password login. Do not represent MFA as enabled, enforced or operational in this first-slice release. Any future optional enrollment flow must be separately reviewed and must not silently reintroduce mandatory MFA.
 
-The enrollment secret is encrypted at rest with AES-256-GCM. The accepted TOTP counter and challenge consumption are updated together in a PostgreSQL transaction, preventing replay and concurrent reuse. Invalid codes increment the challenge failure count; the shared login rate limiter also applies.
-
-The local environment key is an explicit 32-byte Base64 key. It is a local-MVP key-provider implementation, not a key-management/rotation service. Do not reuse the development key in production, do not commit it, and do not deploy this candidate. Production key custody, rotation, recovery codes, lost-device recovery, and audited MFA reset are still separate work. There is deliberately no MFA bypass or manual session-creation workaround.
 
 ## Proxy and local testing
 
