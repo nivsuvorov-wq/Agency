@@ -107,3 +107,17 @@ Pre-merge CI evidence for the PR heads passed:
 This is not yet a release candidate. The combined integration branch has not had a post-merge full-stack CI/browser/runtime/deployment acceptance run. The current active Event Core source on this branch mounts the auth/CRM runtime subject to explicit configuration; the branch is not deployed. Manager/admin MFA recovery, production key custody, session lifecycle UX, TLS/proxy topology and production migration procedure remain gates.
 
 PR #145 and workflow PRs #150–#152 remain unmerged/deferred. PR #135 remains held due unavailable CI runner evidence and incomplete wiring into the finance UI/kernel.
+
+
+## Cumulative integration CI checkpoint — PR #160
+
+Draft validation PR: [#160](https://github.com/nivsuvorov-wq/Agency/pull/160), head `bbfb8075a814a79a1f00b7ab40eb7b9006402fb8`, base `main`.
+
+- Scope: cumulative internal candidate with PRs #131 and #137–#144 plus integration documentation; 87 changed files at PR creation.
+- Three workflows were triggered: committed-source CI, Local Admin auth proxy/UI tests, and first CRM-cycle compatibility audit.
+- All three first attempts failed. Failed jobs returned empty step lists; fetching job logs returned GitHub Actions artifact storage `BlobNotFound` (HTTP 404).
+- Failed jobs were rerun. They again failed with empty step lists and unavailable log blobs. No source-level failure cause can be established from the available evidence.
+- PR #160 remains Draft, mergeable at GitHub's metadata level, and must not be merged into `main` while CI is red/unexplained.
+- This is an infrastructure/evidence blocker until valid runner logs or a successful fresh run establish whether the cause is code or GitHub Actions storage/execution.
+- The integration branch remains the working candidate; no production deployment or production migration was performed.
+- Recovery ref: `backup/post-phaseA-integration-ci-checkpoint-2026-12-13`.
