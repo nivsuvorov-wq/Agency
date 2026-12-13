@@ -350,3 +350,8 @@ The Local Admin draft migrator is a separate tool for Local Admin docs/db/migrat
 The migration proposal now records unresolved owner choices separately from technical preflights: whether no-show recontact migration 031 belongs in first release; whether showing feedback actor/end-time and lifecycle transition graph must be DB-enforced as well as API-enforced; attachment actor FK/retention semantics; historical signed-evidence validation; availability freshness threshold; and whether project-only booking references are valid. Conservative defaults are documented but not treated as approvals. See §14 of KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md.
 
 Do not finalize the executable allowlist until these decisions are resolved or explicitly deferred. No source/SQL changes or migrations were performed.
+### AP-01 canonical source identity inventory (2026-12-13)
+
+The 021–040 inventory has now been reconciled to exact donor Git blob SHAs and source refs, with 022 marked custom and 023/025/028/033/035 marked for rewrite/hardening. The main foundation anchors 001, 009, 011 and the protected 020 history-integrity migration are also recorded. These values are provenance identifiers, not SHA-256 runner checksums. The future runner must hash the exact canonical bytes after approved rewrites. Migration 031 remains deferred from the first executable allowlist pending owner scope decision. See AP-01 proposal §15.
+
+This closes source inventory/provenance only; it does not approve any migration. The executable allowlist remains draft pending owner decisions, preflights, Event Core runner implementation, and PostgreSQL 16 fresh/upgrade evidence.
