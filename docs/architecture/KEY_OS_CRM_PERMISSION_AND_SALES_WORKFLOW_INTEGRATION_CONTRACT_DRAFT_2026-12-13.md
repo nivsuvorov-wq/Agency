@@ -8068,3 +8068,309 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `deal-repository.mjs` | `d5564a027db833086b23c24aaef202e6e0348b0c` |
 
 This section is a documentation-only architecture and static source trace. No source code, schema, migration, route allowlist, permission policy, UI, tests, CI, runtime, browser, database, deployment or external provider configuration was changed or executed. All acceptance scenarios remain NOT RUN. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 57. WP-08X — Finance Screen: Management Cash Control, Commission Evidence, Expenses and Reconciliation
+
+**Status:** architecture and static source reconciliation only. Manager finance remains in first-release scope under existing permissions. Agent finance remains DEFERRED. This section does not authorize source edits, permission changes, bank execution, financial policy changes or release.
+
+#### 57.1 Purpose and boundary
+
+The Finance screen is a manager-only operational control surface over existing canonical finance repositories. It must answer:
+
+1. What bank/cash movements have been recorded, and which are reconciled?
+2. What account balances can be supported by opening-balance evidence plus reconciled movements?
+3. Which commission bases are confirmed and supported by valid deal evidence?
+4. Which expenses are planned, accrued, paid and bank-reconciled?
+5. Which movements remain unmatched or require reconciliation?
+6. What compensation has been allocated, recorded as paid, refunded or remains outstanding?
+7. Which data is missing, stale, truncated or unavailable?
+
+**KEY OS is not a bank and does not execute transfers.** The bank or cash operator performs the actual movement. KEY OS records/imports the fact and reconciles it to bank evidence. A KEY OS payout record is not proof that the bank executed the transfer.
+
+Do not create a second finance ledger, second commission engine or independent account balance store. Reuse existing Finance repositories/read models and bank-statement import/matching infrastructure.
+
+#### 57.2 Static source trace — current capability
+
+Read-only source inspection on `feature/key-os-phase2-won-milestone-ui` confirmed:
+
+- `finance-read-model.mjs` exposes manager-policy-protected overview, CFO/register snapshot, account-balance, movement-history, expense/deal/agent compensation reads and deal-specific finance evidence.
+- `finance-repository.mjs` contains transactional, idempotent write commands for commission basis/evidence, agent allocation, expenses, movements and reconciliation. The repository requires injected operation-specific authorization policies and does not grant roles itself.
+- `first-slice-crm-runtime.mjs` wires finance reads and writes to manager role checks plus named actions:
+  - `finance.read`
+  - `finance.commission_basis.record`
+  - `finance.expense.record`
+  - `finance.movement.record`
+  - `finance.movement.reconcile`
+  - `finance.agent_compensation.configure`
+  - `finance.agent_compensation.pay`
+  - `finance.agent_compensation.refund`
+  - `finance.commission_basis.evidence.add`
+  - `finance.commission_basis.evidence.revoke`
+- `crm-http.mjs` routes finance paths through explicit manager finance-read authorization and named action checks for mutations. Repository policies independently enforce manager authorization.
+- Local Admin BFF has explicit method/path/query allowlist entries for overview, CFO snapshot, account balances, journal, movement history, agent/deal registers, expenses, compensation, commission basis, movement record/reconcile and evidence add/revoke.
+- The UI already has a manager Finance workspace with independently loaded sections: account balances, overview, deal register, unreconciled queue, movement history, expenses, agent compensation and monthly compensation summary. It uses `Promise.allSettled` and section-specific errors rather than treating one failed section as zero.
+- Deal-specific finance evidence drill-down already loads `GET /api/crm/finance/deals/:dealId`.
+- Bank statement adapter/integration wiring exists in the runtime; its presence does not establish that a real bank account is connected, credentials are configured or reconciliation has been accepted in a canonical environment.
+- Account-balance and finance read models are separate from sales analytics; sales metrics must not substitute for finance facts.
+
+These are source-presence findings only. They do not prove canonical runtime activation, external bank connectivity, real statement ingestion, production data correctness or end-to-end acceptance.
+
+#### 57.3 Canonical financial fact model
+
+The UI and every export must preserve these distinctions:
+
+| Fact | Meaning | Must not be presented as |
+|---|---|---|
+| Planned expense | Intended future cost | Accrued liability or cash outflow |
+| Accrued expense | Recorded obligation/cost | Paid expense |
+| Recorded expense payment | Payment movement entered in KEY OS | Bank-confirmed payment until reconciled |
+| Reconciled expense payment | Movement matched to bank/cash evidence | Complete statutory accounting |
+| Expected commission | Contractual/management expectation recorded against deal | Revenue received or cash |
+| Confirmed commission basis | Expected commission marked confirmed and supported by valid active evidence | Bank receipt |
+| Commission receipt movement | Inflow recorded against deal | Verified receipt until reconciled |
+| Reconciled commission receipt | Bank evidence matched to recorded inflow | Agent payout |
+| Agent allocation | Manager-recorded compensation share/amount | Earned cash transfer |
+| Agent payout record | Outgoing movement recorded in KEY OS | Proof of bank execution until reconciled |
+| Refund/reversal | Explicit correction/reversal record | Deletion or silent edit of original fact |
+| Internal transfer | Two linked legs between managed accounts | External inflow/outflow or revenue |
+
+Amounts must always carry currency. Do not aggregate unlike currencies or convert them without an approved exchange-rate source, date basis and conversion policy.
+
+#### 57.4 Account balances and cash position
+
+Existing account balance view is derived from:
+- immutable opening balance and opening-balance date/evidence;
+- reconciled net movements associated with the account;
+- pending inflows/outflows shown separately;
+- unallocated movements classified by reason (before opening balance, unknown account, currency mismatch, missing account).
+
+Rules:
+1. “Confirmed balance” means opening balance plus reconciled net movements under the current account model; it is not a bank live balance.
+2. Pending/unreconciled movements must not change confirmed balance.
+3. No opening balance is not the same as zero cash.
+4. Unknown account, missing account, currency mismatch and pre-opening movements remain visible in an unallocated bucket; do not silently discard them.
+5. Internal transfer legs are excluded from external inflow/outflow totals and shown separately.
+6. Never sum balances across currencies.
+7. Display account reference, currency, opening-balance date and evidence provenance; protect sensitive account identifiers under the existing manager scope.
+8. The overview's movement totals are not per-account balances. Use the account-balance read model for account balances.
+9. If an account snapshot is unavailable, show “Недоступно”, not zero.
+
+#### 57.5 Commission basis and evidence
+
+Commission basis is deal-linked and distinct from booking:
+
+- Manager records deal type, currency, expected commission and confirmation state.
+- A confirmed basis requires at least one valid active attachment belonging to the same deal, available and malware-scan clean, with checksum and scan timestamp.
+- Evidence can be added or revoked through distinct named actions; revocation requires a reason and is audited.
+- Revocation is serialized against receipts and allocations so a stale evidence state cannot silently authorize downstream finance operations.
+- A basis can become unsupported if all evidence is revoked or no longer valid; the screen must show this state explicitly.
+- Commission basis overview is a current all-deals snapshot in the inspected read model, not automatically filtered to the movement/expense date period. Label its as-of basis separately.
+- A developer confirmation document is not required to record the booking itself. This does not waive the separate commission-basis evidence requirement.
+- A confirmed expected commission remains an expectation; only a reconciled receipt movement establishes recorded bank-reconciled cash receipt.
+
+No sales dashboard, booking form or deal lifecycle transition may implicitly confirm commission basis.
+
+#### 57.6 Expenses, payment and cost attribution
+
+Keep the existing expense lifecycle and movement records separate:
+
+- Planned vs accrued status.
+- Fixed vs variable classification.
+- Direct deal cost vs company overhead.
+- Planned/incurred/due dates.
+- Deal link for direct deal costs.
+- Recorded payment movement(s), partial payment and outstanding amount.
+- Reconciled paid total as a distinct fact.
+
+Rules:
+1. A direct deal cost must have a canonical deal link.
+2. A recorded payment may be partial; do not mark the expense fully paid based on a single movement unless outstanding amount is zero.
+3. Recorded paid total and reconciled paid total are separate columns.
+4. A payment form records an already-executed payment; it does not initiate a bank transfer.
+5. Expense-only writes do not establish cash movement. The cash balance changes only when a corresponding movement is recorded and reconciled.
+6. Marketing spend records and finance expense/payment records must not be double-counted. Campaign spend is a management attribution record; payment movement is the cash fact.
+7. Planned, accrued, paid and reconciled expense amounts must not be collapsed into one “expenses” total without explicit label and state filter.
+
+#### 57.7 Movements and reconciliation queue
+
+The movement register must expose at minimum:
+- movement date, type, direction, amount and currency;
+- account and counterparty references;
+- deal/expense/agent link where present;
+- compensation month where relevant;
+- purpose/evidence reference;
+- reconciliation status and reconciler;
+- reversal relation and idempotency-safe duplicate state.
+
+The reconciliation queue is an exception worklist, not proof of fraud or loss.
+
+Rules:
+1. Unreconciled is “ожидает сверки”, not “ошибка”, “потеря” or “мошенничество”.
+2. Reconciliation requires bank/cash evidence and an authorized manager action.
+3. A matched statement row must be unique and consistent with amount, currency, date and account/movement context under the matcher contract.
+4. Partial, combined, duplicate, fee-adjusted, reversed and unmatched bank movements require explicit supported matching outcomes; never force a match solely to clear the queue.
+5. Internal transfer legs are reconciled against their respective source/destination evidence and remain a linked pair.
+6. A duplicate import must not create duplicate financial facts; preserve statement import identity/idempotency.
+7. Reversal/refund is an explicit new fact linked to the original, not an edit/delete of historical movement.
+8. If reconciliation evidence is unavailable, the item remains pending.
+9. A failed refresh after a successful command must never cause the write to be replayed. The UI already warns to refresh rather than resubmit; preserve this behavior.
+
+#### 57.8 Agent compensation — manager-only first-release boundary
+
+First release retains manager-controlled:
+- compensation allocation/configuration;
+- payout recording;
+- refund/reversal recording;
+- reconciliation and compensation summaries.
+
+Agent finance remains deferred:
+- no agent self-read route;
+- no agent compensation workspace;
+- no agent finance permissions;
+- no agent-specific finance projections or exports;
+- no self-service payout/refund action.
+
+Do not infer that a manager-visible compensation register can be exposed to agents by filtering rows in the browser. Any future agent finance phase requires a separate owner decision and independent own-record authorization audit.
+
+The compensation view must distinguish:
+- deal allocation / expected agent share;
+- earned/accrued amount only where the canonical source defines it;
+- payout movement recorded;
+- bank-reconciled payout;
+- refund/reversal;
+- outstanding amount and unmatched movement.
+
+A payout record is not proof of payment until the related bank movement is reconciled. Preserve immutable booking-agent attribution and do not silently reassign historical compensation when current lead ownership changes.
+
+#### 57.9 Screen information architecture
+
+**A. Period and as-of controls**
+- Movement/expense date range.
+- Account balance “as of” date and opening-balance provenance.
+- Commission basis snapshot as-of timestamp (not falsely constrained to movement date).
+- Currency filter with no implicit conversion.
+- Per-section generatedAt/freshness and pagination/truncation indicators.
+
+**B. Financial overview**
+- External inflows and outflows by currency and reconciliation status.
+- Internal transfers separately.
+- Planned/accrued expenses separately.
+- Expected commission grouped by confirmation and evidence validity.
+- Explicit note: overview is operational, not statutory P&L, tax or accounting reporting.
+
+**C. Accounts**
+- Opening balance, reconciled net movement, confirmed balance.
+- Pending inflow/outflow.
+- Unallocated movement exceptions and reasons.
+- No cross-currency total.
+
+**D. Commission register**
+- Deal, booking date, basis type, expected commission, currency.
+- Confirmation state and evidence validity.
+- Evidence add/revoke history and canonical deal drilldown.
+- Do not display as cash received.
+
+**E. Expenses**
+- Planned/accrued register.
+- Direct/overhead and fixed/variable classes.
+- Deal linkage for direct cost.
+- Recorded vs reconciled paid totals and outstanding amount.
+- Payment record command only after external payment occurred.
+
+**F. Movements and reconciliation**
+- Filterable, paginated movement history.
+- Unreconciled queue with source evidence and authorized reconcile action.
+- Reversal/refund relations and internal transfer pairs.
+- No “clear all” or forced reconciliation action.
+
+**G. Agent compensation**
+- Manager-only allocations, payouts, refunds and summary.
+- Immutable booking-agent snapshot attribution.
+- Separate recorded payout and reconciled payout.
+- No agent self-service UI.
+
+**H. Deal finance drilldown**
+- Existing read-only deal finance route.
+- Basis, evidence validity, receipts, expenses and movements linked to deal.
+- Distinguish missing, revoked, invalid and unavailable evidence.
+
+#### 57.10 Authorization and integration contract
+
+- All finance reads are manager-only via `finance.read`; repository policies validate active manager principal and resource context.
+- Mutations require exact operation-specific named actions; never introduce blanket `finance.write`.
+- BFF allowlist is exact method/path/query constrained; keep it that way.
+- The browser is not an authorization boundary. Do not fetch manager-wide data and hide rows for a future agent screen.
+- Finance mutation requires idempotency key and trusted actor from session; client cannot choose actor identity.
+- Preserve repository transactions, audit evidence, idempotency and resource lock order.
+- Commission evidence add/revoke and payout/reconciliation are separate commands with distinct permissions.
+- No route or permission is added by the Finance screen contract.
+- Bank integration can import/compare statements; it must not initiate outgoing transfers.
+- No inventory mutation, booking prerequisite or agent finance expansion.
+
+#### 57.11 Source gaps and operational readiness
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| X-01 | P0 release gate | Canonical Event Core/auth/BFF/database runtime and protected-route acceptance remain unproven under WP-08P. |
+| X-02 | P0 release gate | Private attachment storage and malware scanner must be operational for confirmed commission basis evidence; source configuration defaults disabled. |
+| X-03 | P1 | Real bank statement connectivity, credentials, account ownership and import/matcher acceptance are not established by static source presence. |
+| X-04 | P1 | Overview period and commission basis as-of semantics differ; UI must label each section's date basis. |
+| X-05 | P1 | Partial failures and truncation must be visible per section; never substitute zero for failed/unloaded pages. |
+| X-06 | P1 | Confirmed account balance is an evidence-derived management balance, not a live bank balance; display this limitation persistently. |
+| X-07 | P1 | Reconciliation edge cases (partial/combined/fee/duplicate/reversal) need canonical fixture-backed acceptance before pilot. |
+| X-08 | P1 | Compensation attribution must remain tied to immutable booking-agent snapshot, not current lead owner. |
+| X-09 | P2 | Manager workbench may later show a compact finance health summary by composing this read model; do not duplicate calculations or ledger facts in the home dashboard. |
+| X-10 | Deferred | Agent finance is explicitly out of first release; no agent route, permission, projection or UI. |
+
+#### 57.12 Acceptance scenarios
+
+1. A planned expense does not affect cash balance.
+2. An accrued expense does not affect cash balance until a payment movement exists and is reconciled.
+3. A recorded but unreconciled outflow remains pending and does not reduce confirmed balance.
+4. A reconciled outflow reduces the correct account balance in the same currency.
+5. A missing opening balance is unknown, not zero.
+6. Unallocated movements remain visible with a reason and are not silently dropped.
+7. Internal transfer legs do not inflate external inflow/outflow totals.
+8. Cross-currency account balances are never summed without an approved conversion policy.
+9. Commission basis expected total is never labelled revenue received or cash.
+10. Confirmed commission basis without active clean-scanned same-deal evidence is not treated as valid.
+11. Revoked evidence removes basis validity and preserves revocation reason/history.
+12. Commission receipt remains pending until matched to bank evidence.
+13. A bank-reconciled commission receipt is distinct from agent payout.
+14. Agent allocation is distinct from payout movement.
+15. A recorded payout is not displayed as bank-paid until reconciled.
+16. A refund/reversal creates a linked historical fact and does not delete the original.
+17. Partial expense payments leave a correct outstanding balance.
+18. Direct deal expense without a canonical deal link is rejected.
+19. Expense-only write does not change account cash balance.
+20. A duplicate statement import does not create duplicate movements.
+21. Partial/combined/fee-adjusted bank matching does not force a false one-to-one reconciliation.
+22. Failed finance subsection remains unavailable/stale and is not shown as zero.
+23. Pagination truncation is visible and totals are not implied complete when only a page is loaded.
+24. A non-manager cannot read finance even when directly calling the endpoint.
+25. A manager lacking the operation-specific action cannot record/reconcile that operation.
+26. Client-supplied actor identity cannot override trusted session principal.
+27. Agent cannot read manager-wide compensation register, payout history or finance summaries.
+28. Current lead reassignment does not rewrite historical booking-agent compensation attribution.
+29. A successful write followed by read-refresh failure is not resubmitted by the UI.
+30. Bank transfer execution is never invoked by KEY OS.
+31. Finance screen cannot reserve or change developer inventory.
+32. All monetary values retain currency and explicit period/as-of basis.
+
+#### 57.13 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `finance-read-model.mjs` | `307785670871ec801ba99c0540650fb21f559b9f` |
+| `finance-repository.mjs` | `0852dd35156fd88548cd4567dda41528fb8a18c8` |
+| `crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `first-slice-crm-runtime.mjs` | `d341aae32f14364ceeb9a5ce78131afd53f73e44` |
+| `event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+This section is a documentation-only architecture and static source trace. No source code, schema, migration, route allowlist, permission policy, UI, bank credential, external transfer, tests, CI, runtime, browser, database, deployment or provider configuration was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
