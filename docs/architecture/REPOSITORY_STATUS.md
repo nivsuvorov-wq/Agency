@@ -612,3 +612,12 @@ Current matching can evaluate city, RUB budget, rooms and area; district remains
 Recommendation: separate progressive buyer and seller intake. Seller first-release handling is lead intake + qualification and basic property facts only; full owned-property mandate/management and per-channel publication remain separate future contexts. No schema/API/UI/source changes approved by this review. Topnlab field-level schema was not directly inspected; only documented domain distinctions were applied.
 
 See `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md`.
+
+
+## 18. Owner clarification — agency supply and request boundary (2026-12-13)
+
+Owner clarified: the agency works with developers. Correct product flow is buyer lead → contact → buyer requirements → developer/project/unit catalogue → matching/shortlist → showing → booking → deal → signed contract → commission.
+
+The first-release request type is purchase only. Seller/owner-side sale intake, seller-owned property, owner mandates, secondary-market workflow and Avito owner listings are out of scope and must not appear in schema/API/UI/roadmap. Investment is a purchase purpose. Rental is deferred and not to be silently relabelled as purchase. The earlier sale/secondary-market scope in the lead request contract and property matrix is superseded and corrected.
+
+Corrected documents: `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md` and `KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md`. This is a business-scope correction; no source, schema, migration, API or UI changed. No tests/DB/browser/CI acceptance. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
