@@ -373,6 +373,7 @@ test('unified journal uses independent canonical source projections and exposes 
   assert.equal(result.completeness.status, 'partial');
   assert.equal(result.bank_movement_traceability.status, 'movement_account_traceability_only');
   assert.equal(result.bank_movement_traceability.statement_provenance_status, 'not_available');
+  assert.deepEqual(result.bank_movement_traceability.groups_page, { limit: 200, has_more: false });
   assert.equal(result.bank_movement_traceability.groups[0].reconciled_inflows, '1000.00');
   assert.equal(result.bank_movement_traceability.groups[0].unreconciled_outflows, '50.00');
   assert.match(result.bank_movement_traceability.note, /does not prove that a bank statement was imported/);
@@ -397,6 +398,7 @@ test('unified journal uses independent canonical source projections and exposes 
   assert.match(trace.sql, /LEFT JOIN key_finance_accounts a/);
   assert.match(trace.sql, /missing_evidence_ref_count/);
   assert.match(trace.sql, /currency_mismatch/);
+  assert.match(trace.sql, /LIMIT 201/);
 });
 
 
