@@ -543,3 +543,12 @@ The owner approved the conceptual lifecycle model recorded in `KEY_OS_LEAD_LIFEC
 The roadmap and lifecycle contract now reflect this owner decision. Detailed operational transitions, legacy `status='qualified'` compatibility/migration, qualification permissions/corrections, loss reasons/evidence, archive open-task policy, visibility and restore behavior remain unresolved. No lifecycle migration, route, UI, action permission or workflow trigger was added. Existing `assignment_version` remains scoped to assignment/handoff concurrency.
 
 This is an owner-approved semantic decision, not implementation or production authorization. No Node tests, PostgreSQL, HTTP, browser or CI acceptance was run. CI quota remains exhausted; no production database/data was contacted or changed. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+## 12. Lead lifecycle transition and compatibility review (2026-12-13)
+
+Reviewed the current lead schema, manual lead creation repository, CRM HTTP adapter, scoped lead reads and first-slice runtime. Confirmed that `status` and `qualification_status` are separate persisted dimensions. The current manual-create path accepts caller-supplied `new`, `in_progress`, `qualified`, or `closed`, which can bypass any future transition graph. No dedicated lifecycle mutation command, named lifecycle action permission or `lifecycle_version` exists in the reviewed runtime.
+
+A design-only recommendation is recorded in `KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`: minimal operational graph `new → in_progress → closed`, manager-only reopen with reason, and no new operational use of `qualified`. Existing `status='qualified'` rows must remain unchanged until a row-count/data-consumer inventory supports a safe mapping. New lead creation should default to `new` and must not accept an arbitrary operational status once the command is implemented.
+
+**Status:** DESIGN REVIEW RECORDED / NOT OWNER-APPROVED FOR IMPLEMENTATION. No source, schema, permission, UI or data changes were made. No tests or CI were run for this documentation-only update. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
