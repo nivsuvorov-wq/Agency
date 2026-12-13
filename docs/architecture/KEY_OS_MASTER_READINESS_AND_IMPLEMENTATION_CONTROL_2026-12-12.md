@@ -1413,3 +1413,8 @@ Draft: `docs/finance/KEY_OS_CFO_FINANCIAL_CALENDAR_AND_LIQUIDITY_FORECAST_DESIGN
 ### WP-0.4bu — budgeting and plan-fact control (2026-12-13)
 
 Draft: `docs/finance/KEY_OS_BUDGETING_AND_PLAN_FACT_CONTROL_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Single versioned hierarchical budget model; explicit P&L/cash/commitment/forecast basis; plan-fact only on comparable basis; immutable approved versions; no parent/child double count; marketing spend/ROMI and agent compensation gates retained. Budget overrun creates review, never changes posted money movement or blocks bank execution. No schema/source/migration/tests/Actions/DB/runtime/browser/deployment activity.
+
+
+### WP-0.4bv — management analytics and KPI framework (2026-12-13)
+
+Design: `docs/analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR NEW SCHEMA OR RUNTIME. Reuses existing candidate sales, agent KPI and marketing read models conceptually; no parallel analytics engine approved. Explicitly separates activity, sales outcomes and financial outcomes; cohort vs event-time metrics; signed/won vs completed; cash receipts vs earned revenue/margin. Historical agent conversion needs ownership-at-event evidence; qualification lifecycle and task completion timestamp semantics remain gates. Composite score disabled by default. Tests NOT_RUN; no Actions, DB, browser, runtime, migrations or deployment.
