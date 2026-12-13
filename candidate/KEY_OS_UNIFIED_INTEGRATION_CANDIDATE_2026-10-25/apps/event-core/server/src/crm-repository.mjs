@@ -1,3 +1,4 @@
+import { createWorkflowTriggerOutboxRepository } from './crm-workflow-trigger-outbox-repository.mjs';
 const badInput = (message) => {
   const error = new Error(message);
   error.code = 'KEY_CRM_VALIDATION_ERROR';
@@ -46,6 +47,7 @@ function validDate(value, name) {
  * identity from request JSON. Ownership is rechecked under this command's row lock.
  */
 export function createCrmRepository(pool) {
+  const workflowOutbox = createWorkflowTriggerOutboxRepository();
   return {
     async recordInteractionAndCreateTask(command) {
       const contactId = requiredUuid(command.contactId, 'contact_id');
@@ -189,25 +191,31 @@ export function createCrmRepository(pool) {
         // Keep the interaction, next task, and both audit events in one transaction.
         // Audit payloads contain identifiers and workflow metadata only, never notes,
         // contact PII, task title, or task description.
-        await client.query(
+        const interactionAudit = await client.query(
           `INSERT INTO key_audit_events
              (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
            VALUES ($1::uuid, 'interaction.recorded', 'interaction', $2::uuid,
-                   '{}'::jsonb, $3::jsonb, $4)`,
+                   '{}'::jsonb, $3::jsonb, $4)
+           RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
+                     occurred_at, after_state`,
           [actorId, interaction.rows[0].id, JSON.stringify({
             contactId, leadId, channel, direction, taskId: task.rows[0].id
           }), idempotencyKey]
         );
-        await client.query(
+        await workflowOutbox.appendAuditOccurrence({ auditEvent: interactionAudit.rows[0], transactionClient: client });
+        const taskAudit = await client.query(
           `INSERT INTO key_audit_events
              (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
            VALUES ($1::uuid, 'task.created', 'task', $2::uuid,
-                   '{}'::jsonb, $3::jsonb, $4)`,
+                   '{}'::jsonb, $3::jsonb, $4)
+           RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
+                     occurred_at, after_state`,
           [actorId, task.rows[0].id, JSON.stringify({
             contactId, leadId, interactionId: interaction.rows[0].id,
             assignedTo, dueAt, priority, status: 'open'
           }), idempotencyKey]
         );
+        await workflowOutbox.appendAuditOccurrence({ auditEvent: taskAudit.rows[0], transactionClient: client });
         await client.query('COMMIT');
         return {
           duplicate: false,

@@ -175,3 +175,215 @@ Manual lead creation uses the `manual` provider namespace and the caller's opaqu
 Phone keys use the same Russian 10-digit normalization as migration `007_phone_key_ru_normalization.sql`. Advisory locks serialize matching phone/email identity keys, and the canonical unique indexes remain the final integrity boundary. If either identity already exists, creation returns `409 contact_identity_conflict`; it does not merge contacts or attach a new lead to an existing contact. A dedicated manager contact-search/review workflow is required before safe reuse can be offered.
 
 The first Local Admin UI only supports initial assignment of unassigned leads. It obtains the current assignment version from the existing manager preview route and invokes the existing atomic assignment command. Reassignment and per-task handoff are intentionally not exposed by this UI yet. This remains `INTERNAL_ONLY`; run the disposable PostgreSQL acceptance suite before treating the command as validated.
+
+### Finance overview integration (manager read-only)
+
+The active first-slice CRM runtime now composes the existing `finance-read-model.mjs` with explicit host capability checks for `finance.read`. Authenticated manager requests may read `GET /api/crm/finance/overview?from=YYYY-MM-DD&to=YYYY-MM-DD`; the Local Admin Finance workspace consumes this endpoint. It presents actual movement rows by currency/direction/reconciliation, expense obligations by status/class, and expected commission bases separately. This is intentionally not a cash balance, P&L, statutory accounting or tax report. Finance command primitives remain unmounted and require separately reviewed capability wiring before any user-facing writes are enabled.
+
+### Finance entry commands (manager-only)
+
+The runtime composes `finance-repository.mjs` with fail-closed host capability callbacks. The CRM API exposes manager-only POST `/api/crm/finance/commission-bases` and POST `/api/crm/finance/movements` (commission receipts only in this slice), plus GET `/api/crm/finance/deals` for the finance deal picker. Both writes require the browser mutation-integrity verifier and named Finance action authorization. Commission basis is one-per-deal; a confirmed basis requires evidence references. A commission receipt is a positive inflow linked to a canonical deal and begins unreconciled. Idempotency keys are required. No edits, reconciliation command, refund, expense or payout UI is mounted yet. Existing migration 012 must be applied before runtime use; it remains unapplied in this repository state.
+
+### Finance reconciliation queue and command
+
+Manager-only GET `/api/crm/finance/unreconciled-movements?limit=50&offset=0` lists pending movements through the Finance read capability. Mutation-protected manager-only POST `/api/crm/finance/movements/reconcile` accepts `movementId`, `evidenceRef` and `requestId`; it requires the `finance.movement.reconcile` capability. The command performs a one-way reconciliation transition, keeps the movement's amount/date/type immutable, and is audited by migration 012 triggers. A repeated request with the same evidence is idempotent; conflicting evidence is rejected. Migration 012 must be applied before runtime use.
+
+### Finance expense register and payments
+
+Manager-only GET `/api/crm/finance/expenses?status=planned&limit=100&offset=0` lists expenses with cumulative paid and outstanding amounts. POST `/api/crm/finance/expenses` records a planned or accrued expense; `costClass=company_overhead` requires no deal, while `costClass=direct_deal_cost` requires a canonical deal ID. Planned records require `plannedDate`; accrued records require `incurredDate`. POST `/api/crm/finance/expenses/:id/payments` records a partial or full payment as an immutable `expense_payment` outflow. Payments require an accrued expense, matching currency, and cannot cumulatively exceed the expense amount. Each payment starts unreconciled and uses the existing Finance reconciliation workflow. Both write routes require mutation protection and explicit Finance capabilities. Migration 012 must be applied before runtime use.
+
+### Finance expense register and payments
+
+Manager-only GET `/api/crm/finance/expenses?status=planned|accrued|cancelled&limit=100&offset=0` returns the expense register with paid totals and outstanding balances. Manager-only POST `/api/crm/finance/expenses` records planned or accrued expenses using the existing Finance expense ledger and requires `finance.expense.record`. Direct deal costs must reference a deal; planned records require `plannedDate`, accrued records require `incurredDate`.
+
+Manager-only POST `/api/crm/finance/expenses/:id/payments` records a partial or full `expense_payment` outflow using the existing movement ledger and requires `finance.movement.record`. Only accrued expenses can be paid; currency must match and payments cannot exceed the remaining amount. Each payment is a separate immutable movement and remains unreconciled until checked through the reconciliation workflow. Migration 012 must be applied before runtime use.
+
+
+### Agent commission allocations and payouts
+
+Manager-only endpoints:
+
+- `GET /api/crm/finance/agent-compensation?limit=&offset=` — per-deal agent commission register and the latest 200 payout operations.
+- `POST /api/crm/finance/agent-compensation/allocations` — records one immutable commission share for a deal. The deal must have a confirmed commission basis; the agent is derived from the immutable booking-agent assignment. Body: `dealId`, `ratePercent` (0.0001–100, up to four decimal places), `idempotencyKey`.
+- `POST /api/crm/finance/agent-compensation/payouts` — records a partial or full agent payout. Body: `dealId`, `agentId`, `compensationMonth` (first day of month), `movementDate`, `amount`, `currency`, optional `counterpartyRef`, `purpose`, `accountRef`, and `idempotencyKey`. The API fixes movement type to `agent_payout` and direction to `outflow`.
+
+Earned compensation is the configured percentage of reconciled commission receipts less reconciled commission refunds, floored at zero. Payouts already recorded (including payouts awaiting reconciliation) reserve the available balance, preventing duplicate/overpayment. Payouts remain in the existing immutable finance movement ledger and are reconciled through the standard manager reconciliation queue. Commission receipt/refund reconciliation and payout recording serialize on the deal allocation row. A refund cannot exceed reconciled receipts or reduce earned agent compensation below payouts already recorded. No currency conversion is performed. Migration `028_agent_commission_allocations.sql` must be applied before using these endpoints; it has not been applied in the current development branch.
+
+- `GET /api/crm/finance/agent-compensation/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` — manager-only monthly accrual/payout report (maximum 366-day date window) plus lifetime agent payable balances grouped by agent and currency. Monthly earnings use reconciled commission receipts/refunds in the movement month; payouts are assigned to their declared compensation month. Lifetime outstanding is reconciled net commission share less all registered payouts, including payouts awaiting reconciliation. Negative balances represent advances. No cross-currency aggregation.
+
+- `GET /api/crm/finance/agent-compensation/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` — manager-only monthly accrual/payout report (maximum 366-day date window) plus lifetime agent payable balances grouped by agent and currency. Monthly earnings use reconciled commission receipts/refunds in the movement month; payouts are assigned to their declared compensation month. Lifetime outstanding is reconciled net commission share less all registered payouts, including payouts awaiting reconciliation. Negative balances represent advances. No cross-currency aggregation.
+
+## Sales analytics — agent activity metrics
+
+The manager-only `GET /api/crm/analytics/sales?from=YYYY-MM-DD&to=YYYY-MM-DD` report also returns `agentActivity` rows derived from canonical CRM events:
+
+- first outbound response count and average/median elapsed hours from lead receipt to its first outbound interaction;
+- outbound interactions and meeting-channel interactions;
+- tasks completed during the selected period;
+- current overdue open-task backlog (a point-in-time count, not a period flow).
+
+First-response attribution belongs to the actor who recorded the first outbound interaction for the lead. Completed-task counts use the task assignee and completion update timestamp. The report retains historical agent identities for the selected period, including currently inactive agents.
+
+These are operational measures, not a composite performance score. They depend on accurate interaction/task recording; meeting count is not proof of meeting quality or attendance. The overdue backlog is intentionally current as of report execution and is not constrained to tasks created in the selected period. No plan attainment, quality score, or unrecorded phone/messenger activity is inferred.
+
+## Agent monthly KPI plans
+
+Migration `029_agent_kpi_plans.sql` adds append-only monthly agent plan headers and metric targets. Manager-only authenticated endpoints:
+
+- `GET /api/crm/kpi/agents` — agent directory for plan assignment.
+- `GET /api/crm/kpi/plans?periodMonth=YYYY-MM-01` — latest plan version per agent for a month.
+- `POST /api/crm/kpi/plans` — create a new plan version; body allowlist: `agentId`, `periodMonth`, `targets`, `idempotencyKey`. Mutation protection is required.
+- `GET /api/crm/kpi/performance?periodMonth=YYYY-MM-01` — plan-vs-actual metrics.
+
+Supported metrics: leads received, first outbound responses, average first-response hours, meeting-channel interactions, bookings, completed deals, and completed tasks. Lower response time is better; all other metrics use a higher-is-better threshold. A zero target is treated as achieved when the actual is present. Missing actuals remain null rather than being represented as zero.
+
+Plans are immutable. Changing a target creates a new version; the read model selects the latest version for that agent/month. Idempotency is scoped to the manager and request key. No plan is auto-generated and no employee pay is tied to KPI results.
+
+Attribution caveats: lead intake is attributed to the lead's current responsible agent; first response to the actor recording the first outbound interaction; meetings to the actor logging an outbound meeting interaction; bookings to the immutable booking agent; completed deals to the booking agent; completed tasks to the task assignee. Reassignments may therefore affect historical lead intake attribution. These metrics measure recorded CRM activity, not unrecorded work or interaction quality. Migration 029 must be applied before using these endpoints.
+
+## Manager operations overview
+
+Manager-only `GET /api/crm/operations/overview` returns a current operational snapshot without changing assignments or task status.
+
+- Agent workload: count of leads currently assigned to each active agent, open tasks, overdue open tasks, and open tasks due in the next 24 hours.
+- Attention queue: open tasks overdue or due within the next 24 hours, with lead contact and assigned agent context.
+- Signals: overdue tasks, tasks due in 24 hours, leads without a responsible agent, and leads received more than 48 hours ago with no recorded outbound interaction.
+
+The queue is bounded to 100 tasks by default. The task list includes overdue items first, then the nearest due dates. The workload lead count is all currently assigned leads (not a lifecycle-filtered active-lead count). The unassigned count is all leads with no responsible agent. The untouched-lead signal is based on absence of a recorded outbound interaction and does not infer actual phone, email, or messenger activity. All counts are operational signals, not an automatic agent quality or overload score. No arbitrary workload threshold is applied. The endpoint is backed by the canonical Event Core database and requires no new migration.
+
+## CRM notification inbox
+
+Migration `030_notification_receipts.sql` adds per-user read receipts only. Notification content is derived from canonical CRM records and audit events; no second business-event store is introduced.
+
+- `GET /api/crm/notifications?limit=50` returns a bounded inbox (1–100).
+- Mutation-protected `POST /api/crm/notifications` with `notificationKey` marks an item read for the authenticated user.
+- Agents see recent lead assignment/reassignment events affecting their assignment (including reassignment away from them), task handoffs affecting their assignment, tasks created by another employee and assigned to them, and their open tasks overdue or due within 24 hours.
+- Managers see team task status changes recorded by agents, the team task due/overdue queue, operational signals for overdue tasks, unassigned leads and leads without a recorded outbound interaction for 48+ hours, plus KPI metrics below the current month's plan where an actual value exists.
+- Read receipts are scoped to the current user. Marking a notification read does not mutate leads, tasks, assignments, KPI plans or audit events.
+
+The inbox is in-app only; it does not send push, email, SMS or messenger messages. Assignment notifications depend on the canonical `lead.assigned` / `lead.reassigned` audit events. Task creation notices are derived from task assignee/creator fields; task status changes use `task.status_changed` audit events. KPI alerts compare registered CRM actuals to the latest immutable plan for the current UTC month. Cumulative metrics use a pro-rated pace target for elapsed calendar days; average response time compares directly to its maximum target. Metrics without an actual value do not generate alerts. The new migration has not been applied.
+
+## Manager workflow SLA policies (migration 031; preview-only)
+
+Migration `031_crm_workflow_policies.sql` adds manager-configurable policy thresholds for:
+- first outbound response after a lead is received;
+- inactivity after the most recent outbound interaction;
+- overdue open tasks.
+
+The Event Core runtime composes `crm-workflow-automation-repository.mjs` and exposes:
+- `GET /api/crm/automation/policies` — current policy settings;
+- `PUT /api/crm/automation/policies` — update one allowlisted policy (manager principal, CSRF/mutation verification, audit event);
+- `GET /api/crm/automation/preview?limit=100` — read-only list of currently breached policies with suggested manual next steps.
+
+All policies are seeded by first manager configuration and are absent/disabled until explicitly configured. Thresholds are minutes, bounded to 1–10,080. The preview does not create tasks, interactions, assignments, notifications, or messages.
+- Local Admin adds manager controls for the three thresholds and a read-only breach preview; the loopback Event Core proxy allowlists only the two policy/preview routes and their documented methods/query keys. This is intentional: a task requires a real linked interaction in the current canonical schema, so the system must not invent a customer contact to satisfy task creation. Lead assignment remains manager-controlled.
+
+Workflow SLA preview remains explicit and read-only. Shared PostgreSQL scheduler/worker infrastructure has since been added, but workflow SLA policies are not connected to it; no automatic escalation is claimed. Migration 031 remains unapplied; the original preview slice was not deployed or end-to-end verified.
+
+## Workflow Engine v1 (migration 032; explicit execution)
+
+Migration `032_crm_workflow_engine.sql` adds:
+- manager-configured workflow definitions with a version counter;
+- idempotent run records unique by workflow and source audit event;
+- internal workflow notifications addressed to manager(s) or the current responsible agent.
+
+Supported triggers are the existing audit events `lead.created.manual`, `lead.assigned`, `lead.reassigned`, `interaction.recorded`, and `task.created`. Supported actions are internal notifications to active managers or to the current responsible agent. The engine does not create tasks, invent interactions, contact clients, or assign leads.
+
+Event Core endpoints:
+- `GET /api/crm/automation/workflows`
+- `POST /api/crm/automation/workflows`
+- `PUT /api/crm/automation/workflows/:id`
+- `POST /api/crm/automation/run` with a bounded batch limit (1–200)
+- `GET /api/crm/automation/notifications`
+
+The run endpoint is manager-only, mutation-protected, explicitly invoked, and idempotent per workflow/source event. It reads events created after each workflow definition and persists run/notification records in one transaction. Notifications are surfaced in the existing per-user inbox and can be marked read there. The workflow engine itself is not connected to the shared scheduler/worker and has no automatic trigger loop. No outbound delivery provider is included.
+
+Local Admin includes a manager-only workflow builder, enable/disable controls, and a manual run button. Migration 032 is unapplied; tests were not run; no deployment or E2E verification was performed.
+
+## Workflow Conditions v1 (migration 033)
+
+Migration `033_crm_workflow_conditions.sql` adds a constrained JSONB conditions object to workflow definitions. V1 supports optional exact-match conditions:
+- lead source (exact match, up to 80 characters);
+- lead channel (exact match, up to 80 characters);
+- lead status (exact match against the current stored status, up to 80 characters; the engine does not impose a new status vocabulary);
+- minimum event age in minutes (1–10,080).
+
+Lead-field conditions are evaluated against the current lead projection when the manager explicitly runs the workflow processor. Lead-backed events resolve the lead directly for lead events, through `key_tasks.lead_id` for task events, and through `key_interactions.lead_id` for interaction events. If a configured lead-field condition cannot be evaluated because no linked lead exists, that event is recorded as skipped. The event-age condition is independent of lead linkage: events younger than the configured minimum are deferred (not marked skipped) and can be processed on a later manual run. Deferred events count against the bounded scan batch and are reported separately from condition mismatches. An empty conditions object preserves the original unconditional behavior.
+
+The Local Admin scenario form exposes source, channel, status, and minimum-age filters and displays configured conditions in the scenario list. No arbitrary SQL, free-form expressions, nested boolean groups, amount comparisons, or automatic scheduler is supported. Migration 033 is unapplied; tests and runtime verification were not performed.
+
+## Calendar Meeting Reminder Engine (migration 036; internal implementation)
+
+The existing calendar event repository now enqueues two versioned background jobs per attendee when a scheduled meeting is created or updated:
+- 24-hour reminder;
+- 1-hour reminder.
+
+The enqueue operations share the calendar event's PostgreSQL transaction. A rollback of the event mutation also rolls back the reminder jobs. The Background Worker allowlist includes `calendar.meeting_reminder.v1`.
+
+At delivery, the handler re-reads the canonical event and attendee. It only persists an in-app notification if the event remains scheduled, the event version still matches the job, the start time is in the future, and the attendee has not declined. Rescheduling increments the event version and creates new jobs; old jobs safely finish as stale no-ops. Cancellation/completion prevents new reminders and makes outstanding jobs stale. The notification table uses a per-recipient idempotency key and the existing Inbox read receipts.
+
+Migration `036_calendar_reminder_notifications.sql` creates durable in-app reminder records. Email, push, SMS and messenger delivery are not included. No live migration or deployment has been performed.
+
+PostgreSQL acceptance assertions were added for event creation, 24h/1h scheduling, idempotent delivery, rescheduling, stale jobs, declined attendees and cancellation. The suite is wired into the existing PostgreSQL 16 acceptance runner but has not yet been executed.
+
+
+## Metadata-driven object platform — relation metadata slice
+
+Migrations `020_object_field_metadata.sql` and `021_custom_field_values.sql` provide the initial object/field registry and custom-field value store. Migration `022_object_relation_metadata.sql` adds logical relation definitions between registered objects. `src/object-relation-metadata-repository.mjs` creates source/inverse relation field metadata atomically, lists active relations, and deactivates the relation together with its metadata fields. The manager-only HTTP contract is exposed by the framework-neutral CRM handler:
+- `GET /api/crm/metadata/relations?objectKey=...`
+- `POST /api/crm/metadata/objects/:objectKey/relations`
+- `DELETE /api/crm/metadata/relations/:relationId`
+
+This is metadata registration only. It does not yet persist relation values between records, perform relation-aware joins, add relation filters, or render relation widgets. The handler requires explicit repository injection and is not by itself proof that the active server runtime mounts these routes. The disposable PostgreSQL acceptance runner now includes relation metadata assertions; it has not been executed as part of this change. Apply no migration to production.
+
+
+## Record relation engine (candidate, not deployed)
+
+Migration `023_record_relations.sql` adds persisted links between canonical records using relation metadata from migration `022_object_relation_metadata.sql`. The repository supports idempotent link creation, unlinking, forward and inverse traversal, and database-enforced cardinality for `many_to_one`, `one_to_many`, and `many_to_many`. Object table names are selected only from a server-side allowlist; record visibility is checked for both ends of a link. Relation metadata administration remains manager-only.
+
+HTTP routes:
+- `GET /api/crm/metadata/relations/:relationId/records?sourceRecordId=:uuid` — forward links.
+- `GET /api/crm/metadata/relations/:relationId/records?targetRecordId=:uuid` — inverse links.
+- `POST /api/crm/metadata/relations/:relationId/records` — body contains `sourceRecordId` and `targetRecordId`; requires the existing mutation verification.
+- `DELETE /api/crm/metadata/relations/:relationId/records/:sourceRecordId/:targetRecordId` — remove a link; requires the existing mutation verification.
+
+The supported record adapters are explicitly limited to canonical contacts, leads, tasks, interactions and deals. This does not yet provide generic relation storage for arbitrary custom objects, relation-aware filter operators, or a record-page relation widget. PostgreSQL assertions are wired into the disposable-database acceptance runner but have not been executed. Do not apply migrations to production or treat this candidate as deployed.
+
+
+## Record workspace related-record sections
+
+The authenticated record workspace exposes `GET /api/crm/records/:objectKey/:recordId/relations`. It verifies visibility of the anchor record, resolves active relation metadata in both directions, and returns bounded related-record sections with direction-aware labels and explicit field projections. Related records are independently scoped before they are returned. The current adapters cover contacts, leads, tasks, interactions and deals only. The Local Admin record page now consumes this endpoint and renders direction-aware related-record sections with links that open the related record in its own workspace. The page keeps the existing object-specific detail fields and lifecycle panels. Manager-visible custom field values are grouped by their metadata `settings.section` and ordered by field `position`, with a flat fallback when metadata is unavailable. A frontend default-layout registry composes sections and widgets per canonical object (`contacts`, `tasks`, `deals`, `interactions`) and filters widget visibility by the current `manager`/`agent` role. Persisted object-level overrides are stored in `key_object_page_layouts` (migrations 037 and 038), read through `GET /api/crm/metadata/objects/:objectKey/page-layout`, and manager-updated through CSRF/mutation-protected `PUT` on the same route. The repository validates section/widget keys against a canonical server-owned registry in `src/record-page-widget-registry.mjs`, including per-object support and allowed roles; agents may read layouts but cannot mutate them. The authenticated `GET /api/crm/metadata/page-widgets?objectKey=:objectKey` endpoint exposes the same object-scoped catalog (key, label, description, category and role targets) for configuration clients. Local Admin loads this catalog for the selected record type and uses its labels and default role targets when adding widgets; it no longer maintains a separate add-widget allowlist. Layout validation rejects widgets unsupported for the selected object and role targets not permitted by that widget's registry entry. Local Admin loads a persisted override when present and falls back to code-defined defaults otherwise. Managers now have an in-card layout editor to add/remove sections, rename and reorder sections, add/remove and reorder allowlisted widgets, toggle manager/agent visibility, restore defaults, and save through the protected API. Widget keys are unique across the layout and the server remains the validation boundary. Reordering currently uses explicit up/down controls rather than drag-and-drop; user/team-specific layouts and custom tabs are not implemented. Widget visibility is presentation only, not a server-side authorization system; scoped data endpoints remain the authorization boundary. Local Admin now renders record-page widgets through a small Widget Runtime: it resolves catalog definitions, enforces object/role compatibility at render time, wraps instances with lifecycle states (`loading`, `ready`, `empty`, `error`), and provides a retry action that reloads the selected record. Existing record-scoped API loaders remain responsible for fetching and authorizing data. The runtime maps relation sections, direct contact/lead links, contact lead lists, lifecycle events and manager-only custom values to their own instance states; data-backed widgets begin in `loading` and transition independently to `ready`, `empty` or `error`. Retry reloads the currently selected record and its scoped data. Widget placements now carry a stable `instanceId` (legacy layouts normalize to their widget key), so a page layout may contain multiple placements of the same widget type. Migration 039 adds `instance_id` to `key_object_page_widget_configs`, preserves existing rows by setting their instance ID to the legacy widget key, and changes uniqueness to `(object_metadata_id, instance_id)`. Instance settings use `GET/PUT /api/crm/metadata/objects/:objectKey/widgets/:widgetKey/instances/:instanceId/config`; the legacy route remains an alias for the original widget-key instance. Writes remain manager-only and mutation-protected; active managers and agents may read. The server validates instance IDs, widget/object support and typed config values. Local Admin loads config per placement and sends its instance ID on save; the Page Layout editor can add repeated widget types with fresh IDs. Existing configs remain accessible through legacy IDs. Widget Configuration Runtime now evaluates each instance's config when rendering: summary density and empty fields; custom-field grouped/list layout and empty values; lifecycle period filtering, stage history, time-in-stage and per-deal outcome; related-record limits and empty relation visibility; contact-lead limits/details; linked contact/lead detail visibility. Repeated instances of the same type receive independent config values. The `conversion` option currently reports the individual deal outcome (completed/cancelled/in progress), not an aggregate funnel conversion rate. Presentation settings do not expand server authorization or data scope. This first runtime does not execute arbitrary plugin code or provide isolated third-party extensions. Repository unit tests, HTTP authorization tests, and a PostgreSQL acceptance assertion (including migrations 037–039, independent instance versioning, role enforcement and readback) were added but have not been executed.
+
+
+### Widget Aggregation & Metrics Engine
+
+The server-side Widget Aggregation Repository composes the existing canonical Sales Analytics and Marketing Analytics read models; it does not duplicate their SQL or introduce a parallel source of truth. The manager-only `GET /api/crm/analytics/widgets?from=YYYY-MM-DD&to=YYYY-MM-DD` endpoint returns normalized metric cards, a lead-to-booking/completion funnel, source-level booking conversion and completion rates, agent results/activity, current pipeline stage counts, stage durations, campaign attribution and spend rows. Pipeline stage counts use the selected lead cohort and resolve each booking's latest lifecycle event before the exclusive end boundary of the selected period; completed and cancelled stages remain visible in the distribution. Zero-denominator rates are represented as `null`, never fabricated as zero. Existing source repositories enforce manager access and date-range bounds; the aggregation repository independently requires an active manager principal. Local Admin's Sales Analytics panel consumes this aggregated endpoint, renders the server-defined metric cards and cohort funnel, and shows source-efficiency rows. Funnel bar widths are normalized against the largest cohort stage and clamped to 0–100%; labels and values are escaped/formatted before rendering. An opt-in `compare=previous` query compares the selected inclusive date range with the immediately preceding range of equal length. The response includes previous-period boundaries and per-metric current/previous/delta/deltaPercent values; zero previous values yield a null percentage delta, and null conversion rates remain null rather than being coerced. Local Admin requests this comparison and renders a comparison table, including percentage-point deltas for conversion metrics. The comparison performs two additional read-model queries and remains manager-only. This is a fixed composition layer over existing read models, not yet a general-purpose user-defined metric DSL or real-time BI warehouse. Unit, HTTP and Local Admin contract tests were added but have not been executed.
+
+### Widget Query Engine
+
+The Widget Query Engine compiles bounded query plans from the active Page Layout and per-instance widget configuration. It aggregates the largest required window/limit across duplicate instances sharing one source, then sends validated parameters to the source API. Deal lifecycle supports server-side `sinceDays` (1–3650) and `limit` (1–500); related-record sections support server-side `limit` (1–100). The lifecycle repository applies the time predicate and bounded limit in SQL, preserving chronological presentation after selecting the most recent matching events. Relation repository applies the requested per-relation limit in SQL. Query parameters are allowlisted and range-checked at the HTTP boundary and repository boundary. Lifecycle stage transitions bypass the short-lived cache for the affected lifecycle source so the newly recorded event appears immediately. Query-aware cache keys include normalized parameters, so different plans do not share stale/incompatible results. Contact-lead and custom-field adapters currently have no server-side query parameters; their widget-specific presentation limits remain client-side. This is a fixed query planner, not a general user-authored SQL/query language.
+
+### Widget Data Source Architecture (Local Admin)
+
+Local Admin now has a server-owned KEY_OS_WIDGET_DATA_SOURCES registry and createKeyOsWidgetDataSourceRuntime loader. The first adapters are relations, lifecycle, custom_fields (manager-only), and contact_leads. Each adapter owns its state key, availability predicate, endpoint builder and response normalizer; the loader owns loading/ready/empty/error results, a 10-second in-memory cache, in-flight request deduplication and forced refresh. Record detail, Page Layout and widget-config metadata are resolved first; independent widget data sources then load concurrently with Promise.all, so one source failure does not suppress successful sibling data. The existing server endpoints remain the authorization boundary; the registry only selects among fixed, application-owned endpoints and never accepts arbitrary URLs or SQL. Refresh retries the selected widget's source with cache bypass. The cache is tab-local and short-lived; this is not persistent caching, background refresh, cross-tab coordination or a plugin SDK.
+
+## Relation-aware record filters
+
+Recursive record filters accept relation predicates in the form `{ field: "relation:main_contact", op: "has_related" }` or `op: "not_related"`. They compile to parameterized `EXISTS` / `NOT EXISTS` predicates over active relation metadata and persisted record links. Related records are resolved only through canonical server-owned adapters and checked against the caller's role scope; the record-list repository keeps its own row scope outside the user filter expression. The first increment supports relationship existence, not predicates over related fields, relation sorting or relation grouping. Runtime and PostgreSQL acceptance remain pending.
+
+
+Related-field predicates extend the relation filter syntax to `relation:<key>.<field>`, with `eq`, `contains`, `empty` and `not_empty`. The current server-owned scalar field maps cover canonical contacts, leads, tasks, deals and interactions. Each SQL branch is tied to its exact related object type and role visibility scope; field identifiers come only from static adapters and comparison values are parameterized. This does not yet support custom fields on related records, multi-hop traversal, relation sorting/grouping or PostgreSQL runtime acceptance.
+
+
+Record Workspace sorting and grouping also accept relation paths in the form `relation:<key>.<field>`. The query uses correlated scalar expressions across forward and inverse links, so related rows do not duplicate the base record. For one-to-many links, the current deterministic value is `MIN(related_value)`. The first increment permits only related field names that map to exactly one canonical adapter; ambiguous field names are rejected because relation keys are scoped to object pairs. Related custom fields and multi-hop traversal are not supported yet.
+
+
+Record Workspace supports selected relation display columns using the `relatedColumns` list query parameter (or saved-view `columns`). The server returns projected values separately in each row's `related_fields` object, keyed by the full `relation:<key>.<field>` path. Only canonical, unambiguous scalar fields are accepted; native record fields and custom fields remain separate. The Local Admin record table now consumes the column catalog, renders selected relation values alongside native/custom fields, and exposes discovered columns in its existing column selector. Related sorting, grouping, and scalar related-field filters are available in that table. The filter builder sends mixed native/custom/related conditions through the recursive `filterGroups` API, supports one nested AND/OR subgroup, and exposes `has_related` / `not_related` predicates for discovered relations. These conditions persist in saved views and use the same server-side relation visibility and canonical field allowlists as the API. Deeper nested-group editing, record-page relation widgets, and other frontend clients remain separate work.
+
+
+Saved-view relation columns are restored by the record-list endpoint from the persisted `columns` definition and projected through the same scoped relation expression as ad-hoc `relatedColumns`. Saved-view validation accepts only scalar fields that map to exactly one canonical adapter, rejects ambiguous fields such as `status` or `created_at`, and caps custom and related columns independently at 30 each. The relation-column response remains in `related_fields`, keyed by the complete relation path. The Local Admin frontend consumes this catalog for its column selector, labels, relation-value rendering, and supported sorting/grouping choices. The catalog is discovery metadata only; the scoped record-list repository remains the enforcement boundary.
+
+
+## Record Workspace column catalog
+
+The authenticated record workspace exposes `GET /api/crm/records/:objectKey/columns`. It returns the available native fields, active custom fields visible to the caller's role, and active relation-backed fields for the canonical related-record adapters. Each column descriptor includes its stable key, display label, data type, kind (`native`, `custom`, or `relation`), and supported workspace capabilities (`sortable`, `groupable`, `filterable`, and `filterGroupFilterable` where applicable). Relation descriptors publish their allowed scalar operators (`eq`, `contains`, `empty`, `not_empty`) for the recursive filter builder. Relation descriptors use `relation:<key>.<field>`; ambiguous related fields are omitted to match the current query compiler's allowlist. This endpoint describes selectable columns only; the record-list repository remains responsible for validating every selected field and enforcing row/field visibility during data projection.

@@ -247,3 +247,36 @@ Admin/operations CRM access, manager task status changes, generic task update/re
 
 ### Enforcement status
 These are approved policy decisions, not proof of complete runtime enforcement. D-03/D-04 session lifecycle and actual HTTP boundary, D-05 policy wiring, transaction-level scope, PostgreSQL acceptance and actual-server tests remain required. CRM routes stay unmounted and release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+## 12. Exchange preview policy status (2026-12-09)
+
+AUTH-14 remains OPEN. The lifecycle architecture proposal section 13 defines a candidate pre-claim preview allowlist and a deny-by-default route boundary for owner review. This does not change the authorization decision register into an approved policy.
+
+Until explicit owner approval:
+- agent exchange preview is not exposed;
+- lead detail/contact/task/activity/timeline/deal/audit reads through an unclaimed exchange lead are denied;
+- direct-ID, list, search, count, cursor, nested-resource and alternate routes must not bypass the denial;
+- no client PII, free text, documents or interaction/task history is returned before claim.
+
+Manager agency-wide lead reads remain a separate capability and do not imply contact-detail or general task access. After a successful claim, existing lead/contact/task scope predicates apply; a UI flag or opaque reference never substitutes for server-side authorization.
+
+
+### 13.1. Частичное решение владельца по budget/location bands (2026-12-09)
+
+Утверждены только ограничения для потенциальной карточки биржи до claim: бюджет — широкими диапазонами; расположение — укрупнённой территорией. Точные значения/адреса/координаты/ЖК запрещены. Если сочетание полей может идентифицировать клиента, поля скрываются по принципу fail-closed.
+
+AUTH-14 и остальная политика preview остаются OPEN. Это решение не предоставляет агентам доступ к preview и не разрешает runtime endpoint, claim или обход существующих scope-проверок.
+
+
+### 13.2. Минимальный preview allowlist — на рассмотрении (2026-12-09)
+
+Предлагаемый состав карточки до claim: exchange_ref; property_category; transaction_type; coarse location_area; broad budget_band; rooms_band; purchase_horizon; coarse received_age; unanswered_days_count. Journey stage, source/channel, PII, свободный текст, заметки, документы и история активностей исключаются из MVP-предложения.
+
+Предложение не является разрешением на чтение. AUTH-14 остаётся OPEN; до утверждения полного набора и остальных мер агентский preview/claim недоступны. Все scope-проверки продолжают выполняться сервером.
+
+
+### 13.3. Решение владельца: биржу распределяет только руководитель (2026-12-09)
+
+Утверждено: биржевые заявки назначаются агентам только руководителем вручную. Агент не получает доступ к manager queue и не может выполнить self-claim. Не создавать agent claim permission, endpoint или UI. Руководительская команда assignment должна атомарно проверять активность target agent, состояние лида, отсутствие текущего owner, версию и idempotency, записывать owner/assignment event/audit в одной транзакции. Автоматическое распределение и capacity scoring не входят в первый контур.
+
+Это не разрешает агентский preview: AUTH-14 и доступ агентов к очереди остаются OPEN/закрытыми до отдельного решения. Критерии и сортировка очереди руководителя требуют отдельного уточнения.

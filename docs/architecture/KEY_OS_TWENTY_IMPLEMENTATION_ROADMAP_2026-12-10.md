@@ -1,0 +1,534 @@
+# KEY OS — Twenty technology implementation roadmap
+
+**Дата:** 2026-12-10  
+**Статус:** WORKING IMPLEMENTATION ROADMAP  
+**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`  
+**Источник:** `nivsuvorov-wq/Agency-twenty`, branch `c--fix-relation-table-widget-filtering`, audited snapshot `1ca276b12198f7c5c00dfce471c5391eb543cf88`.
+
+## 1. Стратегия владельца
+
+Цель — перенести в KEY OS все полезные платформенные технологии и UX-механизмы Twenty, а не остановиться на точечной CRM-функциональности. Twenty является источником инженерных решений и reference implementation; KEY OS остаётся продуктом для одного агентства недвижимости со своей канонической доменной моделью, правилами доступа и Event Core.
+
+Полное сквозное тестирование переносится на отдельную интеграционную фазу после реализации функционального контура. При разработке сохраняются минимальные локальные проверки синтаксиса, целостности файлов, типов контрактов и безопасных границ. Нельзя намеренно накапливать известные ошибки, небезопасные SQL-конструкции или обходы авторизации.
+
+## 2. Правила переноса
+
+Для каждой возможности:
+1. Зафиксировать точные исходники и поведение Twenty.
+2. Найти соответствующий компонент KEY OS и его текущего владельца данных.
+3. Определить статус: `NOT_STARTED`, `PARTIAL`, `SOURCE_IMPLEMENTED`, `INTEGRATED`, `ACCEPTANCE_PENDING`, `ACCEPTED`, `EXCLUDED`.
+4. Перенести общий механизм, не перенося автоматически чужую предметную модель.
+5. Сохранить единственный write-path через Event Core и канонические PostgreSQL repositories.
+6. Добавить контрактные тесты/fixtures по мере разработки; полный прогон выполнить в общей интеграционной фазе.
+7. Проверить AGPL/Enterprise licensing и зависимости до копирования исходного кода или использования Enterprise-only поведения.
+
+## 3. Реестр технологий и порядок внедрения
+
+### A. Object platform / metadata engine
+- Metadata-driven objects and fields.
+- Standard/custom field definitions, types, defaults, validation and visibility.
+- Object and field metadata lifecycle; safe schema evolution.
+- Searchable/sortable/filterable field capabilities and server-side allowlists.
+- Relation metadata, cardinality, reverse relations and relation field UI.
+- Workspace/object settings and metadata cache invalidation.
+
+**KEY OS adaptation:** сохранять специализированные canonical entities (leads, contacts, tasks, deals, developers, projects, properties, buyer requirements, shortlists, finance). Custom fields не заменяют сущности недвижимости, комиссии или историю операций. Dynamic DDL/workspace-per-tenant не переносить без отдельного архитектурного решения.
+
+**Статус:** `SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING`. В KEY OS есть object/field metadata, custom-field values, manager-created custom fields, field presentation settings and visibility. Relation layer теперь включает logical relation metadata, source/inverse fields, persisted record links, cardinality constraints (`many_to_one`, `one_to_many`, `many_to_many`), idempotent linking, forward/reverse traversal, allowlisted canonical object tables, scoped record visibility, manager-only metadata administration and mutation-protected HTTP endpoints. Record Workspace now exposes a scoped related-record section endpoint (`GET /api/crm/records/:objectKey/:recordId/relations`) with forward/inverse labels and safe canonical projections for contacts, leads, tasks, interactions and deals. Relation filters/sorts, dynamic custom-object storage, frontend widgets and full runtime acceptance remain unfinished. PostgreSQL assertions added but not executed.
+Recursive filters now accept `relation:<key>` with `has_related` / `not_related`. The SQL compiler resolves active relation metadata and persisted links, checks related-record visibility through canonical server-owned adapters, and keeps the caller's row scope outside the filter tree. This first increment tests relationship existence only; predicates over related fields and relation sorting/grouping remain future work.
+Related-field predicates now accept `relation:<key>.<field>` with `eq`, `contains`, `empty` and `not_empty`. The compiler resolves each candidate against a fixed field map for canonical contacts, leads, tasks, deals and interactions; unsupported object/field combinations produce no matching branch. Related rows retain role-aware visibility checks, and all comparison values remain bound parameters. Related custom fields, deeper relation traversal, relation sorting/grouping and PostgreSQL runtime acceptance remain open.
+Record Workspace sorting and grouping now accept `relation:<key>.<field>` paths through correlated scalar expressions. Both forward and inverse relation directions are considered, related-record visibility is preserved, and `MIN(related_value)` provides deterministic single-value behavior for one-to-many relations without multiplying workspace rows. To avoid collisions because relation keys are unique only within an object pair, the initial sort/group allowlist permits only related field names that identify exactly one canonical adapter; ambiguous names such as `status` and `created_at` are rejected until the path syntax includes an explicit related object type. Custom related fields and multi-hop traversal remain future work.
+Record Workspace now accepts selected related display columns through `relatedColumns` and returns their values under `related_fields`, keeping native fields, custom fields and relation projections separate. Saved-view column definitions persist and restore supported `relation:<key>.<field>` paths through the same scoped projection. Saved-view validation rejects ambiguous related field names and enforces independent bounds for custom and relation columns. The Local Admin record table now consumes the column catalog, renders selected relation values alongside native/custom fields, and exposes discovered columns in its selector. Related sorting, grouping, and scalar related-field filters are available in the Local Admin table. The filter builder sends mixed native/custom/related conditions through the recursive `filterGroups` contract, supports one nested AND/OR subgroup, and exposes `has_related` / `not_related` predicates for discovered relations. These conditions persist in saved views and retain server-side relation visibility and canonical field allowlists. Deeper nested-group editing, record-page relation widgets and other frontend clients remain open. The `GET /api/crm/records/:objectKey/columns` catalog discovers native, role-visible custom and active canonical relation columns with labels, types and capability flags. It is advisory metadata; projection and authorization remain enforced by the scoped record-list repository.
+
+### B. Record workspace / views
+- Universal record index and record detail page.
+- Table, Kanban and calendar views.
+- Saved views, personal/shared/team visibility and default views.
+- Recursive AND/OR filter groups, nested groups, relation filters and dynamic values.
+- Multi-column sorting, grouping, column visibility/order/width/pinning.
+- Inline editing, bulk selection and bulk actions.
+- View duplication, rename, delete, sharing and permissions.
+- URL state / deep links and stable view state.
+
+**KEY OS adaptation:** использовать текущие lead/catalogue/deal workspaces как доменные экраны, постепенно приводя их к общей view engine. Сохранить record scope как обязательное серверное ограничение, внешнее по отношению к пользовательским фильтрам.
+
+**Статус:** `PARTIAL`. Уже есть lead table/Kanban/task agenda, catalogue and deal workspaces, backend saved-view model, flat filters/sorts/groupBy, recursive filter-group API and Local Admin UI for one nested AND/OR subgroup plus relation existence/scalar predicates on supported canonical relations. Lead workspace serializes the selected saved view and selected lead into `crmView` / `crmRecord`. Generic Record Workspace for contacts, tasks and deals now serializes object, saved-view and record selection into `crmObject`, `crmObjectView` and `crmObjectRecord`; both lead and object links restore on initial load and browser history navigation, and requested records are resolved through existing scoped endpoints. Switching between lead and object workspaces clears the other domain's URL parameters to prevent stale mixed state. Catalogue deep links and a universal URL-state contract across every workspace remain open. Полноценная универсальная таблица и произвольная глубина редактирования групп остаются открытыми; relation-aware record-page widget загружает backend relation sections, отображает связанные canonical records с направленными labels и открывает связанные карточки, включая лиды через существующий lead workspace. Добавлена persistent-модель default views: migration 044 создаёт отдельные user/object и team/object preferences; Saved View Repository и защищённый CRM API читают/изменяют их с проверкой ownership, visibility и manager role. Leads/contacts/tasks/deals применяют при открытии приоритет URL view → personal default → team default → стандартный вид; default не записывается в URL как явный deep link. Local Admin позволяет назначить/снять личный default, а менеджеру — командный default для shared view. Для lead workspace добавлены чтение preferences по objectKey=leads, default controls с manager-only командным scope, очистка невалидного deep link и fallback после удаления default view. Удаление view очищает preference через FK cascade. Runtime acceptance и тесты не запускались.
+
+### C. Record page / Page Layout / widgets
+- Configurable record pages, tabs, sections and widgets.
+- Summary cards, side panels, relation panels and activity timeline.
+- Per-object default layouts and role-aware widget visibility.
+- Custom widgets and front-component extension points.
+- User-configurable layout composition and ordering.
+
+**KEY OS adaptation:** единая карточка записи должна собирать доменные вкладки: lead, buyer requirement, shortlist, property, booking/deal, lifecycle, finance (manager-only), interactions, tasks, attachments and audit. Layout visibility никогда не является заменой серверной авторизации.
+
+**Статус:** `PARTIAL`. Lead record panel, details/actions/history/relations and buyer matching tabs есть в candidate source. Local Admin canonical record pages теперь отображают backend relation sections для contacts, leads, tasks, interactions и deals и позволяют переходить в доступные связанные карточки. Пользовательские поля на карточке группируются по metadata setting `section` с сохранением `position`; при отсутствии metadata сохраняется безопасный flat fallback. Добавлен frontend layout registry по типам записей: sections/widgets описаны декларативно, состав различается для contacts/tasks/deals/interactions, а видимость каждого widget ограничивается ролями manager/agent. Существующие summary, custom fields, edit forms, deal lifecycle, relations и contact/lead links подключены как widgets без изменения их серверных контрактов. Добавлено сохранение object-level layout overrides в `key_object_page_layouts` (migration 037), repository с object-aware validation по единому server-owned registry в `record-page-widget-registry.mjs`; registry описывает key, label, description, category, поддерживаемые object types и разрешённые роли, а `GET /api/crm/metadata/page-widgets?objectKey=:objectKey` выдаёт scoped catalog для клиентов конфигурации. Local Admin получает этот каталог при открытии карточки и использует серверные labels/role defaults при добавлении виджетов; сервер отклоняет несовместимые object/widget/role combinations, а также `GET/PUT /api/crm/metadata/objects/:objectKey/page-layout`; запись доступна только manager и защищена `verifyMutationRequest`, чтение доступно active manager/agent. Local Admin загружает сохранённый layout и использует кодовые defaults при отсутствии override. Добавлен менеджерский in-card layout editor: добавление/удаление и переименование секций, изменение порядка секций и виджетов, добавление/удаление allowlisted widgets, настройка видимости manager/agent, сброс к defaults и сохранение через защищённый API. Widget keys уникальны в рамках layout. Порядок секций теперь можно менять drag-and-drop; виджеты можно переставлять внутри секции и переносить между секциями. Кнопки вверх/вниз сохранены как доступная альтернатива. Перетаскивание изменяет только локальный layout draft и сохраняется тем же защищённым PUT endpoint после явного действия менеджера. Per-user/team layouts и custom tabs остаются будущими этапами. Видимость widget — presentation-only, фактический доступ к данным по-прежнему проверяют scoped endpoints. Добавлен frontend Widget Runtime: он резолвит определения из server catalog, фильтрует виджеты по объекту и роли, отображает lifecycle states `loading/ready/empty/error` и предоставляет retry для повторной загрузки выбранной записи. Runtime пока оборачивает существующие record-scoped data loaders; состояния связей, прямых ссылок, лидов контакта, lifecycle и manager-only custom values выставляются независимо по результатам соответствующих запросов. Data-backed widgets переходят из `loading` в `ready`, `empty` или `error`, retry повторно загружает текущую запись и её scoped данные. Добавлена отдельная таблица `key_object_page_widget_configs` (migrations 038–039) для настроек экземпляров, отдельно от layout JSON. Layout widget placements получают стабильный `instanceId`; старые layout entries нормализуются с `instanceId=widgetKey`. Migration 039 переносит существующие config rows на legacy instance ID и меняет уникальность на `(object_metadata_id, instance_id)`, сохраняя прежние настройки. Новый endpoint `GET/PUT /api/crm/metadata/objects/:objectKey/widgets/:widgetKey/instances/:instanceId/config` поддерживает независимые настройки одинаковых типов; legacy endpoint остаётся совместимым alias. Registry отдаёт typed config schema/defaults; сервер проверяет IDs, enums, booleans, multi-enums и object/widget support. Local Admin загружает конфигурацию для каждого placement, сохраняет по instance ID и позволяет добавлять повторные widget types в Page Layout. Widget Configuration Runtime применяет настройки каждого экземпляра к отображению: summary density/empty fields, custom-field layout/empty values, lifecycle period and metrics, related-record limits/empty sections, contact-lead limits/details и linked-record details. Конфигурация применяется независимо для каждого instance ID. `conversion` сейчас показывает исход отдельной сделки, а не агрегированную конверсию воронки. Эти настройки влияют только на UI и не расширяют серверные права или scope данных. Добавлен Widget Data Source Runtime в Local Admin: фиксированный registry для relations, lifecycle, custom_fields (manager-only) и contact_leads; адаптеры описывают endpoint, availability и response normalization; общий loader обеспечивает loading/ready/empty/error, 10-секундный tab-local cache, in-flight deduplication, параллельную загрузку и принудительный refresh конкретного источника. Сбой одного источника не блокирует соседние. Registry не принимает произвольные URL/SQL, серверные endpoint остаются границей авторизации. Persistent/background/cross-tab cache и plugin SDK остаются будущими этапами. Widget Aggregation & Metrics Engine: добавлен manager-only endpoint `GET /api/crm/analytics/widgets?from&to`, который композиционно объединяет существующие Sales Analytics и Marketing Analytics read models. Возвращает metric cards, funnel, conversion/completion rates по источникам, агентские результаты и активность, распределение текущего портфеля по этапам на конец периода, stage durations, campaign attribution и spend rows. Распределение этапов рассчитывается по сделкам лидов выбранной когорты; статус определяется последним lifecycle event до исключающей верхней границы периода, включая completed/cancelled. Нулевые знаменатели дают null. Local Admin Sales Analytics подключён к агрегированному endpoint, отображает server-defined metric cards и когортную воронку с нормализованными полосами 0–100%, а также эффективность источников. Новые параллельные SQL-модели не создавались. Добавлен opt-in `compare=previous`: сервер вычисляет непосредственно предшествующий период той же включительной длительности и возвращает по ключевым метрикам current/previous/delta/deltaPercent; нулевой предыдущий знаменатель даёт null для процентного изменения, конверсии с нулевой базой остаются null. Local Admin запрашивает сравнение и показывает таблицу динамики; изменения конверсии отображаются в процентных пунктах. Сравнение требует двух дополнительных чтений аналитических read models и остаётся manager-only. Это фиксированный composition layer, не произвольный metric DSL и не real-time BI warehouse. Список эффективности агентов объединяет booking outcomes и activity, поэтому сотрудники с активностью, но без бронирований, не пропадают; отсутствующие счётчики бронирований нормализуются в ноль. Sales Analytics дополнен когортными first-response показателями: число и доля лидов с первым исходящим ответом, среднее и медианное время до него; сравнение периодов поддерживает те же показатели. В Local Admin для временных метрик отображаются часы и корректные единицы в таблице сравнения. Эти значения не являются SLA и не задают целевой норматив. Unit/HTTP/Local Admin contract tests добавлены, но не запускались.
+
+Widget Query Engine компилирует ограниченные query plans из активного Page Layout и конфигураций отдельных экземпляров. Для повторяющихся виджетов одного источника агрегирует максимальное необходимое окно/лимит. Lifecycle передаёт серверу `sinceDays` (1–3650) и `limit` (1–500); Relations — per-relation `limit` (1–100). HTTP и repository повторно валидируют границы; параметры входят в cache key. Lifecycle SQL выбирает последние события в заданном окне и возвращает их в хронологическом порядке; Relations применяет лимит непосредственно в SQL. Contact Leads и Custom Fields пока не имеют серверных query-параметров, их презентационные лимиты остаются клиентскими. Это фиксированный query planner, не пользовательский SQL/query language. Source & Agent Performance Analytics: Marketing Analytics расширен когортными показателями первого ответа по паре source/channel: количество лидов с первым ответом, доля ответивших, среднее и медианное время до первого исходящего взаимодействия. Первый ответ считается один раз на лид в когорте по первому исходящему взаимодействию после получения лида и до конца выбранного периода; агрегирование не размножает лиды. Widget Aggregation передаёт source-level response rate вместе с уже существующими booking/completion conversion. Local Admin показывает скорость ответа и долю ответов рядом с конверсией источника; добавлена отдельная когортная конверсия источника в завершённую сделку (число лидов с хотя бы одной завершённой сделкой / все лиды источника), не смешиваемая с долей завершённых броней. Агентские бронирования остаются атрибутированы по booking_agent_id, активность — по actor_id; эти измерения не смешиваются в персональную конверсию. Stage durations не распределяются по агентам, пока не подтверждена история назначений на момент перехода. Commission forecast не добавляется без утверждённых финансовых правил. Funnel Bottleneck Analytics: Sales Analytics дополняет срез распределения портфеля по этапам возрастом активных сделок на конец выбранного периода. Для каждой текущей активной стадии рассчитываются число сделок, средний/медианный/максимальный возраст и количества старше 24/72/168 часов. Возраст берётся от последнего lifecycle transition; если событий ещё нет — от booked_at. Завершённые и отменённые сделки исключены из активных bottleneck rows. Stage-duration выборка ограничена сделками когорты, полученными и забронированными до конца периода. Интервалы — описательные аналитические срезы, не SLA, не автоматические просрочки и не бизнес-нормативы. Агентская атрибуция этапов не добавляется без подтверждённой истории назначений. Funnel Conversion Intelligence: добавлен отдельный когортный расчёт переходов по append-only `key_deal_lifecycle_events`. В когорту входят события входа в этап за выбранный период для сделок лидов, полученных в том же периоде и забронированных до его исключающей верхней границы. Для каждого этапа отдельно показывается число входов, число сделок с последующим событием до конца периода, доля каждого фактического следующего этапа и число входов без следующего события к концу периода. Общая строка этапа отделена от строк направлений перехода; это предотвращает повторный подсчёт знаменателя при ветвлении. `completed` и `cancelled` могут быть следующими этапами, но не рассматриваются как исходные активные этапы. Отсутствие следующего события к концу окна — правое цензурирование наблюдения, а не доказанный drop-off/потеря лида. Это событийная когортная конверсия, не snapshot текущего портфеля; переходы по агентам не рассчитываются без подтверждённой истории assignment at event time. При `compare=previous` те же строки сравниваются по паре from_stage/to_stage между равными периодами: число входов, число переходов, конверсия в процентных пунктах и число входов без следующего события к концу соответствующего окна. Периодные сравнения не трактуют незавершённое наблюдение как потерю. При включённом сравнении периодов Widget Aggregation отдельно сравнивает результаты по booking_agent_id (брони/завершения/отмены/активные) и операционную активность по actor_id (первые ответы, исходящие события, встречи, выполненные задачи и время первого ответа). Сотрудники сопоставляются по стабильному agent_id; отсутствующие счётчики периода отображаются нулём, отсутствующее время ответа остаётся null. Результаты сделок и активность не сводятся в общую оценку и не используются как персональная конверсия. Source Performance Comparison: при сравнении равных когорт source/channel объединяются по точным значениям канонических полей marketing analytics. Сравниваются объём лидов, доля первого ответа, среднее время первого ответа, конверсия когорты в бронь и конверсия когорты в завершённую сделку. Для времени первого ответа по источнику и агенту сохраняются и сравниваются среднее и медианное значения; null сохраняется, если в когорте нет ответов. Источник, присутствовавший только в одном периоде, остаётся в сравнении; при нулевом размере когорты процентные показатели возвращаются null, а не 0%. Это когортная конверсия, не количество событий, случившихся внутри календарного периода. Для источников добавлено сравнение source/channel по когортам равной длительности: количество лидов, доля первого ответа, среднее время ответа, конверсия в бронирование и конверсия в завершённую сделку. Сопоставление выполняется по исходным полям source и channel, без автоматического объединения разных/пустых значений. После перехода сделки lifecycle source принудительно обновляется в обход краткоживущего кэша.
+
+### D. Identity, roles and permissions
+- Workspace members, role targets and role assignment.
+- System permission flags.
+- Object-level CRUD/soft-delete/restore/destroy permissions.
+- Field-level read/update permissions.
+- Row-level predicates and nested predicate groups.
+- Permission cache, invalidation and audit of permission changes.
+- API-key/service identities and background-job identities.
+
+**KEY OS adaptation:** использовать собственную trusted identity и агентскую модель manager/agent. Не копировать Enterprise RLS как бесплатную или обязательную зависимость: исследованный Twenty row-level permission path помечен Enterprise и entitlement-gated. Все row scopes вычисляются сервером и не могут быть расширены UI-фильтрами.
+
+**Статус:** `PARTIAL`. В KEY OS имеются manager/agent scoped repositories, custom-field visibility, action checks and recursive filter compiler. Полная матрица ролей, field-level restrictions across every endpoint, service identities and permission administration UI остаются в работе.
+
+### E. Activity, tasks, calendar and collaboration
+- Unified activity timeline and record history.
+- Tasks, reminders, assignments, recurring activities and calendar sync.
+- Notes, comments, mentions and internal collaboration.
+- Notifications and inbox/read receipts.
+- Email/calendar provider connection and event synchronization.
+- Audit events distinct from user-facing activity.
+
+**KEY OS adaptation:** сохранить атомарные Event Core commands, immutable audit and durable PostgreSQL job queue. Не смешивать бизнес-задачи сотрудников с инфраструктурными background jobs. Reminders must be idempotent and revalidate current event version/attendee state.
+
+**Статус:** `PARTIAL`. Timeline, task agenda, month calendar, inbox, workflow notifications, durable queue/scheduler and meeting reminder engine есть в candidate source. Повторяющиеся CRM tasks, comments/mentions, external calendar/email sync and full collaboration UI требуют переноса.
+
+### F. Workflow automation engine
+- Trigger types: record create/update, field change, manual, scheduled/cron, webhook and event triggers.
+- Nested AND/OR conditions and dynamic field/record context.
+- Actions: create/update record, assign, notify, create task, call webhook and integration actions.
+- Workflow versions, drafts, enable/disable, run history and replay.
+- Idempotency, retries, rate limits, dead-letter handling and execution identity.
+- Visual workflow builder and action/trigger catalog.
+
+**KEY OS adaptation:** connect workflow definitions to the existing PostgreSQL durable queue/scheduler; preserve allowlisted handlers, outbox/idempotency and audit. No arbitrary code execution or client-supplied SQL. Avoid synthetic interactions/tasks that violate canonical task linkage.
+
+**Статус:** `PARTIAL`. Workflow definitions, versioning, manual/event processing, conditions and internal notifications exist in source. Scheduler/queue and meeting reminder handler exist. A complete visual builder, broad trigger/action catalog, cron/timezone semantics, webhook actions and full run observability remain.
+
+### G. API, developer platform and integrations
+- REST API and generated OpenAPI.
+- API keys, scopes, rotation and revocation.
+- Webhooks, signatures, retries and delivery logs.
+- OAuth and connected-app lifecycle.
+- Integration adapters and application extension points.
+- Import/export APIs and external automation compatibility.
+
+**KEY OS adaptation:** Event Core remains the only CRM write owner. External integrations use scoped service identities, idempotency, signature verification, replay protection and bounded payloads. Russian-market providers (telephony, messaging, classifieds, forms, email) must be implemented as explicit adapters; Twenty's generic infrastructure does not mean a provider is already connected.
+
+**Статус:** `PARTIAL`. Event Core APIs, signed ingress primitives and some webhook/job foundations exist. Full generated OpenAPI, API-key management, OAuth connected apps, webhook delivery engine and provider adapters remain.
+
+### H. Files and document management
+- Attachment metadata and record relations.
+- Private object storage, signed upload/download.
+- Quarantine, malware scanning, clean promotion and retention.
+- Preview, versioning, deletion and audit.
+- Role/record scoped access and bulk export controls.
+
+**KEY OS adaptation:** private S3-compatible storage only; never public object URLs. No download before trusted scan result and clean-state promotion. Keep file bytes outside PostgreSQL.
+
+**Статус:** `PARTIAL`. Architecture, migration, injected S3 adapter, scoped attachment repository and upload-intent/completion/list/download/delete routes exist in source. Scanner integration, clean promotion, cleanup worker, provider configuration and attachment UI remain; quarantined files are not downloadable.
+
+### I. Search, analytics and reporting
+- Global search, saved search, autocomplete and relation-aware search.
+- Aggregations, group-by, graph widgets and dashboard composition.
+- Custom reports, cohort and funnel analytics.
+- User/team performance and operational dashboards.
+- Export permissions and report scheduling.
+
+**KEY OS adaptation:** preserve domain-specific cohort conversion, immutable booking agent attribution, lifecycle timings, reconciled commission semantics, agent KPIs and operations overview. Never present forecast or unreconciled amounts as collected cash.
+
+**Статус:** `PARTIAL`. Global search, sales analytics, manager operations overview, finance/commission reporting and KPI plans exist in candidate source. Configurable dashboard builder, general graph widgets, saved reports, scheduled delivery and comprehensive export remain.
+
+### J. Admin, configuration and extensibility
+- Workspace settings and member administration.
+- Role/permission editor.
+- Object/field/relation configuration UI.
+- Application catalog, front components and custom widgets.
+- Feature flags, environment configuration and secrets.
+- Audit, observability, background job controls and operational diagnostics.
+
+**KEY OS adaptation:** build an agency administration console, not a generic multi-tenant workspace product. Keep secrets server-side, privileged actions audited and feature flags explicit.
+
+**Статус:** `PARTIAL`. Some manager controls exist in Local Admin/candidate source. Complete settings, role editor, metadata builder, app extension catalog and operations console remain.
+
+### K. Import, export and data quality
+- CSV import mapping, preview, validation and error reporting.
+- Duplicate detection and safe merge/review workflows.
+- Export with permission-aware field and row scopes.
+- Bulk update/archive and restore.
+- Data lineage and import job history.
+
+**KEY OS adaptation:** duplicate review must never auto-merge contacts or expose another agent's lead history. Imports use staging, preview, idempotency and explicit commit; exports enforce the same server scope and field permissions as normal reads.
+
+**Статус:** `NOT_STARTED / PARTIAL`. Contact identity/collision work exists as separate proof; full production import/export and review UI remain.
+
+## 4. Recommended implementation sequence
+
+1. **Finish common record platform:** metadata/fields/relations, shared view engine, recursive filters, column controls, record page and Page Layout.
+2. **Finish collaboration surface:** activity, tasks, calendar, notes/comments, notifications and files lifecycle.
+3. **Finish workflow platform:** trigger catalog, nested conditions, actions, visual builder, durable execution and run history.
+4. **Finish developer/integration platform:** OpenAPI, API keys, webhooks, OAuth, provider adapters and import/export.
+5. **Finish analytics/admin platform:** dashboards, graph widgets, report builder, role editor, metadata settings and operations console.
+6. **Integration hardening:** connect every feature to the same canonical repositories, permissions, audit and job execution.
+7. **Full verification phase:** unit/contract tests, PostgreSQL acceptance, security/permission matrix, E2E, performance, backup/restore and release gates.
+
+Implementation order may change when a dependency blocks a slice, but no category should disappear from the parity register without an explicit `EXCLUDED` decision.
+
+## 5. Explicit exclusions / not copied blindly
+
+- Enterprise-only features without a verified license/entitlement.
+- Multi-workspace/multi-tenant architecture where the current product scope is one agency.
+- Twenty's BullMQ/Redis stack where KEY OS already chose PostgreSQL durable queue/scheduler.
+- Generic CRM objects in place of canonical real-estate entities and finance ledgers.
+- UI-only permissions or hidden fields without server-side enforcement.
+- Arbitrary workflow code execution.
+- Public file storage or unscanned file downloads.
+- Unverified integrations that merely have a generic API surface.
+
+## 6. Current source evidence and validation boundary
+
+The current draft PR #145 and its description enumerate source-level candidate capabilities including lead table/Kanban, record panel, activity timeline, relations, catalogue, buyer matching, canonical booking/property linkage, deal lifecycle, analytics, finance/agent compensation, KPI plans, manager operations, notifications, workflow conditions, shared month calendar, global search and attachment API/storage foundation.
+
+This roadmap is an inventory and implementation plan, not a claim that those source changes are runtime-accepted. Most listed PR slices remain source-level and have not been tested end-to-end. Full test execution is intentionally scheduled after the functional implementation batch, per owner direction. No production migration, deployment or main-branch change is authorized by this document.
+
+ 
+### Lead Quality Intelligence
+
+Marketing Analytics now evaluates source/channel cohorts and UTM campaign cohorts using lead-level and booking-level outcomes, without collapsing them into an opaque weighted quality score. For each cohort it exposes leads with a booking, leads with a completed deal, leads with at least one cancelled booking, booking and completed-deal counts, cancellation rate (cancelled bookings / all bookings), and completion rate (completed bookings / all bookings). Zero booking denominators remain null.
+
+Lead-to-booking time is measured from lead receipt to that lead's first confirmed booking; average and median are calculated across leads that booked. Booking-to-completion time is measured per completed booking from its booked_at timestamp to the first lifecycle event that enters completed; average and median are calculated across completed bookings, not across a per-lead average. Deals are evaluated using their latest lifecycle status before the selected period's exclusive upper bound. These are descriptive cohort measures, not SLA targets.
+
+The Local Admin marketing view displays the quality measures for source/channel and UTM campaign cohorts alongside spend and CPL. Sales Analytics exposes the same source quality fields and compares cancellation/completion rates and conversion timing across equal source/channel cohorts. No blended lead-quality score, budget recommendation, revenue attribution, ROI, or agent-level quality score is inferred. Spend remains a period ledger and is not treated as cohort-attributed revenue. Tests were added but remain unexecuted until the CI runner issue is resolved.
+
+## Marketing Spend Efficiency — 2026-12-10
+
+**Статус:** `SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING`.
+
+Существующий append-only ledger `key_marketing_spend_entries` и `crm-marketing-spend-repository.mjs` остаются единственным источником подтверждённых расходов. Новая таблица или параллельный write path не создаются.
+
+Local Admin Marketing Analytics расширен тремя периодными unit-cost показателями по совпадающим source/channel и UTM source/medium/campaign:
+- CPL = расходы соответствующей группы / лиды когорты;
+- cost per booking = расходы / бронирования когорты;
+- cost per completed deal = расходы / завершённые сделки когорты.
+
+Расходы группируются по дате расхода за выбранный период; знаменатели — результаты лидов, полученных в этом же периоде и наблюдаемых до конца периода. Поэтому это period efficiency proxies, а не строгая атрибуция конкретным лидам или когортный CAC. Валюты не конвертируются и отображаются отдельными значениями. При нулевом знаменателе unit cost не рассчитывается. ROI/ROAS не выводится: подтверждённая выручка агентства и правила атрибуции затрат к ней не утверждены.
+
+Добавлен Local Admin contract test на все три unit-cost показателя и защиту от искусственного деления на 1 при нулевом знаменателе. Тест добавлен, но не запускался. Runtime/CI acceptance остаётся pending.
+
+## Marketing Attribution Intelligence — reconciliation foundation
+
+**Статус:** `SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING`.
+
+Marketing Analytics now returns `spendReconciliation` for each source/channel/campaign/currency spend group in the selected spend-date period. Each row exposes exact source+channel lead count, exact UTM source+medium+campaign lead count, and one explicit status:
+- `exact_source_channel_and_utm_campaign`;
+- `source_channel_only`;
+- `utm_campaign_only`;
+- `unmatched`.
+
+Local Admin displays this reconciliation separately from unit-cost calculations. A partial match is not promoted to full campaign attribution. No case-folding, fuzzy matching, alias creation, source merging, or inferred campaign mapping is performed. This deliberately exposes data-quality gaps without silently changing attribution semantics.
+
+The existing source/channel values, raw UTM fields and append-only spend ledger remain unchanged. A canonical source/channel taxonomy and alias-management workflow are still an owner decision: labels, canonical identities, uniqueness scope, conflict resolution and historical remapping must be agreed before creating persistent mapping records. No schema migration was added.
+
+Repository and Local Admin contract tests cover the query contract, match statuses and UI disclosure. Tests are added but remain unexecuted; runtime and CI acceptance remain pending.
+
+## Canonical Marketing Directory — diagnostic review increment
+
+**Статус:** `SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING`.
+
+Local Admin now derives a read-only review list from the current marketing report. It detects only distinct raw labels that collapse to the same value after trimming, collapsing whitespace and case-folding. Detection is performed independently for each semantic field/source family (lead source, UTM source, lead channel, UTM medium, spend source, spend channel and spend campaign). It does not compare unlike fields or infer semantic equivalence.
+
+Candidates are labelled for manual review only. The report does not create aliases, canonical IDs, mappings or persistent records; it does not rewrite source data or recalculate historical attribution. This is intentionally a diagnostic precursor while taxonomy, uniqueness scope, approval workflow, conflict handling and historical-effective-date rules remain owner decisions.
+
+A Local Admin contract test was added for the diagnostic disclosure and normalization boundary. It has not been executed. No database migration, API write endpoint, permissions expansion or production route was added.
+
+
+### Diagnostic review detail
+The Local Admin review table now shows how many aggregated report rows contain each raw spelling variant. These are counts of report rows, not underlying lead counts or evidence of business equivalence. Variants remain grouped only by the explicitly labelled field; manual owner review is still required.
+
+
+### Candidate classification increment
+Local Admin now classifies marketing-directory review candidates into: (1) technical spelling variants detected by case/whitespace normalization, (2) spend entries with no exact source/channel or UTM match, and (3) partial spend matches. Exact matches remain visible as matched evidence. The UI explicitly states that semantic equivalence is not inferred. No canonical identity, alias, or mapping is created, and no source or historical analytics is rewritten. Owner review remains required before any persistent directory model is introduced.
+
+
+## Marketing Directory Review Workflow — specification draft
+
+**Статус:** `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Added `docs/architecture/KEY_OS_MARKETING_DIRECTORY_REVIEW_WORKFLOW_DRAFT_2026-12-10.md`. It defines candidate classes, a proposed review state machine (`pending`, `needs_information`, `approved`, `rejected`), decision evidence, correction semantics, optimistic concurrency, idempotency, proposed audit events, and future Local Admin interface behavior.
+
+This is deliberately a contract/specification only. No browser-side pseudo-approval, local persistence, schema migration, review write endpoint, permission grant, or production route was added. The existing Event Core audit ledger/append-only trigger is a useful base, but audit ownership/retention hardening remains open; trusted auth, protected route wiring and the role/action matrix are also incomplete. The review UI must remain read-only until these dependencies and the owner decisions in the draft are resolved.
+
+
+## Marketing Directory Data Model — conceptual draft
+
+**Status:** `DRAFT / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Added `docs/architecture/KEY_OS_MARKETING_DIRECTORY_DATA_MODEL_DRAFT_2026-12-10.md`. The model separates directory namespaces, canonical entries, raw observed values, reviewed aliases, campaign identity, cross-domain attribution rules, review decisions and audit events. It defines exact-match-only resolution as the safe proposal, bitemporal semantics (observed/valid/recorded time), ambiguity handling, raw/resolved analytics reconciliation and Event Core ownership boundaries.
+
+Important: current spend reconciliation uses a technical convention (spend source/channel compared to lead source/channel and UTM source/medium/campaign). This does not establish business equivalence. In particular, channel is not assumed to equal UTM medium. No canonical schema, uniqueness constraints, alias records, API writes or migrations were introduced. Namespace taxonomy, campaign identity, mapping scope, historical remapping, approval roles and audit retention remain owner decisions.
+
+
+## Marketing Attribution Engine — conceptual contract
+
+**Status:** `DRAFT / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Added `docs/architecture/KEY_OS_MARKETING_ATTRIBUTION_ENGINE_DRAFT_2026-12-10.md`. The draft defines deterministic pipeline stages, raw/resolved dimensions, mapping and attribution-rule version selection, spend reconciliation, cohort/time semantics, currency boundaries, metric definitions, coverage invariants, caching and Event Core ownership.
+
+The contract explicitly distinguishes current period unit-cost proxies from attributed CAC/ROI/ROAS/ROMI. Current spend-date totals and lead-received-date cohorts do not establish causal or row-level spend attribution. Multi-cohort spend cannot be duplicated or allocated without an approved allocation policy. Financial metrics require approved agency-revenue, cost-scope, FX, maturity and historical-restatement rules. No engine code, schema, migration, API write, new financial KPI or production behavior was added.
+
+
+## Marketing Attribution Query Engine — technical contract
+
+**Статус:** `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Добавлен `docs/architecture/KEY_OS_MARKETING_ATTRIBUTION_QUERY_ENGINE_DRAFT_2026-12-10.md`. Спецификация определяет declarative request contract, typed logical plan, allowlisted SQL compilation, fact grain/double-counting controls, versioned dimension and attribution resolution, metric compatibility, report manifest, authorization-aware cache key, failure/observability contract and synthetic acceptance matrix.
+
+При проверке текущих Event Core repositories зафиксировано важное ограничение: существующий Marketing Analytics SQL применяет trimming и empty-to-null при извлечении lead source/channel и UTM полей. Поэтому текущая выдача не является byte-for-byte raw observation. Будущий resolver не должен заявлять сохранение точного raw значения без отдельного extraction contract и тестов. Существующие period cost metrics остаются прокси, не attributed CAC.
+
+Никакой planner/compiler/cache/route/schema/migration/test/runtime behavior не добавлено. Event Core остаётся единственным query owner; Local Admin — presentation client. Требуются решения владельца по namespace, campaign identity, allocation, cohort maturity, revenue, FX и historical policy.
+
+
+## Workflow Automation Engine — architecture and gap analysis
+
+**Статус:** `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Добавлен `docs/architecture/KEY_OS_WORKFLOW_AUTOMATION_ENGINE_DRAFT_2026-12-10.md`. Подтверждено текущее разделение: CRM Workflow Engine (ограниченные event-triggered notifications), SLA policy preview (read-only), generic Background Job Queue (leases/retry/recovery) и Job Scheduler (schedule-to-job materialization). Предложено объединять их через Event Core, а не создавать параллельные queue, scheduler, audit или notification subsystems.
+
+Зафиксированы gaps: workflow processing вызывается явным API scan, а не автоматическим event dispatcher; action catalog ограничен уведомлениями; conditions плоские; deferred age condition не имеет durable waiting continuation; run statuses ограничены completed/skipped; immutable historical definition snapshots не подтверждены; generic worker не имеет зарегистрированного workflow handler; fine-grained workflow/action permissions требуют отдельного решения.
+
+Спецификация определяет typed graph, immutable activation versions, trigger/condition/action registries, run/step lifecycle, delay/retry/dead-letter semantics, authorization, Local Admin builder boundary и synthetic acceptance matrix. Никаких runtime изменений, миграций, новых permissions/routes, visual builder или workflow handler не добавлено. Существующие реализации не менялись.
+
+## Workflow Automation Engine — pure definition contract foundation
+
+**Статус:** `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+В Event Core добавлен pure `crm-workflow-definition-contract.mjs`: реестры ограничены текущими реально поддерживаемыми trigger/action/condition IDs, а legacy flat definition нормализуется в typed schema v1 с явным `definitionVersion`. Произвольные поля, неизвестные триггеры/действия/условия и некорректные значения отклоняются. Контракт не меняет legacy persistence/API и не включает произвольный код или SQL.
+
+В текущем increment усилена иммутабельность реестров: вложенные массивы (в частности `entityTypes`) также глубоко заморожены; добавлена проверка уникальности ID при построении каждого реестра. Добавлены тесты вложенной иммутабельности и уникальности идентификаторов.
+
+Это пока pure foundation, не подключённый к workflow repository/runtime. Нет immutable snapshot persistence, graph execution, новых actions/triggers, API routes, migrations, permissions или worker registrations. Тесты добавлены, но не запускались; GitHub Actions run для этого push не обнаружен. Следующий безопасный шаг — адаптер между legacy repository contract и typed v1 contract, после проверки совместимости и отдельного тестирования; не менять persisted/API shape без явного migration plan.
+
+## Workflow Automation Engine — shared definition registry integration
+
+- Event Core workflow repository now derives trigger and action allowlists from the pure crm-workflow-definition-contract.mjs registries instead of maintaining duplicate identifier sets.
+- The repository delegates flat condition normalization to the shared contract normalizer. Legacy repository-facing validation errors are translated at the adapter boundary; requestId remains separately validated and is not part of the business definition.
+- Repository validation also invokes normalizeWorkflowDefinition after legacy command-shape checks, so the typed v1 contract is now an enforced validation boundary while legacy SQL persistence and API payload shape remain unchanged.
+- Added focused tests for the shared condition normalizer and supported legacy flat condition shape.
+- Scope is limited to validation reuse: no schema/migration, route, permission, workflow graph, queue handler, automatic event consumer, or runtime side-effect changes.
+- Tests have been added but not executed; CI status and runtime acceptance remain unverified. INTERNAL_ONLY.
+
+## Workflow repository compatibility tests
+
+- Added a focused `node:test` suite for the existing Event Core workflow repository, using a deterministic mock transaction-capable PostgreSQL pool.
+- Coverage exercises legacy persistence payload shape and trimming, `requestId` propagation as the idempotency key, identical-request replay, conflicting idempotency-key reuse (`409`), update version increment plus audit write, and rejection of unsupported actions before opening a transaction.
+- The suite is a contract/regression test, not a substitute for PostgreSQL integration tests. It has not been executed in this environment; CI runner availability remains unresolved. `INTERNAL_ONLY`.
+
+## Workflow Automation Engine — transaction and idempotency hardening
+
+- Fixed the idempotent-create edge case where a conflict followed by a missing lookup row previously caused an uncontrolled TypeError. The repository now returns an explicit `workflow_idempotency_record_missing` conflict (`409`) and rolls back.
+- Added repository regression cases for missing idempotency lookup results, audit-write failure rollback on create/update, PostgreSQL write-error propagation with rollback, and update of a nonexistent workflow.
+- These are deterministic transaction-mock tests. They do not replace PostgreSQL concurrency/integration acceptance, and they have not been executed in this environment.
+- Existing API/persistence contract remains unchanged except for the newly explicit conflict response in the previously crashing missing-record edge case. No migration, route, permission, worker, scheduler, or production behavior was introduced. `INTERNAL_ONLY`.
+
+## Workflow Automation Engine — HTTP error and idempotency contract
+
+- Added `docs/architecture/KEY_OS_WORKFLOW_API_ERROR_CONTRACT_DRAFT_2026-12-10.md`, documenting the source-backed Event Core workflow endpoint success/error envelope, auth/request-integrity boundary, transaction guarantees and remaining acceptance requirements.
+- Workflow create now returns HTTP `201` for a new definition and `200` for an identical idempotent replay; response body remains `{ item }`. Conflicting reuse continues to return `409`; repository validation errors retain their explicit `400` codes; unexpected failures remain masked as `503 crm_temporarily_unavailable`.
+- Added HTTP contract tests for create/replay status, validation/conflict/authorization/dependency mapping, missing/rejected request-integrity verification, update-not-found and unsupported methods.
+- The HTTP suite also covers request-integrity verifier outage (`503` masked as `crm_temporarily_unavailable`) without calling the workflow repository.
+- Fixed an escaped-whitespace regular expression in the update transaction mock so its SQL normalization matches the create mock.
+- No new route, permission, persistence schema, migration, workflow action, scheduler or production behavior. Tests are added but have not been executed; GitHub Actions runner startup remains unverified. `INTERNAL_ONLY`.
+
+
+## Workflow Graph Validator — linear graph foundation (2026-12-10)
+- Added pure `crm-workflow-graph-validator.mjs`, reusing the existing trigger/action registries and shared condition normalizer. It accepts schema v1 graphs with one trigger, a linear chain of zero or more condition nodes, and one terminal action.
+- Validation covers graph/node/edge shapes, allowlisted capabilities, configuration fields, identifier uniqueness, edge endpoints, topology, self-loops/cycles, reachability, and bounded graph size (100 nodes / 99 edges).
+- Returns a deterministic structured report with stable error codes and paths. It does not execute workflows, persist definitions, authorize requests, or modify the legacy workflow runtime.
+- Added eight node:test scenarios. Tests are added but have not been executed; no CI or PostgreSQL acceptance is claimed.
+- Branch remains `feature/key-os-twenty-workspace-foundation`; `main` is not modified. Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+- Branching, parallel actions, boolean condition ports, delayed nodes, retries, and graph execution semantics are intentionally excluded until their behavior is specified and approved.
+
+
+## Workflow Graph Normalizer — canonical representation (2026-12-10)
+- Added pure `crm-workflow-graph-normalizer.mjs`; it first validates through Graph Validator, then emits a canonical schema-v1 graph with deterministic lexical node/edge ordering and normalized node configuration.
+- Computes a SHA-256 fingerprint over stable JSON serialization. Equivalent graphs with different input array order produce the same fingerprint.
+- Returns deeply frozen output and never mutates the caller's input.
+- Added graph-version comparison by stable node/edge IDs, separating added, removed, and changed nodes/edges and reporting both fingerprints.
+- Sorting uses locale-independent lexical comparison to avoid environment-dependent ordering.
+- Added seven node:test scenarios. Tests are added but have not been executed. No database persistence, API route, or runtime integration was introduced.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+- Pure Trigger Dispatch planner added in `crm-workflow-trigger-dispatch-contract.mjs`: it accepts only a server-resolved single immutable version, fails closed for no-active/ambiguous/denied outcomes, checks workflow/version references and trigger-node match, then builds an execution + existing-queue command pinned to the version/plan fingerprint. Eight focused tests were added; not executed yet.
+- Important dependency gate: no immutable workflow-version PostgreSQL repository, activation-decision persistence/resolver, or historical compiler compatibility store exists yet. Therefore the planner is not wired to the queue and must not be described as a live dispatcher. The next implementation dependency is version persistence + owner-approved activation policy, not a worker handler. Branching/parallel graph semantics remain excluded.
+
+
+## Workflow Graph Compiler — descriptive execution-plan foundation (2026-12-10)
+- Added pure `crm-workflow-graph-compiler.mjs`; compilation starts by invoking the shared graph normalizer/validator and rejects invalid graphs with the original structured validation report.
+- Emits a typed, ordered plan for the supported linear graph: entry step, trigger/condition/action operations, immutable node configuration, next-step references, plan schema version, compiler version, source graph fingerprint, registry fingerprint, and plan fingerprint.
+- Registry fingerprint is derived from enabled trigger/action registry capabilities. It is a compatibility marker, not a persisted registry release/version contract.
+- Plan is descriptive only: no execution method, job creation, persistence, route, authorization, retries, or side effects.
+- Added six node:test scenarios. Tests are added but have not been executed. No runtime or database integration introduced.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Before runtime integration, define immutable registry release/version semantics, execution identity/idempotency, action authorization, failure/retry/compensation, and audit lifecycle.
+
+
+### Workflow Execution Contract — architecture draft (2026-12-10)
+- Added `docs/architecture/KEY_OS_WORKFLOW_EXECUTION_CONTRACT_DRAFT_2026-12-10.md`.
+- Audited current workflow engine, legacy run schema, graph compiler, background job repository/worker and scheduler before defining the target contract.
+- Documents execution identity, immutable version/plan pinning, execution and step state machines, separation from queue job statuses, deterministic idempotency keys, at-least-once delivery, retries, waiting/continuations, transactional boundaries, audit, worker service identity, authorization, legacy coexistence and acceptance gates.
+- Reuses the existing Event Core Background Job Queue and Job Scheduler as the only infrastructure; no second queue or scheduler.
+- Explicitly records current gaps: legacy runs only support completed/skipped, no step ledger, no immutable graph snapshot/activation contract, no workflow worker handler found, and current event processing is explicitly invoked.
+- Specification only: no schema/migration/API/handler/permission/UI/runtime changes. Owner decisions remain required.
+- Status: `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+
+### Workflow Execution Contract Core — pure identity/state foundation (2026-12-10)
+- Added `crm-workflow-execution-contract.mjs` as a pure module; it has no database, queue, scheduler, HTTP, worker or external side effects.
+- `normalizeWorkflowExecution()` validates the execution identity envelope, requires explicit workflow/version/trigger occurrence IDs and a positive workflow version, validates the compiled plan schema/fingerprints/step chain, verifies the plan fingerprint against its contents, then deep-freezes a pinned plan snapshot.
+- `buildWorkflowExecutionKey()` derives a deterministic logical key from workflow ID + immutable workflow version ID + trigger occurrence ID. Queue job IDs, worker attempts and timestamps are intentionally excluded.
+- `buildWorkflowStepIdempotencyKey()` derives a stable step-effect key from execution key + step ID + operation version.
+- Execution and step transition validators define allowed transitions, idempotent same-state replay, terminal-state immutability, optional optimistic revision checks and lease requirement for transitions out of running.
+- Added 16 node:test scenarios for normalization, plan integrity, trigger/version pin checks, deterministic identities, idempotency, invalid input, state transitions, stale revisions, lease checks and terminal states.
+- Tests are added but have not been executed. No persistence, migrations, runtime integration or production behavior is claimed.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Open contracts: occurrence identity/generation policy, transition policy approval, lease token/fencing semantics, and action-specific idempotency inputs.
+
+
+### Workflow Execution Repository Contract — pure repository boundary (2026-12-10)
+- Added `crm-workflow-execution-repository-contract.mjs`: deterministic execution-create command, minimal queue payload, existing queue job type contract, queue idempotency key tied to execution key, bounded queue settings, lease snapshot normalization, queue-attempt fencing validation, and pinned-plan step-key validation.
+- Confirmed the existing Background Job Repository accepts a transaction-scoped `queryable` for enqueue, uses unique `(job_type,idempotency_key)`, and increments `attempts` on each claim. The contract requires execution insert + enqueue through the same PostgreSQL transaction client.
+- Queue attempt number is proposed as the fencing generation only when re-read from the canonical queue row inside each mutation transaction; stale worker snapshots are not sufficient.
+- Added declarative repository method boundary and design draft `KEY_OS_WORKFLOW_EXECUTION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md`, covering immutable version reads, create+enqueue atomicity, step claim/transition, audit, unique keys, locking, failure handling and PostgreSQL acceptance tests.
+- Repaired malformed escaped newline characters in `crm-workflow-execution-contract.mjs` and tightened compiled-plan step field/topology validation; added two regression tests.
+- Added 10 repository-contract node:test scenarios. Tests are added but have not been executed. No SQL, migrations, repository I/O, queue handler, routes or runtime integration added.
+- Status: `PURE_CONTRACT_IMPLEMENTED / REPOSITORY_DESIGN_DRAFT / NO_PERSISTENCE / INTERNAL_ONLY`. Open decisions include immutable version activation, trigger occurrence/replay semantics, worker capabilities, queue fencing sufficiency, audit/retention and legacy coexistence.
+
+
+### Workflow Execution Persistence Design — logical storage model (2026-12-10)
+- Added `KEY_OS_WORKFLOW_EXECUTION_PERSISTENCE_DESIGN_DRAFT_2026-12-10.md` after inspecting legacy workflow migrations 032/033, audit migrations 005/006, queue migration 020, scheduler migration 021, and current workflow/queue repositories.
+- Separates immutable workflow version snapshots, logical executions, per-step executions and append-only execution event history. Documents proposed identity/uniqueness, FK/delete policy, indexes, query paths, transaction boundaries, lock order, concurrency and PostgreSQL acceptance tests.
+- Preserves legacy `key_crm_workflows`, `key_crm_workflow_runs` and notifications during staged coexistence; no fabricated historical graph/step snapshots.
+- Identifies concrete gaps before DDL: UUID vs opaque-string ID contract, BIGINT source-event representation, replay generation, activation state machine, worker/service audit identity, queue-owned transaction-aware lease fencing, retention and backfill policy.
+- Important correction: queue `attempts` is only a fencing generation when re-read from the locked canonical queue row; lease expiry must be checked at mutation time using database wall-clock semantics. Queue repository should expose the fence primitive rather than duplicating its SQL.
+- No migration, SQL DDL, backfill, runtime, route, worker handler or production behavior added. This remains a logical design draft for owner review.
+- Status: `LOGICAL_PERSISTENCE_DESIGN_COMPLETE / OWNER_DECISIONS_REQUIRED / NO_DDL / INTERNAL_ONLY`.
+
+## Workflow Version Repository — immutable snapshot contract (2026-12-10)
+
+- Added `KEY_OS_WORKFLOW_VERSION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md`.
+- Separates mutable workflow editing state, immutable version snapshots, activation references and executions pinned to a specific immutable version ID.
+- Defines snapshot creation from the shared Graph Normalizer + Compiler, graph/plan fingerprint linkage, compiler and registry compatibility metadata, idempotency, optimistic revision checks, transactional audit and race-safe version numbering.
+- Defines immutability invariants: graph and compiled plan are never rewritten in place; fixes create a new version; historical executions remain pinned to their original version.
+- Keeps activation policy deliberately unresolved: no lifecycle statuses, single/multiple active version rule, publication permissions, approval, scheduling or rollback semantics were selected.
+- Records legacy coexistence requirements; legacy integer workflow version is not treated as an immutable graph version, and no synthetic graph/plan backfill is permitted.
+- No SQL, migration, repository I/O, route, UI, activation implementation, worker or runtime behavior added. Owner decisions and PostgreSQL acceptance remain required.
+- Status: `CONTRACT_DRAFT / OWNER_DECISIONS_REQUIRED / NO_PERSISTENCE / INTERNAL_ONLY`.
+
+## Workflow Version Repository — pure immutable artifact foundation (2026-12-10)
+
+- Added pure `crm-workflow-version-contract.mjs`, built on the existing Graph Normalizer and Compiler.
+- `buildWorkflowVersionArtifact()` creates a canonical graph + compiled-plan artifact with linked graph/plan fingerprints and compiler/registry compatibility metadata. Version number allocation remains repository-owned and transactional.
+- `normalizeWorkflowVersionArtifact()` rebuilds from graph and rejects tampered fingerprints, changed compiled plans, mismatched compiler/registry metadata and unsupported fields.
+- `buildWorkflowVersionCreateCommand()` requires an expected editing revision and idempotency key and returns a declarative transaction sequence. Idempotency replay is resolved before rejecting a stale revision; new requests then compare the revision. It does not allocate version numbers or perform I/O.
+- Unknown lifecycle/storage fields are rejected so callers cannot smuggle an unapproved activation status into the pure contract.
+- Added 13 node:test scenarios for deterministic fingerprints, canonical ordering, deep immutability, input non-mutation, snapshot integrity, invalid graphs, optimistic revision/idempotency validation and rejection of lifecycle fields.
+- Tests are added but have not been executed. No PostgreSQL persistence, migrations, activation policy, routes, UI, worker or runtime behavior added.
+- Status: `PURE_CONTRACT_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / NO_PERSISTENCE / INTERNAL_ONLY`.
+
+## Workflow Activation Contract — version selection and race boundaries (2026-12-10)
+
+- Added `KEY_OS_WORKFLOW_ACTIVATION_CONTRACT_DRAFT_2026-12-10.md`.
+- Separates immutable version snapshots, append-only activation decisions, deterministic version resolution and execution creation pinned to one immutable version.
+- Activation is not a mutable `active` field on a version. Current activation is a projection of decision history; its scope/cardinality remain owner decisions.
+- Defines server-side command boundary, trusted actor provenance, idempotency/revision semantics, transaction locking, audit atomicity and safe typed non-selection outcomes.
+- Defines the critical race boundary: activation and trigger resolution must serialize through the same scope/revision; execution pins the selected version in the same transaction as execution + queue enqueue. Workers and retries never re-resolve the current active version.
+- Separates activation from deactivation/cancellation of queued or in-flight executions; no implicit cancellation is permitted.
+- Reuses existing Event Core, queue and scheduler foundations; no second queue/scheduler and no assumption that a workflow worker is already registered.
+- Explicitly leaves activation scope/cardinality, publish/approval, permissions, effective-time scheduling, rollback, emergency stop, replay semantics, cache staleness and legacy enabled cutover to owner decisions.
+- No SQL, migrations, activation repository, route, UI, worker, queue registration or runtime behavior added. Tests are specified but not implemented at this document-only stage.
+- Status: `CONTRACT_DRAFT / OWNER_POLICY_REQUIRED / NO_RUNTIME / INTERNAL_ONLY`.
+
+### Additional compatibility gate — historical workflow compiler and registry
+
+- Code inspection found that current `normalizeWorkflowVersionArtifact()` rebuilds graph and plan using the currently loaded validator/compiler and registries.
+- The current version artifact stores `registryFingerprint` but not the complete historical registry manifest or an immutable compiler build reference.
+- Consequently, current re-compilation is not sufficient proof that an old immutable version remains verifiable after registry/compiler changes. A formerly valid trigger/action/condition may no longer be accepted by the current registry.
+- Added explicit gates to the Version Repository and Activation contracts: persist/reference immutable registry/compiler artifacts, verify stored graph/plan fingerprints independently, support versioned historical readers/adapters, and fail closed when historical compatibility artifacts are unavailable. Never silently recompile a pinned version with the latest compiler.
+- This is a compatibility blocker before activation/runtime, not a reason to mutate historical snapshots.
+
+## Workflow Trigger Dispatch Engine — occurrence contract foundation (2026-12-10)
+
+- Added `KEY_OS_WORKFLOW_TRIGGER_DISPATCH_ENGINE_DRAFT_2026-12-10.md` after inspecting the current trigger registry, audit schema, manual lead producer, legacy workflow processor, runtime composition and background queue.
+- Confirmed five registered audit-event triggers: manual lead creation, lead assignment, lead reassignment, interaction recorded and task created. Registry membership alone does not prove producer coverage; every producer needs transaction-level verification.
+- Documented that legacy workflow processing is an explicit manual API scan of audit events, not an automatic event consumer; it writes legacy notifications directly and its `minEventAgeMinutes` deferral has no durable continuation.
+- Identified a critical polling hazard: a BIGSERIAL high-watermark can miss a lower ID whose transaction commits after a higher ID. Preferred design is a transactional outbox record written with the domain mutation and delivered through the existing queue; do not mutate the append-only audit ledger for dispatch state.
+- Added pure `crm-workflow-trigger-dispatch-contract.mjs`: strict audit occurrence envelope, registered trigger/entity validation, decimal-string BIGINT identity (bounded to PostgreSQL signed BIGINT), canonical timestamp, JSON snapshot clone/freeze, deterministic source occurrence key and registry-level matching only.
+- Added 16 node:test scenarios covering all core validation and identity behavior, BIGINT overflow/precision, timestamps, entity mismatch, snapshot JSON safety, deep clone/freeze and deterministic key.
+- Trigger contract does not resolve activation, query workflows, enqueue jobs or create executions. No outbox, migration, worker, runtime or legacy behavior changed. Tests are added but not executed.
+- Status: `PURE_OCCURRENCE_CONTRACT_IMPLEMENTED / DISPATCH_ARCHITECTURE_DRAFT / TESTS_ADDED / NO_RUNTIME / INTERNAL_ONLY`.
+
+
+### Workflow Trigger Outbox — pure contract foundation (2026-12-10)
+- Добавлен `crm-workflow-trigger-outbox-contract.mjs`: canonical occurrence normalization, stable SHA-256 event fingerprint, deterministic queue job type/idempotency key, fingerprint verification, 32 KiB payload guard and declarative same-transaction handoff steps.
+- Добавлены 12 contract test cases; tests not run.
+- Исправлен предыдущий Trigger Dispatch Contract: ISO timestamp regex и literal escaped-newline corruption в test source.
+- Подтверждено: `key_audit_events` append-only; existing queue repository `enqueue()` accepts transaction-scoped queryable and validates idempotent payload equality. Outbox queue job + delivery marker must commit in same transaction.
+- At this point in the roadmap, no producer instrumentation, SQL migration or DB repository had been added yet. This status is superseded by the subsequent Outbox persistence and producer-wiring section below; dispatcher worker, activation resolution and execution remain gated.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+
+### Workflow Trigger Producer Coverage Matrix (2026-12-10)
+- Source audit подтвердил все пять registered trigger producers: manual lead creation, lead assignment/reassignment, interaction recording and follow-up task creation.
+- Все соответствующие audit inserts выполняются в той же Event Core transaction, что canonical domain mutation. Idempotent replay/no-op paths не создают повторный audit occurrence.
+- Interaction command создаёт два самостоятельных occurrence (`interaction.recorded` и `task.created`) в одной transaction; lead assignment command выбирает initial/reassignment event, возможны дополнительные task.reassigned events вне текущего trigger registry.
+- Ограничения: manual lead path не покрывает import/provider sources; самостоятельный task-create path не подтверждён; actor FK требует user identity; audit sequence IDs не дают безопасный commit-order cursor.
+- Создан producer coverage matrix; no outbox instrumentation, SQL migration, repository, dispatcher, worker, activation resolver or execution wiring.
+- Status: `SOURCE_AUDITED / COVERAGE_DOCUMENTED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+
+### Workflow Trigger Outbox — PostgreSQL persistence and producer wiring (2026-12-10)
+- Добавлена additive migration `040_workflow_trigger_outbox.sql`: source audit FK/unique, immutable event envelope/fingerprint and explicit schema version, separate pending/enqueued delivery metadata, bounded pending index, DB enforcement for immutable payload, terminal enqueued state and DELETE/TRUNCATE guard pending owner-approved retention policy; no retention duration or cleanup schedule is chosen.
+- Добавлен `crm-workflow-trigger-outbox-repository.mjs`: canonical audit-row re-read by ID, fingerprint/idempotency checks, checked-out transaction-client guard, explicit UTC timestamp normalization, schema-version and payload-size validation, bounded `FOR UPDATE SKIP LOCKED` handoff to existing queue repository using the same transaction client.
+- Wired all five current registered triggers across three Event Core producer modules: manual lead; initial/reassignment; interaction + follow-up task. Unregistered `task.reassigned` intentionally not dispatched.
+- Unit/mock tests updated for producer outbox writes; repository tests expanded; guarded PostgreSQL assertion added and wired into existing PostgreSQL acceptance suite. PostgreSQL acceptance verifies schema idempotency, append/replay, queue handoff rollback, immutable payload and terminal state. PostgreSQL assertions verify DELETE/TRUNCATE remain blocked pending owner policy; no retention duration or cleanup schedule is selected. Tests not run.
+- Critical precision detail: producers pass only the audit ID from `INSERT ... RETURNING`; repository re-reads the immutable canonical audit row by ID inside the same transaction, formats `occurred_at` as UTC ISO text in SQL, and derives the fingerprint from persisted fields. Fingerprinting normalizes timestamps to millisecond ISO precision; relay uses the same UTC SQL projection before canonical normalization.
+- Migration applied only by guarded disposable-DB test suite when run; not applied now. No production DB touched. No background dispatcher schedule, queue worker handler, activation resolution or workflow execution runtime.
+- Follow-up static review found and corrected the closing PL/pgSQL dollar delimiter in `key_workflow_trigger_outbox_reject_delete()` (`END; $;`); the earlier correction had fixed the opening delimiter but left the closing delimiter malformed. Verified the migration now contains two balanced `$` function bodies (four delimiter tokens total).
+- CI was retriggered by the Outbox commits. The source-tree, CRM integration and Local Admin workflow runs still fail before any job step starts; the connector exposes empty step lists and no downloadable logs, consistent with runner allocation failure. This is not a test failure or a pass. No PostgreSQL test has executed.
+- Remaining gates: run Node unit tests and PostgreSQL 16 acceptance (producer assertions for all five registered trigger types are now wired); decide retention/cleanup, per-entity ordering and service worker identity; verify migration rollback/forward policy before deployment.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+- CI observation for the latest source-tree check suite: GitHub Actions created jobs but all inspected jobs report `runner_id=0` and fail within seconds before any step executes. This is runner allocation/infrastructure failure, not a test result. Unit tests and PostgreSQL acceptance remain unexecuted; no green CI evidence.
+
+
+### Workflow Version Repository — immutable PostgreSQL persistence (2026-12-10)
+- Added additive migration `041_crm_workflow_versions.sql`: immutable version snapshot table, graph/plan JSONB, graph/plan fingerprints, compiler and registry metadata, creator, idempotency/request fingerprints, unique workflow/version numbering and workflow-scoped idempotency. Added separate `key_crm_workflows.version_revision` to serialize the persisted version stream; it is not yet a mutable-editor revision, so future draft-edit writes must participate in this counter or a coordinated edit revision. Legacy mutable `version` column is untouched.
+- Database triggers reject UPDATE, DELETE and TRUNCATE of version snapshots. Activation state is intentionally not stored on immutable version rows.
+- Added `crm-workflow-version-repository.mjs`: transaction-client-only create path; active actor check; parent workflow row lock; idempotency replay before revision compare; safe BIGINT revision comparison; sequential version allocation; immutable snapshot insert; revision bump; canonical audit append in the same caller-owned transaction.
+- Added bounded read methods by immutable version ID and version list. Reads rebuild and verify the graph/plan using the installed compiler/registry; they fail closed on incompatibility. Historical compiler/registry adapter storage remains a required future compatibility layer.
+- Added PostgreSQL acceptance assertions and wired them into the guarded disposable PostgreSQL suite: migration idempotency, create/replay/conflict, stale revision, read/list integrity, append-only DB triggers, audit count, rollback atomicity and competing writers with the same expected revision.
+- No production migration was applied. No activation policy/resolver, execution persistence, dispatcher worker or action runtime was enabled. Acceptance assertions are added but have not been executed.
+- Status: `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_ACTIVATION / NO_RUNTIME / INTERNAL_ONLY`.
+
+
+### Workflow Activation Repository — version-pinned activation history (2026-12-10)
+- Added migration `042_crm_workflow_activation.sql`: mutable current activation projection plus append-only per-workflow activation decision history. Composite foreign keys bind selected versions to the same workflow. The legacy `key_crm_workflows.enabled` flag is untouched.
+- Added strict pure activation command contract; only explicit activate/deactivate operations, immutable version reference, expected activation revision, idempotency key and trusted actor are accepted.
+- Added transactional `crm-workflow-activation-repository.mjs`: workflow-row lock, exact idempotency replay, active actor check, immutable version artifact verification, activation projection lock, optimistic revision, append-only activation event, projection update and canonical audit append in one caller-owned transaction.
+- Added bounded active-version lookup by trigger type. It returns one pinned immutable version per independently active workflow and revalidates each artifact against the currently installed compiler/registry.
+- Added pure contract tests and PostgreSQL acceptance assertions for activation, switching, deactivation, replay/conflict, stale revisions, wrong/missing version, audit atomicity, append-only enforcement, rollback and concurrent writers. Wired the suite into guarded disposable PostgreSQL acceptance.
+- Acceptance tests are added but have not been executed. No production migration, legacy enabled bridge, dispatcher or execution worker is enabled.
+- Status: `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_LEGACY_BRIDGE / NO_DISPATCH_RUNTIME / INTERNAL_ONLY`.
+
+
+## Workflow Execution — durable create and queue handoff
+
+**Статус:** SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / WORKER_NOT_ENABLED / INTERNAL_ONLY.
+
+После trigger outbox, immutable workflow versions и activation projection добавлен первый persistence slice исполнения:
+- Migration 043 создаёт durable execution identity с FK на workflow/version, source audit event и initial queue job.
+- Event Core execution repository revalidates the canonical audit event and active immutable version under an activation-state lock, then persists execution and enqueues the existing queue job through the same transaction client.
+- Execution ID and logical execution key are deterministic for workflow + immutable version + trigger occurrence. Replays resolve to the same execution and queue job; changed source/version/plan/job identity fails closed.
+- The pinned compiled plan and source snapshot are stored on the execution row; queue payload remains a small pointer envelope.
+- Execution identity/plan/provenance cannot be updated; execution rows cannot be deleted or truncated.
+- Disposable-schema PostgreSQL assertions were added for migration idempotency, create/replay, queue cardinality, independent workflow identity for one occurrence, source mismatch and transaction rollback. The suite is wired into the common PostgreSQL acceptance runner.
+
+No workflow worker/handler, step executor, retry scheduler, automatic dispatch loop, API route or UI is enabled. No migration has been applied to production. JavaScript syntax parsing and SQL delimiter checks passed; real Node/PostgreSQL acceptance remains pending because the current environment has no attached repository runtime/PostgreSQL instance. GitHub Actions runner provisioning has not produced job steps/logs, so CI does not yet certify this increment.
+
+Next: implement lease-fenced execution and step state transitions against the existing queue lease generation, add step persistence and action idempotency, then register a deliberately disabled worker handler only after PostgreSQL concurrency acceptance and service-identity/capability decisions.

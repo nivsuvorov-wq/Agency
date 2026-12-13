@@ -1,3 +1,4 @@
+import { createWorkflowTriggerOutboxRepository } from './crm-workflow-trigger-outbox-repository.mjs';
 import { createHash } from 'node:crypto';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -69,6 +70,7 @@ function assertPolicies(authorize, isEligibleTaskRecipient) {
  * role policy is selected here. The command is not wired to HTTP routes.
  */
 export function createLeadAssignmentRepository(pool, { authorize, isEligibleTaskRecipient } = {}) {
+  const workflowOutbox = createWorkflowTriggerOutboxRepository();
   if (!pool || typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
   assertPolicies(authorize, isEligibleTaskRecipient);
 
@@ -316,10 +318,12 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
           );
         }
 
-        await client.query(
+        const leadAudit = await client.query(
           `INSERT INTO key_audit_events
              (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
-           VALUES ($1::uuid, $2, 'lead', $3::uuid, $4::jsonb, $5::jsonb, $6)`,
+           VALUES ($1::uuid, $2, 'lead', $3::uuid, $4::jsonb, $5::jsonb, $6)
+           RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
+                     occurred_at, after_state`,
           [actorId, isReassignment ? 'lead.reassigned' : 'lead.assigned', command.leadId,
             JSON.stringify({ responsibleUserId: currentAssigneeId, assignmentVersion: command.expectedLeadVersion }),
             JSON.stringify({ responsibleUserId: command.targetAgentId,
@@ -327,6 +331,7 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
               changedTaskCount: changedTaskIds.length }),
             command.requestId]
         );
+        await workflowOutbox.appendAuditOccurrence({ auditEvent: leadAudit.rows[0], transactionClient: client });
 
         const result = {
           duplicate: false,

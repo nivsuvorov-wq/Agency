@@ -10,6 +10,17 @@ function parseLimit(value) {
   return Number(value);
 }
 
+
+function parseTimelineCursor(value) {
+  if (value === null) return null;
+  const separator = value.indexOf('|');
+  if (separator < 1) return undefined;
+  const occurredAt = value.slice(0, separator);
+  const eventId = value.slice(separator + 1);
+  if (!Number.isFinite(Date.parse(occurredAt)) || !/^(?:interaction|audit):[0-9a-f-]{1,36}$/.test(eventId)) return undefined;
+  return { occurredAt: new Date(occurredAt).toISOString(), eventId };
+}
+
 function parseCursor(value, kind) {
   if (value === null) return null;
   const parts = value.split('|');
@@ -19,12 +30,12 @@ function parseCursor(value, kind) {
 }
 
 /**
- * Framework-neutral CRM HTTP handler. It is intentionally not wired into server.mjs:
- * the host must supply a real trusted session resolver and authoritative user lookup.
- * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
- * Task and contact reads remain restricted to the agent-scoped repositories.
+ * Framework-neutral CRM HTTP handler. The active server composes this handler
+ * through the authenticated first-slice runtime; the host supplies the trusted
+ * principal resolver and authoritative user lookup. Resource visibility is
+ * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, recordPageWidgetConfigRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, widgetAggregationRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -36,8 +47,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     catch { return fail(400, 'invalid_request'); }
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
-      path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/');
+      path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') || path === '/api/crm/records' || path.startsWith('/api/crm/records/') ||
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path === '/api/crm/analytics/widgets' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path === '/api/crm/notifications' || path.startsWith('/api/crm/notifications/') || path.startsWith('/api/crm/automation/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || (path === '/api/crm/calendar' || path.startsWith('/api/crm/calendar/')) || path === '/api/crm/search' || path === '/api/crm/attachments' || path.startsWith('/api/crm/attachments/') || path === '/api/crm/metadata/page-widgets' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path === '/api/crm/metadata/relations' || path.startsWith('/api/crm/metadata/relations/') || path.endsWith('/timeline');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -49,10 +60,477 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      if (path === '/api/crm/attachments' && method === 'GET') {
+        if (!attachmentRepository) return fail(404, 'not_found');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['parentType','parentId','limit'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const parentType=url.searchParams.get('parentType'), parentId=url.searchParams.get('parentId');
+        const limit=parseLimit(url.searchParams.get('limit'));
+        if (!['lead','contact','deal','property'].includes(parentType) || !UUID.test(parentId||'') || !Number.isInteger(limit) || limit<1 || limit>100) return fail(400,'invalid_query');
+        const items=await attachmentRepository.list(principal,{parentType,parentId,limit});
+        return json(200,{items});
+      }
+      if (path === '/api/crm/attachments/upload-intents' && method === 'POST') {
+        if (!attachmentRepository) return fail(404,'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        const keys=['parentType','parentId','filename','mediaType','byteSize','idempotencyKey'];
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!keys.includes(k))||keys.some(k=>!(k in body)))return fail(400,'invalid_attachment_payload');
+        const result=await attachmentRepository.createUploadIntent(principal,body);
+        return json(201,result);
+      }
+      const attachmentMatch=path.match(/^\/api\/crm\/attachments\/([0-9a-f-]{36})(?:\/(complete|download))?$/i);
+      if(attachmentMatch){
+        if(!attachmentRepository)return fail(404,'not_found');
+        const [,attachmentId,action]=attachmentMatch;
+        if(action==='download'&&method==='GET'){
+          if(url.search)return fail(400,'invalid_query');
+          const result=await attachmentRepository.createDownload(principal,attachmentId);
+          return json(200,{download:result});
+        }
+        if(action==='complete'&&method==='POST'){
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const item=await attachmentRepository.completeUpload(principal,attachmentId);
+          return json(200,{item});
+        }
+        if(!action&&method==='DELETE'){
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const item=await attachmentRepository.delete(principal,attachmentId);
+          return json(200,{item});
+        }
+        return fail(405,'method_not_allowed');
+      }
+      const catalogItemMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)\/([0-9a-f-]{36})$/i);
+      if (catalogItemMatch) {
+        if (!realEstateCatalogRepository) return fail(404, 'not_found');
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const [, kind, id] = catalogItemMatch;
+        const item = await realEstateCatalogRepository.update(principal, kind, id, request?.body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+      const catalogMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)$/);
+      if (catalogMatch) {
+        if (!realEstateCatalogRepository) return fail(404, 'not_found');
+        const kind = catalogMatch[1];
+        if (method === 'GET') {
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['limit','offset','q','projectId','status'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          const limit = parseLimit(url.searchParams.get('limit'));
+          const offsetRaw = url.searchParams.get('offset');
+          const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+          if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400, 'invalid_query');
+          const items = await realEstateCatalogRepository.list(principal, kind, {
+            limit, offset, query: url.searchParams.get('q') || '',
+            projectId: url.searchParams.get('projectId') || null,
+            status: url.searchParams.get('status') || null
+          });
+          return json(200, { items, limit, offset });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const item = await realEstateCatalogRepository.create(principal, kind, request?.body);
+        return json(201, { item });
+      }
+      const recordCommandMatch = path.match(new RegExp('^/api/crm/records/(tasks|contacts)/([0-9a-f-]{36})/details$', 'i'));
+      if (recordCommandMatch) {
+        if (!crmRecordCommandRepository) return fail(404, 'not_found');
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const [, kind, recordId] = recordCommandMatch;
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['requestId','title','description','dueAt','priority','name','phone','email'].includes(key))) return fail(400, 'invalid_record_payload');
+        if (kind === 'tasks') {
+          const item = await crmRecordCommandRepository.updateTaskDetails(principal, recordId, body);
+          return item ? json(200, { item }) : fail(404, 'not_found');
+        }
+        const item = await crmRecordCommandRepository.updateContactDetails(principal, recordId, body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+      const contactLeadsMatch = path.match(/^\/api\/crm\/contacts\/([0-9a-f-]{36})\/leads$/i);
+      if (contactLeadsMatch) {
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (!crmRecordScopeRepository || typeof crmRecordScopeRepository.listContactLeads !== 'function') return fail(404,'not_found');
+        const items = await crmRecordScopeRepository.listContactLeads(principal,contactLeadsMatch[1]);
+        return json(200,{items});
+      }
+      const recordRelationsMatch=path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/([0-9a-f-]{36})\/relations$/i);
+      if(recordRelationsMatch){
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        const keys=[...url.searchParams.keys()];
+        if(keys.some(key=>key!=='limit')||new Set(keys).size!==keys.length)return fail(400,'invalid_query');
+        const limit=url.searchParams.has('limit')?parseLimit(url.searchParams.get('limit')):100;
+        if(!Number.isInteger(limit)||limit<1||limit>100)return fail(400,'invalid_query');
+        if(!recordRelationRepository||typeof recordRelationRepository.listForRecord!=='function')return fail(404,'not_found');
+        const [,objectKey,recordId]=recordRelationsMatch;
+        const items=await recordRelationRepository.listForRecord(principal,objectKey,recordId,{limit});
+        return json(200,{items});
+      }
+      const recordColumnsMatch=path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/columns$/);
+      if(recordColumnsMatch){
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(!crmRecordScopeRepository||typeof crmRecordScopeRepository.listAvailableColumns!=='function')return fail(404,'not_found');
+        const result=await crmRecordScopeRepository.listAvailableColumns(principal,recordColumnsMatch[1]);
+        return json(200,result);
+      }
+      const recordListMatch = path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})$/);
+      const recordDetailMatch = path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/([0-9a-f-]{36})$/i);
+      if (recordListMatch || recordDetailMatch) {
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        if (!crmRecordScopeRepository) return fail(404,'not_found');
+        const match = recordDetailMatch || recordListMatch;
+        const objectKey = match[1];
+        if (recordDetailMatch) {
+          if (url.search) return fail(400,'invalid_query');
+          const item = await crmRecordScopeRepository.get(principal,objectKey,recordDetailMatch[2]);
+          return item ? json(200,{item}) : fail(404,'not_found');
+        }
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit','offset','filters','filterLogic','filterGroups','sorts','viewId','customColumns','relatedColumns','groupBy'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        const offsetRaw = url.searchParams.get('offset');
+        const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400,'invalid_query');
+        let filters=[],filterGroups=null,sorts=null,customColumns=[],relatedColumns=[],filterLogic=url.searchParams.get('filterLogic') || 'and',groupBy=url.searchParams.get('groupBy') || 'none';
+        try {
+          if(url.searchParams.has('filters')) filters=JSON.parse(url.searchParams.get('filters'));
+          if(url.searchParams.has('filterGroups')) filterGroups=JSON.parse(url.searchParams.get('filterGroups'));
+          if(url.searchParams.has('sorts')) sorts=JSON.parse(url.searchParams.get('sorts'));
+          if(url.searchParams.has('customColumns')) customColumns=JSON.parse(url.searchParams.get('customColumns'));
+          if(url.searchParams.has('relatedColumns')) relatedColumns=JSON.parse(url.searchParams.get('relatedColumns'));
+        } catch { return fail(400,'invalid_query'); }
+        const viewId=url.searchParams.get('viewId');
+        if(viewId){
+          if(!crmSavedViewRepository || !UUID.test(viewId)) return fail(400,'invalid_saved_view_id');
+          const view=await crmSavedViewRepository.get(principal,viewId);
+          if(!view || view.objectKey!==objectKey) return fail(404,'saved_view_not_found');
+          filters=view.definition.filters || [];
+          filterGroups=view.definition.filterGroups || null;
+          sorts=view.definition.sorts || null;
+          filterLogic=view.definition.filterLogic || 'and';
+          customColumns=(view.definition.columns || []).filter(key=>/^custom:[a-z][a-z0-9_]{1,62}$/.test(key));
+          relatedColumns=(view.definition.columns || []).filter(key=>/^relation:[a-z][a-z0-9_]{1,62}\.[a-z][a-z0-9_]{1,62}$/.test(key));
+          groupBy=view.definition.groupBy || 'none';
+          if(/^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy) && !customColumns.includes(groupBy)) customColumns.push(groupBy);
+          if(/^relation:[a-z][a-z0-9_]{1,62}\.[a-z][a-z0-9_]{1,62}$/.test(groupBy) && !relatedColumns.includes(groupBy)) relatedColumns.push(groupBy);
+          if(!filterGroups && filters.some(filter=>typeof filter?.field==='string' && /^relation:[a-z][a-z0-9_]{1,62}\.[a-z][a-z0-9_]{1,62}$/.test(filter.field))){
+            filterGroups={operator:filterLogic,filters,groups:[]};
+            filters=[];
+          }
+        }
+        const result=await crmRecordScopeRepository.list(principal,objectKey,{limit,offset,filters,filterLogic,filterGroups,sorts,customColumns,relatedColumns,groupBy});
+        return json(200,{items:result.items,total:result.total,groups:result.groups||[],groupBy,limit,offset});
+      }
       if (path === '/api/crm/me') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
         return json(200, { user: { id: principal.userId, role: principal.role } });
+      }
+      if (path === '/api/crm/saved-views') {
+        if (!crmSavedViewRepository) return fail(404, 'not_found');
+        if (url.search && !['GET','DELETE','PATCH','PUT'].includes(method)) return fail(400, 'invalid_query');
+        if (method === 'GET') {
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['id','objectKey','defaults'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
+          const id = url.searchParams.get('id');
+          const objectKey = url.searchParams.get('objectKey');
+          const defaults = url.searchParams.get('defaults');
+          if (defaults !== null) {
+            if (defaults !== '1' || !objectKey || id || keys.length !== 2 || !['leads','contacts','tasks','deals'].includes(objectKey)) return fail(400,'invalid_query');
+            return json(200, await crmSavedViewRepository.getDefaults(principal,objectKey));
+          }
+          if (id) {
+            if (keys.length !== 1) return fail(400,'invalid_saved_view_id');
+            const item = await crmSavedViewRepository.get(principal,id);
+            return item ? json(200,{item}) : fail(404,'not_found');
+          }
+          if (objectKey && !['leads','contacts','tasks','deals'].includes(objectKey)) return fail(400,'invalid_query');
+          return json(200,{items:await crmSavedViewRepository.list(principal,objectKey || null)});
+        }
+        if (method === 'POST') {
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const item = await crmSavedViewRepository.create(principal, request?.body);
+          return json(201, { item });
+        }
+        if (method === 'PATCH') {
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const id = url.searchParams.get('id');
+          if (!id || url.searchParams.size !== 1) return fail(400, 'invalid_saved_view_id');
+          const item = await crmSavedViewRepository.update(principal, id, request?.body);
+          return item ? json(200, { item }) : fail(404, 'not_found');
+        }
+        if (method === 'PUT') {
+          if (url.searchParams.get('defaults') !== '1' || !url.searchParams.get('objectKey') ||
+              url.searchParams.size !== 2 || !['leads','contacts','tasks','deals'].includes(url.searchParams.get('objectKey'))) return fail(400,'invalid_query');
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const body = request?.body;
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !['scope','viewId'].includes(key)) ||
+              !['personal','team'].includes(body.scope) ||
+              !(body.viewId === null || typeof body.viewId === 'string')) return fail(400,'invalid_saved_view_default');
+          const defaults = await crmSavedViewRepository.setDefault(principal,url.searchParams.get('objectKey'),body.scope,body.viewId);
+          return json(200,defaults);
+        }
+        if (method === 'DELETE') {
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const id = url.searchParams.get('id');
+          if (!id || url.searchParams.size !== 1) return fail(400, 'invalid_saved_view_id');
+          const removed = await crmSavedViewRepository.remove(principal, id);
+          return removed ? json(200, { removed: true }) : fail(404, 'not_found');
+        }
+        return fail(405, 'method_not_allowed');
+      }
+      const relationRecordsMatch = path.match(/^\/api\/crm\/metadata\/relations\/([0-9a-f-]{36})\/records$/i);
+      if (relationRecordsMatch) {
+        if (!recordRelationRepository) return fail(404,'not_found');
+        const relationId=relationRecordsMatch[1];
+        if (method==='GET') {
+          const keys=[...url.searchParams.keys()];
+          const sourceRecordId=url.searchParams.get('sourceRecordId');
+          const targetRecordId=url.searchParams.get('targetRecordId');
+          if(keys.length!==1||(!sourceRecordId&&!targetRecordId)||!UUID.test(sourceRecordId||targetRecordId||''))return fail(400,'invalid_query');
+          const direction=sourceRecordId?'forward':'reverse';
+          const items=await recordRelationRepository.list(principal,relationId,sourceRecordId||targetRecordId,direction);
+          return json(200,{items,direction});
+        }
+        if (method==='POST') {
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const body=request?.body;
+          if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['sourceRecordId','targetRecordId'].includes(key))||!UUID.test(body.sourceRecordId||'')||!UUID.test(body.targetRecordId||''))return fail(400,'invalid_relation_payload');
+          const item=await recordRelationRepository.add(principal,relationId,body.sourceRecordId,body.targetRecordId);
+          return item?json(201,{item}):fail(404,'relation_not_found');
+        }
+        return fail(405,'method_not_allowed');
+      }
+      const relationRecordDeleteMatch=path.match(/^\/api\/crm\/metadata\/relations\/([0-9a-f-]{36})\/records\/([0-9a-f-]{36})\/([0-9a-f-]{36})$/i);
+      if(relationRecordDeleteMatch){
+        if(!recordRelationRepository)return fail(404,'not_found');
+        if(method!=='DELETE')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const [,relationId,sourceRecordId,targetRecordId]=relationRecordDeleteMatch;
+        const removed=await recordRelationRepository.remove(principal,relationId,sourceRecordId,targetRecordId);
+        return removed?json(200,{removed:true}):fail(404,'relation_record_not_found');
+      }
+      if (path === '/api/crm/metadata/relations') {
+        if (!objectRelationMetadataRepository) return fail(404,'not_found');
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => key !== 'objectKey') || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
+        if (principal.role !== 'manager') return fail(403,'forbidden');
+        const objectKey = url.searchParams.get('objectKey');
+        const items = await objectRelationMetadataRepository.list(principal,objectKey || null);
+        return json(200,{items});
+      }
+      const relationCreateMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/relations$/);
+      if (relationCreateMatch) {
+        if (!objectRelationMetadataRepository) return fail(404,'not_found');
+        if (method !== 'POST') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (principal.role !== 'manager') return fail(403,'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed = false;
+        try { allowed = await verifyMutationRequest(request,principal) === true; }
+        catch(error) { if (error?.status === 503) throw error; }
+        if (!allowed) return fail(403,'mutation_request_rejected');
+        const item = await objectRelationMetadataRepository.create(principal,relationCreateMatch[1],request?.body);
+        return item ? json(201,{item}) : fail(404,'not_found');
+      }
+      const relationDeleteMatch = path.match(/^\/api\/crm\/metadata\/relations\/([0-9a-f-]{36})$/i);
+      if (relationDeleteMatch) {
+        if (!objectRelationMetadataRepository) return fail(404,'not_found');
+        if (method !== 'DELETE') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (principal.role !== 'manager') return fail(403,'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed = false;
+        try { allowed = await verifyMutationRequest(request,principal) === true; }
+        catch(error) { if (error?.status === 503) throw error; }
+        if (!allowed) return fail(403,'mutation_request_rejected');
+        const removed = await objectRelationMetadataRepository.deactivate(principal,relationDeleteMatch[1]);
+        return removed ? json(200,{removed:true}) : fail(404,'not_found');
+      }
+      const metadataBulkValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/values$/);
+      if (metadataBulkValuesMatch) {
+        const [,objectKey] = metadataBulkValuesMatch;
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        if (url.searchParams.size !== 1 || !url.searchParams.has('ids')) return fail(400,'invalid_query');
+        if (principal.role === 'agent' && objectKey !== 'leads') return fail(403,'forbidden');
+        if (!objectFieldMetadataRepository) return fail(404,'not_found');
+        const ids = (url.searchParams.get('ids') || '').split(',').filter(Boolean);
+        if (!ids.length || ids.length > 100 || ids.some(id => !UUID.test(id))) return fail(400,'invalid_record_references');
+        const items = await objectFieldMetadataRepository.getRecordsValues(principal,objectKey,ids);
+        return items === null ? fail(404,'not_found') : json(200,{items});
+      }
+      if (path === '/api/crm/metadata/page-widgets') {
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        if (url.searchParams.size !== 1 || !url.searchParams.has('objectKey')) return fail(400,'invalid_query');
+        if (!recordPageLayoutRepository || typeof recordPageLayoutRepository.listWidgets !== 'function') return fail(404,'not_found');
+        const items=recordPageLayoutRepository.listWidgets(principal,url.searchParams.get('objectKey'));
+        return json(200,{items});
+      }
+      const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
+      const metadataWidgetConfigMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/widgets\/([a-z][a-z0-9_]{1,62})(?:\/instances\/([a-zA-Z0-9_-]{2,64}))?\/config$/);
+      if (metadataWidgetConfigMatch) {
+        if (!recordPageWidgetConfigRepository) return fail(404,'not_found');
+        const [,objectKey,widgetKey,pathInstanceId]=metadataWidgetConfigMatch;
+        const instanceId=pathInstanceId||widgetKey;
+        if (url.search) return fail(400,'invalid_query');
+        if (method==='GET') {
+          const item=await recordPageWidgetConfigRepository.get(principal,objectKey,widgetKey,instanceId);
+          return json(200,{item});
+        }
+        if (method!=='PUT') return fail(405,'method_not_allowed');
+        if (principal.role!=='manager') return fail(403,'forbidden');
+        if (typeof verifyMutationRequest!=='function') return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed=false;
+        try { mutationAllowed=await verifyMutationRequest(request,principal)===true; }
+        catch(error) { if(error?.status===503)throw error; }
+        if(!mutationAllowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['config','expectedVersion'].includes(k))||!body.config||typeof body.config!=='object'||Array.isArray(body.config)||!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0)return fail(400,'invalid_widget_config');
+        const item=await recordPageWidgetConfigRepository.upsert(principal,objectKey,widgetKey,body.config,instanceId,body.expectedVersion);
+        return item?json(200,{item}):fail(409,'widget_config_version_conflict');
+      }
+      const metadataPageLayoutMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/page-layout$/);
+      const metadataFieldsMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields$/);
+      const metadataFieldPresentationMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields\/([a-z][a-z0-9_]{1,62})$/);
+      if (metadataPageLayoutMatch) {
+        if (!recordPageLayoutRepository) return fail(404,'not_found');
+        const [,objectKey]=metadataPageLayoutMatch;
+        if (url.search) return fail(400,'invalid_query');
+        if (method==='GET') {
+          const item=await recordPageLayoutRepository.get(principal,objectKey);
+          return json(200,{item});
+        }
+        if (method!=='PUT') return fail(405,'method_not_allowed');
+        if (principal.role!=='manager') return fail(403,'forbidden');
+        if (typeof verifyMutationRequest!=='function') return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed=false;
+        try { mutationAllowed=await verifyMutationRequest(request,principal)===true; }
+        catch(error) { if(error?.status===503)throw error; }
+        if(!mutationAllowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['layout','expectedVersion'].includes(k))||!body.layout||typeof body.layout!=='object'||Array.isArray(body.layout)||!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0)return fail(400,'invalid_record_page_layout');
+        const item=await recordPageLayoutRepository.upsert(principal,objectKey,body.layout,body.expectedVersion);
+        return item?json(200,{item}):fail(409,'page_layout_version_conflict');
+      }
+      if (path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/')) {
+        if (method !== 'GET' && !(method === 'PATCH' && metadataValuesMatch && principal.role === 'agent') && principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!objectFieldMetadataRepository) return fail(404, 'not_found');
+        if (path === '/api/crm/metadata/objects') {
+          if (method !== 'GET' || url.search) return fail(method === 'GET' ? 400 : 405, method === 'GET' ? 'invalid_query' : 'method_not_allowed');
+          return json(200, { items: await objectFieldMetadataRepository.listObjects(principal) });
+        }
+        if (metadataFieldPresentationMatch) {
+          const [,objectKey,fieldKey] = metadataFieldPresentationMatch;
+          if (method !== 'PATCH' || url.search) return fail(method === 'PATCH' ? 400 : 405, method === 'PATCH' ? 'invalid_query' : 'method_not_allowed');
+          if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request,principal) === true; }
+          catch(error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403,'mutation_request_rejected');
+          const body = request?.body;
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !['position','settings'].includes(key)) ||
+              !Number.isInteger(body.position) || !body.settings || typeof body.settings !== 'object' || Array.isArray(body.settings)) return fail(400,'invalid_field_presentation');
+          const item = await objectFieldMetadataRepository.updateFieldPresentation(principal,objectKey,fieldKey,body);
+          return item ? json(200,{item}) : fail(404,'not_found');
+        }
+        if (metadataValuesMatch) {
+          const [, objectKey, recordId] = metadataValuesMatch;
+          if (url.search) return fail(400, 'invalid_query');
+          if (method === 'GET') {
+            const items = await objectFieldMetadataRepository.getRecordValues(principal, objectKey, recordId);
+            return items === null ? fail(404, 'not_found') : json(200, { items });
+          }
+          if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const body = request?.body;
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => key !== 'values') ||
+              !body.values || typeof body.values !== 'object' || Array.isArray(body.values)) return fail(400, 'invalid_custom_field_values');
+          const items = await objectFieldMetadataRepository.updateRecordValues(principal, objectKey, recordId, body.values);
+          return items === null ? fail(404, 'not_found') : json(200, { items });
+        }
+        if (metadataFieldsMatch) {
+          const [, objectKey] = metadataFieldsMatch;
+          if (method !== 'POST') return fail(405, 'method_not_allowed');
+          if (url.search) return fail(400, 'invalid_query');
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const body = request?.body;
+          const allowed = ['key','label','description','type','nullable','options'];
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !allowed.includes(key)) ||
+              typeof body.key !== 'string' || typeof body.label !== 'string' || typeof body.type !== 'string' ||
+              (body.description != null && typeof body.description !== 'string') ||
+              (body.nullable != null && typeof body.nullable !== 'boolean') ||
+              (body.options != null && !Array.isArray(body.options))) return fail(400, 'invalid_custom_field_payload');
+          const item = await objectFieldMetadataRepository.createCustomField(principal, objectKey, body);
+          return item ? json(201, { item }) : fail(404, 'not_found');
+        }
+        const objectKey = path.slice('/api/crm/metadata/objects/'.length);
+        if (!objectKey || objectKey.includes('/')) return fail(400, 'invalid_object_key');
+        if (method !== 'GET' || url.search) return fail(method === 'GET' ? 400 : 405, method === 'GET' ? 'invalid_query' : 'method_not_allowed');
+        const item = await objectFieldMetadataRepository.getObject(principal, objectKey);
+        return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (path === '/api/crm/agents') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
@@ -68,6 +546,20 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = await employeeDirectoryRepository.listAssignableAgents(principal, { limit });
         return json(200, { items });
       }
+      if (path === '/api/crm/contacts' && method === 'GET') {
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['q', 'limit'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const query = url.searchParams.get('q');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        if (typeof query !== 'string' || query.trim().length < 2 || query.trim().length > 120 || !Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_query');
+        if (!contactRepository || typeof contactRepository.searchContactsForLeadCreation !== 'function') return fail(404, 'not_found');
+        let searchAllowed = false;
+        try { searchAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create_from_existing_contact') === true; } catch { searchAllowed = false; }
+        if (!searchAllowed) return fail(403, 'forbidden');
+        const items = await contactRepository.searchContactsForLeadCreation(principal, { query, limit });
+        return json(200, { items });
+      }
       if (path === '/api/crm/leads' && method === 'POST') {
         if (principal.role !== 'manager') return fail(403, 'forbidden');
         if (url.search) return fail(400, 'invalid_query');
@@ -77,27 +569,35 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch (error) { if (error?.status === 503) throw error; mutationAllowed = false; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        let createAllowed = false;
-        try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create') === true; } catch { createAllowed = false; }
-        if (!createAllowed) return fail(403, 'forbidden');
         const body = request?.body;
-        const allowed = ['requestId', 'contact', 'source', 'channel', 'property', 'interestType', 'interest', 'status'];
+        const allowed = ['requestId', 'contact', 'contactId', 'source', 'channel', 'property', 'interestType', 'interest', 'status', 'attribution'];
+        const attributionKeys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','landing_page','referrer'];
+        const attributionValid = body?.attribution == null || (typeof body.attribution === 'object' && !Array.isArray(body.attribution) &&
+          Object.keys(body.attribution).every(key => attributionKeys.includes(key)) &&
+          Object.values(body.attribution).every(value => typeof value === 'string'));
         const contactKeys = ['name', 'phone', 'email'];
+        const hasSelectedContact = typeof body?.contactId === 'string';
+        const hasNewContact = body?.contact && typeof body.contact === 'object' && !Array.isArray(body.contact);
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            Object.keys(body).some(key => !allowed.includes(key)) ||
+            Object.keys(body).some(key => !allowed.includes(key)) || !attributionValid ||
             typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
-            !body.contact || typeof body.contact !== 'object' || Array.isArray(body.contact) ||
-            Object.keys(body.contact).some(key => !contactKeys.includes(key)) ||
-            typeof body.contact.name !== 'string' ||
-            (body.contact.phone != null && typeof body.contact.phone !== 'string') ||
-            (body.contact.email != null && typeof body.contact.email !== 'string') ||
+            hasSelectedContact === Boolean(hasNewContact) ||
+            (hasSelectedContact && !UUID.test(body.contactId)) ||
+            (hasNewContact && (Object.keys(body.contact).some(key => !contactKeys.includes(key)) ||
+              typeof body.contact.name !== 'string' ||
+              (body.contact.phone != null && typeof body.contact.phone !== 'string') ||
+              (body.contact.email != null && typeof body.contact.email !== 'string'))) ||
             ['source', 'channel', 'property', 'interestType', 'interest', 'status'].some(key => body[key] != null && typeof body[key] !== 'string')) {
           return fail(400, 'invalid_lead_payload');
         }
+        const action = hasSelectedContact ? 'lead.create_from_existing_contact' : 'lead.create';
+        let createAllowed = false;
+        try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, action) === true; } catch { createAllowed = false; }
+        if (!createAllowed) return fail(403, 'forbidden');
         const result = await manualLeadRepository.createLead({
-          principal, requestId: body.requestId, contact: body.contact,
+          principal, requestId: body.requestId, contactId: body.contactId ?? null, contact: body.contact,
           source: body.source, channel: body.channel, property: body.property,
-          interestType: body.interestType, interest: body.interest, status: body.status
+          interestType: body.interestType, interest: body.interest, status: body.status, attribution: body.attribution
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
@@ -110,14 +610,39 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/contacts') return fail(method === 'GET' ? 404 : 405, method === 'GET' ? 'not_found' : 'method_not_allowed');
       if (path === '/api/crm/leads' && method === 'GET') {
+        const allowedKeys = new Set(['limit','before','offset','viewId','groupBy']);
+        if ([...url.searchParams.keys()].some(key => !allowedKeys.has(key)) || new Set([...url.searchParams.keys()]).size !== url.searchParams.size) return fail(400, 'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
-        const beforeToken = url.searchParams.get('before');
-        const before = parseCursor(beforeToken, 'lead');
-        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
-        const items = principal.role === 'manager'
-          ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
-          : await leadRepository.listAssignedLeads(principal, { limit, before });
-        return json(200, { items });
+        const viewId = url.searchParams.get('viewId');
+        const before = parseCursor(url.searchParams.get('before'), 'lead');
+        const offsetRaw = url.searchParams.get('offset');
+        const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined ||
+            !Number.isInteger(offset) || offset < 0 || offset > 10000 || (before && (viewId || offset))) return fail(400, 'invalid_query');
+        let definition = null;
+        if (viewId) {
+          if (!crmSavedViewRepository) return fail(404, 'not_found');
+          const view = await crmSavedViewRepository.get(principal, viewId);
+          if (!view || view.objectKey !== 'leads') return fail(404, 'not_found');
+          definition = view.definition || {};
+        }
+        const filters = [...(definition?.filters || [])];
+        const requestedGroupBy = url.searchParams.get('groupBy') || 'none';
+        const groupBy = definition?.groupBy || requestedGroupBy;
+        if (!(['none','status','source','owner'].includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy))) return fail(400, 'invalid_query');
+        const options = { limit, offset, before, filters, status: definition?.status || 'all',
+          filterLogic: definition?.filterLogic || 'and', sorts: definition?.sorts || [{field:'received',direction:'desc'}],
+          groupBy, customColumns: (definition?.columns || []).filter(column => typeof column === 'string' && column.startsWith('custom:') ) };
+        const result = principal.role === 'manager'
+          ? await leadRepository.listAllLeadsForManager(principal, options)
+          : await leadRepository.listAssignedLeads(principal, options);
+        const items = result.items || result;
+        const total = Number.isInteger(result.total) ? result.total : items.length;
+        const last = items[items.length - 1];
+        const nextBefore = !viewId && items.length === limit && last
+          ? `${new Date(last.received_at).toISOString()}|${last.lead_id}`
+          : null;
+        return json(200, { items, total, limit, offset, nextBefore });
       }
       const assignmentMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/assignment$/);
       if (assignmentMatch) {
@@ -172,6 +697,589 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           taskHandoffs
         });
         return json(result.duplicate || result.noOp ? 200 : 201, { item: result });
+      }
+      const timelineMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/timeline$/);
+      if (timelineMatch) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!UUID.test(timelineMatch[1])) return fail(400, 'invalid_resource_id');
+        const queryKeys = [...url.searchParams.keys()];
+        if (queryKeys.some(key => !['limit', 'before'].includes(key)) || new Set(queryKeys).size !== queryKeys.length) return fail(400, 'invalid_query');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        const before = parseTimelineCursor(url.searchParams.get('before'));
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
+        if (!timelineRepository || typeof timelineRepository.listLeadTimeline !== 'function') return fail(404, 'not_found');
+        const result = await timelineRepository.listLeadTimeline(principal, timelineMatch[1], { limit, before });
+        const nextCursor = result.nextCursor ? result.nextCursor.occurredAt + '|' + result.nextCursor.eventId : null;
+        return json(200, { items: result.items, hasMore: result.hasMore, nextCursor });
+      }
+      const buyerSuggestionsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-matching\/suggestions$/);
+      if (buyerSuggestionsMatch) {
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!UUID.test(buyerSuggestionsMatch[1])) return fail(400, 'invalid_resource_id');
+        const params = [...url.searchParams.keys()];
+        if (params.some(key => key !== 'limit') || params.length > 1) return fail(400, 'invalid_query');
+        const rawLimit = url.searchParams.get('limit');
+        const limit = rawLimit === null ? 20 : Number(rawLimit);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_limit');
+        const result = await buyerMatchingRepository.suggest(principal, buyerSuggestionsMatch[1], { limit });
+        return result ? json(200, result) : fail(404, 'not_found');
+      }
+      const buyerMatchingMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-matching$/);
+      if (buyerMatchingMatch) {
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (!UUID.test(buyerMatchingMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (method === 'GET') {
+          const item = await buyerMatchingRepository.get(principal, buyerMatchingMatch[1]);
+          return json(200, { item });
+        }
+        if (method !== 'PUT') return fail(405, 'method_not_allowed');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const item = await buyerMatchingRepository.save(principal, buyerMatchingMatch[1], request?.body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+      const shortlistMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/shortlist(?:\/([0-9a-f-]{36}))?$/i);
+      if (shortlistMatch) {
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (!UUID.test(shortlistMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        if (shortlistMatch[2]) {
+          if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+          const allowed = ['status','position','note','requestId'];
+          if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !allowed.includes(k))) return fail(400, 'invalid_shortlist_payload');
+          const item = await buyerMatchingRepository.updateItem(principal, shortlistMatch[1], shortlistMatch[2], body);
+          return item ? json(200, { item }) : fail(404, 'not_found');
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !['propertyId','position','note','requestId'].includes(k)) || !UUID.test(body.propertyId || '')) return fail(400, 'invalid_shortlist_payload');
+        const result = await buyerMatchingRepository.addProperty(principal, shortlistMatch[1], body.propertyId, body);
+        return result ? json(result.duplicate ? 200 : 201, result) : fail(404, 'not_found');
+      }
+      const relationsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/relations$/);
+      if (relationsMatch) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!UUID.test(relationsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!leadRelationsRepository || typeof leadRelationsRepository.getLeadRelations !== 'function') return fail(404, 'not_found');
+        const item = await leadRelationsRepository.getLeadRelations(principal, relationsMatch[1]);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+      const dealsMatch = path.match(new RegExp('^/api/crm/leads/([^/]+)/deals$'));
+      if (dealsMatch && method === 'POST') {
+        if (!UUID.test(dealsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!dealCommandRepository || typeof dealCommandRepository.createDeal !== 'function') return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowed = ['idempotencyKey','bookingAgentId','bookedAt','projectRef','propertyRef','projectId','propertyId'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.idempotencyKey !== 'string' || typeof body.bookingAgentId !== 'string' ||
+            typeof body.bookedAt !== 'string' ||
+            (body.projectRef != null && typeof body.projectRef !== 'string') ||
+            (body.propertyRef != null && typeof body.propertyRef !== 'string') ||
+            (body.projectId != null && typeof body.projectId !== 'string') ||
+            (body.propertyId != null && typeof body.propertyId !== 'string')) return fail(400, 'invalid_deal_payload');
+        const result = await dealCommandRepository.createDeal({
+          actorId: principal.userId, leadId: dealsMatch[1],
+          bookingAgentId: body.bookingAgentId, bookedAt: body.bookedAt,
+          projectRef: body.projectRef, propertyRef: body.propertyRef,
+          projectId: body.projectId, propertyId: body.propertyId,
+          idempotencyKey: body.idempotencyKey
+        });
+        return json(result.duplicate ? 200 : 201, { item: result });
+      }
+      const dealsMatchGet = path.match(new RegExp('^/api/crm/leads/([^/]+)/deals$'));
+      if (dealsMatchGet) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!UUID.test(dealsMatchGet[1])) return fail(400, 'invalid_resource_id');
+        if (!dealScopeRepository || typeof dealScopeRepository.listDealsForLead !== 'function') return fail(404, 'not_found');
+        const items = await dealScopeRepository.listDealsForLead(principal, dealsMatchGet[1]);
+        return json(200, { items });
+      }
+      if (path === '/api/crm/finance/unreconciled-movements') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.listUnreconciledMovements !== 'function') return fail(404, 'not_found');
+        const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 50;
+        const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+            !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail(400, 'invalid_pagination');
+        const result = await financeReadModel.listUnreconciledMovements({ actorId: principal.userId, limit, offset });
+        return json(200, result);
+      }
+      if (path === '/api/crm/finance/movements/reconcile') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.reconcileMovement !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.reconcile') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['movementId','evidenceRef','requestId'].includes(key)) ||
+            typeof body.movementId !== 'string' || typeof body.evidenceRef !== 'string' ||
+            typeof body.requestId !== 'string' || !body.evidenceRef.trim() || body.evidenceRef.length > 300 ||
+            !body.requestId.trim() || body.requestId.length > 200) return fail(400, 'invalid_reconciliation_payload');
+        const item = await financeRepository.reconcileMovement({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 200, { item });
+      }
+      if (path === '/api/crm/finance/expenses') {
+        if (!financeRepository || !financeReadModel) return fail(404, 'not_found');
+        if (method === 'GET') {
+          if (principal.role !== 'manager') return fail(403, 'forbidden');
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['status','limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 100;
+          const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+          if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+              !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail(400, 'invalid_pagination');
+          const result = await financeReadModel.listExpenses({ actorId: principal.userId, status: url.searchParams.get('status'), limit, offset });
+          return json(200, result);
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.expense.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['status','amount','currency','category','costType','costClass','dealId','plannedDate','incurredDate','dueDate','counterpartyRef','description','evidenceRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            (body.status != null && !['planned','accrued'].includes(body.status)) ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            typeof body.currency !== 'string' || typeof body.category !== 'string' ||
+            !['fixed','variable'].includes(body.costType) ||
+            !['direct_deal_cost','company_overhead'].includes(body.costClass) ||
+            typeof body.idempotencyKey !== 'string' ||
+            ['dealId','plannedDate','incurredDate','dueDate','counterpartyRef','description','evidenceRef'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_expense_payload');
+        const item = await financeRepository.recordExpense({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      const expensePaymentMatch = path.match(/^\/api\/crm\/finance\/expenses\/([^/]+)\/payments$/);
+      if (expensePaymentMatch) {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!UUID.test(expensePaymentMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordMovement !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['movementDate','amount','currency','counterpartyRef','purpose','accountRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.movementDate !== 'string' ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            typeof body.currency !== 'string' || typeof body.idempotencyKey !== 'string' ||
+            ['counterpartyRef','purpose','accountRef'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_expense_payment_payload');
+        const item = await financeRepository.recordMovement({
+          actorId: principal.userId, ...body,
+          expenseId: expensePaymentMatch[1],
+          movementType: 'expense_payment', direction: 'outflow'
+        });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      if (path === '/api/crm/finance/agent-compensation') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 100;
+        const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+            !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail(400, 'invalid_pagination');
+        if (!financeReadModel || typeof financeReadModel.listAgentCompensation !== 'function') return fail(404, 'not_found');
+        const result = await financeReadModel.listAgentCompensation({ actorId: principal.userId, limit, offset });
+        return json(200, result);
+      }
+      if (path === '/api/crm/finance/agent-compensation/summary') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length ||
+            !url.searchParams.has('from') || !url.searchParams.has('to')) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.listAgentCompensationSummary !== 'function') return fail(404, 'not_found');
+        const result = await financeReadModel.listAgentCompensationSummary({
+          actorId: principal.userId,
+          fromDate: url.searchParams.get('from'),
+          toDate: url.searchParams.get('to')
+        });
+        return json(200, result);
+      }
+      if (path === '/api/crm/finance/agent-compensation/allocations') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordAgentCommissionAllocation !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.agent_compensation.configure') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['dealId','ratePercent','idempotencyKey'].includes(key)) ||
+            typeof body.dealId !== 'string' ||
+            (typeof body.ratePercent !== 'string' && typeof body.ratePercent !== 'number') ||
+            typeof body.idempotencyKey !== 'string') return fail(400, 'invalid_agent_allocation_payload');
+        const item = await financeRepository.recordAgentCommissionAllocation({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      if (path === '/api/crm/finance/agent-compensation/payouts') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordMovement !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.agent_compensation.pay') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['dealId','agentId','compensationMonth','movementDate','amount','currency','counterpartyRef','purpose','accountRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            ['dealId','agentId','compensationMonth','movementDate','currency','idempotencyKey'].some(key => typeof body[key] !== 'string') ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            ['counterpartyRef','purpose','accountRef'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_agent_payout_payload');
+        const item = await financeRepository.recordMovement({
+          actorId: principal.userId, ...body,
+          movementType: 'agent_payout', direction: 'outflow'
+        });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      if (path === '/api/crm/finance/deals') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.listDeals !== 'function') return fail(404, 'not_found');
+        const result = await financeReadModel.listDeals({ actorId: principal.userId, limit: 200 });
+        return json(200, result);
+      }
+      if (path === '/api/crm/finance/commission-bases') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordCommissionBasis !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['dealId','dealType','currency','expectedCommission','expectedCommissionConfirmed','evidenceRefs','partnerRef','partnerTermsVersionRef','dduDate','actDate','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.dealId !== 'string' || typeof body.dealType !== 'string' ||
+            typeof body.currency !== 'string' || typeof body.idempotencyKey !== 'string' ||
+            (body.expectedCommission != null && typeof body.expectedCommission !== 'string' && typeof body.expectedCommission !== 'number') ||
+            (body.expectedCommissionConfirmed != null && typeof body.expectedCommissionConfirmed !== 'boolean') ||
+            (body.evidenceRefs != null && (!Array.isArray(body.evidenceRefs) || body.evidenceRefs.some(x => typeof x !== 'string'))) ||
+            ['partnerRef','partnerTermsVersionRef','dduDate','actDate'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_commission_basis_payload');
+        const item = await financeRepository.recordCommissionBasis({
+          actorId: principal.userId, ...body
+        });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      if (path === '/api/crm/finance/movements') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordMovement !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['dealId','movementDate','amount','currency','counterpartyRef','purpose','accountRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.dealId !== 'string' || typeof body.movementDate !== 'string' ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            typeof body.currency !== 'string' || typeof body.idempotencyKey !== 'string' ||
+            ['counterpartyRef','purpose','accountRef'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_commission_receipt_payload');
+        const item = await financeRepository.recordMovement({
+          actorId: principal.userId, ...body,
+          movementType: 'commission_receipt', direction: 'inflow'
+        });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      if (path === '/api/crm/finance/overview') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.getOverview !== 'function') return fail(404, 'not_found');
+        const report = await financeReadModel.getOverview({
+          actorId: principal.userId,
+          fromDate: url.searchParams.get('from'),
+          toDate: url.searchParams.get('to')
+        });
+        return json(200, { report });
+      }
+      if (path === '/api/crm/notifications') {
+        if(!notificationRepository)return fail(404,'not_found');
+        if(method==='GET'){
+          const keys=[...url.searchParams.keys()];
+          if(keys.some(k=>k!=='limit')||new Set(keys).size!==keys.length)return fail(400,'invalid_query');
+          const raw=url.searchParams.get('limit');
+          const limit=raw===null?50:/^[0-9]{1,3}$/.test(raw)?Number(raw):NaN;
+          if(!Number.isInteger(limit)||limit<1||limit>100)return fail(400,'invalid_limit');
+          return json(200,{items:await notificationRepository.list(principal,{limit})});
+        }
+        if(method==='POST'){
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const body=request?.body;
+          if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='notificationKey')||typeof body.notificationKey!=='string')return fail(400,'invalid_body');
+          return json(200,{item:await notificationRepository.markRead(principal,body.notificationKey)});
+        }
+        return fail(405,'method_not_allowed');
+      }
+      if (path === '/api/crm/automation/workflows') {
+        if (!workflowEngineRepository) return fail(404,'not_found');
+        if (method === 'GET') {
+          if (url.search) return fail(400,'invalid_query');
+          return json(200,{items:await workflowEngineRepository.list(principal)});
+        }
+        if (method !== 'POST') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const item=await workflowEngineRepository.create(principal,request?.body);
+        return json(item?.duplicate===true?200:201,{item});
+      }
+      const workflowMatch=path.match(/^\/api\/crm\/automation\/workflows\/([0-9a-f-]{36})$/i);
+      if(workflowMatch){
+        if(!workflowEngineRepository)return fail(404,'not_found');
+        if(method!=='PUT')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const item=await workflowEngineRepository.update(principal,workflowMatch[1],request?.body);
+        return item?json(200,{item}):fail(404,'not_found');
+      }
+      if(path==='/api/crm/automation/run'){
+        if(!workflowEngineRepository)return fail(404,'not_found');
+        if(method!=='POST')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body||{};
+        if(typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='limit'))return fail(400,'invalid_body');
+        const limit=body.limit===undefined?100:body.limit;
+        if(!Number.isInteger(limit)||limit<1||limit>200)return fail(400,'invalid_limit');
+        return json(200,{result:await workflowEngineRepository.process(principal,{limit})});
+      }
+      if(path==='/api/crm/automation/notifications'){
+        if(method!=='GET'||url.search)return fail(405,'method_not_allowed');
+        if(!workflowEngineRepository)return fail(404,'not_found');
+        return json(200,{items:await workflowEngineRepository.listNotifications(principal,{limit:100})});
+      }
+      if (path === '/api/crm/automation/policies') {
+        if (!workflowAutomationRepository) return fail(404,'not_found');
+        if (method === 'GET') {
+          if (url.search) return fail(400,'invalid_query');
+          return json(200,{items:await workflowAutomationRepository.listPolicies(principal)});
+        }
+        if (method !== 'PUT') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        return json(200,{item:await workflowAutomationRepository.updatePolicy(principal,request?.body)});
+      }
+      if (path === '/api/crm/automation/preview') {
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        if(!workflowAutomationRepository)return fail(404,'not_found');
+        const keys=[...url.searchParams.keys()];
+        if(keys.some(k=>k!=='limit')||new Set(keys).size!==keys.length)return fail(400,'invalid_query');
+        const raw=url.searchParams.get('limit');
+        const limit=raw===null?100:/^[0-9]{1,3}$/.test(raw)?Number(raw):NaN;
+        if(!Number.isInteger(limit)||limit<1||limit>200)return fail(400,'invalid_limit');
+        return json(200,{preview:await workflowAutomationRepository.preview(principal,{limit})});
+      }
+      if (path === '/api/crm/operations/overview') {
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(!operationsRepository)return fail(404,'not_found');
+        return json(200,{overview:await operationsRepository.getManagerOverview(principal)});
+      }
+      if (path === '/api/crm/kpi/agents') {
+        if (method !== 'GET' || url.search) return fail(405, 'method_not_allowed');
+        if (!agentKpiRepository) return fail(404, 'not_found');
+        return json(200,{items:await agentKpiRepository.listAgents(principal)});
+      }
+      if (path === '/api/crm/kpi/plans') {
+        if (!agentKpiRepository) return fail(404, 'not_found');
+        if (method === 'GET') {
+          const keys=[...url.searchParams.keys()];
+          if(keys.some(key=>key!=='periodMonth')||new Set(keys).size!==keys.length||!url.searchParams.has('periodMonth'))return fail(400,'invalid_query');
+          return json(200,{items:await agentKpiRepository.listPlans(principal,{periodMonth:url.searchParams.get('periodMonth')})});
+        }
+        if(method!=='POST')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['agentId','periodMonth','targets','idempotencyKey'].includes(k)))return fail(400,'invalid_body');
+        const result=await agentKpiRepository.createPlan(principal,body);
+        return json(result.duplicate?200:201,result);
+      }
+      if (path === '/api/crm/kpi/performance') {
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        const keys=[...url.searchParams.keys()];
+        if(keys.some(key=>key!=='periodMonth')||new Set(keys).size!==keys.length||!url.searchParams.has('periodMonth'))return fail(400,'invalid_query');
+        if(!agentKpiRepository)return fail(404,'not_found');
+        return json(200,{items:await agentKpiRepository.getPerformance(principal,{periodMonth:url.searchParams.get('periodMonth')})});
+      }
+      if (path === '/api/crm/analytics/widgets') {
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        const keys=[...url.searchParams.keys()];
+        if(keys.some(key=>!['from','to','compare'].includes(key))||new Set(keys).size!==keys.length||!url.searchParams.has('from')||!url.searchParams.has('to'))return fail(400,'invalid_query');
+        const compare=url.searchParams.get('compare')||'none';
+        if(!['none','previous'].includes(compare))return fail(400,'invalid_query');
+        if(!widgetAggregationRepository||typeof widgetAggregationRepository.getDashboard!=='function')return fail(404,'not_found');
+        const dashboard=await widgetAggregationRepository.getDashboard(principal,{from:url.searchParams.get('from'),to:url.searchParams.get('to'),compare});
+        return json(200,{dashboard});
+      }
+      if (path === '/api/crm/analytics/sales') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length ||
+            !url.searchParams.has('from') || !url.searchParams.has('to')) return fail(400, 'invalid_query');
+        if (!salesAnalyticsRepository || typeof salesAnalyticsRepository.getSalesAnalytics !== 'function') return fail(404, 'not_found');
+        const report = await salesAnalyticsRepository.getSalesAnalytics(principal, {
+          from: url.searchParams.get('from'), to: url.searchParams.get('to')
+        });
+        return json(200, { report });
+      }
+      if (path === '/api/crm/marketing/spend') {
+        if (!marketingSpendRepository) return fail(404, 'not_found');
+        if (method === 'GET') {
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length ||
+              !url.searchParams.has('from') || !url.searchParams.has('to')) return fail(400, 'invalid_query');
+          const report = await marketingSpendRepository.list(principal, { from: url.searchParams.get('from'), to: url.searchParams.get('to') });
+          return json(200, { report });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowed = ['spendDate','source','channel','campaign','amount','currency','note'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.spendDate !== 'string' || typeof body.source !== 'string' ||
+            (body.channel != null && typeof body.channel !== 'string') ||
+            (body.campaign != null && typeof body.campaign !== 'string') ||
+            (typeof body.amount !== 'number' && typeof body.amount !== 'string') ||
+            (body.currency != null && typeof body.currency !== 'string') ||
+            (body.note != null && typeof body.note !== 'string')) return fail(400, 'invalid_spend_payload');
+        const item = await marketingSpendRepository.create(principal, body);
+        return json(201, { item });
+      }
+      if (path === '/api/crm/analytics/marketing') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length ||
+            !url.searchParams.has('from') || !url.searchParams.has('to')) return fail(400, 'invalid_query');
+        if (!marketingAnalyticsRepository || typeof marketingAnalyticsRepository.getMarketingAnalytics !== 'function') return fail(404, 'not_found');
+        const report = await marketingAnalyticsRepository.getMarketingAnalytics(principal, {
+          from: url.searchParams.get('from'), to: url.searchParams.get('to')
+        });
+        return json(200, { report });
+      }
+      const dealLifecycleMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/lifecycle$/);
+      if (dealLifecycleMatch) {
+        if (!UUID.test(dealLifecycleMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!dealLifecycleRepository) return fail(404, 'not_found');
+        if (method === 'GET') {
+          const keys=[...url.searchParams.keys()];
+          if(keys.some(key=>!['sinceDays','limit'].includes(key))||new Set(keys).size!==keys.length)return fail(400,'invalid_query');
+          const rawSince=url.searchParams.get('sinceDays'),rawLimit=url.searchParams.get('limit');
+          const sinceDays=rawSince===null?null:Number(rawSince),limit=rawLimit===null?500:Number(rawLimit);
+          if((sinceDays!==null&&(!Number.isInteger(sinceDays)||sinceDays<1||sinceDays>3650))||!Number.isInteger(limit)||limit<1||limit>500)return fail(400,'invalid_query');
+          const items = await dealLifecycleRepository.list(principal, dealLifecycleMatch[1], {sinceDays,limit});
+          return json(200, { items });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowed = ['idempotencyKey','toStatus','note'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.idempotencyKey !== 'string' || typeof body.toStatus !== 'string' ||
+            (body.note != null && typeof body.note !== 'string')) return fail(400, 'invalid_lifecycle_payload');
+        const result = await dealLifecycleRepository.transition(principal, dealLifecycleMatch[1], {
+          idempotencyKey: body.idempotencyKey, toStatus: body.toStatus, note: body.note
+        });
+        return json(result.duplicate ? 200 : 201, { item: result.event, duplicate: result.duplicate });
       }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
       if (interactionMatch) {
@@ -258,6 +1366,91 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
+      const leadDetailsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/details$/);
+      if (leadDetailsMatch) {
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (!UUID.test(leadDetailsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!leadDetailsCommandRepository || typeof leadDetailsCommandRepository.updateLeadDetails !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; mutationAllowed = false; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowed = ['requestId', 'expectedVersion', 'changes'];
+        const fields = ['source', 'channel', 'property', 'interestType', 'interest', 'nextAction'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
+            !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+            !body.changes || typeof body.changes !== 'object' || Array.isArray(body.changes) ||
+            Object.keys(body.changes).some(key => !fields.includes(key)) ||
+            Object.keys(body.changes).length === 0 ||
+            Object.values(body.changes).some(value => typeof value !== 'string')) return fail(400, 'invalid_lead_details_payload');
+        let updateAllowed = false;
+        try { updateAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.update.details') === true; }
+        catch { updateAllowed = false; }
+        if (!updateAllowed) return fail(403, 'forbidden');
+        const result = await leadDetailsCommandRepository.updateLeadDetails(principal, leadDetailsMatch[1], body);
+        return json(200, { item: result.item, duplicate: result.duplicate });
+      }
+      if (path === '/api/crm/search') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!globalSearchRepository) return fail(404, 'not_found');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['q','limit'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const query = url.searchParams.get('q');
+        const limitRaw = url.searchParams.get('limit');
+        const limit = limitRaw === null ? 50 : (/^\d{1,2}$/.test(limitRaw) ? Number(limitRaw) : NaN);
+        if (!query || !Number.isInteger(limit) || limit < 1 || limit > 60) return fail(400, 'invalid_query');
+        const items = await globalSearchRepository.search(principal, query, { limit });
+        return json(200, { items, query: query.trim(), limit });
+      }
+      if (path === '/api/crm/calendar/events' && method === 'POST') {
+        if (!calendarEventRepository) return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.leadId!=='string'||typeof body.title!=='string'||typeof body.startsAt!=='string'||typeof body.endsAt!=='string')return fail(400,'invalid_calendar_event_payload');
+        const item=await calendarEventRepository.create(principal,body);return json(201,{item});
+      }
+      const calendarEventMatch=path.match(/^\/api\/crm\/calendar\/events\/([0-9a-f-]{36})$/i);
+      if(calendarEventMatch&&method==='PATCH'){
+        if(!calendarEventRepository)return fail(404,'not_found');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const item=await calendarEventRepository.update(principal,calendarEventMatch[1],request?.body);return json(200,{item});
+      }
+      const calendarResponseMatch=path.match(/^\\/api\\/crm\\/calendar\\/events\\/([0-9a-f-]{36})\\/response$/i);
+      if(calendarResponseMatch&&method==='POST'){
+        if(!calendarEventRepository||typeof calendarEventRepository.respond!=='function')return fail(404,'not_found');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const item=await calendarEventRepository.respond(principal,calendarResponseMatch[1],request?.body);
+        return json(200,{item});
+      }
+      if (path === '/api/crm/calendar') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!calendarRepository) return fail(404, 'not_found');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['from','to','assigneeId'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const from=url.searchParams.get('from'),to=url.searchParams.get('to'),assigneeId=url.searchParams.get('assigneeId')||null;
+        if(!from||!to||(assigneeId&&!UUID.test(assigneeId)))return fail(400,'invalid_query');
+        if(principal.role==='agent'&&assigneeId)return fail(403,'forbidden');
+        const tasks=await calendarRepository.listCalendarTasks(principal,{from,to,assigneeId});
+        const start=from+'T00:00:00.000Z',end=new Date(Date.parse(to+'T00:00:00.000Z')+86400000).toISOString();
+        const events=calendarEventRepository?await calendarEventRepository.list(principal,{from:start,to:end,assigneeId}):[];
+        const items=[...tasks,...events].sort((a,b)=>new Date(a.starts_at||a.due_at).getTime()-new Date(b.starts_at||b.due_at).getTime()).slice(0,500);
+        return json(200,{items,from,to,truncated:items.length===500});
+      }
       if (path === '/api/crm/tasks' && method === 'GET') {
         const limit = parseLimit(url.searchParams.get('limit'));
         const beforeToken = url.searchParams.get('before');
@@ -306,8 +1499,15 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     } catch (error) {
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
+      if (error?.status === 404) return fail(404, 'not_found');
+      if (error?.status === 400) return fail(400, error.message || 'invalid_request');
+      if (error?.status === 400) return fail(400, error.message || 'invalid_request');
+      if (error?.status === 422) return fail(422, error.message || 'invalid_custom_field');
+      if (error?.status === 409) return fail(409, error.message || 'conflict');
+      if (error?.code === '23505') return fail(409, 'custom_field_key_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
-      if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
+      if (error?.code === 'KEY_LEAD_DETAILS_VALIDATION_ERROR') return fail(422, error.message || 'invalid_lead_details');
+      if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_crm_command');
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') return fail(409, 'contact_identity_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
@@ -320,7 +1520,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, salesAnalyticsRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, leadDetailsCommandRepository, employeeDirectoryRepository, objectFieldMetadataRepository, objectRelationMetadataRepository, recordRelationRepository, crmSavedViewRepository, calendarRepository, calendarEventRepository, globalSearchRepository, salesAnalyticsRepository, authorizeAction, verifyMutationRequest });
 }

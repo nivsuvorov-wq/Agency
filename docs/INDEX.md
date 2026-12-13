@@ -29,9 +29,16 @@
 2. [Реестр архитектурных решений](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md).
 3. [MVP readiness и code-health аудит](audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md).
 4. [Архитектура](architecture/).
-5. [Операционные контракты и gap reports](operations/).
-6. [Технические аудиты](audits/).
-7. [Кандидат и CI evidence](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/), [внутренние релизы](../releases/internal/).
+5. [Черновик процесса согласования маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_REVIEW_WORKFLOW_DRAFT_2026-12-10.md) — спецификация без утверждённых полномочий и write path.
+6. [Концептуальная модель маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_DATA_MODEL_DRAFT_2026-12-10.md) — пространства идентичности, aliases, временные версии и атрибуция; требует решений владельца.
+7. [Контракт Marketing Attribution Engine](architecture/KEY_OS_MARKETING_ATTRIBUTION_ENGINE_DRAFT_2026-12-10.md) — разрешение измерений, атрибуция расходов, когорты, финансовые метрики и сверки; требует решений владельца.
+8. [Контракт Marketing Attribution Query Engine](architecture/KEY_OS_MARKETING_ATTRIBUTION_QUERY_ENGINE_DRAFT_2026-12-10.md) — типизированное планирование и безопасная компиляция запросов, контроль зерна фактов, кэш и воспроизводимость; спецификация без runtime.
+9. [Архитектура Workflow Automation Engine](architecture/KEY_OS_WORKFLOW_AUTOMATION_ENGINE_DRAFT_2026-12-10.md) — аудит существующих workflow/queue/scheduler, целевая архитектура автоматизаций, execution lifecycle и границы безопасности; спецификация без runtime.
+10. [Контракт исполнения Workflow](architecture/KEY_OS_WORKFLOW_EXECUTION_CONTRACT_DRAFT_2026-12-10.md) — execution identity, immutable version pinning, execution/step lifecycle, idempotency, retry, delay и интеграция с существующей очередью; draft, без runtime.
+11. [Контракт ошибок Workflow API](architecture/KEY_OS_WORKFLOW_API_ERROR_CONTRACT_DRAFT_2026-12-10.md) — HTTP success/error envelope, idempotency replay, auth/request-integrity и transaction guarantees; draft, INTERNAL_ONLY.
+11. [Операционные контракты и gap reports](operations/).
+12. [Технические аудиты](audits/).
+13. [Кандидат и CI evidence](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/), [внутренние релизы](../releases/internal/).
 
 ## Каталоги
 
@@ -56,3 +63,14 @@
 - Точный дубликат по Git blob SHA не нужно хранить под несколькими активными путями; происхождение альтернативных имён фиксируется в архивном индексе.
 - Исторические HTML/JSX/ZIP сохраняются в `archive/`; не использовать их как действующие приложения или модели без отдельного восстановления и проверки.
 - При противоречии между черновиком и решением владельца приоритет имеет явное решение, внесённое в реестр решений.
+
+13. [Контракт Workflow Execution Repository](architecture/KEY_OS_WORKFLOW_EXECUTION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md) — границы repository, атомарное создание execution и queue job, idempotency, lease fencing; pure contract, без persistence.
+14. [Проект модели хранения Workflow Execution](architecture/KEY_OS_WORKFLOW_EXECUTION_PERSISTENCE_DESIGN_DRAFT_2026-12-10.md) — логическая модель immutable versions, executions, steps и execution history; проект без DDL и миграций.
+15. [Контракт Workflow Version Repository](architecture/KEY_OS_WORKFLOW_VERSION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md) — создание immutable graph/plan snapshots, fingerprint integrity, version numbering, optimistic concurrency и границы activation; draft без persistence.
+16. [Pure Workflow Version Contract](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-workflow-version-contract.mjs) — canonical graph/plan artifact, fingerprint verification and declarative version-create command; source foundation, not persistence.
+17. [Workflow Activation Contract](architecture/KEY_OS_WORKFLOW_ACTIVATION_CONTRACT_DRAFT_2026-12-10.md) — неизменяемые activation decisions, version selection, concurrency boundary и race protection; draft без runtime.
+18. [Workflow Trigger Dispatch Engine](architecture/KEY_OS_WORKFLOW_TRIGGER_DISPATCH_ENGINE_DRAFT_2026-12-10.md) — transactional event capture, trigger matching, activation/version resolution, execution creation and reuse of the existing job queue; draft без runtime.
+
+19. [Контракт Workflow Trigger Outbox](architecture/KEY_OS_WORKFLOW_TRIGGER_OUTBOX_CONTRACT_DRAFT_2026-12-10.md) — PostgreSQL Outbox, immutable event payload, producer instrumentation и атомарный handoff в существующую очередь; retention policy и runtime dispatcher пока не подключены.
+
+20. [Матрица покрытия Workflow Trigger Producers](architecture/KEY_OS_WORKFLOW_TRIGGER_PRODUCER_COVERAGE_MATRIX_DRAFT_2026-12-10.md) — пять trigger types, три canonical producer modules, transaction/idempotency semantics и оставшиеся gaps; Outbox wiring добавлен.

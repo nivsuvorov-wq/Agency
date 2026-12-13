@@ -8,6 +8,16 @@ import { assertEmployeeCredentialLifecycle } from './employee-credential-postgre
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { assertBackgroundJobQueue } from './background-job-postgres-assertions.mjs';
+import { assertWorkflowTriggerOutbox } from './workflow-trigger-outbox-postgres-assertions.mjs';
+import { assertWorkflowVersionRepository } from './workflow-version-postgres-assertions.mjs';
+import { assertWorkflowActivationRepository } from './workflow-activation-postgres-assertions.mjs';
+import { assertWorkflowExecutionRepository } from './workflow-execution-postgres-assertions.mjs';
+import { assertJobScheduler } from './job-scheduler-postgres-assertions.mjs';
+import { assertMeetingReminderEngine } from './meeting-reminder-postgres-assertions.mjs';
+import { assertObjectRelationMetadata } from './object-relation-metadata-postgres-assertions.mjs';
+import { assertRecordRelations } from './record-relation-postgres-assertions.mjs';
+import { assertRecordPageLayouts } from './record-page-layout-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -40,6 +50,12 @@ const duplicateSchema = `${root}_dupes`;
 const phoneCollisionSchema = `${root}_phone_collisions`;
 const relationalMismatchSchema = `${root}_relational_mismatch`;
 const bootstrapSchema = `${root}_bootstrap`;
+const queueSchema = `${root}_queue`;
+const outboxSchema = `${root}_outbox`;
+const workflowVersionSchema = `${root}_workflow_versions`;
+const workflowActivationSchema = `${root}_workflow_activation`;
+const workflowExecutionSchema = `${root}_workflow_execution`;
+const schedulerSchema = `${root}_scheduler`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
   connectionString,
@@ -918,6 +934,17 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.deepEqual(auditRows.rows.map((row) => row.event_type), ['interaction.recorded', 'task.created']);
   assert.deepEqual(auditRows.rows.map((row) => row.entity_type), ['interaction', 'task']);
   assert.deepEqual(auditRows.rows.map((row) => row.request_id), [command.idempotencyKey, command.idempotencyKey]);
+  const outboxRows = await client.query(
+    `SELECT a.event_type, o.source_event_id::text AS source_event_id, o.event_fingerprint
+     FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.actor_id=$1 AND a.request_id=$2
+     ORDER BY a.event_type`,
+    [actorId, command.idempotencyKey]
+  );
+  assert.deepEqual(outboxRows.rows.map(row => row.event_type), ['interaction.recorded', 'task.created']);
+  assert.ok(outboxRows.rows.every(row => /^[a-f0-9]{64}$/.test(row.event_fingerprint)),
+    'both canonical audit occurrences must have immutable outbox fingerprints');
   const auditPayload = JSON.stringify(auditRows.rows.map((row) => row.after_state));
   assert.equal(auditPayload.includes(command.notes), false, 'audit payload must not copy interaction notes');
   assert.equal(auditPayload.includes(command.nextTask.title), false, 'audit payload must not copy task title');
@@ -1028,6 +1055,49 @@ async function assertCrmInteractionTaskAtomicity() {
   );
   assert.equal(rolledBack.rows[0].interactions, 0, 'audit failure must roll back interaction');
   assert.equal(rolledBack.rows[0].audits, 0, 'audit failure must roll back earlier audit append');
+  const rolledBackOutbox = await client.query(
+    `SELECT count(*)::int AS n FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.actor_id=$1 AND a.request_id=$2`,
+    [actorId, failedAuditCommand.idempotencyKey]
+  );
+  assert.equal(rolledBackOutbox.rows[0].n, 0, 'audit failure must leave no outbox occurrence');
+
+  // Failure on the second Outbox append must roll back both event pairs and both domain rows.
+  await client.query(`CREATE FUNCTION test_reject_task_created_outbox() RETURNS trigger
+    LANGUAGE plpgsql AS $$ BEGIN
+      IF NEW.event_type = 'task.created' THEN
+        RAISE EXCEPTION 'synthetic_task_outbox_failure';
+      END IF;
+      RETURN NEW;
+    END; $$`);
+  await client.query(`CREATE TRIGGER test_reject_task_created_outbox
+    BEFORE INSERT ON key_workflow_trigger_outbox
+    FOR EACH ROW EXECUTE FUNCTION test_reject_task_created_outbox()`);
+  const failedOutboxCommand = { ...command, idempotencyKey: 'interaction-task-outbox-failure' };
+  try {
+    await assert.rejects(
+      repository.recordInteractionAndCreateTask(failedOutboxCommand),
+      /synthetic_task_outbox_failure/
+    );
+  } finally {
+    await client.query('DROP TRIGGER test_reject_task_created_outbox ON key_workflow_trigger_outbox');
+    await client.query('DROP FUNCTION test_reject_task_created_outbox()');
+  }
+  const failedOutboxState = await client.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
+       (SELECT count(*)::int FROM key_tasks t
+        JOIN key_interactions i ON i.id=t.interaction_id
+        WHERE i.actor_id=$1 AND i.idempotency_key=$2) AS tasks,
+       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits,
+       (SELECT count(*)::int FROM key_workflow_trigger_outbox o
+        JOIN key_audit_events a ON a.id=o.source_event_id
+        WHERE a.actor_id=$1 AND a.request_id=$2) AS outbox`,
+    [actorId, failedOutboxCommand.idempotencyKey, leadId]
+  );
+  assert.deepEqual(failedOutboxState.rows[0], { interactions: 0, tasks: 0, audits: 0, outbox: 0 },
+    'failure of the second Outbox event must roll back the full interaction/task command');
 
   const before = await client.query('SELECT count(*)::int AS n FROM key_interactions WHERE contact_id=$1', [contactId]);
   await assert.rejects(
@@ -1222,6 +1292,13 @@ async function assertManualLeadCreation() {
     [created.leadId]
   );
   assert.equal(audit.rows[0].n, 1, 'manual lead creation must append one audit event');
+  const outbox = await client.query(
+    `SELECT count(*)::int AS n FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.entity_type='lead' AND a.entity_id=$1 AND a.event_type='lead.created.manual'`,
+    [created.leadId]
+  );
+  assert.equal(outbox.rows[0].n, 1, 'manual lead creation must append exactly one outbox occurrence');
 
   await client.query("CREATE FUNCTION key_test_fail_manual_lead_audit() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN IF NEW.event_type = 'lead.created.manual' THEN RAISE EXCEPTION 'synthetic_manual_lead_audit_failure'; END IF; RETURN NEW; END $function$");
   await client.query('CREATE TRIGGER key_test_fail_manual_lead_audit BEFORE INSERT ON key_audit_events FOR EACH ROW EXECUTE FUNCTION key_test_fail_manual_lead_audit()');
@@ -1239,6 +1316,49 @@ async function assertManualLeadCreation() {
   const rollbackLead = await client.query("SELECT count(*)::int AS n FROM key_leads WHERE provider='manual' AND submission_id=$1", [rollbackRequest]);
   assert.equal(rollbackContact.rows[0].n, 0, 'contact insert must roll back with failed audit');
   assert.equal(rollbackLead.rows[0].n, 0, 'lead insert must roll back with failed audit');
+  const rollbackOutbox = await client.query(
+    `SELECT count(*)::int AS n FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.request_id=$1`,
+    [rollbackRequest]
+  );
+  assert.equal(rollbackOutbox.rows[0].n, 0, 'failed audit producer must not leave an outbox row');
+
+  // An Outbox insert failure must roll back the already-written audit and domain rows.
+  await client.query(`CREATE FUNCTION key_test_fail_workflow_outbox() RETURNS trigger
+    LANGUAGE plpgsql AS $$ BEGIN
+      IF NEW.event_type = 'lead.created.manual' THEN
+        RAISE EXCEPTION 'synthetic_workflow_outbox_failure';
+      END IF;
+      RETURN NEW;
+    END; $$`);
+  await client.query(`CREATE TRIGGER key_test_fail_workflow_outbox
+    BEFORE INSERT ON key_workflow_trigger_outbox
+    FOR EACH ROW EXECUTE FUNCTION key_test_fail_workflow_outbox()`);
+  const outboxFailureRequest = 'manual-outbox-rollback-' + randomUUID();
+  const outboxFailureEmail = 'manual-outbox-rollback-' + randomUUID() + '@example.test';
+  const outboxFailurePhone = '+7 ' + ('9' + String(Math.floor(100000000 + Math.random() * 900000000)));
+  try {
+    await assert.rejects(repository.createLead({
+      principal, requestId: outboxFailureRequest,
+      contact: { name: 'Outbox Rollback Contact', phone: outboxFailurePhone, email: outboxFailureEmail },
+      source: 'Manual', status: 'new'
+    }), /synthetic_workflow_outbox_failure/);
+  } finally {
+    await client.query('DROP TRIGGER key_test_fail_workflow_outbox ON key_workflow_trigger_outbox');
+    await client.query('DROP FUNCTION key_test_fail_workflow_outbox()');
+  }
+  const outboxFailureState = await client.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_contacts WHERE email=$1) AS contacts,
+       (SELECT count(*)::int FROM key_leads WHERE provider='manual' AND submission_id=$2) AS leads,
+       (SELECT count(*)::int FROM key_audit_events WHERE request_id=$2) AS audits,
+       (SELECT count(*)::int FROM key_workflow_trigger_outbox o
+        JOIN key_audit_events a ON a.id=o.source_event_id WHERE a.request_id=$2) AS outbox`,
+    [outboxFailureEmail, outboxFailureRequest]
+  );
+  assert.deepEqual(outboxFailureState.rows[0], { contacts: 0, leads: 0, audits: 0, outbox: 0 },
+    'Outbox failure must roll back contact, lead and audit as one producer transaction');
 }
 
 async function assertLeadAssignmentAtomicity() {
@@ -1338,6 +1458,49 @@ async function assertLeadAssignmentAtomicity() {
   const historyAfterNoop = await client.query('SELECT count(*)::int AS n FROM key_lead_assignments WHERE lead_id=$1', [leadId]);
   assert.equal(auditAfterNoop.rows[0].n, auditBeforeNoop.rows[0].n, 'same-agent no-op must not add audit');
   assert.equal(historyAfterNoop.rows[0].n, 1, 'same-agent no-op must not add business history');
+  const initialOutbox = await client.query(
+    `SELECT count(*)::int AS n FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.entity_id=$1 AND a.event_type='lead.assigned'`,
+    [leadId]
+  );
+  assert.equal(initialOutbox.rows[0].n, 1, 'initial assignment must create one outbox occurrence; no-op must not duplicate it');
+
+  // Outbox insertion failure must roll back lead assignment, history and audit.
+  const failedOutboxLeadId = await makeLead('assignment-outbox-failure');
+  await client.query(`CREATE FUNCTION test_reject_lead_assigned_outbox() RETURNS trigger
+    LANGUAGE plpgsql AS $$ BEGIN
+      IF NEW.event_type = 'lead.assigned' THEN
+        RAISE EXCEPTION 'synthetic_lead_assignment_outbox_failure';
+      END IF;
+      RETURN NEW;
+    END; $$`);
+  await client.query(`CREATE TRIGGER test_reject_lead_assigned_outbox
+    BEFORE INSERT ON key_workflow_trigger_outbox
+    FOR EACH ROW EXECUTE FUNCTION test_reject_lead_assigned_outbox()`);
+  try {
+    await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
+      leadId: failedOutboxLeadId, targetAgentId: agentC,
+      expectedCurrentAssigneeId: null, expectedLeadVersion: 1,
+      requestId: 'assignment-outbox-failure'
+    }), /synthetic_lead_assignment_outbox_failure/);
+  } finally {
+    await client.query('DROP TRIGGER test_reject_lead_assigned_outbox ON key_workflow_trigger_outbox');
+    await client.query('DROP FUNCTION test_reject_lead_assigned_outbox()');
+  }
+  const failedAssignment = await client.query(
+    `SELECT l.responsible_user_id,
+       (SELECT count(*)::int FROM key_lead_assignments h WHERE h.lead_id=l.lead_id) AS history,
+       (SELECT count(*)::int FROM key_audit_events a WHERE a.entity_id=l.lead_id AND a.event_type='lead.assigned') AS audits,
+       (SELECT count(*)::int FROM key_workflow_trigger_outbox o
+        JOIN key_audit_events a ON a.id=o.source_event_id
+        WHERE a.entity_id=l.lead_id AND a.event_type='lead.assigned') AS outbox
+     FROM key_leads l WHERE l.lead_id=$1`,
+    [failedOutboxLeadId]
+  );
+  assert.deepEqual(failedAssignment.rows[0], {
+    responsible_user_id: null, history: 0, audits: 0, outbox: 0
+  }, 'Outbox failure must roll back lead assignment, history, audit and event occurrence');
 
   // Exact open-task set, scoped preview, explicit per-task choices and unchanged-task no-op.
   const taskA = await makeTask(leadId, agentA, 'open-a');
@@ -1383,6 +1546,13 @@ async function assertLeadAssignmentAtomicity() {
      WHERE request_id='assignment-reassign-command' ORDER BY event_type`
   );
   assert.deepEqual(assignmentAudit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned']);
+  const reassignmentOutbox = await client.query(
+    `SELECT a.event_type FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.request_id='assignment-reassign-command'`
+  );
+  assert.deepEqual(reassignmentOutbox.rows.map(row => row.event_type), ['lead.reassigned'],
+    'only registered lead reassignment event is dispatched; task.reassigned stays outside current registry');
 
   // Stale/incomplete open-task map and ineligible recipients reject without partial changes.
   await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
@@ -1514,6 +1684,50 @@ async function assertLeadAssignmentAtomicity() {
   );
   assert.equal(rollbackAudit.rows[0].n, 0);
 
+  // Outbox failure after the reassignment audit must roll back lead, task, histories and both audit rows.
+  await client.query(`CREATE FUNCTION key_test_fail_lead_reassignment_outbox() RETURNS trigger
+    LANGUAGE plpgsql AS $$ BEGIN
+      IF NEW.event_type = 'lead.reassigned' THEN
+        RAISE EXCEPTION 'synthetic_lead_reassignment_outbox_failure';
+      END IF;
+      RETURN NEW;
+    END; $$`);
+  await client.query(`CREATE TRIGGER key_test_fail_lead_reassignment_outbox
+    BEFORE INSERT ON key_workflow_trigger_outbox
+    FOR EACH ROW EXECUTE FUNCTION key_test_fail_lead_reassignment_outbox()`);
+  const assignmentOutboxFailureRequest = 'assignment-outbox-rollback';
+  try {
+    await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
+      leadId: rollbackLead, targetAgentId: agentB, expectedCurrentAssigneeId: agentA,
+      expectedLeadVersion: 2, requestId: assignmentOutboxFailureRequest,
+      reason: 'Outbox failure rollback',
+      taskHandoffs: [{
+        taskId: rollbackTask, expectedAssigneeId: agentA,
+        expectedVersion: 1, newAssigneeId: agentB
+      }]
+    }), /synthetic_lead_reassignment_outbox_failure/);
+  } finally {
+    await client.query('DROP TRIGGER key_test_fail_lead_reassignment_outbox ON key_workflow_trigger_outbox');
+    await client.query('DROP FUNCTION key_test_fail_lead_reassignment_outbox()');
+  }
+  const assignmentOutboxRollbackState = await client.query(
+    `SELECT
+       (SELECT responsible_user_id FROM key_leads WHERE lead_id=$1) AS lead_assignee,
+       (SELECT assignment_version FROM key_leads WHERE lead_id=$1) AS lead_version,
+       (SELECT assigned_to FROM key_tasks WHERE id=$2) AS task_assignee,
+       (SELECT assignment_version FROM key_tasks WHERE id=$2) AS task_version,
+       (SELECT count(*)::int FROM key_lead_assignments WHERE lead_id=$1) AS lead_history,
+       (SELECT count(*)::int FROM key_task_assignments WHERE task_id=$2) AS task_history,
+       (SELECT count(*)::int FROM key_audit_events WHERE request_id=$3) AS audits,
+       (SELECT count(*)::int FROM key_workflow_trigger_outbox o
+        JOIN key_audit_events a ON a.id=o.source_event_id WHERE a.request_id=$3) AS outbox`,
+    [rollbackLead, rollbackTask, assignmentOutboxFailureRequest]
+  );
+  assert.deepEqual(assignmentOutboxRollbackState.rows[0], {
+    lead_assignee: agentA, lead_version: 2, task_assignee: agentA,
+    task_version: 1, lead_history: 1, task_history: 0, audits: 0, outbox: 0
+  }, 'lead reassignment Outbox failure must roll back the entire assignment transaction');
+
   // Concurrent managers cannot both win the same expected lead version.
   const raceLead = await makeLead('assignment-manager-race');
   const contenders = await Promise.allSettled([
@@ -1579,6 +1793,11 @@ try {
   await client.query(await sql('../sql/018_employee_mfa_state.sql'));
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
+  await client.query(await sql('../sql/020_background_job_queue.sql'));
+  await client.query(await sql('../sql/040_workflow_trigger_outbox.sql'));
+  await assertObjectRelationMetadata(client,scopedPool(freshSchema));
+  await assertRecordRelations(client,scopedPool(freshSchema));
+  await assertRecordPageLayouts(client,scopedPool(freshSchema));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
@@ -1600,6 +1819,7 @@ try {
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
+  await assertMeetingReminderEngine(client, scopedPool(freshSchema));
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
 
   await createSchema(bootstrapSchema);
@@ -1628,13 +1848,86 @@ try {
   await assertRelationalIntegrityPreflightRollback();
   console.log('PASS: relational-integrity preflight reports IDs only and migration fails closed without changing source rows');
 
-  console.log('PostgreSQL acceptance: PASS');
+  await createSchema(queueSchema);
+  await assertBackgroundJobQueue(client, scopedPool(queueSchema));
+
+  await createSchema(outboxSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/020_background_job_queue.sql'));
+  const outboxActor = randomUUID();
+  await client.query(
+    `INSERT INTO key_users (id, email, display_name, role)
+     VALUES ($1, $2, 'Outbox Integration Actor', 'manager')`,
+    [outboxActor, `outbox-actor-${randomUUID()}@example.test`]
+  );
+  await assertWorkflowTriggerOutbox(client, scopedPool(outboxSchema), outboxActor);
+
+  await createSchema(workflowVersionSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/032_crm_workflow_engine.sql'));
+  const workflowVersionActor = randomUUID();
+  await client.query(
+    `INSERT INTO key_users (id, email, display_name, role)
+     VALUES ($1, $2, 'Workflow Version Actor', 'manager')`,
+    [workflowVersionActor, `workflow-version-actor-${randomUUID()}@example.test`]
+  );
+  await assertWorkflowVersionRepository(
+    client, scopedPool(workflowVersionSchema), workflowVersionActor
+  );
+
+  await createSchema(workflowActivationSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/032_crm_workflow_engine.sql'));
+  await client.query(await sql('../sql/041_crm_workflow_versions.sql'));
+  const workflowActivationActor = randomUUID();
+  await client.query(
+    `INSERT INTO key_users (id, email, display_name, role)
+     VALUES ($1, $2, 'Workflow Activation Actor', 'manager')`,
+    [workflowActivationActor, `workflow-activation-actor-${randomUUID()}@example.test`]
+  );
+  await assertWorkflowActivationRepository(
+    client, scopedPool(workflowActivationSchema), workflowActivationActor
+  );
+
+  await createSchema(workflowExecutionSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/020_background_job_queue.sql'));
+  await client.query(await sql('../sql/032_crm_workflow_engine.sql'));
+  await client.query(await sql('../sql/041_crm_workflow_versions.sql'));
+  await client.query(await sql('../sql/042_crm_workflow_activation.sql'));
+  const workflowExecutionActor = randomUUID();
+  await client.query(
+    `INSERT INTO key_users (id, email, display_name, role)
+     VALUES ($1, $2, 'Workflow Execution Actor', 'manager')`,
+    [workflowExecutionActor, `workflow-execution-actor-${randomUUID()}@example.test`]
+  );
+  await assertWorkflowExecutionRepository(
+    client, scopedPool(workflowExecutionSchema), workflowExecutionActor
+  );
+
+  await createSchema(schedulerSchema);
+  await assertJobScheduler(client, scopedPool(schedulerSchema));
+
+  console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation and execution handoff)');
 } catch (error) {
   console.error('PostgreSQL acceptance: FAIL');
   console.error(error?.stack || error);
   process.exitCode = 1;
 } finally {
   try {
+    await client.query('ROLLBACK').catch(() => {});
     await client.query('SET search_path TO public');
     for (const schema of createdSchemas.reverse()) {
       await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);

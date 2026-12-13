@@ -141,3 +141,193 @@ test('list API supports keyset pagination and rejects invalid query parameters',
   assert.equal(badCursor.status, 400);
   assert.equal(badCursor.body.error, 'invalid_cursor');
 });
+
+
+test('Local Admin workspace exposes nested filter groups and relation existence predicates', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /data-crm-object-filter-group-add/);
+  assert.match(app, /data-crm-object-nested-filter-add/);
+  assert.match(app, /crmObjectNestedFilterLogic/);
+  assert.match(app, /has_related/);
+  assert.match(app, /not_related/);
+  assert.match(app, /nestedFilterGroup/);
+  assert.match(app, /crmObjectNestedFilterField/);
+  assert.match(app, /crmObjectNestedFilterLogic/);
+  assert.match(app, /relationExistenceChoices/);
+  assert.match(app, /updateFilterOperators/);
+  assert.match(app, /filterGroups/);
+  assert.match(app, /hasNestedGroup\?\[state\.nestedFilterGroup\]:\[\]/);
+});
+
+
+test('Local Admin record pages use role-aware per-object layout sections', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /KEY_OS_RECORD_PAGE_LAYOUTS/);
+  assert.match(app, /pageLayout: null/);
+  assert.match(app, /\/page-layout/);
+  assert.match(app, /state\.pageLayout\) \+ createInteractionForm/);
+  assert.match(app, /renderKeyOsRecordPageLayout\(key,crmState\.user\?\.role/);
+  assert.match(app, /data-record-page-section=/);
+  assert.match(app, /roles:\['manager'\]/);
+  assert.match(app, /roles:\['manager','agent'\]/);
+  assert.match(app, /key:'process',label:'Процесс сделки'/);
+  assert.match(app, /renderKeyOsPageLayoutEditor/);
+  assert.match(app, /data-page-layout-action="add-section"/);
+  assert.match(app, /data-page-layout-action="add-widget"/);
+  assert.match(app, /data-page-layout-action="toggle-role"/);
+  assert.match(app, /data-page-layout-action="up-section"/);
+  assert.match(app, /data-page-layout-action="save"/);
+  assert.match(app, /method:'PUT',body:\{layout:state\.pageLayoutDraft\}/);
+  assert.match(app, /widgetCatalog/);
+  assert.match(app, /metadata\/page-widgets\?objectKey=/);
+  assert.match(app, /state\.widgetCatalog\|\|\[\]/);
+  assert.match(app, /flatMap\(item=>item\.widgets\.map/);
+});
+
+test('Local Admin record pages load and render scoped related-record sections', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /\/api\/crm\/records\/'.*\/relations/);
+  assert.match(app, /relationSections/);
+  assert.match(app, /crm-record-relation-section/);
+  assert.match(app, /data-crm-related-object=/);
+  assert.match(app, /section\.relatedObject/);
+  assert.match(app, /crm-custom-record-fields/);
+  assert.match(app, /groupCustomFields\(state\.customFields\)/);
+  assert.match(app, /crm-custom-record-section/);
+});
+
+
+test('Local Admin record page uses widget runtime lifecycle and retry contracts', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /function createKeyOsWidgetRuntime/);
+  assert.match(app, /data-keyos-widget=/);
+  assert.match(app, /data-widget-status=/);
+  assert.match(app, /status==='loading'/);
+  assert.match(app, /status==='error'/);
+  assert.match(app, /status==='empty'/);
+  assert.match(app, /data-widget-action="refresh"/);
+  assert.match(app, /data-widget-action="save-config"/);
+  assert.match(app, /data-widget-instance=/);
+  assert.match(app, /instanceId=globalThis\.crypto\?\.randomUUID/);
+  assert.match(app, /instance\.instanceId\|\|instance\.key/);
+  assert.match(app, /section\.widgets\.push\(\{key:next\.key,instanceId/);
+  assert.match(app, /\/instances\/.*\/config/);
+  assert.match(app, /metadata\/objects\/.*\/widgets\/.*\/config/);
+  assert.match(app, /widgetConfigs=Object\.fromEntries\(configEntries\)/);
+  assert.match(app, /method:'PUT',body:\{config\}/);
+  assert.match(app, /definition\.config\?\.fields/);
+  assert.match(app, /crm-widget-config-field/);
+  assert.match(app, /typeof view==='function'\?view\(config,instance\):view/);
+  assert.match(app, /crm-widget-density-/);
+  assert.match(app, /config\.showEmpty/);
+  assert.match(app, /config\.layout==='list'\?'list':'grouped'/);
+  assert.match(app, /state\.contactLeads\.slice\(0,Number\(config\.limit\)\|\|10\)/);
+  assert.match(app, /state\.relationSections\.filter\(section=>config\.showEmpty===true\|\|section\.items\?\.length\)/);
+  assert.match(app, /state\.lifecycleEvents\.filter\(item=>!item\.created_at\|\|new Date\(item\.created_at\)\.getTime\(\)>=cutoff\)/);
+  assert.match(app, /metrics\.includes\('time_in_stage'\)/);
+  assert.match(app, /metrics\.includes\('conversion'\)/);
+
+  assert.match(app, /KEY_OS_WIDGET_DATA_SOURCES = Object\.freeze/);
+  assert.match(app, /function createKeyOsWidgetDataSourceRuntime/);
+  assert.match(app, /function createKeyOsWidgetQueryEngine/);
+  assert.match(app, /keyOsWidgetQueryEngine\.plan\(\{sections:activeLayout\},state\.widgetConfigs\)/);
+  assert.match(app, /analytics\/widgets/);
+  assert.match(app, /Эффективность источников/);
+  assert.match(app, /sourceRows/);
+  assert.match(app, /sinceDays:String\(query\.sinceDays\|\|365\)/);
+  assert.match(app, /limit:String\(query\.limit\|\|100\)/);
+  assert.match(app, /cacheKey\(source,context,query\)/);
+  assert.match(app, /Object\.keys\(query\)\.sort\(\)/);
+  assert.match(app, /query:queryPlan\[source\]/);
+  assert.match(app, /state\.widgetQueryPlan=queryPlan/);
+  assert.match(app, /forceWidgetSources:\['lifecycle'\]/);
+
+  assert.match(app, /Promise\.all\(sources\.map\(async source/);
+  assert.match(app, /cacheTtlMs=10000/);
+  assert.match(app, /inflight\.has\(key\)/);
+  assert.match(app, /inflight\.get\(key\)===task/);
+  assert.match(app, /forceWidgetSources\.includes\(source\)/);
+  assert.match(app, /state\.widgetStates\[source\]=\{status:result\.status/);
+  assert.match(app, /data-widget-action=\"refresh\"/);
+  assert.match(app, /state\.widgetStates\[source\]=\{status:result\.status/);
+  assert.match(app, /contact_leads:\{stateKey:'contactLeads',enabled:\(\{objectKey\}\)=>objectKey==='contacts'/);
+  assert.match(app, /status:\['summary','standard_edit','custom_edit'\]\.includes\(widget\.key\)\?'ready':'loading'/);
+  assert.match(app, /state\.widgetStates\.linked_contact=\{status:state\.detail\?\.contact_id\?'ready':'empty'\}/);
+  assert.match(app, /lifecycle:\{stateKey:'lifecycleEvents',enabled:\(\{objectKey\}\)=>objectKey==='deals'/);
+});
+
+
+test('Local Admin renders aggregated metric cards and a cohort funnel from the widget analytics response', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  const styles = await readFile(path.join(root, 'public', 'styles.css'), 'utf8');
+  assert.match(app, /report\?\.metrics\)\?report\.metrics:\[\]/);
+  assert.match(app, /const metricCards=/);
+  assert.match(app, /const funnel=Array\.isArray\(report\?\.funnel\)/);
+  assert.match(app, /funnelMax/);
+  assert.match(app, /Math\.min\(100,value\/funnelMax\*100\)/);
+  assert.match(app, /crm-funnel-track/);
+  assert.match(app, /Когорта лидов, полученных за выбранный период/);
+  assert.match(styles, /\.crm-funnel-track span/);
+});
+
+
+test('Local Admin renders the end-of-period pipeline stage distribution', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /stageCounts=report\?\.stageCounts\|\|\[\]/);
+  assert.match(app, /Текущий портфель по этапам/);
+  assert.match(app, /stageTotal\?\(/);
+  assert.match(app, /stageRows\|\|/);
+});
+
+test('sales analytics requests and renders previous-period comparisons',async()=>{
+  const source=await readFile(path.join(root,'public','app.js'),'utf8');
+  assert.match(source,/compare:'previous'/);
+  assert.match(source,/report\?\.comparison\?\.metrics/);
+  assert.match(source,/Динамика к предыдущему периоду/);
+  assert.match(source,/Предыдущий период/);
+  assert.match(source,/deltaPercent/);
+});
+
+test('Local Admin marketing analytics calculates cost per lead, booking and completed deal without zero-denominator distortion', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /const unitCosts=denominator=>costs\.length&&Number\(denominator\)>0/);
+  assert.match(app, /cpl=unitCosts\(item\.leads\),cpb=unitCosts\(item\.bookings\),costPerCompleted=unitCosts\(item\.completed_deals\)/);
+  assert.match(app, /Стоимость брони/);
+  assert.match(app, /Стоимость завершённой сделки/);
+  assert.match(app, /валюты не конвертируются/);
+  assert.match(app, /При нулевом знаменателе стоимость не рассчитывается/);
+});
+
+test('Local Admin classifies marketing directory candidates without semantic auto-matching', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /Классификация кандидатов справочника/);
+  assert.match(app, /Нет точного соответствия/);
+  assert.match(app, /Частичное соответствие/);
+  assert.match(app, /Технический вариант написания/);
+  assert.match(app, /Смысловое совпадение не определялось/);
+  assert.match(app, /семантические совпадения не угадываются/);
+  assert.match(app, /историческая аналитика не переписываются/);
+});
+
+test('Local Admin flags only case and whitespace variants for manual marketing directory review', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /Классификация кандидатов справочника/);
+  assert.match(app, /toLocaleLowerCase\('ru-RU'\)/);
+  assert.ok(app.includes("replace(/\\s+/g,' ')"));
+  assert.match(app, /Проверить вручную/);
+  assert.match(app, /строк отчёта/);
+  assert.match(app, /не подтверждённые aliases/);
+  assert.match(app, /значения не объединяются, не переименовываются/);
+  assert.match(app, /Технических вариантов написания не обнаружено/);
+});
+
+test('Local Admin shows spend attribution reconciliation without automatic source normalization', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /report\?\.spendReconciliation/);
+  assert.match(app, /Контроль атрибуции расходов/);
+  assert.match(app, /Точное совпадение источника и кампании/);
+  assert.match(app, /Совпадение источника и канала/);
+  assert.match(app, /Не сопоставлено/);
+  assert.match(app, /без автоматического переименования/);
+  assert.match(app, /Частичное совпадение не считается полной атрибуцией/);
+});

@@ -34,8 +34,26 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), workflowEngineRepository: overrides.workflowEngineRepository }) };
 }
+
+test('widget analytics endpoint validates range and delegates aggregated dashboard',async()=>{
+ const manager={userId:otherId,role:'manager',active:true},calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  widgetAggregationRepository:{async getDashboard(principal,range){calls.push([principal,range]);return {metrics:[{key:'leads_received',value:42}],comparison:range.compare==='previous'?{period:{from:'2025-12-02',to:'2025-12-31'}}:null};}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&compare=previous'});
+ assert.equal(response.status,200);
+ assert.deepEqual(response.body.dashboard.metrics,[{key:'leads_received',value:42}]);
+ assert.deepEqual(calls,[[manager,{from:'2026-01-01',to:'2026-01-31',compare:'previous'}]]);
+ assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01'})).status,400);
+ assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&extra=1'})).status,400);
+ assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&compare=arbitrary'})).status,400);
+ assert.equal((await handler({method:'POST',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31'})).status,405);
+});
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
   const agent = harness();
@@ -557,4 +575,357 @@ test('manual lead identity collisions are surfaced as a conflict, not silently m
   const response = await handler({ method: 'POST', url: '/api/crm/leads', body: { requestId: 'manual-req-3', contact: { name: 'Client', phone: '123' } } });
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'contact_identity_conflict' });
+});
+
+
+test('object relation metadata endpoints are manager-only and mutation-protected', async () => {
+  const manager = { userId: agentId, role: 'manager', active: true };
+  const calls = [];
+  const objectRelationMetadataRepository = {
+    async list(principal, objectKey) { calls.push(['list',principal.role,objectKey]); return [{ key:'project' }]; },
+    async create(principal, sourceObjectKey, body) { calls.push(['create',principal.role,sourceObjectKey,body]); return { id:'relation-1',key:body.key }; },
+    async deactivate(principal, relationId) { calls.push(['deactivate',principal.role,relationId]); return true; }
+  };
+  const base = {
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    objectRelationMetadataRepository
+  };
+  const handler = createCrmHttpHandler({ ...base, verifyMutationRequest: async () => true });
+  const list = await handler({ method:'GET',url:'/api/crm/metadata/relations?objectKey=properties' });
+  assert.equal(list.status,200);
+  assert.deepEqual(calls[0],['list','manager','properties']);
+  const create = await handler({ method:'POST',url:'/api/crm/metadata/objects/properties/relations',
+    body:{key:'project',label:'Проект',targetObjectKey:'projects',type:'many_to_one'} });
+  assert.equal(create.status,201);
+  assert.deepEqual(calls[1],['create','manager','properties',
+    {key:'project',label:'Проект',targetObjectKey:'projects',type:'many_to_one'}]);
+  const remove = await handler({ method:'DELETE',url:'/api/crm/metadata/relations/11111111-1111-4111-8111-111111111111' });
+  assert.equal(remove.status,200);
+  assert.deepEqual(calls[2],['deactivate','manager','11111111-1111-4111-8111-111111111111']);
+
+  const agentHandler = createCrmHttpHandler({ ...base, resolvePrincipal: async()=>principal, verifyMutationRequest: async()=>true });
+  assert.equal((await agentHandler({method:'GET',url:'/api/crm/metadata/relations'})).status,403);
+  assert.equal((await agentHandler({method:'POST',url:'/api/crm/metadata/objects/properties/relations',body:{}})).status,403);
+  const unprotected = createCrmHttpHandler(base);
+  assert.equal((await unprotected({method:'POST',url:'/api/crm/metadata/objects/properties/relations',body:{}})).status,403);
+});
+
+
+test('record workspace exposes scoped related-record sections',async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordRelationRepository:{async listForRecord(p,objectKey,recordId,options){calls.push([p.userId,objectKey,recordId,options]);return [{key:'main_contact',relatedObject:'contacts',items:[{id:contactId,name:'Client'}]}];}}
+ });
+ const response=await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations`});
+ assert.equal(response.status,200);
+ assert.equal(response.body.items[0].relatedObject,'contacts');
+ assert.deepEqual(calls,[[agentId,'leads',leadId,{limit:100}]]);
+ const limited=await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations?limit=5`});
+ assert.equal(limited.status,200);
+ assert.deepEqual(calls[1],[agentId,'leads',leadId,{limit:5}]);
+ assert.equal((await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations?limit=500`})).status,400);
+ assert.equal((await handler({method:'POST',url:`/api/crm/records/leads/${leadId}/relations`})).status,405);
+ assert.equal((await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations?extra=1`})).status,400);
+});
+
+test('deal lifecycle endpoint validates and forwards bounded query plans',async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  dealLifecycleRepository:{async list(p,id,options){calls.push([p.userId,id,options]);return [{id:'event-1'}];}}
+ });
+ const dealId='11111111-1111-4111-8111-111111111111';
+ const response=await handler({method:'GET',url:`/api/crm/deals/${dealId}/lifecycle?sinceDays=90&limit=120`});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[[agentId,dealId,{sinceDays:90,limit:120}]]);
+ assert.equal((await handler({method:'GET',url:`/api/crm/deals/${dealId}/lifecycle?sinceDays=0`})).status,400);
+ assert.equal((await handler({method:'GET',url:`/api/crm/deals/${dealId}/lifecycle?unknown=1`})).status,400);
+});
+
+test('record relation endpoints validate mutations and delegate scoped access', async()=>{
+ const calls=[];
+ const recordRelationRepository={
+  async list(principal,relationId,recordId,direction){calls.push(['list',principal.role,relationId,recordId,direction]);return [{id:'rr1'}];},
+  async add(principal,relationId,sourceRecordId,targetRecordId){calls.push(['add',principal.role,relationId,sourceRecordId,targetRecordId]);return {id:'rr2'};},
+  async remove(principal,relationId,sourceRecordId,targetRecordId){calls.push(['remove',principal.role,relationId,sourceRecordId,targetRecordId]);return true;}
+ };
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordRelationRepository,
+  verifyMutationRequest:async()=>true
+ });
+ const relationId='11111111-1111-4111-8111-111111111111';
+ const sourceId='22222222-2222-4222-8222-222222222222';
+ const targetId='33333333-3333-4333-8333-333333333333';
+ assert.equal((await handler({method:'GET',url:`/api/crm/metadata/relations/${relationId}/records?sourceRecordId=${sourceId}`})).status,200);
+ assert.equal((await handler({method:'GET',url:`/api/crm/metadata/relations/${relationId}/records?targetRecordId=${targetId}`})).status,200);
+ assert.equal((await handler({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId}})).status,201);
+ assert.equal((await handler({method:'DELETE',url:`/api/crm/metadata/relations/${relationId}/records/${sourceId}/${targetId}`})).status,200);
+ assert.deepEqual(calls.map(x=>x[0]),['list','list','add','remove']);
+ assert.equal(calls[0][4],'forward');
+ assert.equal(calls[1][4],'reverse');
+ const noMutationGuard=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordRelationRepository
+ });
+ assert.equal((await noMutationGuard({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId}})).status,403);
+ assert.equal((await handler({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId,actorId:'spoof'}})).status,400);
+});
+
+
+test('record workspace forwards selected related columns to the scoped repository', async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  crmRecordScopeRepository:{async list(p,objectKey,options){calls.push([objectKey,options.relatedColumns]);return {items:[{id:'task-1',related_fields:{'relation:main_contact.name':'Client'}}],total:1,groups:[]};}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/records/tasks?relatedColumns=%5B%22relation%3Amain_contact.name%22%5D'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[['tasks',['relation:main_contact.name']]]);
+ assert.equal(response.body.items[0].related_fields['relation:main_contact.name'],'Client');
+});
+
+
+test('record workspace restores relation display columns from a saved view', async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  crmSavedViewRepository:{async get(){return {objectKey:'tasks',definition:{
+   filters:[],sorts:[{field:'title',direction:'asc'}],columns:['title','relation:main_contact.name'],groupBy:'none'
+  }};}},
+  crmRecordScopeRepository:{async list(p,objectKey,options){calls.push([objectKey,options.relatedColumns]);return {items:[],total:0,groups:[]};}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/records/tasks?viewId=b8b0d1e2-1234-4234-9234-123456789abc'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[['tasks',['relation:main_contact.name']]]);
+});
+
+
+test('record workspace exposes the available native, custom and relation columns', async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  crmRecordScopeRepository:{async listAvailableColumns(p,objectKey){calls.push([p.userId,p.role,objectKey]);return {
+   objectKey,columns:[
+    {key:'title',label:'Название задачи',kind:'native'},
+    {key:'custom:budget',label:'Бюджет',kind:'custom'},
+    {key:'relation:main_contact.name',label:'Основной контакт · Имя контакта',kind:'relation'}
+   ]
+  };}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/records/tasks/columns'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[[agentId,'agent','tasks']]);
+ assert.equal(response.body.columns.length,3);
+ assert.equal(response.body.columns[2].key,'relation:main_contact.name');
+ assert.equal((await handler({method:'GET',url:'/api/crm/records/tasks/columns?extra=1'})).status,400);
+ assert.equal((await handler({method:'POST',url:'/api/crm/records/tasks/columns'})).status,405);
+});
+
+
+test('record workspace compiles saved related-field filters through recursive filter groups', async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  crmSavedViewRepository:{async get(){return {objectKey:'tasks',definition:{
+   filters:[{field:'relation:main_contact.name',op:'contains',value:'Иван'}],
+   filterLogic:'or',sorts:[{field:'title',direction:'asc'}],
+   columns:['title','relation:main_contact.name'],groupBy:'none'
+  }};}},
+  crmRecordScopeRepository:{async list(p,objectKey,options){calls.push({objectKey,...options});return {items:[],total:0,groups:[]};}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/records/tasks?viewId=b8b0d1e2-1234-4234-9234-123456789abc'});
+ assert.equal(response.status,200);
+ assert.equal(calls.length,1);
+ assert.deepEqual(calls[0].filters,[]);
+ assert.deepEqual(calls[0].filterGroups,{
+  operator:'or',filters:[{field:'relation:main_contact.name',op:'contains',value:'Иван'}],groups:[]
+ });
+});
+
+test('record page layout endpoint reads for agents and writes only for protected managers',async()=>{
+ const manager={userId:otherId,role:'manager',active:true};
+ const layout={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['manager','agent']}]}]};
+ const calls=[];
+ const makeHandler=(actor)=>createCrmHttpHandler({
+  resolvePrincipal:async()=>actor,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordPageLayoutRepository:{
+   async get(p,key){calls.push(['get',p.role,key]);return {objectKey:key,layout,version:2};},
+   async upsert(p,key,value){calls.push(['upsert',p.role,key,value]);return {objectKey:key,layout:value,version:3};}
+  },
+  verifyMutationRequest:async()=>true
+ });
+ const agentHandler=makeHandler(principal);
+ const read=await agentHandler({method:'GET',url:'/api/crm/metadata/objects/contacts/page-layout'});
+ assert.equal(read.status,200);
+ assert.equal(read.body.item.version,2);
+ assert.equal((await agentHandler({method:'PUT',url:'/api/crm/metadata/objects/contacts/page-layout',body:{layout}})).status,403);
+ const managerHandler=makeHandler(manager);
+ const write=await managerHandler({method:'PUT',url:'/api/crm/metadata/objects/contacts/page-layout',body:{layout}});
+ assert.equal(write.status,200);
+ assert.equal(write.body.item.version,3);
+ assert.deepEqual(calls.map(call=>call.slice(0,3)),[['get','agent','contacts'],['upsert','manager','contacts']]);
+ const unprotected=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordPageLayoutRepository:{async upsert(){throw new Error('must_not_write');}}
+ });
+ assert.equal((await unprotected({method:'PUT',url:'/api/crm/metadata/objects/contacts/page-layout',body:{layout}})).status,403);
+});
+
+
+test('record page widget catalog endpoint is authenticated and object-scoped',async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordPageLayoutRepository:{listWidgets(p,key){calls.push([p.role,key]);return [{key:'summary',label:'Основная информация',roles:['manager','agent']}];}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/metadata/page-widgets?objectKey=contacts'});
+ assert.equal(response.status,200);
+ assert.equal(response.body.items[0].key,'summary');
+ assert.deepEqual(calls,[['agent','contacts']]);
+ assert.equal((await handler({method:'GET',url:'/api/crm/metadata/page-widgets'})).status,400);
+ assert.equal((await handler({method:'POST',url:'/api/crm/metadata/page-widgets?objectKey=contacts'})).status,405);
+});
+
+
+test('widget instance config endpoint is readable by agents and writable only by protected manager requests',async()=>{
+ const calls=[];
+ const make=(user)=>createCrmHttpHandler({
+  resolvePrincipal:async()=>user,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  verifyMutationRequest:async()=>true,
+  recordPageWidgetConfigRepository:{
+   async get(p,objectKey,widgetKey,instanceId){calls.push(['get',p.role,objectKey,widgetKey,instanceId]);return {objectKey,widgetKey,config:{periodDays:90},version:1};},
+   async upsert(p,objectKey,widgetKey,config,instanceId){calls.push(['upsert',p.role,objectKey,widgetKey,instanceId,config]);return {objectKey,widgetKey,config,version:2};}
+  }
+ });
+ const agentHandler=make(principal);
+ const read=await agentHandler({method:'GET',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/instances/lifecycle_90d/config'});
+ assert.equal(read.status,200);
+ assert.equal(read.body.item.config.periodDays,90);
+ assert.equal((await agentHandler({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config',body:{config:{periodDays:90}}})).status,403);
+ const manager={...principal,role:'manager'};
+ const managerHandler=make(manager);
+ const write=await managerHandler({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/instances/lifecycle_90d/config',body:{config:{periodDays:90}}});
+ assert.equal(write.status,200);
+ assert.equal(write.body.item.version,2);
+ assert.deepEqual(calls.map(call=>call.slice(0,5)),[['get','agent','deals','lifecycle','lifecycle_90d'],['upsert','manager','deals','lifecycle','lifecycle_90d']]);
+ const unprotected=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordPageWidgetConfigRepository:{async upsert(){throw new Error('must_not_write');}}
+ });
+ assert.equal((await unprotected({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config',body:{config:{periodDays:90}}})).status,403);
+});
+
+
+test('workflow create returns 201 for new definitions and 200 for idempotent replay', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const created = { id: 'workflow-1', duplicate: false };
+  const replayed = { id: 'workflow-1', duplicate: true };
+  let next = created;
+  const { handler } = harness({
+    resolvePrincipal: async () => manager,
+    workflowEngineRepository: { async create() { return next; } }
+  });
+  const request = { method: 'POST', url: '/api/crm/automation/workflows', body: { requestId: 'request-1' } };
+  const first = await handler(request);
+  assert.equal(first.status, 201);
+  assert.deepEqual(first.body, { item: created });
+  next = replayed;
+  const replay = await handler(request);
+  assert.equal(replay.status, 200);
+  assert.deepEqual(replay.body, { item: replayed });
+});
+
+test('workflow API maps repository validation, conflict, authorization and dependency failures consistently', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  let failure = Object.assign(new Error('invalid_workflow_definition'), { status: 400 });
+  const { handler } = harness({
+    resolvePrincipal: async () => manager,
+    workflowEngineRepository: { async create() { throw failure; } }
+  });
+  const request = { method: 'POST', url: '/api/crm/automation/workflows', body: {} };
+  let response = await handler(request);
+  assert.equal(response.status, 400);
+  assert.deepEqual(response.body, { error: 'invalid_workflow_definition' });
+
+  failure = Object.assign(new Error('workflow_idempotency_conflict'), { status: 409 });
+  response = await handler(request);
+  assert.equal(response.status, 409);
+  assert.deepEqual(response.body, { error: 'workflow_idempotency_conflict' });
+
+  failure = Object.assign(new Error('forbidden'), { status: 403 });
+  response = await handler(request);
+  assert.equal(response.status, 403);
+  assert.deepEqual(response.body, { error: 'forbidden' });
+
+  failure = new Error('database connection details must not leak');
+  response = await handler(request);
+  assert.equal(response.status, 503);
+  assert.deepEqual(response.body, { error: 'crm_temporarily_unavailable' });
+});
+
+test('workflow mutation routes reject missing or failed request-integrity verification before repository calls', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  let calls = 0;
+  const base = {
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    workflowEngineRepository: { async create() { calls += 1; return { id: 'workflow-1' }; } }
+  };
+  const noVerifier = createCrmHttpHandler(base);
+  let response = await noVerifier({ method: 'POST', url: '/api/crm/automation/workflows', body: {} });
+  assert.equal(response.status, 403);
+  assert.equal(response.body.error, 'mutation_protection_not_configured');
+
+  const rejected = createCrmHttpHandler({ ...base, verifyMutationRequest: async () => false });
+  response = await rejected({ method: 'POST', url: '/api/crm/automation/workflows', body: {} });
+  assert.equal(response.status, 403);
+  assert.equal(response.body.error, 'mutation_request_rejected');
+
+  const unavailable = createCrmHttpHandler({ ...base, verifyMutationRequest: async () => { throw Object.assign(new Error('csrf dependency unavailable'), { status: 503 }); } });
+  response = await unavailable({ method: 'POST', url: '/api/crm/automation/workflows', body: {} });
+  assert.equal(response.status, 503);
+  assert.equal(response.body.error, 'crm_temporarily_unavailable');
+  assert.equal(calls, 0);
+});
+
+test('workflow update preserves not-found and method contracts', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const { handler } = harness({
+    resolvePrincipal: async () => manager,
+    workflowEngineRepository: { async update() { return null; } }
+  });
+  const url = '/api/crm/automation/workflows/22222222-2222-4222-8222-222222222222';
+  assert.equal((await handler({ method: 'PUT', url, body: {} })).status, 404);
+  assert.equal((await handler({ method: 'POST', url, body: {} })).status, 405);
 });

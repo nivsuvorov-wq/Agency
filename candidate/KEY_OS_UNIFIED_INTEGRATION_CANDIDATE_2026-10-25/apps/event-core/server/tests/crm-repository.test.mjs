@@ -9,6 +9,7 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
   let interactionCount = 0;
   let taskCount = 0;
   let auditCount = 0;
+  const auditRows = new Map();
   const client = {
     async query(sql, values = []) {
       calls.push({ sql: String(sql), values });
@@ -44,7 +45,25 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
       if (String(sql).includes('INSERT INTO key_audit_events')) {
         auditCount += 1;
         if (failAuditAt === auditCount) throw new Error('simulated_audit_insert_failure');
+        if (String(sql).includes('RETURNING id::text AS id')) {
+          const eventType = String(sql).includes("'interaction.recorded'") ? 'interaction.recorded' : 'task.created';
+          const row = {
+            id: String(auditCount), event_type: eventType,
+            entity_type: eventType === 'interaction.recorded' ? 'interaction' : 'task',
+            entity_id: values[1], occurred_at: new Date('2026-12-10T10:00:00.000Z'),
+            after_state: JSON.parse(values[2])
+          };
+          auditRows.set(row.id, row);
+          return { rowCount: 1, rows: [row] };
+        }
         return { rowCount: 1, rows: [] };
+      }
+      if (String(sql).includes('FROM key_audit_events') && String(sql).includes('SELECT id::text AS id')) {
+        const row = auditRows.get(String(values[0]));
+        return { rowCount: row ? 1 : 0, rows: row ? [row] : [] };
+      }
+      if (String(sql).includes('INSERT INTO key_workflow_trigger_outbox')) {
+        return { rowCount: 1, rows: [{ id: '22222222-2222-4222-8222-222222222222' }] };
       }
       throw new Error(`Unexpected SQL in test: ${sql}`);
     },
@@ -142,6 +161,7 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_interactions')));
   assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_tasks')));
   assert.equal(sql.filter((entry) => entry.includes('INSERT INTO key_audit_events')).length, 2);
+  assert.equal(sql.filter((entry) => entry.includes('INSERT INTO key_workflow_trigger_outbox')).length, 2);
   assert.equal(sql.at(-1), 'COMMIT');
   const leadLockIndex = sql.findIndex(entry => entry.includes('FROM key_leads') && entry.includes('FOR UPDATE'));
   const contactLockIndex = sql.findIndex(entry => entry.includes('FROM key_contacts WHERE id=$1 FOR UPDATE'));

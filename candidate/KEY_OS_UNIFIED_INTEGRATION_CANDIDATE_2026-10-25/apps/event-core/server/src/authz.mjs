@@ -137,11 +137,20 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'lead.read.assigned': Object.freeze(['agent']),
   'lead.read.agency': Object.freeze(['manager']),
   'lead.create': Object.freeze(['manager']),
+  'lead.create_from_existing_contact': Object.freeze(['manager']),
+  'lead.update.details': Object.freeze(['manager']),
   'lead.assign': Object.freeze(['manager']),
   'lead.reassign': Object.freeze(['manager']),
   'interaction.record_and_followup': Object.freeze(['agent']),
   'task.status.complete': Object.freeze(['agent']),
-  'task.status.cancel': Object.freeze(['agent'])
+  'task.status.cancel': Object.freeze(['agent']),
+  'finance.read': Object.freeze(['manager']),
+  'finance.commission_basis.record': Object.freeze(['manager']),
+  'finance.agent_compensation.configure': Object.freeze(['manager']),
+  'finance.agent_compensation.pay': Object.freeze(['manager']),
+  'finance.expense.record': Object.freeze(['manager']),
+  'finance.movement.record': Object.freeze(['manager']),
+  'finance.movement.reconcile': Object.freeze(['manager'])
 });
 
 

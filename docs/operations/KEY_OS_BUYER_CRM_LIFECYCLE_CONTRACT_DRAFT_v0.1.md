@@ -221,7 +221,7 @@ Use explicit business commands rather than generic unrestricted PATCH operations
 | `assignLead` | Manager | Lead unassigned; target is active agent user in same agency | Current owner + immutable assignment event + audit |
 | `reassignLead` | Manager | Lead active; expected version/current owner matches | New owner + history + audit |
 | `recordActivity` | Responsible agent / manager with scope | Actor can access lead; valid channel/outcome | Activity; optionally next task; no-answer evaluation; audit for sensitive transition |
-| `claimExchangeLead` | Eligible active agent | Lead still in exchange; caller is active agent user | Atomic ownership + status active + history + audit |
+| `assignExchangeLead` | Active manager | Lead still in exchange; target is an active agent; no current owner | Atomic manager-directed ownership + status active + history + audit |
 | `changeLeadStage` | Responsible agent / manager | Transition allowed; evidence/required data supplied | Stage + version + audit |
 | `pauseLead` | Responsible agent / manager | Active lead; pause reason | Paused status + next follow-up if agreed + audit |
 | `closeLead` | Permission to be finalized | Allowed current status; close reason mandatory | Closed status + reason + audit |
@@ -247,8 +247,8 @@ These names are proposed contract vocabulary, not a claim that routes or handler
 | View own assigned leads | Yes | Yes |
 | View another agent's active lead | Yes | No |
 | Reassign an owned lead | Yes | No |
-| View inactive exchange | Yes | Yes |
-| Claim an exchange lead | No, unless separately assigned as agent | Yes, self-claim |
+| View manager exchange queue | Yes | No |
+| Assign an exchange lead | Yes, to a selected active agent | No |
 | Record activity on own lead | Separate explicit permission; not implied by read | Yes, on assigned lead |
 | Change stage on own lead | Separate explicit permission; not implied by read | Yes, within transition rules |
 | Change another agent's lead | Reassign only under manager permission; other lifecycle mutations require separate permission | No |
@@ -332,3 +332,40 @@ The following rules were explicitly approved by the owner and supersede any earl
 8. **Duplicate phone/email:** matching normalized phone or email produces a warning/review candidate, never an automatic merge or destructive deduplication. Merge is a separate explicit manual operation with audit and relationship checks.
 
 Implementation remains blocked by canonical backend/identity decisions and by the exact manager task permissions, task-recipient constraints, merge workflow and exchange-preview field policy. These decisions do not authorize runtime changes or production data operations.
+
+
+## 13. Exchange preview privacy addendum (2026-12-09)
+
+The exact pre-claim preview remains OPEN and is not authorized for runtime exposure. The lifecycle architecture proposal now contains a concrete candidate allowlist and route-level privacy boundary in section 13 of KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md.
+
+Interim rule remains deny-by-default for agent preview until owner approval. Candidate fields are limited to normalized categorical property/transaction type, coarse location and budget bands, broad purchase horizon, safe journey stage, relative lead age and qualifying unanswered-day count. Every field is optional and must be omitted when unstructured, invalid or potentially identifying in combination.
+
+Never expose client identity/contact channels, exact location or budget, free-text request/notes, attachments, provider payloads, activity/task/timeline/deal/audit history or prior assignment history before claim. Do not rely on frontend field hiding. Direct-ID, list, search, count, cursor, nested-resource and alternate endpoints must enforce the same pre-claim denial.
+
+Successful claim changes ownership only through the atomic Event Core command. Thereafter normal scoped repositories apply; contact visibility still follows the separate approved shared-contact rule. This addendum does not approve AUTH-14, the field allowlist, eligibility, rate limits or task handoff behavior.
+
+
+### 14. Частичное решение владельца по budget/location bands (2026-12-09)
+
+Утверждено только следующее ограничение pre-claim preview: бюджет — исключительно широкими диапазонами; расположение — исключительно укрупнённой территорией. Точные суммы, адреса, координаты и конкретные ЖК/объекты не показываются. Если сочетание диапазонов с другими атрибутами может идентифицировать клиента, соответствующие поля скрываются (fail-closed).
+
+Это не является утверждением полного preview allowlist или AUTH-14. Остальные поля, категории территории, критерий подавления редких комбинаций, source/channel, rate limits, claim caps и task handoff остаются открытыми; runtime preview/claim не разрешены.
+
+
+### 14.1. Предлагаемый минимальный состав карточки MVP (2026-12-09)
+
+На рассмотрение владельца вынесен сокращённый allowlist: opaque exchange_ref; нормализованные property_category и transaction_type; coarse location_area; широкий budget_band; rooms_band; purchase_horizon; грубая корзина received_age; unanswered_days_count. Все информационные поля необязательны и выводятся только из структурированных нормализованных данных. Journey stage, source/channel, PII, свободный текст, заметки, файлы и история взаимодействий/задач/сделок исключены.
+
+Это предложение не утверждает allowlist и не открывает preview. Необходимы отдельное подтверждение состава и решения по порогу подавления редких комбинаций, rate limits, claim caps и task handoff.
+
+
+### 14.2. Решение владельца: manager-only exchange assignment (2026-12-09)
+
+Утверждено: все заявки из биржи распределяет руководитель вручную. Агент не видит очередь для самостоятельного выбора и не может забрать заявку себе. Self-claim endpoint/permission/UI не создаются. Руководитель назначает заявку конкретному активному агенту; assignment, ownership update и audit должны фиксироваться атомарно с проверкой версии/idempotency и отсутствия другого ответственного.
+
+Автоматическое распределение и capacity/AI scoring не входят в первый контур. Ограничения на количество self-claims не требуются, поскольку self-claim отсутствует. Отдельно предстоит определить сортировку manager queue и рабочие критерии ручного распределения. Это решение не открывает агентский preview и не закрывает AUTH-14.
+
+
+### 14.3. Superseding assignment rule — manager-only (2026-12-09)
+
+This owner decision supersedes any earlier draft rows or prose that describe agent self-claim, agent access to the inactive-exchange queue, or first-agent-claim-wins behavior. The current rule is: manager-only queue access and manager-only manual assignment to a selected active agent. No agent claim permission, claim endpoint, or agent queue UI is permitted. Assignment must be atomic, versioned, idempotent and audited.

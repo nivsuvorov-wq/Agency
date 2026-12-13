@@ -126,6 +126,35 @@ export function createFinanceReadModel(pool, {
       });
     },
 
+    async listDeals(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const limit = page(query.limit, 100, 200);
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'finance_deal_picker'
+        });
+        const result = await client.query(
+          `SELECT d.id AS deal_id, d.lead_id, d.booked_at, d.booking_agent_id,
+                  c.name AS contact_name, u.display_name AS booking_agent_name,
+                  (b.id IS NOT NULL) AS has_commission_basis,
+                  b.currency AS commission_currency,
+                  b.expected_commission AS expected_commission,
+                  b.expected_commission_confirmed AS commission_confirmed
+           FROM key_deals d
+           JOIN key_leads l ON l.lead_id=d.lead_id
+           JOIN key_contacts c ON c.id=d.contact_id
+           JOIN key_users u ON u.id=d.booking_agent_id
+           LEFT JOIN key_finance_commission_bases b ON b.deal_id=d.id
+           ORDER BY d.booked_at DESC, d.id DESC
+           LIMIT $1`,
+          [limit]
+        );
+        return Object.freeze({ items: result.rows, limit });
+      });
+    },
+
     async getDealFinance(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const dealId = uuid(query.dealId, 'deal_id');
@@ -172,6 +201,190 @@ export function createFinanceReadModel(pool, {
           expenses: expenses.rows,
           movements: movements.rows
         });
+      });
+    },
+
+    async listAgentCompensation(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const limit = page(query.limit, 100, 200);
+      const offset = page(query.offset, 0, 100000);
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'agent_compensation_register'
+        });
+        const result = await client.query(
+          `SELECT d.id AS deal_id, d.booked_at, d.booking_agent_id AS agent_id,
+                  u.display_name AS agent_name, c.name AS contact_name,
+                  b.deal_type, b.currency AS commission_currency,
+                  b.expected_commission, b.expected_commission_confirmed,
+                  a.id AS allocation_id, a.rate_percent::text AS rate_percent,
+                  COALESCE(m.net_received, 0)::text AS net_received,
+                  CASE WHEN a.id IS NULL THEN '0'
+                    ELSE (COALESCE(m.net_received, 0) * a.rate_percent / 100)::text END AS earned,
+                  COALESCE(m.paid_total, 0)::text AS paid_total,
+                  CASE WHEN a.id IS NULL THEN '0'
+                    ELSE GREATEST(COALESCE(m.net_received, 0) * a.rate_percent / 100 - COALESCE(m.paid_total, 0), 0)::text END AS available
+           FROM key_deals d
+           JOIN key_users u ON u.id=d.booking_agent_id
+           JOIN key_contacts c ON c.id=d.contact_id
+           LEFT JOIN key_finance_commission_bases b ON b.deal_id=d.id
+           LEFT JOIN key_finance_agent_commission_allocations a ON a.deal_id=d.id
+           LEFT JOIN LATERAL (
+             SELECT
+               GREATEST(COALESCE(sum(CASE
+                 WHEN movement_type='commission_receipt' THEN amount
+                 WHEN movement_type='commission_refund' THEN -amount
+                 ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0) AS net_received,
+               COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0) AS paid_total
+             FROM key_finance_movements
+             WHERE deal_id=d.id AND currency=COALESCE(a.currency,b.currency)
+           ) m ON true
+           ORDER BY d.booked_at DESC, d.id DESC
+           LIMIT $1 OFFSET $2`,
+          [limit, offset]
+        );
+        const payouts = await client.query("SELECT m.id, m.deal_id, m.agent_id, u.display_name AS agent_name, c.name AS contact_name, m.movement_date, m.compensation_month, m.amount::text AS amount, m.currency, m.counterparty_ref, m.reconciliation_status, m.evidence_ref FROM key_finance_movements m JOIN key_users u ON u.id=m.agent_id JOIN key_deals d ON d.id=m.deal_id JOIN key_contacts c ON c.id=d.contact_id WHERE m.movement_type='agent_payout' ORDER BY m.movement_date DESC, m.id DESC LIMIT 200");
+        return Object.freeze({ items: result.rows, payouts: payouts.rows, limit, offset });
+      });
+    },
+
+    async listAgentCompensationSummary(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const fromDate = isoDate(query.fromDate, 'from_date');
+      const toDate = isoDate(query.toDate, 'to_date');
+      if (!fromDate || !toDate || fromDate > toDate ||
+          new Date(toDate + 'T00:00:00Z') - new Date(fromDate + 'T00:00:00Z') > 366 * 86400000) {
+        throw invalid('date_range');
+      }
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'agent_compensation_monthly_summary',
+          fromDate, toDate
+        });
+        const result = await client.query(
+          `WITH earned_per_deal AS (
+             SELECT d.booking_agent_id AS agent_id, u.display_name AS agent_name,
+                    a.currency, date_trunc('month', m.movement_date)::date AS month,
+                    a.deal_id, a.rate_percent,
+                    sum(CASE WHEN m.movement_type='commission_receipt' THEN m.amount
+                             WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END) AS net_received
+             FROM key_finance_movements m
+             JOIN key_finance_agent_commission_allocations a ON a.deal_id=m.deal_id
+             JOIN key_deals d ON d.id=m.deal_id
+             JOIN key_users u ON u.id=d.booking_agent_id
+             WHERE m.movement_type IN ('commission_receipt','commission_refund')
+               AND m.reconciliation_status='reconciled'
+               AND m.currency=a.currency
+               AND m.movement_date >= $1::date
+               AND m.movement_date < ($2::date + interval '1 day')
+             GROUP BY d.booking_agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.deal_id,a.rate_percent
+           ), earned AS (
+             SELECT agent_id,agent_name,currency,month,
+                    sum(net_received*rate_percent/100) AS earned
+             FROM earned_per_deal
+             GROUP BY agent_id,agent_name,currency,month
+           ), paid AS (
+             SELECT m.agent_id, u.display_name AS agent_name, m.currency,
+                    date_trunc('month',m.compensation_month)::date AS month,
+                    sum(m.amount) AS paid_total,
+                    sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled') AS reconciled_paid,
+                    sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled') AS pending_paid
+             FROM key_finance_movements m
+             JOIN key_users u ON u.id=m.agent_id
+             WHERE m.movement_type='agent_payout'
+               AND m.compensation_month >= date_trunc('month',$1::date)
+               AND m.compensation_month < date_trunc('month',$2::date) + interval '1 month'
+             GROUP BY m.agent_id,u.display_name,m.currency,date_trunc('month',m.compensation_month)
+           ), combined AS (
+             SELECT COALESCE(e.agent_id,p.agent_id) AS agent_id,
+                    COALESCE(e.agent_name,p.agent_name) AS agent_name,
+                    COALESCE(e.currency,p.currency) AS currency,
+                    COALESCE(e.month,p.month) AS month,
+                    COALESCE(e.earned,0)::numeric AS earned,
+                    COALESCE(p.paid_total,0)::numeric AS paid_total,
+                    COALESCE(p.reconciled_paid,0)::numeric AS reconciled_paid,
+                    COALESCE(p.pending_paid,0)::numeric AS pending_paid
+             FROM earned e FULL OUTER JOIN paid p
+               ON p.agent_id=e.agent_id AND p.currency=e.currency AND p.month=e.month
+           )
+           SELECT agent_id,agent_name,currency,month,
+                  earned::text AS earned,paid_total::text AS paid_total,
+                  reconciled_paid::text AS reconciled_paid,pending_paid::text AS pending_paid,
+                  (earned-paid_total)::text AS net_due
+           FROM combined
+           WHERE month >= date_trunc('month',$1::date)
+             AND month < date_trunc('month',$2::date) + interval '1 month'
+           ORDER BY month DESC,agent_name,currency`,
+          [fromDate, toDate]
+        );
+        const totals = await client.query(
+          `WITH per_deal AS (
+             SELECT a.agent_id, a.currency, a.rate_percent,
+                    GREATEST(COALESCE(sum(CASE
+                      WHEN m.movement_type='commission_receipt' THEN m.amount
+                      WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END)
+                      FILTER (WHERE m.reconciliation_status='reconciled'),0),0) AS net_received,
+                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'),0) AS paid_total,
+                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'
+                      AND m.reconciliation_status='reconciled'),0) AS reconciled_paid,
+                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'
+                      AND m.reconciliation_status='unreconciled'),0) AS pending_paid
+             FROM key_finance_agent_commission_allocations a
+             JOIN key_users u ON u.id=a.agent_id
+             LEFT JOIN key_finance_movements m
+               ON m.deal_id=a.deal_id AND m.currency=a.currency
+               AND m.movement_type IN ('commission_receipt','commission_refund','agent_payout')
+             GROUP BY a.agent_id,a.currency,a.rate_percent,a.deal_id
+           )
+           SELECT p.agent_id,u.display_name AS agent_name,p.currency,
+                  sum(p.net_received*p.rate_percent/100)::text AS earned,
+                  sum(p.paid_total)::text AS paid_total,
+                  sum(p.reconciled_paid)::text AS reconciled_paid,
+                  sum(p.pending_paid)::text AS pending_paid,
+                  sum(p.net_received*p.rate_percent/100-p.paid_total)::text AS outstanding
+           FROM per_deal p JOIN key_users u ON u.id=p.agent_id
+           GROUP BY p.agent_id,u.display_name,p.currency
+           ORDER BY u.display_name,p.currency`
+        );
+        return Object.freeze({ items: result.rows, totals: totals.rows, from: fromDate, to: toDate });
+      });
+    },
+
+    async listExpenses(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const limit = page(query.limit, 100, 200);
+      const offset = page(query.offset, 0, 100000);
+      const status = query.status == null ? null : query.status;
+      if (status != null && !['planned', 'accrued', 'cancelled'].includes(status)) throw invalid('status');
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'expense_register'
+        });
+        const result = await client.query(
+          `SELECT e.id, e.status, e.amount::text AS amount, e.currency, e.category,
+                  e.incurred_date, e.planned_date, e.due_date, e.cost_type, e.cost_class,
+                  e.deal_id, e.counterparty_ref, e.description, e.evidence_ref,
+                  e.created_at, e.updated_at,
+                  COALESCE(p.paid_total, 0)::text AS paid_total,
+                  GREATEST(e.amount - COALESCE(p.paid_total, 0), 0)::text AS outstanding
+           FROM key_finance_expenses e
+           LEFT JOIN LATERAL (
+             SELECT sum(m.amount) AS paid_total
+             FROM key_finance_movements m
+             WHERE m.expense_id=e.id AND m.movement_type='expense_payment' AND m.direction='outflow'
+           ) p ON true
+           WHERE ($1::text IS NULL OR e.status=$1)
+           ORDER BY COALESCE(e.due_date, e.incurred_date, e.planned_date) DESC, e.created_at DESC
+           LIMIT $2 OFFSET $3`,
+          [status, limit, offset]
+        );
+        return Object.freeze({ items: result.rows, limit, offset });
       });
     },
 

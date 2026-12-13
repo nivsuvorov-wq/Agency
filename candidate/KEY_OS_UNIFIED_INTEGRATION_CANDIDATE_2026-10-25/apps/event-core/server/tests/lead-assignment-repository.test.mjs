@@ -21,12 +21,26 @@ const policies = {
 
 function fakePool(handler) {
   const calls = [];
+  const auditRows = new Map();
   return {
     calls,
     async connect() {
       return {
         async query(sql, values) {
           calls.push({ sql, values });
+          if (/INSERT INTO key_audit_events/.test(sql) && /RETURNING id::text AS id/.test(sql)) {
+            const row = {
+              id: '101', event_type: values[1], entity_type: 'lead', entity_id: values[2],
+              occurred_at: new Date('2026-12-10T10:00:00.000Z'), after_state: JSON.parse(values[4])
+            };
+            auditRows.set(row.id, row);
+            return { rows: [row], rowCount: 1 };
+          }
+          if (/SELECT id::text AS id, event_type/.test(sql) && /FROM key_audit_events/.test(sql)) {
+            const row = auditRows.get(String(values[0]));
+            return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
+          }
+          if (/INSERT INTO key_workflow_trigger_outbox/.test(sql)) return { rows: [{ id: '22222222-2222-4222-8222-222222222222' }], rowCount: 1 };
           return handler(sql, values, calls);
         },
         release() { calls.push({ sql: 'RELEASE', values: [] }); }
@@ -97,6 +111,7 @@ test('initial assignment updates only canonical assignee, appends history/audit 
   assert.equal(result.leadVersion, 2);
   assert.ok(pool.calls.some((call) => /INSERT INTO key_lead_assignments/.test(call.sql)));
   assert.ok(pool.calls.some((call) => /INSERT INTO key_audit_events/.test(call.sql)));
+  assert.ok(pool.calls.some((call) => /INSERT INTO key_workflow_trigger_outbox/.test(call.sql)));
   assert.ok(pool.calls.some((call) => /INSERT INTO key_lead_assignment_commands/.test(call.sql)));
   assert.ok(pool.calls.some((call) => call.sql === 'COMMIT'));
   assert.ok(pool.calls.some((call) => /responsible_user_id = \$2::uuid/.test(call.sql)));

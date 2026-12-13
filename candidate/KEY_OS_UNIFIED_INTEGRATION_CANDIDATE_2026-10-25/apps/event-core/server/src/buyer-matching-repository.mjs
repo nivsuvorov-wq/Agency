@@ -1,0 +1,222 @@
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const denied=()=>Object.assign(new Error('forbidden'),{status:403});
+const invalid=code=>Object.assign(new Error(code),{status:422});
+const REQUIREMENT_FIELDS=Object.freeze({
+ propertyType:'property_type',city:'city',districts:'districts',budgetMin:'budget_min',budgetMax:'budget_max',
+ roomsMin:'rooms_min',roomsMax:'rooms_max',areaMinSqm:'area_min_sqm',areaMaxSqm:'area_max_sqm',
+ paymentMethods:'payment_methods',mortgagePreferred:'mortgage_preferred',desiredMoveIn:'desired_move_in',
+ notes:'notes',status:'status'
+});
+function validate(principal){
+ if(!principal||principal.active!==true||!['agent','manager'].includes(principal.role)||!UUID.test(principal.userId||''))throw denied();
+}
+function boundedText(value,key,max){
+ if(value==null)return '';
+ if(typeof value!=='string'||value.trim().length>max)throw invalid('invalid_'+key);
+ return value.trim();
+}
+function amount(value,key,{integer=false}={}){
+ if(value==null||value==='')return null;
+ const n=Number(value);
+ if(!Number.isFinite(n)||n<0||(integer&&!Number.isInteger(n)))throw invalid('invalid_'+key);
+ return n;
+}
+function stringArray(value,key,maxItems=20){
+ if(value==null)return [];
+ if(!Array.isArray(value)||value.length>maxItems||value.some(v=>typeof v!=='string'||!v.trim()||v.trim().length>80))throw invalid('invalid_'+key);
+ return [...new Set(value.map(v=>v.trim()))];
+}
+function normalizeRequirement(input){
+ if(!input||typeof input!=='object'||Array.isArray(input))throw invalid('invalid_requirement_payload');
+ const allowed=[...Object.keys(REQUIREMENT_FIELDS),'requestId'];
+ if(Object.keys(input).some(k=>!allowed.includes(k)))throw invalid('invalid_requirement_fields');
+ const out={};
+ for(const [key,column] of Object.entries(REQUIREMENT_FIELDS)){
+  if(!(key in input))continue;
+  if(['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'].includes(key))out[column]=amount(input[key],key);
+  else if(['districts','paymentMethods'].includes(key))out[column]=stringArray(input[key],key);
+  else if(key==='mortgagePreferred'){
+   if(input[key]!==null&&typeof input[key]!=='boolean')throw invalid('invalid_mortgagePreferred');
+   out[column]=input[key];
+  }else if(key==='desiredMoveIn'){
+   const v=input[key];if(v==null||v==='')out[column]=null;
+   else if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+'T00:00:00Z')))throw invalid('invalid_desiredMoveIn');
+   else out[column]=v;
+  }else if(key==='status'){
+   if(!['active','paused','closed'].includes(input[key]))throw invalid_status();
+   out[column]=input[key];
+  }else out[column]=boundedText(input[key],key,key==='notes'?3000:160);
+ }
+ if(out.property_type&&!['apartment','house','townhouse','land','commercial','other'].includes(out.property_type))throw invalid('invalid_propertyType');
+ for(const [min,max] of [['budget_min','budget_max'],['rooms_min','rooms_max'],['area_min_sqm','area_max_sqm']]){
+  if(out[min]!=null&&out[max]!=null&&out[min]>out[max])throw invalid('invalid_'+min+'_range');
+ }
+ return out;
+}
+function invalid_status(){return invalid('invalid_status');}
+function normalizeShortlist(input){
+ if(!input||typeof input!=='object'||Array.isArray(input))throw invalid('invalid_shortlist_payload');
+ const allowed=['status','position','note','requestId'];
+ if(Object.keys(input).some(k=>!allowed.includes(k)))throw invalid('invalid_shortlist_fields');
+ const out={};
+ if('status'in input){if(!['proposed','presented','interested','rejected','removed'].includes(input.status))throw invalid('invalid_shortlist_status');out.status=input.status;}
+ if('position'in input){const n=Number(input.position);if(!Number.isInteger(n)||n<0||n>10000)throw invalid('invalid_shortlist_position');out.position=n;}
+ if('note'in input)out.note=boundedText(input.note,'note',1000);
+ return out;
+}
+export function createBuyerMatchingRepository(pool){
+ if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('transaction_capable_pool_required');
+ async function lockLead(client,principal,leadId){
+  const result=await client.query(
+   `SELECT l.lead_id FROM key_leads l
+    WHERE l.lead_id=$1::uuid
+      AND ( ($2='manager') OR ($2='agent' AND l.responsible_user_id=$3::uuid) )
+    FOR UPDATE`,[leadId,principal.role,principal.userId]);
+  return result.rowCount>0;
+ }
+ async function read(client,leadId){
+  const req=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid',[leadId]);
+  if(!req.rowCount)return null;
+  const items=await client.query(
+   `SELECT si.id,si.property_id,si.status,si.position,si.note,si.created_at,si.updated_at,
+           p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status AS property_status,
+           pr.id AS project_id,pr.name AS project_name,pr.city,pr.address,
+           d.id AS developer_id,d.name AS developer_name
+    FROM key_buyer_shortlist_items si
+    JOIN key_properties p ON p.id=si.property_id
+    JOIN key_projects pr ON pr.id=p.project_id
+    JOIN key_developers d ON d.id=pr.developer_id
+    WHERE si.requirement_id=$1::uuid
+    ORDER BY si.position,si.created_at,si.id`,[req.rows[0].id]);
+  return {requirement:req.rows[0],items:items.rows};
+ }
+ return Object.freeze({
+  async get(principal,leadId){
+   validate(principal);if(!UUID.test(leadId||''))throw invalid('invalid_lead_id');
+   const client=await pool.connect();try{
+    await client.query('BEGIN');
+    if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const result=await read(client,leadId);
+    await client.query('COMMIT');return result;
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  },
+  async save(principal,leadId,input){
+   validate(principal);if(!UUID.test(leadId||''))throw invalid('invalid_lead_id');
+   const data=normalizeRequirement(input),keys=Object.keys(data);if(!keys.length)throw invalid('empty_requirement');
+   const client=await pool.connect();try{
+    await client.query('BEGIN');
+    if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const current=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
+    const before=current.rows[0]||null;
+    const columns=keys,values=keys.map(k=>data[k]);
+    let query,result;
+    if(before){
+     const sets=columns.map((k,i)=>k+'=$'+(i+1));
+     values.push(principal.userId,leadId);
+     query='UPDATE key_buyer_requirements SET '+sets.join(',')+',updated_by=$'+(values.length-1)+'::uuid,updated_at=now() WHERE lead_id=$'+values.length+'::uuid RETURNING *';
+     result=await client.query(query,values);
+    }else{
+     columns.push('lead_id','created_by','updated_by');values.push(leadId,principal.userId,principal.userId);
+     const placeholders=values.map((_,i)=>'$'+(i+1)+(i===columns.length-3?'::uuid':i>=columns.length-2?'::uuid':''));
+     query='INSERT INTO key_buyer_requirements('+columns.join(',')+') VALUES('+placeholders.join(',')+') RETURNING *';
+     result=await client.query(query,values);
+    }
+    const after=result.rows[0];
+    const auditView=value=>{if(!value)return {};const {notes,...safe}=value;return safe;};
+    await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+      VALUES($1::uuid,$2,'buyer_requirement',$3::uuid,$4::jsonb,$5::jsonb,$6,now())`,
+     [principal.userId,before?'buyer_requirement.updated':'buyer_requirement.created',after.id,JSON.stringify(auditView(before)),JSON.stringify(auditView(after)),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+    const resultView=await read(client,leadId);
+    await client.query('COMMIT');return resultView;
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  },
+  async addProperty(principal,leadId,propertyId,input={}){
+   validate(principal);if(!UUID.test(leadId||'')||!UUID.test(propertyId||''))throw invalid('invalid_resource_id');
+   if(input&&Object.keys(input).some(k=>!['propertyId','position','note','requestId'].includes(k)))throw invalid('invalid_shortlist_fields');
+   const data=normalizeShortlist({position:input.position,note:input.note,requestId:input.requestId,status:'proposed'});
+   const client=await pool.connect();try{
+    await client.query('BEGIN');
+    if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const req=await client.query('SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
+    if(!req.rowCount)throw invalid('buyer_requirement_required');
+    if(req.rows[0].status!=='active')throw invalid('buyer_requirement_not_active');
+    const property=await client.query("SELECT id FROM key_properties WHERE id=$1::uuid AND status='available' FOR SHARE",[propertyId]);
+    if(!property.rowCount)throw invalid('property_not_available');
+    const existing=await client.query('SELECT * FROM key_buyer_shortlist_items WHERE requirement_id=$1::uuid AND property_id=$2::uuid FOR UPDATE',[req.rows[0].id,propertyId]);
+    let item,created=false;
+    if(existing.rowCount){
+     if(existing.rows[0].status!=='removed'){item=existing.rows[0];}
+     else{
+      const changed=await client.query("UPDATE key_buyer_shortlist_items SET status='proposed',position=$2,note=$3,updated_by=$4::uuid,updated_at=now() WHERE id=$1::uuid RETURNING *",[existing.rows[0].id,data.position??0,data.note??'',principal.userId]);
+      item=changed.rows[0];
+     }
+    }else{
+     const ins=await client.query("INSERT INTO key_buyer_shortlist_items(requirement_id,property_id,position,note,created_by,updated_by) VALUES($1::uuid,$2::uuid,$3,$4,$5::uuid,$5::uuid) RETURNING *",
+      [req.rows[0].id,propertyId,data.position??0,data.note??'',principal.userId]);
+     item=ins.rows[0];created=true;
+    }
+    if(created||existing.rows[0]?.status==='removed'){
+     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+       VALUES($1::uuid,'buyer_shortlist_item.added','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
+      [principal.userId,item.id,JSON.stringify({status:existing.rows[0]?.status||null}),JSON.stringify({status:item.status,position:item.position}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+    }
+    await client.query('COMMIT');return {item,duplicate:!created&&existing.rows[0]?.status!=='removed'};
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  },
+  async suggest(principal,leadId,{limit=20}={}){
+   validate(principal);if(!UUID.test(leadId||''))throw invalid('invalid_lead_id');
+   if(!Number.isInteger(limit)||limit<1||limit>50)throw invalid('invalid_suggestion_limit');
+   const client=await pool.connect();try{
+    await client.query('BEGIN');
+    if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const requirement=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',[leadId]);
+    if(!requirement.rowCount||requirement.rows[0].status!=='active'){await client.query('COMMIT');return {requirement:requirement.rows[0]||null,items:[]};}
+    const r=requirement.rows[0];
+    const hasCriteria=Boolean(r.city||r.districts?.length||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null);
+    if(!hasCriteria){await client.query('COMMIT');return {requirement:r,items:[]};}
+    const result=await client.query(
+     `WITH candidates AS (
+       SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status,p.updated_at,
+              pr.name AS project_name,pr.city,pr.address,d.name AS developer_name,
+              (CASE WHEN $2<>'' THEN (lower(trim(pr.city))=lower(trim($2)))::int ELSE 0 END +
+               CASE WHEN cardinality($3::text[])>0 THEN EXISTS(SELECT 1 FROM unnest($3::text[]) district WHERE lower(pr.address) LIKE '%'||lower(district)||'%')::int ELSE 0 END +
+               CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN (p.currency='RUB' AND p.price IS NOT NULL AND ($4::numeric IS NULL OR p.price >= $4::numeric) AND ($5::numeric IS NULL OR p.price <= $5::numeric))::int ELSE 0 END +
+               CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN (p.rooms IS NOT NULL AND ($6::numeric IS NULL OR p.rooms >= $6::numeric) AND ($7::numeric IS NULL OR p.rooms <= $7::numeric))::int ELSE 0 END +
+               CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN (p.area_sqm IS NOT NULL AND ($8::numeric IS NULL OR p.area_sqm >= $8::numeric) AND ($9::numeric IS NULL OR p.area_sqm <= $9::numeric))::int ELSE 0 END
+              ) AS matched_criteria,
+              ((CASE WHEN $2<>'' THEN 1 ELSE 0 END)+(CASE WHEN cardinality($3::text[])>0 THEN 1 ELSE 0 END)+
+               (CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN 1 ELSE 0 END)+
+               (CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN 1 ELSE 0 END)+
+               (CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN 1 ELSE 0 END)) AS total_criteria
+       FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id
+       WHERE p.status='available' AND pr.status IN ('active','completed') AND d.status='active'
+        AND NOT EXISTS(SELECT 1 FROM key_buyer_shortlist_items si WHERE si.requirement_id=$1::uuid AND si.property_id=p.id AND si.status<>'removed')
+      )
+      SELECT *,CASE WHEN total_criteria=0 THEN 0 ELSE round(100.0*matched_criteria/total_criteria)::int END AS match_score
+      FROM candidates ORDER BY match_score DESC,matched_criteria DESC,price ASC NULLS LAST,updated_at DESC,id LIMIT $10`,
+     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,limit]);
+    await client.query('COMMIT');return {requirement:r,items:result.rows};
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  },
+  async updateItem(principal,leadId,itemId,input){
+   validate(principal);if(!UUID.test(leadId||'')||!UUID.test(itemId||''))throw invalid('invalid_resource_id');
+   const data=normalizeShortlist(input);if(!Object.keys(data).length)throw invalid('empty_shortlist_update');
+   const client=await pool.connect();try{
+    await client.query('BEGIN');
+    if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const current=await client.query(`SELECT si.* FROM key_buyer_shortlist_items si
+      JOIN key_buyer_requirements r ON r.id=si.requirement_id
+      WHERE r.lead_id=$1::uuid AND si.id=$2::uuid FOR UPDATE OF si`,[leadId,itemId]);
+    if(!current.rowCount){await client.query('ROLLBACK');return null;}
+    const before=current.rows[0],keys=Object.keys(data),values=keys.map(k=>data[k]);
+    const sets=keys.map((k,i)=>k+'=$'+(i+1));values.push(principal.userId,itemId);
+    const updated=await client.query('UPDATE key_buyer_shortlist_items SET '+sets.join(',')+',updated_by=$'+(values.length-1)+'::uuid,updated_at=now() WHERE id=$'+values.length+'::uuid RETURNING *',values);
+    const after=updated.rows[0];
+    await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+      VALUES($1::uuid,'buyer_shortlist_item.updated','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
+     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position,note_changed:false}),JSON.stringify({status:after.status,position:after.position,note_changed:before.note!==after.note}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+    await client.query('COMMIT');return after;
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  }
+ });
+}
