@@ -3,7 +3,7 @@
 **Status: not deployed; do not connect to production forms or store real client data until the release gate is passed.** This is a server-side integration scaffold, not a live CRM connector.
 
 ## Included
-- Node.js 20+ HTTP ingress endpoint for signed external-form webhooks.
+- Node.js 22+ HTTP ingress endpoint for signed external-form webhooks.
 - HMAC-SHA256 signature verification (`X-Key-Signature: sha256=<hex>`).
 - Input normalization and validation; landing URL cleanup; no raw payload logging.
 - PostgreSQL schema with contacts, leads, event history table and unique `(provider, submission_id)` idempotency key.
@@ -80,7 +80,7 @@ Apply migrations in order on a disposable test database: `001_init.sql`, `003_cr
 
 ### Disposable PostgreSQL acceptance environment
 
-Requirements: Docker Compose, Node.js 20+, npm access to install the declared `pg` dependency.
+Requirements: Docker Compose, Node.js 22+, npm access to install the declared `pg` dependency.
 
 ```bash
 cd server
