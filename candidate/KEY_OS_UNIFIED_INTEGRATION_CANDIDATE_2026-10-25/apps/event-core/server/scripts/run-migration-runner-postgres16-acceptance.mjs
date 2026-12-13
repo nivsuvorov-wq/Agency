@@ -109,6 +109,63 @@ try {
     throw new Error('Idempotent second-run expectation failed.');
   }
 
+  // Exercise refusal paths against the real PostgreSQL ledger, then restore
+  // the exact original state before continuing the acceptance run.
+  const originalChecksum = await migrationClient.query(
+    'SELECT checksum_sha256 FROM public.key_schema_migrations WHERE version = 1'
+  );
+  if (originalChecksum.rows.length !== 1) throw new Error('Could not read migration 001 checksum for drift test.');
+  await migrationClient.query(
+    "UPDATE public.key_schema_migrations SET checksum_sha256 = $1 WHERE version = 1",
+    ['0'.repeat(64)]
+  );
+  try {
+    let checksumRefused = false;
+    try {
+      await runMigrations({
+        client: migrationClient,
+        migrationsDir: path.resolve(serverRoot, 'sql'),
+        manifestPath: path.resolve(serverRoot, 'sql/migrations.manifest.json'),
+        environment: 'test',
+        confirmedDatabase: 'keyos_test',
+        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+        runtimeDatabaseUrl: runtimeUrl
+      });
+    } catch (error) {
+      checksumRefused = /Checksum mismatch/.test(error.message);
+    }
+    if (!checksumRefused) throw new Error('Runner did not refuse a deliberately altered migration checksum.');
+  } finally {
+    await migrationClient.query(
+      'UPDATE public.key_schema_migrations SET checksum_sha256 = $1 WHERE version = 1',
+      [originalChecksum.rows[0].checksum_sha256]
+    );
+  }
+
+  await migrationClient.query(
+    "INSERT INTO public.key_schema_migrations(version, filename, checksum_sha256) VALUES (24, '099_unknown.sql', $1)",
+    ['0'.repeat(64)]
+  );
+  try {
+    let historyRefused = false;
+    try {
+      await runMigrations({
+        client: migrationClient,
+        migrationsDir: path.resolve(serverRoot, 'sql'),
+        manifestPath: path.resolve(serverRoot, 'sql/migrations.manifest.json'),
+        environment: 'test',
+        confirmedDatabase: 'keyos_test',
+        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+        runtimeDatabaseUrl: runtimeUrl
+      });
+    } catch (error) {
+      historyRefused = /versions unknown to this manifest/.test(error.message);
+    }
+    if (!historyRefused) throw new Error('Runner did not refuse an unknown migration-history entry.');
+  } finally {
+    await migrationClient.query('DELETE FROM public.key_schema_migrations WHERE version = 24');
+  }
+
   const ledger = await migrationClient.query(
     'SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations ORDER BY version'
   );
