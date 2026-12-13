@@ -2103,3 +2103,6 @@ Local Admin finance UI теперь явно сообщает, что плате
 - Внешние списания не называются расходами целиком. Точная десятичная агрегация; валюты не суммируются.
 
 Изменены Event Core read model/test и Local Admin UI/test. Тесты AUTHORED / NOT_RUN. No Actions, test runner, browser, server, PostgreSQL, migrations, bank API, storage or deployment. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+**WP-0.4cl clarification:** the management summary's agent totals are lifetime/cumulative across all counted movement history as of the data snapshot; they are not limited to the selected cash-flow period. The monthly statement remains period-bounded (up to the preceding 12-month window). The UI labels this distinction explicitly. Tests AUTHORED / NOT_RUN.
