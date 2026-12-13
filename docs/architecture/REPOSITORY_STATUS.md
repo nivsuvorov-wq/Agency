@@ -724,3 +724,10 @@ No SQL/runtime/runner changes, migration execution or PostgreSQL/CI tests occurr
 Static donor review identified missing TRUNCATE protection on append-only calendar command idempotency (slot 033 / donor 074) and showing property feedback (slot 035 / donor 063), even though UPDATE/DELETE are blocked. Canonical rewrites must add TRUNCATE guards and direct SQL refusal tests. Calendar event-property links (032 / donor 057) have an insert/showing guard but no complete mutation policy; calendar events (028 / donor 035) are operationally mutable and require app-role TRUNCATE denial and cascade tests, not an invented append-only contract. See AP-01 proposal §15.6.
 
 No source/SQL/grant changes, migrations or PostgreSQL/CI tests occurred. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED; INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+## 30. AP-01 database role separation and least-privilege review (2026-12-13)
+
+Static review of the inspected main foundation and selected donor SQL found no CREATE ROLE, GRANT, REVOKE or ALTER DEFAULT PRIVILEGES statements. The Event Core server entrypoint creates its application pool from one DATABASE_URL; a distinct migration credential is not evidenced in that composition. Effective deployment grants remain unknown; absence of grants in migrations does not prove default privileges are safe.
+
+AP-01 now requires an explicit restricted migration role separate from a non-owner runtime role. The HTTP process must not receive migration credentials. Runtime role must not own business/audit tables, perform DDL, disable triggers, escalate privileges or TRUNCATE; append-only tables permit only required INSERT/SELECT. Acceptance must inspect effective/inherited/default privileges and run positive/negative probes with actual credentials. Detailed contract: AP-01 proposal §15.7.
+
+No roles, grants, credentials, SQL or runtime source changed. No database or PostgreSQL acceptance ran. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED; INTERNAL_ONLY / NOT PRODUCTION APPROVED.
