@@ -344,3 +344,23 @@ PR #169 is intentionally draft and not mergeable/releasable yet:
 - No production database touched; nothing merged into main.
 
 Next delivery gate: sync main, execute the focused and full unit suites locally if runtime is available, then PostgreSQL acceptance and browser rehearsal. Keep this PR draft until all gates pass.
+
+### PR #169 current checkpoint — 2026-12-14
+
+- PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+- Latest head: `59eec88155812db3a80be26ae3f91ff2110810b2`
+- Current main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
+- GitHub comparison: 20 commits ahead, 0 behind, 15 changed files.
+- GitHub PR metadata: draft=true, mergeable=true, mergeable_state=clean. Mergeability is a GitHub diff/conflict signal only; it is not acceptance.
+
+Corrections after first PR creation:
+- Local Admin proxy was found to contain a duplicated copy of its body after an unsafe string replacement. It has been rebuilt from current main with only the three catalogue route patterns added; final file is 169 lines (main source was 167 lines).
+- Migration 023 no longer embeds BEGIN/COMMIT; transaction boundary belongs to the canonical migration runner.
+- AP-01 now records that 023 depends on both main 003 (`key_users`) and 005 (`key_audit_events`).
+- Owner approved the catalogue role split; D-05 table and decision record updated.
+
+Remaining blockers are unchanged:
+- No tests executed (Event Core, Local Admin, PostgreSQL, browser/E2E).
+- Canonical runner/manifest remains unapproved; do not apply migration 023.
+- CI quota exhausted.
+- PR stays draft; no merge to main and no production deployment.
