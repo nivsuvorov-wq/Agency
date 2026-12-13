@@ -638,3 +638,12 @@ The matrix is a reconciliation of existing source/audit evidence, not a fresh ex
 ## 21. Buyer-to-commission acceptance execution plan (2026-12-13)
 
 Added `docs/audits/KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`. It sequences acceptance from AP-00 provenance freeze and AP-01 database/migrations through CRM, catalogue/matching, showing, booking/deal, Finance Core, browser E2E and operational rehearsal. The immediate next slice is AP-00 only. This is documentation-only; no source, schema, migration, API, UI, permission or finance-policy change was made. No CI/DB/browser/deployment acceptance was run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 22. AP-00 baseline freeze and migration blocker (2026-12-13)
+
+AP-00 static source review is recorded in `docs/audits/KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`. The frozen main HEAD is `8b287a5b06002e3e1d3d249955182b2cf49341cc`.
+
+The review confirms PR #163/#164 are ancestors of main and contribute the internal Event Core CRM/auth candidate runtime. It also corrects the buyer-domain status: dedicated developer catalogue, Buyer Matching v2, deal lifecycle and showing/property-link repositories are not present in the inspected main paths. Main has deal and Finance persistence primitives, but no mounted deal HTTP/lifecycle or Finance HTTP/UI workflow. Local Admin still defaults to local JSON and a full CRM API bridge is not established by the current main server source.
+
+**AP-01 BLOCKER:** main contains `020_crm_history_integrity.sql`; PR #168 proposes `020_real_estate_catalog.sql` and a registry that omits main's 020. Do not apply or import that registry/migration as written. A unique migration registry and explicit dependency plan must be reviewed before disposable PostgreSQL acceptance. AP-00 is static only; no tests, DB, browser or deployment acceptance were run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
