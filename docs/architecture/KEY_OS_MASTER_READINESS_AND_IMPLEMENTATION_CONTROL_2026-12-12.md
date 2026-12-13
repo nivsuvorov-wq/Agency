@@ -1499,3 +1499,8 @@ Status: DESIGN DRAFT + PURE CONTRACT BUILDER ADDED / TESTS AUTHORED-NOT_RUN / NO
 
 
 WP-0.4ci runtime composition: `bankIntegrations.tochkaStatementRegistry.buildDraft` exposes the pure metadata contract. No HMAC key or persistence implementation is injected; no bank integration is activated. Tests AUTHORED / NOT_RUN.
+
+
+### WP-0.4cj — statement registry persistence
+
+Status: PURE TRANSACTION PLAN + NON-RUNNABLE SQL DRAFT / TESTS AUTHORED-NOT_RUN / NOT PERSISTED. Deterministic sorted advisory locks; same identity + same digest returns existing records without writes; changed/unverifiable digest is a hard conflict. Atomic future insert sequence covers batch, line occurrences, account-scoped transaction observations and candidate-only provenance events. Added `.sql.draft` outside migration discovery with append-only UPDATE/DELETE/TRUNCATE guards. Fingerprint key version is explicit; HMAC rotation and cross-version identity remain owner/security gates. No DB writer, migration, endpoint or runtime activation. Product remains INTERNAL_ONLY / NOT RELEASE_READY.
