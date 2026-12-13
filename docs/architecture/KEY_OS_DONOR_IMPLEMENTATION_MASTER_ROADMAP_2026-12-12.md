@@ -2111,3 +2111,8 @@ Local Admin finance UI теперь явно сообщает, что плате
 ### WP-0.4cm — cash aggregate integrity
 
 Static source review found that the executive period cash-flow UI used a zero fallback when an exact decimal aggregation returned `null` (invalid/unavailable input), conflating unavailable data with a true zero. The fallback was removed: a missing/invalid aggregate now remains unavailable (`—`), and net movement also remains unavailable when either side cannot be calculated. A Local Admin source-contract test was authored to guard this distinction. No change to financial records, reconciliation semantics, bank integration, or schema. Test `AUTHORED / NOT_RUN`; no test runner, Actions, browser, server, PostgreSQL, migration, bank API, storage or deployment run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+### WP-0.4cn — lifetime agent totals: independent movement aggregates
+
+Static review found a join-multiplication defect in the lifetime agent totals query: commission receipt rows and agent payout rows were joined together before aggregation, so multiple receipts and multiple payouts on one deal could multiply both totals. The query now aggregates reconciled commission receipts and agent payouts independently with separate lateral aggregates, then combines the per-deal results. This preserves the existing agent allocation owner, currency grouping, reconciliation statuses and immutable movement history. A source-contract test guards the independent aggregates and rejects the former combined movement join. Test `AUTHORED / NOT_RUN`; no test runner, Actions, browser, server, PostgreSQL, migration, bank API, storage or deployment run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
