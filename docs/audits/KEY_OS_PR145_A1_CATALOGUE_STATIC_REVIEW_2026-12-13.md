@@ -101,3 +101,16 @@ A1 можно считать принятым только после:
 8. проверки UI freshness marker для доступности объекта.
 
 Пока эти пункты не выполнены, статус — `SOURCE_CANDIDATE / ACCEPTANCE_PENDING`. CI не запускался; тесты и PostgreSQL не запускались; миграция не применялась; production не развёртывался.
+
+
+## 6. Migration acceptance harness — дополнительная проверка
+
+Проверен текущий `tests/postgres-acceptance.mjs` и `scripts/run-postgres16-acceptance.mjs`:
+
+- Автоматический migration registry/runner не обнаружен; PostgreSQL acceptance suite вручную перечисляет SQL файлы в порядке выполнения.
+- Fresh-schema сценарий сейчас заканчивает базовую последовательность на `019_employee_auth_challenges.sql`; миграция каталога должна быть явно добавлена после неё.
+- Suite повторно выполняет ряд миграций 010–019 для проверки повторного применения/идемпотентности; это не заменяет отдельный versioned migration ledger.
+- Runner имеет защиту disposable target (PostgreSQL 16, ожидаемая БД/пользователь, пустая public schema, loopback и явный destructive-test consent). Эти safeguards необходимо сохранить.
+- В suite нет A1 catalog repository assertions и нет импорта `createRealEstateCatalogRepository`.
+
+**Решение:** A1 extraction должен включить явное обновление PostgreSQL acceptance suite и отдельный набор catalog assertions. Не создавать «универсальный migration runner» только ради MVP, но вести versioned manifest с точным порядком, checksum, типом migration/preflight и повторяемостью. Preflight SQL не запускать автоматически.
