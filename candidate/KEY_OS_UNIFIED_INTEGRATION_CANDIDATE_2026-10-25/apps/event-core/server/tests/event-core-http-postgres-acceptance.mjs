@@ -141,6 +141,13 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       otherLeadId, contactB.rows[0].id, 'other-' + suffix, otherAgentId
     ]
   );
+  const unassignedLeadId = randomUUID();
+  await pool.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at)
+     VALUES ($1, $2, 'http-acceptance', $3, now())`,
+    [unassignedLeadId, contactA.rows[0].id, 'unassigned-' + suffix]
+  );
 
   const allowedOrigins = [ORIGIN];
   const authRuntime = await createEmployeeLoginRuntime({
@@ -262,6 +269,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
       'hostile Origin must leave domain and audit rows unchanged');
 
+    const beforeManagerDenied = await countDomainRows(pool, managerId);
     const managerWrite = await postJson(
       baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
       { cookie: managerSession.cookie, csrf: managerSession.csrf }
@@ -269,6 +277,8 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(managerWrite.response.status, 403);
     assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
       'manager is not granted agent interaction mutation');
+    assert.deepEqual(await countDomainRows(pool, managerId), beforeManagerDenied,
+      'manager denial must not write under the manager principal');
 
     const otherLeadWrite = await postJson(
       baseUrl, `/api/crm/leads/${otherLeadId}/interactions`, interactionPayload,
@@ -287,6 +297,34 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       { cookie: agentSession.cookie, csrf: agentSession.csrf }
     );
     assert.equal(createLeadAsAgent.response.status, 403);
+    const leadsAfterForbiddenCreate = await pool.query(
+      `SELECT count(*)::int AS n FROM key_leads WHERE provider='http-acceptance'`
+    );
+    assert.equal(leadsAfterForbiddenCreate.rows[0].n, 3,
+      'agent must not create a manual lead');
+
+    const assignmentPayload = {
+      targetAgentId: agentId,
+      expectedCurrentAssigneeId: null,
+      expectedLeadVersion: 1,
+      requestId: 'http-manager-assignment-' + suffix
+    };
+    const assignmentMissingCsrf = await postJson(
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/assignment`, assignmentPayload,
+      { cookie: managerSession.cookie }
+    );
+    assert.equal(assignmentMissingCsrf.response.status, 403);
+    const assignment = await postJson(
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/assignment`, assignmentPayload,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(assignment.response.status, 201);
+    assert.equal(assignment.payload?.item?.assigneeId, agentId);
+
+    const managerTaskList = await fetch(baseUrl + '/api/crm/tasks', {
+      headers: { cookie: managerSession.cookie }
+    });
+    assert.equal(managerTaskList.status, 403, 'manager does not receive agent-scoped task reads');
 
     const created = await postJson(
       baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
