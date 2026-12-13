@@ -437,3 +437,15 @@ These changes establish policy and testable primitives only; passing CI is not p
 - MFA is deferred for all roles; access to real CRM data remains blocked by the separate session, authorization, privacy and production release gates. Migrations 013/014 are not production-applied. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
 **Next safe sequence:** (1) select and pin a maintained Argon2id provider and benchmark on the actual deployment host; (2) resolve the password-length policy conflict; (3) implement and test password verification, login abuse controls, MFA and one-time token delivery; (4) close numeric session lifetime and actual TLS/Origin/proxy configuration; (5) compose the principal/session/CSRF/authorization chain into Event Core and test through the actual HTTP server; (6) only then consider mounting CRM and Finance routes. Do not use test-only hash adapters in a deployed environment.
+
+
+### 11.16 Current Event Core login/CRM source integration and MFA disposition (2026-12-13)
+
+This addendum supersedes earlier historical snapshots in this file that state login/CRM routes are unmounted or that managers/admins require MFA:
+
+- The active candidate `server.mjs` now composes employee login and first-slice CRM runtimes over the canonical PostgreSQL pool and injects login, MFA-seam and CRM handlers into `createKeyHttpServer()`. This source mounting is explicitly authorized by the owner on 2026-12-13 for the INTERNAL_ONLY candidate.
+- MFA is deferred for every role. Successful password verification creates the normal opaque server-side session for agent, manager, admin and operations. Login ignores legacy MFA state and does not issue enrollment or TOTP challenges.
+- `employee-login-runtime.mjs` does not initialize MFA storage, challenge, TOTP or key-provider modules. The reserved MFA handler returns `404 { error: 'mfa_deferred' }`; MFA environment variables are not startup requirements. MFA is not an enabled/operational feature in this release.
+- The password-login service tests cover all four roles with both null and legacy `enabled` MFA state. Runtime acceptance asserts the disabled MFA route; runtime-config tests use no MFA variables. These are test specifications, not executed results.
+- No local test runner, CI, PostgreSQL, actual-server HTTP/browser, deployment or network acceptance was run for these changes. GitHub Actions monthly quota remains exhausted.
+- No production exposure, real client data, production migration or release is authorized. `INTERNAL_ONLY / NOT PRODUCTION APPROVED` remains in force.
