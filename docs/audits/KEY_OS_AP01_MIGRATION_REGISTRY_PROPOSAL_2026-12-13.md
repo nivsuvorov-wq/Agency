@@ -117,13 +117,9 @@ The IDs and filenames in the first column are proposed canonical names for a fut
 
 ### 5.1 Catalogue availability semantics — BLOCKER
 
-The selected PR #168 catalogue migration models `external_availability` as a developer-sourced observation (`available`, `unavailable`, `unknown`) and records source kind/label/note plus checked timestamps. The evolved Phase2 Buyer Matching repository currently filters `key_properties.status='available'`; its companion Phase2 catalogue schema uses a different `status` field with values such as `available/reserved/sold/off_market`.
+The selected PR #168 catalogue migration models `external_availability` as a developer/source-reported observation (`available`, `unavailable`, `unknown`) with source metadata and checked timestamps. `key_properties` has no `status` column at all. The `status` field belongs only to `key_developers` and `key_projects` and represents the agency-maintained partner/project record state.
 
-These are not interchangeable. The integration must adopt two separate concepts:
-- agency catalogue-record lifecycle (whether the record is active/retired);
-- external developer availability observation (available/unavailable/unknown, source and checked-at).
-
-The mismatch is not limited to matching: Phase2 Buyer Matching queries `key_properties.status`; `crm-calendar-event-repository` reads `p.status` for linked units; and `crm-showing-feedback-repository` also selects `p.status AS property_status`. The selected PR #168 schema has no property `status` column. All three read/write paths must be adapted to the same external-availability contract and freshness policy, or the selected catalogue schema must be deliberately extended with a separate agency record-state field. Do not silently overload developer availability with agency reservation state. Matching must use only a sufficiently fresh external observation; stale/missing observations remain unknown and cannot be positive matches. No source merge is authorized by this proposal.
+The mismatch affects three donor paths: Buyer Matching filters and projects `p.status`; Calendar reads `p.status` in linked-unit projections; Showing Feedback selects `p.status AS property_status`. Adapt all three to `external_availability` plus `availability_checked_at`. Do not add a property status column merely to satisfy legacy donor SQL, and do not conflate an agency-side reservation state with the developer's stock observation. No numeric freshness threshold is approved; until one is, treat the field as last-reported information and require manual/developer reconfirmation before client-facing availability promises. No source merge is authorized by this proposal.
 
 ### 5.2 Booking is an agency record of developer confirmation — BLOCKER
 
@@ -137,7 +133,7 @@ The selected lifecycle refinement (071) requires `signed_at` for `contract_signe
 - signed contract milestone, not booking preference, is the `won` commercial outcome;
 - attachment is optional, not a mandatory prerequisite;
 - booking confirmation remains separately recordable without a document;
-- the lifecycle and CRM lead outcome must be synchronized transactionally or through an explicitly reconciled command; no silent double source of truth.
+- the commercial read model should derive `won` from the committed manager-confirmed `contract_signed` event; do not write `won` into operational `key_leads.status` or create a second writable outcome field without separate approval.
 
 ### 5.4 Purchase-only intake discriminator — NEW MIGRATION REQUIRED
 
