@@ -68,7 +68,7 @@ export function buildTochkaStatementRegistryDraft({
 
   const accountRef = requiredText(canonicalAccountRef, 'canonical_account_ref', 120);
   const importedAtValue = requiredText(importedAt, 'imported_at', 40);
-  if (Number.isNaN(Date.parse(importedAtValue)) || !/[zZ]|[+-]\d{2}:?\d{2}$/.test(importedAtValue)) {
+  if (!TIMESTAMP.test(importedAtValue) || Number.isNaN(Date.parse(importedAtValue))) {
     throw invalid('invalid_registry_imported_at');
   }
   const parser = requiredText(parserVersion, 'parser_version', 80);
