@@ -96,6 +96,14 @@ export function buildTochkaStatementRegistryDraft({
     throw invalid('registry_line_count_out_of_range');
   }
 
+  for (const [field, value] of Object.entries({
+    opening_balance: preparedImport.balanceCheck.openingBalance,
+    reported_closing_balance: preparedImport.balanceCheck.reportedClosingBalance,
+    calculated_closing_balance: preparedImport.balanceCheck.calculatedClosingBalance
+  })) {
+    if (typeof value !== 'string' || !SIGNED_MONEY.test(value)) throw invalid('registry_' + field + '_invalid');
+  }
+
   const batchIdentity = 'tochka:' + accountFingerprint + ':' + statementFingerprint;
   const seen = new Set();
   const lines = preparedImport.lines.map((line, index) => {
