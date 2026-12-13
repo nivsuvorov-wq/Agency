@@ -263,3 +263,22 @@ The selected lifecycle sequence uses attachments metadata migration 027, lifecyc
 - The calendar event, showing integrity, property link, feedback, outbox event-type and command-idempotency migrations must be exercised together; source presence alone is insufficient.
 
 These are static source findings only. No tests, SQL execution or database inspection were performed.
+
+### 10.7 Additional DDL and transaction-boundary review
+
+- Original donor attachment migration `034_crm_attachments.sql` and calendar idempotency migration `074_calendar_event_command_idempotency.sql` do not contain explicit `BEGIN/COMMIT` wrappers. The canonical integration runner must wrap each selected migration in an explicit transaction, or the new canonical files must add reviewed transaction boundaries. Do not rely on partial DDL execution being harmless.
+- The attachment metadata schema has `uploaded_by`, `deleted_by` and attachment-audit `actor_id` UUIDs without foreign keys to `key_users`. Decide whether this is intentional historical retention or an integrity gap; do not silently add/delete actor FK semantics during extraction.
+- The calendar event base migration has separate FKs for `lead_id` and `contact_id`; showing integrity adds a unique composite key for event/lead/contact and uses it for interaction/task references, but does not itself enforce that the event's lead and contact are the same pair in `key_leads`. Confirm a suitable unique target exists and add a composite integrity constraint or prove the server command enforces the pair transactionally.
+- The showing feedback repository checks that the current principal is the responsible agent and that the showing window has ended. The database trigger checks completed/held showing integrity but does not independently bind `actor_id` to `responsible_agent_id` or check the end-time condition on insert. Treat those as explicit API authorization/time-window tests; decide whether the DB boundary should also enforce them.
+- Calendar event command idempotency has update/delete guards but no truncate guard in its donor migration. Review whether the append-only policy requires a truncate guard, consistent with audit/outbox tables.
+- Buyer Matching v2 metadata uses JSONPath functions for criterion validation. Pin and test the PostgreSQL major version that supports the exact expression; the current main inventory does not declare a tested runtime DB version.
+
+### 10.8 Refined AP-01 blockers
+
+The static dependency review now has four cross-cutting blockers before a final allowlist can be approved:
+1. Align the selected external-availability catalogue with Buyer Matching, Calendar and Showing Feedback reads; define freshness semantics without inventing a time threshold.
+2. Enforce lead/contact pair integrity for calendar events and confirm the intended actor/time-window boundary for showing feedback.
+3. Decide transaction wrappers, rerun policy and immutability behavior for migrations 025, 027 and 033–036; pin the PostgreSQL major version.
+4. Complete the purchase-only `request_type` data preflight and lead `contract_signed → won` cross-aggregate command design.
+
+These are review findings, not proposed code changes. No SQL or runtime tests were run.
