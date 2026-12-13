@@ -48,6 +48,7 @@
 6. [Архитектура](architecture/).
 7. [Операционные контракты и gap reports](operations/).
 8. [Технические аудиты](audits/).
+9. [Выбор Argon2id Node package](security/KEY_OS_ARGON2ID_NODE_PACKAGE_SELECTION_2026-11-01.md) — решение о библиотеке и текущий статус реализации; runtime acceptance и production approval остаются открытыми.
 9. [Кандидат и CI evidence](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/), [внутренние релизы](../releases/internal/).
 
 ## Каталоги
