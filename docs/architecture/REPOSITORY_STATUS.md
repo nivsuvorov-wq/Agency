@@ -467,7 +467,7 @@ monthly GitHub Actions quota. The candidate remains `INTERNAL_ONLY / NOT PRODUCT
 
 The acceptance harness now independently enforces the disposable PostgreSQL target, even
 when invoked directly. The safe runner and harness share a live check for exact database/user,
-PostgreSQL 16, TCP loopback address, empty public schema objects (relations, routines, types,
+PostgreSQL 16, loopback URL plus loopback/RFC1918-private TCP server and client addresses (including the documented Docker bridge), empty public schema objects (relations, routines, types,
 extensions), and absence of stale `keyos_it_*` schemas. Both npm PostgreSQL scripts use the
 same guarded runner. Unit tests for the live guard were added.
 
