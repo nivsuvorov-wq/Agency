@@ -139,15 +139,15 @@ test('agent summary distinguishes historical outstanding from currently payable 
 
 test('cash summary preserves unavailable aggregates instead of rendering fabricated zeroes', () => {
   const panelStart = appSource.indexOf('function renderCrmFinancePanel');
-  const panelEnd = appSource.indexOf('\\nasync function createBuyerNoShowRecontactTask', panelStart);
+  const panelEnd = appSource.indexOf('\nasync function createBuyerNoShowRecontactTask', panelStart);
   const panel = appSource.slice(panelStart, panelEnd);
   const cashStart = panel.indexOf('const periodCashRows=movementCurrencies.map');
   const cashEnd = panel.indexOf('const transferRows=', cashStart);
   assert.notEqual(cashStart, -1);
   assert.notEqual(cashEnd, -1);
   const cash = panel.slice(cashStart, cashEnd);
-  assert.match(cash, /const inflow=amount\\('inflow','reconciled'\\),outflow=amount\\('outflow','reconciled'\\);/);
-  assert.doesNotMatch(cash, /amount\\('inflow','reconciled'\\)\\s*\\|\\|\\s*'0/);
-  assert.doesNotMatch(cash, /amount\\('outflow','reconciled'\\)\\s*\\|\\|\\s*'0/);
-  assert.match(panel, /const amountText=value=>value==null\\?'—':number\\(value\\);/);
-});
+  assert.match(cash, /const inflow=amount\('inflow','reconciled'\),outflow=amount\('outflow','reconciled'\);/);
+  assert.doesNotMatch(cash, /amount\('inflow','reconciled'\)\s*\|\|\s*'0/);
+  assert.doesNotMatch(cash, /amount\('outflow','reconciled'\)\s*\|\|\s*'0/);
+  assert.match(panel, /const amountText=value=>value==null\?'—':number\(value\);/);
+});;
