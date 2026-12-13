@@ -15629,3 +15629,251 @@ Specification only; NOT RUN.
 Recommended sequence: confirm Event Core identity authority and employment/account boundary; resolve provisioning authority, activation delivery, password policy and MFA recovery; complete mounted protected credential lifecycle only after separate source authorization; define membership commands against WP-09X without access inheritance; build scoped directory and mover/leaver workflows after route/field/audit contracts; verify revocation, handover, rehire and privacy evidence; only then implement under explicit authorization.
 
 Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, employee record, credential, invitation, session, MFA, team membership, reassignment, finance or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 85. WP-09Z — First-Release Team Workload, Capacity & Assignment Governance
+
+**Status:** documentation-only. This contract defines transparent team workload, manager-led assignment, reassignment and capacity decision support. It does not activate assignment UI, create a capacity engine, grant permissions or authorize automatic distribution.
+
+### 85.1 Purpose and first-release boundary
+
+This package connects organizational structure (WP-09X), employee lifecycle (WP-09Y), roles and operating governance (WP-09W), My Day/tasks (WP-09D), manager assignment and handoff (WP-08S), manager workbench (WP-08T), Needs Attention (WP-08U), goals (WP-09I) and management analytics (WP-09G).
+
+First release remains **manual manager assignment**. Workload is decision support, not an instruction to assign, reassign, close, deprioritize or transfer work. A recommendation, threshold or score never grants authorization. Existing assignment command source presence does not mean the complete BFF, named-action, UI and acceptance path is ready.
+
+### 85.2 Canonical concepts
+
+| Concept | Meaning | Not equivalent to |
+|---|---|---|
+| Team membership | Effective-dated organizational relationship | Lead ownership or data access |
+| Reporting manager | Accountability relationship | Universal subordinate-record visibility |
+| Lead responsible employee | Current operational owner | Original creator, source or booking agent |
+| Assignment event | Audited change of operational responsibility | Rewrite of historical attribution |
+| Task assignee | Owner of a particular task | Lead owner by default |
+| Showing responsibility | Explicit calendar/showing responsibility | Deal owner or booking recorder |
+| Booking-agent snapshot | Immutable attribution at confirmed booking | Current lead owner |
+| Workload | Defined set of open work facts | Universal productivity score |
+| Capacity | Advisory estimate of operational bandwidth | Permission or performance verdict |
+| Availability | Explicitly maintained fact with effective dates | Presence inferred from inactivity |
+| Recommendation | Advisory output for manager review | Executable command |
+
+A team transfer does not silently transfer leads, tasks, showings, bookings, deals, documents or finance records. Team membership, reporting line and assignment are independent relationships.
+
+### 85.3 First-release assignment policy
+
+1. A manager with explicit scope reviews incoming or unassigned work.
+2. The manager selects an eligible active employee and uses a supported canonical assignment command.
+3. The server validates actor, action, resource scope, employee state, current assignment and expected version.
+4. Existing supported open-task handoff semantics remain atomic with assignment; unrelated tasks and calendar events are not implicitly transferred.
+5. The response identifies previous/new owner and explicit handoff effects.
+6. Duplicate requests do not create duplicate assignment history or duplicate handoffs.
+7. Stale versions fail with a conflict and require a fresh read and manager decision.
+8. Completed/cancelled tasks remain terminal.
+9. Lead source, received time, creator, first-response actor, showing evidence, booking-agent snapshot, deal history and finance evidence remain unchanged.
+10. No round-robin, automatic balancing, self-claim queue or bulk reassignment is authorized for first release.
+
+Manual manager lead intake remains an accepted temporary boundary. Provider adapters and automatic routing remain deferred until their own contracts and authorization are approved.
+
+### 85.4 Workload metric dictionary
+
+Workload views must show each component separately, with definition, scope, time window and as-of timestamp:
+
+- **Open leads:** currently active leads assigned to the employee; inclusion/exclusion of archived, duplicate-review and unqualified states must be explicit.
+- **Open tasks:** canonical tasks in open state assigned to the employee; completed/cancelled excluded.
+- **Upcoming showings:** scheduled events assigned to or involving the employee in a named period; cancelled and attendance states shown distinctly.
+- **Active deal coordination:** deals with an explicit current operational responsibility, not every historically associated deal.
+- **Unassigned work:** records without a current responsible employee and with an actionable resolution path.
+- **Overdue work:** only work with an approved due timestamp, timezone and calendar/SLA definition.
+- **Blocked work:** explicit blocker reason/state, not inferred from silence or age.
+- **Availability exceptions:** approved operational availability or absence facts with effective intervals; sensitive HR reasons excluded.
+
+The existing 48-hour untouched signal is elapsed time without a registered outbound interaction; it is not proof of no contact and must not be relabelled as a working-hours SLA. Do not combine leads, tasks, showings and deals into an opaque score. If a composite indicator is later approved, expose components, weights, model version, freshness and exclusions.
+
+### 85.5 Capacity and availability
+
+Capacity is a planning input, not a personnel judgment. First release may show transparent counts and explicit availability facts only where the source is reliable. Record counts do not equal hours or complexity.
+
+Any later capacity model must specify units, work-item classes, empirical basis for weights, treatment of part-time schedules/onboarding/leave, working calendar and timezone, data freshness, correction path, model version and safeguards. No standard workweek, shift length, SLA or productivity target is invented.
+
+Availability must be explicit, effective-dated and minimally represented. Do not store or expose sensitive HR reasons in general team metadata or workload views. Unknown availability remains unknown, not available by default.
+
+### 85.6 Assignment eligibility and recommendations
+
+Candidate eligibility may use only approved, attributable facts:
+- active employee/account state as separately defined by WP-09Y;
+- effective primary membership and approved additional membership;
+- explicit eligibility for the work type;
+- maintained operational availability;
+- current workload components and freshness;
+- formally recorded qualification, only where approved for the work type;
+- an auditable restriction/conflict flag from an authoritative source.
+
+Do not infer eligibility from job title, historical sales, personal relationship, device presence, message response time or informal opinion. Training completion alone does not grant technical permission. Recommendations explain the facts used and show missing data. A manager can dismiss a recommendation without action; it cannot execute a command or penalize an employee.
+
+### 85.7 Reassignment and handoff
+
+A reassignment review identifies target record, current owner, proposed successor, reason, effective time, approving actor and expected handoff. The manager reviews open tasks/due dates, upcoming showings, client commitments, active deal/document coordination, pending follow-ups and relevant ownership restrictions.
+
+Only explicitly supported handoff rules apply. Unsupported work remains with its current owner and appears as an exception. When an employee becomes inactive or leaves, WP-09Y/WP-09Q revocation and identity-retention rules apply; open work is enumerated and successor selection is explicit. No “assign everything to manager” fallback is assumed. Historical actor identity and booking-agent snapshot remain immutable.
+
+### 85.8 Manager workload workspace
+
+Target view, subject to source support and server authorization:
+
+1. **Unassigned queue:** count, age and next action, minimal client details until authorized record opening.
+2. **Team summary:** open leads, open tasks, upcoming showings and active deal coordination as separate metrics.
+3. **Employee workload detail:** authorized aggregates and only records permitted by resource/field scope.
+4. **Assignment review:** current owner, proposed owner, handoff impact, reason and explicit confirmation.
+5. **Exceptions:** unavailable owner, no successor, stale projection, overdue task, conflicting assignment or unresolved handoff.
+6. **History:** actor, timestamp, reason, previous/new owner and canonical command result.
+
+This is not an employee surveillance feed. It must not expose broad client PII, private HR notes, unrelated conversations or finance data because a user manages a team. Existing manager task-control and assignment UI gates remain closed until exact route, named action, field scope, audit and negative acceptance evidence pass.
+
+### 85.9 Analytics and fairness
+
+Reports distinguish current operational owner, event-time owner, lead receipt cohort, assignment cohort, activity actor, task assignee, booking-agent snapshot and current team. Comparisons require consistent periods, team structure, source quality, lead mix, assignment policy and workload definitions. Reorganization boundaries must be visible. Missing historical attribution is unavailable, not inferred from current membership.
+
+No leaderboard or opaque composite productivity score is introduced by default. Any comparative indicator requires owner approval, metric definition, fairness review and documented purpose. It cannot alone determine compensation, discipline, access, promotion or termination.
+
+### 85.10 Security, privacy and audit
+
+- Workload read models enforce Resource Authorization Layer and field-level scope.
+- Membership, reporting line and recommendation are not permissions.
+- Sensitive client fields load only through authorized record detail.
+- HR/leave reasons remain outside general-purpose team metadata.
+- Assignment history records actor, target, previous/new owner, reason, timestamp, expected version, idempotency outcome and explicit handoff effects.
+- Corrections append new evidence; they do not rewrite history.
+- Cross-team analytics and export require separate named permissions and purpose.
+- Agent finance remains deferred; manager finance remains separately authorized.
+- Booking confirmation remains manager-only: `deal.booking.record_confirmed`; no developer URL/document is mandatory.
+- KEY OS does not reserve or mutate developer inventory. Actual transfers remain bank-executed.
+
+### 85.11 Projection freshness and failure behavior
+
+Every workload component discloses source timestamp/as-of time, scope, period, calculation version and partial-failure state. A failed task projection is not zero tasks; stale showing data is not confirmed availability; a missing deal feed is not proof of no active deals.
+
+Canonical command commit and projection refresh are separate:
+- command commit is authoritative;
+- refresh may lag or fail;
+- failed refresh never replays assignment;
+- UI marks component stale and permits safe read refresh;
+- idempotency protects repeated submission;
+- duplicate/no-op is not counted as new assignment activity.
+
+No new queue, scheduler, event bus or generic workflow engine is introduced.
+
+### 85.12 First-release delivery sequence
+
+1. Approve manager assignment scopes under WP-09Q/WP-09W/WP-09X/WP-09Y.
+2. Resolve manager overview PII/task-row scope defect before broad team workload display.
+3. Verify assignment command, task handoff, BFF route and named-action enforcement against WP-08S.
+4. Define workload components readable from canonical sources without new schema.
+5. Deliver read-only aggregates with freshness and scope disclosure.
+6. Keep assignment controls gated until route parity, field authorization, audit and negative cases pass.
+7. Add explicit reassignment review and canonical read-back.
+8. Consider capacity weights or distribution automation only in a separately approved later phase.
+
+### 85.13 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| WLC-01 | P0 | Approve manual assignment authority and manager scope | Approved decision matrix |
+| WLC-02 | P0 | Resolve manager overview PII/task-row scope defect | Negative scope evidence |
+| WLC-03 | P0 | Verify assignment BFF and named-action reachability | Route/action trace |
+| WLC-04 | P0 | Verify atomic open-task handoff | Command contract and acceptance |
+| WLC-05 | P0 | Define workload metric dictionary | Approved definitions |
+| WLC-06 | P0 | Define unassigned-work queue scope | Query/field-scope contract |
+| WLC-07 | P1 | Build read-only team workload composition | Freshness-aware read model |
+| WLC-08 | P1 | Define employee workload detail access | Resource authorization matrix |
+| WLC-09 | P1 | Define explicit availability/absence fact | Owner-approved data contract |
+| WLC-10 | P1 | Define reassignment impact preview | Handoff review contract |
+| WLC-11 | P1 | Define unresolved-successor exception | Manager resolution procedure |
+| WLC-12 | P1 | Define workload history/event-time attribution | Audit/reporting contract |
+| WLC-13 | P1 | Define partial projection failure behavior | UX/read-model acceptance |
+| WLC-14 | P2 | Evaluate capacity weights using observed evidence | Validated model proposal |
+| WLC-15 | P2 | Define fairness review for comparative metrics | Approved fairness policy |
+| WLC-16 | P2 | Evaluate future distribution automation separately | New owner authorization |
+| WLC-17 | P2 | Define workload export/privacy restrictions | Named permission and retention |
+| WLC-18 | P2 | Reconcile workload reporting with goals and analytics | Cross-domain metric trace |
+
+### 85.14 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Team membership alone does not assign a lead.
+2. Team membership alone does not grant access to the lead.
+3. Reporting-manager relationship alone does not grant access to every subordinate record.
+4. Manual manager assignment remains the first-release default.
+5. No round-robin or automatic distribution occurs without separate approval.
+6. Unassigned queue excludes records outside viewer scope.
+7. Workload components display definitions and as-of timestamps.
+8. Missing workload data is unknown, not zero.
+9. Open task count excludes completed and cancelled tasks.
+10. Overdue status requires approved due-time and calendar definition.
+11. The 48-hour untouched signal is not labelled an SLA.
+12. Lead and task counts are not collapsed into an unexplained score.
+13. Capacity does not infer a standard workweek or shift.
+14. Availability requires explicit source and effective interval.
+15. Sensitive HR/leave reasons are not exposed in team workload views.
+16. Candidate eligibility uses approved and attributable facts only.
+17. Job title does not independently establish assignment eligibility.
+18. Training completion does not grant technical permission.
+19. Recommendation can be dismissed without assignment.
+20. Recommendation does not execute a command.
+21. Assignment requires current owner, target owner and authorized actor.
+22. Assignment uses optimistic concurrency and rejects stale versions.
+23. Duplicate assignment request does not create duplicate history or handoff.
+24. Assignment response records previous and new owner.
+25. Eligible open-task handoff is atomic with assignment.
+26. Completed/cancelled tasks remain terminal after reassignment.
+27. Unrelated calendar events are not silently reassigned.
+28. Reassignment preserves original lead receipt/source attribution.
+29. Reassignment preserves immutable booking-agent snapshot.
+30. Reassignment does not alter deal or finance ownership evidence.
+31. Employee offboarding triggers explicit open-work review.
+32. Historical actor identity remains attributable after access revocation.
+33. Work without a successor remains a visible exception.
+34. Manager workload view does not expose unnecessary client PII.
+35. Manager workload view does not expose unrelated team records.
+36. Failed projection is not represented as an empty workload.
+37. Projection refresh failure does not replay canonical assignment.
+38. Command success is distinguished from projection freshness.
+39. Comparative reports disclose team changes and source limitations.
+40. No leaderboard or opaque composite productivity score is introduced by default.
+
+### 85.15 Open owner decisions
+
+1. Which managers may assign leads, and to which explicit team/resource scopes?
+2. Is first-release assignment limited to managers, or does an explicitly approved operations role participate?
+3. Which lead states are eligible for assignment and reassignment?
+4. Which task types are included in atomic assignment handoff?
+5. Which open tasks remain with the prior employee after lead reassignment?
+6. Who resolves work when an employee leaves and no successor is available?
+7. Which workload components are essential for the first manager workspace?
+8. What time windows apply to upcoming showings and open tasks?
+9. Is availability/absence recorded in KEY OS or maintained externally?
+10. Which minimal availability facts may be stored without sensitive HR reasons?
+11. Are additional memberships sufficient for assignment eligibility, or is explicit work-type eligibility required?
+12. Which qualifications, if any, are authoritative enough to inform assignment recommendations?
+13. What freshness threshold is acceptable for each workload component?
+14. Which workload aggregates may managers see across multiple teams?
+15. Are capacity weights needed in first release, or are transparent counts sufficient?
+16. Which comparative workload metrics require fairness review and owner approval?
+17. Who approves a future automatic distribution proposal?
+18. What retention period applies to assignment reasons, handoff evidence and workload snapshots?
+
+### 85.16 Readiness conclusion and next sequence
+
+**Verdict: team workload and assignment governance are specified, not implemented or operationally accepted.** First release should use manual manager assignment and transparent read-only workload facts. Current assignment source behavior must not be treated as available until the BFF, named-action, UI and end-to-end gates documented in WP-08S are satisfied. Manager task-control and broad workload visibility remain authorization-sensitive.
+
+Recommended sequence:
+1. Approve manager assignment scopes and workload definitions.
+2. Resolve manager overview PII/task-row scope defect.
+3. Verify exact assignment command, BFF route, named action and task handoff.
+4. Define minimal read-only workload composition from existing canonical sources.
+5. Accept freshness, partial failure, reassignment and offboarding scenarios.
+6. Only after separate authorization, implement narrowly scoped UI/API work and run the approved acceptance plan.
+
+Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, employee availability, assignment, reassignment, finance or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
