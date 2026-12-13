@@ -322,3 +322,14 @@ The bounded AP-01 migration design is documented in `KEY_OS_AP01_MIGRATION_REGIS
 Static review identified a critical semantic mismatch: the selected PR #168 catalogue schema uses developer-sourced `external_availability` and source freshness, while the evolved Buyer Matching, Calendar and Showing Feedback repositories read the older `key_properties.status` field. All three must be adapted to the same fresh external availability observation and must not mutate or claim authority over developer stock. A purchase-only `request_type` migration is also required; ambiguous legacy intent must remain unresolved. The selected lifecycle path requires `signed_at` and manager confirmation while allowing optional attachment evidence. Developer booking confirmation remains recordable without a mandatory link/document.
 
 AP-01 remains preparation-only. No SQL/source change, migration application, PostgreSQL test, browser test or deployment acceptance was performed. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+### AP-01 source-contract refinement (2026-12-13)
+
+Static source inspection confirms the selected catalogue schema has no `key_properties.status`; the authoritative fields are `external_availability` and `availability_checked_at`. Buyer Matching, Calendar and Showing Feedback donor repositories must be adapted to those fields. Add database-level consistency checks for availability/price checked timestamps. No freshness window is approved; values are last-reported observations until an owner-approved policy exists, and client-facing availability promises require manual/developer reconfirmation.
+
+The calendar schema must use main migration 009's `key_leads_lead_contact_uq` for a composite lead/contact FK. Showing feedback actor ownership and end-time checks currently rely on repository logic and need direct-SQL boundary acceptance.
+
+The main lead schema has no `request_type`, buyer `request_details` or persisted `commercial_outcome`. AP-02 must update manual/provider ingress and read models together with the purchase-only migration; seller-side fields are excluded, and legacy ambiguity remains unresolved. Commercial `won` should be derived from the manager-confirmed `contract_signed` lifecycle event, never written into operational lead `status`; `lost` remains deferred pending policy approval.
+
+No source/SQL changes, migration execution, PostgreSQL, API or browser tests were performed. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
