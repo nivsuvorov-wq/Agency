@@ -32,12 +32,11 @@ function optionalText(value, field, max) {
   return text(value, field, max);
 }
 function money(value, field = 'amount') {
-  const normalized = typeof value === 'number' && Number.isFinite(value)
-    ? String(value)
-    : value;
-  if (typeof normalized !== 'string' || !DECIMAL.test(normalized) ||
-      /^0(?:\.0{1,6})?$/.test(normalized)) throw invalid(field);
-  return normalized;
+  // Monetary values must cross the API boundary as decimal strings.
+  // Accepting JS Number here can persist an already-rounded IEEE-754 value.
+  if (typeof value !== 'string' || !DECIMAL.test(value) ||
+      /^0(?:\.0{1,6})?$/.test(value)) throw invalid(field);
+  return value;
 }
 function currency(value) {
   if (typeof value !== 'string' || !CURRENCY.test(value)) throw invalid('currency');
