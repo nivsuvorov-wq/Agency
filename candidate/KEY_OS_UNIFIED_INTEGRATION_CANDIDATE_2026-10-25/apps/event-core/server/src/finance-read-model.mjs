@@ -715,7 +715,7 @@ export function createFinanceReadModel(pool, {
            ORDER BY u.display_name,p.currency`,
           [toDate]
         );
-        return Object.freeze({ items: result.rows, totals: totals.rows, from: fromDate, to: toDate });
+        return Object.freeze({ items: result.rows, totals: totals.rows, balancesAsOf: balancesAsOf.rows, asOfDate: toDate, from: fromDate, to: toDate });
       });
     },
 
