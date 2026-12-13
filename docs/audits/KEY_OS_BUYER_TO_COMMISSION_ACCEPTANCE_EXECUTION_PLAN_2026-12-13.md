@@ -70,7 +70,7 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 **Work:**
 - Reconcile the bounded migration proposal in `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`; it is a design document, not an executable allowlist.
 - Preserve main migrations and blob identities, especially `020_crm_history_integrity.sql`; do not apply PR #168's registry as written.
-- Resolve catalogue/matching schema semantics: developer-sourced `external_availability` vs legacy donor `key_properties.status`; matching must use fresh external observations, not an agency-side reservation state.
+- Resolve catalogue/matching/calendar schema semantics: selected catalogue uses developer-sourced `external_availability`; donor Buyer Matching, Calendar and Showing Feedback currently read `key_properties.status`. Align all read paths and freshness rules; never conflate external availability with agency record state.
 - Add the purchase-only `request_type` discriminator with explicit legacy backfill rules; ambiguous/rental/seller records remain unresolved.
 - Reconcile exact dependencies for queue/outbox, calendar/showing, buyer matching, booking/deal lifecycle and optional signed-contract evidence; exclude the generic workflow engine and Finance Agent.
 - Validate ordered migration IDs, checksums, SQL references, constraint idempotency, preflight rules and migration-history strategy.
