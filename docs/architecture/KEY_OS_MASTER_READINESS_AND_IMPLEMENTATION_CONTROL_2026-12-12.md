@@ -1403,3 +1403,8 @@ Draft: `docs/finance/KEY_OS_UNIFIED_OBLIGATION_REGISTER_DESIGN_DRAFT_2026-12-13.
 ### WP-0.4bs — obligation lifecycle and approval workflow (2026-12-13)
 
 Draft: `docs/finance/KEY_OS_OBLIGATION_LIFECYCLE_AND_APPROVAL_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Current inspected source exposes planned/accrued/cancelled only and lacks a separate approval/accrual command workflow. Proposed lifecycle distinguishes planning, submission, approval, recognition/accrual, cancellation before accrual, computed settlement and overdue. Accrued obligations remain immutable pending a separately approved correction policy. No schema/source/migration/test/Actions/DB/runtime/browser/deployment activity.
+
+
+### WP-0.4bt — CFO financial calendar and liquidity forecast (2026-12-13)
+
+Draft: `docs/finance/KEY_OS_CFO_FINANCIAL_CALENDAR_AND_LIQUIDITY_FORECAST_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. The calendar distinguishes reconciled actual cash, accrued obligation outstanding, approved/planned commitments and forecast inflows; account/currency-separated forecasts; evidence-based scenarios; cash-shortfall warnings; as-of cutoffs and immutable forecast snapshots. No inferred opening balance, FX, probabilities or liquidity buffer. No payment execution. No schema/source/migration/tests/Actions/DB/runtime/browser/deployment activity.
