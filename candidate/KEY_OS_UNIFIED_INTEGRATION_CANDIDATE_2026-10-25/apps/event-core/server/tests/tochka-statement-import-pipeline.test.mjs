@@ -130,3 +130,21 @@ test('pipeline does not overwrite an existing archived statement and stops for i
   assert.equal(result.cashMovementsCreated, false);
   assert.equal(calls.some(call => call[0] === 'identityLookup'), false);
 });
+
+
+test('pipeline formats negative fractional cash movement net without floating-point arithmetic', async () => {
+  const result = statement({
+    openingBalance: '100.00',
+    closingBalance: '99.50',
+    transactions: [{
+      sourceIdentity: 'tochka:account-001:tx-out', sourceTransactionId: 'tx-out',
+      bookingDate: '2026-12-10', valueDate: '2026-12-10', amount: '0.50', amountNat: null,
+      currency: 'RUB', direction: 'outflow'
+    }]
+  });
+  const { pipeline } = fixture({ result });
+  const prepared = await pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
+  assert.equal(prepared.balanceCheck.transactionNet, '-0.5');
+  assert.equal(prepared.balanceCheck.calculatedClosingBalance, '99.5');
+  assert.equal(prepared.balanceCheck.status, 'matched');
+});
