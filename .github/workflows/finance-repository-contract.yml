@@ -1,0 +1,33 @@
+name: Finance repository contract tests
+
+on:
+  pull_request:
+    paths:
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/finance-repository.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/finance-read-model.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/finance-repository.test.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/finance-read-model.test.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/finance-schema.test.mjs'
+      - 'docs/finance/CFO_COCKPIT_DATA_CONTRACT.md'
+      - '.github/workflows/finance-repository-contract.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finance-repository-contract-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  finance-repository:
+    name: Finance repository and read-model tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Run finance repository contract tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: node --test tests/finance-repository.test.mjs tests/finance-read-model.test.mjs tests/finance-schema.test.mjs
