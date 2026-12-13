@@ -713,12 +713,12 @@ export function createFinanceReadModel(pool, {
            )
            SELECT p.agent_id,u.display_name AS agent_name,p.currency,p.month,p.as_of_date,
                   sum(p.net_received*p.rate_percent/100)::text AS earned_to_date,
-                  sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)::text AS evidence_eligible_to_date,
+                  sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)::text AS evidence_eligible_under_current_evidence_state,
                   sum(p.paid_total)::text AS registered_payouts_to_date,
                   sum(p.reconciled_paid)::text AS reconciled_payouts_to_date,
                   sum(p.pending_paid)::text AS pending_reconciliation_payouts_to_date,
                   (sum(p.net_received*p.rate_percent/100)-sum(p.reconciled_paid))::text AS earned_minus_reconciled_paid,
-                  GREATEST(sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)-sum(p.paid_total),0)::text AS provisional_available_to_date
+                  GREATEST(sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)-sum(p.paid_total),0)::text AS provisional_available_under_current_evidence_state
            FROM per_deal_month p JOIN key_users u ON u.id=p.agent_id
            GROUP BY p.agent_id,u.display_name,p.currency,p.month,p.as_of_date
            ORDER BY p.month DESC,u.display_name,p.currency`,
