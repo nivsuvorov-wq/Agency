@@ -12,8 +12,8 @@
 | D-01 | Canonical backend/domain-write owner | OWNER-DECIDED | Event Core is the sole CRM backend/API and persistence owner; Local Admin is client-only | All CRM integration |
 | D-02 | Business/organization boundary | OWNER-DECIDED | One agency, one legal entity; no multi-tenant or organization/membership layer | Scope/schema |
 | D-03 | Identity/session authority | OWNER-DECIDED (2026-10-31) | Native KEY OS employee accounts: each employee has an individual login and password; Event Core owns credential verification and opaque server-side sessions. No external SSO/managed IdP dependency in the initial model. Login identifier and credential lifecycle details remain open. | Protected API |
-| D-04 | Trusted principal contract | OPEN | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
-| D-05 | Role and permission matrix | PARTIALLY DECIDED | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
+| D-04 | Trusted principal contract | OWNER-APPROVED (2026-11-01); runtime/environment acceptance pending | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
+| D-05 | Role and permission matrix | FIRST-SLICE ACTION POLICY OWNER-APPROVED (2026-11-01); broader matrix remains open | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
 | D-06 | Lead assignment lifecycle | PARTIALLY OWNER-DECIDED | Manager assigns/reassigns; initial reason optional, reassignment reason mandatory; same-agent no-op; atomic current state/history/audit | Lead routing |
 | D-07 | Task assignee, visibility and reassignment handoff | OWNER-DECIDED | Independent task assignee; task visible to assignee OR current lead owner; manager chooses each open task recipient during lead reassignment | Task schema/API |
 | D-08 | Contact identity and deduplication | PARTIALLY OWNER-DECIDED | Shared contact across leads/agents; normalized phone/email collision warns for manual review; merge manual only, never automatic | Contacts/PII |
@@ -59,7 +59,7 @@ Internal security remains mandatory: server authentication, employee roles, agen
 
 **Explicitly not decided:** whether the login identifier is email or a separately assigned username; password enrollment/reset process; invitation/bootstrap ownership; MFA; session idle/absolute lifetimes; rate-limit and lockout thresholds; production secret and email-delivery services. Do not silently infer these from this decision.
 
-**D-04 remains OPEN.** The trusted-principal contract and HTTP integration must be completed and tested before protected routes are mounted.
+**D-04 policy contract was OWNER-APPROVED on 2026-11-01.** The feature modules are integrated and the active Event Core entrypoint now mounts employee login, MFA and CRM handlers under the owner's explicit 2026-12-13 authorization, superseding the 2026-12-12 source-containment instruction for the internal candidate. Runtime startup, HTTP/PostgreSQL acceptance, deployment boundary and production approval remain pending. The separate 2026-12-12 MFA policy update (MFA deferred for all roles) must be reconciled with the current login-service behavior, which still requires an MFA pre-auth challenge for managers/admins.
 
 **Minimum principal**
 - `user_id`
@@ -119,8 +119,8 @@ Reassignment and audit/history commit atomically; stale concurrent reassignment 
 - Manager receives a narrow handoff capability to view and select recipients for open tasks linked to the lead being reassigned; this is not general task access.
 
 **Implementation still open**
-- Eligible task-recipient set and behavior when manager chooses the current assignee again.
-- Atomic command/transaction combining lead reassignment with every open-task recipient choice; partial handoff must roll back.
+- Eligible task recipients: active KEY OS agents only — OWNER-APPROVED 2026-12-12 (Issue #48). Current executor may be retained if still eligible; no manager/admin/operations exception. Issue #48 remains open for implementation and acceptance, not policy selection.
+- Atomic command/transaction combining lead reassignment with every open-task recipient choice; partial handoff must roll back. Candidate source implementation is present through migration 017 and the assignment repository; source/runtime acceptance and release gates remain open.
 - Audit payload, task transition permissions and behavior during exchange claim.
 
 **Acceptance**

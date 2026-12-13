@@ -331,3 +331,186 @@ These files do not define a safe migration sequence. Later project source/audit 
 **Phase boundary:** for an agency up to 10 people, Phase A needs the real sales cycle, safe access, basic manager visibility and minimum finance controls. It does not need a generic workflow designer, full marketing analytics, advanced custom-object builder, multi-team hierarchy, HRIS, BI warehouse or enterprise governance.
 
 **Evidence limits:** this is a static GitHub source/document review. No tests, CI, PostgreSQL, browser, deployment or production migration were run. PR #145 and its branch remain preserved; no files or refs were deleted or rewritten.
+
+
+## Third reconciliation checkpoint — PRs #166–#167 (2026-12-13)
+
+### PR #166 — Argon2id decision record
+
+**Disposition: merged into main as documentation-only checkpoint.**
+
+- PR #166 preserves the original package comparison and acceptance gates.
+- The record now distinguishes source integration from operational acceptance: `argon2@0.45.1` is pinned in the Event Core package/lockfile and the Argon2id adapter/login source is integrated.
+- Native-addon tests, deployment-image compatibility and load benchmarks remain unverified.
+- Production Argon2 parameters and deployment are not approved.
+- No CI run or local test run is claimed.
+
+### PR #167 — infrastructure and disaster-recovery baseline
+
+**Disposition: merged into main as a four-file documentation-only import.**
+
+- Imported the Infrastructure Design v1, Provider Selection Matrix, Disaster Recovery Runbook v1 and Railway staging-readiness audit.
+- These remain design/review documents, not deployment approval.
+- Railway remains a candidate provider, not an approved production provider.
+- Proposed RPO/RTO targets are not proven; the disaster-recovery runbook has not been exercised.
+- Source-level auth/CRM/MFA integrations do not establish runtime acceptance, deployment readiness or permission to use real customer data.
+- No code, secrets, provider configuration or CI workflows were changed.
+
+### Updated main baseline
+
+PRs #163–#167 are now confirmed merged. The previously documented dispositions remain unchanged:
+- #163–#164: candidate auth/CRM/MFA runtime slices, statically reviewed but not locally or CI tested.
+- #165: bounded exact-money input hardening; the broader Finance migration remains incomplete.
+- #166–#167: decision/infrastructure documentation only.
+
+### Next reconciliation rule
+
+Continue importing only bounded, independently reviewed packages based on the latest `main`. Do not merge cumulative donor branches (#145/#151) wholesale or treat preserved PRs as automatically accepted. Before each import, compare every changed path against the merge base and current `main`; record exact path counts, deletions, migration/dependency effects and verification limits. CI quota exhaustion remains a verification limitation, never a test-pass claim.
+
+**Release status: NOT RELEASE READY.** No new CI, local test, PostgreSQL, browser, deployment or production-data acceptance is claimed by this checkpoint.
+
+
+## Selective preservation of the PR #73 operating-process draft (2026-12-13)
+
+PR #73 was reviewed as a documentation-only candidate. Its two paths have different dispositions:
+
+- `docs/architecture/REPOSITORY_STATUS.md` already exists in `main`; the donor copy was not imported or used to overwrite the current main version.
+- `docs/operations/AGENCY_OPERATING_PROCESS_ARCHITECTURE_DRAFT_2026-11-01.md` did not exist in `main`. Its source blob was fetched from the original PR branch and imported unchanged as one new file. The original PR and branch remain preserved.
+
+The operating-process document is explicitly a **DRAFT**, not an approved regulation or business model. It provides a neutral customer journey, conditional supplier/property-owner flow, responsibility functions, exception handling and minimum management questions. It does not approve a segment, commission model, staffing plan, KPI targets, CRM schema or production permissions.
+
+The new document is linked from `docs/INDEX.md`. This is a selective one-file preservation, not a merge of PR #73.
+
+### Other reviewed documentation candidates
+
+- PR #70's D-04 document already exists in `main` with a different blob and a stronger `OWNER-APPROVED CONTRACT / IMPLEMENTATION PENDING` status. The older donor draft was not imported over it.
+- PR #26's high-performance agency strategy document already exists in `main` with a different blob. The donor copy was not imported over the current version.
+- PR #43 contains a broad 27-path identity/CRM documentation and spike package. It remains unreviewed at file-level in this checkpoint; no wholesale import is authorized.
+
+**Verification:** GitHub source blobs and current-main presence were inspected. No CI, local tests, PostgreSQL, browser, runtime or deployment validation was performed. The operating-process document remains planning material only.
+
+
+## PR #43 — identity, CRM and assignment design package review (2026-12-13)
+
+**Disposition: no wholesale merge; no donor file imported in this checkpoint.** The PR changes 27 paths. The original branch remains preserved. Review compared the donor copies with current `main` by exact path and blob SHA, and inspected the contents of the principal missing design/audit documents.
+
+### Existing paths in main — donor copy not allowed to overwrite
+
+The following paths already exist in `main` with different, later or more authoritative content/status. Keep current `main` versions:
+
+- `docs/architecture/KEY_OS_CANONICAL_BACKEND_DECISION_REGISTER_DRAFT_v0.1.md` — main marks this historical and explicitly records superseding D-01 and identity/security decisions.
+- `docs/architecture/KEY_OS_CANONICAL_DATA_MODEL_DRAFT_v0.1.md` — main has a distinct current draft; donor blob is not identical.
+- `docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md` — main has a distinct candidate-import record.
+- `docs/architecture/KEY_OS_IDENTITY_AND_TENANT_BOUNDARY_DRAFT_v0.1.md` — main records partially owner-decided status; donor remains proposal/not owner-approved.
+- `docs/architecture/KEY_OS_LEAD_ASSIGNMENT_COMMAND_CONTRACT_DRAFT_v0.1.md` — main copy exists; no donor overwrite.
+- `docs/architecture/KEY_OS_TASK_STATUS_TRANSITION_POLICY_DRAFT_2026-10-31.md` — main is OWNER-APPROVED / IMPLEMENTATION PENDING; donor is only a policy draft.
+- `docs/architecture/REPOSITORY_STATUS.md` — main is newer (2026-11-01) than donor (2026-10-31).
+- `docs/audits/KEY_OS_CANONICAL_SOURCE_MAPPING_2026-10-31.md` — main copy exists; donor is not byte-identical.
+- `docs/audits/KEY_OS_RUNTIME_BOUNDARY_AUDIT_2026-10-31.md` — main copy exists; donor is not byte-identical.
+- `docs/operations/KEY_OS_BUYER_CRM_IMPLEMENTATION_GAP_REPORT_DRAFT_v0.1.md` — main contains version 0.2; donor not imported.
+- `docs/operations/KEY_OS_BUYER_CRM_LIFECYCLE_CONTRACT_DRAFT_v0.1.md` — main copy exists; donor not imported.
+- `docs/operations/KEY_OS_BUYER_OPERATING_PROCESS_DRAFT_v0.1.md` — main copy exists; donor not imported.
+- `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` — main is OWNER-APPROVED FIRST-SLICE POLICY / IMPLEMENTATION PENDING; donor remains an unapproved draft.
+- `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` — main records owner-approved D-03/D-04 decisions; donor is an unapproved proposal.
+- `spikes/postgres-session-resolver/README.md` — main copy exists; donor not imported.
+
+### Donor-only paths — preserve provenance, defer integration
+
+These paths were present on the PR branch but absent from `main` at the checked paths:
+
+- `docs/architecture/KEY_OS_ASSIGNMENT_CONCURRENCY_VERSIONING_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_ASSIGNMENT_HISTORY_IDEMPOTENCY_SCHEMA_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md`
+- `docs/architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DRAFT_2026-10-31.md`
+- `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`
+- `docs/audits/KEY_OS_IDENTITY_AUTHORIZATION_WIRING_AUDIT_2026-10-31.md`
+- `docs/audits/KEY_OS_LEGACY_RESPONSIBLE_ID_EXTERNAL_CONSUMER_INVENTORY_WORKSHEET_2026-10-31.md`
+- `docs/security/KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md`
+
+These are not automatically safe to import merely because their paths are absent. They include proposals explicitly marked not approved, historical source audits tied to an earlier candidate snapshot, and open policy questions. The assignment concurrency/idempotency and first-slice gate material may be useful for provenance, but must first be reconciled against the later assignment implementation, current decision register, PR #163–#167 and the Phase A readiness audit. The identity wiring audit is historical evidence, not proof of the current runtime boundary. The identity-provider evaluation is not a provider selection.
+
+### Paths requiring a branch/path recheck
+
+The GitHub contents lookup did not return a readable donor object for these listed paths in the selected donor ref; they are not classified as absent from the PR and must not be silently dropped:
+
+- `docs/architecture/KEY_OS_ROLE_PERMISSION_RECORD_SCOPE_MATRIX_DRAFT_2026-10-31.md`
+- `docs/architecture/KEY_OS_SOURCE_TO_CANONICAL_MAPPING_DRAFT_2026-10-31.md`
+- `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_DRAFT_v0.1.md`
+
+Resolve the exact PR head ref/path before any decision about these files.
+
+### Decision
+
+PR #43 is an early design package, not an atomic feature. Its core policy decisions have since been clarified in current-main contracts and later implementation PRs. Do not merge the PR or import its entire donor tree. First reconcile the donor-only assignment artifacts against current assignment code and accepted D-07/D-05 policy; import only a clearly missing, still-valid artifact with its original DRAFT/INTERNAL_ONLY status and explicit supersession links.
+
+**Verification limits:** this was a GitHub contents/path/blob review plus bounded reading of the key donor drafts. No code execution, local tests, CI, PostgreSQL, HTTP/browser, deployment or production acceptance was performed. Release remains INTERNAL_ONLY.
+
+
+## Second-stage reconciliation checkpoint — PR #43 donor-only assignment artifacts vs PRs #163–#167 (2026-12-13)
+
+**Disposition: selective preservation only; no donor branch merge; no old assignment design imported as current implementation.** PR #43 remains open/draft and unmerged. Its exact head is `38a7bb8bdb50c73d64946ab381664f8f309c5b7f` on `docs/identity-session-contract-d03-d04`; base was `main` at `1006e3015b433fd6f868e99bcf500dfba7429f9c`. The current `main` has moved materially since that snapshot.
+
+### Source facts established on current main
+
+- PR #163 integrated `lead-assignment-repository.mjs`, migration `017_lead_assignment.sql`, auth/session composition and the first manager assignment/handoff runtime seam. PR #164 extended manager MFA/bootstrap and CRM/Local Admin integration. These PRs are merged, but their source remains an internal candidate; no current CI/local/PostgreSQL acceptance is claimed here.
+- Migration 017 adds `assignment_version` to leads and tasks, assignment-history tables (`key_lead_assignments`, `key_task_assignments`) and `key_lead_assignment_commands`. History rows reject update/delete/truncate. Command receipts are immutable and keyed by actor/request; payload hash and terminal result are stored.
+- The current assignment repository uses trusted manager principal validation, named `lead.assign`/`lead.reassign` authorization callback, exact locked open-task set comparison, optimistic version checks, explicit per-task recipients, transactional history/audit and request replay protection. Same-agent assignment is a no-op without domain history/audit.
+- The current task-status repository increments the same task `assignment_version` on status changes, so a status change after preview invalidates the stale task version. Its ordinary transition graph is `open → completed|cancelled`; a separately injected transition policy remains mandatory.
+- The manager preview method is present in the assignment repository and returns a bounded one-lead open-task projection (task ID, assignee, due date, priority and version). The HTTP handler has an assignment endpoint in its factory, but the factory is not proof that the active server has mounted and accepted the protected route. Do not promote route/runtime status from source presence alone.
+- The assignment schema is not identical to the older PR #43 schema proposal: the implemented command receipt does not use the proposed processing/completed lifecycle or command_type column; the implemented concurrency token is assignment-specific, not a generic database-enforced row_version trigger. The old proposal must not be copied over migration 017 or treated as the exact canonical schema.
+- The task recipient policy is deliberately injected and fail-closed. Lead owner target is separately constrained to an active agent. D-05 section 9 describes active agents only as owner-approved, but D-05 section 3 still records a conflict with open Issue #48. Until the decision register and Issue #48 are reconciled, keep the injected callback mandatory and do not claim the recipient-policy gate is closed.
+- The task transition callback is also mandatory; repository source alone does not close the active-server HTTP, Origin/CSRF, trusted-session lifecycle or route acceptance gates.
+
+### Disposition of PR #43 donor-only artifacts
+
+- `KEY_OS_ASSIGNMENT_CONCURRENCY_VERSIONING_DRAFT_2026-10-31.md`: historical technical proposal. Its statement that there is no manager assignment writer is superseded by PR #163. Preserve as donor provenance; do not import as a current spec. Its generic row-version/trigger proposal differs from the implemented `assignment_version` contract.
+- `KEY_OS_ASSIGNMENT_HISTORY_IDEMPOTENCY_SCHEMA_DRAFT_2026-10-31.md`: historical schema proposal. History and idempotency primitives now exist through migration 017, but with a materially different receipt shape. Do not import as migration authority or overwrite current schema.
+- `KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`: historical read-only source audit. Its “no assignment/reassignment writer/history” finding was accurate for its 2026-10-31 snapshot and is now superseded by PR #163. Do not import as a current audit.
+- `KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md`: useful historical planning register, but its source/route gaps predate PRs #163–#164 and its release conclusions must be reconciled with current Phase A readiness evidence before any reuse. Not imported.
+- `KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAFT_2026-10-31.md` and `KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DRAFT_2026-10-31.md`: still useful provenance for options and acceptance cases, but not approved policy artifacts. Issue #48 and the D-05/decision-register wording remain inconsistent. Not imported; callback stays mandatory.
+- `KEY_OS_IDENTITY_AUTHORIZATION_WIRING_AUDIT_2026-10-31.md`: historical audit of the earlier unmounted candidate. PRs #163–#164 materially changed auth/MFA/CRM source; this document must not be presented as a current wiring audit. Not imported.
+- `KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md`: superseded for the initial identity model by the owner decision for native KEY OS employee accounts and Event Core credentials/opaque sessions. No external IdP selection or procurement is implied. Not imported.
+- `KEY_OS_LEGACY_RESPONSIBLE_ID_EXTERNAL_CONSUMER_INVENTORY_WORKSHEET_2026-10-31.md`: still valid and materially useful because the real-world BI/report/export/integration consumer check remains open. Imported unchanged as a collection template and linked from `docs/INDEX.md`. This does not claim the inventory is complete. Keep `responsible_id` unchanged; no dual-write, backfill, nulling, repurposing or drop.
+
+### Correction to the earlier “three paths requiring recheck” note
+
+The earlier checkpoint listed three guessed/incorrect path spellings. The exact PR #43 changed paths are:
+- `docs/architecture/KEY_OS_ROLE_PERMISSION_RECORD_SCOPE_MATRIX_DRAFT_v0.1.md`
+- `docs/architecture/KEY_OS_SOURCE_TO_CANONICAL_MAPPING_DRAFT_v0.1.md`
+- `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md`
+
+All three were fetched from the exact PR head and compared with current `main`; each exists in both locations with a different blob SHA. Current-main versions remain authoritative; no donor overwrite or import.
+
+### Verification and release boundary
+
+This checkpoint is a static GitHub source/document comparison. It does not claim execution of migration 017, local tests, CI, PostgreSQL, HTTP/browser, deployment or production acceptance. The GitHub Actions monthly quota remains exhausted. PRs #163–#167 are merged, but KEY OS remains `INTERNAL_ONLY / NOT RELEASE READY`; no production route activation, real customer data use or production migration is authorized.
+
+
+## Owner authorization update — active login, MFA and CRM handler mounting (2026-12-13)
+
+**Decision:** the owner explicitly authorized mounting all employee login, MFA and CRM handlers in the active Event Core candidate before security acceptance is complete. This supersedes the 2026-12-12 instruction to keep those handlers unmounted. It does **not** authorize production exposure, real customer data, production migrations or a production release.
+
+### Source changes committed to main
+
+- `server.mjs` now reads the explicit first-slice runtime configuration, creates the employee-auth runtime over the canonical PostgreSQL pool, creates the first-slice CRM runtime over the same pool, and injects `handleLoginRequest`, `handleMfaRequest` and `handleCrmRequest` into `createKeyHttpServer()`.
+- `resolveSocketClientKey` uses only the TCP peer address; forwarded headers remain untrusted.
+- Startup fails closed if any required auth/security configuration is missing or malformed. No security-sensitive defaults were introduced.
+- `crm-http.mjs` source comment and D-05/decision-register wording were corrected to match the current composition.
+- The implementation remains a source integration. No runtime server was started and no local Node tests, PostgreSQL acceptance, CI, browser, deployment or network tests were run. GitHub Actions monthly quota remains exhausted.
+
+### Outstanding policy and acceptance items
+
+- The current login service still issues MFA enrollment/login pre-auth challenges to manager/admin accounts. This conflicts with the separate owner decision dated 2026-12-12 that MFA is deferred for every role and password-authenticated managers/admins may receive a normal session. Route mounting permission does not silently resolve that policy conflict; reconcile the login behavior before treating manager/admin login as accepted.
+- MFA enrollment key custody/rotation and recovery/reset operations remain operational gaps.
+- Exact HTTPS Origin values, session idle/absolute lifetime values, rate-limit policy/secrets, trusted proxy/TLS topology, bootstrap/provisioning and migration sequence require environment-specific review.
+- Actual HTTP positive/negative acceptance against a disposable PostgreSQL database remains outstanding. Source mounting is not runtime acceptance.
+- Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+### Current source commit
+
+- `66ed6b5` — mount login, MFA and CRM runtimes in Event Core.
+- `41bbaa0` — align CRM handler source comment.
+- `e4a9803` — reconcile D-05 route-mounting status.
+- `4dbe17a` — record the owner authorization and remaining policy conflict.

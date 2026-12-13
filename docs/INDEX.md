@@ -12,7 +12,7 @@
 
 - [Phase A MVP Readiness Audit](audits/KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md) — инвентаризация уже существующих модулей, критических P0 gaps и условий допуска к пилоту.
 
-- [PR #145 Phase A Extraction Map](architecture/KEY_OS_PR145_PHASE_A_EXTRACTION_MAP_2026-12-13.md) — выборочные пакеты каталога, buyer matching и deal lifecycle; migration collisions, зависимости и исключения из первого релиза.
+- [PR #145 Phase A Extraction Map](audits/KEY_OS_PR145_PHASE_A_EXTRACTION_MAP_2026-12-13.md) — выборочные пакеты каталога, buyer matching и deal lifecycle; migration collisions, зависимости и исключения из первого релиза.
 
 - [KEY OS Product Strategy & Phased Architecture Roadmap](strategy/KEY_OS_PRODUCT_STRATEGY_AND_PHASED_ROADMAP_2026-12-13.md) — главный приоритетный документ: MVP до 10 человек, расширение до 50 и корпоративный уровень до 150.
 
@@ -28,6 +28,7 @@
 
 0. [Паспорт контекста и решений KEY](PROJECT_CONTEXT_PASSPORT.md) — прочитать первым: собственник, роль владельца, коммерческие и финансовые правила, решения и неизвестные.
 1. [Диагностика проекта](strategy/AGENCY_PROJECT_DIAGNOSTIC_REGISTER_2026-10-31.md) — что известно, что требует подтверждения.
+1a. [Архитектура операционных процессов агентства — рабочий проект](operations/AGENCY_OPERATING_PROCESS_ARCHITECTURE_DRAFT_2026-11-01.md) — нейтральная карта клиентского пути, ролей, исключений и минимального управления; DRAFT, не регламент и не утверждённая бизнес-модель.
 2. [Стратегическая концепция](strategy/HIGH_PERFORMANCE_REAL_ESTATE_AGENCY.md) — направление развития; гипотезы не считать решениями.
 3. [Исследование рынка Воронежа](strategy/VORONEZH_HOUSING_MARKET_EVIDENCE_NOTE_2026-10-31.md).
 4. [Реестр предложения и доступа к объектам/застройщикам](strategy/VORONEZH_PROPERTY_SUPPLY_AND_AGENCY_ACCESS_EVIDENCE_REGISTER_2026-10-31.md).
@@ -36,7 +37,8 @@
 7. [Профессия агента](agent-profession/) — паспорт и матрица компетенций.
 8. [Финансы и CFO Cockpit](finance/README.md) — выбранное направление дашборда, утверждённая политика агента, проект минимального учёта и спецификация восстановления Cockpit.
 
-- [MVP Integration Register](integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md) — инвентаризация PR/веток, зависимости, первые решения по безопасной интеграции и release gates.
+- [MVP Integration Register](integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md)
+- [Legacy `responsible_id` consumer inventory worksheet](audits/KEY_OS_LEGACY_RESPONSIBLE_ID_EXTERNAL_CONSUMER_INVENTORY_WORKSHEET_2026-10-31.md) — шаблон проверки внешних BI, отчётов, выгрузок и интеграций; не подтверждает завершение инвентаризации и не разрешает менять legacy-поле. — инвентаризация PR/веток, зависимости, первые решения по безопасной интеграции и release gates.
 
 ### KEY OS — только для отдельной технической работы
 
