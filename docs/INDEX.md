@@ -25,6 +25,7 @@
 - [Real-Estate Request & Property Domain Matrix](architecture/KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md) — покупательские потребности, каталог застройщиков и границы Buyer Matching v2.
 
 - [Buyer Journey to Commission E2E Contract](operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md) — сквозной путь покупателя от входящей заявки до фактической комиссии, включая booking/deal, signed-contract won и Finance Core.
+- [Buyer Journey Traceability Matrix](audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md) — привязка каждого этапа к модулям, источникам истины, ролям, операциям, зависимостям и P0-проверкам.
 
 ### Общие правила и стартовая точка
 
