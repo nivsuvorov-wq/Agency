@@ -4515,3 +4515,170 @@ Any unresolved decision defaults to deny, unavailable or explicitly external/inf
 **Project readiness:** \`INTERNAL_ONLY / NOT_RELEASE_READY\`. The architecture and acceptance plan are prepared; this does not establish a working or release-ready product.
 
 **Boundary:** documentation only. No production source, schema, API, BFF route, UI, permissions or migration changed.
+
+
+## 33. WP-08 — Implementation Readiness & Critical Path (2026-12-13)
+
+### 33.1 Audit scope and evidence boundary
+
+Audited source ref: `feature/key-os-phase2-won-milestone-ui`, exact tree commit `2f2be7a853ecb578b268503ea2ea36012f9ce915`.
+
+Read-only evidence:
+- recursive Git tree: 851 tracked blobs, `truncated=false`;
+- Event Core entrypoint, auth configuration, runtime composition, CRM HTTP handler, repositories and migration runner;
+- Local Admin server, BFF allowlist, browser client and package manifest;
+- current implementation baseline, repository-wide audit and user-scenario readiness audit.
+
+No tests, build, GitHub Actions/CI, browser, runtime, database, migration, provider call or deployment was executed. This section is a static readiness assessment, not an acceptance result. The source branch was not modified.
+
+### 33.2 Current implementation facts — source present vs operationally proven
+
+| Layer | Exact source evidence | Static status | Not yet proven |
+|---|---|---|---|
+| Event Core composition | `server.mjs` imports employee auth and `createFirstSliceCrmRuntime`; when auth config exists, it constructs both and passes CRM handler to `createKeyHttpServer` | COMPOSED / CONDITIONAL | Actual environment flag/config, successful startup, session and route acceptance |
+| Auth activation | `employee-auth-config.mjs`: absent/false `KEY_OS_AUTH_ENABLED` returns null; true requires explicit Argon2, rate-limit, session and HTTPS-origin settings | FAIL-CLOSED CONFIG GATE | No environment values were inspected; default path leaves CRM/auth unmounted |
+| Local Admin integration | `src/server.mjs` enables Event Core proxy only when both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` exist; in proxy mode it disables local demo API | COMPOSED / CONFIG-DEPENDENT | Actual proxy target, origin/session/CSRF interoperability and browser journey |
+| CRM workspace | Authenticated workspace and role-aware screens exist in `public/app.js`; authenticated event loads CRM workspace | SOURCE_PRESENT | Browser/device usability and complete request/response behavior |
+| CRM domain | Lead, contact, task, interaction, calendar/showing, catalogue, Buyer Matching, deal and Finance repositories are composed by `first-slice-crm-runtime.mjs` | SOURCE_PRESENT / PARTIAL BY DOMAIN | Full role × resource × field policy and transactional acceptance |
+| Finance drill-down | Existing Finance read model, Event Core GET route and BFF route exist | SOURCE_PRESENT | Complete CRM deal-page presentation and full finance reconciliation acceptance |
+| Bank integration | Tochka statement adapter/import pipeline is composed; transport/account dependencies are injected | SOURCE_PRESENT / CONFIG-DEPENDENT | Actual bank account mapping, transport, statement import, reconciliation and operational controls |
+| Projection refresh | Existing request sequence guards and domain-specific refresh handlers exist; §31 defines the target registry | PARTIAL / CONTRACT_ONLY | The unified typed command-to-projection registry is not implemented |
+| External lead provider | Generic signed-form ingress scaffold exists | CONTRACT / PROVIDER UNKNOWN | Vendor, signature contract, stable event identity and ingress-to-canonical-CRM synchronization |
+
+Important stale-document findings:
+- `authz.mjs` header still says the active server does not mount auth/CRM handlers. This is contradicted by the current `server.mjs` conditional composition; treat the comment as stale, not as the runtime truth.
+- Local Admin `manifest.json` still describes local JSON as active and says no auth/session runtime, while the current `src/server.mjs` and authenticated client contain the Event Core proxy mode. The manifest needs a documentation refresh before it is used as an environment/runbook source.
+- Older readiness prose that says booking reserves inventory is superseded by the current `deal-repository.mjs` contract: KEY OS records developer-confirmed booking and resolves canonical property/project identity; it does not reserve, lock or mutate developer inventory.
+
+### 33.3 Confirmed client-to-server blockers
+
+The current Local Admin BFF route table is narrower than the UI and Event Core handler.
+
+| User action | Event Core | Local Admin BFF | UI call site | Readiness |
+|---|---|---|---|---|
+| Read buyer requirement | GET present | GET present | Present | Route-reachable in source |
+| Read matching suggestions | GET present | GET present | Present | Route-reachable in source |
+| Save buyer requirement | PUT present | PUT absent | Present | BLOCKED in authenticated proxy mode |
+| Add shortlist item | POST present | POST absent | Present | BLOCKED in authenticated proxy mode |
+| Update shortlist item | PATCH present | PATCH absent | Present | BLOCKED in authenticated proxy mode |
+| Create deal from lead booking | POST present | POST absent | Present | BLOCKED in authenticated proxy mode |
+| Add/revoke commission evidence | Event Core branches present | POST routes present | Present | Do not reclassify as a BFF gap; named-action and acceptance gates remain |
+| Deal → Finance read-only | GET present | GET present | Finance workspace present | CRM deal-page drill-down/history presentation remains incomplete |
+
+Exact missing BFF methods:
+- `PUT /api/crm/leads/:leadId/buyer-matching`
+- `POST /api/crm/leads/:leadId/shortlist`
+- `PATCH /api/crm/leads/:leadId/shortlist/:itemId`
+- `POST /api/crm/leads/:leadId/deals`
+
+These are not invitations to broaden the proxy. Each route must be added as an exact UUID-constrained path and method only after the Event Core branch, named action, body validation, mutation integrity and repository scope have been checked. The existing Event Core command must remain the only write path.
+
+### 33.4 Database and migration readiness correction
+
+The Event Core package contains a guarded `migrate:db` command backed by `scripts/migrate-event-core.mjs`. This corrects any older statement that no Event Core migration runner exists at all.
+
+Static properties of the current runner:
+- only accepts `KEY_EVENT_CORE_ALLOW_MIGRATIONS=1`;
+- only accepts target `disposable` or `staging`; production is explicitly unsupported;
+- uses a PostgreSQL advisory lock and a migration history table with SHA-256 checksums;
+- refuses implicit adoption of existing `key_*` domain tables without migration history;
+- sorts numbered migrations by numeric prefix and then filename;
+- excludes preflight files from automatic execution;
+- requires explicit confirmation for preflights 002, 004, 007 and 009;
+- applies each migration and its history row transactionally.
+
+Current tree inventory contains 90 Event Core SQL files: 85 numbered executable migrations, four numbered preflight scripts and one additional SQL file. Numbered executable migrations reach prefix 079. Several migration prefixes are shared by distinct files (including 020, 021, 022, 023, 030 and 061); the runner's filename tie-break is deterministic, but the exact dependency order must remain part of the migration acceptance review.
+
+Still unknown:
+- which migrations, if any, have been applied to a permitted database;
+- current schema version and checksum history;
+- whether all four preflight reports have been reviewed and findings resolved;
+- whether empty-database bootstrap and upgrade-from-previous-version acceptance pass on the current exact commit;
+- backup/restore and forward-recovery evidence.
+
+Therefore the correct status is: GUARDED MIGRATOR SOURCE_PRESENT; DATABASE STATE NOT VERIFIED; PRODUCTION MIGRATION PATH NOT AUTHORIZED. Do not run it during this audit.
+
+### 33.5 Minimal first usable vertical slice
+
+Use existing domain owners and commands. Do not create a parallel CRM, task engine, deal register, inventory reservation system, finance ledger or workflow engine.
+
+Recommended first slice:
+1. Employee login/MFA and trusted session through Event Core.
+2. Manager creates a lead manually (provider intake remains optional until a real provider is selected).
+3. Manager assigns/reassigns the lead; existing task handoff semantics remain authoritative.
+4. Agent opens the assigned lead and records an interaction with the next task atomically.
+5. Agent records buyer requirement and shortlist using existing Buyer Matching commands.
+6. Agent schedules a showing, records attendance and property-specific feedback.
+7. Manager records a developer-confirmed booking as an immutable CRM deal; external developer remains inventory authority.
+8. Manager views existing deal-linked Finance read model; actual receipts, expenses and bank reconciliation remain separate finance facts.
+9. Existing screens refresh through their current loaders until the typed projection registry is implemented and accepted.
+
+A manual-only lead intake path is sufficient for the first internal acceptance slice if the owner has not selected a form provider. Do not block core CRM acceptance on an unselected provider, and do not claim provider-to-canonical-CRM synchronization.
+
+### 33.6 Prioritized implementation critical path
+
+| Priority | Work package | Required work | Exit evidence |
+|---|---|---|---|
+| P0-1 | Runtime configuration and topology | Prepare explicit non-production Event Core auth configuration; configure Local Admin Event Core proxy pair; verify no local JSON demo mode is used for CRM acceptance | Reviewed config manifest (no secrets), startup and route-topology evidence when execution is authorized |
+| P0-2 | BFF route closure | Add only the four exact methods in §33.3 after action/body/scope review | UI → BFF → Event Core static parity and proxy contract acceptance |
+| P0-3 | Authorization and data scope | Resolve manager/agent read/write matrix, sensitive-read audit, lead/contact/task/deal/Buyer Matching scopes and deny-by-default behavior | Complete route × method × action × role × resource × field matrix; negative isolation evidence |
+| P0-4 | Schema readiness | Review all migration ordering and checksums; run the four read-only preflights on an approved non-production copy; resolve collisions manually; use guarded migrator only in an authorized disposable/staging database | Schema manifest, preflight reports, applied migration history/checksums and PostgreSQL acceptance evidence |
+| P0-5 | Core browser acceptance | Exercise login, lead create/assign, interaction+task, Buyer Matching, showing, booking and deal read in synthetic manager/agent accounts | J-01..J-06 evidence on one exact commit and one canonical Event Core database |
+| P1-1 | Projection registry implementation | Implement §31's small typed registry using existing loaders/sequence guards; no new service/table/event bus | Command-specific dirty/refresh assertions; hidden screens refresh on activation; no write replay on read failure |
+| P1-2 | Deal finance UI | Add read-only CRM deal-page drill-down and render basis/evidence/expenses/movements from existing endpoint | Correct expected-vs-actual cash distinction, permission and stale/error states |
+| P1-3 | Finance and attachment acceptance | Verify decimal/ledger/reconciliation invariants, evidence lifecycle, S3/scanner fail-closed behavior and recovery | Synthetic finance reconciliation and private-attachment isolation evidence |
+| P1-4 | Operations readiness | Establish deployment topology, secrets, monitoring, alerts, retention, backup/restore and incident procedures | Reviewed operational runbook and recovery drill |
+| P2 | Deferred platform breadth | Generic workflow execution, Capability Registry v2 rollout, broad analytics expansion, donor parity and additional integrations | Only schedule when a concrete agency workflow requires them |
+
+### 33.7 Dependencies and sequencing
+
+```text
+Owner decisions / scope freeze
+        |
+        v
+Non-production configuration + exact BFF route closure
+        |
+        v
+Authorization/resource-scope review
+        |
+        v
+Migration preflight + disposable schema acceptance
+        |
+        v
+Authenticated manager/agent browser journey
+        |
+        +------> Projection registry implementation/acceptance
+        |
+        +------> Deal → Finance UI drill-down
+        |
+        v
+Finance, attachment and operational recovery acceptance
+        |
+        v
+Separate owner release decision (not implied by this plan)
+```
+
+The migration/preflight branch and BFF/authorization branch can be prepared in parallel, but the integrated browser journey requires both. Do not begin workflow-engine expansion or capability-registry v2 rollout ahead of the first accepted sales journey.
+
+### 33.8 Owner decisions that can block only their dependent slice
+
+- Provider/vendor and official signing/retry/submission-ID contract; alternatively approve manual-only intake for the first internal slice.
+- Manager/agent read permissions for contact display, task queues, timeline/interactions, deals, custom objects and sensitive reads.
+- Showing policy when a linked property's availability is stale or no longer confirmed.
+- Minimum evidence/reference required to record developer-confirmed booking.
+- Finance correction/reversal/refund/payout authority and bank statement evidence rules.
+- Non-production auth origins, Argon2 parameters, rate-limit thresholds, session lifetimes and storage/scanner configuration.
+
+Do not turn these open decisions into invented defaults. Unapproved access remains denied; unconfirmed inventory remains external/informational; bank movement remains bank-owned.
+
+### 33.9 WP-08 exit status
+
+**Static readiness audit:** completed for the exact source ref stated in §33.1.
+
+**Critical conclusion:** KEY OS has substantial source-level domain and UI implementation. The immediate work is integration closure and acceptance, not another broad architecture build. The four BFF write gaps, conditional runtime configuration, unresolved authorization decisions and unverified database state prevent claiming a working integrated sales journey.
+
+**Implementation authorized:** no. This audit does not override the existing project restrictions on source changes, CI, runtime, browser, database, migrations or deployment.
+
+**Next execution gate:** once the owner releases the relevant restrictions, implement P0-1 through P0-4 in the bounded order above, then run P0-5 on synthetic data. Keep `INTERNAL_ONLY / NOT_RELEASE_READY` until the separate owner release gate passes.
+
+**Boundary:** documentation-only audit. No source, schema, route, permission, UI, database, migration, runtime, CI or deployment change was made.
