@@ -379,3 +379,8 @@ The separate request-data contract draft proposes:
 The current Local Admin manual form incorrectly uses free-text “Тип интереса” with purchase/sale/rent examples; future UI should separate “Тип заявки” from “Тема обращения”. No code/schema/API/UI/data changes have been made. See `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md`.
 
 **Status:** DATA CONTRACT DRAFT / NOT APPROVED FOR IMPLEMENTATION. No tests, PostgreSQL, CI, browser or runtime acceptance. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 18. Business-scope correction — buyer requests only (2026-12-13)
+
+Owner clarified the agency works with developers. The CRM first-release request domain is buyer purchase enquiries only. Owner-side sale requests, seller-owned property, secondary-market workflows and seller mandates are outside the agency model and must not be included. This supersedes any earlier lifecycle/data-contract wording implying owner-side sale or secondary-market purchase. Investment remains a purchase purpose. The four lifecycle dimensions above remain valid for buyer leads. No lifecycle implementation is authorized by this clarification.
