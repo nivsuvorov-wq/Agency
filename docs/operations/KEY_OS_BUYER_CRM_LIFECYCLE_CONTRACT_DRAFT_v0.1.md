@@ -391,3 +391,14 @@ Qualification is independent from lifecycle status and journey stage. Proposed s
 The existing close-reason taxonomy in §2.3 remains the lead-close taxonomy. Disqualification reasons are a separate proposed controlled set; invalid contact, duplicate request, do-not-contact and unreachable must not be used as disqualification reasons. Deal loss is a separate deal-level outcome, not a lead close or qualification state.
 
 This addendum is a design clarification only. Qualification mutation command, controlled reason keys, evidence requirements, requalification authority, audit store and UI are not approved or implemented. Do not treat the existence of read fields as a working write lifecycle.
+
+
+## 16. Manager dispatch and workload design addendum (WP-0.4bx)
+
+See `KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md`.
+
+The manager workspace composes canonical unassigned leads, existing SLA preview, current assignments, open tasks, next actions and manager-only inactive exchange. It does not create another queue, scheduler or SLA engine. Initial assignment and inactive-exchange routing remain manual manager decisions to a selected active agent. The exchange is not agent-visible and has no self-claim action.
+
+Workload is descriptive counts by current assignment and as-of cutoff, not a capacity score or automatic recommendation. Current owner is not historical owner. Reassignment continues to require a reason and explicit per-open-task recipient choices using the existing versioned/idempotent command.
+
+The first-response 5-minute target is not calculable until the agency working calendar and qualifying activity policy are configured. Missing policy/evidence must show unknown, not a false pass/breach. Design only; no runtime approval.
