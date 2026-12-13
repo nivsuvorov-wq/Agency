@@ -583,3 +583,12 @@ Request-type-specific qualification prompts are documented in the lifecycle cont
 Owner approved the first-release business scope: purchase requests (new-build and secondary market) and owner-side sale requests. Investment acquisition is an intent/subtype within purchase, not a separate pipeline. Rental tenant/landlord workflows are deferred; rental enquiries must not be automatically disqualified solely due to the deferred workflow and remain pending for manager review/referral under a future explicit policy.
 
 This is business-scope approval only. It does not authorize qualification schema, data mapping/backfill, checklist enforcement, reason-code taxonomy, actor permissions, API, action grants or UI. Existing `interest_type` / `interest` values require inventory before any mapping. No source, schema or data changes were made. No tests or CI run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 15. Existing lead request-field compatibility inventory (2026-12-13)
+
+Static review of `001_init.sql`, `manual-lead-repository.mjs`, `adapter.mjs`, external ingress `repository.mjs`, and `lead-scope-repository.mjs` confirms there is no dedicated request-direction field. Existing `interest_type` / `interest` are carried through manual and external ingestion and are used for narrower enquiry topics (including `interest_type='price'` in an existing integration example). They must not be repurposed as buyer/seller direction.
+
+Recommended future representation: a separate `request_type` field for `purchase` / `sale`, preserving current interest fields. Investment intent should be a separate optional subtype/intent under purchase after its contract is defined. Existing external submissions without a reliable request type remain unresolved; do not infer from free text, interest type, property code or campaign. Historical rows must not be guessed/backfilled. Actual distinct-value counts require a guarded disposable PostgreSQL inventory and have not been obtained.
+
+**Status:** STATIC SOURCE INVENTORY COMPLETE / IMPLEMENTATION DESIGN PENDING. No code, schema, API, UI, permissions or data changed. No tests/CI/PostgreSQL run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
