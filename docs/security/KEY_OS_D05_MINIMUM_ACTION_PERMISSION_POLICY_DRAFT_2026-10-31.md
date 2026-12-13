@@ -170,3 +170,7 @@ No permission is granted by UI visibility, lead-read, task-read, handoff preview
 
 ### Implementation gates
 Keep named action policy injected and fail-closed; enforce task transitions inside the locked repository transaction and preserve shared task version used by handoff; add actual HTTP positive/negative tests for actions, forged actor fields, Origin/CSRF and no-write behavior. Validate actual origins and TLS/proxy topology. CRM/auth handlers are source-mounted in the INTERNAL_ONLY candidate under the owner's 2026-12-13 authorization. Do not expose production/customer data until all gates pass.
+
+## Authentication policy clarification — 2026-12-12 owner decision
+
+MFA is deferred for every role in the first slice. Password authentication issues the normal server-side session for all active roles. MFA enrollment, TOTP challenge and recovery are not prerequisites for login and are not represented as an enabled first-slice capability. This clarification does not weaken password verification, shared rate limiting, session issuance, Origin/CSRF checks or server-side action/resource authorization.
