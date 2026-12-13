@@ -11252,3 +11252,252 @@ The catalog is not yet a trustworthy live inventory integration. It has no sourc
 First release should retain manual catalog maintenance and manual developer rechecks, with honest labels and warnings. Close BFF/action-policy gaps before enabling catalog writes. Do not build an inventory reservation engine, do not make booking depend on an attachment/link, and do not claim live availability or developer-sourced price until an official provider contract and provenance are implemented.
 
 Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, catalog record, property price/status, provider connection, inventory status, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 71. WP-09L — Documents, Contracts & Legal Transaction Support Architecture
+
+**Status:** architecture/source audit; documentation-only. No legal workflow, document provider, e-signature provider, mortgage provider or state-registry integration is selected or activated.
+
+### 71.1 Purpose and system boundary
+
+KEY OS needs a reliable operational view of the documents and legal milestones that move a real-estate deal from confirmed booking through preparation, developer handoff, contract signing, registration and completion. This is an agency operating workflow, not a replacement for the legal or transactional systems of the buyer, developer, bank, notary, electronic-signature operator or state registry.
+
+The design reuses the existing canonical deal lifecycle, per-deal document register, attachment repository, attachment audit and existing finance evidence links. It MUST NOT introduce a second deal lifecycle, a second document aggregate, a second attachment store, a generic legal-case engine or a parallel evidence ledger.
+
+The system must distinguish the following facts:
+
+1. A checklist requirement exists.
+2. A file was uploaded and passed technical security checks.
+3. An employee reviewed the file for agency operational completeness.
+4. A file was sent or handed to an external party.
+5. An external party actually acknowledged receipt.
+6. A contract was signed by the relevant parties.
+7. A mortgage was approved by a lender.
+8. A transaction was registered by the competent registry.
+9. The deal reached the agency's operational completion condition.
+
+These are not interchangeable. An employee-entered status is an agency record of what the employee says happened; it is not external verification unless a separately approved integration supplies an authoritative response.
+
+### 71.2 Static source inventory
+
+Inspected the source branch `feature/key-os-phase2-won-milestone-ui` read-only:
+
+| Area | Existing source | Current capability / boundary |
+|---|---|---|
+| Deal lifecycle | `deal-lifecycle-repository.mjs`, migration `061_deal_developer_document_handoff.sql` | Append-only milestones: booking, document preparation/request/receipt/handoff, mortgage approval, contract preparation/signing, registration, completion/cancellation. |
+| Document register | `deal-document-register-repository.mjs`, migration `066_deal_document_register.sql` | Per-deal requirements, responsible employee, due date, status, optimistic version, append-only event history and file links. |
+| Attachment security | `crm-attachment-repository.mjs` and attachment storage/scanner adapters | Private upload/download URL issuance, parent-scope authorization, content/size checks, scanner state, SHA-256, audit, internal review and deletion safeguards. |
+| HTTP integration | `crm-http.mjs` | Named actions and mutation protection for attachment upload, completion, review and delete; document-register read/create/transition/link actions. |
+| Local Admin BFF | `event-core-auth-proxy.mjs` | Exact UUID-constrained document and attachment route/method allowlist entries exist for the inspected route family. |
+| UI | `app.js` | Deal file panel and document checklist, upload, status transition, history display and clean-file linking. |
+| Contract evidence | `deal-lifecycle-repository.mjs` | Manager-only `deal.contract.confirm_signed`; mandatory valid `signedAt`; optional same-deal clean-scanned attachment. |
+
+This inventory establishes source presence, not a successful canonical runtime path. Event Core authentication, attachment storage and ClamAV remain opt-in/configuration-gated as described in WP-08P. No runtime or database was inspected or exercised in this WP.
+
+### 71.3 Existing document register contract
+
+Migration `066_deal_document_register.sql` creates:
+
+- `key_deal_document_items`: deal ID, optional type key, title, required flag, status, responsible employee, due/requested/received/handoff/acknowledgment timestamps, optimistic version, creator and idempotency key.
+- `key_deal_document_item_attachments`: link between an existing document item and an existing CRM attachment.
+- `key_deal_document_item_events`: append-only event history with actor, sequence, status change, optional note, optional attachment and idempotency key.
+
+The current state progression is intentionally linear:
+
+`needed → requested → received → handed_off → acknowledged`
+
+A requirement is manually created by agency staff. No seeded global taxonomy or mandatory template pack is present. The system therefore must not claim that a checklist is legally complete merely because every currently entered item is acknowledged. Completeness is relative to the requirements actually configured for that deal.
+
+The repository enforces deal scope, current lead owner write scope, immutable booking-agent read scope, manager access, optimistic version checks, idempotency and audit events. A current lead owner can write; an agent who is only the immutable booking agent receives read access, not write authority. Managers operate within manager scope. UI visibility is not an authorization control.
+
+The document register is metadata and workflow. It is not the binary file store. A requirement can exist without an attachment; a file can exist without being linked to a requirement; a linked file can be technically clean without being legally sufficient.
+
+### 71.4 Attachment security and evidence semantics
+
+The attachment repository already provides meaningful security controls:
+
+- Upload intent is bound to an authorized parent record and idempotency key.
+- Completion verifies stored size and object identity, validates file content, scans bytes, checks SHA-256 integrity and only promotes a clean result to `available`.
+- Scanner errors and uncertain results remain quarantined; infected or invalid content is rejected.
+- Download URL issuance rechecks parent-record scope and `available` state, then records a download-authorization audit event.
+- Internal manager review is separate from technical scanning and records its own decision.
+- Deletion is blocked for evidence referenced by a signed-contract event or commission-basis evidence; storage cleanup failure is surfaced as pending.
+
+A clean scan means technical malware/content validation passed. It does NOT mean the file is authentic, complete, current, signed by the correct parties, legally valid or accepted by a developer/bank/registry.
+
+A manager's internal review means an agency employee reviewed the file for the stated operational purpose. It is not a legal opinion, developer approval, lender approval or official registration.
+
+A document item attachment link must continue to accept only a same-deal attachment in `available` state with `scan_result='clean'`, non-null SHA-256 and scan timestamp. This is a technical evidence-integrity gate, not a legal sufficiency gate.
+
+The existing attachment audit records upload, scan, review, download authorization and deletion events. The inspected contract does not establish a complete records-retention policy, a legal hold workflow, an immutable external-signature validation record or a first-class document supersession/version chain. These remain explicit design gaps; do not imply that repeated uploads automatically establish a legally meaningful version history.
+
+### 71.5 Lifecycle and external legal facts
+
+The existing deal lifecycle already separates these milestones:
+
+- `documents_preparation`
+- `documents_requested`
+- `documents_received`
+- `documents_handed_to_developer`
+- `mortgage_approval`
+- `contract_preparation`
+- `contract_signed`
+- `registration`
+- `completed`
+
+The lifecycle is an append-only agency milestone history. It is not a detailed state machine for the developer's legal department, lender underwriting, notarial execution or the state registry.
+
+**Developer handoff.** `documents_handed_to_developer` records an agency-side handoff milestone. The document-item status `handed_off` is likewise an employee-entered event. The current schema does not record an external recipient identity, delivery channel, external receipt number or authoritative provider acknowledgment. `acknowledged` is a staff-entered acknowledgment record, not a webhook or signed receipt. UI language must say “Сотрудник зафиксировал подтверждение получения” or equivalent, not imply that KEY OS independently verified the developer's receipt.
+
+This does not change the previously approved booking boundary: manager records a developer-confirmed booking; no developer confirmation URL, document, attachment or evidence ID is mandatory for booking.
+
+**Contract signing.** `deal.contract.confirm_signed` remains manager-only. A valid `signedAt` timestamp is mandatory; a contract file is optional. If an attachment is supplied, it must be an available, clean-scanned attachment belonging to the same deal. The signed fact is not inferred from a file upload, document checklist status, e-signature request creation or a planned signing date. No e-signature provider or qualified-signature validation integration is selected.
+
+**Mortgage.** `mortgage_approval` is a lifecycle milestone only. The inspected source does not establish a lender application workflow, bank document API, approval certificate validation, loan offer terms register or direct bank status feed. A staff-entered milestone must be labelled agency-recorded unless an authoritative lender integration is later approved. Mortgage approval is not equivalent to registration or contract signing.
+
+**Registration.** `registration` is an agency lifecycle milestone. No official registry integration, registry response identifier, extract validation or authoritative registration timestamp was established in the inspected source. A manually entered registration status must not be presented as registry-verified. A future registry integration requires an official provider contract and explicit source provenance.
+
+**Completion.** `completed` is the agency deal lifecycle's terminal operational milestone. It must not be automatically inferred from document checklist completion, a signed contract file, mortgage approval or a staff-entered registration milestone without an owner-approved completion policy.
+
+### 71.6 First-release operating model
+
+Keep the first release deliberately small and manual, using existing records and controls:
+
+1. Manager creates the confirmed deal through the approved booking command.
+2. Responsible employee/manager creates only the document requirements applicable to that deal. No universal legal checklist is asserted.
+3. Each requirement has a clear title, required/optional flag, responsible employee and optional due date.
+4. Employee records that a document was requested or received. When a file is provided, it is uploaded against the deal, scanned and linked to the appropriate requirement.
+5. Manager may perform an internal completeness review. The UI labels this as an agency review, never a legal verification.
+6. Employee records the agency-side handoff to the developer. Any actual external receipt confirmation is entered as a staff-recorded note/event only when the employee has a basis for doing so; the system does not manufacture an external acknowledgment.
+7. Manager records contract signing through the existing named action and required signed timestamp. Attachment remains optional.
+8. Mortgage and registration milestones are recorded as agency-known facts with explicit source/verification labels. No automatic state is inferred from uploaded files.
+9. Deal completion follows an explicit owner-approved operating policy and remains separate from document checklist status.
+
+No agent finance workspace or self-service finance operation is introduced. Existing manager finance and commission-basis evidence controls remain separate; the commission-basis attachment requirement from WP-08P is not generalized into a booking or contract-upload requirement.
+
+### 71.7 Target document metadata and provenance
+
+Future additive metadata should answer, without duplicating attachment storage:
+
+- Document role: buyer-provided, developer-provided, agency-generated, lender-provided, registry/notary-provided or other explicitly classified source.
+- Requirement identity: requirement type, title, required flag, applicable milestone, responsible employee and due date.
+- File identity: existing attachment ID, checksum, scan state, upload actor/time and optional internal reviewer/time.
+- Version relation: current/superseded/corrected relationship and explicit supersedes link, without overwriting prior evidence.
+- External handoff: recipient organization/person where appropriate, handoff channel, agency-recorded time, employee and optional external receipt reference.
+- External verification: source system/provider, external reference, observed time, verified time, verification actor and verification state; absent unless an approved source supplies it.
+- Legal fact: signed/approved/registered fact, relevant parties/role, timestamp, source and verification grade. Do not equate this with a file or a checklist state.
+
+Do not collect unnecessary identity documents or duplicate sensitive personal data into free-text notes. Prefer controlled metadata and links to the secured attachment. Do not place passport numbers, bank account data, signatures or full document contents into analytics, notifications, search snippets, URLs, logs or audit JSON.
+
+### 71.8 Privacy, authorization and retention
+
+Documents may contain passports, contact details, income data, bank statements, mortgage applications, signatures and other high-sensitivity personal information. Apply least privilege at the parent deal and attachment level.
+
+- Manager and current responsible agent access must follow the canonical deal scope already enforced by repositories.
+- Immutable booking-agent snapshot grants read scope only where existing contracts say so; it does not grant write or broad sibling-deal access.
+- Every list, detail, upload, link, download, review and delete path must re-evaluate server-side scope. A hidden UI button is not a security boundary.
+- Never expose signed download URLs in persistent records, notifications, analytics, browser history or logs. URLs must remain short-lived and private.
+- Keep audit metadata minimal: actor, action, entity, timestamp, decision and safe reference. Avoid copying document contents or sensitive identifiers into audit payloads.
+- Deletion must preserve references required by signed-contract and commission evidence. Legal hold, statutory retention periods, access/export requests and secure disposal require an explicit owner/legal policy before implementation.
+- No blanket retention duration is invented in this WP. Retention differs by document class, transaction state and applicable legal obligations; an approved retention schedule is a prerequisite for automated expiry or deletion.
+- Do not use documents as general-purpose attachments on unrelated records to bypass deal scope.
+
+### 71.9 Integration boundary and non-goals
+
+No provider is selected for e-signature, mortgage, developer document exchange, notary or state registration. No provider API, portal scraping, credential, webhook, signature-validation rule or legal data-use permission is assumed.
+
+Before any external integration, obtain the owner-approved provider and official specification, permitted data scope, authentication and signing contract, stable external IDs, event authenticity/verification rules, idempotency/retry semantics, correction/revocation behavior, retention terms, outage behavior and source-of-truth precedence.
+
+Explicit non-goals for first release:
+
+- No legal advice, legal sufficiency engine or automatic contract drafting.
+- No universal document taxonomy represented as statutory requirements.
+- No e-signature or qualified-signature provider.
+- No bank/mortgage application or underwriting integration.
+- No developer portal automation or automatic receipt acknowledgment.
+- No state registry integration or automatic claim of registration.
+- No autonomous deal progression based on file upload or checklist percentage.
+- No second document store, deal lifecycle, task lifecycle, approval engine or evidence ledger.
+- No mandatory contract attachment for `contract_signed`, and no mandatory developer evidence for booking.
+
+### 71.10 Priority implementation backlog
+
+| Priority | Work item | Exit condition |
+|---|---|---|
+| P0 | DOC-01 Correct acknowledgment wording in UI | Every acknowledgment is visibly agency-recorded; no implication of external verification. |
+| P0 | DOC-02 Preserve server-side deal and attachment scope | Negative tests cover current owner, booking-agent read-only, manager, cross-deal and unauthorized download/link attempts. |
+| P0 | DOC-03 Canonical runtime and storage gate | Protected Event Core/BFF, private storage and required scanner are configured and evidenced before real document use. |
+| P0 | DOC-04 Document lifecycle/evidence semantics | Upload, clean scan, internal review, handoff, acknowledgment, signed fact and registration are distinct in UI and API contracts. |
+| P1 | DOC-05 Deal-specific checklist templates | Optional manager-maintained templates with applicability rules; no claim of legal completeness. |
+| P1 | DOC-06 File supersession/version relation | Corrected file links to prior version; prior evidence and audit remain immutable. |
+| P1 | DOC-07 External handoff record | Recipient/channel/time/actor and optional external receipt reference, explicitly distinguishing staff entry from verified response. |
+| P1 | DOC-08 Provenance and verification labels | Agency-entered, internally reviewed and externally verified facts are visibly distinct. |
+| P1 | DOC-09 Due-date and missing-document exceptions | Derived manager queue cards link to canonical checklist items; no new task lifecycle. |
+| P1 | DOC-10 Retention/legal-hold policy | Owner/legal-approved schedule by document class, preservation rules and secure deletion evidence. |
+| P2 | DOC-11 E-signature integration | Selected provider contract, authenticated callbacks, party/signature validation and immutable evidence mapping. |
+| P2 | DOC-12 Mortgage/registry/developer integrations | Selected official sources, source-of-truth policy, external IDs, verified status and recovery semantics. |
+
+### 71.11 Acceptance scenarios
+
+1. A document requirement can exist without a file.
+2. An uploaded file can exist without being linked to a checklist requirement.
+3. A linked file belongs to the same canonical deal as the requirement.
+4. An unscanned, quarantined, rejected or deleted file cannot be linked as clean evidence.
+5. A clean scan is not displayed as legal verification.
+6. Internal manager review is labelled agency review, not legal approval.
+7. Checklist completion is calculated only against explicitly configured requirements.
+8. An empty checklist is not represented as proof that no documents are required.
+9. A manually entered requirement is not represented as a statutory requirement.
+10. Current responsible agent can perform only the writes allowed by canonical deal scope.
+11. Immutable booking agent can read only the deal scope already granted and cannot write solely by virtue of the snapshot.
+12. Cross-agent/cross-deal file listing, linking and download are denied server-side.
+13. Manager access is checked on every sensitive operation.
+14. Download authorization is audited and returns a short-lived private URL.
+15. Signed URLs and document contents never enter analytics, notifications or ordinary logs.
+16. Every status transition checks expected version and idempotency.
+17. Duplicate mutation retries do not create duplicate checklist events.
+18. A document item history is append-only and identifies the acting employee.
+19. `handed_off` means an agency employee recorded handoff, not developer acceptance.
+20. `acknowledged` is labelled as staff-recorded unless external provider evidence exists.
+21. A developer acknowledgment is never generated automatically by a status transition.
+22. Deal lifecycle `documents_handed_to_developer` remains distinct from each document item's `handed_off` status.
+23. A signed contract fact requires manager authorization and a valid signed timestamp.
+24. A signed contract attachment is optional under the approved contract.
+25. If supplied, signed-contract evidence is a same-deal, available, clean-scanned attachment.
+26. A document upload alone never advances the deal to `contract_signed`.
+27. Mortgage approval is not inferred from a mortgage document upload or checklist status.
+28. A mortgage milestone without external integration is labelled agency-recorded.
+29. Registration is not labelled registry-verified without authoritative registry evidence.
+30. A signed contract does not automatically imply registration.
+31. Registration does not automatically imply operational completion unless the approved completion policy says so.
+32. Deal completion is not inferred from 100% checklist completion.
+33. Prior corrected/superseded files remain traceable and are not overwritten.
+34. Retention/deletion follows an approved document-class policy; no guessed expiry is applied.
+35. Signed-contract and commission-basis evidence cannot be deleted through ordinary attachment deletion.
+36. Legal hold, if later introduced, blocks destructive cleanup and is audited.
+37. Sensitive identity/banking/signature data is absent from broad search snippets, notifications and manager overview projections.
+38. Provider callbacks, if later integrated, require authentication, idempotency and source provenance.
+39. Provider outage or missing response remains unknown/pending, not successful.
+40. All acceptance scenarios are evidenced against canonical protected Event Core and BFF, not Local Demo.
+
+### 71.12 Open owner decisions
+
+1. Which deal document types, if any, should be offered as optional agency templates, and who maintains them?
+2. Which employee roles may mark a document internally reviewed, and which classes require manager review?
+3. What minimum fields are required for an agency-recorded external handoff?
+4. Which source/record is accepted as evidence for developer receipt, mortgage approval and registration when entered manually?
+5. What is the approved retention schedule and legal-hold policy by document class?
+6. Which e-signature, mortgage, developer exchange and registry providers, if any, are authorized for later integration?
+7. What exact agency operating condition constitutes `completed` after registration?
+
+These are open policy decisions. They do not block the existing manual per-deal register, but they do block claims of automated legal completeness or external verification.
+
+### 71.13 Readiness verdict
+
+KEY OS already has the core operational primitives: a per-deal checklist with append-only history, a secure attachment pipeline, manager internal review, deal-scoped file authorization, an agency-side developer handoff milestone and a manager-only signed-contract command. Document routes and the Local Admin BFF allowlist are present in the inspected source. The signed timestamp is mandatory while the contract attachment remains optional, as previously approved.
+
+The most important product risk is semantic rather than the absence of a document module: current UI wording can make a staff-entered `acknowledged` status sound like an externally verified developer receipt. The first-release UI must correct that language. The system also lacks a selected provider for e-signature, mortgage, developer document exchange or registry verification, a universal checklist/template policy, a formal retention/legal-hold schedule and a first-class file supersession model.
+
+Proceed with the existing manual, deal-scoped operating model. Do not build external integrations or claim legal verification until provider contracts, data permissions and evidence semantics are owner-approved. No document upload or checklist percentage may autonomously advance contract, mortgage, registration or completion facts.
+
+Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, attachment, document record, provider connection, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
