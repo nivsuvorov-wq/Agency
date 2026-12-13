@@ -641,8 +641,8 @@ export function createFinanceReadModel(pool, {
              ) receipts ON true
              LEFT JOIN LATERAL (
                SELECT COALESCE(sum(m.amount),0) AS paid_total,
-                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled'),0) AS reconciled_paid,
-                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled'),0) AS pending_paid
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled' AND m.reconciled_at < cal.reconciliation_cutoff_exclusive),0) AS reconciled_paid,
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled' OR (m.reconciliation_status='reconciled' AND (m.reconciled_at IS NULL OR m.reconciled_at >= cal.reconciliation_cutoff_exclusive))),0) AS pending_paid
                FROM key_finance_movements m
                WHERE m.deal_id=a.deal_id AND m.currency=a.currency
                  AND m.movement_type='agent_payout'
@@ -662,7 +662,8 @@ export function createFinanceReadModel(pool, {
         const balancesByMonth = await client.query(
           `WITH calendar AS (
              SELECT month_start::date AS month,
-                    LEAST((month_start + interval '1 month - 1 day')::date,$2::date) AS as_of_date
+                    LEAST((month_start + interval '1 month - 1 day')::date,$2::date) AS as_of_date,
+                    ((LEAST((month_start + interval '1 month - 1 day')::date,$2::date) + 1)::timestamp AT TIME ZONE 'UTC') AS reconciliation_cutoff_exclusive
              FROM generate_series(
                date_trunc('month',$1::date),
                date_trunc('month',$2::date),
@@ -699,6 +700,7 @@ export function createFinanceReadModel(pool, {
                WHERE m.deal_id=a.deal_id AND m.currency=a.currency
                  AND m.movement_type='commission_receipt'
                  AND m.reconciliation_status='reconciled'
+                 AND m.reconciled_at < cal.reconciliation_cutoff_exclusive
                  AND m.movement_date <= cal.as_of_date
              ) receipts ON true
              LEFT JOIN LATERAL (
