@@ -364,3 +364,13 @@ Remaining blockers are unchanged:
 - Canonical runner/manifest remains unapproved; do not apply migration 023.
 - CI quota exhausted.
 - PR stays draft; no merge to main and no production deployment.
+
+### Automated workflow result — no runner execution
+
+GitHub automatically created two pull_request workflow runs for PR #169 at head `bdf998db490d76e2d38670bc2604b00895ea6265`:
+- Source-tree CI run 49165136017: 15 jobs reported failure.
+- CRM compatibility audit run 49165136044: 1 job reported failure.
+
+Inspection of the job metadata shows every job completed within seconds, with `runner_id=0` and an empty `steps` array. The workflow logs endpoint returned BlobNotFound. Therefore no test/build/PostgreSQL command is evidenced as having started; these statuses are not code-test failures and are not passes. This is consistent with the previously reported exhausted Actions quota, but the workflow metadata itself does not expose a detailed quota message.
+
+Do not rerun Actions or claim test results until quota is restored. The source remains unverified by execution.
