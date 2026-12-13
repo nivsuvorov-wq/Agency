@@ -18017,3 +18017,322 @@ Recommended sequence:
 7. Defer recording, transcription, AI summaries, external guests and conferencing integrations.
 
 Documentation-only. No source, schema, route, permission, UI, calendar event, meeting, agenda, note, task, decision, notification, CRM, finance, employee record, attachment, migration, test, CI, runtime, browser, database, environment, provider, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 93. WP-10H — Agency Goals, Strategic Planning & Execution Management
+
+**Status:** documentation-only target contract. This capability connects agency strategy to measurable outcomes, accountable owners and controlled initiatives. It composes existing CRM, KPI, Tasks, Calendar, Decision Center, Manager Workbench and Finance read models. It must not create a second CRM, KPI calculator, task engine, finance ledger, approval engine or employee surveillance system.
+
+### 93.1 Purpose and management model
+
+The strategic-management layer answers five questions:
+1. Where is the agency trying to go?
+2. How will progress and success be measured?
+3. Who is accountable for each outcome?
+4. Which initiatives and operational actions are expected to move the measures?
+5. What has changed, what is at risk and what decision is required?
+
+Separate the following objects and concepts:
+- strategic objective: durable intended outcome;
+- key result: measurable outcome with baseline, target and period;
+- metric definition: governed meaning, formula, grain, source and attribution;
+- initiative: bounded change intended to influence one or more key results;
+- milestone: dated checkpoint within an initiative;
+- operational task: canonical assigned work in Tasks;
+- decision: authoritative record in Decision Center;
+- review: time-bounded management assessment with evidence and next actions;
+- forecast: explicitly labelled estimate, not actual result.
+
+A goal is not a task. An initiative is not a task list. A metric is not a target. A forecast is not actual performance. A meeting note is not a decision. A strategic plan does not grant permission to mutate the underlying CRM, employee, finance or workflow records.
+
+### 93.2 First-release scope
+
+Proposed first controlled slice:
+1. Agency-level annual and quarterly objectives.
+2. Optional department/team objectives with explicit parent-child alignment.
+3. Measurable key results with baseline, target, unit, period, owner and source.
+4. Metric dictionary with approved formula, attribution, cohort, time zone and freshness.
+5. Initiative register with accountable owner, sponsor, scope, expected outcome, budget reference if authorized, dependencies, milestones and status.
+6. Read-only actuals composed from canonical CRM/KPI/Finance sources.
+7. Manual evidence-backed progress updates for non-system-measurable outcomes.
+8. Variance and risk explanations with confidence and data-quality caveats.
+9. Weekly operating review and monthly/quarterly strategic review records.
+10. Links from objectives and initiatives to canonical tasks, decisions, meetings and knowledge.
+11. Role-scoped dashboards for owner, manager and team leads.
+12. Version history, change approval and audit for target/metric/initiative changes.
+
+Defer autonomous strategy generation, AI-written commitments, automatic employee targets, automatic task creation from variance, budget execution, scenario optimization that mutates plans, public OKR sharing and compensation linkage until separately approved.
+
+### 93.3 Goal hierarchy and alignment
+
+The target hierarchy may include agency → business line/function → team → individual development objective. Not every objective must cascade to an individual. Individual goals are not automatically derived from team totals, and team goals must not be reverse-engineered from employee quotas without an explicit policy.
+
+Each objective has:
+- stable ID and title;
+- intended outcome and rationale;
+- scope and organizational owner;
+- accountable owner and optional sponsor;
+- parent objective or explicit “standalone” rationale;
+- period and effective dates;
+- status and confidence;
+- linked key results;
+- linked initiatives;
+- approval state and version.
+
+Parent-child alignment is an explicit relationship, not an arithmetic roll-up by default. Child results may contribute to a parent only where the metric grain, attribution, time window and aggregation rule are compatible. Avoid summing percentages, ratios, unique clients or overlapping pipeline values. If aggregation is invalid, show a narrative relationship rather than a fabricated total.
+
+A goal can be cross-functional with one accountable owner and multiple contributors. Contributors do not become owners merely because they are linked. Delegation and acting ownership are time-bounded, explicit and audited.
+
+### 93.4 Key results and metric dictionary
+
+Each key result specifies:
+- metric ID and immutable metric-definition version;
+- baseline value and baseline timestamp;
+- target value and target period;
+- unit, directionality and desired range;
+- aggregation grain and eligible population/cohort;
+- actual-value source and refresh cadence;
+- attribution rule and owner;
+- data-quality/freshness state;
+- manual evidence requirement, if applicable;
+- tolerance/threshold policy and explanation.
+
+Metric definitions are versioned and effective-dated. A formula, event definition, attribution rule, denominator, cohort or source change creates a new version; it must not silently rewrite historical results. Historical reporting uses the metric version effective for the reported period, with an explicit restatement mechanism if an authorized correction is approved.
+
+Distinguish leading indicators (e.g. qualified pipeline coverage, response/next-step completeness, showing activity) from lagging outcomes (e.g. signed contracts, completed deals, recognized/earned revenue where a governed source exists). Leading indicators are diagnostic signals, not proof of commercial success. Targets must not encourage duplicate records, low-quality leads, unnecessary meetings or premature stage changes.
+
+### 93.5 Sales and real-estate outcome semantics
+
+Commercial metrics must preserve existing KEY OS domain semantics and source attribution. Do not collapse the following into a generic “sales” number:
+- lead created / qualified;
+- showing scheduled / held;
+- booking confirmed;
+- contract signed / deal marked won;
+- operationally completed deal;
+- expected commission basis;
+- commission approved/allocated;
+- bank-reconciled cash receipt.
+
+Each measure must name its canonical event/status, date basis, cohort, owner-attribution rule and source. Booking is not signed contract; signed contract is not necessarily operational completion; expected commission is not cash; allocation is not bank reconciliation. Do not count the same transaction in multiple outcome categories unless the metric explicitly defines a funnel or conversion view.
+
+Preserve immutable booking-agent attribution where the canonical source requires it. If current responsible user is used for a particular operational KPI, label it as current-owner attribution and do not confuse it with originator/booking attribution. Historical backfills and restatements require provenance.
+
+Agent finance remains deferred. No individual agent earnings or payout dashboard is introduced by this work package. Manager finance may be referenced only through already authorized manager read models and existing permissions. The strategy layer cannot calculate, approve, allocate or pay commissions and cannot infer cash from expected commission.
+
+### 93.6 Initiative portfolio and execution linkage
+
+An initiative is a bounded change intended to influence a measurable objective. It includes:
+- problem/opportunity statement and evidence;
+- expected outcome and linked key results;
+- sponsor and accountable delivery owner;
+- scope, exclusions and expected deliverables;
+- start/end window and stage-gate milestones;
+- dependencies, constraints and risks;
+- effort/cost estimate where authorized;
+- success/stop criteria;
+- baseline and measurement method;
+- decision references and canonical task links;
+- status, confidence and last review.
+
+Initiative lifecycle: proposed → discovery → approved → planned → active → paused → completed / cancelled. “Approved” requires the designated Decision Center or policy approval path; a status label alone cannot grant budget or production permissions. Pausing/cancelling records reason, owner, impact and treatment of open tasks.
+
+Operational tasks remain in Tasks. The initiative workspace may show linked tasks and milestone completion as a projection, but it does not duplicate task assignment/status/due dates. A milestone can be completed only with defined evidence; completing all linked tasks does not automatically prove business impact.
+
+### 93.7 Planning cadence and review workflow
+
+The first-release management cadence is configurable, not hard-coded:
+- annual strategy review: direction, assumptions, capacity and strategic themes;
+- quarterly planning: objective/key-result target approval, initiative selection and dependency review;
+- monthly business review: actuals, variance, forecast confidence, risks and resource constraints;
+- weekly operating review: near-term leading indicators, initiative blockers and decisions needed;
+- ad hoc exception review: material risk, data-quality failure or external change.
+
+A review record identifies period, participants, facilitator, source snapshot/time, objectives covered, changes since prior review, evidence, variance explanation, decisions requested, canonical decisions created and follow-up tasks linked.
+
+Review completion does not imply target attainment. A review can close with unresolved risks and explicit next review dates. Meetings and minutes use WP-10G; internal discussion uses WP-10E; feedback and improvement proposals use WP-10F. Strategy reviews must not create duplicate calendars, minutes, messages or tasks.
+
+### 93.8 Actuals, variance and forecast semantics
+
+Actuals are read from canonical domain projections with source timestamp, metric version and freshness. Manual updates require author, timestamp, evidence reference, reason and reviewer where policy requires. A manually entered value must be labelled as manual and cannot overwrite a canonical actual.
+
+Variance shows target vs actual, absolute/relative gap where mathematically valid, trend, denominator and confidence. Missing data is not zero. Stale data is not current. A metric with an incompatible cohort or definition is not compared. Small denominators and volatile measures require caution and should not produce false precision.
+
+Forecasts are separate records with forecast date, horizon, method, assumptions, confidence range, author and source data snapshot. Forecast accuracy is assessed against the same metric definition and cohort. A forecast cannot be displayed as actual or used to silently revise a target. Scenario analysis is advisory and does not execute staffing, budget, target or CRM changes.
+
+### 93.9 Risk, dependency and corrective action
+
+Risks are typed and evidence-backed: market/demand, supply, conversion, capacity, people, process, data quality, technology, compliance, finance and external dependency. Each active risk has owner, likelihood/impact assessment, trigger, mitigation, contingency and next review date.
+
+Dependencies link objectives, initiatives, teams, decisions and external assumptions. A blocked initiative should identify the blocking dependency and decision owner. Risk severity does not automatically authorize access expansion, budget transfer, employee reassignment or client communication.
+
+Corrective actions are canonical Tasks or approved change/decision records. The strategy layer may recommend an action and explain the variance, but it cannot silently create or assign work from a red/amber indicator. Repeated alerts are deduplicated by objective/metric/period/rule version and surfaced as exceptions.
+
+### 93.10 Ownership, approval and change control
+
+Separate metric steward, objective owner, initiative owner, sponsor, reviewer and approver. A person may hold multiple roles only where separation-of-duties policy permits. Authors cannot silently approve their own material changes where independent review is required.
+
+Changes to objective scope, target, period, owner, metric formula, cohort, attribution, initiative budget or success criteria require:
+- typed change request and reason;
+- before/after values and effective date;
+- impact assessment on linked goals/reports;
+- authorized approver;
+- audit record and notification to affected owners;
+- versioned history and restatement rules.
+
+Targets cannot be lowered retroactively to make a period appear successful. If an external shock requires re-baselining, preserve the original target and result, record a new approved version with rationale and show both views. Owner reassignment does not rewrite historical accountability.
+
+### 93.11 Permissions, privacy and employee safeguards
+
+Authorization is action- and scope-specific: view, create, edit draft, submit, approve, change target, change metric, manage initiative, publish review, export and administer taxonomy are distinct capabilities.
+
+Agency-wide objectives may be broadly visible if policy permits, but linked employee, client, deal, compensation and finance details retain their own source permissions. A strategy dashboard must not reveal a protected record through metric drill-down, tooltip, export, cached result, search snippet or small-group aggregation.
+
+Individual development objectives are not automatically employment-performance ratings. Targets and variance must be interpreted with opportunity, lead supply, territory, workload, leave, tenure, role and source-quality context where relevant and lawfully available. No automated ranking, disciplinary action, compensation change, dismissal recommendation or personality/sentiment inference is allowed.
+
+Exports are minimized, permissioned and audited. Sensitive strategic plans may have restricted visibility. Revoked access must remove protected details from all derived surfaces and caches.
+
+### 93.12 Dashboards and management views
+
+Proposed views:
+- **Agency Strategy:** objective tree, key-result status, confidence, trend and critical risks.
+- **Quarterly Execution:** initiative portfolio, stage, milestones, blockers, dependencies and owner.
+- **Commercial Performance:** funnel and outcome measures with explicit event semantics, cohort and attribution.
+- **Team Alignment:** authorized team objectives and contribution links, without exposing restricted employee/client detail.
+- **Management Review:** variance, forecast, data freshness, decisions required and overdue canonical follow-ups.
+- **Metric Dictionary:** definition, formula, source, grain, version, owner and effective date.
+- **History & Change Log:** target/metric/initiative versions, approvals and restatements.
+
+Every card displays period, actual/target, unit, status, owner, source/freshness and definition link. Red/amber/green states are policy-driven and accompanied by reason; color alone is never the explanation. Dashboards are projections, not mutation surfaces. Drill-down rechecks the viewer's source-record permissions.
+
+### 93.13 Reliability, audit and data quality
+
+Every computed result is reproducible from metric version, source snapshot/cutoff, cohort, attribution and calculation version. The system records missing/late source data and partial failures. A failed projection refresh must not display an old value as fresh.
+
+Metric pipelines must be deterministic and idempotent. Corrections create traceable restatements rather than silent historical edits. Duplicate CRM records, reassignment, status correction, timezone boundaries and late-arriving events are handled according to the source domain's canonical rules.
+
+Audit records who created/changed/approved/published a goal, metric, target, initiative, forecast or review, when, why and under which authority. Audit metadata must not copy restricted source payloads. Retention and legal hold follow the relevant record class.
+
+### 93.14 Integration with existing KEY OS workspaces
+
+- **CRM / Lead / Deal Workspace:** canonical commercial events and ownership attribution; strategy layer reads approved projections and never mutates lifecycle.
+- **KPI:** canonical definitions and employee/manager scopes remain authoritative; strategy views reuse approved metrics and do not create competing formulas.
+- **Manager Workbench:** surfaces strategic exceptions and links to canonical records; it does not become a second command center or task engine.
+- **Tasks / My Day:** canonical execution ownership, status and due dates.
+- **Calendar / WP-10G:** review cadence, agendas and minutes.
+- **WP-10E Collaboration:** internal discussion and announcements; not the source of official decisions.
+- **WP-10F Feedback:** employee ideas and process-friction evidence; no direct strategy/target mutation.
+- **Decision Center:** approval and authoritative strategic decisions.
+- **WP-10D Knowledge Base:** current approved policies/playbooks linked to objectives and initiatives.
+- **WP-10C Academy:** capability-building initiatives and learning references; attendance is not competency proof.
+- **Finance Core:** authorized manager read-only financial outcomes only; bank remains authority for actual cash movement; agent finance remains deferred.
+- **Data Governance (WP-09U):** canonical identifiers, metric dimensions, master data and stewardship.
+
+### 93.15 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| STR-01 | P0 | Approve goal hierarchy and first-release scope | Owner scope decision |
+| STR-02 | P0 | Define objective ownership, sponsorship and delegation | RACI/ownership matrix |
+| STR-03 | P0 | Establish metric dictionary and steward roles | Versioned metric register |
+| STR-04 | P0 | Reconcile commercial event/status semantics | CRM-to-metric trace |
+| STR-05 | P0 | Define baseline, target, period and cohort model | Key-result contract |
+| STR-06 | P0 | Define canonical actual sources and freshness | Source-of-truth matrix |
+| STR-07 | P0 | Define target/metric change approval and restatement | Change-control policy |
+| STR-08 | P0 | Define permissions and employee privacy boundaries | Authorization matrix |
+| STR-09 | P1 | Design objective hierarchy and alignment relationships | Domain/UI specification |
+| STR-10 | P1 | Define initiative portfolio and lifecycle | Initiative contract |
+| STR-11 | P1 | Define milestone evidence and canonical task linking | Execution linkage contract |
+| STR-12 | P1 | Define annual/quarterly/monthly/weekly review records | Review cadence contract |
+| STR-13 | P1 | Define variance, confidence and missing-data semantics | Metric presentation contract |
+| STR-14 | P1 | Define forecast snapshots and accuracy evaluation | Forecast contract |
+| STR-15 | P1 | Define risk/dependency and corrective-action model | Risk register contract |
+| STR-16 | P1 | Define dashboard views, drill-down and export scopes | UX/access matrix |
+| STR-17 | P1 | Define reproducibility, late data and restatement handling | Data quality contract |
+| STR-18 | P2 | Define localization, accessibility and mobile review | UX acceptance |
+| STR-19 | P2 | Define migration of existing plans and spreadsheet targets | Provenance/migration plan |
+| STR-20 | P2 | Define operating ownership, review calendar and adoption measures | Governance handbook |
+
+### 93.16 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Goal hierarchy supports agency, function/team and optional individual development objectives without forced cascading.
+2. Every objective has accountable owner, period, status and version.
+3. Parent-child alignment does not imply invalid arithmetic aggregation.
+4. Key result references an immutable metric-definition version.
+5. Baseline, target, unit, directionality and period are explicit.
+6. Missing actual is displayed as missing, not zero.
+7. Stale actual is visibly stale and is not labelled current.
+8. Metric formula or attribution changes create a new effective-dated version.
+9. Historical results retain the metric version used at the time.
+10. Manual progress updates identify author, time, reason and evidence.
+11. Manual updates cannot overwrite canonical source actuals.
+12. Booking, signed contract, completed deal, expected commission and bank-reconciled cash remain distinct measures.
+13. Duplicate or overlapping events are not double-counted.
+14. Booking-agent attribution and current-owner attribution are not conflated.
+15. Agent finance remains outside this work package and first-release scope.
+16. Manager finance drill-down respects existing manager authorization and source freshness.
+17. Initiative has owner, sponsor, scope, expected outcome and linked key results.
+18. Initiative approval uses the canonical authorized decision path.
+19. Initiative task links display canonical task state without duplicating it.
+20. Completing tasks does not automatically prove initiative outcome.
+21. Paused/cancelled initiative preserves reason and open-task disposition.
+22. Review record captures period, participants, evidence snapshot and follow-up references.
+23. Review completion does not imply target attainment.
+24. Forecast is visually and semantically distinct from actual.
+25. Forecast preserves assumptions, horizon, confidence and source snapshot.
+26. Scenario analysis cannot execute staffing, budget, target or CRM changes.
+27. Variance shows denominator, cohort and metric definition where applicable.
+28. Small denominators and incompatible cohorts suppress misleading comparisons.
+29. Risk has owner, trigger, mitigation and next review date.
+30. Red/amber variance does not automatically create or assign a task.
+31. Repeated exception alerts are deduplicated by objective/metric/period/rule version.
+32. Target changes preserve original approved target and effective date.
+33. Retroactive target reduction cannot silently make historical performance appear successful.
+34. Material metric/target changes require authorized approval and audit.
+35. Owner reassignment does not rewrite historical accountability.
+36. Individual goals do not automatically become employment-performance or compensation decisions.
+37. Protected employee/client/finance details do not leak through dashboard, tooltip, export, cache or search.
+38. Drill-down rechecks source-record permissions.
+39. Restatements are traceable and reproducible from source/metric versions.
+40. Strategy layer creates no second CRM, KPI calculator, task engine, finance ledger, approval engine or employee surveillance system.
+
+### 93.17 Open owner decisions
+
+1. Which strategic horizons are mandatory: annual, quarterly, rolling 12 months?
+2. Which objective levels are enabled in first release?
+3. Are individual operational goals in scope, or only development goals initially?
+4. Who approves agency-level objectives and quarterly targets?
+5. Who may create team objectives and link them to agency objectives?
+6. Which roles own and approve metric definitions?
+7. Which commercial metrics are mandatory in the first strategy dashboard?
+8. What canonical date basis and attribution apply to each sales metric?
+9. Which existing KPI measures may be reused without recalculation?
+10. What baseline period is used when historical data is incomplete?
+11. What freshness threshold applies to each metric source?
+12. Which target changes require independent approval?
+13. What evidence is required for manual progress updates?
+14. Which initiative types require sponsor or budget approval?
+15. What review cadence is mandatory for leadership and team leads?
+16. Which roles may view sensitive agency strategy and forecasts?
+17. Which team/individual comparisons are allowed, and under what minimum cohort size?
+18. Are forecasts in first release, or should v1 remain actuals + variance only?
+19. Which existing plans/spreadsheets, if any, are candidates for migration?
+20. Who owns ongoing strategy governance, metric quality and quarterly retrospectives?
+
+### 93.18 Readiness conclusion and next sequence
+
+**Verdict: strategic planning and execution are specified as a target contract, not implemented or operationally accepted.** The safest first slice is a governed objective/key-result register, a versioned metric dictionary, read-only canonical actuals, initiative links to existing tasks/decisions and a repeatable management review record. Forecasting, sensitive individual targets and budget linkage should follow only after definitions, source quality and permissions are approved.
+
+Recommended sequence:
+1. Resolve STR-01..STR-08: hierarchy, owners, metric semantics, source truth, change control and privacy.
+2. Reconcile each proposed commercial measure to exact canonical CRM/KPI/Finance source events and attribution.
+3. Approve a minimal metric dictionary and baseline policy before entering targets.
+4. Define initiative/decision/task links without duplicating execution state.
+5. Prove missing/stale/late data and historical restatement behavior.
+6. Build read-only strategy and execution views after authorization and source freshness are demonstrated.
+7. Defer forecasts, individual operational quotas, budget execution and compensation linkage until separately approved.
+
+Documentation-only. No source, schema, route, permission, UI, goal, metric, KPI formula, target, initiative, task, decision, forecast, review, CRM record, finance event, employee record, notification, migration, test, CI, runtime, browser, database, environment, provider, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
