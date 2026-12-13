@@ -463,3 +463,6 @@ WP-0.4ch — Tochka statement import pipeline: source-level orchestration now pr
 
 
 WP-0.4ch runtime seam: Event Core accepts explicit future injection for fixed Tochka account ID, read-only transport, private archive storage and read-only exact identity/movement lookups. Defaults remain disabled/unconfigured; this does not add bank connectivity, credentials, persistence or reconciliation.
+
+
+WP-0.4ch safety refinement: pipeline enablement requires both injected read-only exact lookup contracts; absence of either keeps it disabled rather than silently classifying every row as unmatched. Archive conditional-create retries are idempotent only when the existing object's stored SHA-256 matches the new original bytes; content mismatch or unverifiable metadata is a hard identity conflict for review. Signed opening/closing balances are validated before the archive write. No persistence or reconciliation.
