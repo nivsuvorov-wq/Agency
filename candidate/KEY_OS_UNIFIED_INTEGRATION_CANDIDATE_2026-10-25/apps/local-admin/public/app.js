@@ -242,9 +242,14 @@ function renderCrmWorkspace() {
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
   }
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
-    crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task =>
-      '<article class="crm-task"><div><strong>' + esc(task.title) + '</strong><small>' + esc(task.status) + ' · ' + esc(task.priority || 'normal') +
-      '</small></div><time>' + esc(fmtDate(task.due_at, true)) + '</time></article>').join('') :
+    crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
+      const open = task.status === 'open';
+      return '<article class="crm-task"><div><strong>' + esc(task.title) + '</strong><small>' + esc(task.status) + ' · ' + esc(task.priority || 'normal') +
+        '</small><time>' + esc(fmtDate(task.due_at, true)) + '</time></div>' +
+        (open ? '<div class="crm-task-actions"><button type="button" class="outline-button" data-crm-task-status="completed" data-task-id="' + esc(task.id) + '">Выполнено</button>' +
+          '<button type="button" class="text-button" data-crm-task-status="cancelled" data-task-id="' + esc(task.id) + '">Отменить</button></div>' : '') +
+        '</article>';
+    }).join('') :
       '<p class="crm-empty">Назначенных задач пока нет.</p>') + '</section>' : '';
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
@@ -294,7 +299,25 @@ async function loadCrmWorkspace() {
   } finally { crmState.loading = false; renderCrmWorkspace(); }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
-document.addEventListener('click', event => {
+document.addEventListener('click', async event => {
+  const taskAction = event.target.closest('[data-crm-task-status]');
+  if (taskAction) {
+    const taskId = taskAction.dataset.taskId;
+    const status = taskAction.dataset.crmTaskStatus;
+    if (!taskId || !['completed', 'cancelled'].includes(status)) return;
+    taskAction.disabled = true;
+    try {
+      await crmRequest('/api/crm/tasks/' + encodeURIComponent(taskId) + '/status', {
+        method: 'PATCH', body: { status }
+      });
+      toast(status === 'completed' ? 'Задача отмечена выполненной.' : 'Задача отменена.');
+      await loadCrmWorkspace();
+    } catch (error) {
+      toast(error.message, 'error');
+      taskAction.disabled = false;
+    }
+    return;
+  }
   const open = event.target.closest('[data-crm-open]');
   if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
