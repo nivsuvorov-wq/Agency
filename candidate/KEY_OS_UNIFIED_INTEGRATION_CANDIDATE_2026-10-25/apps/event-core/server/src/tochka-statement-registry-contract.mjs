@@ -32,7 +32,7 @@ function fingerprint(fn, namespace, value, fingerprintVersion) {
 }
 function digestLine(line) {
   const canonical = JSON.stringify({
-    sourceTransactionFingerprint: line.sourceTransactionFingerprint,
+    sourceTransactionFingerprint: line.providerTransactionFingerprint,
     bookingDate: line.bookingDate,
     valueDate: line.valueDate,
     amount: line.amount,
