@@ -315,3 +315,12 @@ The donor branch contains duplicate migration numbers 020–023: object-field me
 The Phase A map also records blockers: the catalogue migration's optional `key_object_metadata` insert depends on the generic metadata migration; the booking migration replaces an existing deal audit function and requires trigger review; candidate catalogue/buyer repositories use JavaScript `Number` for monetary fields and must be reconciled with the exact-decimal boundary imported through #165; the donor's full runtime/HTTP/UI replacements must not be copied wholesale.
 
 No PR #145 code or SQL was integrated by this checkpoint. No migrations were applied; no CI, local tests, PostgreSQL, browser acceptance or deployment is claimed. Preserve PR #145 and its branch unchanged.
+
+
+## PR #145 disposition refresh — 2026-12-13
+
+The follow-up source review supersedes the earlier suggestion to decompose PR #145 as a likely implementation donor. The current Phase A readiness audit and donor implementation master roadmap show that the catalogue, Buyer Matching v2, canonical booking/deal lifecycle, calendar/showing extension, workspace, search and other core surfaces have since been implemented in newer source paths.
+
+**Decision:** PR #145 remains open Draft and preserved for provenance, but no code from it is currently approved for extraction. Do not import its historical migrations 020–044 or its candidate runtime wholesale. The immediate work is acceptance of current main: migration manifest, Buyer Matching v2 (062), showing/property relation (057), deal lifecycle (061), document register (066), route/scope matrix and browser/PostgreSQL acceptance. Generic workflow engine, scheduler expansion and advanced metadata builder remain deferred.
+
+Detailed capability map and evidence limits are recorded in [the PR #145 Phase A extraction decision](KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md#pr-145--phase-a-extraction-and-supersession-decision-2026-12-13). No branch or file was deleted, no PR was closed, and no CI/test success is claimed.
