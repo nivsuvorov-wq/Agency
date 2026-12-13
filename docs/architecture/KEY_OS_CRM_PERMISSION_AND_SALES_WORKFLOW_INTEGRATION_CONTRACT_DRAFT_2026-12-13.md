@@ -4817,3 +4817,75 @@ Do not block the first usable internal slice on:
 **Acceptance:** NOT RUN. No tests, CI, browser, runtime, database, migration, seed, provider call or deployment was performed in this audit.
 
 **Boundary:** documentation-only. No production source, schema, API, BFF route, UI, permissions, environment configuration or migration changed. `main` remains untouched.
+
+
+## 34. WP-08A — First Implementation Tranche: Exact File-Level Change Plan
+
+**Status:** static call-site and route audit complete; implementation NOT AUTHORIZED. This package narrows the first future source tranche to the confirmed-booking BFF gap and the runtime path that must carry it. No source was changed.
+
+### 34.1 Confirmed existing booking path
+
+The source path is more complete than a simple missing-feature description:
+- Local Admin UI already renders a manager-only form to record a developer-confirmed booking in `public/app.js` (`data-record-create-deal`).
+- Its submit handler already sends `POST /api/crm/leads/:leadId/deals` with an idempotency key, booking-agent snapshot, confirmation timestamp and optional canonical property/project IDs.
+- The UI clears the picker, reports success and reloads the deal object list after a successful response.
+- A UI write gate currently disables this form with a message that booking creation is blocked pending named-action and route acceptance.
+- Event Core `crm-http.mjs` already implements the POST branch, validates the route ID/body, verifies mutation integrity, derives actor ID from the trusted principal, and returns `{ item: result }` with 201 for new creation or 200 for duplicate.
+- The runtime factory constructs and injects `dealCommandRepository`; the repository owns idempotency and the invariant that the booking agent matches the lead's current responsible agent.
+- The BFF `CRM_ROUTES` allowlist does not currently contain the POST route. Therefore the browser request is rejected before reaching Event Core in proxy mode.
+
+### 34.2 Exact future source touchpoints
+
+| File | Existing responsibility | Minimal future change |
+|---|---|---|
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | Explicit BFF route/method/query allowlist | Add exact UUID-constrained lead-deals POST route with empty query allowlist; do not broaden the lead namespace |
+| `apps/event-core/server/src/crm-http.mjs` | Event Core booking POST branch | Add the owner-approved named-action authorization check before repository invocation; preserve manager role, mutation-integrity check, body allowlist, trusted actor and duplicate response |
+| `apps/event-core/server/src/authz.mjs` | Owner-approved named action registry | Add only the exact booking action identifier after owner approval; do not invent/assume its name or inherit another deal permission |
+| `apps/local-admin/public/app.js` | Booking form, submit handler and unapproved-write gate | Remove the booking gate only after BFF, named action and acceptance are complete; then replace local deal-list-only refresh with section 31 dependency invalidation for deal list, combined calendar, analytics and KPI as applicable |
+| `apps/event-core/server/src/first-slice-crm-runtime.mjs` | Constructs deal repository and injects it into CRM handler | Reuse existing composition; no second booking service or repository |
+| `apps/event-core/server/src/deal-repository.mjs` | Canonical immutable deal creation, idempotency and booking-agent invariant | No feature expansion expected in this tranche; change only if isolated acceptance exposes a concrete defect |
+
+### 34.3 Authorization gap requiring owner decision
+
+The inspected Event Core POST branch currently checks `principal.role === 'manager'` and `verifyMutationRequest`, while the repository separately verifies the booking-domain invariant. It does not call the route's named-action authorization callback in this branch.
+
+This is not solved by adding the BFF route. Before enabling the UI gate, the owner must approve:
+- the exact named action identifier for recording developer-confirmed booking;
+- the role grant (currently the business rule is manager-only);
+- the required evidence/reference for developer confirmation, if any;
+- the allowed booking-agent relationship and any correction policy.
+
+The implementation must then enforce the same approved action at Event Core. BFF reachability is transport permission only and must not grant domain authority.
+
+### 34.4 First-tranche acceptance assertions
+
+When the source-edit and isolated-test gates are explicitly released:
+1. BFF allows only POST on the exact UUID lead-deals path; unsupported methods/query parameters fail closed.
+2. Missing/invalid session, non-manager actor, missing named action, failed CSRF/mutation integrity, invalid body and inaccessible lead all fail without mutation.
+3. Booking agent is derived/validated against the current responsible agent; contact identity comes from the canonical lead.
+4. New booking creates one immutable deal ID and one audit occurrence.
+5. Exact retry returns the same canonical deal and does not create a second deal/audit event.
+6. Reused idempotency key with changed payload conflicts.
+7. No inventory reservation or property status mutation occurs.
+8. Successful response refreshes deal list, combined calendar, analytics and KPI according to the confirmed query dependencies; lead timeline and cash balances are not falsely invalidated.
+9. Read refresh failure does not resubmit the booking command.
+10. The booking UI gate remains closed until all assertions pass.
+
+### 34.5 Deferred route gaps
+
+Buyer Matching writes remain a separate owner-approved package:
+- `PUT /api/crm/leads/:leadId/buyer-matching`
+- `POST /api/crm/leads/:leadId/shortlist`
+- `PATCH /api/crm/leads/:leadId/shortlist/:itemId`
+
+Do not add these to the BFF as collateral work for booking. Confirm whether the selected first working slice requires them. If manual lead → showing → confirmed booking can be accepted without Buyer Matching mutation, keep this package deferred.
+
+### 34.6 WP-08A exit status
+
+**Static audit:** complete. UI form and submit handler exist; UI write gate blocks it; Event Core command/repository exist; BFF POST allowlist entry is absent; Event Core named-action check is a separate gap requiring owner approval.
+
+**Implementation:** not started and not authorized.
+
+**Next prerequisite:** owner decision on booking named action and confirmation evidence, followed by explicit release of the source-edit gate. After that, the bounded first code change is the exact BFF route plus Event Core named-action enforcement, not a rewrite of the booking flow.
+
+**Boundary:** documentation only. No source, policy, UI gate, BFF route, environment configuration, test, CI, runtime, browser, database, migration or deployment changed.
