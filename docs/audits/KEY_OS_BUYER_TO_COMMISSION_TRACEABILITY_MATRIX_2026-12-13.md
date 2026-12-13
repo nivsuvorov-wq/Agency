@@ -136,13 +136,15 @@ Do not rebuild modules already present. Do not merge a cumulative donor branch. 
 - No assumptions about legal/accounting/tax treatment, FX conversion, bank sync or developer-specific integration.
 - No production release approval.
 
-## 9. AP-00 baseline freeze and acceptance plan
+## 9. AP-00 baseline freeze and AP-01 migration proposal
 
-The main source baseline was frozen at `8b287a5b06002e3e1d3d249955182b2cf49341cc`. AP-00 found that PR #168's `020_real_estate_catalog.sql` conflicts with main's `020_crm_history_integrity.sql`; its registry omits main's 020. AP-01 is blocked until a unique migration registry and dependencies are reviewed. Full evidence: `KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`.
+AP-00 froze the source baseline and corrected main-vs-donor status. AP-01 preparation has produced `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`, a static design proposal for a bounded, collision-free Phase A migration sequence. It preserves main migration 020, inventories all main SQL blob SHAs, selects only required donor capabilities and records donor provenance.
+
+**Open blockers:** catalogue/matching availability semantics (`external_availability` vs legacy donor `key_properties.status`), purchase-only `request_type` migration/backfill, full SQL dependency/constraint review, unknown applied DB history, and unavailable disposable PostgreSQL acceptance. The proposal is not an executable registry and does not authorize SQL changes.
 
 ## 10. Acceptance execution plan
 
-The dependency-ordered acceptance work packages AP-00 through AP-08 are defined in `KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`. The immediate next slice is AP-00 baseline/provenance freeze; no code or migration changes are authorized by that plan.
+The AP-00…AP-08 sequence is defined in `KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`. AP-00 is static review complete. AP-01 is **PREPARATION IN PROGRESS / EXECUTION BLOCKED**. The next permitted slice is static schema/dependency reconciliation only; no code or migration changes are authorized.
 
 ## 11. Disposition
 
