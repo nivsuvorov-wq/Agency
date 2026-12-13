@@ -309,17 +309,41 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       expectedLeadVersion: 1,
       requestId: 'http-manager-assignment-' + suffix
     };
+    const assignmentBeforeDenied = await pool.query(
+      'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1',
+      [unassignedLeadId]
+    );
     const assignmentMissingCsrf = await postJson(
       baseUrl, `/api/crm/leads/${unassignedLeadId}/assignment`, assignmentPayload,
       { cookie: managerSession.cookie }
     );
     assert.equal(assignmentMissingCsrf.response.status, 403);
+    const assignmentAfterDenied = await pool.query(
+      'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1',
+      [unassignedLeadId]
+    );
+    assert.deepEqual(assignmentAfterDenied.rows[0], assignmentBeforeDenied.rows[0],
+      'missing CSRF must not change lead assignee or assignment version');
     const assignment = await postJson(
       baseUrl, `/api/crm/leads/${unassignedLeadId}/assignment`, assignmentPayload,
       { cookie: managerSession.cookie, csrf: managerSession.csrf }
     );
     assert.equal(assignment.response.status, 201);
     assert.equal(assignment.payload?.item?.assigneeId, agentId);
+    const assignedState = await pool.query(
+      'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1',
+      [unassignedLeadId]
+    );
+    assert.equal(assignedState.rows[0].responsible_user_id, agentId);
+    assert.equal(Number(assignedState.rows[0].assignment_version), 2);
+    const assignmentAudit = await pool.query(
+      `SELECT event_type FROM key_audit_events
+       WHERE actor_id=$1 AND entity_type='lead' AND entity_id=$2
+         AND request_id=$3`,
+      [managerId, unassignedLeadId, assignmentPayload.requestId]
+    );
+    assert.equal(assignmentAudit.rowCount, 1);
+    assert.equal(assignmentAudit.rows[0].event_type, 'lead.assigned');
 
     const managerTaskList = await fetch(baseUrl + '/api/crm/tasks', {
       headers: { cookie: managerSession.cookie }
