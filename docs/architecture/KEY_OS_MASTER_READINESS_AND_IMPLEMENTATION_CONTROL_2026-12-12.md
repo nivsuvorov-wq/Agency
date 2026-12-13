@@ -1472,3 +1472,8 @@ Status: OWNER CONFIRMED SCOPE / DESIGN-ONLY / ACTIVATION BLOCKED. The first Toch
 ### WP-0.4cf — Tochka adapter scaffold
 
 Status: SOURCE SCAFFOLD IMPLEMENTED / TESTS AUTHORED-NOT_RUN / NOT LIVE-CONNECTED. Event Core runtime exposes `bankIntegrations.tochka` as a disabled-by-default, single-account, read-only adapter. The transport contract models asynchronous statement initialization and retrieval; normalized statements are strictly validated, transaction IDs are namespaced, and booking/value dates plus `amount`/`amountNat` are preserved separately. Candidate rows are not persisted and do not create or reconcile finance movements. No payment methods or bank-write permissions exist. Exact provider raw-JSON mapping, API client, JWT/token management, secure secret storage, retry/rate limits, account ID and live provider test remain pending. Tests authored, NOT_RUN. No Actions, DB, migration, deployment, runtime activation or bank requests.
+
+
+### WP-0.4cg — private statement archive scaffold
+
+Status: SOURCE SCAFFOLD IMPLEMENTED / TESTS AUTHORED-NOT_RUN / STORAGE NOT ENABLED. Event Core runtime exposes disabled bankIntegrations.tochkaStatementArchive. Adapter uses opaque deterministic SHA-256-derived keys, bounded JSON payloads, server-side encryption request and conditional create-only write; exposes only put/head/read and no delete/list/public URL. Deployment requires owner/security approval of region, encryption, IAM, retention, backup and audit. No bucket, credentials, live object storage, raw statement data, database metadata, migration, import endpoint, bank API or runtime activation. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
