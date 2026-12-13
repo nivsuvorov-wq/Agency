@@ -136,3 +136,26 @@ PR #158 remains unmerged. The three lockfile checksums are verified; CI remains 
 The dedicated integration branch was safely fast-forwarded from its previous head `7f7ce39ba89464e57b15f337d65ddf5901765281` to current `main` `bb97ee4d7383fd8b8448a74f2f61eb247d71cc6e`. GitHub comparison confirmed the old integration head was an ancestor of main (6 commits ahead, 0 behind); no force update or history rewrite was used.
 
 After this fast-forward, a fresh PR fetch reports PR #158 as `mergeable=true`. The PR remains Draft and unmerged. This resolves the branch-level mergeability blocker, but does **not** resolve the failed CI checks, runtime configuration gate, or the need for review of all 53 changed files.
+
+
+## First runtime slice imported into main (2026-12-13)
+
+**PR #163** — [integration: import first employee-auth and CRM runtime slice](https://github.com/nivsuvorov-wq/Agency/pull/163) — was squash-merged into `main`.
+
+- Merge commit: `2ae9af9202454729c7fe17d299d456d93033dd69`.
+- Source branch: `integration/crm-first-slice-clean-import-2026-12-13`.
+- Imported exactly 53 paths: 35 added, 18 modified, 0 removed.
+- The clean import branch was based on the then-current `main`; it contained 53 file-level commits. The merge to main is one atomic squash commit.
+- Before import, all 18 modified paths were compared at merge-base, current main and donor branch. In every case current main matched the merge-base blob; no newer main edit was overwritten.
+- The original PR #158 and source branch `feature/crm-interaction-http-vertical-slice` remain preserved and unmerged. PR #158 was not closed or modified by this import.
+- GitHub Actions was not used as a gate because the monthly Actions quota is exhausted. No local Node or PostgreSQL test execution is claimed.
+
+### Scope/operational restrictions after import
+
+The imported code is in the repository's candidate Event Core tree. It is not a production deployment approval. The candidate runtime documentation explicitly states:
+- manager/admin login fails closed until the MFA challenge and recovery lifecycle is wired end-to-end;
+- Argon2id, session, rate-limit and MFA key-management values require explicit deployment policy;
+- PostgreSQL 16 acceptance must be run against a disposable database before any production use;
+- reverse-proxy client identity must not be inferred from untrusted forwarding headers.
+
+**Disposition:** the first 53-file auth/CRM package is now preserved in `main` as an integrated candidate slice. Further work should continue with the next dependency group; CI quota exhaustion is recorded as a verification limitation, not an integration stop condition.
