@@ -89,19 +89,23 @@ test('same identity and same digest is a read-only replay; changed digest is a h
 test('rejects malformed draft, unversioned identity and non-UUID movement candidates', () => {
   assert.throws(() => plan({ ...draft(), persistenceStatus: 'persisted' }), /registry_draft_not_persistable/);
   assert.throws(() => buildTochkaStatementRegistryPersistencePlan({ draft: draft(), requestId: 'request-001', actorRef: 'different-actor' }), /registry_persistence_actor_mismatch/);
-  const unversioned = draft();
+  const baseUnversioned = draft();
+  const unversioned = { ...baseUnversioned, batch: { ...baseUnversioned.batch } };
   delete unversioned.batch.fingerprintKeyVersion;
   assert.throws(() => plan(unversioned), /registry_batch_identity_invalid/);
-  const badCandidate = draft();
-  badCandidate.lines[0].candidateMovementIds = ['not-a-uuid'];
+  const baseCandidate = draft();
+  const badCandidate = { ...baseCandidate, lines: [{ ...baseCandidate.lines[0], candidateMovementIds: ['not-a-uuid'] }] };
   assert.throws(() => plan(badCandidate), /registry_line_contract_invalid/);
+  const baseDigest = draft();
+  const badDigest = { ...baseDigest, lines: [{ ...baseDigest.lines[0], lineSha256: 'd'.repeat(64) }] };
+  assert.throws(() => plan(badDigest), /registry_line_contract_invalid/);
 });
 
 test('rejects line count mismatch and any pre-confirmed provenance links', () => {
-  const wrongCount = draft();
-  wrongCount.batch.lineCount = 2;
+  const baseCount = draft();
+  const wrongCount = { ...baseCount, batch: { ...baseCount.batch, lineCount: 2 } };
   assert.throws(() => plan(wrongCount), /registry_batch_state_invalid/);
-  const confirmed = draft();
-  confirmed.provenanceLinks = [{ decision: 'confirmed' }];
+  const baseConfirmed = draft();
+  const confirmed = { ...baseConfirmed, provenanceLinks: [{ decision: 'confirmed' }] };
   assert.throws(() => plan(confirmed), /registry_draft_not_persistable/);
 });
