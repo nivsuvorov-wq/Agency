@@ -31,7 +31,7 @@ function cleanText(value,key,max,{required=false}={}){
 function numeric(value,key,{integer=false,min=0,max=2147483647,maxDecimals=2}={}){
   if(value==null||value==='')return null;
   const raw=typeof value==='number'?String(value):typeof value==='string'?value.trim():'';
-  if(!/^[0-9]+(?:\\.[0-9]+)?$/.test(raw))throw invalid('invalid_'+key);
+  if(!/^[0-9]+(?:\.[0-9]+)?$/.test(raw))throw invalid('invalid_'+key);
   const decimals=raw.includes('.')?raw.split('.')[1].length:0;
   const n=Number(raw);
   if(!Number.isFinite(n)||n<min||n>max||decimals>maxDecimals||(integer&&!Number.isInteger(n)))throw invalid('invalid_'+key);
