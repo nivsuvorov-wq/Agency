@@ -905,10 +905,69 @@ async function assertCrmInteractionTaskAtomicity() {
       priority: 'normal'
     }
   };
-  const [first, replay] = await Promise.all([
-    repository.recordInteractionAndCreateTask(command),
-    repository.recordInteractionAndCreateTask(command)
-  ]);
+  // Force a real overlap: the first transaction holds the idempotency advisory
+  // lock and lead row while paused at INSERT; the second identical command must wait
+  // on the same key and then return the first transaction's persisted result.
+  const duplicateBarrier = await concurrentPool.connect();
+  let duplicateBarrierHeld = false;
+  let duplicateTriggerInstalled = false;
+  let firstPromise;
+  let concurrentReplayPromise;
+  let first;
+  let replay;
+  try {
+    await duplicateBarrier.query(`SET search_path TO "${freshSchema}", public`);
+    await duplicateBarrier.query('SELECT pg_advisory_lock(842182::bigint)');
+    duplicateBarrierHeld = true;
+    await client.query(`
+      CREATE FUNCTION key_test_pause_duplicate_interaction() RETURNS trigger LANGUAGE plpgsql AS $body$
+      BEGIN
+        IF NEW.lead_id = '${leadId}'::uuid THEN
+          PERFORM pg_advisory_xact_lock(842182::bigint);
+        END IF;
+        RETURN NEW;
+      END; $body$;
+      CREATE TRIGGER key_test_pause_duplicate_interaction BEFORE INSERT ON key_interactions
+      FOR EACH ROW EXECUTE FUNCTION key_test_pause_duplicate_interaction()
+    `);
+    duplicateTriggerInstalled = true;
+    firstPromise = repository.recordInteractionAndCreateTask(command);
+    let firstPaused = false;
+    for (let i = 0; i < 200; i++) {
+      const state = await client.query(`SELECT 1 FROM pg_stat_activity
+        WHERE application_name='key-os-postgres-concurrency-tests'
+          AND wait_event_type='Lock'
+          AND query ILIKE '%INSERT INTO key_interactions%'
+        LIMIT 1`);
+      if (state.rowCount) { firstPaused = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(firstPaused, true, 'first command must hold its idempotency key and lead lock before insert');
+    concurrentReplayPromise = repository.recordInteractionAndCreateTask(command);
+    let replayWaiting = false;
+    for (let i = 0; i < 200; i++) {
+      const state = await client.query(`SELECT 1 FROM pg_stat_activity
+        WHERE application_name='key-os-postgres-concurrency-tests'
+          AND wait_event_type='Lock'
+          AND query ILIKE '%pg_advisory_xact_lock(hashtextextended%'
+        LIMIT 1`);
+      if (state.rowCount) { replayWaiting = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(replayWaiting, true, 'concurrent duplicate must wait on the command idempotency lock');
+    await duplicateBarrier.query('SELECT pg_advisory_unlock(842182::bigint)');
+    duplicateBarrierHeld = false;
+    [first, replay] = await Promise.all([firstPromise, concurrentReplayPromise]);
+  } finally {
+    if (duplicateBarrierHeld) await duplicateBarrier.query('SELECT pg_advisory_unlock(842182::bigint)').catch(() => {});
+    if (firstPromise) await Promise.allSettled([firstPromise]);
+    if (concurrentReplayPromise) await Promise.allSettled([concurrentReplayPromise]);
+    if (duplicateTriggerInstalled) {
+      await client.query('DROP TRIGGER key_test_pause_duplicate_interaction ON key_interactions').catch(() => {});
+      await client.query('DROP FUNCTION key_test_pause_duplicate_interaction()').catch(() => {});
+    }
+    duplicateBarrier.release();
+  }
   assert.equal([first, replay].filter((result) => result.duplicate).length, 1);
   assert.equal(first.interactionId, replay.interactionId);
   assert.equal(first.taskId, replay.taskId);
@@ -921,6 +980,14 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.equal(rows.rows[0].interactions, 1, 'one command must create one interaction');
   assert.equal(rows.rows[0].tasks, 1, 'one command must create one next task');
 
+  // Simulate a lost HTTP response: the first command has committed, but the
+  // caller retries with the same stable key and unchanged payload.
+  const afterLostResponseRetry = await repository.recordInteractionAndCreateTask(command);
+  assert.equal(afterLostResponseRetry.duplicate, true,
+    'retry after a committed command with a lost response must return the original result');
+  assert.equal(afterLostResponseRetry.interactionId, first.interactionId);
+  assert.equal(afterLostResponseRetry.taskId, first.taskId);
+
   const auditRows = await client.query(
     `SELECT event_type, entity_type, entity_id, after_state, request_id
      FROM key_audit_events
@@ -931,6 +998,8 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.deepEqual(auditRows.rows.map((row) => row.event_type), ['interaction.recorded', 'task.created']);
   assert.deepEqual(auditRows.rows.map((row) => row.entity_type), ['interaction', 'task']);
   assert.deepEqual(auditRows.rows.map((row) => row.request_id), [command.idempotencyKey, command.idempotencyKey]);
+  assert.equal(auditRows.rowCount, 2,
+    'concurrent duplicate and lost-response retry must not append duplicate audit events');
   const auditPayload = JSON.stringify(auditRows.rows.map((row) => row.after_state));
   assert.equal(auditPayload.includes(command.notes), false, 'audit payload must not copy interaction notes');
   assert.equal(auditPayload.includes(command.nextTask.title), false, 'audit payload must not copy task title');
