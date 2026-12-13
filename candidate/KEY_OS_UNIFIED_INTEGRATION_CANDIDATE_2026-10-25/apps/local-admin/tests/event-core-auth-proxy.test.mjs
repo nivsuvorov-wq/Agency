@@ -13,20 +13,30 @@ test('proxy requires a loopback upstream and an explicit HTTPS origin', () => {
   assert.throws(() => createEventCoreAuthProxy({ ...config, eventCoreUrl: 'http://user:pass@127.0.0.1:8787' }), /must_be_origin_only/);
 });
 
-test('auth routes replace browser Origin and preserve the session cookie', async () => {
+test('password login replaces browser Origin and preserves the session cookie', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
     return new Response(JSON.stringify({ csrfToken }), { status: 200, headers: { 'set-cookie': '__Host-key_os_session=opaque; Path=/; Secure; HttpOnly; SameSite=Lax' } });
   }});
-  const result = await proxy({ method: 'POST', url: '/api/auth/mfa/verify', headers: { origin: 'http://127.0.0.1:4173', cookie: sessionCookie }, body: { challengeToken: 'T'.repeat(43), code: '123456' } });
+  const result = await proxy({ method: 'POST', url: '/api/auth/login', headers: { origin: 'http://127.0.0.1:4173' }, body: { email: 'agent@example.test', password: 'test-password' } });
   assert.equal(result.status, 200);
   assert.equal(result.body.csrfToken, csrfToken);
   assert.match(result.headers['set-cookie'][0], /HttpOnly/);
-  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/auth/mfa/verify');
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/auth/login');
   assert.equal(calls[0].options.headers.origin, 'https://crm.local');
-  assert.equal(calls[0].options.headers.cookie, sessionCookie);
   assert.equal(calls[0].options.redirect, 'manual');
+});
+
+test('MFA routes remain unavailable while MFA is deferred for every role', async () => {
+  let calls = 0;
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => { calls += 1; return new Response('{}'); } });
+  for (const url of ['/api/auth/mfa/enrollment/start', '/api/auth/mfa/enrollment/confirm', '/api/auth/mfa/verify']) {
+    const result = await proxy({ method: 'POST', url, body: { code: '123456' } });
+    assert.equal(result.status, 404, url);
+    assert.equal(result.body.error, 'not_found', url);
+  }
+  assert.equal(calls, 0);
 });
 
 test('current-user route is forwarded only as an authenticated CRM GET', async () => {
