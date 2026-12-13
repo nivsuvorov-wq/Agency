@@ -71,7 +71,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, { items });
       }
 
-      const catalogItemMatch = path.match(/^\\/api\\/crm\\/catalog\\/(developers|projects|properties)\\/([0-9a-f-]{36})$/i);
+      const catalogItemMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)\/([0-9a-f-]{36})$/i);
       if (catalogItemMatch) {
         if (!realEstateCatalogRepository) return fail(404, 'not_found');
         if (method !== 'PATCH') return fail(405, 'method_not_allowed');
@@ -86,7 +86,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item = await realEstateCatalogRepository.update(principal, kind, id, request?.body);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
-      const catalogMatch = path.match(/^\\/api\\/crm\\/catalog\\/(developers|projects|properties)$/);
+      const catalogMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)$/);
       if (catalogMatch) {
         if (!realEstateCatalogRepository) return fail(404, 'not_found');
         const kind = catalogMatch[1];
@@ -97,7 +97,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'catalog.read') !== true) return fail(403, 'forbidden');
           const limit = parseLimit(url.searchParams.get('limit'));
           const offsetRaw = url.searchParams.get('offset');
-          const offset = offsetRaw === null ? 0 : (/^\\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+          const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
           if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400, 'invalid_query');
           const items = await realEstateCatalogRepository.list(principal, kind, {
             limit, offset, query: url.searchParams.get('q') || '',
