@@ -760,6 +760,133 @@ export function createFinanceReadModel(pool, {
         })) };
       });
     },
+    async listJournal(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const fromDate = isoDate(query.fromDate, 'from_date');
+      const toDate = isoDate(query.toDate, 'to_date');
+      if (fromDate && toDate && fromDate > toDate) throw invalid('date_range');
+      const currency = query.currency == null ? null : query.currency;
+      const layer = query.layer == null ? null : query.layer;
+      const entityType = query.entityType == null ? null : query.entityType;
+      const entityId = query.entityId == null ? null : uuid(query.entityId, 'entity_id');
+      if (currency != null && !/^[A-Z]{3}$/.test(currency)) throw invalid('currency');
+      const layers = new Set(['cash', 'accrual', 'commitment', 'contractual_basis', 'operational']);
+      if (layer != null && !layers.has(layer)) throw invalid('layer');
+      const entityTypes = new Set(['deal', 'expense', 'agent', 'campaign']);
+      if (entityType != null && !entityTypes.has(entityType)) throw invalid('entity_type');
+      if ((entityType == null) !== (entityId == null)) throw invalid('entity_filter');
+      const limit = page(query.limit, 100, 200);
+      const offset = page(query.offset, 0, 100000);
+
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'unified_financial_journal',
+          fromDate, toDate, currency, layer, entityType, entityId
+        });
+        const result = await client.query(
+          `WITH journal_items AS (
+             SELECT
+               'movement:' || m.id::text AS item_id, 'movement'::text AS source_type,
+               m.id::text AS source_record_id, m.movement_type::text AS event_type,
+               'cash'::text AS layer, m.movement_date AS effective_date,
+               m.created_at AS recorded_at, m.amount::text AS amount, m.currency::text AS currency,
+               m.direction::text AS direction, m.reconciliation_status::text AS basis,
+               m.deal_id, m.expense_id, m.agent_id, NULL::uuid AS campaign_id,
+               jsonb_strip_nulls(jsonb_build_object(
+                 'dealId',m.deal_id,'expenseId',m.expense_id,'agentId',m.agent_id,'accountRef',m.account_ref
+               )) AS entities,
+               CASE WHEN m.evidence_ref IS NULL THEN '[]'::jsonb
+                    ELSE jsonb_build_array(jsonb_build_object('type','movement_evidence','ref',m.evidence_ref)) END AS evidence,
+               m.reconciliation_status::text AS quality_status,
+               CASE WHEN m.reconciliation_status='reconciled' THEN '[]'::jsonb
+                    ELSE jsonb_build_array('movement_not_reconciled') END AS quality_reasons
+             FROM key_finance_movements m
+             UNION ALL
+             SELECT
+               'expense:' || e.id::text, 'expense'::text,
+               e.id::text, CASE WHEN e.status='accrued' THEN 'expense_accrued'
+                                WHEN e.status='cancelled' THEN 'expense_cancelled'
+                                ELSE 'expense_planned' END,
+               CASE WHEN e.status='accrued' THEN 'accrual' ELSE 'commitment' END,
+               COALESCE(e.incurred_date,e.planned_date,e.created_at::date),
+               e.created_at, e.amount::text, e.currency::text, NULL::text, e.status::text,
+               e.deal_id, e.id, NULL::uuid, NULL::uuid,
+               jsonb_strip_nulls(jsonb_build_object('dealId',e.deal_id,'expenseId',e.id)),
+               CASE WHEN e.evidence_ref IS NULL THEN '[]'::jsonb
+                    ELSE jsonb_build_array(jsonb_build_object('type','expense_evidence','ref',e.evidence_ref)) END,
+               e.status::text, CASE WHEN e.status='accrued' AND e.evidence_ref IS NULL
+                    THEN jsonb_build_array('accrued_expense_missing_evidence') ELSE '[]'::jsonb END
+             FROM key_finance_expenses e
+             UNION ALL
+             SELECT
+               'commission_basis:' || b.id::text, 'commission_basis'::text,
+               b.id::text, 'commission_basis_recorded'::text, 'contractual_basis'::text,
+               b.created_at::date, b.created_at, b.expected_commission::text, b.currency::text,
+               NULL::text, CASE WHEN b.expected_commission_confirmed THEN 'confirmed' ELSE 'unconfirmed' END,
+               b.deal_id, NULL::uuid, NULL::uuid, NULL::uuid,
+               jsonb_build_object('dealId',b.deal_id),
+               to_jsonb(b.evidence_refs),
+               CASE WHEN b.expected_commission_confirmed THEN 'confirmed' ELSE 'unconfirmed' END,
+               CASE WHEN b.expected_commission_confirmed THEN '[]'::jsonb
+                    ELSE jsonb_build_array('commission_basis_not_confirmed') END
+             FROM key_finance_commission_bases b
+             UNION ALL
+             SELECT
+               'marketing_spend:' || s.id::text, 'marketing_spend'::text,
+               s.id::text, 'marketing_spend_recorded'::text, 'operational'::text,
+               s.spend_date, s.created_at, s.amount::text, s.currency::text,
+               NULL::text, 'recorded_not_reconciled_cash'::text,
+               NULL::uuid, NULL::uuid, NULL::uuid, s.campaign_id,
+               jsonb_strip_nulls(jsonb_build_object('campaignId',s.campaign_id)),
+               '[]'::jsonb, 'recorded'::text,
+               jsonb_build_array('marketing_spend_is_not_payment_evidence')
+             FROM key_marketing_spend_entries s
+           )
+           SELECT item_id, source_type, source_record_id, event_type, layer,
+                  effective_date, recorded_at, amount, currency, direction, basis,
+                  entities, evidence, quality_status, quality_reasons
+           FROM journal_items
+           WHERE ($1::date IS NULL OR effective_date >= $1)
+             AND ($2::date IS NULL OR effective_date <= $2)
+             AND ($3::text IS NULL OR currency=$3)
+             AND ($4::text IS NULL OR layer=$4)
+             AND ($5::text IS NULL OR
+               ($5='deal' AND deal_id=$6::uuid) OR
+               ($5='expense' AND (expense_id=$6::uuid OR source_type='expense' AND source_record_id=$6::text)) OR
+               ($5='agent' AND agent_id=$6::uuid) OR
+               ($5='campaign' AND campaign_id=$6::uuid))
+           ORDER BY effective_date DESC, source_type ASC, source_record_id DESC
+           LIMIT $7 OFFSET $8`,
+          [fromDate, toDate, currency, layer, entityType, entityId, limit + 1, offset]
+        );
+        const hasMore = result.rows.length > limit;
+        return Object.freeze({
+          items: result.rows.slice(0, limit),
+          page: Object.freeze({ limit, offset, hasMore }),
+          completeness: Object.freeze({
+            status: 'partial',
+            missing_sources: [
+              'bank_statement_lines_and_import_provenance',
+              'agent_month_close_and_compensation_obligations',
+              'obligation_settlement_allocations',
+              'approved_attribution_events',
+              'approved_management_recognition_events',
+              'budgets_and_forecasts'
+            ],
+            warnings: [
+              'recorded marketing spend is not bank payment evidence',
+              'commission basis is not earned revenue or cash receipt',
+              'expense accrual/commitment is not cash payment',
+              'movement reconciliation status is current state, not historical as-of state',
+              'pagination uses bounded offset; cursor pagination is not yet implemented'
+            ]
+          })
+        });
+      });
+    },
+
     async listMovements(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const fromDate = isoDate(query.fromDate, 'from_date');
