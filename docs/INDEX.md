@@ -37,7 +37,8 @@
 7. [Профессия агента](agent-profession/) — паспорт и матрица компетенций.
 8. [Финансы и CFO Cockpit](finance/README.md) — выбранное направление дашборда, утверждённая политика агента, проект минимального учёта и спецификация восстановления Cockpit.
 
-- [MVP Integration Register](integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md) — инвентаризация PR/веток, зависимости, первые решения по безопасной интеграции и release gates.
+- [MVP Integration Register](integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md)
+- [Legacy `responsible_id` consumer inventory worksheet](audits/KEY_OS_LEGACY_RESPONSIBLE_ID_EXTERNAL_CONSUMER_INVENTORY_WORKSHEET_2026-10-31.md) — шаблон проверки внешних BI, отчётов, выгрузок и интеграций; не подтверждает завершение инвентаризации и не разрешает менять legacy-поле. — инвентаризация PR/веток, зависимости, первые решения по безопасной интеграции и release gates.
 
 ### KEY OS — только для отдельной технической работы
 
