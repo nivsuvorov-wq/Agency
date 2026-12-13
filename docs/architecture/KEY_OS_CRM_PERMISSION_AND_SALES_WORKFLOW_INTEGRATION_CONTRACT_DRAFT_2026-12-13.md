@@ -849,3 +849,223 @@ This audit is not closed until:
 7. Positive tests prove the intended agent contact/task/interaction/deal workflows remain available.
 
 **Current conclusion:** the generic manager scope and relation scope are confirmed source-level policy mismatches, not merely missing documentation. Treat the exposed generic manager reads as P0 and keep all related capabilities under review. No source fix, test execution, permission change, BFF change or route enablement is performed by this document.
+
+
+## 16. Resource Authorization Layer — target architecture
+
+**Status:** architecture proposal derived from the source audit; not an implementation approval.  
+**Purpose:** establish one consistent authorization contract inside Event Core for canonical CRM routes, generic records, relations, custom fields, saved views and record-page widgets.  
+**Non-goal:** create a new service, replace the CRM repositories, change the owner-approved D-05/D-07/D-08 policy, or turn the KEY OS financial subsystem into a bank/payment system.
+
+### 16.1 Architectural placement
+
+Implement as an internal Event Core module boundary, not a network service:
+
+- **Route/action gate:** validates trusted principal and named action before dispatch.
+- **Resource policy registry:** maps a resource type + action to allowed principal roles, record-scope rule and field projection.
+- **Repository scope adapter:** compiles the approved policy into the SQL predicate/projection used by the actual query.
+- **Field policy:** separately controls returned fields and fields usable in filters, sorts, groups, relation traversal and custom-field operations.
+- **Audit context:** carries actor, action, resource identity and request/correlation metadata to existing audit writers.
+
+The authorization layer must not fetch a record, authorize it in a separate query, then perform an unrestricted read or write. The final data query (or write transaction) must contain the same scope predicate, or hold the necessary row lock while checking and mutating. This avoids time-of-check/time-of-use gaps.
+
+### 16.2 Canonical request context
+
+The route constructs a server-owned immutable context. Client input must never set or override its identity, role, agency membership, action, scope, field visibility or trusted actor.
+
+Conceptual shape:
+
+\`\`\`js
+{
+  principal: { userId, role, active, authMethod },
+  action: "contact.read.via_assigned_lead",
+  resource: { type: "contact", id: "..." },
+  operation: "read",
+  requestedFields: ["name"],
+  source: "canonical_route | generic_record | relation | widget",
+  requestId: "..."
+}
+\`\`\`
+
+Rules:
+- \`principal\` comes only from the trusted session resolver and authoritative active-user lookup.
+- \`action\` is a server constant selected by the route, never a request parameter.
+- \`resource.type\` comes from a server-owned object registry, never from an arbitrary SQL table name.
+- \`resource.id\` is validated and then scoped against database state.
+- \`requestedFields\` is intersected with a server-owned field policy; it cannot expand it.
+- \`source\` is diagnostic metadata only and never changes authorization.
+- Unknown roles, resource types, actions, fields, missing context or policy lookup failures deny by default.
+
+### 16.3 Policy registry — separate action, row scope and field projection
+
+Do not encode authorization as \`if manager then true\`. Each resource/action policy must declare all three independent dimensions:
+
+| Resource | Action | Agent scope | Manager scope | Default projection |
+|---|---|---|---|---|
+| Lead | \`lead.read.assigned\` | Current responsible agent | Deny | Approved lead fields; contact detail not implied |
+| Lead | \`lead.read.agency\` | Deny | All agency leads incl. unassigned | No contact phone/email; display name only if separately approved |
+| Contact | \`contact.read.via_assigned_lead\` | Contact reachable through current assigned lead | Deny | Approved contact fields for assigned-lead workflow |
+| Task | \`task.read.visible\` | Assignee OR current responsible agent of linked lead | Deny general queue; narrow handoff inspection only | Exact D-07 task projection |
+| Interaction/timeline | explicit action required | Current assigned lead scope | Deny until approved | No general manager timeline projection |
+| Deal | explicit deal-read action | Booking/current lead scope per approved policy | Explicit manager scope only if approved | Deal fields only; no inferred contact access |
+| Project/property | catalogue read action | Approved catalogue scope | Approved catalogue scope | Canonical catalogue projection |
+| Custom field value | parent resource read action | Parent record scope | Parent record scope only when separately approved | Active field + role visibility |
+| Relation | parent and target read actions | Both endpoint scopes | Both endpoint scopes | Target projection after independent authorization |
+
+This table is a conservative default. It does not silently grant any currently absent named action. Existing owner-approved named actions remain authoritative until explicitly revised.
+
+The registry should distinguish:
+- \`actionPolicy\`: whether this principal may perform this class of operation;
+- \`recordScope\`: which rows are accessible;
+- \`fieldPolicy\`: which fields may be returned or queried;
+- \`writePolicy\`: which fields and state transitions may be changed.
+
+A permission to read a resource does not imply permission to update it. A permission to read a parent does not imply permission to read every child or relation.
+
+### 16.4 SQL enforcement contract
+
+Repository adapters receive a validated policy decision descriptor and produce parameterized SQL fragments from server-owned templates only.
+
+Required properties:
+1. Object/table/column identifiers come exclusively from static descriptors. Never interpolate client-provided identifiers.
+2. Principal ID and resource IDs are bound parameters.
+3. Row scope is part of the actual SELECT/UPDATE/DELETE statement.
+4. For writes, authorization and mutation occur in one transaction with suitable row locks and invariant checks.
+5. For list queries, count query, page query, aggregate query and group query use the same row-scope predicate.
+6. No repository may replace a missing scope with an active-role existence check.
+7. Unsupported role/resource/action combinations fail closed before SQL execution.
+8. Database errors fail closed; infrastructure failure remains distinguishable from a policy denial (503 versus 403/404 as appropriate).
+
+Avoid a universal SQL generator that obscures domain rules. Prefer explicit resource adapters (lead, contact, task, interaction, deal, catalogue) implementing one narrow interface. The layer centralizes policy selection and invariants; repositories retain domain-specific SQL and transactions.
+
+### 16.5 Field policy is wider than SELECT projection
+
+Each field descriptor must declare independent capabilities:
+
+- \`readable\`: may appear in returned rows/details;
+- \`filterable\`: may be used in filters;
+- \`sortable\`: may influence ordering;
+- \`groupable\`: may appear in group buckets/labels;
+- \`relationReadable\`: may be exposed through relation expansion;
+- \`writable\`: may be mutated by a specific named action;
+- \`customVisibility\`: role-specific \`agentVisible\` / \`managerVisible\`, where applicable.
+
+The server must validate the field against the current actor and operation before building SQL. A field hidden from projection must also be rejected from filter/sort/group/relation expressions unless the owner explicitly approves a non-disclosing use. Do not rely on UI column hiding.
+
+For sensitive fields (phone, email, notes, descriptions, financial evidence), default all capabilities to false unless a named workflow explicitly needs them.
+
+### 16.6 Relations are two-resource authorization
+
+A relation read requires:
+1. authorization to read the source record;
+2. authorization to read the target record;
+3. authorization to read the requested target fields;
+4. an active relation definition connecting the exact source and target object types.
+
+A relation definition is schema metadata, not an access grant. A manager's permission to read a lead does not permit traversing to contact PII, task details or interaction notes. The same rule applies to related columns, nested relation filters, related sorting and grouping.
+
+For relation writes, require a dedicated named action plus authorization of both endpoints in the same transaction. Do not allow arbitrary relation creation/deletion because the caller can see the relation metadata.
+
+### 16.7 Custom fields
+
+Custom field reads:
+- authorize parent record with its resource policy;
+- verify active object and active field metadata;
+- apply current role visibility;
+- return only authorized values.
+
+Custom field writes:
+- require a dedicated named action;
+- authorize the parent record under write scope;
+- validate every field against a server-owned writable-field policy;
+- preserve transaction/locking behavior and audit metadata;
+- reject stale or hidden fields rather than silently accepting them.
+
+The \`managerVisible\` flag is presentation/data-field visibility after parent authorization, not a manager-wide record grant. Configuration authority to edit metadata must remain distinct from permission to read or change values.
+
+### 16.8 Saved views and widgets
+
+Saved views are untrusted query preferences when replayed:
+- reload the saved definition;
+- revalidate object, native fields, custom fields, relation keys, filter operators, sort and group dimensions against the current principal;
+- execute with current record scope and field policy;
+- never trust the creator's role or the fact that a view is shared;
+- return no hidden values, hidden-field counts, labels, sort-order signals or relation-existence signals.
+
+Widgets are presentation configuration only. Each widget data request must call the same resource/action policy and repository scope as the canonical route. A widget's \`allowedRoles\`, layout placement or instance config cannot grant data access.
+
+### 16.9 API contract and error behavior
+
+The route sequence should be:
+
+1. resolve trusted principal;
+2. match exact route and HTTP method;
+3. select a server-owned named action;
+4. validate request shape and field/operator allowlists;
+5. resolve resource descriptor;
+6. enforce policy through the repository query/transaction;
+7. return the approved projection;
+8. write audit event for mutations and sensitive reads where policy requires it.
+
+No generic fallback action. No "manager can read all" fallback. Unknown route/object/field/relation fails closed.
+
+Use 403 for a known action denied by policy; use 404 where the existing API deliberately avoids disclosing whether a scoped record exists. Do not expose SQL, policy internals, hidden field names or relation target existence in errors. Preserve 503 for unavailable authorization dependencies.
+
+### 16.10 Migration sequence
+
+| Step | Work package | Deliverable | Dependency |
+|---|---|---|---|
+| 1 | WP-AUTH-DYNAMIC-01 | Object/action/role scope registry and explicit manager-deny defaults | Owner confirms resource policy |
+| 2 | WP-AUTH-DYNAMIC-02 | Repository adapters apply row scope to list/detail/count/group | Step 1 |
+| 3 | WP-AUTH-DYNAMIC-03 | Field policy shared by projection/filter/sort/group/custom fields | Steps 1–2 |
+| 4 | WP-AUTH-DYNAMIC-04 | Relation source + target scope and field projection | Steps 1–3 |
+| 5 | WP-AUTH-DYNAMIC-05 | Saved-view replay validation | Steps 2–4 |
+| 6 | WP-AUTH-DYNAMIC-06 | Widget data-source parity | Steps 1–5 |
+| 7 | WP-AUTH-DYNAMIC-07 | Named write actions and transactional write scope | Owner approval + all relevant steps |
+| 8 | WP-AUTH-CRM-00 | Manager lead PII projection and aggregate-only operations overview | Must be completed before write-route enablement |
+| 9 | Certification | Positive/negative authorization matrix and independent review | All above |
+
+Do not perform a broad-bang refactor. Migrate one resource at a time, starting with the highest-risk manager generic reads (contacts, tasks, interactions), while keeping the generic BFF routes disabled or fail-closed for unsupported combinations.
+
+### 16.11 Required test design (not executed)
+
+For every resource/action pair, test both role and record boundary:
+- permitted actor + permitted record + permitted field → success;
+- permitted actor + foreign record → denied;
+- role allowed for another resource but not this one → denied;
+- valid record + hidden field projection → field omitted;
+- hidden field in filter/sort/group → rejected without side-channel;
+- source readable + target forbidden relation → denied/no target metadata leak;
+- saved view created by manager replayed by agent → only agent-authorized rows/fields;
+- field visibility revoked after save → subsequent replay cannot use it;
+- parent reassignment between authorization and mutation → transaction preserves intended scope;
+- malformed/unknown object/action/field/relation → fail closed;
+- authorization store unavailable → 503, no fallback access;
+- direct Event Core request and BFF request → identical authorization outcome.
+
+Tests must include count, pagination, aggregate and group results, not only returned row JSON. Test that hidden fields cannot influence result totals, sort order, bucket labels or relation presence.
+
+### 16.12 Open owner decisions — must not be guessed
+
+1. May manager see a contact display name as a minimal label in the agency lead list, while phone/email remain hidden?
+2. Is there any approved manager task queue capability beyond D-07 handoff inspection? If yes, define exact purpose, due window, fields, audit and lead scope.
+3. Is there an approved manager interaction/timeline read use case? If yes, define exact scope and field projection.
+4. What exact deal read scope is approved for managers: agency-wide booked deals, lead-linked deals only, or a narrower pipeline view?
+5. Which custom objects, if any, are intended for manager-wide visibility? Every object requires explicit policy.
+6. Are sensitive reads (contact PII, attachments, financial evidence) required to emit separate access audit events?
+
+Until decisions are recorded, use the deny-by-default behavior in §16.3. Do not infer approvals from current UI, manager role, metadata configuration or BFF exposure.
+
+### 16.13 Exit criteria
+
+The Resource Authorization Layer is ready for implementation review only when:
+- policy registry is mapped to owner-approved D-05/D-07/D-08 and the CRM route/action matrix;
+- every supported object has explicit read/write/action/scope/field definitions;
+- generic and canonical APIs share the same repository policy;
+- no role-only manager predicate remains in a record-bearing query;
+- relation and custom-field access cannot widen parent scope;
+- saved views and widgets cannot replay or present broader access;
+- BFF and direct Event Core requests have matching deliberate exposure;
+- positive and negative tests cover list/detail/count/filter/sort/group/relation/custom-field/widget/saved-view/write paths.
+
+**Implementation boundary:** this section is a design contract only. No source code, schema, migration, UI, route allowlist, permission policy or runtime behavior is changed. No tests or CI are run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
