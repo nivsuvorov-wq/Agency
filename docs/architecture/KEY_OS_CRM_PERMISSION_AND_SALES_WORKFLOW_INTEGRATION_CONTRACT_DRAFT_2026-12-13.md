@@ -12725,3 +12725,314 @@ The codebase has meaningful reliability primitives but not proven production ope
 Recommended order: approve an operational owner and RPO/RTO/retention policy → implement protected readiness and bounded diagnostics → prove redacted correlation and alerts → document safe recovery actions → execute isolated database/object restore evidence → only then evaluate production operational readiness.
 
 Documentation-only. Static source inspection only. No source, schema, route, permission, UI, worker, queue, outbox, logging, metrics, alert, backup, restore, test, CI, runtime, browser, database, migration application or deployment changes. Acceptance scenarios are NOT RUN. WP-09N remains a prerequisite for CRM import; WP-09O remains design-only. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 76. WP-09Q — Security Operations, Access Governance & Privacy Compliance
+
+**Status:** documentation and static source audit only. No production security change, policy activation, personal-data processing or operational verification is authorized by this section.
+
+### 76.1 Purpose and security boundary
+
+This work package defines how KEY OS should govern employee identity and privileges over the full employment lifecycle, protect sensitive client/employee data, and demonstrate that access is removed when it is no longer justified.
+
+It reuses the existing Event Core authentication, credential, session, MFA, authorization and append-only audit components. It does not create a second identity provider, permission engine, session store, audit ledger or privacy database. It does not turn the application into an enterprise IAM suite.
+
+Security must be evaluated across four separate planes:
+1. **Identity assurance:** who authenticated, using which factor and session.
+2. **Authorization:** which named action the principal may perform on which resource, record and fields.
+3. **Lifecycle governance:** who provisions, changes, suspends and deactivates an employee and who reviews those decisions.
+4. **Data governance:** why personal data is collected, who can see it, how long it is retained, how it is corrected/exported/restricted and when it is securely deleted or anonymized.
+
+A successful login is not proof of permission. A role label is not proof of resource scope. A hidden UI control is not server-side enforcement. A database audit trigger is not a complete privacy or security operations program.
+
+### 76.2 Static source findings
+
+Inspected on `feature/key-os-phase2-won-milestone-ui`:
+- `apps/event-core/server/src/authz.mjs`
+- `apps/event-core/server/src/auth-session-store.mjs`
+- `apps/event-core/server/src/session-mutation-integrity.mjs`
+- `apps/event-core/server/src/employee-auth-config.mjs`
+- `apps/event-core/server/src/employee-login-runtime.mjs`
+- `apps/event-core/server/src/employee-login-service.mjs`
+- `apps/event-core/server/src/employee-logout-http.mjs`
+- `apps/event-core/server/src/employee-credential-runtime.mjs`
+- `apps/event-core/server/src/employee-credential-repository.mjs`
+- `apps/event-core/server/src/employee-credential-authorization.mjs`
+- `apps/event-core/server/src/employee-directory-repository.mjs`
+- `apps/event-core/server/src/employee-mfa-enrollment-service.mjs`
+- `apps/event-core/server/src/employee-mfa-preauth-service.mjs`
+- `apps/event-core/server/src/employee-mfa-login-service.mjs`
+- `apps/event-core/server/src/employee-mfa-repository.mjs`
+- `apps/event-core/server/src/employee-mfa-http.mjs`
+- `apps/event-core/server/src/server.mjs`
+- `apps/event-core/server/sql/006_audit_append_only.sql`
+
+**Existing security foundations**
+1. `authz.mjs` resolves a trusted server-side session and authoritative active user; raw cookie/token/session IDs are not copied into the principal. Dependency failure is represented as unavailable rather than a false invalid-credential response.
+2. Authorization is fail-closed when a permission policy is absent. Named action authorization is separate from repository record/field scope.
+3. Session cookies use the `__Host-` prefix, random opaque tokens and stored SHA-256 token hashes. Session resolution checks revocation, absolute expiry, idle expiry and active employee status; valid activity refreshes idle expiry within the absolute lifetime.
+4. Session mutation protection requires exact HTTPS Origin allowlisting, JSON content type and a session-bound CSRF token checked against its stored hash.
+5. Session rotation revokes the previous session and issues a replacement in one transaction. Current-session logout revokes the authenticated session and records an audit event.
+6. Login uses Argon2id adapter, dummy password hash path, shared rate limiter and explicit operational parameters. Auth configuration is opt-in and rejects missing/invalid parameters rather than silently selecting production defaults.
+7. Credential lifecycle includes employee provisioning, activation/password-reset one-time tokens, password policy checking and employee deactivation. Deactivation revokes that employee's sessions and outstanding activation tokens in the same transaction and records an audit event.
+8. Credential operations use explicit named actions: `auth.employee.provision`, `auth.employee.activation.issue`, `auth.employee.password_reset.issue`, `auth.employee.deactivate`.
+9. TOTP enrollment stores encrypted secret material through an injected key provider, requires explicit algorithm/digits/period/window policy, and tracks replay/counter state. MFA login challenges are single-use, short-lived and stored hashed; the MFA repository locks active employee rows.
+10. MFA HTTP routes require HTTPS Origin, JSON, bounded request body and request ID. The login service applies a shared rate limiter. The inspected MFA login flow explicitly describes manager/admin MFA challenge; this does not prove universal MFA enforcement for every role or every sensitive action.
+11. The append-only audit migration prevents application-level UPDATE/DELETE/TRUNCATE of audit rows. Its own comment correctly notes that database owners/superusers can still alter/disable triggers and that this is not a substitute for database grants, retention, monitoring or backups.
+
+**Critical readiness gaps / limits**
+- The active Event Core entrypoint conditionally composes/mounts employee auth and CRM only when `KEY_OS_AUTH_ENABLED=true`. The source contains candidate services and routes; this static audit does not prove production environment configuration, route reachability or enabled MFA.
+- The inspected MFA HTTP handler covers pre-auth enrollment start/confirm and MFA verification. The inspected flow does not establish a complete, user-facing MFA lifecycle for all employees, recovery codes, lost-device recovery, factor replacement, administrator reset, or step-up reauthentication for high-risk commands.
+- No proof was established that every privileged action (employee deactivation, role/permission changes, exports, finance controls, document downloads, contact reconciliation) requires MFA or recent reauthentication.
+- The inspected employee credential repository proves deactivation and revocation behavior, but a complete access review, manager transfer/offboarding checklist, temporary access expiry and periodic recertification workflow were not found.
+- Role values include agent, manager, admin and operations. A complete owner-approved role/action/resource/field matrix and separation-of-duties policy remains a separate authorization artifact; do not infer that role names alone establish least privilege.
+- Session storage has rotation and current-session revocation. A complete protected “list my active sessions / revoke selected / revoke all” employee-facing and operator-facing workflow, with safe device metadata and notification, was not established by this audit.
+- Employee deactivation revokes sessions and outstanding activation tokens; explicit revocation of all active password-reset tokens, MFA factor state and other credentials on offboarding must be confirmed end-to-end before treating offboarding as complete.
+- The inspected manager employee directory lists assignable agents, not a complete privileged access review register. No just-in-time privilege grant/expiry or dual approval process was established.
+- The append-only audit table does not prove tamper-resistant external storage, alerting on privileged actions, database role isolation, immutable backup or retention compliance.
+- No complete personal-data inventory, purpose/legal-basis register, retention schedule, deletion/anonymization workflow, data-subject request handling, breach notification workflow or processor/subprocessor register was verified in this source audit.
+- CRM contains contact and lead identity, communication history, documents/attachments, deal, booking, marketing attribution and financial evidence. Their data classes, lawful purposes, retention clocks and export restrictions must be explicit; “manager access” is not a privacy purpose.
+- Raw PII in logs, job payloads, outbox metadata, import artifacts and audit before/after JSON must be minimized and tested. WP-09N already identifies duplicate contact PII in provider metadata as a risk.
+- No external SSO/IdP, SCIM, MDM, device trust or security monitoring provider is selected or evidenced. Do not introduce one by assumption.
+
+### 76.3 Canonical identity and access lifecycle
+
+Use one canonical employee identity in `key_users` and the existing credential/session repositories. Do not create a shadow employee directory or local browser role source.
+
+**Joiner**
+- A named, authorized manager/admin provisions the employee with minimum required attributes and one approved role.
+- Provisioning records the actor, target, request ID, reason, timestamp and policy decision.
+- Employee receives a short-lived, single-use activation token through the configured delivery channel; raw token is never logged or stored in plaintext.
+- Account remains inactive/unusable until activation is completed.
+- Initial role and resource scope are explicit; no inherited access from another employee or copied browser profile.
+
+**Mover**
+- Role, team, manager, responsibility or scope changes are separate audited commands.
+- Privilege increase requires a named action, reason and approval policy; high-impact access may require two distinct actors.
+- Privilege reduction and assignment changes must invalidate stale UI capabilities and ensure subsequent server requests re-evaluate current policy.
+- Changes must not rewrite historical attribution: immutable booking-agent snapshots, historical audit actors and deal outcomes remain unchanged.
+
+**Leaver / suspension**
+- Deactivation is immediate for new authentication and protected requests.
+- Revoke all active sessions and outstanding activation/reset tokens; invalidate MFA challenges and factor credentials as required by the approved policy.
+- Remove team/resource assignments and future access without deleting historical business records.
+- Preserve audit and legally required business evidence under the retention schedule; do not hard-delete CRM history as a shortcut.
+- Provide a reconciliation report of sessions/tokens/factors/assignments that were revoked, with explicit exceptions and completion time.
+- Rehire is a new, explicit reactivation/provisioning decision; old sessions and activation links must never become valid again.
+
+### 76.4 Authentication assurance and session governance
+
+**MFA policy**
+- Require MFA for admin and operations roles at minimum before production; decide whether managers also require MFA for all sessions or for privileged actions.
+- Evaluate phishing-resistant WebAuthn/passkeys as the preferred long-term factor; TOTP may remain a supported fallback. Provider and browser/device support must be selected and tested.
+- Require step-up authentication for high-impact actions: employee provisioning/deactivation, role/permission changes, bulk export, contact merge, sensitive attachment access where justified, finance configuration/payment authorization and security-policy changes.
+- Define recovery codes or an equally strong recovery method, one-time use, hashed storage, rate limits, audit and revocation. Support desk must not bypass MFA through a weak identity check.
+- Factor enrollment/replacement/reset must require recent authenticated proof, explicit actor, user notification and audit. Recovery must not silently lower assurance.
+- Do not claim MFA is enabled merely because enrollment/login modules exist.
+
+**Session policy**
+- Retain explicit idle and absolute lifetime limits; tune only from measured risk and user workflow, never by unbounded extension.
+- Rotate session identifiers after authentication and privilege/factor changes. Revoke the prior session atomically.
+- Provide “active sessions” visibility with coarse device/browser label, created/last-seen time and approximate location only if approved and privacy-justified; never expose raw token/hash.
+- Support current-session logout, selected-session revoke and revoke-all. Administrative revoke must be narrowly permissioned, reasoned and audited.
+- Invalidate sessions on employee deactivation, credential compromise, role downgrade where policy requires, and security incident response.
+- Use secure cookie attributes, no-store responses, exact Origin validation, CSRF protection and trusted proxy/client identity. Do not trust client-supplied forwarding headers.
+- Reauthentication and session revocation must be enforced server-side; UI logout alone is insufficient.
+
+### 76.5 Authorization governance and privileged access
+
+Keep the existing Resource Authorization Layer and named-action model as the sole policy authority.
+
+Required policy dimensions:
+- principal identity, active status, role and authentication assurance;
+- named action (read/list/create/update/deactivate/export/download/approve/etc.);
+- object type and exact resource identity;
+- record scope (own lead, assigned task, immutable booking agent, manager team, finance manager-only);
+- field classification and allowed projection;
+- tenant/organization boundary if introduced in future;
+- request purpose and sensitive-data context where necessary.
+
+**Governance controls**
+- Deny by default when action, resource policy, field policy or scope is absent.
+- UI capabilities are presentation only; every BFF and Event Core command rechecks permission and resource scope.
+- Do not treat manager role as universal access to all contact fields, task rows, documents or financial details; preserve D-05/D-07 and domain-specific boundaries.
+- Separate employee lifecycle administration from ordinary CRM management. An employee who can manage leads must not automatically provision users or alter permissions.
+- Separate policy author, approver and operator for high-risk changes where staffing permits. Prevent self-approval of one's own privilege escalation.
+- Privileged access must be time-bounded where temporary, reviewed periodically and revoked when no longer justified.
+- Every policy change is versioned, attributable and auditable. Historical actions retain the policy decision/version used at execution time.
+- Export, bulk search, document download and report endpoints require explicit data scope and rate/volume controls; pagination does not replace authorization.
+- Support break-glass only as a documented emergency procedure with short expiry, explicit reason, independent alert/review and complete audit. No permanent hidden superuser path.
+
+### 76.6 Personal-data classification, purpose and minimization
+
+Establish a minimal data inventory before release. At minimum classify:
+- **Identity/contact:** client and employee names, phone, email, contact points and identity collision evidence.
+- **Sales relationship:** lead source, campaign/UTM, assignment, interactions, tasks, showing and feedback.
+- **Transaction:** property interest, booking, deal lifecycle, contract/document checklist and legal milestones.
+- **Financial:** commission basis, expenses, movements, reconciliations and bank evidence.
+- **Authentication/security:** username, password hash, session/token hashes, MFA ciphertext, login attempts, IP/client key where collected, security audit.
+- **Files and communications:** uploaded documents, message/call metadata, attachments, delivery evidence and provider payloads.
+
+For each field/table/artifact define: purpose, data owner, controller/processor role as applicable, lawful basis as determined by qualified counsel, collection source, sensitivity, permitted roles/actions, export policy, retention trigger, deletion/anonymization rule, backup expiry and audit requirements.
+
+Minimization rules:
+- Collect only what a defined workflow requires. Do not make optional phone/email/address or developer evidence mandatory without product/legal justification.
+- Do not copy raw tokens, passwords, MFA codes/secrets, full message bodies or raw provider payloads into logs, generic audit metadata, metrics labels or queue payloads.
+- Prefer stable internal IDs and references over duplicated personal attributes.
+- Mask phone/email and document metadata in broad search/list surfaces; reveal full values only in authorized detail contexts.
+- Avoid exposing identity collision candidate values to users who do not perform the dedicated review action.
+- Keep provider raw receipt data in a separately controlled store with bounded access and retention; canonical CRM facts should contain only needed normalized values and provenance references.
+- Treat export files and backups as sensitive data copies with independent access, expiry and deletion controls.
+
+### 76.7 Retention, data-subject requests and incident obligations
+
+No legal retention period is invented in this contract. The owner must obtain jurisdiction-specific legal advice and approve a schedule for each data class.
+
+The schedule must define:
+- active operational retention;
+- inactive lead/contact retention and lawful follow-up limits;
+- contract/deal/finance evidence retention under applicable accounting and legal obligations;
+- communications consent/suppression record retention;
+- security logs, audit, login attempts, session metadata and MFA recovery evidence;
+- temporary import artifacts, source files, exports and generated reports;
+- attachment object versions, quarantined files and deletion tombstones;
+- backup retention and deletion propagation after expiry.
+
+A data-subject request workflow must support identity verification, search across canonical records and controlled artifacts, review of legal exceptions, correction, export, restriction, deletion/anonymization where legally permitted, response deadline tracking and an auditable decision. A request must not automatically delete a deal, booking, finance or legal record that must be retained. Where deletion is not permitted, document the reason, restrict processing/access and record the next review/expiry date.
+
+A security incident workflow must capture detection time, affected systems/data classes, containment, access revocation, evidence preservation, impact assessment, legal notification decision, communications owner, remediation and post-incident review. Notification deadlines and regulator/customer obligations are jurisdiction-specific owner/legal decisions, not hardcoded assumptions here.
+
+### 76.8 Audit and security monitoring contract
+
+Use the existing append-only audit ledger for business/security decisions; do not create a parallel security event journal.
+
+Required auditable event families:
+- employee provisioned, activated, role/scope changed, suspended, deactivated and reactivated;
+- activation/reset token issued, revoked and consumed;
+- login success/failure, rate limit, MFA challenge/enrollment/disable/recovery, factor replacement;
+- session issued, rotated, revoked, expired and administrative revoke-all;
+- named-action allow/deny for sensitive operations, including target resource and policy version;
+- privileged read/export/download where the data classification requires access audit;
+- permission policy change, break-glass grant/use/expiry and periodic access review decision;
+- privacy request received, verified, fulfilled/partially denied/restricted and closed;
+- retention purge/anonymization and legal-hold changes;
+- incident declaration, containment, notification decision and closure.
+
+Audit fields must be minimized: actor ID, target ID, action code, result, reason code, request/correlation ID, timestamp and policy version. Do not store passwords, tokens, MFA codes/secrets, raw session IDs, message contents or full personal-data snapshots in audit JSON. Before/after snapshots should contain only changed non-sensitive policy fields or masked references.
+
+Monitoring should alert on repeated privileged denials, unusual admin provisioning/deactivation, role escalation, MFA reset/recovery, bulk export, break-glass, abnormal session revocation, repeated login failures, suspicious attachment downloads and audit write failure. Thresholds must be owner-approved and tuned to avoid exposing client data in alert channels.
+
+### 76.9 First-release scope and exclusions
+
+**First-release security baseline**
+- verify canonical Event Core authentication is mounted only with complete approved configuration;
+- enforce explicit role/action/resource/record/field policies on every reachable BFF/Event Core route;
+- require MFA for privileged roles and define the manager policy before production;
+- complete employee joiner/leaver controls, including revocation of sessions and all relevant outstanding credentials;
+- provide current-session and revoke-all/session administration contract with strict operator scope;
+- audit privileged changes and sensitive data access with minimized metadata;
+- establish a personal-data inventory, purpose register, retention schedule and privacy request procedure;
+- define incident owner, escalation and breach-assessment process;
+- verify secrets/key rotation, MFA encryption key ownership and backup/restore access controls.
+
+**Deferred**
+- enterprise SSO/SCIM, MDM/device posture and external identity governance provider;
+- autonomous risk scoring or AI security agents;
+- broad employee self-service permission administration;
+- cross-organization/tenant IAM until multi-tenancy is explicitly designed;
+- automatic legal decisions or automated deletion without approved retention/hold policy.
+
+### 76.10 Dependency-aware backlog
+
+| ID | Priority | Work item | Depends on | Exit evidence |
+|---|---|---|---|---|
+| SEC-01 | P0 | Approve employee role/action/resource/field matrix | AUTH policy contracts | Signed matrix and negative authorization cases |
+| SEC-02 | P0 | Confirm auth runtime mount and production configuration gate | WP-08P | Protected route reachability and fail-closed evidence |
+| SEC-03 | P0 | Approve MFA coverage for admin/operations/manager and step-up actions | Owner risk decision | Role/factor/step-up matrix |
+| SEC-04 | P0 | Complete joiner/mover/leaver lifecycle and credential revocation | Credential/session repositories | End-to-end deactivation and rehire evidence |
+| SEC-05 | P0 | Verify session inventory, revoke-selected and revoke-all controls | Session store | Multi-session revocation and audit evidence |
+| SEC-06 | P0 | Close MFA recovery/factor replacement gaps | MFA services and key management | Lost-device, recovery, replay and notification evidence |
+| SEC-07 | P0 | Build personal-data inventory and purpose register | CRM data map | Table/field/artifact classification and owner |
+| SEC-08 | P0 | Approve retention, legal hold and deletion/anonymization schedule | Legal/privacy owner | Versioned retention policy |
+| SEC-09 | P0 | Establish privacy request and incident response procedures | SEC-07/08 | Timed, audited synthetic request/incident walkthrough |
+| SEC-10 | P1 | Add privileged access review and time-bounded grant process | SEC-01/04 | Review attestations and expired-grant revocation |
+| SEC-11 | P1 | Add sensitive read/export/download audit and alerts | SEC-01/07 | Alert-to-audit trace without PII leakage |
+| SEC-12 | P1 | Review database roles, secret/key rotation and backup access | WP-09P | Least-privilege DB and key-rotation evidence |
+| SEC-13 | P1 | Add privacy-safe export, correction, restriction and deletion workflow | SEC-07/08/09 | End-to-end data-subject request evidence |
+| SEC-14 | P2 | Evaluate WebAuthn/passkeys and external SSO/SCIM | SEC-03 | Provider/security comparison and owner approval |
+| SEC-15 | P2 | Establish recurring access certification cadence | SEC-10 | Quarterly/role-change review evidence |
+
+### 76.11 Acceptance scenarios
+
+1. Inactive employee cannot authenticate even with a valid password.
+2. Deactivated employee's existing session is rejected on the next protected request.
+3. Deactivation revokes all active sessions and outstanding activation/reset tokens covered by policy.
+4. Rehire does not revive old session tokens or activation links.
+5. Employee provisioning requires a named action, authorized actor and reason.
+6. Agent cannot provision, deactivate or change another employee's role.
+7. Manager cannot grant self elevated admin/operations access.
+8. Privilege increase requires the approved independent approval path where policy demands it.
+9. Role/scope downgrade takes effect on the next server-side authorization check.
+10. UI capability state cannot bypass BFF/Event Core action checks.
+11. Missing action or record policy denies access.
+12. Cross-agent lead/contact/deal and manager-only finance access remains denied as specified.
+13. Sensitive field masking is enforced in API responses, search, exports and logs.
+14. Admin/operations MFA is required before protected application access.
+15. Manager MFA policy is enforced exactly as owner approved.
+16. High-risk command requires recent step-up authentication where required.
+17. MFA challenge is single-use, short-lived and rate-limited.
+18. Replayed TOTP counter is rejected.
+19. Lost-device recovery cannot be completed by helpdesk without approved identity proof and audit.
+20. Factor replacement revokes old factor and notifies the employee.
+21. Session token rotation invalidates the previous token atomically.
+22. Current-session logout revokes server-side session, not only browser state.
+23. Revoke-all terminates every active session for the target and records actor/reason.
+24. Session list never exposes raw token, token hash or CSRF secret.
+25. Idle and absolute expiry are independently enforced.
+26. CSRF request with wrong Origin, missing token or mismatched session is denied.
+27. Client-supplied forwarding header cannot control trusted client identity.
+28. Missing auth configuration prevents protected CRM mount; no insecure default is substituted.
+29. Privileged access change is recorded with actor, target, action, reason and policy version.
+30. Sensitive document download/export is auditable where classification requires it.
+31. Audit write failure prevents a privileged state mutation from being treated as successful.
+32. Audit records contain no password, token, MFA code, raw session ID or full client PII snapshot.
+33. Security logs and alerts contain correlation IDs but no raw CRM/provider payload.
+34. Broad manager views do not expose fields beyond approved manager scope.
+35. Bulk export enforces record/field scope, volume limits and explicit permission.
+36. Temporary privilege expires automatically and is removed from effective authorization.
+37. Periodic access review records reviewer, scope, decision and exceptions.
+38. Privacy inventory identifies purpose, owner, retention and access policy for every sensitive data class.
+39. Data-subject request is identity-verified and searched across canonical records and controlled artifacts.
+40. Deletion request preserves records subject to approved legal/accounting hold and records the reason.
+41. Expired personal data is deleted/anonymized according to approved schedule, including derived exports where applicable.
+42. Backup expiry/deletion policy is consistent with legal hold and restore procedures.
+43. Incident response preserves evidence, revokes compromised access and records notification decision.
+44. Break-glass access is time-limited, alerted, reviewed and fully audited.
+45. Unauthorized attempts to inspect security audit or employee credentials are denied and monitored.
+46. Production security gate remains blocked until all P0 evidence is reviewed and approved.
+
+### 76.12 Open owner decisions
+
+1. Which roles require MFA at every login: admin, operations, manager and agent?
+2. Which named actions require step-up authentication and how recent must the factor proof be?
+3. Is TOTP acceptable for first release, or must WebAuthn/passkeys be available for privileged roles?
+4. What recovery method is approved for lost MFA devices and who can authorize factor reset?
+5. Who may provision, deactivate, reactivate and change employee roles? Which changes require two-person approval?
+6. Who owns periodic access review and how often must privileged access be recertified?
+7. Which employee/session management controls are exposed to the employee versus a dedicated operator?
+8. What personal-data controller/processor roles and lawful purposes apply to each CRM data category?
+9. What retention periods and legal-hold rules apply to leads, contacts, communications, documents, deals, finance and security logs?
+10. Who handles data-subject requests, identity verification, exceptions and response deadlines?
+11. Which jurisdictions and regulator/customer breach-notification rules apply to the operating entity and customers?
+12. Which security monitoring, secrets management, MFA key management and identity providers are approved?
+13. What is the approved break-glass authority, expiry and independent review path?
+
+### 76.13 Readiness verdict
+
+KEY OS has credible authentication and access-control primitives: fail-closed principal resolution, server-side sessions, CSRF/origin protection, Argon2id login, rate limiting, one-time credential tokens, employee deactivation, TOTP components and append-only audit protection. These are useful foundations, not proof of a complete operational security and privacy program.
+
+The largest remaining gaps are policy and end-to-end governance: confirm the runtime is mounted and protected, make MFA coverage explicit, finish session and offboarding revocation, establish least-privilege access certification, classify personal data, approve retention/legal-hold rules, and prove privacy/incident workflows.
+
+Recommended order: approve role/action/data classification and MFA policy → verify canonical auth/runtime and employee offboarding → close session/recovery gaps → approve retention and privacy request handling → instrument privileged access monitoring → execute negative access and incident/privacy acceptance → only then consider production security readiness.
+
+Documentation-only. Static source inspection only. No source, schema, route, permission, UI, environment, secret, key, credential, MFA factor, employee account, session, personal-data, retention, export, deletion, test, CI, runtime, browser, database, migration application, backup, restore or deployment changes. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P operational ownership/backup evidence remains open. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
