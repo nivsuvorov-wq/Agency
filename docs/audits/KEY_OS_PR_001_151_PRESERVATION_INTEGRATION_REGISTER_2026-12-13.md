@@ -274,3 +274,10 @@ This is a clean 8-path import of the bounded changes from PR #135:
 - The CFO kernel/adapters/snapshot/UI remain on the old numeric contract; this does not complete Finance migration.
 
 PR #135 and its source branch remain preserved. The merge does not imply the complete Finance system is production-ready.
+
+
+## Argon2id decision record — PR #166
+
+The single-file engineering decision from PR #129 was preserved and updated through [PR #166](https://github.com/nivsuvorov-wq/Agency/pull/166), merged at `c24492f99304ae8b25d56f116e19c61ef898929e`.
+
+It now records that `argon2@0.45.1` and the adapter are present in the internal Event Core candidate via PR #163, while native runtime acceptance, deployment-image compatibility, resource benchmarking and production approval remain open. PR #129 and its donor branch remain preserved.
