@@ -633,3 +633,8 @@ Added `docs/operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-1
 Added `docs/audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md`. It maps all 14 buyer-to-commission steps to canonical modules/data owners, operational owners, required writes, dependencies, current source status and missing acceptance. The matrix explicitly distinguishes the main-integrated CRM and matching baseline from the donor-only/open-PR #151 showing refinements; it also records Finance Core as present but only partially accepted. It distinguishes source presence from runtime acceptance and records the corrected developer-owned inventory/booking boundary, signed-contract milestone, and independent Finance Core operations.
 
 The matrix is a reconciliation of existing source/audit evidence, not a fresh execution. It does not authorize code/schema/API/UI/permission or finance-policy changes. CI quota remains exhausted; no tests, PostgreSQL, browser, deployment or production-data acceptance were run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 21. Buyer-to-commission acceptance execution plan (2026-12-13)
+
+Added `docs/audits/KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`. It sequences acceptance from AP-00 provenance freeze and AP-01 database/migrations through CRM, catalogue/matching, showing, booking/deal, Finance Core, browser E2E and operational rehearsal. The immediate next slice is AP-00 only. This is documentation-only; no source, schema, migration, API, UI, permission or finance-policy change was made. No CI/DB/browser/deployment acceptance was run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
