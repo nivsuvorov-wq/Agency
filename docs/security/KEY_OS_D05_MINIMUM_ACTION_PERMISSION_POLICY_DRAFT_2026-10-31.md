@@ -39,8 +39,8 @@ The principal must not contain a client-supplied `permissions` array. Keep only 
 | `interaction.record_and_followup` | Agent | One currently assigned lead and its linked contact; follow-up task assigned to actor only | OWNER-APPROVED in section 9; repository ownership guard and HTTP handler source-mounted in INTERNAL candidate; runtime acceptance pending | Actor must come from trusted principal; lead ownership is revalidated under lock before contact/domain/audit writes |
 | `task.status.complete` | Agent | Current task assignee only; `open → completed` only | OWNER-APPROVED in section 9; repository graph and handler action check source-mounted in INTERNAL candidate; runtime acceptance pending | No reopen/cross-transition; requires session-bound request integrity and named action |
 | `task.status.cancel` | Agent | Current task assignee only; `open → cancelled` only | OWNER-APPROVED in section 9; repository graph and handler action check source-mounted in INTERNAL candidate; runtime acceptance pending | No reopen/cross-transition; requires session-bound request integrity and named action |
-| `catalog.read` | Agent, Manager | Shared developer/project/property catalogue; no buyer PII or write access | PROPOSED for first-release catalogue slice; owner confirmation pending | Read-only access to developer-owned supply; availability remains a sourced observation |
-| `catalog.manage` | Manager | Create/update developers, projects and properties; no delete or external reservation authority | PROPOSED for first-release catalogue slice; owner confirmation pending | Writes require CSRF verification, version/idempotency checks and audit history |
+| `catalog.read` | Agent, Manager | Shared developer/project/property catalogue; no buyer PII or write access | OWNER-APPROVED for first release (2026-12-14) | Read-only access to developer-owned supply; availability remains a sourced observation |
+| `catalog.manage` | Manager | Create/update developers, projects and properties; no delete or external reservation authority | OWNER-APPROVED for first release (2026-12-14) | Writes require CSRF verification, version/idempotency checks and audit history |
 | `task.status.reopen` / `task.status.restore` | None by default | Exact task; mandatory reason if ever approved | DENY BY DEFAULT | Separate correction action only; never via generic status PATCH |
 | `lead.stage.change` | None by default | Assigned lead only if later approved | OPEN / DENY BY DEFAULT | Requires a defined stage graph, role, evidence and audit |
 | `contact.merge` | None by default | Explicitly reviewed contact pair | OPEN / DENY BY DEFAULT | Issue #33; manual review, merge/reversal and PII controls unresolved |
@@ -176,3 +176,15 @@ Keep named action policy injected and fail-closed; enforce task transitions insi
 ## Authentication policy clarification — 2026-12-12 owner decision
 
 MFA is deferred for every role in the first slice. Password authentication issues the normal server-side session for all active roles. MFA enrollment, TOTP challenge and recovery are not prerequisites for login and are not represented as an enabled first-slice capability. This clarification does not weaken password verification, shared rate limiting, session issuance, Origin/CSRF checks or server-side action/resource authorization.
+
+
+## 17. Owner decision — developer catalogue permissions (2026-12-14)
+
+The owner confirmed the first-release role split:
+- Managers may create and update developers, projects and properties.
+- Agents may read the shared catalogue for buyer matching but may not create, update or delete catalogue records.
+- No delete capability is granted in this first release.
+- No catalogue permission grants access to buyer PII beyond the separately approved CRM capabilities.
+- External availability is a sourced observation, not a reservation or stock guarantee.
+
+This decision approves the business permission split only. Runtime enablement remains gated on tests, migration reconciliation, record-scope enforcement and end-to-end acceptance.
