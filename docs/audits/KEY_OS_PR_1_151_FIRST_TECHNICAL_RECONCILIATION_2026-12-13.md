@@ -559,3 +559,20 @@ The first implementation pass still initialized MFA storage and required encrypt
 Additional commits: `b234816`, `b015cfc`, `81ad587`, `a577fe4`, `d4dfad6`, `3464fcb`, `b17319b`, `d29ea62`.
 
 No test runner or CI was executed. This remains source-level implementation and test-specification work; runtime startup, HTTP, PostgreSQL, deployment and production acceptance are still unverified.
+
+
+### Follow-up: Local Admin and repository-control synchronization (2026-12-13)
+
+- `auth-ui.js` now accepts only HTTP 200 password-login success and rejects any unexpected challenge response; it no longer automatically starts enrollment or TOTP verification.
+- Local Admin README, employee-auth implementation status, repository status, integration register and D-03 decision register were reconciled with the owner-approved all-role MFA deferral.
+- The server-wiring test now asserts that the reserved MFA handler is injected from the runtime. The runtime acceptance specification already checks `404 { error: 'mfa_deferred' }`; runtime-config test inputs omit all MFA variables.
+- The earlier 2026-12-13 checkpoint paragraph claiming manager/admin challenges were still active is now explicitly marked as a historical finding superseded by the later implementation.
+- No tests were run. This is static source/document review only; CI, PostgreSQL, actual-server HTTP, browser, deployment and network acceptance remain unverified.
+
+Commits for this follow-up:
+- `189245b` — Local Admin rejects unexpected login challenge responses.
+- `ec1bf37` — server-wiring test asserts the deferred MFA handler injection.
+- `28d43fe`, `f3fa233`, `3378aaa` — auth status, repository status and integration register updates.
+- `e7022f5`, `ddd5c40`, `c6e6f5d` — historical MFA finding, D-03 decision and duplicate status-header reconciliation.
+- `2f20d45` — Local Admin authentication documentation.
+- `2e120c8` — audit record of client/UI synchronization.
