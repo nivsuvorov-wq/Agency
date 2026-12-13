@@ -1,3 +1,5 @@
+> **CURRENT-STATE NOTICE (2026-12-14):** Исторический capability snapshot на ветке feature/key-os-phase2-won-milestone-ui, не current main. Перед новой разработкой сверять source paths и wiring с [каталогом реализации main](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md).
+
 # KEY OS — master capability register
 
 **Snapshot date:** 2026-12-12  
