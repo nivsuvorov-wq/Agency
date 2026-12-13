@@ -1,0 +1,84 @@
+# PR #1–#151: First technical reconciliation checkpoint
+
+**Date:** 2026-12-13  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Status:** investigation checkpoint; no runtime code imported by this report.
+
+## Findings confirmed against GitHub refs and file blobs
+
+### 1. Some merged PRs are already in main
+
+GitHub commit comparisons of selected merge commits against current `main` returned `behind` with zero commits ahead and zero changed files. This confirms ancestry for the following sampled baselines:
+- PR #1 merge commit `0dac14c4abd794f3eb1e5c46546eb5c2908dbaed`
+- PR #15 merge commit `1abf25e886166d8f3488c3d1429e907f30a13621`
+- PR #36 merge commit `d53789706626eafaf34543928cdfb7ee46e4a618`
+- PR #37 merge commit `ba107988725f665166e8e7e63a80a97eaff511e8`
+- PR #38 merge commit `9d36001144f97771f4373fca348f73e789c5d70a`
+
+These are sampled checks, not a complete audit of every PR #1–#130.
+
+### 2. Candidate source tree exists in main, but later auth/CRM additions do not
+
+The candidate directory is present in main. However, blob-level checks found the following paths absent from `main` but present in the PR #131 source branch:
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/argon2id-adapter.mjs`
+- `.../src/employee-login-service.mjs`
+- `.../src/employee-mfa-repository.mjs`
+- `.../src/lead-assignment-repository.mjs`
+- `.../sql/015_argon2_phc_parameter_order.sql`
+
+This is direct evidence that PR #131 contains unique runtime and migration work not yet in main. The file paths above are abbreviated after the common candidate prefix; full paths are preserved in the PR.
+
+### 3. PR #131 and #137 are cumulative, not separate independent imports
+
+- PR #131 was merged into `integration/mvp-code-2026-12-13`, not main.
+- PR #137 was also merged into that integration branch.
+- PR #137's source branch adds/changes the CRM HTTP and repository layer on top of the auth runtime.
+- The current main version of `server/src/crm-http.mjs` has blob SHA `5ae36d089097b4c8045bb601dd440ee024abd97f`; the PR #137 branch version has SHA `41432404e32621df678c9927246923891fa0e0c5`.
+- PR #131 and #137 share several paths; they must be reconciled as one cumulative vertical slice to avoid reverting one another.
+
+### 4. A draft integration PR has been opened for conflict analysis
+
+[PR #158 — auth and first CRM runtime slice](https://github.com/nivsuvorov-wq/Agency/pull/158)
+
+- Head: `feature/crm-interaction-http-vertical-slice` at `d511687dfaac44ac5a1a9ad89496722fa610e1b1`
+- Base: `integration/pr-1-151-preservation-2026-12-13`
+- 53 changed files; +5,209 / -64 according to GitHub's PR metadata.
+- Draft; GitHub currently reports `mergeable=false`.
+- It has **not** been merged. Its purpose is to keep the cumulative diff visible and allow conflict diagnosis without changing the original PRs or main.
+
+The 53-file diff includes auth services, MFA, rate limiting, lead assignment, CRM HTTP/runtime wiring, SQL migrations, tests, security docs and a lockfile. It must not be copied wholesale until overlapping main changes are reconciled.
+
+### 5. PR #145 and #151 represent a much larger cumulative donor branch
+
+Comparing the PR #145 head branch with current main returned:
+- 1,836 commits ahead / 37 behind;
+- 229 changed paths (191 added, 38 modified).
+
+Comparing the PR #151 head branch with current main returned:
+- 2,530 commits ahead / 37 behind;
+- 300 changed paths (259 added, 41 modified).
+
+The PR #151 cumulative diff groups into:
+- 255 candidate application paths;
+- 24 architecture documents;
+- 17 research documents;
+- 2 CI workflow paths;
+- 2 other documentation paths.
+
+This confirms substantial unique work beyond the first CRM slice. It also confirms that PR #151 is not a small patch and should not be merged as one uncontrolled change. The original branch remains the source of truth for preserving this work.
+
+## Integration decisions
+
+1. Keep PR #158 as a draft conflict-analysis vehicle; do not merge it yet.
+2. Resolve and import the auth + CRM vertical slice in small, dependency-ordered batches. Preserve main's current files unless the source diff is reviewed and deliberately reconciled.
+3. Review SQL migrations and lockfile/package changes before runtime wiring.
+4. Treat PR #145's 229-path cumulative candidate and PR #151's 300-path cumulative candidate as separate donor snapshots. Build a path/commit overlap map before choosing the final version.
+5. Preserve every original PR and branch. Superseded implementation variants must remain traceable in the register.
+6. No production-readiness claim follows from source presence or historical CI.
+
+## Not yet established
+
+- This checkpoint does not yet prove the disposition of every PR #1–#130.
+- It does not yet explain the exact file-level conflicts reported for PR #158.
+- It does not yet validate the complete PR #145/#151 codebase with current CI.
+- It does not yet reconcile missing PR numbers #32–34, #45–50 and #128.
