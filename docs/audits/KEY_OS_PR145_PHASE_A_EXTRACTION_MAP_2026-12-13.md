@@ -15,6 +15,8 @@ At the time of this review, PR #145 contains 160 changed paths, approximately 24
 
 The PR contains valuable agency-domain slices, but it also combines unrelated platform capabilities, overlapping CRM/runtime changes, broad UI changes and conflicting migration numbers. Extract only bounded behavior onto a clean branch from the latest `main`, after dependency and source-of-truth reconciliation.
 
+A direct path check confirmed that the current `main` does **not** contain the candidate-tree files `real-estate-catalog-repository.mjs`, `buyer-matching-repository.mjs`, `deal-lifecycle-repository.mjs` or migration `054_crm_showing_integrity.sql`; these files are present on `feature/key-os-phase2-won-milestone-ui`. Therefore the domain journey is not yet integrated into `main` at these paths. The later branch is the more evolved donor for the missing Phase A domain work, but its cumulative history must not be merged.
+
 This document is an inventory and sequencing decision, not approval to apply migrations, deploy, run tests or import source code.
 
 ## 2. Phase A product boundary
