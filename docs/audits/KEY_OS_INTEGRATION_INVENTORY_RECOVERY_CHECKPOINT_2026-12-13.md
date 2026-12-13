@@ -71,3 +71,13 @@ Not yet verified:
 7. Reconcile documentation PR #154 with the phased roadmap and avoid importing its unrelated branch history.
 
 **Release status:** INTERNAL_ONLY. No production deployment is authorized by this checkpoint.
+
+
+## 5. Subsequent internal integration update — 2026-12-13
+
+- PR #155 merged the integration register into `main` (documentation-only, merge commit `d8fab67cb5f791eb16cd8204c8bfac064ef84953`).
+- PR #131 was retargeted from `main` to `integration/mvp-code-2026-12-13` and merged into that integration branch (merge commit `897c22193676e0069c78fb6baf0ffb22313d8c58`). The PR's 15 recorded CI jobs passed before merge, including Node 22/24/26, PostgreSQL 16 acceptance and native Argon2id runtime tests.
+- PR #156 synchronized the latest documentation-only `main` changes into the integration branch (merge commit `0b20eaf319e299f385f5fbec2c57e44b183368ba`).
+- The integration branch now includes current `main` plus the #131 authentication/CRM foundation. The active Event Core entrypoint in the integrated #131 source still does not mount login/CRM handlers. No production migrations or deployment were performed.
+- No feature code from #131 was merged into `main`. The product remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+- A post-merge push workflow run was not returned by the GitHub Actions API for the #131 merge commit; the 15 successful jobs are pre-merge PR evidence, not post-merge verification.
