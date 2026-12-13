@@ -640,3 +640,23 @@ Static donor transaction inventory:
 **Additional non-rerun safety:** donor 025 adds unique/FK constraints without existence guards; it must not be made rerunnable by blindly swallowing duplicate-object errors. The runner's immutable ledger prevents a legitimate second application; fresh/upgrade preflight must prove whether the migration is absent or already applied. Donor 026 seeds lifecycle events for existing deals; preflight must detect existing lifecycle rows and sequence collisions before any seed write. These are explicit rewrite/acceptance gates.
 
 All findings are static. No SQL rewrite, runner change, database execution or PostgreSQL test occurred.
+
+### 15.6 Append-only and TRUNCATE boundary review (2026-12-13)
+
+Static trigger review focused on records described as immutable/append-only:
+
+| Table / migration | Donor protection observed | Gap / acceptance action |
+|---|---|---|
+| key_property_history / 023 | UPDATE/DELETE blocked; TRUNCATE blocked | No identified gap in this narrow boundary |
+| key_catalog_commands / 023 | command idempotency guard; TRUNCATE blocked | Verify intended mutable handoff fields and concurrency in command repository |
+| key_deal_lifecycle_events / 026 | UPDATE/DELETE blocked; TRUNCATE blocked | Seed migration 026 must preserve append-only semantics and preflight duplicates |
+| key_crm_attachment_audit / 027 | UPDATE/DELETE blocked; TRUNCATE blocked | Actor FK policy remains open |
+| key_workflow_trigger_outbox / 029 | payload immutable; DELETE/TRUNCATE blocked; delivery metadata selectively mutable | Confirm the mutable handoff columns are exactly those used by dispatcher and no client payload can be rewritten |
+| key_calendar_event_command_idempotency / 033 | UPDATE/DELETE blocked | **No TRUNCATE guard**; add one in canonical rewrite and test direct TRUNCATE refusal |
+| key_calendar_event_property_feedback / 035 | UPDATE/DELETE blocked; insert requires held showing/property relation | **No TRUNCATE guard**; add one in canonical rewrite and test direct TRUNCATE refusal. Existing insert trigger also lacks DB-level actor-to-responsible-agent binding and end-time check, as recorded earlier |
+| key_calendar_event_properties / 032 | INSERT guard requires showing event; no update/delete/truncate guards in donor | Decide whether event-property links are mutable before feedback; once feedback exists FK restricts referenced pair changes/deletes. Add explicit permissions/guard policy before release |
+| key_calendar_events / 028 | No dedicated truncate guard in donor base table | Calendar events are operationally mutable, not append-only; require explicit app-role TRUNCATE denial and test FK/cascade refusal. Do not silently call the table immutable |
+
+**Boundary principle:** append-only means INSERT is the only permitted row mutation and must be enforced for UPDATE, DELETE and TRUNCATE. A row trigger for UPDATE/DELETE does not protect against TRUNCATE. For mutable operational tables, prefer least-privilege grants (no TRUNCATE for application roles) and narrowly defined commands; do not invent append-only semantics.
+
+Canonical rewrites 033 and 035 must add database-level TRUNCATE guards to match their append-only contracts. 032 and 028 need an explicit permission/relationship mutability decision and tests. No SQL or grants were changed in this pass.
