@@ -132,6 +132,23 @@ test('pipeline does not overwrite an existing archived statement and stops for i
 });
 
 
+test('pipeline supports negative opening and closing account balances exactly', async () => {
+  const result = statement({
+    openingBalance: '-10.25',
+    closingBalance: '-5.00',
+    transactions: [{
+      sourceIdentity: 'tochka:account-001:tx-in', sourceTransactionId: 'tx-in',
+      bookingDate: '2026-12-10', valueDate: '2026-12-10', amount: '5.25', amountNat: null,
+      currency: 'RUB', direction: 'inflow'
+    }]
+  });
+  const { pipeline } = fixture({ result });
+  const prepared = await pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
+  assert.equal(prepared.balanceCheck.calculatedClosingBalance, '-5');
+  assert.equal(prepared.balanceCheck.reportedClosingBalance, '-5.00');
+  assert.equal(prepared.balanceCheck.status, 'matched');
+});
+
 test('pipeline formats negative fractional cash movement net without floating-point arithmetic', async () => {
   const result = statement({
     openingBalance: '100.00',
