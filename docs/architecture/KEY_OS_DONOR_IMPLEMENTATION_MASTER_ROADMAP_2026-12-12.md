@@ -1627,3 +1627,10 @@ The lead lifecycle contract now contains a proposed evidence-based qualification
 ### First-release lead request types (recommendation; owner confirmation pending)
 
 Recommend purchase (new-build + secondary market) and owner sale as the first-release lead request types; represent investment acquisition as a purchase intent, and defer rental workflows. Rental requests must not be marked disqualified solely because rental operations are deferred. Preserve current `interest_type` / `interest` semantics until compatibility inventory. See the lifecycle contract §14. This is not yet an approved scope and authorizes no implementation.
+
+
+### First-release lead request types — owner-approved (2026-12-13)
+
+The owner approved purchase (new-build + secondary market) and owner-side sale as first-release request types. Investment acquisition is a purchase intent, not a separate pipeline. Rental tenant/landlord workflows are deferred; rental requests must not be auto-disqualified for being out of current scope and remain pending for manager review/referral under a future explicit routing policy.
+
+Approval covers business scope only. Existing `interest_type` / `interest` mapping, qualification checklist, reason codes, permissions, correction/requalification, schema, API and UI remain separate gates. No implementation or data migration is authorized. See lifecycle contract §15.
