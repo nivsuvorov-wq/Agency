@@ -137,3 +137,19 @@
 **Первый безопасный функциональный пакет для агентства:** каталог недвижимости → потребность покупателя и подбор → каноническое бронирование → жизненный цикл сделки. Показы — следующий самостоятельный срез, не повод тащить весь scheduler. Generic Twenty-inspired platform capabilities остаются на Phase B/C.
 
 PR #145 остаётся открытым Draft и сохраняется как donor/provenance. Ни одна часть PR #145 этим документом не интегрирована в `main`; миграции не применялись, тесты/CI не запускались, production не развёртывался.
+
+## 7. Дополнительная проверка расположения кода и статуса candidate (2026-12-13)
+
+Проверен актуальный main на commit `db1aa7c67419fb7bf368bbb5929e1b59faf2c385`.
+
+- Все 160 изменённых PR #145 путей реализации находятся внутри `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`; PR не добавляет Event Core в корневой runtime-каталог.
+- В корневом `apps/` на текущем main находится только `apps/cfo-cockpit/`. Корневых `apps/event-core/` и `apps/local-admin/` нет.
+- Candidate README прямо помечает сервер как integration candidate: он не развёрнут, его нельзя подключать к production-формам или использовать для реальных клиентских данных до прохождения release gates. В README отдельно сказано не применять его миграции к production.
+- В текущем candidate SQL-каталоге на main подтверждены миграции 001–019. PR #145 расширяет именно этот внутренний candidate bundle, а не работающий production runtime.
+- Поэтому перенос A1–A3 означает не просто cherry-pick нескольких файлов: сначала нужно определить целевой runtime layout и host composition после #163/#164, затем адаптировать candidate-модули к нему. Нельзя считать, что PR #145 уже предоставляет работающие production routes или приложение.
+- Миграционные номера 020–023 конфликтуют внутри candidate bundle. Кроме того, preflight SQL-файлы (например, 004/007/009) должны оставаться ручными read-only проверками и не попадать в автоматический migration runner. Порядок запуска должен быть задан registry/allowlist, а не простым glob по `*.sql`.
+- Существующие candidate README/package scripts описывают локальную и disposable PostgreSQL проверку, но наличие этих инструкций не является доказательством выполнения acceptance. На момент этой проверки runtime, PostgreSQL, browser и deployment acceptance не запускались.
+
+### Обновлённое решение
+
+**PR #145 остаётся donor/source candidate, не runtime release.** Следующий инженерный шаг — подготовить чистую extraction branch от актуального main, зафиксировать target runtime composition и migration registry, а затем провести A1 catalogue slice как отдельный перенос с удалением необязательной зависимости от generic object metadata. Только после этого имеет смысл переносить A2 и A3. До этого никаких миграций не применять и PR #145 целиком не сливать.
