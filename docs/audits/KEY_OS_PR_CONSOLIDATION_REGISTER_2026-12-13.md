@@ -509,3 +509,15 @@ No production database touched. No code merged to main.
 - Updated PR description and migration-runner audit note to describe the actual implementation and remaining acceptance gates.
 - Tests are authored, not executed. The test double does not substitute for a real PostgreSQL 16 acceptance run. No database was connected or migrated; no production access; no CI rerun due exhausted monthly quota.
 - Next: execute the focused Node 22+ test file and full suites when a runner is available; then run the disposable PostgreSQL 16 fresh-install and failure/rollback scenarios. Keep PR draft until evidence exists.
+
+### Follow-up checkpoint — guarded PostgreSQL 16 acceptance harness added (2026-12-14)
+
+- PR #169 head at this checkpoint: `25ac3a2cdbe7306e4991acff39ff4f028baf9297` (before this register update).
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`.
+- PR metadata: open, draft, mergeable=true. This does not mean tests passed or that the PR is accepted.
+- Added `server/scripts/run-migration-runner-postgres16-acceptance.mjs` and package command `npm run test:migrations:postgres`.
+- The harness is fail-closed to a local, empty PostgreSQL 16 database named `keyos_test`. It uses the existing test guard account only to verify target identity and emptiness; schema application uses a separately checked migration role; the runtime role must connect to the same database as a distinct non-privileged role with no database/schema CREATE rights.
+- The harness checks fresh application of 001–023, a second idempotent invocation, full ledger order, and existence of CRM, purchase request discriminator, catalogue and queue objects.
+- The focused Node tests also now cover simulated fresh install, idempotent rerun, checksum drift refusal, unknown history refusal and rollback using a PostgreSQL-client test double.
+- Neither the Node test suite nor the PostgreSQL harness has been executed. No database was connected or migrated. No CI rerun due exhausted monthly quota. No production access; no merge to main.
+- Next acceptance: run the focused Node test file and full suites under Node 22+, then run the guarded harness only after the local disposable `keyos_test` database and least-privilege roles have been provisioned. The runner must remain draft until real execution evidence is recorded.
