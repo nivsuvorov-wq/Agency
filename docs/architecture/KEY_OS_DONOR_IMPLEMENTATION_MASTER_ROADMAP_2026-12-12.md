@@ -553,9 +553,9 @@ A focused source audit of the lead qualification path found that the base lead s
 
 This means the existing lead `status` (new / in progress / qualified / closed) must not be mistaken for the separate `qualification_status` field. The latter is presently visible in the read model but has no verified write/UI lifecycle. This is a confirmed product gap, not a confirmed data-corruption defect.
 
-**Next design step:** add a dedicated qualification command rather than silently extending generic lead details. Proposed minimal states are `pending`, `qualified`, and `disqualified`; require a non-empty reason when disqualifying; preserve the operational lead status independently; allow the assigned agent to qualify their own lead and the manager to correct any lead; enforce assignment/version checks and append an auditable before/after record. Before implementation, inspect the current database constraints and action-policy catalog and decide whether qualification changes should emit workflow triggers. Do not invent a large qualification questionnaire or auto-qualify from free-text notes.
+**Next design step:** see [Lead lifecycle contract draft](KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md). It separates operational work status, qualification result, commercial outcome and archive state; records candidate commands, concurrency/audit invariants and owner decisions. The candidate qualification values remain `pending`, `qualified`, `disqualified`, with a required disqualification reason, but the states, actor permissions, correction path and workflow side effects are not approved yet. Do not add a generic lead PATCH, lifecycle migration or UI control before those decisions are recorded.
 
-No code or migration was changed for this gap in this pass because the allowed state values and correction policy need to be explicit. The existing column can likely be reused without schema expansion once its current constraints are verified.
+No lifecycle code or migration is authorized by the draft. Existing `assignment_version` is specifically the assignment/handoff concurrency version and must not be silently reused as a general lifecycle version.
 
 
 ## 6U. SLA preview candidates now open their underlying CRM records
