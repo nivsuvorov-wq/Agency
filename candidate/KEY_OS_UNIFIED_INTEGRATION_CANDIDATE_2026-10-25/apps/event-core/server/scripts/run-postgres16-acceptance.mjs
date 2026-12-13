@@ -3,10 +3,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 
-let target;
 try {
   // Reject unsafe URLs before opening a database socket.
-  target = validatePostgresTestTarget({
+  validatePostgresTestTarget({
     connectionString: process.env.KEY_OS_TEST_DATABASE_URL,
     allowDestructiveTests: process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS
   });
