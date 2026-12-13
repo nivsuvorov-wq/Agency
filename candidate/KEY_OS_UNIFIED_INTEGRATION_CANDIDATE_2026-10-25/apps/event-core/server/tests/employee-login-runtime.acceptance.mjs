@@ -56,6 +56,13 @@ const options = pool => ({
     retentionSeconds: 3600, pruneBatchSize: 100
   },
   sessionPolicy: { idleTimeoutSeconds: 60, absoluteLifetimeSeconds: 3600 },
+  authChallengeTtlSeconds: 300,
+  mfaEncryptionKeyId: 'test-key-v1',
+  mfaEncryptionKey: Buffer.alloc(32, 7),
+  mfaIssuer: 'KEY Agency',
+  totpOptions: { algorithm: 'sha1', digits: 6, periodSeconds: 30, window: 1 },
+  mfaEnrollmentTtlSeconds: 300,
+  mfaChallengeMaxAttempts: 5,
   allowedOrigins: [origin],
   maxLoginBodyBytes: 4096,
   resolveTrustedClientKey: async () => 'trusted-socket-key'

@@ -4,6 +4,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const HASH = /^[a-f0-9]{64}$/i;
 const COOKIE_NAME = '__Host-key_os_session';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const ROLES = new Set(['agent', 'manager', 'admin', 'operations']);
 
 const invalid = (field) => Object.assign(new Error('invalid_' + field), {
   code: 'KEY_AUTH_VALIDATION_ERROR',
@@ -114,12 +115,19 @@ export function createPostgresAuthSessionStore({
     async issueSession(command = {}) {
       const userId = uuid(command.userId, 'user_id');
       const request = requestId(command.requestId);
+      const expectedRole = command.expectedRole ?? null;
+      if (expectedRole !== null && !ROLES.has(expectedRole)) throw invalid('expected_role');
       const secrets = newSecrets();
       return withTransaction(pool, async client => {
-        const user = await client.query(
-          'SELECT id FROM key_users WHERE id=$1 AND active=true FOR SHARE',
-          [userId]
-        );
+        const user = expectedRole === null
+          ? await client.query(
+              'SELECT id FROM key_users WHERE id=$1 AND active=true FOR SHARE',
+              [userId]
+            )
+          : await client.query(
+              'SELECT id FROM key_users WHERE id=$1 AND active=true AND role=$2 FOR SHARE',
+              [userId, expectedRole]
+            );
         if (user.rowCount !== 1) throw unauthorized();
         const session = await insertSession(client, userId, secrets, idleSeconds, absoluteSeconds);
         await appendAudit(client, userId, 'auth.session.issued', session.id, request, {
