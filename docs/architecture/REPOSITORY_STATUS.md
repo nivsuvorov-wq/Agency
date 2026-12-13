@@ -630,6 +630,6 @@ Added `docs/operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-1
 
 ## 20. Buyer journey traceability matrix (2026-12-13)
 
-Added `docs/audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md`. It maps all 14 buyer-to-commission steps to canonical modules/data owners, operational owners, required writes, dependencies, current source status and missing acceptance. It distinguishes source presence from runtime acceptance and records the corrected developer-owned inventory/booking boundary, signed-contract milestone, and independent Finance Core operations.
+Added `docs/audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md`. It maps all 14 buyer-to-commission steps to canonical modules/data owners, operational owners, required writes, dependencies, current source status and missing acceptance. The matrix explicitly distinguishes the main-integrated CRM and matching baseline from the donor-only/open-PR #151 showing refinements; it also records Finance Core as present but only partially accepted. It distinguishes source presence from runtime acceptance and records the corrected developer-owned inventory/booking boundary, signed-contract milestone, and independent Finance Core operations.
 
 The matrix is a reconciliation of existing source/audit evidence, not a fresh execution. It does not authorize code/schema/API/UI/permission or finance-policy changes. CI quota remains exhausted; no tests, PostgreSQL, browser, deployment or production-data acceptance were run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
