@@ -27,9 +27,7 @@ export function createEmployeeLoginService({
   verifyPassword,
   dummyPasswordHash,
   rateLimiter,
-  sessionStore,
-  challengeRepository,
-  challengeTtlSeconds
+  sessionStore
 } = {}) {
   if (!credentialReader || typeof credentialReader.findByUsername !== 'function') {
     throw new TypeError('employee_login_credential_reader_required');
@@ -43,12 +41,6 @@ export function createEmployeeLoginService({
   }
   if (!sessionStore || typeof sessionStore.issueSession !== 'function') {
     throw new TypeError('event_core_session_store_required');
-  }
-  if (!challengeRepository || typeof challengeRepository.issue !== 'function') {
-    throw new TypeError('employee_auth_challenge_repository_required');
-  }
-  if (!Number.isSafeInteger(challengeTtlSeconds) || challengeTtlSeconds < 120 || challengeTtlSeconds > 600) {
-    throw new TypeError('explicit_auth_challenge_ttl_required');
   }
 
   return Object.freeze({
@@ -101,32 +93,9 @@ export function createEmployeeLoginService({
       if (malformedStoredHash) return unavailable();
       if (!eligible || passwordMatches !== true) return unauthorized();
 
-      // Managers/admins never receive a full session after password-only login.
-      // Without enrolled MFA they receive only a short-lived enrollment capability;
-      // with MFA they receive a one-time TOTP login challenge.
-      if (credential.role === 'manager' || credential.role === 'admin') {
-        const purpose = credential.mfaState === 'enabled' ? 'mfa_login' : 'mfa_enrollment';
-        let challenge;
-        try {
-          challenge = await challengeRepository.issue({
-            userId: credential.userId,
-            purpose,
-            expiresAt: new Date(Date.now() + challengeTtlSeconds * 1000),
-            requestId
-          });
-        } catch {
-          return unavailable();
-        }
-        if (!challenge || typeof challenge.token !== 'string' ||
-            !(challenge.expiresAt instanceof Date || typeof challenge.expiresAt === 'string')) {
-          return unavailable();
-        }
-        return response(202, {
-          challengeToken: challenge.token,
-          challengeType: purpose,
-          expiresAt: challenge.expiresAt
-        });
-      }
+      // First-slice owner policy (2026-12-12): MFA is deferred for every role.
+      // A valid password creates the normal server-side session regardless of role
+      // or any legacy MFA state. MFA storage/challenge modules are not login gates.
 
       let session;
       try {
