@@ -165,3 +165,28 @@ The manager-specific SQL methods previously selected `contact_id`, joined `key_c
 ### Evidence boundary / follow-up
 
 This is static source review plus authored repository test specifications; tests were not run. No PostgreSQL or browser acceptance is claimed. Verify that every manager read route returns the minimized projection and that actual HTTP responses do not reintroduce contact fields through serialization. Preserve the current deny-by-default boundary for admin/operations and broad search/export.
+
+## 11. Assignment and task-handoff concurrency review
+
+### Owner policy reconciliation
+
+Issue #48 contains the final owner decision dated 2026-12-12: Option A is approved. Every lead/task handoff recipient must be an active employee with authoritative role `agent` at transaction time. Managers, admins and operations have no first-slice recipient exception. The task recipient may differ from the new lead owner. The issue remains open for implementation/acceptance evidence, not for the recipient-role decision.
+
+The runtime composition explicitly injects this active-agent policy. The repository has no permissive default and revalidates the actor, lead target and all task recipients from `key_users` while holding UUID-sorted `FOR SHARE` locks.
+
+### Source-level concurrency findings
+
+1. **Two managers assign the same lead:** each command locks the lead `FOR UPDATE`, checks expected current assignee and `assignment_version`, then updates with a second version predicate. Competing commands using the same expected version cannot both commit.
+2. **Inactive or role-changed recipient:** proposed recipient rows are locked and re-read in the same transaction. A concurrent role/active-state update must serialize with the assignment command; after the role change commits, the active-agent policy rejects the recipient.
+3. **Task status changes during handoff:** task status mutation locks the task row and increments the same `assignment_version` used by handoff. Handoff locks the exact open-task set and validates each expected version; a stale preview must conflict rather than silently overwrite the status-side version.
+4. **Audit failure:** assignment, task handoff, history, audit and idempotency receipt are inside one transaction. The PostgreSQL acceptance specification injects a task-reassignment audit failure and asserts that lead owner/version, task assignee/version, history and audit all remain unchanged.
+5. **Lock ordering:** assignment acquires the idempotency advisory lock, UUID-sorted user-row `FOR SHARE` locks, lead `FOR UPDATE`, then open task rows `FOR UPDATE` ordered by task ID. Task-status mutation locks only its task row and does not then wait for the lead row, avoiding the inverse task-then-lead lock cycle.
+
+### Test coverage and remaining gap
+
+- Existing PostgreSQL acceptance specification includes a two-manager same-lead race, recipient role-change race, task-audit rollback, exact open-task-set/version checks, idempotency replay/conflict and append-only history checks.
+- Added a unit regression specification that forces assignment audit insertion to fail and asserts rollback/no commit/no idempotency receipt.
+- The canonical PostgreSQL acceptance file does **not yet contain a deterministic two-order race test** that runs the actual task-status repository concurrently with lead/task handoff (status wins first; handoff wins first). The shared version/row-lock contract is present in source, but this specific cross-command race remains an acceptance gap.
+- No tests were executed in this review. The new unit test and existing PostgreSQL acceptance cases are **AUTHORED / NOT RUN**. CI quota remains exhausted; no PostgreSQL database or live server was contacted.
+
+**Disposition:** no new assignment algorithm change was justified by static review. Keep the route/runtime internal-only, and add the deterministic task-status ↔ handoff PostgreSQL race before claiming concurrency acceptance. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
