@@ -4682,3 +4682,138 @@ Do not turn these open decisions into invented defaults. Unapproved access remai
 **Next execution gate:** once the owner releases the relevant restrictions, implement P0-1 through P0-4 in the bounded order above, then run P0-5 on synthetic data. Keep `INTERNAL_ONLY / NOT_RELEASE_READY` until the separate owner release gate passes.
 
 **Boundary:** documentation-only audit. No source, schema, route, permission, UI, database, migration, runtime, CI or deployment change was made.
+
+
+## 33. WP-08 — Implementation Readiness & Critical Path (static source reconciliation)
+
+**Status:** source reconciliation completed; implementation readiness is **BLOCKED / NOT RELEASE READY**. This section is a planning artifact only. It does not authorize source edits, configuration changes, migration execution, runtime startup, browser QA, CI or deployment.
+
+### 33.1 Scope and evidence boundary
+
+This pass reconciles the active source branch `feature/key-os-phase2-won-milestone-ui` against the integrated contracts in sections 16–32. It reads source and manifests only. No tests were executed and no environment was started.
+
+Primary inspected evidence:
+- Event Core `apps/event-core/server/src/server.mjs`, `http-server.mjs`, `authz.mjs`, `first-slice-crm-runtime.mjs`, `crm-http.mjs`, and `scripts/migrate-event-core.mjs`.
+- Local Admin `apps/local-admin/manifest.json`, `src/server.mjs`, `src/event-core-auth-proxy.mjs`, `src/repositories/local-json-repository.mjs`, `src/repositories/postgres-repository.mjs`, and the CRM UI/BFF call sites.
+- Existing route, repository, authorization, workflow and migration contracts recorded in earlier sections.
+
+Labels:
+- **PRESENT** — source implementation exists.
+- **COMPOSED** — runtime factory constructs/injects it.
+- **CONDITIONALLY MOUNTED** — route/runtime is mounted only with required configuration.
+- **BFF GAP** — browser-facing proxy does not expose the corresponding route/method.
+- **OWNER INPUT** — required policy/provider decision is not evidenced.
+- **NOT ACCEPTANCE-PROVEN** — static source does not establish operational correctness.
+
+### 33.2 Runtime and persistence topology — corrected statement
+
+There are two Local Admin operating modes in source:
+1. Without both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN`, Local Admin creates `LocalJsonRepository` and `KeyOsService`; this is the local synthetic/demo runtime.
+2. With both variables, Local Admin creates the Event Core auth proxy and does not instantiate the local JSON service for the application API path.
+
+Therefore, it is inaccurate to say Local Admin can never proxy Event Core. The integration path exists. However, the local JSON fallback remains active when proxy configuration is absent, and the proxy path is only useful when Event Core's protected CRM/auth handlers are actually mounted and reachable.
+
+Event Core source:
+- Requires `DATABASE_URL`, `FORM_WEBHOOK_SECRET` and `INTERNAL_API_TOKEN` to start.
+- Constructs the PostgreSQL pool and ingress handler.
+- Reads employee-auth configuration.
+- Constructs employee login/credential runtime, attachment storage/scanner and first-slice CRM runtime only when the complete auth configuration is accepted.
+- Passes CRM/auth handlers into the HTTP server as nullable handlers. With auth configuration absent, employee-auth and CRM handlers remain unmounted.
+- The auth module explicitly documents that source presence is not active route availability.
+
+**Readiness conclusion:** the canonical topology is architecturally present but operationally conditional. A valid isolated configuration, real session resolver, database schema, storage/scanner configuration, and BFF-to-Event-Core connectivity must be proven in a later authorized environment. Do not use the local JSON fallback as evidence of canonical CRM persistence.
+
+### 33.3 Critical-path readiness matrix
+
+| Capability | Source state | Integration/readiness state | Priority |
+|---|---|---|---|
+| Event Core canonical CRM repositories | PRESENT / COMPOSED in first-slice factory | Protected handlers conditionally mounted; DB acceptance absent | P0 |
+| Trusted employee authentication/session | PRESENT | Configuration and operational parameters required; not acceptance-proven | P0 |
+| Local Admin → Event Core proxy | PRESENT | Requires paired URL/origin configuration and mounted Event Core handlers | P0 |
+| Local Admin local JSON fallback | PRESENT | Synthetic/local-only; not canonical CRM persistence | Exclude from release evidence |
+| Manual lead creation and assignment | PRESENT in Event Core and UI paths | Verify exact BFF route parity and protected runtime in isolated acceptance | P0 |
+| Provider webhook → canonical CRM lead | PARTIAL / OWNER INPUT | Generic ingress scaffold does not prove a named provider or canonical CRM synchronization | P1; manual intake fallback requires owner approval |
+| Interaction + follow-up task | PRESENT / COMPOSED | Cross-panel refresh and runtime transaction acceptance remain | P0 |
+| Task lifecycle | PRESENT | Role/scope and concurrency acceptance remain | P0 |
+| Showing calendar / attendance / feedback | PRESENT | BFF/UI path and property freshness policy require closure; availability remains external | P0 for chosen journey |
+| Buyer Matching writes | Event Core/UI source present | PUT/POST/PATCH absent from inspected BFF allowlist | P1 unless required by first journey |
+| Developer-confirmed booking → deal | Event Core route/repository present | POST lead-to-deal absent from inspected BFF allowlist | P0 |
+| Deal lifecycle / signed-contract evidence | PARTIAL | Separate policy/evidence gates remain | P1; not required to prove first booking |
+| Finance basis/evidence/expense/movement | PRESENT in domain source | Route-specific authorization and reconciliation acceptance remain | P0 for minimal financial visibility |
+| Deal → Finance read-only drilldown | PRESENT in Event Core and BFF | CRM deal-page drilldown UI is incomplete | P1 after first finance facts |
+| Bank statement import | Adapter/pipeline source present | Bank account configuration, sample statement and reconciliation acceptance absent | P1 |
+| Projection dependency registry | CONTRACT ONLY | No shared runtime registry implemented | P1 after critical commands are reachable |
+| Cross-panel refresh | Existing per-loader refreshes | Incomplete dependency coverage; stale/dirty behavior not unified | P1 |
+| Production deployment | NOT AUTHORIZED | Explicitly outside current project gate | Excluded |
+
+### 33.4 P0 blockers — ordered by dependency
+
+**P0-1 — Establish one canonical runtime path.**
+- Select and document the isolated Event Core deployment topology.
+- Configure Local Admin proxy mode with both required Event Core URL/origin values.
+- Supply all Event Core required runtime configuration without using production secrets.
+- Verify that the auth configuration is complete and that employee-auth and CRM handlers mount together.
+- Confirm that every browser CRM request traverses the BFF and reaches Event Core; local JSON must not silently become the apparent source of truth.
+- This is a future isolated-environment acceptance task, not permission to start services now.
+
+**P0-2 — Close the booking BFF gap.**
+- Event Core has the manager booking command and repository; inspected Local Admin BFF route inventory does not expose `POST /api/crm/leads/:leadId/deals`.
+- Additive route work must preserve existing mutation-integrity checks, trusted principal, named action, route/body validation, idempotency and canonical response envelope.
+- Do not create a second deal endpoint, booking register or inventory reservation subsystem.
+- This route is mandatory for the minimal lead-to-confirmed-booking journey.
+
+**P0-3 — Prove protected lead-to-showing command path.**
+- Verify BFF parity and exact method/route for manual lead creation, assignment, interaction+task, task transition, showing create/update, attendance and feedback.
+- Reconcile any remaining route mismatch before UI work.
+- Preserve owner-approved role, row and field scopes; do not broaden permissions to make UI buttons work.
+- Confirm the property reference remains informational and availability is confirmed externally.
+
+**P0-4 — Isolated database/schema acceptance plan.**
+- Event Core has its own migration runner and migration history keyed by filename with SHA-256 checksums; it sorts numeric prefixes deterministically and uses filename as tie-breaker. Preflight scripts are excluded from automatic execution and require explicit manual acknowledgement for designated migrations.
+- The source tree contains numbered migrations through the current sequence plus same-prefix filenames; the runner's ordering is deterministic, and the full filename is the history key. This is not by itself proof of a migration defect, but migration ordering/history must be reviewed as a single immutable release artifact before an authorized disposable-DB run.
+- Never combine Local Admin draft migrations/repository with Event Core's canonical migration history. Event Core is the selected canonical CRM persistence owner.
+- No migration is to be executed under the current restriction.
+
+**P0-5 — Finance minimal evidence path.**
+- Confirm role/action and BFF reachability for the exact minimal facts needed: commission basis, evidence, expense and actual receipt/payment movement.
+- Keep expected commission separate from actual cash; do not treat expense creation as cash movement.
+- Bank remains the authority for transfers and payouts.
+- Do not infer deal/expense/account linkage from current UI selection when the command response does not return the canonical ID.
+
+### 33.5 Minimal implementation sequence after explicit gate release
+
+| Order | Work package | Deliverable | Exit condition |
+|---:|---|---|---|
+| 0 | Owner decisions | Named provider or approved manual-only intake; booking evidence minimum; final permission matrix; Finance correction/reversal authority; showing freshness policy | No unresolved decision blocks the selected first journey |
+| 1 | Runtime composition | Local Admin proxy ↔ Event Core protected runtime in isolated configuration | One canonical API/persistence path; local JSON not used for acceptance |
+| 2 | BFF parity | Booking POST and any confirmed first-journey route gaps | UI route inventory matches Event Core method/action contract |
+| 3 | CRM core journey | Lead → assignment → interaction/task → showing → attendance/feedback → confirmed booking/deal | One synthetic journey passes with correct actor/resource scope and immutable deal ID |
+| 4 | Finance slice | Basis/evidence/expense/receipt and reconciliation read models | Expected vs actual cash is distinct and reconciles by account/currency |
+| 5 | Projection refresh | Implement section 31 typed dependency registry using existing loaders | Each committed command refreshes exact active projections and marks hidden ones dirty |
+| 6 | Deal finance UI | Existing read-only deal-finance endpoint rendered from canonical deal ID | Full permitted basis/evidence/expense/movement history is visible without new backend endpoint |
+| 7 | Acceptance and release gates | Execute WP-07F in disposable environment after approval | Evidence bundle complete; G0–G5 reviewed independently |
+
+This ordering deliberately defers provider integration, advanced Buyer Matching writes, signed-contract lifecycle expansion, analytics polish, and production deployment until the minimal canonical journey is stable.
+
+### 33.6 Scope explicitly not required for the first working slice
+
+Do not block the first usable internal slice on:
+- a named external lead provider, if the owner approves manager-entered manual intake as the temporary first-release boundary;
+- automated developer inventory availability/reservation;
+- multi-tenant or multi-agency architecture;
+- a second generic activity/timeline engine;
+- a new finance ledger, payment processor or bank transfer execution;
+- a second workflow/outbox/event bus;
+- a universal dashboard redesign;
+- full Buyer Matching mutation workflow, unless owner declares it mandatory for the chosen first journey;
+- production deployment.
+
+### 33.7 Readiness verdict and next gate
+
+**Source readiness:** substantial domain and UI source exists. Event Core composition and Local Admin proxy path exist, but protected runtime availability is configuration-dependent. At least one mandatory user journey is blocked at the BFF boundary (booking POST). Finance and projection layers are partially integrated, not end-to-end accepted.
+
+**Implementation readiness:** NOT READY for production; suitable for a bounded implementation plan after owner decisions and explicit release of the source-edit gate. The first implementation tranche should be runtime composition + booking BFF parity + verification of first-journey route parity. Do not start with the projection registry or dashboard polish.
+
+**Acceptance:** NOT RUN. No tests, CI, browser, runtime, database, migration, seed, provider call or deployment was performed in this audit.
+
+**Boundary:** documentation-only. No production source, schema, API, BFF route, UI, permissions, environment configuration or migration changed. `main` remains untouched.
