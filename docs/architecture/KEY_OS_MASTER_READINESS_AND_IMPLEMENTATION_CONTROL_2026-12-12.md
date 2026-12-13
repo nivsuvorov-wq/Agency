@@ -1431,3 +1431,7 @@ Design: `docs/operations/KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_
 ### WP-0.4bq — canonical obligation register design gate (2026-12-13)
 
 Draft design: `docs/finance/KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALLOCATION_DESIGN_DRAFT_2026-12-13.md`. Target is one canonical typed obligations source; do not create a second agent payable ledger or insert agent compensation into current expense API as a fake deal cost. Existing payout deal_id requirement is application-level, not the migration 012 SQL check. Explicit payout-to-obligation allocation must be append-only and reference reconciled bank movements. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED. No schema, migration, tests, Actions, DB, runtime, browser or deployment.
+
+### WP-0.4br — bank statement import/reconciliation gate (2026-12-13)
+
+Design draft: `docs/finance/KEY_OS_BANK_STATEMENT_IMPORT_AND_RECONCILIATION_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NO REAL BANK DATA OR RUNTIME. Current candidate source supports one-way movement reconciliation, not a complete bank statement import subsystem. No statement parser, upload endpoint/UI, staging tables, bank connector, migration or runtime activation is authorized. Exact matching only; unresolved rows remain exceptions; historical movement evidence is not overwritten. No tests/Actions/DB/browser/deployment run.
