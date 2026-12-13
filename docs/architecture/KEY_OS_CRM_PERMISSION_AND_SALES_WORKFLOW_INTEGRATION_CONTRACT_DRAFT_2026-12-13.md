@@ -4020,3 +4020,188 @@ These are response ergonomics, not reasons to build another read model or ledger
 Next step: WP-07E-5 — consolidate 07E-1..4 into a final implementation-ready dependency matrix and acceptance checklist, preserving unresolved IDs as explicit gates. Then close WP-07E design and proceed to integrated WP-07F acceptance planning.
 
 **Boundary:** documentation only. No public response schema, repository, BFF, UI, permissions or database changed. No tests, CI, runtime, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 31. WP-AUTH-DYNAMIC-07E-5 — Final Projection Dependency Matrix & Implementation Readiness
+
+**Status:** architecture design consolidated. Sections 26–30 remain the detailed evidence trail. This section is the single implementation handoff for the first integrated CRM/Finance UI refresh slice. No implementation or runtime acceptance is claimed.
+
+### 31.1 Contract boundary
+
+The registry is a small client-side orchestration map in the existing Local Admin CRM workspace. It is not:
+- a domain event bus, server outbox consumer, second workflow engine or polling service;
+- a replacement for existing loader request-sequence guards;
+- a cache of authoritative domain state;
+- a mechanism for optimistic mutation of server-owned aggregates;
+- an authorization layer or a way to make currently blocked BFF routes callable.
+
+The command handler remains responsible for submit, mutation integrity, idempotency key, trusted route/body context, and rendering the command result. The registry only determines which existing read projections become dirty after a confirmed command result.
+
+### 31.2 Canonical projection keys
+
+| Key | Existing read path / loader family | Authoritative source |
+|---|---|---|
+| \`crm.leads.list\` | \`loadCrmLeads\` | leads + contacts, current assignment |
+| \`crm.lead.detail\` | lead detail loader | canonical lead/contact and permitted detail fields |
+| \`crm.lead.timeline\` | \`loadCrmTimeline\` | interactions, audit events, tasks, calendar events and linked references |
+| \`crm.tasks.list\` | task/object list loader | tasks joined to leads |
+| \`crm.calendar.combined\` | \`loadCrmCalendar\` combined view | tasks + interactions + deals |
+| \`crm.calendar.showings\` | showing calendar loader | calendar events + attendees + event-property links |
+| \`crm.showing.feedback\` | showing feedback loader | event/property feedback history |
+| \`crm.buyer-matching\` | Buyer Matching loader | requirements, shortlist, properties, feedback, events |
+| \`crm.deals.list\` | deal/object list loader | deals + lifecycle + permitted finance summary joins |
+| \`crm.operations.overview\` | \`loadCrmOperations\` | manager aggregate workload and signals |
+| \`crm.analytics.sales\` | \`loadCrmSalesAnalytics\` | lead cohorts, interactions, tasks, showings, deals |
+| \`crm.kpi\` | \`loadCrmKpi\` | plans/targets and agent-owned lead/task/deal actuals |
+| \`finance.overview\` | Finance overview/CFO loaders | expenses, commission facts, movements, evidence and reconciliation |
+| \`finance.expenses\` | expense list/read loader | expenses and linked payment facts |
+| \`finance.movements\` | movement/journal/account loaders | movements, accounts and reconciliation |
+| \`finance.compensation\` | compensation/allocation/payout loaders | allocations, deals, bases/evidence, payouts |
+| \`finance.deal.detail\` | existing deal-finance GET read model | one canonical deal and its linked commission/expense/movement facts |
+| \`crm.widgets.record-page\` | record-page widget registry | existing widget query sources/cache |
+
+A projection key is a stable client contract, not a server table name. A key can fan out to more than one existing loader where a workspace already composes them; no new query implementation is implied.
+
+### 31.3 Final command → changed fact → projection matrix
+
+| Command | Reachability status | Canonical outcome context | Changed fact | Dirty projections |
+|---|---|---|---|---|
+| \`lead.create.manual\` | BFF/Event Core/UI source present; release-gated | returned leadId/contactId; duplicate | new lead/contact association and cohort membership | leads.list, lead.detail, operations.overview, analytics.sales, kpi |
+| \`lead.assign\` | BFF/Event Core/UI source present; release-gated | returned leadId, previousAssigneeId, assigneeId, changedTaskIds, duplicate/noOp | current lead owner and explicit task handoffs | leads.list, lead.detail, tasks.list, calendar.combined, operations.overview, analytics.sales, kpi; old/new owner scoped views |
+| \`lead.interaction.create-with-task\` | BFF/Event Core/UI source present; release-gated | route leadId, returned interactionId/taskId, same-request calendarEventId, duplicate | interaction and next task atomically | lead.timeline, tasks.list, calendar.combined, operations.overview, analytics.sales, kpi; showing calendar only if command linked an existing showing and its displayed fields are affected |
+| \`task.status.transition\` | BFF/Event Core/UI source present; release-gated | returned taskId/leadId/status/assignment_version; pre-command version snapshot | task status and assignment version | tasks.list, lead.timeline, calendar.combined, operations.overview, analytics.sales, kpi |
+| \`showing.create\` | BFF/Event Core/UI source present; release-gated | returned eventId/leadId/property refs; duplicate | scheduled showing + property links | calendar.showings, lead.timeline, analytics.sales, widgets |
+| \`showing.update\` | BFF/Event Core/UI source present; release-gated | route eventId + returned event row/version | schedule, attendees or linked properties | calendar.showings, lead.timeline, analytics.sales, widgets; Buyer Matching only if a field actually consumed by its query changes |
+| \`showing.attendance.record\` | BFF/Event Core/UI source present; release-gated | route/returned eventId, leadId, returned attendance/version | attendance state/correction | calendar.showings, lead.timeline, analytics.sales, widgets |
+| \`showing.feedback.record\` | BFF/Event Core/UI source present; release-gated | route leadId + returned eventId/propertyId/version; duplicate | append-only property feedback version | showing.feedback, buyer-matching, widgets; never lead.timeline |
+| \`deal.book.create\` | Event Core/UI source exists; BFF POST absent in inspected allowlist | route leadId + returned dealId; booking-agent snapshot | immutable confirmed-booking deal | deals.list, calendar.combined, analytics.sales, kpi; finance.deal.detail becomes selectable/empty but no finance fact is created by booking |
+| \`finance.commission-basis.record\` | BFF/Event Core/UI source present; release-gated | returned commissionBasisId/dealId; duplicate | expected commission basis/version | finance.overview, finance.compensation, deals.list, finance.deal.detail for returned dealId |
+| \`finance.commission-evidence.add\` | BFF/Event Core/UI source present; release-gated | returned commissionBasisId/attachmentId; dealId absent | evidence attached to commission basis | finance.overview, finance.compensation; finance.deal.detail only if an authorized loaded basis→deal mapping exists |
+| \`finance.commission-evidence.revoke\` | BFF/Event Core/UI source present; release-gated | returned commissionBasisId/attachmentId; dealId absent | evidence validity/revocation | finance.overview, finance.compensation; finance.deal.detail only if authorized basis→deal mapping exists |
+| \`finance.compensation.allocate\` | Event Core command exists; UI/BFF reachability must be confirmed before registration | returned allocationId; dealId absent | agent allocation fact | finance.compensation, finance.overview; deal detail only with authoritative loaded relation |
+| \`finance.expense.record\` | Event Core command exists; exact UI/BFF route coverage must be checked before registration | returned expenseId + immutable same-request dealId if supplied | expense fact | finance.expenses, finance.overview, journal; finance.deal.detail only when submitted dealId is present and bound by the successful command |
+| \`finance.account.open\` | BFF/Event Core/UI source present; release-gated | returned accountId/accountRef; duplicate | account/opening-balance fact | finance.movements, finance.overview, journal |
+| \`finance.transfer.record\` | BFF/Event Core/UI source present; release-gated | returned transferGroupId + both movement IDs | paired internal transfer movements | finance.movements, finance.overview, journal |
+| \`finance.movement.record\` | BFF/Event Core/UI source present; release-gated | returned movementId + same-request deal/expense/agent refs when supplied | actual cash movement | finance.movements, finance.overview, journal; compensation/deal/expense projections only for validated linked relation |
+| \`finance.movement.reconcile\` | BFF/Event Core/UI source present; release-gated | returned movementId + same-request reconciliation context | reconciliation status | finance.movements, finance.overview, journal; related deal/expense/compensation only with authoritative relation context |
+| \`finance.expense.payment.record\` | Route family and UI handler require exact route confirmation before registration | route expenseId + returned movementId | expense payment and movement | finance.expenses, finance.movements, finance.overview, journal; deal detail if expense→deal mapping is authoritative |
+| Buyer Matching requirement/shortlist writes | Event Core/UI source exists; BFF PUT/POST/PATCH absent | route leadId and returned item IDs must be confirmed | requirement/shortlist state | buyer-matching, lead.detail, widgets; not register until BFF route is explicitly enabled |
+
+**Registration rule:** a row marked “BFF/Event Core/UI source present” is not automatically enabled. The exact route/method must exist in the active BFF allowlist, Event Core branch, and current UI handler, and must pass named-action/permission gates. Rows explicitly marked absent or “must be confirmed” stay outside the executable registry.
+
+### 31.4 Resource resolution precedence
+
+Resolve identifiers in this order; never replace a missing canonical ID with a selected UI row:
+
+1. **Returned canonical ID:** exact ID from the successful \`item\` envelope.
+2. **Exact route resource ID:** validated UUID from the path that was used for this request.
+3. **Same-request immutable context:** copy of validated request fields captured before submit, including linked resource IDs. This context is scoped to this request only and is not a substitute for server authorization.
+4. **Existing authorized projection mapping:** only a currently loaded server-returned relation with matching canonical key/version and current actor capability.
+5. **Unresolved:** mark the dependent projection stale/unresolved and do not invent a relation or query another record outside the user's current scope.
+
+Never use current selection after awaiting the mutation; selection may have changed while the request was in flight. Capture route IDs, body relation IDs, idempotency key and pre-command version in an immutable command context before submit.
+
+### 31.5 Outcome normalization and invalidation algorithm
+
+1. Capture immutable command context before sending the request.
+2. Submit exactly one existing command through the existing handler.
+3. If HTTP rejects, validation fails, permission denies, or transaction rolls back: do not invalidate.
+4. Parse the exact response envelope; verify required IDs and expected types.
+5. Classify outcome:
+   - \`new\`: explicit duplicate=false and noOp=false, or a confirmed version/state change.
+   - \`duplicate\`: explicit duplicate=true.
+   - \`no_op\`: explicit noOp=true or confirmed unchanged state/version.
+   - \`unknown_change\`: successful response without sufficient change evidence.
+6. For \`new\`, resolve affected canonical resource IDs and apply only static registry projection keys.
+7. For \`duplicate\`/\`no_op\`, do not create a changed-fact event. A read-only refresh may be requested if the visible projection is known stale.
+8. For \`unknown_change\`, conservatively refresh the exact resource projection only; do not invalidate broad analytics/KPI or claim a domain change.
+9. Increment projection generation before starting loaders. Existing request-sequence guards prevent older responses from overwriting the fresh generation.
+10. If projection is visible, invoke its existing loader with current authorized filters. If hidden, set dirty and refresh on activation.
+11. If refresh fails after a committed command, preserve the successful command result and show “saved; view may be stale”. Retry only the read. Never resubmit the write.
+12. On logout, principal/tenant change or role/capability refresh, clear dirty flags, generations, widget cache and in-flight ownership context.
+
+### 31.6 Invalidation precision requirements
+
+- Lead reassignment invalidates both previous and new assignee scoped projections and manager aggregates; task handoffs are limited to returned \`changedTaskIds\`.
+- Interaction + task invalidates the linked lead timeline and task/combined-calendar projections as one batch after the transaction commits.
+- Task status affects task and combined calendar, but does not automatically alter lead ownership or showing calendar.
+- Showing changes affect the dedicated showing calendar; they do not automatically affect the combined task/interaction/deal calendar.
+- Feedback affects Buyer Matching because that query consumes feedback history; it does not affect the lead timeline.
+- Booking affects deal list, combined calendar, sales analytics and KPI; it does not create finance facts and does not change lead timeline.
+- Commission basis/evidence changes affect expected commission and evidence validity, not actual cash balance.
+- Expense creation affects expense and journal projections, not account cash balances until a movement/payment is recorded.
+- Movement/reconciliation changes affect cash, journal and reconciliation projections; commission payout/receipt and expense payment update their respective linked summaries.
+- Analytics/KPI refresh may be skipped when the active report window and current query predicates prove the changed fact cannot affect the displayed period. If this cannot be proven from current filters, refresh.
+- Server remains authoritative for all counts, totals, grouping, ordering, membership and permission filtering. Client does not patch aggregate values.
+
+### 31.7 Implementation acceptance checklist
+
+**Command registration**
+- [ ] Every registered command has a real UI handler, exact BFF route/method and Event Core branch.
+- [ ] Every command has explicit named action, role/permission and resource scope.
+- [ ] Route-gated Booking and Buyer Matching writes remain disabled until BFF coverage and policy are approved.
+- [ ] Finance allocation/expense/payment routes are verified individually before registration; do not infer coverage from repository methods.
+
+**Outcome and identifiers**
+- [ ] Every success envelope is parsed by its actual shape, not a generic guessed \`data\` wrapper.
+- [ ] Canonical IDs are validated and retained from response/route/request context.
+- [ ] Duplicate replay does not emit a second changed-fact invalidation.
+- [ ] Task same-state transition is distinguished through pre/post \`assignment_version\` or additive explicit result metadata.
+- [ ] Showing update/attendance no-op behavior is distinguished through version/state comparison.
+- [ ] Missing Finance deal relations never fall back to current selected row.
+- [ ] Old/new assignment scope is derived from committed result, not preview or stale UI state.
+
+**Refresh behavior**
+- [ ] All invalidations occur only after command commit.
+- [ ] Visible projections reload through existing loaders and request guards.
+- [ ] Hidden projections are marked dirty and reload on activation.
+- [ ] Previous and new owner scoped projections refresh after reassignment.
+- [ ] Widgets use their existing \`clear(context)\` contract after relevant source changes.
+- [ ] Session/principal change clears all local projection state.
+- [ ] A stale response cannot overwrite a newer generation.
+- [ ] A failed refresh never causes write resubmission.
+- [ ] Empty, forbidden, partial, stale, loading and refresh-error states remain distinguishable.
+
+**Non-interference and security**
+- [ ] Existing D-05 contact PII and D-07 manager aggregate-only constraints remain enforced.
+- [ ] Hidden fields cannot affect list membership, counts, filters, sorting, grouping, search or widgets.
+- [ ] No client-provided projection names, SQL fragments, table names or arbitrary loader callbacks.
+- [ ] Registry does not bypass BFF allowlist, Event Core named actions, repository row scope or field capabilities.
+- [ ] Logs and diagnostics contain IDs/status codes only, not contact PII, notes, tokens or financial evidence contents.
+
+**Integrated journey**
+- [ ] Provider ingress source remains an explicit gate until an actual provider and contract are selected.
+- [ ] Lead intake → assignment → interaction/task → showing → attendance/feedback → confirmed booking is exercised with one authorized identity and canonical records.
+- [ ] Booking is developer-confirmed evidence; KEY OS does not reserve inventory.
+- [ ] Finance basis/evidence/expense/movement/reconciliation paths are exercised with bank evidence boundary intact.
+- [ ] Deal drill-down uses existing GET endpoint and immutable deal ID; no duplicate endpoint/ledger.
+- [ ] CRM/CFO projections reconcile to authoritative read models after each committed command.
+
+All checkboxes above are **NOT RUN** until the project owner explicitly releases the implementation and acceptance gates.
+
+### 31.8 Known blockers before implementation
+
+**P0 / route and release gates**
+1. Active server entrypoint remains opt-in; production runtime mount/session acceptance is unproven.
+2. No integrated browser + real session + disposable PostgreSQL acceptance.
+3. Provider-to-canonical-CRM lead synchronization remains unproven; provider is not selected.
+4. Booking POST and Buyer Matching write methods absent from inspected BFF allowlist.
+
+**P1 / contract and UX gates**
+1. Task status no-op/changed signal needs version snapshot or additive result field.
+2. Finance evidence add/revoke, allocation and movement responses omit some linked deal/expense/agent IDs; use authoritative context or approve additive fields.
+3. Showing update no-op signal needs version comparison or additive metadata.
+4. Finance allocation, expense and expense-payment exact BFF/UI route wiring requires command-by-command confirmation.
+5. CRM deal page currently lacks full Finance drill-down presentation despite existing endpoint.
+6. Widget cache invalidation and route-to-loader refresh ownership require implementation-level verification.
+7. Owner decisions from sections 16, 22 and 23 remain open; no policy is silently inferred.
+
+### 31.9 WP-07E exit
+
+**Design exit:** achieved. The dependency model, command response semantics, resource resolution, outcome classes, projection keys, refresh algorithm and acceptance criteria are consolidated.
+
+**Implementation exit:** not achieved. No code has been changed and no acceptance has been run.
+
+Next: WP-07F — integrated end-to-end acceptance plan. It will define test fixtures, actor/role matrix, canonical journey, failure/retry/concurrency scenarios, finance reconciliation cases, evidence artifacts and explicit release gates. Author the plan only; do not run tests, browser, runtime, database, migrations or deployment before owner authorization.
+
+**Boundary:** documentation only. No production source, API, BFF route, UI, permissions, schema or migrations changed. No tests, CI, runtime, browser, database or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
