@@ -140,7 +140,7 @@ Do not rebuild modules already present. Do not merge a cumulative donor branch. 
 
 AP-00 froze the source baseline and corrected main-vs-donor status. AP-01 preparation has produced `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`, a static design proposal for a bounded Phase A migration sequence. The donor lifecycle repository also does not synchronize `contract_signed` to lead `won`; this is an AP-05 integration gate. It preserves main migration 020, inventories all main SQL blob SHAs, selects only required donor capabilities and records donor provenance.
 
-**Open blockers:** catalogue/matching availability semantics (`external_availability` vs legacy donor `key_properties.status`), purchase-only `request_type` migration/backfill, full SQL dependency/constraint review, unknown applied DB history, and unavailable disposable PostgreSQL acceptance. The proposal is not an executable registry and does not authorize SQL changes.
+**Open blockers:** catalogue/matching/calendar availability semantics (`external_availability` vs legacy donor `key_properties.status`); calendar lead/contact pair integrity and showing actor/time-window enforcement; purchase-only `request_type` migration/backfill; SQL transaction/idempotency and PostgreSQL-version review; unknown applied DB history; unavailable disposable PostgreSQL acceptance. The proposal is not an executable registry and does not authorize SQL changes.
 
 ## 10. Acceptance execution plan
 
