@@ -551,3 +551,13 @@ No production database touched. No code merged to main.
 - The 9 commits on `main` are deletions of the nine split archive parts `twenty-main (1).zip.001` through `.009`. These files are not part of the current 30-file PR diff, but the branch has not incorporated the cleanup commits.
 - Do not merge the PR merely because GitHub reports mergeable=true. Before merge, reconcile the branch with `main` and preserve the archive cleanup (do not reintroduce the deleted archive parts).
 - No merge-base reconciliation was performed in this checkpoint; main remains unchanged.
+
+
+### Merge-base reconciliation completed — main cleanup preserved (2026-12-14)
+
+- Created merge commit `e8158178caee5aad07f8d8e5200ee920b9a584e2` on `integration/key-os-10p-catalogue`.
+- Parents: previous integration head `cfe28a3cc294c17dddf586a014a93a2a27f0bab6` and current `main` head `aab32265284c21098f86dad5f53e0b17730b74b4`.
+- The merge tree explicitly removes `twenty-main (1).zip.001` through `.009`, matching the cleanup already present on main. Recursive tree verification confirmed none of the nine paths remain.
+- Post-sync comparison: integration branch is 69 commits ahead and 0 behind main; the 30-file feature diff remains. PR #169 is still open and draft; GitHub reports mergeable=true.
+- This is branch synchronization only. No PR merge, no main write, no CI execution, no test execution, and no database access occurred.
+- Next: obtain Node 22+ execution and PostgreSQL 16 acceptance evidence. Keep the PR draft until code behavior is tested; then proceed to buyer intake/catalogue end-to-end acceptance.
