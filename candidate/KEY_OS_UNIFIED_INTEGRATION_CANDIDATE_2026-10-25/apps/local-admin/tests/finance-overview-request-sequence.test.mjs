@@ -168,12 +168,15 @@ test('agent management summary renders cumulative month-end balances with cash-d
   const panelStart = appSource.indexOf('function renderCrmFinancePanel');
   const panelEnd = appSource.indexOf('\nasync function createBuyerNoShowRecontactTask', panelStart);
   const panel = appSource.slice(panelStart, panelEnd);
-  assert.match(panel, /Накопительный расчёт агентских остатков по месяцам/);
+  assert.match(panel, /История агентских начислений и выплат по месяцам/);
   assert.match(panel, /x\.as_of_date/);
   assert.match(panel, /x\.earned_to_date/);
   assert.match(panel, /x\.reconciled_payouts_to_date/);
   assert.match(panel, /x\.pending_reconciliation_payouts_to_date/);
   assert.match(panel, /x\.provisional_available_under_current_evidence_state/);
+  assert.match(panel, /x\.recorded_history_difference/);
+  assert.match(panel, /x\.balance_status==='not_available'/);
+  assert.match(panel, /полнота исторических записей и входящий остаток пока не подтверждены/);
   assert.match(appSource, /Array\.isArray\(value\?\.balancesByMonth\)/);
   assert.match(appSource, /state\.compensationBalancesByMonth=Array\.isArray\(value\.balancesByMonth\)/);
 });
