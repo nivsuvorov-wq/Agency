@@ -1398,3 +1398,8 @@ Draft design: `docs/finance/KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALLO
 ### WP-0.4br — unified obligation register design gate (2026-12-13)
 
 Draft: `docs/finance/KEY_OS_UNIFIED_OBLIGATION_REGISTER_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Recommendation is to evolve existing `key_finance_expenses` as the sole operational obligation register, not create parallel payable ledgers. New obligation taxonomy, separate accounting treatment, canonical counterparty identity and append-only payout allocation bridge require owner approval. Legacy `movement.expense_id` compatibility and duplicate-settlement preflight are mandatory. No schema, source, migration, test, Actions, DB, runtime, browser or deployment activity.
+
+
+### WP-0.4bs — obligation lifecycle and approval workflow (2026-12-13)
+
+Draft: `docs/finance/KEY_OS_OBLIGATION_LIFECYCLE_AND_APPROVAL_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Current inspected source exposes planned/accrued/cancelled only and lacks a separate approval/accrual command workflow. Proposed lifecycle distinguishes planning, submission, approval, recognition/accrual, cancellation before accrual, computed settlement and overdue. Accrued obligations remain immutable pending a separately approved correction policy. No schema/source/migration/test/Actions/DB/runtime/browser/deployment activity.
