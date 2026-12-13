@@ -463,9 +463,9 @@ No production database touched. No code merged into main.
 ### Latest live checkpoint — canonical Event Core migration runner added (2026-12-14)
 
 - PR: https://github.com/nivsuvorov-wq/Agency/pull/169
-- Branch/head: `integration/key-os-10p-catalogue` / `53105e0b404631566497b56bf7ec5b9970e4d8a1`
+- Branch/head: `integration/key-os-10p-catalogue` / `3e9533727fb7c49f7e6d2a1cb2fd85d67f982719`
 - Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
-- GitHub comparison: 47 commits ahead in PR history, 28 changed files at this checkpoint.
+- GitHub comparison: 51 commits ahead in PR history, 29 changed files at this checkpoint.
 - PR remains open and draft; GitHub reports mergeable=true. This is not test acceptance.
 
 New migration infrastructure on the PR branch:
