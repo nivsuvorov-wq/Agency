@@ -339,7 +339,7 @@ function renderRealEstateCatalogWorkspace(){
   const details=selected?'<dl class="crm-catalog-details">'+Object.entries(selected).filter(([key,value])=>!['id','created_by','updated_by','version'].includes(key)&&value!==null&&value!=='').map(([key,value])=>'<div><dt>'+esc(key.replace(/_/g,' '))+'</dt><dd>'+esc(String(value))+'</dd></div>').join('')+'</dl>':'<p class="crm-empty">Выберите запись в списке.</p>';
   const createForm=manager?'<form class="crm-catalog-form" data-catalog-create="'+kind+'"><h3>Добавить запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,{})+'</div><button class="primary-button" type="submit">Создать</button></form>':'';
   const editForm=manager&&selected?'<form class="crm-catalog-form" data-catalog-update="'+kind+'" data-record-id="'+esc(selected.id)+'" data-version="'+esc(selected.version)+'"><h3>Изменить выбранную запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,selected)+'</div><button class="primary-button" type="submit">Сохранить</button></form>':'';
-  return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Каталог недвижимости</h1><p class="crm-muted">Единый внутренний каталог. Внешняя доступность — только наблюдение из указанного источника.</p></div><button class="outline-button" type="button" data-crm-refresh>Обновить ↻</button></header>'+
+  return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Каталог недвижимости</h1><p class="crm-muted">Единый внутренний каталог. Внешняя доступность — только наблюдение из указанного источника.</p></div><button class="outline-button" type="button" data-catalog-refresh>Обновить ↻</button></header>'+
     '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button></nav>'+
     '<div class="crm-catalog-tabs">'+tabs+'</div>'+
     (state.error?'<div class="crm-error" role="alert">'+esc(state.error)+'</div>':'')+
@@ -389,6 +389,57 @@ async function loadCrmWorkspace() {
   } finally { crmState.loading = false; renderCrmWorkspace(); }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
+
+document.addEventListener('click', event => {
+  const viewButton=event.target.closest('[data-crm-view]');
+  if(viewButton){
+    crmState.view=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
+    if(crmState.view==='catalog')loadRealEstateCatalog();
+    else renderCrmWorkspace();
+    return;
+  }
+  const kindButton=event.target.closest('[data-catalog-kind]');
+  if(kindButton){
+    crmState.catalog.status='';crmState.catalog.externalAvailability='';
+    loadRealEstateCatalog(kindButton.dataset.catalogKind);
+    return;
+  }
+  const recordButton=event.target.closest('[data-catalog-record]');
+  if(recordButton){crmState.catalog.selectedId=recordButton.dataset.catalogRecord;renderCrmWorkspace();return;}
+  if(event.target.closest('[data-catalog-refresh]'))loadRealEstateCatalog();
+});
+document.addEventListener('input', event => {
+  if(event.target.matches('[data-catalog-search]'))crmState.catalog.query=event.target.value;
+});
+document.addEventListener('change', event => {
+  if(event.target.matches('[data-catalog-search]'))loadRealEstateCatalog();
+  if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;loadRealEstateCatalog();}
+  if(event.target.matches('[data-catalog-availability]')){crmState.catalog.externalAvailability=event.target.value;loadRealEstateCatalog();}
+});
+document.addEventListener('submit', async event => {
+  const createForm=event.target.closest('form[data-catalog-create]');
+  const updateForm=event.target.closest('form[data-catalog-update]');
+  if(!createForm&&!updateForm)return;
+  event.preventDefault();
+  const form=createForm||updateForm,kind=form.dataset.catalogCreate||form.dataset.catalogUpdate;
+  const isUpdate=!!updateForm;
+  const body=catalogFormPayload(form,isUpdate);
+  if(kind==='properties'){
+    if(body.externalAvailability==='unknown')body.availabilityCheckedAt=null;
+    if(body.price===null)body.priceCheckedAt=null;
+  }
+  const endpoint='/api/crm/catalog/'+kind+(isUpdate?'/'+encodeURIComponent(form.dataset.recordId):'');
+  form.querySelector('button[type="submit"]')?.setAttribute('disabled','');
+  try{
+    await crmRequest(endpoint,{method:isUpdate?'PATCH':'POST',body});
+    toast(isUpdate?'Запись каталога обновлена.':'Запись добавлена в каталог.');
+    await loadRealEstateCatalog(kind);
+  }catch(error){
+    crmState.catalog.error=error.message;
+    renderCrmWorkspace();
+  }
+});
+
 document.addEventListener('click', async event => {
   const taskAction = event.target.closest('[data-crm-task-status]');
   if (taskAction) {
