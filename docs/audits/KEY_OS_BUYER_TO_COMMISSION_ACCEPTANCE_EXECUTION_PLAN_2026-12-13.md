@@ -74,6 +74,7 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 - Add the purchase-only `request_type` discriminator with explicit legacy backfill rules; ambiguous/rental/seller records remain unresolved.
 - Reconcile exact dependencies for queue/outbox, calendar/showing, buyer matching, booking/deal lifecycle and optional signed-contract evidence; exclude the generic workflow engine and Finance Agent.
 - Validate ordered migration IDs, checksums, SQL references, constraint idempotency, preflight rules and migration-history strategy.
+- Review calendar lead/contact composite integrity, showing actor/time-window enforcement, explicit transaction wrappers, append-only/truncate behavior and pinned PostgreSQL version.
 - Run a fresh database installation from zero.
 - Run supported upgrade path from the documented baseline.
 - Verify constraints, indexes, foreign keys, transaction rollback and migration idempotency expectations.
@@ -299,11 +300,12 @@ Some work can be prepared in parallel as documentation-only review, but acceptan
 ## 6. Immediate next execution slice
 
 AP-00 static review is complete. AP-01 migration design is recorded in `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md` against main HEAD `e2d0af977bd4e9735fad2c7fb65dc56a346029a3`. The next safe slice is **static dependency reconciliation only**:
-1. Resolve the catalogue↔matching availability contract (`external_availability` vs donor `status`) and identify the exact source adaptation required.
-2. Review every proposed SQL statement for dependencies, constraint collisions, data preflights, rollback and idempotency.
-3. Confirm purchase-only `request_type` migration/backfill semantics without reclassifying ambiguous records.
-4. Freeze a reviewed allowlist and fresh-install/upgrade plans.
-5. Re-fetch current main before any integration branch; obtain explicit approval before editing SQL/source.
+1. Resolve the catalogue↔matching/calendar availability contract (`external_availability` vs donor `status`) across Matching, Calendar and Showing Feedback.
+2. Review calendar lead/contact composite integrity, showing actor/time-window checks, transaction wrappers, idempotency and PostgreSQL version requirements.
+3. Review every proposed SQL statement for dependencies, constraint collisions, data preflights, rollback and idempotency.
+4. Confirm purchase-only `request_type` migration/backfill semantics without reclassifying ambiguous records.
+5. Freeze a reviewed allowlist and fresh-install/upgrade plans.
+6. Re-fetch current main before any integration branch; obtain explicit approval before editing SQL/source.
 
 AP-01 execution remains BLOCKED: no applied migration history, disposable PostgreSQL environment or executable test path has been verified. CI quota exhaustion does not waive acceptance.
 
