@@ -410,3 +410,66 @@ The UI contains deal-page upload controls and manager review controls, but `CRM_
 7. Preserve private storage, content validation, malware scanning, clean-state availability, scoped downloads and evidence-retention guards. Production storage/scanner provisioning and end-to-end acceptance remain separate release gates.
 
 **Exit condition:** agent/manager UI, BFF allowlist, named actions, parent scope, repository write checks, audit, retention and storage/scanner lifecycle all express the same approved contract. Until then, attachment write/review remains gated and INTERNAL_ONLY.
+
+
+## 12. Manager data-projection audit — high-priority policy mismatches
+
+This section reconciles the owner-approved D-05/D-07/D-08 policy with the current source projection. These are not new grants. They are discrepancies to resolve before release.
+
+### 12.1 Manager lead list/detail returns contact PII
+
+Owner-approved rule: `lead.read.agency` grants manager visibility of all agency leads, including unassigned leads, but does **not** grant linked contact-detail access. Contact detail remains a separate permission. The approved manager contact search for creating a lead is a narrow `lead.create_from_existing_contact` use case, not a general contact read grant.
+
+Current source discrepancy:
+- `lead-scope-repository.mjs` builds the shared lead-list projection with `contact_name`, `contact_phone` and `contact_email` for both roles.
+- `getLeadForManager` also returns contact name, phone and email.
+- The manager lead list route is authorized by `lead.read.agency`; the projection is not reduced to the approved field scope.
+- The separate manager contact search route is gated by `lead.create_from_existing_contact` and is a distinct, narrowly scoped path.
+
+**Classification:** manager lead record-scope is correct, but manager field projection exceeds the owner-approved contact scope. Phone/email exposure is a policy mismatch; whether contact name is allowed as a minimal lead label needs an explicit field-level decision.
+
+**Required action:** keep this as a release-blocking field-projection gap. Before release, make manager lead list/detail return only the approved lead fields and explicitly approved contact label fields. Do not solve it by adding general manager contact permission. Preserve the narrow contact search exception only for the approved lead-creation purpose.
+
+### 12.2 Manager operations overview exposes a broad task queue
+
+Owner-approved D-07 rule: a task is visible to its assignee or the current responsible agent of its linked lead. Manager has only a narrow handoff capability to inspect and choose recipients for open tasks linked to the specific lead being reassigned. This does not grant manager-wide task list/detail access.
+
+Current source discrepancy:
+- `crm-operations-repository.mjs` validates only that the principal is an active manager.
+- It returns aggregate team workload, but also returns individual open tasks due/overdue within the next 24 hours.
+- The detailed task projection includes task ID, title, description, status, priority, due/created timestamps, assignee identity/name, lead ID/status and contact name.
+- `GET /api/crm/operations/overview` in `crm-http.mjs` checks the repository and calls `getManagerOverview`, but does not check a named action.
+- The Local Admin BFF explicitly permits this GET route and the manager UI renders the task details as an operational queue.
+
+**Classification:** aggregate workload signals are distinct from direct task read. The individual task list is a manager-wide task-read surface and exceeds the current D-07 permission. The manager-role check alone is not the approved handoff scope.
+
+**Required action / owner decision:**
+- Safe default: keep aggregate counts/workload only and remove task-level descriptions, contact labels and direct task identifiers from the manager overview until a specific capability is approved.
+- Alternative, only if explicitly approved: define a narrowly scoped `operations.task_queue.read` capability with exact due-window, task-state, linked-lead, field projection and audit rules. This must not grant generic task detail, task mutation or access to unrelated lead/contact history.
+- Keep the existing per-lead handoff preview as a separate capability; do not reuse it as general queue permission.
+
+### 12.3 Operations signal accuracy
+
+The current `untouched_48h_leads` query counts leads older than 48 elapsed hours when no outbound interaction exists for that lead, but does not require the interaction timestamp to be on/after that lead's `received_at`. It also uses elapsed wall-clock hours rather than the organization's working calendar/SLA.
+
+Required correction before using this as an operational SLA signal:
+- scope outbound interaction evidence to `occurred_at >= lead.received_at`;
+- calculate elapsed time against an approved working-hours calendar and configurable first-response SLA;
+- distinguish “no outbound event after lead receipt” from “no response within SLA”;
+- avoid presenting the metric as agent quality or performance until its denominator and business calendar are approved.
+
+### 12.4 Confirmed manager visibility boundaries
+
+| Data surface | Manager access in approved policy | Current source observation |
+|---|---|---|
+| Agency lead list/detail | Yes, including unassigned leads; field allowlist still applies | Current projection includes contact name, phone and email; phone/email exceed approved scope |
+| Contact direct detail | No by default | Direct contact detail route is agent-only through assigned lead |
+| Contact search for new lead creation | Narrow action-specific exception | Manager-only search with `lead.create_from_existing_contact` |
+| Task list/detail | No general manager access | Task repository is agent-only; operations overview separately leaks a broad task queue |
+| Task handoff preview | Only open tasks linked to the lead being reassigned | Keep scoped to the atomic manager reassignment workflow |
+| Lead timeline / interaction notes | No general manager access | Timeline repository is agent-only |
+| Showing feedback | No manager read grant currently approved | Feedback repository is responsible-agent-only |
+| Calendar / attendance | Existing manager calendar and attendance actions, with repository scope | Attendance correction manager-only and reasoned; does not grant feedback/timeline access |
+| Aggregate team workload | Manager operational overview is present in UI/source | Aggregate view is manager-only; task-level detail within it needs a separate policy decision |
+
+Do not widen any of these surfaces based on the manager role alone. Any approved change must be reflected in the named action policy, SQL field projection, BFF route, UI and positive/negative acceptance matrix.
