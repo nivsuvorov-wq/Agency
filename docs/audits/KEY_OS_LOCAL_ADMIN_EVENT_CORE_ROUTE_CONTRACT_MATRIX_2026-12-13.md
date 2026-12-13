@@ -209,3 +209,29 @@ This establishes the intended conflict behavior: the first transaction may commi
 ### Evidence boundary
 
 These are authored deterministic PostgreSQL acceptance specifications, not executed results. No Node tests, PostgreSQL, actual HTTP, browser or CI run was performed. The source contract is statically reviewed; production acceptance remains open. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+## 13. Interaction idempotency — concurrent duplicate, lost-response retry and key conflict
+
+### Deterministic concurrent duplicate
+
+The canonical `assertCrmInteractionTaskAtomicity()` now replaces the timing-dependent `Promise.all` overlap with a PostgreSQL barrier:
+
+1. The first command acquires its command-key advisory lock and lead row, then pauses at the interaction insert using a test-only trigger.
+2. A second identical command is started and the harness observes it waiting on the same command-key advisory lock.
+3. Releasing the barrier lets the first command commit; the second then reads the persisted command and returns `duplicate: true` with the same interaction/task IDs.
+
+Assertions require exactly one interaction, one next task, and exactly the expected two audit events. This verifies the concurrent request path, not just sequential replay.
+
+### Lost-response retry
+
+After the first command has committed, the harness immediately invokes the same command again with the same idempotency key and unchanged payload. This models the server committing while the client loses the HTTP response. The retry must return `duplicate: true` and the original interaction/task IDs. The audit query asserts that the retry did not append additional events.
+
+### Changed-payload key reuse
+
+Reusing the same actor/key with a changed outcome must return `KEY_CRM_IDEMPOTENCY_CONFLICT` (HTTP 409). Follow-up assertions verify exactly one interaction, one task and two audit events remain, with the original payload unchanged.
+
+The existing acceptance specification also retains checks for incomplete/corrupt audit pairs and rollback when the second audit insert fails.
+
+### Evidence boundary
+
+These are authored PostgreSQL acceptance specifications. They have not been executed. No test runner, PostgreSQL instance, HTTP server, browser or CI was run. CI quota remains exhausted. No database or production data was contacted or changed. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
