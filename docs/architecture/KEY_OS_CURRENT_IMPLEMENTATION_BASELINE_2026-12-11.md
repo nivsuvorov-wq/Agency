@@ -1,3 +1,5 @@
+> **CURRENT-STATE NOTICE (2026-12-14):** Исторический source baseline на feature/key-os-phase2-won-milestone-ui и commit 90df638. Он не описывает текущий main после последующих интеграций. Для актуального состояния использовать [каталог реализации main](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) и [manifest](KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json).
+
 # KEY OS — текущая архитектурная карта реализации
 
 **Дата среза:** 2026-12-11  
