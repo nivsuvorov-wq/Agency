@@ -15029,3 +15029,358 @@ Recommended sequence:
 6. Only after separate explicit authorization, implement narrowly scoped permission or workflow changes and run approved acceptance evidence.
 
 Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, employee data, team membership, access grant, session, finance, deployment or production change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 83. WP-09X — First-Release Agency Structure, Teams & Organizational Hierarchy Contract
+
+**Status:** documentation-only target architecture for representing the agency's organizational structure. Defines organization, organizational units, teams, reporting relationships, employee membership, effective-dated changes and the boundary between hierarchy and authorization. It does not claim that these structures are implemented in the current source. No source, schema, route, permission or UI change is authorized by this specification.
+
+### 83.1 Objective and non-goals
+
+KEY OS needs a stable organizational model so management can understand who belongs to which team, who supervises whom, where work is operationally coordinated and how a reorganization affects current operations without rewriting historical facts.
+
+The first-release model must:
+- represent one agency tenant and its organizational units;
+- support teams and a clear accountable manager;
+- identify an employee's primary team and, where approved, additional memberships;
+- preserve effective dates and the history of structural changes;
+- distinguish reporting relationships from work assignment and technical access;
+- support team-level management views only within explicit authorization scope;
+- preserve the historical team/owner context needed to interpret past outcomes.
+
+Non-goals:
+- multi-franchise or multi-agency marketplace;
+- public employee directory or social graph;
+- complex matrix-management engine;
+- automatic HR/payroll synchronization;
+- automatic access inheritance from the org chart;
+- automatic lead reassignment or deal ownership changes on reorganization;
+- productivity surveillance or employee ranking;
+- a generic workflow engine for reorganizations.
+
+### 83.2 Canonical organizational hierarchy
+
+Target conceptual hierarchy:
+
+**Agency → Organizational Unit → Team → Employee Membership**
+
+The agency is the tenant and legal/operational boundary. Organizational units group related teams when the agency has a real need for subdivisions (for example, sales, operations or marketing). Teams are the primary unit for day-to-day management and workload coordination. Employees are identities; their membership in a team is a dated relationship, not an attribute that erases prior membership.
+
+Rules:
+1. One active agency context is selected for first release; no cross-tenant record visibility is implied.
+2. Organizational units may contain teams; a team has at most one active parent unit at a time.
+3. A team has one designated accountable manager for each effective period. A temporary acting manager is a separate dated delegation/coverage record, not a second permanent manager.
+4. An employee has exactly one primary team for each active employment period unless an explicitly approved exception is recorded.
+5. Additional team memberships are optional, named, purpose-bound and do not replace the primary team.
+6. A team cannot be its own ancestor; hierarchy cycles are rejected.
+7. A closed or archived unit/team remains available for historical reporting but cannot receive new assignments.
+8. Organizational structure is not a substitute for resource ownership, authorization scope or business process responsibility.
+
+### 83.3 Distinguish organizational and operational groupings
+
+The product must not conflate these concepts:
+
+| Concept | Purpose | Example | Permission effect |
+|---|---|---|---|
+| Organizational unit | Stable grouping of teams | Sales, Operations | None by itself |
+| Team | Day-to-day management and workload grouping | New-build team | None by itself |
+| Reporting line | Who supervises an employee | Agent reports to sales manager | No automatic data access |
+| Primary membership | Employee's main organizational home | Agent belongs to Team A | No automatic record transfer |
+| Additional membership | Approved participation in another team | Temporary project support | No automatic cross-team access |
+| Work assignment | Who owns a specific lead/task/deal action | Lead assigned to agent | Only the domain's explicit assignment semantics |
+| Responsibility assignment | Who is accountable for a process | Data steward for catalog | Does not grant technical access |
+| Delegation | Temporary authority to act within a defined scope | Acting manager during leave | Only explicitly approved delegated actions |
+| Technical authorization | What the principal can read or execute | manager role plus resource scope | Server-enforced permission only |
+
+A reporting manager may not be the current lead owner. A lead owner may not be the employee's primary team manager. A data steward may serve several teams without becoming a member of each. These relationships must remain explicit and separately auditable.
+
+### 83.4 First-release structure profile
+
+The first release should support the smallest useful structure:
+- one agency;
+- a small number of organizational units, optional where unnecessary;
+- teams with stable identifiers and display names;
+- one accountable manager per team and effective period;
+- employees with one primary team and optional approved secondary memberships;
+- dated acting-manager coverage;
+- active, inactive and archived states;
+- explicit manual team and employee administration by authorized operators.
+
+Do not require an organizational unit layer if the agency has only one sales team. A flat agency → team → employee model is valid and preferable to inventing departments that have no operational meaning.
+
+Do not hardcode a fixed number of teams, levels or employees. Do not model a team as a user role. Team names and labels are mutable presentation data; stable IDs and dated membership records preserve continuity.
+
+### 83.5 Employee membership and reporting relationships
+
+Membership is a relationship with:
+- employee identity;
+- team identity;
+- membership type: primary or additional;
+- effective start and end;
+- status;
+- reason for change;
+- actor and approval reference;
+- optional linked change request;
+- audit timestamp and version.
+
+Reporting relationship is separate:
+- employee;
+- reporting manager;
+- effective start/end;
+- relationship type (line manager or temporary acting coverage);
+- source/approval;
+- audit trail.
+
+An employee may have one primary reporting manager for a period. Additional functional supervision may be recorded only if a real business process needs it; it must not create implied access. Circular reporting relationships are rejected. An acting manager record must have a defined start/end and explicit decision scope.
+
+### 83.6 Team manager and manager scope
+
+A team manager is accountable for team operations, but the org chart does not itself authorize access to all team records. Technical scope must be derived from an approved authorization policy and explicit resource relationship.
+
+The target access evaluation must consider:
+- authenticated active employee;
+- technical role and named action;
+- explicit team/resource scope;
+- current effective membership or delegation;
+- record assignment and domain-specific rules;
+- field-level restrictions and purpose;
+- any required step-up or independent approval.
+
+Important boundaries:
+- manager membership in a team does not automatically grant unrestricted contact PII or document access;
+- manager of Team A does not automatically read Team B;
+- an additional team membership does not automatically grant cross-team access;
+- agency owner title does not imply admin role;
+- admin/operations technical roles do not imply commercial decision authority;
+- historical team membership does not grant current access;
+- expired acting-manager coverage fails closed.
+
+### 83.7 Work ownership and team membership changes
+
+Changing an employee's team must never silently change ownership of leads, tasks, showings, bookings, deals, documents or finance records.
+
+A reorganization must use an explicit impact review:
+1. enumerate open work currently assigned to affected employees/teams;
+2. distinguish current operational owner from historical originator and booking-agent snapshot;
+3. identify tasks, showings and handoffs with deadlines;
+4. identify deals and document responsibilities that must remain continuous;
+5. propose explicit reassignment commands where needed;
+6. identify records that should remain with the current owner;
+7. require authorized approval for material changes;
+8. execute supported commands with optimistic concurrency and idempotency;
+9. verify resulting assignments and downstream projections;
+10. preserve before/after evidence and the reason for each reassignment.
+
+No bulk reassignment is inferred from moving a team, changing a manager or ending employment. A record without a valid successor is an unresolved operational exception and must remain visible for manager resolution.
+
+### 83.8 Reorganization and effective dating
+
+Structural changes are prospective by default. Every change must have:
+- change request or recorded business reason;
+- affected organizational entities and employees;
+- effective date/time and timezone;
+- approving owner;
+- expected operational impact;
+- explicit decision on open work;
+- explicit decision on reporting lines and memberships;
+- verification owner;
+- audit record.
+
+A future-dated change may be prepared and reviewed but must not affect current access or reporting before its effective time. Backdating is restricted to correcting an administrative fact, requires reason and independent review, and must not rewrite historical actions or erase the fact that a correction occurred.
+
+A reorganization does not rewrite the team under which a historical lead was received, a booking was recorded or a deal was created. Historical reporting should use event-time snapshots where available and clearly label any missing historical attribution.
+
+### 83.9 Lifecycle of organizational entities
+
+**Organizational unit:** proposed → approved → active → inactive → archived.
+
+**Team:** proposed → approved → active → inactive → archived.
+
+**Membership:** pending → approved → active → ended/revoked.
+
+These are target governance states, not proof of an implemented state machine. An entity cannot become active without a named accountable owner. Inactive/archived teams cannot receive new assignments. Existing records and historical memberships remain readable to authorized users under retention and access policy.
+
+Deleting a team or unit is not the normal correction mechanism. Use inactive/archived states and retain references required by audit, historical reporting and record ownership.
+
+### 83.10 Team operations and management views
+
+Candidate team workspace capabilities, only where supported by source and approved authorization:
+- team roster with active/acting manager and membership dates;
+- open workload grouped by assigned employee and status;
+- unassigned and blocked work queue;
+- overdue tasks and handoff exceptions;
+- workload totals with definitions and freshness;
+- upcoming showings and unresolved feedback;
+- deal/document coordination exceptions;
+- manager actions permitted for that manager's explicit scope;
+- historical team changes and reassignment audit.
+
+The view must not reveal all client contact details merely because the viewer manages the team. Sensitive record details should be opened through the relevant resource authorization check. Aggregates should minimize PII and disclose scope, period, freshness and exclusions. A team dashboard is not an employee surveillance feed.
+
+### 83.11 Organizational data governance
+
+Canonical organization records require:
+- stable opaque identifiers;
+- unique agency-scoped team/unit keys where needed;
+- normalized names for search, while preserving display labels;
+- effective dates and timezone policy;
+- explicit active/inactive/archived state;
+- actor, reason, version and audit history;
+- referential integrity for memberships and reporting lines;
+- protection against cycles and invalid parent references;
+- no hard deletion while referenced by historical records.
+
+Names are not identifiers. Renaming a team must not create a new team or break historical references. Merging or splitting teams is a governed reorganization, not a rename. Old identifiers remain resolvable for audit and reports.
+
+Do not place employee-sensitive notes, HR case details, health information or disciplinary records in general-purpose team metadata. KEY OS organizational records are not a substitute for a restricted HR system.
+
+### 83.12 Organizational history and analytics
+
+Historical views must distinguish:
+- current team membership;
+- team at the time of lead receipt;
+- team at the time of assignment;
+- team at booking/deal creation;
+- current operational owner;
+- original employee/actor;
+- subsequent reassignment events.
+
+Do not silently recalculate past performance using today's team structure. Reports must state whether they use event-time team snapshots or current-team rollups. If historical snapshots are missing, show the limitation rather than infer the past team from current membership.
+
+Team comparisons require consistent periods, cohort definitions, source quality and workload context. Reorganization boundaries should be visible in trend reports. Do not interpret a team rename or split as organic sales growth/decline without explaining the structural change.
+
+### 83.13 Integration with other KEY OS domains
+
+- **CRM leads:** team membership is distinct from lead assignment; lead assignment remains explicit and auditable.
+- **Tasks and My Day:** task owner remains the assigned employee; team views aggregate only within authorized scope.
+- **Showings/calendar:** showing responsibility and attendance evidence are preserved; team transfer does not rewrite historical participants.
+- **Bookings/deals:** manager-only deal.booking.record_confirmed remains unchanged; immutable booking-agent snapshot remains distinct from current team/manager.
+- **Documents:** document access remains deal/resource-scoped; team membership is not sufficient access evidence.
+- **Finance:** manager finance only; agent finance deferred; organizational changes do not alter commission basis, payee evidence or bank movements.
+- **Marketing:** campaign ownership is a responsibility assignment, not a team-wide permission grant.
+- **Catalog/data quality:** stewardship may span teams but does not confer arbitrary catalog mutation or contact merge permission.
+- **Security:** joiner/mover/leaver and access recertification remain governed by WP-09Q; org changes trigger review, not automatic role inheritance.
+- **Settings/policies:** organizational configuration cannot create permissions or bypass immutable domain rules.
+
+### 83.14 First-release administration and change controls
+
+For first release, organizational administration should be a controlled manager/operations process with named approvals, even if some changes are initially recorded through a documented manual procedure.
+
+Minimum change packet:
+1. requested change and reason;
+2. affected units, teams, employees and effective date;
+3. proposed manager/reporting/membership changes;
+4. open-work impact list;
+5. access review required and approver;
+6. reassignment plan or explicit no-reassignment decision;
+7. execution owner;
+8. read-back verification and audit reference;
+9. unresolved risks and follow-up date.
+
+No bulk edit, spreadsheet import or direct database update is authorized merely because it is operationally convenient. A future organization editor must use named commands, strict validation, optimistic concurrency, idempotency and audit. UI role gates are not enforcement.
+
+### 83.15 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| ORG-01 | P0 | Confirm agency tenant boundary and first-release structure profile | Approved org profile |
+| ORG-02 | P0 | Name organizational units/teams only where operationally needed | Approved team register |
+| ORG-03 | P0 | Assign one accountable manager per team/effective period | Manager assignment register |
+| ORG-04 | P0 | Define primary and additional membership policy | Membership decision |
+| ORG-05 | P0 | Separate reporting lines, responsibilities and access scopes | Approved relationship model |
+| ORG-06 | P0 | Define manager team/resource authorization boundaries | WP-09Q access matrix |
+| ORG-07 | P0 | Define reorganization impact review for open work | Reassignment control procedure |
+| ORG-08 | P1 | Define effective dating, timezone and backdating correction policy | Approved temporal policy |
+| ORG-09 | P1 | Define team/unit lifecycle and archival rules | Lifecycle decision record |
+| ORG-10 | P1 | Define acting-manager coverage and expiry | Delegation policy alignment |
+| ORG-11 | P1 | Define team roster and workload read model scope | UX/access contract |
+| ORG-12 | P1 | Define event-time organizational snapshots for analytics | Reporting contract |
+| ORG-13 | P1 | Define organization change packet and audit evidence | Approved runbook |
+| ORG-14 | P1 | Define rename versus split/merge semantics | Data governance decision |
+| ORG-15 | P2 | Define organizational history review and access recertification | Periodic review evidence |
+| ORG-16 | P2 | Verify org model against CRM, task, showing, deal and finance references | Cross-domain source trace |
+| ORG-17 | P2 | Define future import/HR integration boundary without selecting a provider | Integration decision record |
+| ORG-18 | P2 | Define structural change reporting annotations | Analytics acceptance evidence |
+
+### 83.16 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. First-release organization is bounded to one agency context.
+2. Flat agency/team structure works when units are unnecessary.
+3. Organizational unit can contain teams without creating access automatically.
+4. Team has at most one accountable active manager per effective period.
+5. Acting manager is time-bounded and separate from permanent manager.
+6. Employee has one primary team per active period unless approved exception exists.
+7. Additional membership is explicit and purpose-bound.
+8. Team hierarchy cycles are rejected.
+9. Archived teams remain available for authorized historical reporting.
+10. Archived/inactive teams cannot receive new assignments.
+11. Team rename preserves stable identity and history.
+12. Team split/merge is treated as governed reorganization, not rename.
+13. Reporting line does not automatically grant data access.
+14. Team membership does not automatically grant cross-team record access.
+15. Team manager cannot read another team's records solely by title.
+16. Additional membership does not automatically grant unrestricted access.
+17. Admin/operations role does not imply commercial decision authority.
+18. Agency owner title does not imply admin role.
+19. Team change does not silently reassign leads or tasks.
+20. Team change does not rewrite showings, booking-agent snapshot or deal history.
+21. Reorganization packet identifies open work and its current owner.
+22. Every reassignment uses an authorized command and audit evidence.
+23. Unresolved work without successor remains visible as an exception.
+24. Future-dated change does not affect current access before effective time.
+25. Backdated correction preserves evidence of the correction.
+26. Historical reports distinguish event-time team from current team.
+27. Missing historical team attribution is labelled unavailable, not inferred.
+28. Team workload aggregates disclose scope, period and freshness.
+29. Team dashboard does not expose unnecessary client PII.
+30. Employee-sensitive HR notes are excluded from general team metadata.
+31. Membership changes preserve prior membership intervals.
+32. Leaver deactivation triggers access review without deleting historical actor identity.
+33. Acting-manager expiry fails closed.
+34. Structural change cannot grant permissions or bypass domain invariants.
+35. Organizational configuration cannot enable agent finance.
+36. Manager-only booking confirmation remains unchanged.
+37. Finance records and bank movement evidence are unaffected by team reorganization.
+38. Campaign/data stewardship responsibility does not create mutation permissions.
+39. Organization changes are versioned, attributable and auditable.
+40. Every first-release structure administration action is mapped to a supported command or explicitly documented manual/deferred procedure.
+
+### 83.17 Open owner decisions
+
+1. What is the actual first-release agency structure: flat team model or organizational units plus teams?
+2. What are the official team names and stable business identifiers?
+3. Who is the accountable manager for each team?
+4. Is one primary team mandatory for every active employee?
+5. Which employees require additional team memberships, and for what purpose?
+6. Can one manager supervise multiple teams, and what are the explicit limits?
+7. Who approves creation, closure, rename, split and merge of teams?
+8. What timezone governs effective dates and scheduled structural changes?
+9. Are future-dated changes required in first release or can changes be immediate only?
+10. What narrow circumstances permit backdated corrections?
+11. Which open work must be reviewed on employee transfer or team reorganization?
+12. Who approves reassignment of leads, tasks, showings and active deal coordination?
+13. What historical team attribution is required for first-release KPI reporting?
+14. Which team aggregates may managers see without opening individual client records?
+15. Who administers memberships and who independently approves privileged scope changes?
+16. What is the process for a manager leaving while the team has no successor?
+17. Which additional memberships expire automatically and who renews them?
+18. What organizational evidence must be retained and for how long?
+
+### 83.18 Readiness conclusion and next sequence
+
+**Verdict: the organizational hierarchy and team operating model are specified, not configured, staffed or accepted.** Actual agency structure, team names, accountable managers, membership policy, reporting relationships, access scope and historical reporting requirements remain owner decisions. The specification intentionally allows a flat team model so the first release does not acquire unnecessary organizational complexity.
+
+Recommended sequence:
+1. Approve the actual agency/team structure and name accountable managers.
+2. Approve primary/additional membership and acting-manager rules.
+3. Complete the team/resource authorization matrix under WP-09Q; do not infer access from hierarchy.
+4. Define the reorganization impact and explicit reassignment procedure.
+5. Confirm event-time team attribution needed for analytics.
+6. Trace proposed organizational operations to existing source commands and audit/read-back paths.
+7. Only after separate explicit authorization, implement narrowly scoped organization functionality and run approved acceptance evidence.
+
+Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, employee/team membership, access grant, reassignment, finance or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
