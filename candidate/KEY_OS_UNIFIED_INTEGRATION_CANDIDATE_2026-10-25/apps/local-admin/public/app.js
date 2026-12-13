@@ -201,22 +201,21 @@ function renderCrmWorkspace() {
           '</select></label>')
       : '';
     return '<div class="crm-lead-entry"><button type="button" class="crm-lead-row ' + (selected?.lead_id === lead.lead_id ? 'selected' : '') + '" data-crm-open="' + esc(lead.lead_id) + '">' +
-      '<span class="crm-lead-main"><strong>' + esc(lead.interest || lead.property || 'Новый запрос') + '</strong><small>' +
+      '<span class="crm-lead-main"><strong>' + esc((lead.request_type === 'purchase' ? 'Покупка · ' : 'Требует уточнения · ') + (lead.interest || 'Запрос покупателя')) + '</strong><small>' +
       (manager ? 'Контактные данные доступны ответственному агенту' : esc(lead.contact_name || 'Контакт') + ' · ' + esc(lead.contact_phone || lead.contact_email || 'Контакты не указаны')) + '<br>' + esc(lead.source || 'Источник не указан') + ' · ' + esc(lead.lead_id) + '</small></span><span class="crm-lead-status">' +
       esc(lead.status || '—') + '</span><span class="crm-lead-date">' + esc(fmtDate(lead.received_at, true)) + '</span></button>' + assignment + '</div>';
   }).join('');
   const createForm = manager
     ? '<form id="crmCreateLeadForm" class="crm-create-form" hidden>' +
-      '<div class="crm-panel-heading"><div><p class="eyebrow">НОВАЯ ЗАПИСЬ</p><h3>Контакт и лид</h3></div><button type="button" class="text-button" data-crm-create-close>Закрыть</button></div>' +
+      '<div class="crm-panel-heading"><div><p class="eyebrow">НОВАЯ ЗАПИСЬ</p><h3>Новый запрос на покупку</h3></div><button type="button" class="text-button" data-crm-create-close>Закрыть</button></div>' +
+      '<input type="hidden" name="requestType" value="purchase">' +
       '<div class="crm-form-grid">' +
       '<label>Имя контакта *<input name="name" required maxlength="120" placeholder="Имя клиента"></label>' +
       '<label>Телефон<input name="phone" maxlength="40" placeholder="+7 900 000-00-00"></label>' +
       '<label>Email<input name="email" type="email" maxlength="160" placeholder="client@example.test"></label>' +
       '<label>Источник<input name="source" maxlength="80" value="Ручное добавление"></label>' +
       '<label>Канал<select name="channel"><option value="">Не указан</option><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="website">Сайт</option><option value="other">Другое</option></select></label>' +
-      '<label>Объект<input name="property" maxlength="120" placeholder="ЖК / объект"></label>' +
-      '<label>Тип интереса<input name="interestType" maxlength="80" placeholder="Покупка / продажа / аренда"></label>' +
-      '<label class="crm-wide">Потребность клиента<input name="interest" maxlength="500" placeholder="Что ищет клиент"></label></div>' +
+      '<label class="crm-wide">Потребность покупателя<input name="interest" maxlength="500" placeholder="Бюджет, район, ЖК, комнаты, срок покупки"></label></div>' +
       '<p class="crm-form-error" id="crmCreateLeadError" role="alert"></p>' +
       '<div class="crm-create-actions"><button class="primary-button" type="submit">Создать лид</button><p class="crm-hint">Контакт и лид создаются одной транзакцией. Совпадение телефона или email останавливает создание — автоматического объединения нет.</p></div></form>'
     : '';
@@ -235,12 +234,12 @@ function renderCrmWorkspace() {
       '<p class="crm-hint">Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core.</p></form>';
     else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
     detail = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
-      esc(selected.interest || selected.property || 'Запрос клиента') + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
+      esc((selected.request_type === 'purchase' ? 'Покупка · ' : 'Требует уточнения · ') + (selected.interest || 'Исторический запрос')) + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
       '</span></div><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
       '</dd></div>' + (manager
         ? '<div><dt>Контактные данные</dt><dd>Доступны ответственному агенту</dd></div>'
-        : '<div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div>') + '<div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Объект / интерес</dt><dd>' +
-      esc(selected.property || selected.interest || 'Не указан') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
+        : '<div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div>') + '<div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Потребность покупателя</dt><dd>' +
+      esc(selected.interest || 'Не указана') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
   }
@@ -508,8 +507,8 @@ document.addEventListener('submit', async event => {
     const result = await crmRequest('/api/crm/leads', { method: 'POST', body: {
       requestId,
       contact: { name: data.get('name'), phone: data.get('phone'), email: data.get('email') },
-      source: data.get('source'), channel: data.get('channel'), property: data.get('property'),
-      interestType: data.get('interestType'), interest: data.get('interest'), status: 'new'
+      requestType: data.get('requestType'), source: data.get('source'), channel: data.get('channel'),
+      interest: data.get('interest')
     }});
     delete createForm.dataset.requestId;
     createForm.reset(); createForm.hidden = true;
