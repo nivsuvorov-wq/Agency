@@ -1122,7 +1122,7 @@ async function assertCrmInteractionReassignmentRace() {
     const contact = await client.query(
       `INSERT INTO key_contacts (name, phone, email)
        VALUES ($1,$2,$3) RETURNING id`,
-      [label, `+7 999 222-${String(Math.floor(Math.random()*90)+10)}-55-56`, `${randomUUID()}@example.test`]
+      [label, label.endsWith('Wins') ? '+7 999 222-44-57' : '+7 999 222-44-58', `${randomUUID()}@example.test`]
     );
     const leadId = randomUUID();
     await client.query(
