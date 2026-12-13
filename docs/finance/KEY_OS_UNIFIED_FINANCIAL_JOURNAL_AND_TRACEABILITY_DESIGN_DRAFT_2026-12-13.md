@@ -312,3 +312,7 @@ Read-model completeness is explicit per source collection. A partial source resp
 - No parallel payable ledger, no duplicate event ledger, no inferred financial links, no fake zero, no cross-currency sum without approved FX.
 - Contribution margin, operating profit and ROMI remain `not_calculated` until the relevant owner-approved policies and evidence gates are satisfied.
 - No tests, GitHub Actions, SQL, PostgreSQL, migration, browser, server, runtime, real bank import or deployment were run.
+
+## 15. Source-to-API inventory
+
+The detailed current-state inventory is in `KEY_OS_FINANCIAL_SOURCE_TO_API_MAP_DESIGN_DRAFT_2026-12-13.md`. It identifies the actual candidate tables, migrations, repository ownership, Event Core endpoints and Local Admin BFF allowlist discrepancies. The inventory is a prerequisite to implementation, not authorization to create a duplicate journal store. Resolve route forwarding, stale legacy payout-reversal allowlist, snapshot period/size semantics and missing agent-month/obligation/settlement/bank provenance models before connecting a unified journal UI. Static candidate-source findings are not runtime verification.
