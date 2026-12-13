@@ -1546,6 +1546,186 @@ async function assertLeadAssignmentAtomicity() {
   );
   assert.equal(raceHistory.rows[0].n, 1);
 
+
+  // Cross-command race A: task status wins its row lock before handoff.
+  const statusWinsLead = await makeLead('assignment-status-wins');
+  await repository.assignLead(managerPrincipal(managerA), {
+    leadId: statusWinsLead, targetAgentId: agentA, expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1, requestId: 'assignment-status-wins-initial'
+  });
+  const statusWinsTask = await makeTask(statusWinsLead, agentA, 'status-wins');
+  const taskStatusRepository = createTaskScopeRepository(scopedPool(freshSchema), {
+    statusMutationPolicy: 'task_assignee',
+    statusTransitionPolicy: async () => true
+  });
+  const statusBarrier = await concurrentPool.connect();
+  let statusBarrierHeld = false;
+  let statusTriggerInstalled = false;
+  let statusPromise;
+  let handoffAfterStatusPromise;
+  try {
+    await statusBarrier.query(`SET search_path TO "${freshSchema}", public`);
+    await statusBarrier.query('SELECT pg_advisory_lock(842177::bigint)');
+    statusBarrierHeld = true;
+    await client.query(`
+      CREATE FUNCTION key_test_pause_task_status() RETURNS trigger LANGUAGE plpgsql AS $body$
+      BEGIN
+        IF OLD.status IS DISTINCT FROM NEW.status THEN
+          PERFORM pg_advisory_xact_lock(842177::bigint);
+        END IF;
+        RETURN NEW;
+      END; $body$;
+      CREATE TRIGGER key_test_pause_task_status BEFORE UPDATE ON key_tasks
+      FOR EACH ROW EXECUTE FUNCTION key_test_pause_task_status()
+    `);
+    statusTriggerInstalled = true;
+    statusPromise = taskStatusRepository.updateAssignedTaskStatus(
+      { userId: agentA, role: 'agent', active: true },
+      statusWinsTask, 'completed', { requestId: 'assignment-status-wins-status' }
+    );
+    let statusWaiting = false;
+    for (let i = 0; i < 200; i++) {
+      const state = await client.query(`SELECT 1 FROM pg_stat_activity
+        WHERE application_name='key-os-postgres-concurrency-tests'
+          AND wait_event_type='Lock' AND query ILIKE '%UPDATE key_tasks%'
+        LIMIT 1`);
+      if (state.rowCount) { statusWaiting = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(statusWaiting, true, 'status transaction must hold task row and wait at test barrier');
+    handoffAfterStatusPromise = repository.assignLead(managerPrincipal(managerA), {
+      leadId: statusWinsLead, targetAgentId: agentB, expectedCurrentAssigneeId: agentA,
+      expectedLeadVersion: 2, requestId: 'assignment-status-wins-handoff',
+      reason: 'Coverage change',
+      taskHandoffs: [{
+        taskId: statusWinsTask, expectedAssigneeId: agentA,
+        expectedVersion: 1, newAssigneeId: agentB
+      }]
+    });
+    let handoffWaiting = false;
+    for (let i = 0; i < 200; i++) {
+      const state = await client.query(`SELECT 1 FROM pg_stat_activity
+        WHERE application_name='key-os-postgres-concurrency-tests'
+          AND wait_event_type='Lock'
+          AND query ILIKE '%SELECT id, assigned_to, assignment_version%'
+        LIMIT 1`);
+      if (state.rowCount) { handoffWaiting = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(handoffWaiting, true, 'handoff must wait for the status transaction task lock');
+    await statusBarrier.query('SELECT pg_advisory_unlock(842177::bigint)');
+    statusBarrierHeld = false;
+    const statusResult = await statusPromise;
+    assert.equal(statusResult.status, 'completed');
+    await assert.rejects(handoffAfterStatusPromise,
+      error => error?.code === 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
+    const statusWinsState = await client.query(`
+      SELECT l.responsible_user_id, t.assigned_to, t.status, t.assignment_version
+      FROM key_leads l JOIN key_tasks t ON t.lead_id=l.lead_id
+      WHERE l.lead_id=$1 AND t.id=$2
+    `, [statusWinsLead, statusWinsTask]);
+    assert.equal(statusWinsState.rows[0].responsible_user_id, agentA);
+    assert.equal(statusWinsState.rows[0].assigned_to, agentA);
+    assert.equal(statusWinsState.rows[0].status, 'completed');
+    assert.equal(Number(statusWinsState.rows[0].assignment_version), 2);
+  } finally {
+    if (statusBarrierHeld) await statusBarrier.query('SELECT pg_advisory_unlock(842177::bigint)').catch(() => {});
+    if (statusPromise) await Promise.allSettled([statusPromise]);
+    if (handoffAfterStatusPromise) await Promise.allSettled([handoffAfterStatusPromise]);
+    if (statusTriggerInstalled) {
+      await client.query('DROP TRIGGER key_test_pause_task_status ON key_tasks').catch(() => {});
+      await client.query('DROP FUNCTION key_test_pause_task_status()').catch(() => {});
+    }
+    statusBarrier.release();
+  }
+
+  // Cross-command race B: lead/task handoff wins the task row lock first.
+  const handoffWinsLead = await makeLead('assignment-handoff-wins');
+  await repository.assignLead(managerPrincipal(managerA), {
+    leadId: handoffWinsLead, targetAgentId: agentA, expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1, requestId: 'assignment-handoff-wins-initial'
+  });
+  const handoffWinsTask = await makeTask(handoffWinsLead, agentA, 'handoff-wins');
+  const handoffBarrier = await concurrentPool.connect();
+  let handoffBarrierHeld = false;
+  let handoffTriggerInstalled = false;
+  let handoffPromise;
+  let formerOwnerStatusPromise;
+  try {
+    await handoffBarrier.query(`SET search_path TO "${freshSchema}", public`);
+    await handoffBarrier.query('SELECT pg_advisory_lock(842178::bigint)');
+    handoffBarrierHeld = true;
+    await client.query(`
+      CREATE FUNCTION key_test_pause_task_handoff() RETURNS trigger LANGUAGE plpgsql AS $body$
+      BEGIN
+        PERFORM pg_advisory_xact_lock(842178::bigint);
+        RETURN NEW;
+      END; $body$;
+      CREATE TRIGGER key_test_pause_task_handoff BEFORE INSERT ON key_task_assignments
+      FOR EACH ROW EXECUTE FUNCTION key_test_pause_task_handoff()
+    `);
+    handoffTriggerInstalled = true;
+    handoffPromise = repository.assignLead(managerPrincipal(managerA), {
+      leadId: handoffWinsLead, targetAgentId: agentB, expectedCurrentAssigneeId: agentA,
+      expectedLeadVersion: 2, requestId: 'assignment-handoff-wins-reassign',
+      reason: 'Coverage change',
+      taskHandoffs: [{
+        taskId: handoffWinsTask, expectedAssigneeId: agentA,
+        expectedVersion: 1, newAssigneeId: agentB
+      }]
+    });
+    let handoffPaused = false;
+    for (let i = 0; i < 200; i++) {
+      const state = await client.query(`SELECT 1 FROM pg_stat_activity
+        WHERE application_name='key-os-postgres-concurrency-tests'
+          AND wait_event_type='Lock' AND query ILIKE '%INSERT INTO key_task_assignments%'
+        LIMIT 1`);
+      if (state.rowCount) { handoffPaused = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(handoffPaused, true, 'handoff must hold lead/task locks before its history insert barrier');
+    formerOwnerStatusPromise = taskStatusRepository.updateAssignedTaskStatus(
+      { userId: agentA, role: 'agent', active: true },
+      handoffWinsTask, 'completed', { requestId: 'assignment-handoff-wins-old-owner-status' }
+    );
+    let formerOwnerWaiting = false;
+    for (let i = 0; i < 200; i++) {
+      const state = await client.query(`SELECT 1 FROM pg_stat_activity
+        WHERE application_name='key-os-postgres-concurrency-tests'
+          AND wait_event_type='Lock'
+          AND query ILIKE '%SELECT t.id, t.contact_id, t.lead_id, t.title, t.status%'
+        LIMIT 1`);
+      if (state.rowCount) { formerOwnerWaiting = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(formerOwnerWaiting, true, 'former owner status request must wait on handoff task lock');
+    await handoffBarrier.query('SELECT pg_advisory_unlock(842178::bigint)');
+    handoffBarrierHeld = false;
+    const handoffResult = await handoffPromise;
+    assert.equal(handoffResult.assigneeId, agentB);
+    assert.deepEqual(handoffResult.changedTaskIds, [handoffWinsTask]);
+    assert.equal(await formerOwnerStatusPromise, null,
+      'former assignee must lose status mutation after handoff commits');
+    const handoffWinsState = await client.query(`
+      SELECT l.responsible_user_id, t.assigned_to, t.status, t.assignment_version
+      FROM key_leads l JOIN key_tasks t ON t.lead_id=l.lead_id
+      WHERE l.lead_id=$1 AND t.id=$2
+    `, [handoffWinsLead, handoffWinsTask]);
+    assert.equal(handoffWinsState.rows[0].responsible_user_id, agentB);
+    assert.equal(handoffWinsState.rows[0].assigned_to, agentB);
+    assert.equal(handoffWinsState.rows[0].status, 'open');
+    assert.equal(Number(handoffWinsState.rows[0].assignment_version), 2);
+  } finally {
+    if (handoffBarrierHeld) await handoffBarrier.query('SELECT pg_advisory_unlock(842178::bigint)').catch(() => {});
+    if (handoffPromise) await Promise.allSettled([handoffPromise]);
+    if (formerOwnerStatusPromise) await Promise.allSettled([formerOwnerStatusPromise]);
+    if (handoffTriggerInstalled) {
+      await client.query('DROP TRIGGER key_test_pause_task_handoff ON key_task_assignments').catch(() => {});
+      await client.query('DROP FUNCTION key_test_pause_task_handoff()').catch(() => {});
+    }
+    handoffBarrier.release();
+  }
+
   // History tables enforce append-only semantics independently of repository code.
   const history = await client.query(
     'SELECT id FROM key_lead_assignments WHERE lead_id=$1 LIMIT 1', [leadId]
