@@ -659,6 +659,62 @@ export function createFinanceReadModel(pool, {
            GROUP BY p.agent_id,u.display_name,p.currency
            ORDER BY u.display_name,p.currency`
         );
+        const balancesAsOf = await client.query(
+          `WITH per_deal AS (
+             SELECT a.agent_id, a.currency, a.rate_percent,
+                    EXISTS(
+                      SELECT 1
+                      FROM key_finance_commission_bases basis
+                      JOIN key_finance_commission_basis_evidence e ON e.commission_basis_id=basis.id
+                      JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+                      WHERE basis.deal_id=a.deal_id
+                        AND basis.expected_commission_confirmed=true
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
+                        AND attachment.parent_type='deal' AND attachment.parent_id=a.deal_id
+                        AND attachment.state='available' AND attachment.scan_result='clean'
+                        AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+                    ) AS evidence_valid,
+                    COALESCE(receipts.net_received,0) AS net_received,
+                    COALESCE(payouts.paid_total,0) AS paid_total,
+                    COALESCE(payouts.reconciled_paid,0) AS reconciled_paid,
+                    COALESCE(payouts.pending_paid,0) AS pending_paid
+             FROM key_finance_agent_commission_allocations a
+             JOIN key_users u ON u.id=a.agent_id
+             LEFT JOIN LATERAL (
+               SELECT COALESCE(sum(m.amount),0) AS net_received
+               FROM key_finance_movements m
+               WHERE m.deal_id=a.deal_id AND m.currency=a.currency
+                 AND m.movement_type='commission_receipt'
+                 AND m.reconciliation_status='reconciled'
+                 AND m.movement_date <= $1::date
+             ) receipts ON true
+             LEFT JOIN LATERAL (
+               SELECT COALESCE(sum(m.amount),0) AS paid_total,
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled'),0) AS reconciled_paid,
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled'),0) AS pending_paid
+               FROM key_finance_movements m
+               WHERE m.deal_id=a.deal_id AND m.currency=a.currency
+                 AND m.movement_type='agent_payout'
+                 AND m.movement_date <= $1::date
+             ) payouts ON true
+           )
+           SELECT p.agent_id,u.display_name AS agent_name,p.currency,
+                  sum(p.net_received*p.rate_percent/100)::text AS earned_to_date,
+                  sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)::text AS evidence_eligible_to_date,
+                  sum(p.paid_total)::text AS registered_payouts_to_date,
+                  sum(p.reconciled_paid)::text AS reconciled_payouts_to_date,
+                  sum(p.pending_paid)::text AS pending_reconciliation_payouts_to_date,
+                  (sum(p.net_received*p.rate_percent/100)-sum(p.reconciled_paid))::text AS earned_minus_reconciled_paid,
+                  GREATEST(sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)-sum(p.paid_total),0)::text AS provisional_available_to_date
+           FROM per_deal p JOIN key_users u ON u.id=p.agent_id
+           GROUP BY p.agent_id,u.display_name,p.currency
+           ORDER BY u.display_name,p.currency`,
+          [toDate]
+        );
         return Object.freeze({ items: result.rows, totals: totals.rows, from: fromDate, to: toDate });
       });
     },
