@@ -190,3 +190,71 @@ The imported code is in the repository's candidate Event Core tree. It is not a 
 - Local Admin and Event Core remain internal-only candidates; do not expose them publicly or use real customer data.
 
 **Disposition:** the manager/MFA/Local Admin package is now preserved in `main` as a second integrated candidate slice. This is not a production release approval.
+
+
+## PR #145 and PR #146–#151 reconciliation checkpoint (2026-12-13)
+
+### PR #145 — Twenty-inspired workspace foundation
+
+Current GitHub metadata:
+- PR #145 is open and Draft; base `feature/local-admin-task-status-actions`, head `feature/key-os-twenty-workspace-foundation`.
+- PR #145 itself changes 160 paths (137 candidate application files and 23 documentation files).
+- The cumulative head branch compared with current `main` is divergent: 1,836 commits ahead, 47 behind, with 229 changed paths (191 added, 38 modified, 0 removed).
+- This is not a clean main-based integration candidate. It was not merged.
+
+The 160-file PR introduces or expands multiple independent capability families:
+- metadata-driven object fields/relations and custom-field values;
+- saved views, nested filters, global search and record scopes;
+- record pages, layout/widget configuration and relation navigation;
+- background job queue and scheduler;
+- attachments and storage;
+- calendar events/reminders and notifications;
+- real-estate catalogue, buyer matching and deal lifecycle;
+- marketing spend/analytics, agent commission allocations and KPI plans;
+- CRM workflow definitions, conditions, versions, activation, execution and trigger outbox;
+- Local Admin workspace UI and supporting architecture/operating documents.
+
+**Migration sequencing blocker:** the PR #145 file list contains duplicate migration version prefixes:
+- `020_background_job_queue.sql` and `020_object_field_metadata.sql`;
+- `021_custom_field_values.sql` and `021_job_scheduler.sql`;
+- `022_crm_saved_views.sql` and `022_object_relation_metadata.sql`;
+- `023_real_estate_catalog.sql` and `023_record_relations.sql`.
+
+These collisions require an explicit migration registry/order and dependency review before any migration batch can be treated as safe. Do not infer a valid apply order from filenames alone.
+
+**Disposition:** preserve PR #145 and its branch; do not merge wholesale. Its functionality belongs to staged later phases. First separate the existing workspace capabilities that are needed for the 10-person operating model from optional platform infrastructure, then renumber/sequence migrations and validate each vertical slice. Keep the independent-implementation boundary: no Twenty runtime dependency and no copying of AGPL-covered Twenty source.
+
+### PRs #146–#150 — duplicate workflow-step persistence alternatives
+
+All five PRs are draft/closed alternatives against the same Twenty workspace foundation. Each changes approximately six files around workflow execution steps, lease fencing, completion guards, tests and two architecture documents. Their implementations overlap heavily and their migration prefixes collide with PR #145's migration 044.
+
+**Disposition:** retain all branches for provenance; do not merge all variants. If a concrete workflow use case is later approved, compare the variants and select one canonical implementation only. The project roadmap currently freezes further generic workflow-engine expansion.
+
+### PR #151 — integrated workflow execution and provider reconciliation candidate
+
+Current GitHub metadata:
+- PR #151 remains open Draft, based on `feature/key-os-twenty-workspace-foundation`, not `main`.
+- PR #151 itself currently changes 139 paths.
+- Its cumulative branch compared with current `main` is divergent: 2,530 commits ahead, 47 behind, with 300 changed paths (259 added, 41 modified, 0 removed).
+- It is not a clean main-based integration candidate and was not merged.
+
+The PR contains a large set of additional migrations 045–060 and code for workflow step persistence, durable effects, provider registry snapshots, reconciliation evidence, key-management contracts, attachment scanning, showing follow-up, signed-contract evidence and calendar extensions.
+
+The branch's own static workflow audit records important operational gaps:
+- the background worker registers `system.noop.v1` and `calendar.meeting_reminder.v1`, but no `crm.workflow.execute.v1` handler;
+- there is no concrete provider adapter or operational KMS signer/verifier integration;
+- the action executor/reconciliation components are contracts and persistence, not a working external automation path;
+- no runtime, PostgreSQL, browser or deployment acceptance is evidenced.
+
+**Product disposition:** freeze the generic workflow/control-plane expansion. Preserve the PR and all research. The agency-facing showing/follow-up and signed-contract business slices may be candidates for later extraction, but only after the core agency workflow is stable and each slice has an owner, concrete operating need, bounded migration plan and acceptance evidence. Do not import PR #151 as one release unit.
+
+### Current integration sequence
+
+1. #163 — first auth/CRM foundation: merged to main.
+2. #164 — manager bootstrap/MFA/Local Admin workflow: merged to main.
+3. #145 — preserve; decompose later workspace capabilities into independently reviewed slices.
+4. #146–#150 — preserve as duplicate alternatives; no merge.
+5. #151 — preserve; freeze generic workflow engine expansion and defer product-aligned business slices.
+6. Continue with the remaining direct-main candidates (including Finance exact-decimal PR #135) through separate review, not by merging divergent donor branches.
+
+**Release status remains NOT RELEASE READY.** CI quota is exhausted; no CI success or local PostgreSQL acceptance is claimed for the two merged slices or the deferred candidates.
