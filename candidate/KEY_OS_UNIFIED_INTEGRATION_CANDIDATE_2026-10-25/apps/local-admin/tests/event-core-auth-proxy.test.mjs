@@ -361,6 +361,12 @@ test('management analytics reads and approved marketing spend writes are forward
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie }, body: { agentId: leadId } })).status, 405);
   const plan = await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { agentId: leadId, periodMonth: '2026-12-01', targets: {}, idempotencyKey: 'plan-test' } });
   assert.equal(plan.status, 405);
+  const blockedSpend = await proxy({
+    method: 'POST', url: '/api/crm/marketing/spend',
+    headers: { cookie: sessionCookie },
+    body: { spendDate: '2026-12-01', source: 'avito', amount: 1200 }
+  });
+  assert.equal(blockedSpend.status, 403);
   const spend = await proxy({
     method: 'POST', url: '/api/crm/marketing/spend',
     headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
@@ -424,6 +430,8 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal((await post('/api/crm/finance/expenses/' + leadId + '/payments')).status, 200);
   assert.equal((await post('/api/crm/finance/agent-compensation/allocations')).status, 200);
   assert.equal((await post('/api/crm/finance/agent-compensation/payouts')).status, 200);
+  const obsoletePayoutRoute = '/api/crm/finance/agent-compensation/' + 'payout-reversals';
+  assert.equal((await post(obsoletePayoutRoute)).status, 404);
   assert.equal((await post('/api/crm/finance/accounts')).status, 200);
   assert.equal((await post('/api/crm/finance/transfers')).status, 200);
   assert.equal((await post('/api/crm/finance/commission-basis-evidence/add')).status, 200);
@@ -457,8 +465,8 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/finance/deals?limit=100&offset=200');
   assert.equal(calls[3].url, 'http://127.0.0.1:8787/api/crm/finance/deals/' + leadId);
-  assert.equal(calls[13].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/add');
-  assert.equal(calls[14].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/revoke');
+  assert.equal(calls[18].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/add');
+  assert.equal(calls[19].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/revoke');
   assert.equal(calls[17].options.headers['x-csrf-token'], csrfToken);
 });
 
