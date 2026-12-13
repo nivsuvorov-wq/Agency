@@ -2040,3 +2040,6 @@ WP-0.4ch implementation follow-up: runtime factory exposes explicit future injec
 
 
 WP-0.4ch validation refinement: strict period/account/statement/currency and per-line identity/date/direction/amount validation now precedes archive and candidate matching. Signed opening/closing balances are supported using integer-micro arithmetic, while transaction amounts remain positive. No runtime tests executed.
+
+
+WP-0.4ch idempotency/enablement refinement: require both exact read-only lookup seams before enabling the pipeline. On S3 conditional-create conflict, the archive adapter reads existing object metadata; matching content SHA-256 is an idempotent retry, while mismatched/missing digest is a hard identity conflict and manual review. Validate signed statement balances before archive write. This prevents a retry after a transient lookup failure from being misclassified as a duplicate-file conflict, without permitting overwrite. Tests AUTHORED / NOT_RUN.
