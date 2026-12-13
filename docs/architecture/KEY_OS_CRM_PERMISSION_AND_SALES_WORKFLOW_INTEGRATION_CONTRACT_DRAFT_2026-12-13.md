@@ -6792,3 +6792,94 @@ Required auth configuration keys:
 - `finance-repository.mjs`: `0852dd35156fd88548cd4567dda41528fb8a18c8`
 
 **WP-08P exit:** the canonical runtime and attachment prerequisites are explicit. Source code is present, but default startup is demo/local or CRM/auth-disabled unless the owner-provided environment activates the protected Event Core path. Private attachment storage/scanning is separately opt-in and required for commission-basis evidence. This packet defines readiness checks; it does not assert that any environment is configured or deployed.
+
+
+## 50. WP-08Q — Sales Analytics, Signed-Contract KPI and Finance Outcome Reconciliation
+
+**Scope:** static trace of manager analytics and KPI from booking through signed contract, operational completion and manager finance. Agent finance remains deferred. No tests, runtime, database or deployment were executed.
+
+### 50.1 Existing manager analytics
+
+The source contains three distinct manager-facing layers:
+
+1. `crm-sales-analytics-repository.mjs` calculates sales cohorts and deal lifecycle outcomes.
+2. `crm-widget-aggregation-repository.mjs` combines sales + marketing analytics, comparison periods, sources/campaigns, agent activity and funnel metrics.
+3. `agent-kpi-repository.mjs` stores versioned monthly targets and calculates actuals for the configured KPI set.
+
+All three repositories validate an active manager principal. Event Core routes exist; the Local Admin BFF allowlist includes the read-only sales analytics, widget dashboard and KPI GET endpoints.
+
+Sales cohort semantics:
+- Leads are grouped by `received_at` in the selected period.
+- Deals linked to those leads and booked before period end are counted; one lead can produce multiple bookings, so `leads_with_booking` and `bookings` are intentionally different counts.
+- `won_deals` is based on the first `contract_signed` lifecycle event using `signed_at` as the business milestone date, falling back to event creation time for older records.
+- Current stage/bottleneck uses the last lifecycle event recorded before the period end.
+- `completed_deals` means the terminal operational `completed` stage, not merely a signed contract.
+- Agent outcome attribution uses immutable `booking_agent_id`; activity/first-response metrics use the actor who recorded the interaction.
+- Stage durations, transition rates, active-stage age, cancelled and active bookings are available.
+- Showing activity is a separate appointment cohort, explicitly not treated as lead-to-booking conversion.
+
+### 50.2 KPI semantics and current write gate
+
+- KPI target metrics currently support: `leads_received`, `first_responses`, `average_first_response_hours`, `meetings_logged`, `bookings`, `completed_deals`, `completed_tasks`.
+- KPI actuals for `bookings` use booking date; `completed_deals` use the first recorded transition to `completed`. There is no separate `contract_signed` / `won_deals` target metric.
+- The manager KPI UI contains a plan form and submits POST `/api/crm/kpi/plans`; Event Core validates and supports the POST with mutation protection and idempotency.
+- The global UI write gate explicitly disables `#crmKpiPlanForm` until write permission is approved. The Local Admin BFF allowlist exposes `/api/crm/kpi/plans` GET only, not POST. Thus plan creation is deliberately not reachable from the canonical browser path at present. Do not remove the gate or add POST to the BFF without a separate authorization decision.
+- KPI plan versioning preserves earlier versions; current performance uses the latest version for each agent/month. Missing actual observations remain null rather than silently becoming zero.
+
+### 50.3 Analytics-to-finance boundary
+
+The sales/widget aggregation repository does **not** query the finance read model/repository. Its headline metrics cover leads, bookings, completion, cancellation, response time, source attribution and showing activity. It does not expose:
+- signed-contract count as a dedicated headline metric in the widget aggregation output (the underlying sales repository calculates `won_deals`, and stage/agent breakdowns expose `contract_signed`/won state);
+- expected commission / confirmed commission basis;
+- commission accrual, actual receipt, agent allocation or payout;
+- bank movement, reconciled/unreconciled amount or refund;
+- deal-level commission evidence validity.
+
+The manager finance workspace and deal-finance drilldown are separate read paths. This is consistent with the boundary that KEY OS does not execute bank transfers, and does not imply a missing bank integration. It does mean the manager must move between Sales Analytics and Finance to answer “how many deals signed/completed, and what financial result is confirmed/received/reconciled?”
+
+**Recommended product direction (P1, not a new ledger):** add a manager-only finance outcome summary to the existing manager dashboard/read model, sourced from existing finance repositories and canonical deal IDs. Keep sales milestones and finance facts separate fields/sections; never infer received money from signed contract, commission basis or payout record. Show at minimum:
+- signed contracts and operationally completed deals;
+- confirmed expected commission basis;
+- accrued/recognized commission, only if the existing accounting contract defines it;
+- actual bank-reconciled receipts;
+- agent payout records separately from bank movement/reconciliation;
+- refunds/reversals and unmatched movements;
+- counts/amounts with missing or revoked evidence.
+
+This is an integration of existing read models, not a second finance ledger, and must preserve manager authorization and existing deal scope.
+
+### 50.4 Findings and priorities
+
+**Q-01 — Signed-contract milestone is calculated but not promoted to dashboard headline.** The sales repository calculates `won_deals`; widget aggregation does not include it in `metrics` or the period comparison metrics. Stage counts and agent outcome tables still expose `contract_signed`/won. **P1:** add explicit signed-contract count and signed-contract conversion to the existing widget aggregation, retaining the current distinction from operational completion.
+
+**Q-02 — KPI plans cannot currently be saved from the browser.** UI is intentionally gated; BFF POST is absent, while Event Core handler exists. **P1/owner authorization:** approve or continue to defer KPI plan writes. If approved, add exact BFF POST with mutation/CSRF protection and keep the UI gate closed until acceptance. Do not infer approval from the existence of the Event Core handler.
+
+**Q-03 — Sales and finance outcomes are separate.** No financial values are joined into the sales widget. **P1 product decision:** whether the manager's first-release dashboard needs a read-only financial outcome section. If yes, compose existing manager finance read model; do not duplicate ledger or expose agent self-finance.
+
+**Q-04 — Metric dictionary needs explicit milestone definitions.** “Won”, “signed”, “completed”, “commission basis confirmed”, “accrued”, “paid out” and “bank-reconciled” must remain distinct in labels, targets, reports and exports. KPI `completed_deals` must not be relabelled as signed contracts.
+
+### 50.5 Acceptance cases
+
+- A lead with two bookings increments one `leads_with_booking` and two `bookings`.
+- Booking increments booking count only; it does not increment signed-contract or completed count.
+- A manager-recorded `contract_signed` increments signed/won metrics by `signed_at`, not by booking date or the time the event was later entered.
+- Operational `completed` increments completed metrics separately.
+- Cancellation is not counted as signed or completed; it remains visible as cancellation.
+- Agent outcome attribution follows immutable booking-agent snapshot after lead reassignment; first-response attribution follows interaction actor.
+- KPI `bookings` and `completed_deals` use their documented event dates and never conflate signed milestone with operational completion.
+- KPI missing observations remain null; zero target behavior and lower-is-better response-time behavior are explicit.
+- KPI plan writes remain blocked until owner permission, exact BFF POST, UI gate and acceptance evidence are all approved.
+- Manager finance summary reconciles to the existing deal-finance read model and bank evidence; no amount is inferred from a sales stage.
+- Agent role cannot access manager analytics or manager finance outcomes.
+
+### 50.6 Source hashes inspected
+
+- `crm-sales-analytics-repository.mjs`: `659397ecb40fb9f8252bbe8e5b014e32fa3744ca`
+- `crm-widget-aggregation-repository.mjs`: `a04f7c992fe686c23f1b5b8272cf1e434dd59340`
+- `agent-kpi-repository.mjs`: `321be6fd64d16c90bffac2ba37c2aceb5457ef00`
+- `crm-http.mjs`: `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5`
+- `first-slice-crm-runtime.mjs`: `d341aae32f14364ceeb9a5ce78131afd53f73e44`
+- `event-core-auth-proxy.mjs`: `d8a19833357420f085edf40e91feb2096f6c2bf1`
+- `app.js`: `7e3dcb801a00ac942bbe7c1528db919f8aa771db`
+
+**WP-08Q exit:** manager sales analytics is substantially present and read-routed; signed contracts and operational completions are distinct in the underlying source. Two deliberate/incomplete boundaries remain: KPI plan writes are gated and lack BFF POST, and the dashboard does not present finance outcomes alongside sales milestones. Agent finance remains out of scope. Documentation only; no source changes or execution.
