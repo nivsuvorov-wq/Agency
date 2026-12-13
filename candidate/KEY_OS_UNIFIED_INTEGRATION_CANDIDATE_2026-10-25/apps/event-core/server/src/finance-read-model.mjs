@@ -829,8 +829,8 @@ export function createFinanceReadModel(pool, {
                jsonb_build_object('dealId',b.deal_id),
                to_jsonb(b.evidence_refs),
                CASE WHEN b.expected_commission_confirmed THEN 'confirmed' ELSE 'unconfirmed' END,
-               CASE WHEN b.expected_commission_confirmed THEN '[]'::jsonb
-                    ELSE jsonb_build_array('commission_basis_not_confirmed') END
+               CASE WHEN b.expected_commission_confirmed THEN jsonb_build_array('commission_basis_date_is_recorded_date_not_contract_effective_date')
+                    ELSE jsonb_build_array('commission_basis_not_confirmed','commission_basis_date_is_recorded_date_not_contract_effective_date') END
              FROM key_finance_commission_bases b
              UNION ALL
              SELECT
