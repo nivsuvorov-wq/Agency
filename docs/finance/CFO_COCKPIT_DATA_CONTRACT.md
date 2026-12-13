@@ -460,3 +460,6 @@ WP-0.4cg — private bank-statement archive: a disabled-by-default server-side a
 
 
 WP-0.4ch — Tochka statement import pipeline: source-level orchestration now preserves original provider response bytes, archives them before candidate preparation, performs optional exact source-identity duplicate lookup and exact-only movement-candidate lookup, and validates statement opening/closing balance arithmetic using decimal integer scaling. It classifies duplicates, one exact candidate, ambiguous exact candidates and unmatched lines for review. Existing archive conditional-write conflicts stop for identity review. This is in-memory candidate preparation only: no import rows, cash movements or reconciliation are created. No API, scheduler, DB, migration, credentials, bank API or deployment.
+
+
+WP-0.4ch runtime seam: Event Core accepts explicit future injection for fixed Tochka account ID, read-only transport, private archive storage and read-only exact identity/movement lookups. Defaults remain disabled/unconfigured; this does not add bank connectivity, credentials, persistence or reconciliation.
