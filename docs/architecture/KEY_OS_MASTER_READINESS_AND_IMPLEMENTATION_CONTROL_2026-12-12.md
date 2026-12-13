@@ -1418,3 +1418,8 @@ Draft: `docs/finance/KEY_OS_BUDGETING_AND_PLAN_FACT_CONTROL_DESIGN_DRAFT_2026-12
 ### WP-0.4bv — management analytics and KPI framework (2026-12-13)
 
 Design: `docs/analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR NEW SCHEMA OR RUNTIME. Reuses existing candidate sales, agent KPI and marketing read models conceptually; no parallel analytics engine approved. Explicitly separates activity, sales outcomes and financial outcomes; cohort vs event-time metrics; signed/won vs completed; cash receipts vs earned revenue/margin. Historical agent conversion needs ownership-at-event evidence; qualification lifecycle and task completion timestamp semantics remain gates. Composite score disabled by default. Tests NOT_RUN; no Actions, DB, browser, runtime, migrations or deployment.
+
+
+### WP-0.4bw — lead qualification and loss reason lifecycle (2026-12-13)
+
+Design: `docs/operations/KEY_OS_LEAD_QUALIFICATION_AND_LOSS_REASON_DESIGN_DRAFT_2026-12-13.md`. Status: DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR SCHEMA OR RUNTIME. Qualification is separate from operational status, journey stage, lead close reason and deal loss. Candidate `qualification_status` / `disqualification_reason` fields and read model exist, but no verified write/UI/audit lifecycle. Dedicated command, reason taxonomy, evidence/provenance, requalification authority, audit storage and deal-loss contract remain open. No schema/source/API/UI/tests/runtime changes; tests NOT_RUN.
