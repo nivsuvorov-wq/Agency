@@ -9,7 +9,8 @@
     "start": "node src/server.mjs",
     "test:postgres": "node tests/postgres-acceptance.mjs",
     "test:postgres:safe": "node scripts/run-postgres16-acceptance.mjs",
-    "test:argon2": "node --test tests/argon2-runtime.acceptance.mjs tests/employee-login-runtime.acceptance.mjs"
+    "test:argon2": "node --test tests/argon2-runtime.acceptance.mjs tests/employee-login-runtime.acceptance.mjs",
+    "bootstrap:first-manager": "node scripts/bootstrap-first-manager.mjs"
   },
   "engines": {
     "node": ">=22"
