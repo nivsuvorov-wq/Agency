@@ -345,3 +345,8 @@ A second-pass review found that the current Event Core PostgreSQL acceptance scr
 The Local Admin draft migrator is a separate tool for Local Admin docs/db/migrations, not Event Core server/sql. It has advisory locking, per-file transaction and SHA-256 history, but its own executable target guard only checks KEY_ALLOW_INTERNAL_MIGRATIONS and URL presence; host/database validation is in the acceptance wrapper, not the migrator. Do not reuse it as a deployment/Event Core runner.
 
 **New AP-01 blocker:** design and implement an Event Core-specific explicit immutable manifest + runner with a target guard before database connection, serialized execution, per-migration atomic history/checksum, fail-closed unknown history, and separate fresh-install/known-baseline upgrade modes. Pin PostgreSQL 16 as the current candidate acceptance target. No runner/source/SQL code was changed. AP-01 remains preparation-only / execution-blocked; no PostgreSQL or CI tests were run.
+### AP-01 owner-decision register (2026-12-13)
+
+The migration proposal now records unresolved owner choices separately from technical preflights: whether no-show recontact migration 031 belongs in first release; whether showing feedback actor/end-time and lifecycle transition graph must be DB-enforced as well as API-enforced; attachment actor FK/retention semantics; historical signed-evidence validation; availability freshness threshold; and whether project-only booking references are valid. Conservative defaults are documented but not treated as approvals. See §14 of KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md.
+
+Do not finalize the executable allowlist until these decisions are resolved or explicitly deferred. No source/SQL changes or migrations were performed.
