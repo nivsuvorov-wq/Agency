@@ -24,7 +24,11 @@ export function createManualLeadRepository(pool) {
       if (!principal || principal.active !== true || principal.role !== 'manager' || principal.authMethod !== 'server-session' ||
           !UUID.test(principal.userId || '') || !/^[a-f0-9]{64}$/.test(principal.sessionIdHash || '')) throw denied();
       const actorId = principal.userId;
+      const allowedCommandKeys = new Set(['principal','requestId','requestType','contact','source','channel','interest']);
+      if (Object.keys(command || {}).some(key => !allowedCommandKeys.has(key))) throw badInput('unsupported_fields');
       const requestId = text(command?.requestId, 'request_id', 200, { required: true });
+      const requestType = text(command?.requestType, 'request_type', 20, { required: true });
+      if (requestType !== 'purchase') throw badInput('request_type');
       const contact = {
         name: text(command?.contact?.name, 'contact_name', 120, { required: true }),
         phone: text(command?.contact?.phone, 'contact_phone', 40),
@@ -36,12 +40,8 @@ export function createManualLeadRepository(pool) {
       if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) throw badInput('contact_email');
       const source = text(command?.source, 'source', 80) || 'Manual';
       const channel = text(command?.channel, 'channel', 40);
-      const property = text(command?.property, 'property', 120);
-      const interestType = text(command?.interestType, 'interest_type', 80);
       const interest = text(command?.interest, 'interest', 500);
-      const status = text(command?.status, 'status', 20) || 'new';
-      if (!['new', 'in_progress', 'qualified', 'closed'].includes(status)) throw badInput('status');
-      const payloadHash = createHash('sha256').update(JSON.stringify({ contact, source, channel, property, interestType, interest, status })).digest('hex');
+      const payloadHash = createHash('sha256').update(JSON.stringify({ requestType, contact, source, channel, interest })).digest('hex');
 
       const phoneKey = normalizePhone(contact.phone);
       const emailKey = normalizeEmail(contact.email);
@@ -84,13 +84,13 @@ export function createManualLeadRepository(pool) {
         );
         const contactId = insertedContact.rows[0].id;
         const insertedLead = await client.query(
-          "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, now(), $4, $5, $6, $7, $8, $9, jsonb_build_object('requestHash', $10::text), now(), now()) RETURNING lead_id",
-          [contactId, 'manual', requestId, source, channel, property, interestType, interest, status, payloadHash]
+          "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, request_type, received_at, source, channel, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, $4, now(), $5, $6, $7, 'new', jsonb_build_object('requestHash', $8::text), now(), now()) RETURNING lead_id",
+          [contactId, 'manual', requestId, requestType, source, channel, interest, payloadHash]
         );
         const leadId = insertedLead.rows[0].lead_id;
         await client.query(
           'INSERT INTO key_audit_events (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1::uuid, $2, $3, $4::uuid, \'{}\'::jsonb, $5::jsonb, $6, now())',
-          [actorId, 'lead.created.manual', 'lead', leadId, JSON.stringify({ contactId, source, status }), requestId]
+          [actorId, 'lead.created.manual', 'lead', leadId, JSON.stringify({ contactId, requestType, source, status: 'new' }), requestId]
         );
         await client.query('COMMIT');
         return { duplicate: false, leadId, contactId };
