@@ -1,4 +1,17 @@
+import { isIP } from 'node:net';
+
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+function isLocalServerAddress(value) {
+  if (typeof value !== 'string') return false;
+  if (value === '127.0.0.1' || value === '::1') return true;
+  if (isIP(value) !== 4) return false;
+  const octets = value.split('.').map(Number);
+  const [a, b] = octets;
+  return a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168);
+}
 
 /**
  * Fail-closed configuration validation for the disposable PostgreSQL acceptance runner.
@@ -53,7 +66,7 @@ export async function assertLivePostgresTestTarget(client, {
     SELECT current_database() AS database,
            current_user AS username,
            current_setting('server_version_num')::int AS version_num,
-           host(inet_server_addr()) AS server_address
+           host(inet_server_addr()) AS server_address,\n           host(inet_client_addr()) AS client_address
   `);
   const row = identity.rows[0];
   if (row.database !== target.database || row.username !== 'keyos_test') {
@@ -94,5 +107,5 @@ export async function assertLivePostgresTestTarget(client, {
   if (staleSchemas.rowCount !== 0) {
     throw new Error(`REFUSED: found ${staleSchemas.rowCount} stale keyos_it_* schema(s). Inspect and recreate the disposable database.`);
   }
-  return { ...target, serverAddress: row.server_address, versionNum: row.version_num };
+  return { ...target, serverAddress: row.server_address, clientAddress: row.client_address, versionNum: row.version_num };
 }
