@@ -295,6 +295,27 @@ GitHub compare: 12 commits ahead, 0 behind, 12 changed files; main itself has no
 
 **Status:** implementation in progress; not merged; not tested; not production-ready. CI quota remains exhausted. No claim of passing tests or database acceptance.
 
+
+### Updated branch checkpoint — 2026-12-14
+
+Latest `integration/key-os-10p-catalogue` HEAD: `57663481c395222c474b9d1306bfbed2bcf5754d`.
+Current compare against main: 15 commits ahead, 1 behind; 13 changed files. The one behind commit is a subsequent main documentation/register update, not an application-code dependency. Sync this documentation-only main change before PR review.
+
+Static source correction during review:
+- The first route-matcher draft had malformed escaping/truncation in the Local Admin allowlist. It was replaced with a complete explicit route table and the Event Core catalogue regexes were corrected. The current branch source was re-fetched after correction.
+- This is why the slice remains unmerged until an actual test run.
+
+Owner-policy boundary:
+- `catalog.read` (agent + manager) and `catalog.manage` (manager) have been added to the candidate action policy and tests.
+- D-05 documentation marks both as **PROPOSED / owner confirmation pending**, not owner-approved. Do not merge or enable this capability in a release until the owner confirms the role split.
+
+Current state:
+- Implementation files and tests are authored on the isolated integration branch.
+- No tests executed; no PostgreSQL migration applied; no browser/E2E run.
+- CI remains unavailable due monthly quota.
+- No PR opened and nothing merged into main.
+- Next: sync main's latest docs commit, inspect full branch diff, resolve D-05 permission confirmation, then run unit tests if a local runtime is available. If tests cannot be run, keep the branch draft and state the gap; do not claim acceptance.
+
 ## Verification boundaries
 
 - This register is generated from GitHub PR metadata, not from a complete file-by-file diff of every PR.
