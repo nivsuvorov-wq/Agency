@@ -28,7 +28,7 @@ test('manifest is a fixed contiguous 001–023 sequence', () => {
 });
 
 
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { runMigrations } from '../src/migration-runner.mjs';
@@ -66,7 +66,7 @@ async function fixture(t, { failAt = null } = {}) {
       if (q.startsWith('SELECT pg_advisory_lock') || q.startsWith('SELECT pg_advisory_unlock')) return { rows: [] };
       if (q.startsWith('SELECT current_database()')) return { rows: [{
         database_name: 'key_os_dev', role_name: 'key_migrator', server_version_num: 160000,
-        is_superuser: false, can_create_database: false, can_create_roles: false, can_create_public: true
+        is_superuser: false, can_create_database: false, can_create_roles: false, can_create_in_database: true, can_create_public: true
       }] };
       if (q.includes('information_schema.tables')) return { rows: [{ present: state.ledgerExists }] };
       if (q.startsWith('SELECT count(*)::integer AS count')) return { rows: [{ count: 0 }] };
