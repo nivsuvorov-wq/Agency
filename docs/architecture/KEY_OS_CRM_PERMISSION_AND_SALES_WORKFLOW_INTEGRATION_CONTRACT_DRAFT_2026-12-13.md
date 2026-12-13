@@ -14742,3 +14742,290 @@ Recommended sequence:
 7. Add approved policy operations to WP-09T pilot runbook before any real-data onboarding.
 
 Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, data correction, deployment or production change is made. All 52 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 82. WP-09W — First-Release Roles, Responsibilities & Operating Governance Contract
+
+**Status:** documentation-only operating model. Defines organizational accountability, decision rights, role responsibilities, handoffs and control ownership for the first agency release. It does not assert that every organizational role, permission or approval workflow is implemented. Job title, operational responsibility and technical access role are separate concepts. This section does not authorize source, schema, permission, route, UI or workflow changes.
+
+### 82.1 Purpose and governance principles
+
+KEY OS must make clear who owns each business outcome, who performs the work, who may approve consequential actions and who verifies completion. A role title alone must never grant access. A person may hold multiple operational responsibilities in a small agency, but incompatible control duties must remain separated where risk requires it.
+
+Principles:
+- One accountable owner for each operational process and decision.
+- Every consequential action has an authorized actor, resource scope, reason/evidence and auditable outcome.
+- Responsibility does not imply permission; permission does not imply business accountability.
+- Delegation is explicit, time-bounded where appropriate, and auditable.
+- No silent transfer of ownership or retrospective rewriting of accountability.
+- Managers supervise outcomes without automatically receiving unrestricted PII, finance, document or employee access.
+- Finance execution remains with the bank; KEY OS records, imports, reconciles and presents management evidence.
+- Agent finance remains deferred from first release.
+- Small-team role combinations are allowed only after conflict-of-interest review and must not bypass required second approval.
+
+### 82.2 Four distinct layers: position, responsibility, authority and access
+
+| Layer | Meaning | Example | System treatment |
+|---|---|---|---|
+| Organizational position | Place in agency structure | Owner, sales lead, manager, agent | HR/agency-maintained identity and membership |
+| Process responsibility | Work/outcome someone owns | Lead assignment, data quality, deal coordination | Responsibility register and named accountable person |
+| Decision authority | Approval/decision boundary | Approve policy, approve exception, confirm booking | Explicit decision matrix and approval evidence |
+| Technical access | What authenticated principal may read/do | agent, manager, admin, operations | Server-enforced role/action/resource/field policy |
+
+Do not infer technical access from title, team membership, seniority, employment contract, dashboard visibility or responsibility assignment. An employee may coordinate a transaction while lacking permission to read finance details or download restricted documents.
+
+### 82.3 First-release organizational role archetypes
+
+These are operating archetypes, not a claim that the current identity system has matching fine-grained technical roles.
+
+| Archetype | Primary accountability | Typical work | Explicit non-assumption |
+|---|---|---|---|
+| Agency owner / executive sponsor | Agency objectives, risk appetite, policy ownership and release decisions | Approves operating policy, organizational structure and material exceptions | No automatic unrestricted system access |
+| Sales lead / head of sales | Sales process performance and team execution | Funnel review, coaching, workload oversight, escalation and quality | Title alone grants no manager technical role or finance access |
+| Sales manager | Day-to-day team operations and authorized management actions | Lead intake/assignment, task review, booking confirmation, manager workbench | Cannot bypass authorization, audit or domain transitions |
+| Agent | Assigned client journey and accurate CRM records | Lead work, tasks, interactions, showings, feedback and transaction handoff | No first-release agent finance workspace or self-service compensation |
+| Operations / system administrator | Platform continuity, identity lifecycle and approved operational support | Provisioning, environment/support coordination, diagnostics and recovery under policy | Operational access is not permission to change commercial facts or approve own privileged actions |
+| Data steward | Quality and consistency of defined master/reference data | Review duplicates, catalog provenance, dictionary values and correction requests | Stewardship does not imply contact merge, unrestricted export or arbitrary editing |
+| Finance controller / designated finance owner | Management finance evidence and reconciliation policy | Review commission basis, expenses, movements and reconciliation exceptions within approved manager finance scope | KEY OS does not execute bank transfers; no agent self-read |
+| Marketing / acquisition owner | Campaign definitions, spend evidence and source-quality review | Maintain reviewed UTM mappings and campaign/spend records where enabled | Raw UTM does not become verified attribution; no ad-platform ingestion assumed |
+| Privacy/security owner | Access governance, privacy obligations and security incidents | Access review, data requests, incident coordination and policy oversight | Not automatically a superuser or unrestricted data reader |
+
+The agency may combine archetypes if it records the combination and reviews incompatible duties. These archetypes do not add new product roles.
+
+### 82.4 Existing technical roles are a separate authorization layer
+
+The known source-level role vocabulary includes agent, manager, admin and operations. This vocabulary is not proof of a complete organizational RBAC matrix or an approved assignment of job titles to roles.
+
+Canonical authorization remains authenticated principal and active employee identity; server-side action permission; resource-level scope; field-level restrictions and purpose limitation; explicit named command; audit and, where required, step-up/second approval.
+
+UI hiding, navigation, team membership or a responsibility record is never authorization. Every read and command must be rechecked server-side. The full owner-approved role/action/resource/field matrix remains an open security gate under WP-09Q.
+
+### 82.5 Accountability and decision-rights matrix
+
+RACI below is a target operating model, not an implemented approval engine. A = accountable, R = responsible, C = consulted, I = informed. Each row must have exactly one A after the agency names its actual people.
+
+| Process / decision | Owner | Sales lead | Manager | Agent | Operations | Data steward | Finance owner |
+|---|---|---|---|---|---|---|---|
+| Agency strategy and risk appetite | A/R | C | I | I | C | I | C |
+| Sales process policy approval | A | R/C | C | C | I | I | C |
+| Daily lead intake and assignment | I | A | R | I | I | I | — |
+| Assigned lead work and client history | I | C | A for oversight | R | — | C for quality | — |
+| Task and follow-up execution | I | A for standards | R for control | R for own tasks | — | — | — |
+| Showing preparation and feedback | I | A for standards | R for escalation | R for execution | — | C | — |
+| Confirmed booking recording | I | C | A/R via authorized manager action | C/provides facts | — | — | — |
+| Deal lifecycle and document handoff | I | A for process | R for authorized coordination | R for assigned tasks | C for platform support | C for data quality | C where finance evidence applies |
+| Manager finance review/reconciliation | I | C | A/R if designated and authorized | I, no finance self-read | C for technical support | — | R/C, subject to approved scope |
+| Master/reference data quality | I | C | A for business definitions | R for accurate entry | C | R | C for finance dictionaries |
+| Access review and offboarding | A for agency authorization | C | C | I | R for technical execution | — | C |
+| Security/privacy incident | A for risk decisions | I/C | I/C | I/report | R for response coordination | C | C |
+| Pilot/release go-no-go | A | C | C | I | R for readiness evidence | C | C |
+
+Where one person holds multiple columns, record the conflict and apply a compensating approval. A person must not approve their own high-risk access grant, finance adjustment or privileged recovery action where separation of duties is required.
+
+### 82.6 Decision classes and approval boundaries
+
+**Class A — routine execution:** actions within assigned resource and existing permission, such as recording an interaction, completing a task or updating permitted lead fields. Responsible employee executes; server authorization and audit remain mandatory.
+
+**Class B — team supervision:** assignment, workload balancing, escalation and review within approved manager scope. Manager acts through named commands; assignment does not expand PII scope.
+
+**Class C — material business decisions:** agency policy, role changes, exceptions, sensitive data access, material commission/finance correction, release readiness and incident risk acceptance. Named accountable owner and required second approver are determined by WP-09Q and finance policy.
+
+**Class D — platform/security operations:** provisioning, environment changes, backup/restore, privileged diagnostics and deployment. Operations performs only approved runbooks; independent approver and evidence are required for high-risk actions. Operations must not manufacture commercial outcomes to resolve a technical incident.
+
+No class creates a generic override. Where a command or approval path is absent, the action is deferred and escalated through an approved controlled process; it must not be simulated by database edits or server bypass.
+
+### 82.7 Process ownership and handoff contracts
+
+Each cross-role handoff must state originating process/source record; sending and receiving owner/role; minimum necessary information/PII; accepted/rejected/needs-correction outcome; due target and escalation path; record version/idempotency where relevant; audit event/read-back verification; and unresolved responsibility during handoff.
+
+A handoff is not complete merely because a notification was sent or a task was created. Receiving ownership becomes effective only through a supported assignment/handoff command. No hidden reassignment by changing team membership or policy.
+
+Key handoffs:
+1. Lead intake → manager triage → named agent assignment → agent acceptance/work.
+2. Agent showing preparation → showing execution/attendance record → feedback → manager review.
+3. Manager-recorded confirmed booking → unique deal lifecycle → document and transaction coordination.
+4. Deal evidence → manager finance review/reconciliation, without exposing agent finance.
+5. Data-quality issue → steward review → authorized correction workflow → downstream projection verification.
+6. Access request → accountable approver → operations provisioning → user verification → periodic recertification.
+7. Incident report → operations triage → business/security owner decision → recovery evidence → closure review.
+
+### 82.8 Delegation, absence and temporary coverage
+
+Delegation must be explicit and visible: named delegator/delegate; exact responsibility/action scope; start/expiry; reason/approving authority; affected teams/resources; sensitive-action restrictions; audit of activation, use, revocation and expiry.
+
+Delegation does not transfer employment identity, historical ownership, booking-agent snapshot or authorship of prior actions. A substitute manager may act only if underlying technical authorization and resource scope permit it. Expired delegation fails closed. Absence coverage must not use shared credentials or leave a departed employee's session active.
+
+### 82.9 Joiner, mover and leaver governance
+
+**Joiner:** verify identity/employment status; assign team and accountable manager; grant minimum technical role; configure MFA under WP-09Q; provide role-specific orientation; verify access only to intended resources.
+
+**Mover:** record effective date; update manager/team membership; review open leads/tasks/showings/deals; explicitly reassign records using supported commands; recertify permissions; preserve prior ownership and audit history. Team change alone must not silently move records.
+
+**Leaver:** promptly deactivate identity and revoke sessions/credentials; remove group/delegated access; reassign open work through approved commands; review unresolved bookings/deals/documents; preserve audit/evidence; revoke provider tokens where applicable. Do not delete employee identity or rewrite historical actor IDs.
+
+HR/agency authority for employment status remains external unless a trusted integration is separately selected. The system must not infer departure solely from inactivity.
+
+### 82.10 Quality ownership and performance management
+
+Operational quality is shared but has distinct owners:
+- agent: accuracy/timeliness of assigned records and interaction outcomes;
+- manager: assignment, overdue work, transition quality and exception resolution;
+- sales lead: process consistency, coaching and team outcomes;
+- data steward: dictionary/catalog/contact quality under explicit scope;
+- finance owner: reconciliation evidence and accounting-policy consistency;
+- operations: platform reliability and access controls;
+- agency owner: risk acceptance and unresolved accountability.
+
+Metrics must be contextualized by cohort, assignment period, source quality, workload and data completeness. Do not use incomplete/unverified records to rank staff or infer misconduct. No employee leaderboard or punitive scoring is introduced. KPI formulas remain subject to WP-09J and owner approval.
+
+### 82.11 Separation of duties and conflict register
+
+At minimum, assess separation for requester versus approver of privileged access; administrator executing versus independently approving sensitive access changes; finance movement recorder versus reconciler/approver where required; commission basis proposer versus reviewer; policy proposer versus approver; incident operator versus business risk accepter; data correction requester versus reviewer for high-impact corrections; release implementer versus go/no-go approver.
+
+Maintain a conflict register for combined roles, compensating controls, expiry/review dates and approver. Small-team constraints do not justify removing immutable audit, authorization checks or independent verification for high-risk actions.
+
+### 82.12 Operating cadence and management forums
+
+Candidate cadence, subject to owner approval:
+- Daily manager review: unassigned/untouched leads, overdue tasks, today's showings, feedback exceptions, booking/deal handoffs and blockers.
+- Weekly sales review: funnel movement, stage aging, source quality, workload distribution, conversion cohorts and coaching actions.
+- Weekly operations/data review: import/identity conflicts, catalog freshness, unresolved quality cases, access changes and support incidents.
+- Periodic finance review: expected commission versus evidence, reconciled receipts/movements, expenses and unresolved differences, within manager finance scope.
+- Monthly governance review: policy versions, role membership, delegation expiry, access recertification, incident trends, data retention and pilot/release decisions.
+
+Meetings are not proof of action. Decisions that change records or policy must be executed through authorized commands and captured with owner, date, rationale and outcome.
+
+### 82.13 Operating dashboards and responsibility visibility
+
+A future manager workspace may show accountable owner/current responsible employee; unassigned/overdue/blocked work and accepted handoffs; escalation age/next decision owner; policy and delegation context; data-quality issue owner/status; finance exception owner within authorized manager finance scope; operational incident status without secrets or unnecessary PII.
+
+Do not expose restricted employee notes, client contact details, finance details or document contents merely to make a dashboard appear complete. Aggregates must be labelled with scope and freshness. A missing owner is an explicit exception, not silently assigned to system.
+
+### 82.14 First-release boundaries
+
+Included as operating expectations, subject to existing source support and owner approval:
+- agency owner as accountable sponsor;
+- sales lead/manager oversight and manual manager lead intake/assignment;
+- agent responsibility for assigned client work;
+- manager-only confirmed booking action;
+- manager finance operations only;
+- named operations responsibility for access/reliability runbooks;
+- designated data steward responsibility, which may be an assigned hat rather than a new technical role;
+- explicit handoff and absence coverage procedures.
+
+Not included without separate approval:
+- new technical roles or permission grants inferred from titles;
+- arbitrary delegation or impersonation;
+- agent finance/self-service compensation;
+- self-approval of privileged access, material finance corrections or release gates;
+- automatic assignment/reassignment;
+- unrestricted employee surveillance or punitive ranking;
+- automatic HR lifecycle integration;
+- automatic external communication;
+- database edits as substitute for authorized business commands;
+- generic superuser override.
+
+### 82.15 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| GOV-01 | P0 | Name accountable agency owner and process owners | Approved responsibility register |
+| GOV-02 | P0 | Map organizational archetypes to actual staff/team structure | Owner-approved org map |
+| GOV-03 | P0 | Reconcile technical roles with action/resource/field permissions | WP-09Q authorization matrix |
+| GOV-04 | P0 | Approve RACI and single accountable owner per process | Signed decision matrix |
+| GOV-05 | P0 | Identify incompatible role combinations and compensating controls | Conflict register |
+| GOV-06 | P0 | Define booking, deal and finance decision rights | Domain-aligned decision matrix |
+| GOV-07 | P1 | Define handoff acceptance, rejection and escalation | Handoff operating procedure |
+| GOV-08 | P1 | Define temporary delegation and absence coverage | Delegation policy |
+| GOV-09 | P1 | Define joiner/mover/leaver procedures | Access lifecycle checklist |
+| GOV-10 | P1 | Assign data stewardship for master/reference domains | Stewardship register |
+| GOV-11 | P1 | Define manager daily/weekly operating cadence | Approved operating calendar |
+| GOV-12 | P1 | Define metric ownership and data-quality caveats | KPI ownership register |
+| GOV-13 | P1 | Define manager workspace accountability fields and PII scope | UX/access acceptance |
+| GOV-14 | P1 | Define finance review/reconciliation ownership and separation | Finance control matrix |
+| GOV-15 | P2 | Define governance recertification and evidence retention | Periodic review record |
+| GOV-16 | P2 | Define escalation and unresolved-owner incident procedure | Runbook/tabletop evidence |
+| GOV-17 | P2 | Define role-specific onboarding and competency checks | WP-09T training alignment |
+| GOV-18 | P2 | Verify operating procedures against supported commands | End-to-end source trace |
+
+### 82.16 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Organizational title alone grants no technical permission.
+2. Responsibility assignment alone grants no data access.
+3. Technical role alone does not establish business accountability.
+4. Every RACI process has exactly one accountable owner.
+5. Combined roles are recorded and conflict-reviewed.
+6. High-risk self-approval is blocked or independently controlled.
+7. Agent sees and acts only within assigned resource scope.
+8. Manager oversight does not imply unrestricted client PII access.
+9. Sales lead title does not automatically grant manager/admin technical role.
+10. Operations access cannot manufacture commercial outcomes.
+11. Data steward cannot merge contacts without separately approved permission/command.
+12. Finance owner access is restricted to approved manager finance scope.
+13. Agent finance remains deferred.
+14. Bank transfer execution is not represented as a KEY OS capability.
+15. Booking confirmation remains manager-only through deal.booking.record_confirmed.
+16. Booking-agent snapshot and trusted recorder remain distinct and immutable.
+17. Lead assignment handoff records sender, receiver and accepted state.
+18. Notification/task creation alone does not complete a handoff.
+19. Handoff rejection/correction returns to an explicit accountable owner.
+20. Delegation has named parties, scope, reason, start and expiry.
+21. Expired delegation fails closed.
+22. Delegation does not rewrite historical ownership or actor identity.
+23. Absence coverage does not use shared credentials or impersonation.
+24. Team transfer does not silently reassign leads/tasks/deals.
+25. Joiner receives least privilege and required MFA.
+26. Mover review preserves historical attribution and explicitly reassigns open work.
+27. Leaver deactivation revokes sessions/credentials and delegated access.
+28. Leaver audit history is preserved.
+29. HR status is not inferred from inactivity.
+30. Data-quality correction has accountable owner and audit evidence.
+31. KPI ownership and data-quality caveats are visible.
+32. Incomplete data is not used for punitive staff ranking.
+33. Daily/weekly review decisions are not treated as completed actions without command evidence.
+34. Finance reconciliation separation is enforced where required.
+35. Access requester cannot approve own privileged grant where prohibited.
+36. Incident operator cannot self-approve business risk acceptance where separation applies.
+37. Release go/no-go remains with named owner, not inferred from operations completion.
+38. Manager workspace does not expose restricted PII solely for convenience.
+39. Missing process owner is surfaced as exception, not assigned to a fictitious system actor.
+40. Every first-release operating procedure maps to an existing supported command or is explicitly manual/deferred.
+
+### 82.17 Open owner decisions
+
+1. Who is the named agency owner/accountable executive sponsor?
+2. Who is the sales lead and who is the day-to-day manager for each team?
+3. Which actual employees hold multiple archetypes, and which combinations need compensating controls?
+4. Who is the named data steward for contacts, lead sources, catalog and operational dictionaries?
+5. Who owns finance policy and who is authorized for manager finance operations?
+6. Who owns privacy/security decisions and incident risk acceptance?
+7. Which decisions require two-person approval?
+8. Which actions may a manager delegate during absence, and to whom?
+9. What is the maximum delegation duration and renewal process?
+10. Who accepts/rejects each lead, showing, booking, deal and document handoff?
+11. What are approved daily and weekly management review cadences?
+12. Which KPI definitions and quality caveats must be visible to managers?
+13. What are official joiner/mover/leaver notification and revocation targets?
+14. What is the process for emergency access and independent post-review?
+15. Which employee data may managers see, and for what purpose?
+16. Who is accountable for approving first-release pilot and production go/no-go?
+17. Which governance evidence must be retained, and for how long?
+18. How are unresolved ownership conflicts escalated?
+
+### 82.18 Readiness conclusion and next sequence
+
+**Verdict: the operating governance model is specified, not staffed, implemented or accepted.** Actual people, teams, accountable owners, technical role mappings, separation-of-duties rules and operating cadence require owner decisions. Existing technical roles agent, manager, admin, operations must not be mistaken for a complete organizational role catalogue.
+
+Recommended sequence:
+1. Name actual process owners and map the agency organization.
+2. Approve RACI, decision classes and conflict register.
+3. Complete WP-09Q role/action/resource/field authorization matrix.
+4. Align handoff/delegation/joiner-mover-leaver procedures with WP-09T onboarding and WP-09P/Q/R operations/security gates.
+5. Verify each procedure against an existing supported command and its audit/read-back path.
+6. Only after separate explicit authorization, implement narrowly scoped permission or workflow changes and run approved acceptance evidence.
+
+Documentation-only. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, employee data, team membership, access grant, session, finance, deployment or production change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
