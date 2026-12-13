@@ -5187,3 +5187,201 @@ Stop immediately if implementation requires a new deal lifecycle, second event b
 **Owner decisions:** pending. **Source-edit gate:** closed. **Tests/CI/runtime/browser/PostgreSQL/migrations/deploy:** not run. **Production readiness:** not established.
 
 **Boundary:** documentation-only; no candidate source, schema, action registry, route, UI gate, database or environment changed.
+
+
+## 37. WP-08D — First-Release Operational Readiness Blueprint
+
+**Status:** operational blueprint prepared; not a release approval. Owner decisions in §35 and source-edit gate in §36 remain pending. No runtime, deployment or production readiness is asserted.
+
+### 37.1 Release objective and product boundary
+
+The first internal release must support one coherent operating loop:
+
+**Lead intake → lead ownership → contact and follow-up → task/calendar/showing → externally confirmed booking → canonical deal → read-only deal finance evidence → manager oversight.**
+
+The release is a working internal agency operating system, not:
+- a banking/payment system;
+- a developer inventory or apartment-reservation system;
+- a generic workflow builder or universal state machine;
+- a multi-agency SaaS platform;
+- a replacement for the external provider, bank, developer CRM or accounting source of truth.
+
+The system of record for each fact must remain explicit. KEY OS owns internal CRM facts and audit history. Developers own their inventory and booking confirmation. Banks own executed money movement. External lead providers own their delivery records until accepted into canonical CRM.
+
+### 37.2 First-release capability tiers
+
+| Capability | First-release disposition | Release condition |
+|---|---|---|
+| Manager lead intake and ownership | IN SCOPE | Canonical Event Core path, authorization and duplicate handling accepted |
+| Agent lead work and follow-up | IN SCOPE | Per-object scope and PII field policy pass |
+| Tasks and manager oversight | IN SCOPE | Individual task data hidden from aggregate manager overview where policy requires |
+| Calendar and showing workflow | IN SCOPE, constrained | Showing lifecycle and stale-availability policy approved |
+| Booking-to-deal creation | IN SCOPE, gated | BFF route, named action, evidence and idempotency acceptance pass |
+| Deal finance drill-down | IN SCOPE, manager read-only | Deal-level scope and reconciliation evidence accepted |
+| Finance write operations | LIMITED | Only individually approved actions and roles; bank remains executor |
+| Buyer Matching writes | DEFERRED | BFF route parity and owner scope decision first |
+| External form/provider adapters | DEFERRED | Named provider, account owner and official integration contract |
+| Developer inventory synchronization/reservation | OUT OF SCOPE | Never implemented as KEY OS reservation authority in this release |
+| Agent deal-finance access | OUT OF SCOPE | Requires separate explicit owner approval and tests |
+| Multi-agency tenancy, public self-service, payment execution | OUT OF SCOPE | Separate product and security design |
+
+A capability being present in a UI or source tree does not mean it is enabled for release.
+
+### 37.3 Runtime topology — canonical acceptance path
+
+Two Local Admin modes must remain clearly distinguished:
+
+1. **Local/demo mode:** no paired `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN`; Local JSON repository and local service provide synthetic/local behavior.
+2. **Event Core proxy mode:** both variables are configured; Local Admin proxies protected application API calls to Event Core.
+
+Only the second path can be the canonical acceptance target for the first release. The exact deployed topology must include:
+- Local Admin/BFF configured for the intended Event Core origin;
+- Event Core protected auth and CRM handlers actually mounted;
+- complete employee-auth configuration;
+- isolated PostgreSQL database with reviewed migrations;
+- attachment storage and scanning configuration if evidence attachments are enabled;
+- secrets supplied through deployment configuration, never committed to the repository;
+- explicit health/readiness checks that distinguish process liveness from database/auth/storage readiness.
+
+A successful Local JSON demo is useful for UI exploration but is not evidence that the canonical protected application path works.
+
+### 37.4 Environment separation
+
+Maintain at least three logically separate environments:
+
+| Environment | Purpose | Data policy |
+|---|---|---|
+| Local development | UI and isolated code work | Synthetic data only |
+| Disposable acceptance/staging | End-to-end auth, DB, attachment, integration and recovery acceptance | Synthetic or explicitly sanitized data; isolated credentials |
+| Production | Real agency operations after release approval | Least privilege, backups, audit retention and monitored access |
+
+No production credentials, customer exports, bank statements or real identity documents may be copied into local development or disposable acceptance without an explicit approved data-handling procedure.
+
+### 37.5 First-day data and master-data checklist
+
+Before the first real operational day, an authorized owner must confirm:
+- employee identities, active/inactive state and role assignments;
+- manager-to-agent responsibility relationships;
+- canonical lead/contact deduplication rules;
+- lead source taxonomy and manual intake conventions;
+- project/property catalogue ownership and freshness semantics;
+- task types, due-date rules, working-hours calendar and escalation policy;
+- showing feedback vocabulary and required fields;
+- commission basis definitions and currency conventions;
+- expense categories and evidence requirements;
+- bank account identifiers as references only, never credentials;
+- audit retention, attachment retention and access policy.
+
+Do not seed production with guessed staff, sample commissions, fabricated property availability, or demo customer data. Initial imports need a source file, owner, mapping, duplicate policy, row counts, exception report and explicit sign-off.
+
+### 37.6 Data migration and cutover
+
+No bulk import or cutover is approved by this blueprint. If existing Local JSON or other records must be migrated:
+1. Inventory source datasets, ownership, schema/version and data quality.
+2. Map each source entity to one canonical target; do not create parallel CRM/deal/finance records.
+3. Define stable external IDs and deterministic deduplication keys.
+4. Define conflict precedence and exception handling before import.
+5. Produce dry-run counts: read, create, update, skip, conflict, invalid.
+6. Preserve original source references and import batch identity for traceability.
+7. Reconcile totals and sampled records with a named business owner.
+8. Freeze or journal source writes during final cutover; define delta capture if needed.
+9. Take a verified pre-cutover backup and test restore in the isolated environment.
+10. Switch the canonical application path only after sign-off; retain a documented rollback route.
+
+Do not dual-write independently to Local JSON and Event Core as a permanent synchronization strategy. If a temporary transition is unavoidable, it requires one declared write authority, a bounded reconciliation period and a retirement date.
+
+### 37.7 Security and privacy release gate
+
+Release requires evidence for:
+- authentication configuration and session lifecycle;
+- server-side route/action/resource authorization;
+- manager/agent per-object scope and field-level PII restrictions;
+- denial of unauthorized relation traversal, filtering, sorting, grouping and exports;
+- server-side replay of policy on saved views and custom metadata;
+- mutation origin/CSRF checks, idempotency and optimistic concurrency;
+- audit/outbox atomicity and trusted actor attribution;
+- attachment access, scanning, download authorization and retention;
+- secret handling and production credential isolation;
+- security-negative tests for every high-risk command and read path.
+
+UI role checks and hidden buttons are not security controls. Any unresolved P0 authorization issue blocks real customer data.
+
+### 37.8 Observability and support minimum
+
+Before real use, operations must be able to answer:
+- Is Local Admin reaching the intended Event Core?
+- Are auth, database and attachment dependencies ready?
+- Which command failed, for which correlation/idempotency key and resource?
+- Did the domain transaction commit, or did only a subsequent read refresh fail?
+- Is an outbox item delayed or permanently failing?
+- Which projections are stale and when were they last refreshed?
+- Are there repeated authorization denials or suspicious access patterns?
+- Is database/storage capacity or backup age outside limits?
+
+Minimum operational artifacts:
+- structured logs with correlation ID, request ID, actor ID and resource ID where safe;
+- no raw credentials, session tokens, unnecessary PII or document contents in logs;
+- readiness/liveness distinction;
+- actionable error categories and operator runbook;
+- alert ownership and escalation contact;
+- backup completion and restore-test evidence;
+- documented incident and data-correction procedure.
+
+A failed projection refresh must be observable and repairable without replaying the committed domain command.
+
+### 37.9 Release gates and sign-off evidence
+
+| Gate | Required evidence | Blocks release when |
+|---|---|---|
+| G0 — Owner policy | Approved §35 decisions, approver/date recorded | Any permission, evidence or lifecycle choice remains ambiguous |
+| G1 — Runtime | Canonical proxy path, protected handlers mounted, auth/DB/storage ready | Acceptance is only Local JSON/demo |
+| G2 — Data | Reviewed schema/migrations, seed/import reconciliation, backup and restore evidence | Unknown data ownership, unreviewed migration or untested restore |
+| G3 — Security | WP-07F negative tests and route/resource/field policy evidence | Any P0 authorization or PII leak |
+| G4 — Core journey | Lead-to-showing-to-booking-to-deal accepted, idempotency/concurrency pass | Booking BFF/action/evidence gap remains |
+| G5 — Finance | Deal finance drill-down and permitted finance facts reconcile to source evidence | Expected/actual facts conflated or bank execution implied by KEY OS |
+| G6 — Operations | Logs, readiness, alerts, support and recovery runbooks verified | No owner for incidents or data repair |
+| G7 — Pilot | Named pilot users, limited scope, rollback owner and exit criteria | Unbounded rollout or no rollback decision |
+
+All gates require named approver, evidence location, date and explicit pass/fail. A checklist marked complete without test evidence is not a passed gate.
+
+### 37.10 Pilot and rollback model
+
+Recommended pilot sequence:
+1. Internal staff accounts and synthetic data.
+2. End-to-end acceptance in isolated staging.
+3. Limited manager-only pilot with a small, approved set of real users and records.
+4. Daily reconciliation of lead counts, deal creation, finance evidence and failed commands.
+5. Expand only after an agreed observation window with no unresolved critical defects.
+
+Rollback must distinguish:
+- **application rollback:** restore prior compatible application version/configuration;
+- **data repair:** append audited corrections or restore from a verified backup under an approved procedure;
+- **command recovery:** inspect idempotency/audit/outbox state before any retry;
+- **external systems:** do not attempt to reverse developer inventory or bank transactions from KEY OS.
+
+Never treat a database restore as a routine undo for committed business actions. Prefer audited compensating records where the domain contract requires history preservation. Define the point after which rollback becomes forward-fix only.
+
+### 37.11 Release dashboard — minimum management view
+
+The first release dashboard should show only metrics with defined sources and owners:
+- new leads by source and period;
+- unassigned/overdue leads with working-hours-aware aging;
+- follow-up task completion and overdue workload;
+- showings scheduled/completed and feedback captured;
+- confirmed bookings and canonical deals created;
+- conversion by cohort with explicit numerator/denominator and date window;
+- expected commission versus evidence-backed accrued/received amounts;
+- expenses and bank-evidenced movements, separately classified;
+- stale projections, failed commands and outbox backlog.
+
+Do not show invented conversion rates, inferred availability, or a single blended "revenue" number combining expected commission, accrual, bank receipt and payout.
+
+### 37.12 Exit status and next execution package
+
+**WP-08D:** operational blueprint documented. It defines release scope, canonical runtime, environment separation, data/cutover controls, security, observability, gates and pilot/rollback. It does not establish that any gate has passed.
+
+**Still blocking:** owner decisions (§35), source-edit authorization (§36), canonical runtime proof, isolated acceptance environment and WP-07F execution.
+
+**Next package WP-08E:** a concise release evidence register and acceptance workbook: every gate mapped to exact test/evidence, owner, execution environment, result and defect reference. This should be prepared before source changes so implementation and acceptance remain traceable.
+
+**Boundary:** documentation-only. No source, schema, action policy, route, UI gate, database, credentials, environment, migration, import, test, CI, deployment or production data changed or accessed.
