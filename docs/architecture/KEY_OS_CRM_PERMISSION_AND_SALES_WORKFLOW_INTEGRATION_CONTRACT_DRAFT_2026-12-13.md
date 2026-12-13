@@ -11501,3 +11501,297 @@ The most important product risk is semantic rather than the absence of a documen
 Proceed with the existing manual, deal-scoped operating model. Do not build external integrations or claim legal verification until provider contracts, data permissions and evidence semantics are owner-approved. No document upload or checklist percentage may autonomously advance contract, mortgage, registration or completion facts.
 
 Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, attachment, document record, provider connection, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 72. WP-09M — Customer Communications, Interaction History & Notification Inbox Contract
+
+**Status:** static source audit and target architecture; documentation-only. No customer-facing communication provider, telephony provider, SMS/WhatsApp provider, outbound email provider or delivery channel is selected or activated.
+
+### 72.1 Purpose and boundary
+
+KEY OS must give agents and managers a reliable view of customer contact history, next actions and operational signals. It must not pretend that recording a contact is the same as sending a message, that sending is the same as delivery, or that delivery is the same as a customer reading or responding.
+
+The design reuses the canonical CRM interaction record, lead timeline projection, task lifecycle, calendar, workflow execution/provider registry and derived notification inbox. It MUST NOT create a second activity timeline, second task engine, second notification center, second workflow engine, chat product, telephony system or message transport service.
+
+Keep these facts separate:
+
+1. **Interaction recorded:** an employee records that a call, meeting, email or messenger contact occurred.
+2. **Communication composed:** a message draft or template is prepared.
+3. **Send requested:** an authorized command asks an external provider to send a message.
+4. **Provider accepted:** the provider acknowledges the request; this does not prove delivery.
+5. **Delivered:** the provider supplies an authoritative delivery receipt, where supported.
+6. **Read/opened:** the provider supplies an authoritative read/open event, where supported; not all channels support this.
+7. **Customer response:** an inbound message or employee-recorded response is received.
+8. **Next action:** a canonical CRM task or calendar event is created or updated.
+9. **Notification read:** an employee marks an internal KEY OS notification as read. This is not a customer communication event.
+
+The first release remains human-operated and record-oriented. It does not send automated sales messages or bulk campaigns.
+
+### 72.2 Static source inventory
+
+Inspected the source branch `feature/key-os-phase2-won-milestone-ui` read-only:
+
+| Area | Existing source | Current capability / boundary |
+|---|---|---|
+| Interaction schema | `003_crm_interactions_tasks.sql` | `key_interactions` stores contact/lead, actor, channel, direction, outcome, notes, occurred time and idempotency key. Channels: phone, messenger, email, meeting, other. |
+| Interaction command | `crm-repository.mjs`, `crm-http.mjs` | Agent named action `interaction.record_and_followup`; server derives actor/contact from trusted scope and atomically records interaction + next task + audit/outbox. |
+| Interaction UI | Local Admin `app.js` | Agent can enter a manual interaction and required next task. It does not send a customer message. |
+| Lead history | `timeline-scope-repository.mjs` and lead timeline route | Read-only projection over existing interactions, audit records and calendar events; current agent scope is tied to currently assigned leads. |
+| Generic interaction records | `crm-record-scope-repository.mjs` | Manager and current lead owner read scopes exist; interactions are searchable/listable under server-side SQL scope. |
+| Internal inbox | `crm-notification-repository.mjs`, migration `030_notification_receipts.sql` | Derived notifications from assignments, tasks, workflow notices, meetings, reminders, SLA and showing follow-up; read receipts stored per employee/key. |
+| Calendar reminders | `meeting-reminder-handler.mjs`, migration `036_calendar_reminder_notifications.sql` | Idempotent 24-hour and 1-hour in-app reminder records for eligible scheduled meetings. |
+| Inbox HTTP | `crm-http.mjs` | GET and POST mark-read exist in Event Core; POST has mutation-request integrity protection. |
+| Local Admin BFF | `event-core-auth-proxy.mjs` | `/api/crm/notifications` currently allowlists GET only; POST mark-read is missing. |
+| UI read receipt | Local Admin `app.js` | UI calls POST mark-read, but a write-target guard currently disables the control pending permission/BFF approval. |
+| Other provider capabilities | Credential email relay, voice transcription, workflow provider registry | Credential relay is only for account activation/password reset; voice transcription does not send customer communications or persist a CRM interaction. Generic workflow provider registry is not evidence that a customer messaging provider is selected/configured. |
+
+This is a static source inventory. It does not establish a successful protected end-to-end runtime path or any external provider delivery. No provider configuration, live credentials, runtime, browser or database was inspected or exercised in this WP.
+
+### 72.3 Canonical interaction model
+
+The existing `key_interactions` table is the canonical manual business-activity record. Preserve its identity and semantics:
+
+- `contact_id`, optional `lead_id`, `actor_id`;
+- `channel`: phone, messenger, email, meeting or other;
+- `direction`: inbound, outbound or internal;
+- `outcome`, employee-entered `notes`;
+- `occurred_at`, `created_at`, idempotency key.
+
+An interaction is a historical fact entered by an employee. It is not a message payload, message thread, provider request or delivery receipt. The notes field is free text and may contain sensitive client information; it must not be copied into notifications, broad analytics, workflow audit payloads or unscoped logs.
+
+The current `recordInteractionAndCreateTask` command requires `nextTask` and creates the interaction, task and two audit events in one transaction. This gives atomicity and strong idempotency, but it prevents recording a completed contact when no follow-up is necessary. A future contract correction should make nextTask explicitly optional while preserving the existing single command, transaction boundary, idempotency, audit and projection invalidation. Do not introduce a separate activity engine or make a second request that can leave the interaction saved without its intended follow-up due to partial failure.
+
+The current Local Admin interaction form is agent-only and includes the next-task fields as mandatory. Manager visibility is available through generic record scope, but no equivalent manager interaction-creation UI was established. Do not infer that a manager may create interactions simply because a manager can read them.
+
+### 72.4 Timeline and history contract
+
+The lead timeline is a read-only projection of existing canonical sources. Preserve one ordered history with stable event identity and cursor pagination. It currently combines:
+
+- recorded interactions;
+- relevant audit events for lead assignment/details and tasks;
+- calendar events and showing outcomes.
+
+The timeline is not a second write model. Corrections to an interaction, if later authorized, must update or append a correction under a documented audit policy; never silently rewrite the historical fact or fabricate a new interaction to simulate correction.
+
+For each item, show only fields appropriate to the viewer and source:
+- event time and event type;
+- channel/direction/outcome for interactions;
+- actor identity where permitted;
+- safe task/calendar summary and deep link;
+- notes only within the authorized lead scope.
+
+The inspected agent timeline repository explicitly scopes the lead to the current responsible agent. On reassignment, old agent access to the lead timeline is not implied by having previously recorded an interaction. Manager access must use a manager-authorized route/read model and must not be obtained by weakening the agent repository predicate.
+
+The generic interactions list and global search are separate discovery surfaces over the same records; they must preserve the same field and row-level authorization. Search snippets must not reveal interaction notes outside the lead's current scope.
+
+### 72.5 Customer communication transport — first-release boundary
+
+No outbound customer messaging provider is selected or proven in the inspected source. The existing email relay sends only credential activation and password-reset links. It is not a customer CRM email integration. The voice transcription endpoint calls a transcription provider but does not place calls, send recordings to clients or create canonical interactions. A generic workflow action provider registry can describe configured provider operations, but does not prove that any communication provider is configured, owner-approved or ready for production.
+
+Therefore, first release supports:
+- manually recording inbound/outbound phone, messenger, email and meeting interactions;
+- recording the employee-observed outcome;
+- creating the next canonical task when follow-up is needed;
+- scheduling meetings through the existing calendar;
+- reading the existing lead timeline and internal notification inbox.
+
+First release does NOT support:
+- sending SMS, WhatsApp, Telegram, email or social messages from KEY OS;
+- placing or recording calls;
+- automatic synchronization of external chat history;
+- bulk outreach, drip campaigns or automated sales follow-ups;
+- automatic claims that a message was delivered, read or answered;
+- customer-facing chat inbox or shared team mailbox;
+- automatic creation of an interaction merely because an employee opened a contact card.
+
+Do not display a send button or delivery badge until an approved provider, route, action policy, privacy terms and verified delivery semantics exist.
+
+### 72.6 Future provider contract — reuse existing workflow infrastructure
+
+If a customer communication provider is later approved, integrate it through the existing workflow action provider registry, execution/effect records, idempotency and reconciliation contracts. Do not build another provider registry, queue or retry engine.
+
+The future provider contract must define:
+- approved provider, operation and allowed message types;
+- authenticated sender identity and permitted recipient identity;
+- approved channel, sender account and message template/version;
+- customer consent, contact preference, opt-out and applicable legal basis;
+- quiet hours and timezone policy;
+- payload minimization and attachment restrictions;
+- provider idempotency support and stable provider message reference;
+- provider acceptance, delivery, bounce, rejection, read and inbound reply semantics;
+- webhook signature/authentication, replay protection and event ordering;
+- reconciliation behavior for timeout/unknown results;
+- retry rules that cannot duplicate a customer-visible message;
+- provider outage, rate-limit and account suspension handling;
+- retention, deletion, data residency and subprocessors.
+
+A provider HTTP 200 or accepted response means only that the provider accepted the request according to its contract. It must not be shown as delivered. Missing receipt means unknown, not delivered or failed. A timeout after send is an unknown outcome and must be reconciled before retry unless provider-native idempotency makes the retry safe.
+
+Provider callbacks are technical delivery evidence, not employee interactions. An inbound customer response may be normalized into a canonical interaction only after provider authenticity, sender/contact matching, duplicate handling and permission checks. Preserve the raw provider event reference and minimal safe provenance; do not persist unnecessary message payload copies.
+
+### 72.7 Templates, consent and channel preferences
+
+No approved customer-message template catalog, consent register or channel-preference model was established in this audit. Do not reuse marketing campaign UTM mappings or credential-email templates as customer communication templates.
+
+Before enabling send:
+- owner/legal approves template categories and required disclosures;
+- the customer communication preference/consent source and its effective date are explicit;
+- opt-out and do-not-contact controls are enforced server-side for every send;
+- templates are versioned, reviewed and bound to a specific provider/channel;
+- free-text personalization is constrained and previewed before sending;
+- attachments are separately checked for same-customer/deal scope, file safety and disclosure permission;
+- transactional service messages are distinguished from promotional/marketing messages;
+- every send records actor, purpose, recipient reference, template version, consent decision and provider result without copying sensitive content into broad audit.
+
+No consent, legal basis, quiet-hour rule, mandatory wording or retention duration is invented here. These require explicit owner/legal policy and applicable jurisdiction review before any outbound provider activation.
+
+### 72.8 Internal notification inbox contract
+
+The existing `crm-notification-repository.mjs` is a derived inbox, not a durable customer conversation feed. It aggregates signals from existing canonical sources and computes read state by joining `key_notification_receipts` for the authenticated employee.
+
+Keep the following semantics:
+- notification items are derived reminders/signals; the source task, lead, meeting or workflow record remains authoritative;
+- read receipt is per authenticated employee and notification key;
+- marking read does not complete a task, resolve an exception, accept a meeting or change a lead/deal;
+- refreshing the inbox may recompute derived items; it must not create duplicate source business events;
+- an actionable notification deep-links to the canonical source record and rechecks access there;
+- a missing/expired source record is not silently treated as a completed action;
+- operational notifications and customer communications remain separate.
+
+Current inbox aggregation covers assignments/reassignments, task status and due signals, workflow notifications, meeting invitations/reminders, first-response SLA, showing completion/attendance/follow-up/no-show and manager operational/KPI signals. Some are recomputed from current state; others are backed by stored workflow/reminder records. Do not promise that every notification is an immutable event or will remain visible indefinitely.
+
+The current notification list is limited to the requested 1–100 most recent items, with several source queries bounded to a 30-day window. This is not a full historical notification archive. If durable audit is required, use the existing audit/source records rather than extending notification retention as a substitute.
+
+### 72.9 BFF and permission gap
+
+Event Core exposes:
+- GET `/api/crm/notifications?limit=...`;
+- POST `/api/crm/notifications` with `notificationKey`, mutation-request integrity protection and per-principal receipt persistence.
+
+Local Admin BFF currently allowlists GET only. The UI attempts POST when an employee clicks “Прочитано”, but a UI guard explicitly disables that control pending authorization approval. Therefore notification read state is not end-to-end available in the canonical Local Admin path.
+
+Required correction before enabling the control:
+1. Owner approves a narrowly scoped action such as `notification.read.self` (or confirms that the per-user receipt write is covered by the existing permission model).
+2. Event Core checks the named action against the authenticated principal and restricts writes to that principal's own receipt; no caller-supplied actor ID.
+3. BFF adds only the exact POST route and method, with strict body/query validation.
+4. UI removes the disabled-write guard only after BFF and action authorization are present.
+5. Tests prove that an employee cannot mark another employee's receipt, mutate source state through a notification key, or use a notification key to bypass source-resource authorization.
+
+Do not make notification receipt writes manager-only: each employee needs to mark their own notifications read. Manager authority over the source task/lead does not imply the ability to alter another employee's personal receipt.
+
+### 72.10 Privacy, security and retention
+
+Customer communication history can contain contact details, private circumstances, financial information, identity documents, family details and sensitive negotiation context.
+
+- Re-evaluate current lead/deal scope on every list, detail, search, timeline and action route.
+- Current lead ownership is the agent's read/write boundary unless a separate owner-approved scope explicitly grants access.
+- Manager access is broad only through a manager-authorized path; do not reuse manager visibility as agent visibility.
+- Do not expose full message bodies, call transcripts, raw attachments or interaction notes in global notifications, broad dashboard projections or manager overview cards.
+- Do not store provider tokens, signed URLs, full authorization headers or secret webhook payloads in interaction notes or audit.
+- Use minimal metadata and stable references in audit/outbox. Do not copy customer message content into workflow audit events.
+- Any future transcript is sensitive personal data. Store only if explicitly approved, scoped to the lead, access-audited and covered by retention/deletion policy. Transcription capability alone does not authorize storage.
+- Apply provider-specific retention/deletion and data-subprocessor terms before enabling sync.
+- Do not infer customer consent from a prior phone call, an email address on a lead or a manually recorded interaction.
+- No blanket retention period is invented. Define retention by channel, purpose, record class and applicable legal obligations before implementation.
+
+### 72.11 First-release operating model
+
+1. Agent receives/handles a lead within the existing lead ownership boundary.
+2. Agent records an interaction using the existing canonical command: channel, direction, occurred time, observed outcome and safe note.
+3. If follow-up is needed, the command atomically creates the next task. If no follow-up is needed, the future optional-task contract should permit recording the interaction without creating a placeholder task.
+4. Timeline displays the interaction with task/calendar/audit history in chronological order.
+5. Existing calendar schedules meetings; existing reminder worker creates in-app reminders for eligible attendees.
+6. Internal inbox displays operational signals. Employee marks own notification read only after the BFF/action gap is resolved.
+7. No customer message is sent automatically. Employee uses an external approved channel and records the resulting interaction manually.
+8. Manager reviews team activity through authorized manager surfaces and existing analytics, without treating a recorded interaction as proof of message delivery or customer sentiment beyond the entered outcome.
+
+No new lifecycle is introduced. Existing lead, task, calendar, deal, workflow and notification sources remain authoritative.
+
+### 72.12 Priority implementation backlog
+
+| Priority | Work item | Exit condition |
+|---|---|---|
+| P0 | COM-01 Fix notification read receipt BFF parity | Exact POST route is allowlisted; authenticated self-receipt action enforced; UI guard removed only after server enforcement. |
+| P0 | COM-02 Separate interaction recording from mandatory follow-up | Existing atomic command supports optional nextTask without weakening idempotency/audit or creating partial writes. |
+| P0 | COM-03 Preserve interaction/timeline authorization | Negative tests cover current owner, reassignment, manager path, cross-lead access and sensitive notes. |
+| P0 | COM-04 Clarify manual activity vs message delivery | UI and analytics never label a manual interaction as provider-sent/delivered/read. |
+| P1 | COM-05 Unified interaction detail in lead workspace | One canonical timeline deep-links to existing interactions/tasks/calendar; no duplicate event store. |
+| P1 | COM-06 Safe interaction correction policy | Corrections are attributable, reasoned and auditable; original history is preserved. |
+| P1 | COM-07 Notification freshness and lifecycle | Derived/read/stale/expired notification semantics and source deep links are explicit; no false resolution. |
+| P1 | COM-08 Customer channel preference/consent policy | Owner/legal-approved source, effective dates, opt-out and quiet-hour rules before outbound activation. |
+| P1 | COM-09 Provider selection and communication contract | Selected provider, official API/webhook, privacy terms, idempotency, delivery semantics and failure reconciliation approved. |
+| P2 | COM-10 Provider-backed message sending and inbound sync | End-to-end authenticated send/receipt/reply path with no duplicate customer-visible send and canonical interaction mapping. |
+| P2 | COM-11 Versioned customer templates | Approved templates, review ownership, versioning, variable allowlist and audit. |
+| P2 | COM-12 Optional transcript capture | Explicit consent/purpose, access controls, retention and deletion; no transcript persistence by default. |
+
+### 72.13 Acceptance scenarios
+
+1. A manual phone interaction can be recorded without claiming a call was placed by KEY OS.
+2. A manual messenger/email interaction can be recorded without claiming provider delivery.
+3. An interaction preserves actor, lead/contact identity, channel, direction, outcome and occurred time.
+4. Interaction actor identity is derived from the authenticated principal, never request JSON.
+5. Current lead owner can record only within their server-authorized lead scope.
+6. A prior lead owner cannot continue writing after reassignment unless a separate approved scope permits it.
+7. Manager interaction read access is enforced through manager scope, not an agent bypass.
+8. Cross-lead interaction list/detail/timeline access is denied.
+9. Interaction notes are not exposed in unrelated notifications, analytics or broad audit payloads.
+10. A contact event with no follow-up can be recorded once the optional-next-task contract is implemented.
+11. When a next task is supplied, interaction and task commit atomically.
+12. Idempotent retry returns the original interaction/task and does not duplicate audit/outbox events.
+13. A failed next-task write cannot leave a partial interaction if the command is defined as atomic.
+14. Interaction correction preserves the original event and records actor, reason and correction time.
+15. Timeline is a projection over existing records and does not create duplicate interaction/audit/calendar rows.
+16. Timeline cursor pagination is stable under equal timestamps and concurrent new activity.
+17. Timeline visibility is rechecked after lead reassignment.
+18. Global search respects the same interaction row/field scope as the canonical record list.
+19. An inbox notification deep-links to the canonical source and rechecks access.
+20. Marking a notification read does not complete or alter the source task/lead/meeting/deal.
+21. An employee can mark only their own notification receipt read.
+22. A notification key cannot be used to modify another employee's receipt.
+23. BFF permits only the exact approved notification POST route and method.
+24. UI read control remains disabled until BFF and named-action enforcement are verified.
+25. A notification refresh does not create a new source business event.
+26. A stale notification does not silently imply the underlying issue is resolved.
+27. Meeting reminders are generated once per recipient/event version/offset under idempotency.
+28. Rescheduled/cancelled meetings do not produce a misleading reminder for an obsolete version.
+29. A reminder is an internal in-app notification, not an SMS/email sent to the customer.
+30. First-response SLA means no outbound interaction was recorded under the current query, not proof no call/message occurred.
+31. A generic workflow provider registry does not imply an enabled customer messaging provider.
+32. Credential activation email relay is never reused as a customer marketing/transactional email integration.
+33. Voice transcription does not persist audio/transcript as a CRM interaction unless separately approved.
+34. No customer message send is available without a selected provider and named action.
+35. Provider acceptance is not labelled delivered.
+36. Missing delivery receipt is represented as unknown/pending, not delivered.
+37. Timeout/unknown send outcome is reconciled before a retry that could duplicate a message.
+38. Provider webhook authentication and replay protection are enforced before mapping an inbound reply.
+39. Inbound provider events are deduplicated and mapped to a contact/lead only when identity is unambiguous and authorized.
+40. Consent, opt-out, channel preference and quiet-hour policies are checked server-side before each future send.
+41. Template version and actor are recorded for any future provider send.
+42. Customer content, transcripts, tokens and signed URLs do not leak into logs, notifications or broad analytics.
+43. No bulk outreach, drip sequence or autonomous sales follow-up is active in first release.
+44. No second interaction timeline, notification inbox, task lifecycle, provider registry or workflow engine is introduced.
+45. All acceptance scenarios are evidenced against canonical protected Event Core and BFF, not Local Demo.
+
+### 72.14 Open owner decisions
+
+1. Should the existing interaction command allow an interaction without a next task? The recommended answer is yes, while preserving atomicity whenever a task is supplied.
+2. Which manager roles may create manual interactions, if any, or should manager interaction entry remain unavailable?
+3. Which customer channels are in scope after first release: telephony, email, SMS, WhatsApp, Telegram or another approved channel?
+4. Which provider(s) and legal entity/account may send on behalf of the agency?
+5. What is the approved source of truth for customer consent, channel preference, opt-out and do-not-contact?
+6. Which message categories are permitted: service/transactional, appointment reminders, marketing or all separately?
+7. Who approves templates and handles provider failures, inbound unmatched messages and customer deletion requests?
+8. What retention policy applies to message bodies, delivery metadata, call recordings and transcripts?
+9. Should manager own a separate team inbox for inbound customer messages, or should all messages remain assigned to the current lead owner?
+
+The first decision is a small CRM command-contract improvement. Decisions 3–9 block external communication provider activation. They do not block manual interaction logging or existing internal notifications.
+
+### 72.15 Readiness verdict
+
+KEY OS already has the core primitives for manual communication history: canonical interactions, atomic interaction-plus-follow-up command, scoped timeline, generic interaction record browser, derived notification inbox and in-app meeting reminders. It does not have a verified customer messaging/telephony provider or a customer conversation transport. The credential email relay and voice transcription endpoint serve different purposes and must not be misrepresented as CRM communication integrations.
+
+Two concrete first-release gaps stand out. First, the interaction command/UI force a next task even when no follow-up is needed. Second, notification read receipt has Event Core POST support and UI intent, but Local Admin BFF exposes GET only and the UI disables the write. Fix these through the existing command and inbox contracts, not new subsystems.
+
+Keep first release manual: employees record interactions, create canonical follow-up tasks when needed, use existing calendar reminders and read internal operational notifications. No outbound customer messaging, provider delivery claims, automatic conversation sync, bulk outreach or autonomous sales communication until provider, consent, action, privacy and reconciliation contracts are approved.
+
+Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, provider, communication, notification receipt, interaction, task, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
