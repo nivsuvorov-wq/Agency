@@ -70,11 +70,14 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 **Work:**
 - Reconcile the bounded migration proposal in `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`; it is a design document, not an executable allowlist.
 - Preserve main migrations and blob identities, especially `020_crm_history_integrity.sql`; do not apply PR #168's registry as written.
-- Resolve catalogue/matching/calendar schema semantics: selected catalogue uses developer-sourced `external_availability`; donor Buyer Matching, Calendar and Showing Feedback currently read `key_properties.status`. Align all read paths and freshness rules; never conflate external availability with agency record state.
-- Add the purchase-only `request_type` discriminator with explicit legacy backfill rules; ambiguous/rental/seller records remain unresolved.
+- Align Buyer Matching, Calendar and Showing Feedback to the selected catalogue: `key_properties` has `external_availability` + `availability_checked_at` and has no `status` column; `status` belongs only to developers/projects.
+- Add database CHECK constraints matching the catalogue repository: unknown availability has no checked timestamp; available/unavailable require one; non-null price requires `price_checked_at`.
+- No numeric availability freshness window is approved. Treat values as last-reported observations; require manual/developer reconfirmation before any client-facing availability promise until an explicit freshness policy is approved.
+- Add calendar `(lead_id, contact_id)` composite FK to main migration 009's `key_leads_lead_contact_uq`, after mismatch preflight.
+- Design the purchase-only `request_type` migration with explicit legacy preflight/backfill rules; ambiguous/rental/unsupported records remain NULL/unresolved. API/form/provider/read-model changes belong to AP-02.
 - Reconcile exact dependencies for queue/outbox, calendar/showing, buyer matching, booking/deal lifecycle and optional signed-contract evidence; exclude the generic workflow engine and Finance Agent.
 - Validate ordered migration IDs, checksums, SQL references, constraint idempotency, preflight rules and migration-history strategy.
-- Review calendar lead/contact composite integrity, showing actor/time-window enforcement, explicit transaction wrappers, append-only/truncate behavior and pinned PostgreSQL version.
+- Review showing actor/time-window enforcement at repository and database boundaries, explicit transaction wrappers, append-only/truncate behavior and pinned PostgreSQL version.
 - Run a fresh database installation from zero.
 - Run supported upgrade path from the documented baseline.
 - Verify constraints, indexes, foreign keys, transaction rollback and migration idempotency expectations.
@@ -100,12 +103,14 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 **Work:**
 - Test inbound lead creation and provider retry/idempotency.
 - Test exact duplicate retry, changed payload under same idempotency key and ambiguous contact identity collision.
-- Confirm purchase-only request discriminator and safe handling of unknown/unrecognized requests.
+- Implement `request_type='purchase'` in the manual form, HTTP validation, manual repository, trusted provider/webhook normalization and lead read models; preserve `interest_type`/`interest` as enquiry details.
+- Remove caller-supplied operational `status` from lead creation; server initializes work status `new` and qualification `pending`.
+- Keep `request_details` buyer-only; do not add seller/owner fields. Legacy and unrecognized records remain NULL/unresolved unless structured source evidence proves purchase.
 - Test manager assignment to active employees with authoritative role `agent` only.
 - Test reassignment history, optimistic version conflict and explicit task handoff.
 - Test agent record scope, manager PII minimization, guessed IDs and alternate route access.
 - Test interaction + next task + audit atomicity and retry behavior.
-- Verify `closed`, `disqualified`, `won` and `archived` remain distinct dimensions.
+- Verify `closed`, `disqualified`, `won` and `archived` remain distinct dimensions; `won` is derived from signed-contract lifecycle, never written into operational `key_leads.status`.
 
 **Exit criteria:**
 - Duplicate delivery creates no duplicate lead.
@@ -183,7 +188,7 @@ If documents conflict, explicit owner decisions and the current canonical tracea
 - Verify exact main booking/deal command and fields.
 - Confirm developer confirmation can be recorded without mandatory link/upload.
 - Integrate the donor lifecycle command only after its schema chain is accepted; require manager-confirmed `contract_signed` and `signed_at`, with optional attachment evidence.
-- Implement transactional/idempotent synchronization from signed-contract milestone to lead `won`; current donor lifecycle repository appends deal events/audit but does not update the lead outcome.
+- Expose commercial outcome in the read model from the canonical deal lifecycle: manager-confirmed `contract_signed` derives `won`; do not add a second writable lead outcome or write `won` to operational `key_leads.status` without separate approval. `lost` remains deferred until its reason/evidence policy is approved.
 - Prove booking alone never yields `won`; lead `closed` remains independent.
 - Confirm the selected canonical unit and known reservation terms are recorded; no external inventory mutation occurs.
 - Verify one deal per distinct confirmed booking, unique booking relation and idempotent retry.
