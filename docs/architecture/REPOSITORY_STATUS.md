@@ -592,3 +592,12 @@ Static review of `001_init.sql`, `manual-lead-repository.mjs`, `adapter.mjs`, ex
 Recommended future representation: a separate `request_type` field for `purchase` / `sale`, preserving current interest fields. Investment intent should be a separate optional subtype/intent under purchase after its contract is defined. Existing external submissions without a reliable request type remain unresolved; do not infer from free text, interest type, property code or campaign. Historical rows must not be guessed/backfilled. Actual distinct-value counts require a guarded disposable PostgreSQL inventory and have not been obtained.
 
 **Status:** STATIC SOURCE INVENTORY COMPLETE / IMPLEMENTATION DESIGN PENDING. No code, schema, API, UI, permissions or data changed. No tests/CI/PostgreSQL run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 16. Lead request data contract design (2026-12-13)
+
+Static review also inspected the current Local Admin manual lead form. It has a free-text “Тип интереса” input whose placeholder combines purchase/sale/rent; the manual API persists this as `interest_type`. This is semantically incorrect for the owner-approved request-type model and includes rental as if it were an active first-release type.
+
+A separate data-contract draft now proposes `request_type` (`purchase` / `sale`), preserves `interest_type` / `interest` as narrower enquiry topic and free-text, keeps legacy/unverified provider submissions unresolved, and defines optional type-specific details plus a purchase-purpose subtype. It includes a nullable additive migration plan, manual-create and webhook payload examples, UI guidance, rollout sequence and acceptance criteria.
+
+**No implementation is authorized yet.** Physical field names, exact investment-purpose values, detail allowlists, provider mapping, API/UI and migration require separate approval. No code/schema/API/UI/data changed. No tests, PostgreSQL or CI run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
