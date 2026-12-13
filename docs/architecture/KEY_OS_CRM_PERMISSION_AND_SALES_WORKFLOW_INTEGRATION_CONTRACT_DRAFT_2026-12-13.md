@@ -2117,3 +2117,291 @@ Exit criteria:
 - tests are authored for positive and negative cases, then run only after separate project authorization.
 
 **Boundary:** documentation-only. No production source, schema, migration, BFF route, UI or permission behavior changed. No tests, CI, runtime, browser, database, migrations or deployment were run. The active server entrypoint's mount status remains a separate release gate. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 21. WP-AUTH-DYNAMIC-05 — UI Capability & Workflow Contract
+
+**Status:** source-backed UI capability audit and target contract. Documentation only; no UI or server behavior changed.  
+**Purpose:** make every visible navigation item, tab, widget, field, button and workflow action consistent with the server-owned authorization contract, without treating UI visibility as a security boundary.
+
+### 21.1 Governing principles
+
+1. **Server owns authorization.** The server derives the principal, named action, resource scope and field capabilities. The browser never grants itself access by hiding/showing controls.
+2. **UI owns affordance and clarity.** The UI may hide, disable or explain an action based on a server capability response, but every request is independently authorized by Event Core and repository policy.
+3. **No role-only inference.** \`role === 'manager'\` or \`role === 'agent'\` is not sufficient evidence that a specific command or data projection is allowed.
+4. **No optimistic authority.** A visible control is not proof of permission; a hidden control is not protection against direct requests.
+5. **No silent degradation.** If capability data is unavailable, stale, malformed or for a different principal/session, sensitive controls fail closed and the UI explains that permissions could not be verified.
+6. **State comes from authoritative responses.** UI state transitions follow successful server responses or refreshed authoritative reads, not local assumptions.
+7. **Workflow invariants are server-side.** Client validation improves usability but cannot enforce ownership, status transitions, evidence requirements, concurrency, idempotency or financial/business rules.
+
+### 21.2 Source-backed UI baseline
+
+Inspected active branch \`apps/local-admin/public/app.js\` and BFF \`apps/local-admin/src/event-core-auth-proxy.mjs\`; server action inventory and route findings are recorded in sections 17–20.
+
+Observed patterns:
+- UI contains scattered role checks, including manager-only catalogue forms, standard contact/task edit forms, deal booking form, custom-field forms, page-layout editing, shared saved-view controls, automation and workflow panels.
+- Lead record tabs are selected through a client role check; the agent and manager tab arrays differ. This is presentation logic, not server permission.
+- Widget source enablement includes role checks (e.g. custom-field values are enabled only for manager) and role is part of the client widget cache key. Neither is a replacement for repository scope or field capability.
+- The generic object browser derives visible/filter/sort/group choices from a columns response, but has fallback field lists when that response is empty. A fallback list can create an affordance for a field that the server does not authorize.
+- Generic record UI can render standard edit forms for manager contacts/tasks, create interactions for agents, and create deals for managers. These controls are not all mapped to currently enabled BFF methods and named actions.
+- The operations panel renders task-level queue details (\`title\`, contact name, assignee, due time) as well as workload aggregates. This is inconsistent with D-07 and WP-AUTH-CRM-00 until the server projection is reduced to approved aggregates.
+- Calendar UI computes some action affordances from role, responsible-agent identity, attendance and event state. Those are useful hints but the server must independently enforce the exact event/lead relationship and named action.
+- Lifecycle UI derives possible next statuses locally and gives manager a special \`contract_signed\` option. Server transition policy remains authoritative; UI must render only server-approved transitions and still handle denial/conflict.
+- Attachment upload/review controls exist in UI but are intentionally gated; BFF and Event Core action/repository gaps are documented in sections 11 and 20.
+- \`CRM_UNAPPROVED_WRITE_GATES\` blocks selected unapproved writes at the UI boundary. This gate is a temporary safety measure, not the long-term permission architecture.
+- Some screens load multiple independent sources and retain partial results on error. The UI must distinguish partial availability from a complete, verified capability set.
+
+### 21.3 Capability response contract
+
+Introduce a read-only capability projection (exact route and named action remain subject to WP-AUTH-DYNAMIC-04 approval). It is a UI hint and contract discovery mechanism, not a bearer grant.
+
+Conceptual response:
+
+\`\`\`json
+{
+  "principal": {
+    "userId": "server-derived",
+    "role": "agent",
+    "sessionVersion": "opaque-version"
+  },
+  "policyVersion": "opaque-policy-version",
+  "resources": {
+    "leads": {
+      "list": true,
+      "read": true,
+      "create": false,
+      "update": false,
+      "assign": false,
+      "fields": {
+        "contact_phone": {
+          "readable": true,
+          "filterable": false,
+          "sortable": false,
+          "groupable": false
+        }
+      }
+    }
+  },
+  "workflows": {
+    "deal.contract.confirm_signed": {
+      "available": false,
+      "reasonCode": "not_authorized"
+    }
+  }
+}
+\`\`\`
+
+This example is illustrative only; it is not a proposed grant to all agents or a final response schema.
+
+Contract requirements:
+- server derives principal and role; ignore client-supplied principal/role;
+- return only capabilities relevant to the authenticated user and current application surface;
+- include policy/session version or equivalent freshness marker;
+- no resource IDs, PII, record counts or sensitive denial details in the capability response;
+- distinguish navigation visibility, record projection, query capabilities and command capabilities;
+- use stable reason codes such as \`not_authorized\`, \`not_available\`, \`requires_refresh\`, \`policy_unavailable\`; do not leak policy internals;
+- response is \`no-store\`; do not persist across logout, account switch or session change;
+- capability response failure means deny sensitive affordances, not fall back to role-based defaults;
+- capabilities are reloaded after session refresh, account switch, policy-version change and relevant authorization errors.
+
+### 21.4 UI capability model
+
+The UI should consume a normalized capability object with separate dimensions:
+
+| Dimension | Examples | UI behavior |
+|---|---|---|
+| Navigation | \`leads.open\`, \`catalog.open\`, \`finance.open\` | Show only approved workspaces |
+| Resource read | \`lead.read.assigned\`, \`lead.read.agency\` | Load only the approved list/detail surface |
+| Field projection | \`contact.phone.read\` | Render only fields present in authorized response |
+| Query | filter/sort/group/search capability per field | Offer only server-provided query operations |
+| Command | \`lead.assign\`, \`deal.create\`, \`attachment.review\` | Show enabled action or explanatory disabled state |
+| Workflow transition | \`deal.contract.confirm_signed\` | Offer only server-approved transition |
+| Configuration | layout, metadata, saved-view defaults | Separate configuration authority from record data access |
+
+The UI must not build its own authorization policy from role names. A local role may still be used for cosmetic labels or layout preferences, never as the decisive permission source.
+
+### 21.5 Navigation and workspace matrix
+
+| Workspace / surface | Agent | Manager | Contract notes |
+|---|---|---|---|
+| Leads | Assigned leads | Agency leads including unassigned | D-05 projection; manager no contact phone/email; display name remains owner decision |
+| Lead details | Assigned lead details | Agency lead details with approved projection | Tabs/actions are capability-driven |
+| Contacts | Only through authorized assigned lead | No general contact browsing | Narrow contact lookup for lead creation is a separate command flow |
+| Tasks | Assignee/current lead owner per D-07 | No general task list/detail | Manager handoff recipient lookup only for exact reassignment workflow |
+| Timeline/interactions | Approved assigned-lead scope | No general read absent owner grant | Calendar rights do not imply timeline access |
+| Buyer Matching | Approved matching view for authorized lead | Only if separately approved | Manager-wide matching scope is not inferred |
+| Catalogue | Approved read surface | Approved read/configuration surfaces only | Writes require catalogue actions and source evidence policy |
+| Deals | Explicit deal scope | Explicit manager deal scope | Lead access does not automatically grant deal access |
+| Attachments | Parent scope and clean download; upload currently gated | Parent scope; review/upload actions only after approval | Evidence lifecycle and storage state apply |
+| Calendar | Own/authorized events | Approved agency calendar | Feedback and attendance actions remain separate |
+| Finance | No general finance workspace unless explicit grant | Manager read model and separate command actions | No bank/payment execution in KEY OS |
+| Analytics/KPI | Only approved personal/team projections | Approved management projection | Agent identity and activity metrics require explicit read policy |
+| Operations | No manager-wide operations queue | Aggregate-only approved overview after WP-AUTH-CRM-00 | No task-level queue details under current D-07 |
+| Automation/configuration | No access absent explicit grant | Manager only where named actions approved | Role alone does not grant every workflow mutation |
+
+This matrix is the safe default and must be reconciled with owner-approved decisions before any navigation or route is enabled.
+
+### 21.6 Control states and error behavior
+
+Every action control has one of four explicit states:
+- **Available:** capability is current and the action can be attempted; server still rechecks.
+- **Unavailable:** action is not granted; hide or show disabled with a safe explanation.
+- **Pending:** request is in flight; prevent accidental duplicate submission while preserving retry semantics.
+- **Needs refresh:** session/policy version changed or server returned a permission/conflict signal; refresh capability and relevant resource before retry.
+
+Error handling:
+- 401/session expiry: stop mutations, clear user-specific capability/cache state, require re-authentication.
+- 403/not authorized: do not retry automatically; refresh capabilities and show a neutral message.
+- 404/not found: follow resource existence privacy semantics; do not reveal hidden related record.
+- 409/version or state conflict: reload the authoritative record and explain that it changed; never silently overwrite.
+- 422/validation: preserve user input, show field-level errors where safe.
+- 429/rate limit: preserve state and honor retry guidance; no rapid retry loop.
+- 5xx/policy dependency failure: fail closed for sensitive commands and show service unavailable; do not fall back to role-only access.
+- Partial multi-source load: mark the affected panel incomplete; do not display a misleading empty state as if it were verified empty.
+
+### 21.7 Workflow state and transition contract
+
+The browser must not independently own canonical business state. For every workflow, define:
+
+| Workflow | Authoritative state | Command contract | UI response |
+|---|---|---|---|
+| Lead assignment | Lead owner + assignment history | Assign/reassign named action, scoped manager and valid target | Refresh lead and affected queues after success |
+| Task lifecycle | Task status/version and actor scope | Complete/cancel/handoff separate commands | Reflect only server response; conflict triggers reload |
+| Calendar/showing | Event status, attendance, responsible agent, linked lead/property | Create/update/complete/cancel/attendance/feedback distinct actions | Render actions only for valid state; server rechecks |
+| Buyer Matching shortlist | Requirement version + shortlist item state | Update/add/change separate commands, stable idempotency and concurrency | Refresh matching result and item after success |
+| Catalogue availability | Developer-sourced status + evidence/provenance | Explicit catalogue update command, never inferred from deal booking | Show source and verification timestamp when approved |
+| Booking/deal lifecycle | Immutable booking + append-only lifecycle events | Deal create and each transition separately authorized | Refresh deal, timeline and linked summaries |
+| Contract signed | Manager-confirmed signedAt and approved evidence policy | Dedicated \`deal.contract.confirm_signed\` action | No local status flip before server confirms |
+| Attachment evidence | Parent scope, scan state, review state, retention flags | Upload intent/completion/review/delete separate actions | Display scan/review status; download only clean available file |
+| Finance | KEY OS management ledger/read model | Separate finance commands and idempotent bank-facing references | Show recorded state; never imply a bank transfer occurred unless bank integration confirms it |
+
+### 21.8 UI workflow state machine
+
+Every command follows the same client lifecycle:
+
+\`\`\`text
+idle
+  -> validating
+  -> submitting
+  -> confirmed (authoritative server response)
+  -> refresh related projections
+  -> idle
+
+submitting
+  -> rejected (403/422)
+  -> conflict (409; reload current state)
+  -> unavailable (5xx/policy dependency)
+  -> retryable (network/429, same idempotency key and payload)
+\`\`\`
+
+Requirements:
+- create one stable request/idempotency key per logical command and reuse it for a retry of the same normalized payload;
+- do not reuse a key after changing the payload;
+- disable duplicate submit while pending, but do not rely on disabled button for server idempotency;
+- preserve entered data after validation, permission or transient failures;
+- on success, replace local state with the authoritative response or perform a scoped refresh;
+- refresh all dependent panels/queues only after server confirms;
+- do not optimistically mark a deal booked, contract signed, attachment approved, task completed or payment paid before confirmation;
+- audit correlation IDs may be shown for support, but not raw policy internals.
+
+### 21.9 UI/server mismatch register
+
+| Current source-backed pattern | Risk | Required disposition |
+|---|---|---|
+| Scattered role checks in render functions | UI policy drifts from named actions | Replace decisive checks with normalized capabilities |
+| Fallback generic column/filter/sort/group lists | UI can offer fields absent from current authorized metadata | No fallback to permissive fields; safe empty state |
+| Manager contact/task standard edit forms | UI affordance exceeds BFF/action/repository policy | Remove/disable until exact actions and row scope approved |
+| Manager catalogue create/edit forms | BFF currently read-only; Event Core actions incomplete | Keep gated; provenance policy before status write |
+| Manager deal-create form | Event Core route exists but BFF route/action policy missing | Keep gated until \`deal.create\` contract and route approval |
+| Agent interaction create form | Must remain exact assigned-lead scope and named action | Keep only when capability and parent lead scope permit |
+| Manager task-level operations queue | D-07 violation / WP-AUTH-CRM-00 | Aggregate-only server projection and UI |
+| Client-derived lifecycle choices | May diverge from server transition graph | Server returns allowed transitions or UI maps policy response; server rechecks |
+| Client role-gated custom-field widget | UI role is not parent record scope | Capability + parent scope + field policy on every data request |
+| Attachment upload/review controls | UI/BFF/Event Core/repository mismatch | Keep disabled until all gates aligned |
+| Manager automation and KPI panels | Role-only display may imply broad permission | Separate read/configure/run actions and field projection |
+| Partial Promise/allSettled data loading | Could present partial data as complete | Explicit partial state and per-panel capability/load status |
+
+### 21.10 Acceptance matrix (authored, NOT RUN)
+
+| Scenario | Expected result |
+|---|---|
+| Capability endpoint unavailable | Sensitive controls fail closed; no role fallback |
+| User changes account/session | Clear old capabilities, data caches and pending UI state |
+| Agent opens manager-only URL/workspace | No sensitive data request; server still denies direct request |
+| Manager opens contacts workspace | No general contact browsing; only approved lead-creation lookup |
+| Manager opens lead list | No contact phone/email; name omitted until owner decision |
+| UI receives no column metadata | No permissive fallback columns/filters/sorts/groups |
+| Field readable but not filterable | Display field; filter control absent and API rejects filter |
+| Action visible then policy revoked | Server denies; UI refreshes capability and does not retry blindly |
+| BFF route absent | UI action is not rendered as available; direct request rejected at BFF |
+| Server action missing | Fail closed even if BFF and UI accidentally expose control |
+| Task assignee/lead owner changes | Cached task visibility is revalidated; stale task details removed |
+| Lead reassigned while open | Prior agent loses access after authoritative refresh; no stale cache reuse |
+| Contract-sign action attempted by agent | Server denies; no local lifecycle state change |
+| Manager confirms contract signed | UI changes only after valid server response and refresh |
+| Attachment scan pending/quarantined | Download control unavailable |
+| Upload action gated | No request sent from UI; explanation says feature is not enabled |
+| 409 on task/deal update | Reload authoritative record and show conflict; no last-write-wins overwrite |
+| Retry after timeout | Same logical command uses same idempotency key and exact payload |
+| Partial analytics response | Mark partial/unavailable, not zero or complete |
+| Operations endpoint returns task rows | UI does not render them under D-07; contract violation surfaced |
+| Widget relation expansion | Same target row/field policy as direct access |
+| Logout/session expiry | Clear capability and record caches, stop pending commands |
+
+### 21.11 Implementation work packages
+
+**WP-AUTH-DYNAMIC-05A — Capability schema**
+- Define typed capability response and policy/session version.
+- Separate navigation, record, field, query, command and workflow capabilities.
+- Do not expose internal policy implementation or sensitive denial details.
+
+**WP-AUTH-DYNAMIC-05B — Capability bootstrap and cache lifecycle**
+- Load capabilities after trusted session establishment.
+- Bind cache to user/session/policy version.
+- Clear on logout, account switch, 401 and version change.
+- Fail closed when unavailable.
+
+**WP-AUTH-DYNAMIC-05C — Navigation, tabs, fields and widgets**
+- Replace decisive role checks with capability projection.
+- Remove permissive fallback field lists.
+- Apply field projection from server response; do not infer hidden fields from metadata alone.
+- Show explicit partial/unavailable states.
+
+**WP-AUTH-DYNAMIC-05D — Command controls and workflow transitions**
+- Map each form/button to one named action and route contract.
+- Keep unapproved actions gated.
+- Use authoritative server transition responses; preserve input on errors.
+- Ensure idempotent retries and conflict refresh.
+
+**WP-AUTH-DYNAMIC-05E — Cross-panel consistency**
+- Define which panels refresh after each command.
+- Clear stale related-record caches after reassignment, lifecycle, attachment review or policy change.
+- Avoid claiming success from optimistic local mutation.
+
+**WP-AUTH-DYNAMIC-05F — Adversarial UI verification**
+- Test deep links, stale capabilities, role/session switch, policy revocation, direct API attempts, partial failures, retries and conflicts.
+- Verify that UI affordances and BFF routes align while Event Core remains final authority.
+- Tests are authored only until the separate project execution gate is lifted.
+
+### 21.12 Priority and exit criteria
+
+Priority:
+1. Preserve all existing unapproved write gates.
+2. Remove UI affordances that exceed current BFF/action/repository policy (catalogue, contact/task edits, deal create, attachment upload/review).
+3. Make operations overview aggregate-only in both server response and UI.
+4. Eliminate permissive fallback fields and role-only widget/query decisions.
+5. Introduce capability bootstrap and safe cache invalidation.
+6. Align workflow commands and transition/error handling.
+7. Verify navigation, tabs, fields, widgets, commands and direct-request denial.
+
+Exit criteria:
+- every visible action maps to one reviewed route/action/resource/adapter contract;
+- every field/control is driven by current capability and authorized projection;
+- capability failure never grants access or falls back to role checks;
+- all commands are independently authorized server-side;
+- all workflow state changes follow authoritative server responses;
+- stale capability and record caches are invalidated on actor/scope changes;
+- all mismatches in section 21.9 are resolved or explicitly accepted by the owner;
+- positive/negative UI and API tests are authored and later executed only after separate project authorization.
+
+**Boundary:** documentation-only. No UI source, server source, schema, migration, BFF route, permission or workflow behavior changed. No tests, CI, runtime, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
