@@ -156,3 +156,9 @@ This matrix is a static traceability artifact. It changes no source code, schema
 ### AP-01 second-pass SQL review update (2026-12-13)
 
 The 021–040 donor SQL files have now been inspected individually against main 001/003/005/009/011/020 foundations. Additional blockers: 025 has unguarded unique/FK constraints and needs property→project consistency; 027 and 033 lack explicit transaction wrappers; 033 and 035 lack TRUNCATE protection despite immutable-history intent; 026 status constraints do not enforce the full transition graph; 036 requires preflight of existing outbox event/entity pairs; 038 validates historical status values but leaves signed-evidence check NOT VALID; 034 requires PostgreSQL 12+ JSONPath. The 031 no-show recontact migration remains conditional pending first-release scope confirmation. See AP-01 proposal §12 for per-file dependency findings. No migration executed.
+
+### AP-01 runner-boundary reconciliation (2026-12-13)
+
+Migration safety is not yet operationally established. Event Core has a PostgreSQL 16 acceptance harness that applies SQL files explicitly inside tests, but no manifest-backed Event Core migration runner/history/checksum mechanism was found in the inspected server package. The Local Admin checksum migrator is separate and must not be used for Event Core; its own runner does not enforce the acceptance wrapper's host/database target guard before connecting.
+
+AP-01 therefore also requires an Event Core-specific explicit manifest/runner, pre-connection target guard, advisory serialization, transactional DDL+history checksum, fail-closed history handling, and fresh-install plus known-baseline upgrade acceptance. PostgreSQL 16 is the current candidate test target. Source presence and static test contracts do not count as executed migration acceptance.
