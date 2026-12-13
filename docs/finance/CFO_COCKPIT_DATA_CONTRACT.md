@@ -472,3 +472,6 @@ WP-0.4ci — durable statement registry design: proposed append-only import batc
 
 
 WP-0.4ci runtime seam: the pure statement registry draft builder is exposed through Event Core composition for later orchestration. No fingerprint key, database persistence or bank activation is configured.
+
+
+WP-0.4cj persistence boundary: a pure transaction-plan contract and non-runnable SQL draft describe future statement registry persistence. Same identity + same digest is a read-only replay; a different or unverifiable digest is a hard conflict. Candidate provenance is separate from movement reconciliation. No financial movement writes, payment execution, migration or database persistence are enabled.
