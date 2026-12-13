@@ -576,3 +576,10 @@ Recommended first-release scope for the 10-person agency: buyer-side purchase (n
 Request-type-specific qualification prompts are documented in the lifecycle contract. Existing `interest_type` / `interest` fields must not be repurposed or constrained until a compatibility inventory is complete.
 
 **Status:** RECOMMENDATION / OWNER CONFIRMATION REQUIRED. No source, schema, action policy, UI or data migration changes. No tests or CI run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+### 2026-12-13 — Owner approves first-release lead request types
+
+Owner approved the first-release business scope: purchase requests (new-build and secondary market) and owner-side sale requests. Investment acquisition is an intent/subtype within purchase, not a separate pipeline. Rental tenant/landlord workflows are deferred; rental enquiries must not be automatically disqualified solely due to the deferred workflow and remain pending for manager review/referral under a future explicit policy.
+
+This is business-scope approval only. It does not authorize qualification schema, data mapping/backfill, checklist enforcement, reason-code taxonomy, actor permissions, API, action grants or UI. Existing `interest_type` / `interest` values require inventory before any mapping. No source, schema or data changes were made. No tests or CI run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
