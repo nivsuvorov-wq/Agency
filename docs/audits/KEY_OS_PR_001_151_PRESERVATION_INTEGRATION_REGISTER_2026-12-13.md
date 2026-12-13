@@ -260,3 +260,17 @@ GitHub Actions monthly quota is exhausted. No CI pass is claimed for #163 or #16
 **Current main integration checkpoint:** #163 and #164 are merged as clean, main-based squash commits. PRs #145–#151 remain preserved and unmerged. Continue with targeted direct-main candidates, including PR #135 Finance exact-decimal, after a separate source review.
 
 **Release status: NOT RELEASE READY.** No CI pass or local PostgreSQL acceptance is claimed while the Actions quota remains exhausted.
+
+
+## Additional direct-main Finance checkpoint — PR #165
+
+**PR #165** [integration: enforce exact finance decimal inputs](https://github.com/nivsuvorov-wq/Agency/pull/165) is merged into main at `b8b3470f826c480e7f90895f6d3c64d6a225fc0c`.
+
+This is a clean 8-path import of the bounded changes from PR #135:
+- Finance repository commands now reject JavaScript Number for monetary inputs and require decimal strings.
+- RUB BigInt/kopeck parser and exact arithmetic primitives plus regression tests are included.
+- Finance contract and staged exact-money migration documentation are included.
+- CI workflow files from PR #135 were deferred until Actions capacity returns.
+- The CFO kernel/adapters/snapshot/UI remain on the old numeric contract; this does not complete Finance migration.
+
+PR #135 and its source branch remain preserved. The merge does not imply the complete Finance system is production-ready.
