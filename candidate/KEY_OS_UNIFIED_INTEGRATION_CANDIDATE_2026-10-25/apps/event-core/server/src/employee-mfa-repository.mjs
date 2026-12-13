@@ -149,6 +149,35 @@ export function createEmployeeMfaRepository({
     });
   }
 
+  async function loadPendingSecret(command = {}) {
+    const id = userId(command.userId);
+    const actorId = userId(command.actorId);
+    if (id !== actorId) throw new Error('mfa_self_enrollment_required');
+    const request = requestId(command.requestId);
+    return withTransaction(pool, async client => {
+      const employee = await lockActiveEmployee(client, id);
+      await authorize(authorizeConfirmEnrollment, {
+        actor: { id: employee.id, role: employee.role },
+        target: { id: employee.id, role: employee.role, active: employee.active },
+        requestId: request
+      });
+      const result = await client.query(
+        `SELECT secret_envelope, enrollment_expires_at, version
+         FROM key_user_mfa
+         WHERE user_id=$1 AND state='pending' AND enrollment_expires_at>now()
+         FOR SHARE`,
+        [id]
+      );
+      if (result.rowCount !== 1) return null;
+      return Object.freeze({
+        userId: id,
+        secretEnvelope: result.rows[0].secret_envelope,
+        expiresAt: result.rows[0].enrollment_expires_at,
+        version: Number(result.rows[0].version)
+      });
+    });
+  }
+
   async function confirmEnrollment(command = {}) {
     const id = userId(command.userId);
     const actorId = userId(command.actorId);
@@ -240,5 +269,5 @@ export function createEmployeeMfaRepository({
     });
   }
 
-  return Object.freeze({ startEnrollment, loadEnabledSecret, confirmEnrollment, consumeTotpCounter, getState });
+  return Object.freeze({ startEnrollment, loadPendingSecret, loadEnabledSecret, confirmEnrollment, consumeTotpCounter, getState });
 }
