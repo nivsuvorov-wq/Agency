@@ -1,0 +1,228 @@
+# KEY OS PR consolidation register — 2026-12-13
+
+**Purpose:** inventory every pull request currently visible in the repository so we can assemble a usable KEY OS for the first 10-person agency. This is a delivery register, not an architecture audit.
+
+## Product-first rule
+
+The acceptance question is: can a 10-person agency use this to handle a buyer from first enquiry through developer catalogue/matching, showing, booking, signed contract and commission accounting?
+
+Do not delay a useful working slice for architectural perfection or speculative scale. Preserve code and history; import bounded, coherent slices into `main`; run the strongest available checks; record honestly what was and was not tested. No blind whole-branch merges, but no endless audit loops either.
+
+Scope: buyer purchase requests and developer-owned inventory only. No seller intake, secondary-market workflow, rental workflow or Finance Agent. Finance Core remains an internal control surface. Reuse existing CRM, Calendar, Tasks and Decision Center; do not create duplicate systems.
+
+## Snapshot summary
+
+- Repository PRs inventoried: **158** (PR numbers are not contiguous).
+- Merged: **112**.
+- Open: **15**.
+- Closed without merge: **31**.
+- Snapshot main HEAD: `1ceb03d86ca1fe03602be27df86c193f4714eda6` (2026-12-13).
+- The merged count is GitHub PR state, not proof that every feature is in `main`: several PRs were merged into integration branches. Main inclusion must be checked by comparing commits/files against main.
+
+## Immediate delivery picture
+
+### Already imported into main through clean integration PRs
+- **#163** — employee auth/session/MFA persistence and first CRM runtime slice; 53-file import.
+- **#164** — manager bootstrap/MFA and Local Admin CRM workflow; 50-path integration package.
+- **#165** — exact decimal-money input boundary and tests; not a complete Finance migration.
+- **#166–#167** — security decision and infrastructure/recovery documentation.
+- **#168 remains open** — bounded developer/project/property catalogue candidate; PostgreSQL and browser acceptance not run.
+
+These are real forward steps. The next work should connect them into the buyer workflow, not restart the architecture.
+
+### Integration candidates and donors that need reconciliation
+- **#160** (`integration/mvp-code-2026-12-13`, 336 commits): cumulative Phase A auth/CRM/agent workspace candidate. It is a draft PR to main. Treat as a donor/reference branch, not as a second source of truth; compare against #163/#164 and current main to identify only missing capabilities.
+- **#158** (`feature/crm-interaction-http-vertical-slice`, 127 commits): donor PR based on the preservation branch, not a clean main merge target. Its initial auth/CRM slice has already been imported in bounded form by #163; inspect for residual unique changes only.
+- **#145** (`feature/key-os-twenty-workspace-foundation`, 1,527 commits): broad Twenty-inspired workspace branch. Do not merge wholesale. Extract only the operator UI needed for the 10-person workflow, reusing current CRM/calendar/tasks.
+- **#151/#152**: workflow execution and developer handoff branches depend on the broad #145 foundation. Evaluate only the concrete first-release steps that make buyer → showing → developer-confirmed booking → signed contract work. Defer generic workflow infrastructure that does not enable that path.
+- **#150**: latest workflow-step persistence candidate in a series (#146–#149 were closed without merge). Check whether its required behavior is already present in #151/#152 or main before extracting.
+- **#168**: catalogue is the first bounded business-domain extraction. Prioritize acceptance and integration of the catalogue, then buyer requirements/matching, then showing and deal steps.
+- **#135** remains open but its exact-money boundary was imported by #165. Compare and close/mark superseded only after confirming all unique changes are preserved.
+- **#127 and #129** remain open documentation drafts whose relevant outcomes were recorded in #167 and #166 respectively. Confirm no unique material remains before disposition.
+- **#154** is a documentation PR targeting an old feature branch, not main. Its current contracts should be reconciled into the current product docs, not treated as a code dependency.
+- Old closed-unmerged PRs are preserved historical work, prototypes or superseded attempts. Do not try to merge them just because they are in the history.
+
+## Next delivery sequence (short, practical)
+
+1. **Finish #168 acceptance**: catalogue usable by manager and readable by agents; availability is an observation from developer with source/check timestamps, not guaranteed live stock.
+2. **Buyer intake and assignment**: ensure new requests are explicitly purchase-only; manager can assign; agent can see their work and update interactions/tasks.
+3. **Buyer requirements and matching**: capture budget/location/rooms/area/goal/payment/timing; match against developer inventory.
+4. **Calendar and showing feedback**: schedule, record outcome and next action.
+5. **Developer-confirmed booking and deal**: record confirmation without mandatory URL/document; signed contract is the commercial win event.
+6. **Finance Core**: reconcile commission basis/receipt and agency payout controls; no Finance Agent.
+7. **One end-to-end rehearsal** with synthetic data for 10-person operating roles; only then decide pilot readiness.
+
+A blocker is P0 only if it prevents a real operator from safely completing one of these steps or would corrupt customer/developer/financial data. Other architecture hardening goes to later phases.
+
+## PR inventory
+
+Status is the GitHub state at the snapshot. “Merged” does not necessarily mean merged into main; see the base branch column.
+
+| PR | GitHub status | Base | Head | Title |
+|---:|---|---|---|---|
+| #1 | merged | `main` | `chore/repository-foundation-2026-10-31` | Chore/repository foundation 2026 10 31 |
+| #2 | merged | `main` | `chore/key-os-repository-organization-2026-10-31` | chore: organize KEY OS repository and document current status |
+| #3 | closed, not merged · draft | `main` | `architecture/canonical-data-model-and-ci-2026-10-31` | architecture: canonical KEY OS data model and GitHub Actions acceptance plan |
+| #4 | merged | `main` | `ci/key-os-postgres16-acceptance-2026-10-31` | ci: add KEY OS candidate checks and PostgreSQL 16 acceptance |
+| #5 | merged | `ci/key-os-postgres16-acceptance-2026-10-31` | `source/import-normalized-candidate-2026-10-31` | source: import normalized KEY OS candidate and PostgreSQL fixes |
+| #6 | merged | `main` | `architecture/canonical-data-model-drafts-2026-10-31` | architecture: add canonical KEY OS data model and decision drafts |
+| #7 | merged | `main` | `chore/ci-consolidation-2026-10-31` | ci: consolidate KEY OS checks into pinned source-tree workflow |
+| #8 | closed, not merged · draft | `source/import-normalized-candidate-2026-10-31` | `architecture/canonical-source-mapping-2026-10-31` | architecture: map canonical domain and harden voice proxy boundary |
+| #9 | closed, not merged · draft | `main` | `architecture/canonical-source-mapping-main-2026-10-31` | architecture: canonical source mapping and voice proxy guard |
+| #10 | merged | `main` | `security/voice-proxy-boundary-2026-10-31` | security: harden voice proxy binding and refresh KEY OS candidate |
+| #11 | closed, not merged · draft | `main` | `architecture/repository-status-and-audit-refresh-2026-10-31` | docs: refresh KEY OS architecture provenance and repository status |
+| #12 | closed, not merged · draft | `main` | `audit/event-core-relational-integrity-2026-10-31` | audit: Event Core relational integrity gaps and acceptance plan |
+| #13 | closed, not merged · draft | `main` | `test/tenant-isolation-acceptance-2026-10-31` | test: expand KEY OS tenant isolation PostgreSQL acceptance |
+| #14 | closed, not merged · draft | `test/tenant-isolation-acceptance-2026-10-31` | `test/pagination-scope-acceptance-2026-10-31` | test: verify pagination cursor scope across agents and organizations |
+| #15 | merged | `main` | `fix/event-core-relational-integrity-2026-10-31` | fix: enforce Event Core relational integrity at PostgreSQL boundary |
+| #16 | merged | `main` | `docs/single-agency-single-legal-entity-decision-2026-10-31` | Record owner decision: one agency and one legal entity |
+| #17 | merged | `main` | `docs/buyer-operations-process-v0-1` | Define buyer operations and single-agency KEY OS CRM contract |
+| #18 | merged | `main` | `nivsuvorov-wq-patch-1` | Add files via upload |
+| #19 | closed, not merged · draft | `main` | `spike/opaque-session-proof` | Draft session schema and resolver spike |
+| #20 | closed, not merged · draft | `main` | `spike/opaque-session-proof-tests` | Session validation spike |
+| #21 | closed, not merged · draft | `main` | `spike/opaque-session-proof-ci` | Session resolver isolated CI |
+| #22 | closed, not merged | `main` | `spike/opaque-session-proof-v2` | Add PostgreSQL session and trusted-principal proof |
+| #23 | merged | `main` | `docs/authorization-matrix-draft-v0-1` | Draft KEY OS role and record-scope authorization matrix |
+| #24 | closed, not merged · draft | `spike/opaque-session-proof-v2` | `fix/auth-store-outage-status-v1` | Distinguish auth dependency outages from invalid sessions |
+| #25 | closed, not merged · draft | `fix/auth-store-outage-status-v1` | `test/lead-scope-postgres-acceptance-v1` | Add PostgreSQL acceptance for two-agent lead isolation |
+| #26 | open · draft | `main` | `docs/high-performance-agency-operating-model-v1` | docs: high-performance real estate agency operating model |
+| #27 | merged | `main` | `architecture/align-single-agency-boundary-v1` | docs: align KEY OS architecture with single-agency decision |
+| #28 | merged | `main` | `design/lead-assignment-command-contract-v0-1` | docs: define audited lead assignment command contract |
+| #29 | closed, not merged · draft | `test/lead-scope-postgres-acceptance-v1` | `feat/manager-lead-read-scope-v1` | feat: add manager-wide read scope for agency leads |
+| #30 | closed, not merged · draft | `test/lead-scope-postgres-acceptance-v1` | `fix/crm-interaction-audit-atomicity-v1` | fix: write CRM interaction and task audit events atomically |
+| #31 | closed, not merged · draft | `main` | `docs/align-single-agency-architecture-v1` | docs: align canonical architecture with single-agency boundary |
+| #35 | merged | `main` | `fix/task-visibility-owner-rule-2026-10-31` | fix: enforce owner-approved task visibility |
+| #36 | merged | `main` | `integration/opaque-session-proof-2026-10-31` | test: add isolated PostgreSQL opaque-session proof |
+| #37 | merged | `main` | `integration/manager-lead-read-auth-2026-10-31` | feat: add manager-wide lead read and distinguish auth outages |
+| #38 | merged | `main` | `integration/crm-interaction-audit-2026-10-31` | fix: make CRM interaction, task and audit writes atomic |
+| #39 | merged | `main` | `docs/reconcile-task-visibility-status-2026-10-31` | docs: reconcile task visibility status with merged baseline |
+| #40 | closed, not merged · draft | `main` | `docs/reconcile-buyer-crm-gap-report-2026-10-31` | docs: reconcile buyer CRM implementation gap report |
+| #41 | closed, not merged · draft | `main` | `docs/finalize-policy-records-2026-10-31` | docs: reconcile approved KEY OS policies with candidate implementation |
+| #42 | closed, not merged · draft | `main` | `docs/approve-event-core-as-canonical-crm-backend` | docs: approve Event Core as canonical CRM backend |
+| #43 | open · draft | `main` | `docs/identity-session-contract-d03-d04` | docs: reconcile CRM architecture, permissions and identity evaluation |
+| #44 | closed, not merged · draft | `main` | `docs/contact-identity-review-design` | docs: design contact identity collision review workflow |
+| #51 | closed, not merged · draft | `main` | `feat/key-os-lead-assignment-command-spike-2026-10-31` | feat: prototype transactional lead assignment and task handoff |
+| #52 | closed, not merged · draft | `main` | `feat/key-os-contact-identity-review-spike-2026-10-31` | feat: prototype collision-safe contact intake and review cases |
+| #53 | merged | `main` | `docs/reconcile-d01-owner-decision-2026-10-31` | docs: reconcile KEY OS backend ownership decision |
+| #54 | merged | `main` | `feat/key-os-contact-identity-preflight-2026-10-31` | feat: add read-only legacy contact identity preflight |
+| #55 | merged | `main` | `feat/key-os-first-crm-cycle-integration-audit-2026-10-31` | test: integrate contact identity and proposed CRM ownership lock |
+| #56 | merged | `main` | `docs/decide-native-employee-auth-2026-10-31` | docs: decide native employee authentication model |
+| #57 | merged | `main` | `ci/node-compatibility-matrix-2026-11-01` | ci: validate canonical KEY OS candidate on Node 22, 24 and 26 |
+| #58 | merged | `main` | `docs/record-node-ci-matrix-2026-11-01` | docs: record Node 22/24/26 CI matrix results |
+| #59 | merged | `main` | `security/voice-response-bounds-2026-11-01` | security: bound voice transcription provider responses |
+| #60 | merged | `main` | `docs/record-voice-hardening-2026-11-01` | docs: record voice response hardening and main CI acceptance |
+| #61 | merged | `main` | `test/remove-forced-exit-2026-11-01` | test: remove forced process exit from Event Core suites |
+| #62 | merged | `main` | `docs/record-natural-test-shutdown-2026-11-01` | docs: record natural test shutdown acceptance |
+| #63 | merged | `main` | `docs/update-current-source-zip-hash-2026-11-01` | docs: update current source snapshot checksum |
+| #64 | merged | `main` | `audit/key-os-mvp-readiness-2026-11-01` | docs: add KEY OS MVP readiness and code health audit |
+| #65 | merged | `main` | `docs-status-refresh-2026-11-01` | docs: reconcile candidate snapshot and CRM integration status |
+| #66 | merged | `main` | `chore/node22-engine-support-2026-11-01` | chore: align candidate Node engine requirements with CI |
+| #67 | merged | `main` | `docs/clarify-manager-lead-scope-2026-11-01` | docs: clarify owner-approved manager lead-read scope |
+| #68 | merged | `main` | `docs/refresh-node22-verification-2026-11-01` | docs: refresh verification after Node 22 alignment |
+| #69 | merged | `main` | `fix/crm-interaction-lead-owner-lock-2026-11-01` | fix: enforce current lead ownership for CRM interaction writes |
+| #70 | open · draft | `main` | `docs/d04-trusted-principal-contract-2026-11-01` | docs: D-04 trusted principal boundary proposal |
+| #71 | merged | `main` | `fix/crm-http-explicit-action-authorization-2026-11-01` | fix: enforce explicit CRM action and task transition policy |
+| #72 | merged | `main` | `docs/working-agreement-operating-priority-2026-11-01` | docs: establish working agreement and business-first delivery priority |
+| #73 | open · draft | `main` | `docs/agency-operating-process-architecture-draft-2026-11-01` | docs: draft agency operating process architecture |
+| #74 | merged | `main` | `nivsuvorov-wq-patch-2` | Add files via upload |
+| #75 | merged | `main` | `nivsuvorov-wq-patch-3` | Add files via upload |
+| #76 | merged | `main` | `nivsuvorov-wq-patch-4` | Add files via upload |
+| #77 | closed, not merged | `main` | `docs/business-knowledge-base-2026-11-01` | docs: organize agency knowledge base and record compensation rules |
+| #78 | merged | `main` | `docs/main-repository-structure-audit-2026-11-01` | docs: structure main repository and audit legacy materials |
+| #79 | merged | `main` | `docs/integrate-agent-compensation-policy` | docs(finance): integrate approved agent compensation policy |
+| #80 | merged | `main` | `docs/key-context-passport` | docs: add KEY project context and decision passport |
+| #81 | closed, not merged | `main` | `finance/minimum-deal-cash-register` | Define KEY's minimum deal and cash register |
+| #82 | merged | `main` | `docs/engineering-session-context-and-pr-queue-2026-11-01` | docs: establish session context and technical PR integration map |
+| #83 | merged | `main` | `docs/engineering-session-context-and-pr-queue-v2-2026-11-01` | docs: establish session context and technical PR integration map |
+| #84 | merged | `main` | `fix/crm-request-integrity-before-action-2026-11-01` | fix: validate mutation request integrity before action authorization |
+| #85 | merged | `main` | `test/crm-routes-remain-unmounted-2026-11-01` | test: guard CRM routes from premature server mounting |
+| #86 | merged | `main` | `docs/refresh-key-os-context-and-pr-map-2026-11-01` | docs: consolidate working context and refresh KEY OS PR route |
+| #87 | merged | `main` | `test/actual-http-crm-route-absence-2026-11-01` | test: verify CRM routes remain absent at actual HTTP boundary |
+| #88 | merged | `main` | `docs/refresh-key-os-current-state-2026-11-01` | docs: record current D-04 source audit and integration route |
+| #89 | merged | `main` | `docs/approved-d03-d04-d05-policy-2026-11-01` | docs: record approved KEY OS security and first-slice permission policy |
+| #90 | merged | `main` | `security/approved-session-principal-policy-2026-11-01` | security: implement approved first-slice principal and request policy primitives |
+| #91 | merged | `main` | `docs/update-security-policy-implementation-status-2026-11-01` | docs: reconcile KEY OS security decisions and implementation status |
+| #92 | merged | `main` | `security/testable-crm-http-boundary-2026-11-01` | security: add actual HTTP acceptance for approved CRM boundary |
+| #93 | merged | `main` | `security/shared-task-version-status-transition-2026-11-01` | security: unify task status and handoff concurrency version |
+| #94 | merged | `main` | `docs/keyos-status-after-http-and-task-version-acceptance-2026-11-01` | docs: update KEY OS status after HTTP and task-version acceptance |
+| #95 | merged | `main` | `finance/minimum-deal-cash-register-rebased-2026-11-01` | docs: rebase and refine minimum deal and cash register specification |
+| #96 | merged | `main` | `finance/cfo-cockpit-foundation-2026-11-01` | finance: establish CFO Cockpit as the financial dashboard workstream |
+| #97 | merged | `main` | `finance/cfo-cockpit-kernel-2026-11-01` | finance: add tested CFO Cockpit calculation kernel v0.1 |
+| #98 | closed, not merged · draft | `main` | `cfo-cockpit/demo-data-and-finance-labels-2026-11-01` | CFO Cockpit: separate demo metrics from verified finance |
+| #99 | merged | `main` | `finance/cfo-kernel-agent-isolation-and-unallocated-gates-2026-11-01` | Finance kernel: isolate agent calculations and block unallocated movements |
+| #100 | merged | `main` | `finance/cfo-expense-ledger-v01-2026-11-01` | CFO Cockpit: add expense obligation ledger |
+| #101 | merged | `main` | `finance/cfo-register-adapters-contract-2026-11-01` | CFO Cockpit: formalize register contract and adapters |
+| #102 | merged | `main` | `finance/cfo-cockpit-working-copy-2026-11-01` | chore(finance): create isolated CFO Cockpit working copy |
+| #103 | merged | `main` | `finance/cfo-cockpit-view-model-2026-11-01` | feat(finance): add canonical CFO Cockpit view model |
+| #104 | merged | `main` | `finance/cfo-cockpit-demo-metric-labels-2026-11-01` | fix(finance): label legacy CFO metrics as demo-only |
+| #105 | merged | `main` | `finance/cfo-cockpit-register-status-panel-2026-11-01` | feat(finance): embed register-backed panel in CFO Cockpit |
+| #106 | merged | `main` | `finance/cfo-cockpit-ci-paths-cleanup-2026-11-01` | chore(finance): clean CFO Cockpit CI coverage |
+| #107 | merged | `main` | `finance/cfo-cockpit-spec-status-update-2026-11-01` | docs(finance): update CFO Cockpit implementation status |
+| #108 | merged | `main` | `finance/cfo-cockpit-register-integrity-2026-11-01` | fix(finance): enforce CFO register identity and link integrity |
+| #109 | merged | `main` | `docs/cfo-register-integrity-status-2026-11-01` | docs(finance): sync CFO register integrity status |
+| #110 | merged | `main` | `finance/cfo-register-snapshot-v1-2026-11-01` | feat(finance): add versioned CFO register snapshot validator |
+| #111 | merged | `main` | `docs/cfo-snapshot-v1-status-2026-11-01` | docs(finance): record CFO snapshot v1 and 60 passing tests |
+| #112 | merged | `main` | `finance/cfo-no-data-states-2026-11-01` | fix(finance): distinguish missing CFO data from zero |
+| #113 | merged | `main` | `docs/cfo-no-data-status-2026-11-01` | docs(finance): sync CFO no-data safeguards and 62 tests |
+| #114 | merged | `main` | `finance/cfo-period-completeness-warning-2026-11-01` | fix(finance): warn about incomplete CFO register snapshots |
+| #115 | merged | `main` | `docs/cfo-data-source-decision-draft-2026-11-01` | docs(finance): draft CFO data-source architecture decision |
+| #116 | merged | `main` | `feat/key-os-unified-finance-domain-2026-11-01` | docs(architecture): approve unified CRM and finance domain |
+| #117 | merged | `main` | `docs/key-os-crm-deal-contract-2026-11-01` | docs(crm): propose canonical deal entity for finance integration |
+| #118 | merged | `main` | `feat/key-os-deal-entity-migration-011-2026-11-01` | feat(crm): add canonical booking entity in Event Core |
+| #119 | merged | `main` | `feat/key-os-deal-command-repository-2026-11-01` | feat(crm): add guarded canonical deal creation command |
+| #120 | merged | `main` | `feat/key-os-finance-core-migration-012-2026-11-01` | feat(finance): add Finance domain to canonical Event Core |
+| #121 | merged | `main` | `feat/key-os-finance-commands-2026-11-01` | feat(finance): add guarded Event Core Finance write commands |
+| #122 | merged | `main` | `feat/key-os-finance-read-model-2026-11-01` | feat(finance): add authorized Event Core Finance read models |
+| #123 | merged | `main` | `docs/key-os-finance-integration-status-2026-11-01` | docs(key-os): align Finance status and CFO roadmap with Event Core |
+| #124 | merged | `main` | `feat/key-os-session-store-2026-11-01` | feat(auth): add canonical Event Core opaque session persistence |
+| #125 | merged | `main` | `feat/key-os-employee-credentials-2026-11-01` | feat(auth): add guarded employee provisioning and credential lifecycle |
+| #126 | merged | `main` | `docs/key-os-employee-auth-status-2026-11-01` | docs(auth): record employee authentication foundation and remaining gates |
+| #127 | open · draft | `main` | `infra/infrastructure-design-v1` | docs(infra): KEY OS Infrastructure Design v1 |
+| #129 | open · draft | `main` | `security/argon2id-package-selection-2026-11-01` | docs(security): select Node Argon2id adapter for Event Core |
+| #130 | closed, not merged · draft | `main` | `auth/employee-login-service-2026-11-01` | feat(auth): add fail-closed employee login service |
+| #131 | merged | `integration/mvp-code-2026-12-13` | `auth/argon2id-runtime-2026-11-01` | feat(key-os): compose auth, CRM and assignment candidates |
+| #132 | merged | `main` | `docs/key-os-product-guardrails-2026-11-01` | docs(key-os): introduce product guardrails and repository instructions |
+| #133 | merged | `main` | `docs/finance-model-roadmap-correction-2026-11-01` | docs(finance): define agency model and reconcile CFO roadmap |
+| #134 | merged | `main` | `docs/finance-model-evidence-alignment-2026-11-01` | docs(finance): align model with approved compensation and evidence pack |
+| #135 | open | `main` | `finance/rub-decimal-contract-2026-11-01` | fix(finance): enforce exact decimal money inputs |
+| #136 | merged | `main` | `docs/mvp-reuse-map-2026-12-09` | docs(audit): map reusable KEY OS MVP foundations |
+| #137 | merged | `integration/mvp-code-2026-12-13` | `feature/crm-interaction-http-vertical-slice` | feat(crm): mount first-slice auth and CRM runtime |
+| #138 | merged | `integration/mvp-code-2026-12-13` | `feature/owner-first-manager-bootstrap` | feat(auth): add owner-only first manager bootstrap |
+| #139 | merged | `integration/mvp-code-2026-12-13` | `feature/employee-mfa-enrollment-login` | Implement employee TOTP enrollment and login challenge flow |
+| #140 | merged | `integration/mvp-code-2026-12-13` | `feature/local-admin-auth-mfa-ui` | Add Local Admin login and MFA enrollment UI |
+| #141 | merged | `integration/mvp-code-2026-12-13` | `feature/local-admin-crm-api-bridge` | Local Admin: authenticated CRM API bridge |
+| #142 | merged | `integration/mvp-code-2026-12-13` | `feature/local-admin-crm-workspace` | Local Admin: authenticated CRM workspace |
+| #143 | merged | `integration/mvp-code-2026-12-13` | `feature/local-admin-lead-intake-assignment-ui` | Manager lead intake and initial agent assignment |
+| #144 | merged | `integration/mvp-code-2026-12-13` | `feature/local-admin-task-status-actions` | Local Admin: assigned task completion and cancellation |
+| #145 | open · draft | `feature/local-admin-task-status-actions` | `feature/key-os-twenty-workspace-foundation` | feat(crm-ui): add Twenty-inspired workspace views foundation |
+| #146 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-execution-steps` | KEY OS: lease-fenced workflow step persistence |
+| #147 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-execution-steps-v2` | KEY OS: lease-fenced workflow step persistence |
+| #148 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-execution-steps-v3` | KEY OS: lease-fenced workflow step persistence |
+| #149 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-step-persistence` | KEY OS: lease-fenced workflow step persistence |
+| #150 | open · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-step-persistence-final` | KEY OS: lease-fenced workflow step persistence |
+| #151 | open · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-steps-integrated` | KEY OS: workflow execution, durable effects and signed provider reconciliation |
+| #152 | open · draft | `feature/key-os-workflow-steps-integrated` | `feature/key-os-developer-handoff-v1-current` | KEY OS: explicit developer document handoff milestones |
+| #153 | closed, not merged · draft | `feature/key-os-phase2-won-milestone-ui` | `validation/rc-0.3-proxy-contract-2026-12-12` | RC-0.3: reject non-canonical CRM route aliases |
+| #154 | open · draft | `feature/key-os-phase2-won-milestone-ui` | `docs/key-os-crm-permission-sales-contract-2026-12-13` | docs(KEY OS): record CRM permission and sales integration contract |
+| #155 | merged | `main` | `integration/mvp-baseline-2026-12-13` | docs(integration): establish clean Phase A MVP integration baseline |
+| #156 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync latest main into MVP integration line |
+| #157 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync PR preservation register from main |
+| #158 | open · draft | `integration/pr-1-151-preservation-2026-12-13` | `feature/crm-interaction-http-vertical-slice` | integration: import auth and first CRM runtime slice (#131, #137) |
+| #159 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync PR technical reconciliation from main |
+| #160 | open · draft | `main` | `integration/mvp-code-2026-12-13` | draft(integration): Phase A MVP candidate — auth, CRM and agent workspace |
+| #161 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync runtime and CI reconciliation findings |
+| #162 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync latest main audit checkpoint |
+| #163 | merged | `main` | `integration/crm-first-slice-clean-import-2026-12-13` | integration: import first employee-auth and CRM runtime slice |
+| #164 | merged | `main` | `integration/manager-mfa-local-admin-slice-2026-12-13` | integration: complete manager MFA and Local Admin CRM workflow |
+| #165 | merged | `main` | `integration/finance-exact-money-boundary-2026-12-13` | integration: enforce exact finance decimal inputs |
+| #166 | merged | `main` | `integration/argon2id-decision-record-2026-12-13` | docs: record Argon2id implementation checkpoint |
+| #167 | merged | `main` | `integration/infrastructure-and-recovery-docs-2026-12-13` | docs: preserve infrastructure and disaster recovery baseline |
+| #168 | open · draft | `main` | `integration/pr145-phase-a-extraction-2026-12-13` | Phase A A1: bounded real-estate catalogue foundation |
+
+## Verification boundaries
+
+- This register is generated from GitHub PR metadata, not from a complete file-by-file diff of every PR.
+- No PR is automatically classified as safe to merge from its title or state.
+- CI monthly quota is exhausted; no new CI success is claimed.
+- PostgreSQL/browser/E2E execution is not claimed unless separately recorded for the specific candidate.
+- Next reconciliation must compare current main with the candidate head and list unique files/commits; then select bounded missing functionality. Avoid more broad architecture audits.
