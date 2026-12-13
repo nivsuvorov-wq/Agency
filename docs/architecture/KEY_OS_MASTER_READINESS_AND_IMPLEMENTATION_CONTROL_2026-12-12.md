@@ -1518,3 +1518,8 @@ WP-0.4cj integrity refinement: the pure transaction plan revalidates batch/line 
 P0 — ежедневный управленческий обзор и корректность обязательств/остатков/ДДС/агентского carry-forward, затем разрешённая интеграционная и браузерная приёмка. P1 — минимальная read-only Точка интеграция одного счёта с простым импортом и ручными исключениями. P2 — P&L/ROMI/бюджеты/прогнозы после утверждения политик.
 
 UI wording исправлен так, чтобы формы только регистрировали уже совершённые в банке/кассе платежи. Test AUTHORED / NOT_RUN. Никаких тестов, Actions, DB, миграций, browser, bank API или deployment не запускалось. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+### WP-0.4cl — executive management finance summary
+
+The existing Local Admin Finance workspace now includes an executive summary: per-account confirmed balances, period reconciled external inflow/outflow/net by currency, pending amounts separately, internal transfers separately, accrued expense obligations with registered/reconciled payments and remaining balance, and cumulative agent compensation with historical outstanding distinct from payable availability. Event Core overview excludes internal-transfer legs from external movement totals and exposes a separate internal-transfer breakdown. UI aggregation uses exact decimal arithmetic and never combines currencies. Expense totals are withheld when the register is truncated. Tests AUTHORED / NOT_RUN; no runtime, browser, DB, migration, Actions, bank or deployment acceptance. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
