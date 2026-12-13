@@ -362,3 +362,8 @@ A direct SQL-header/DDL pass refined the manifest's base chain. Main 003 creates
 The manifest dependency table has been corrected: 022 alters key_leads and does not require key_users; 023 does require 003; 025 requires 023 + 011 + 005; 029 requires 021 + 005; other actor/user references explicitly depend on 003. Fresh install must begin the proposed 021–040 sequence only after the approved existing main chain through 020. Upgrade must verify actual applied history/checksums. See AP-01 proposal §§15.3–15.4.
 
 This is static dependency review only; no migration was applied or executed.
+### AP-01 canonical transaction boundary (2026-12-13)
+
+The donor DDL pass found that 034_crm_attachments.sql and 074_calendar_event_command_idempotency.sql have no explicit BEGIN/COMMIT; the other 17 donor files do. The canonical runner must own one transaction per migration and commit DDL + migration-history ID/checksum atomically. Canonical SQL must therefore be normalized without donor transaction-control statements; runner must wrap every canonical file, including the two unwrapped donors. This avoids a donor COMMIT prematurely committing DDL before the history row.
+
+Donor 025 adds constraints without existence guards and needs a strict preflight/ledger-controlled one-time application; donor 026 seeds lifecycle events for existing deals and needs seed/sequence collision preflight. See AP-01 proposal §15.5. No SQL or runner implementation was changed; no database execution occurred.
