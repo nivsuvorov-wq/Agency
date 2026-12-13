@@ -492,7 +492,7 @@ candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
 
 | Canonical ID / proposed filename | Donor ref + original filename | Git blob SHA | Depends on | Current disposition |
 |---|---|---|---|---|
-| 021_background_job_queue.sql | feature/key-os-phase2-won-milestone-ui / 020_background_job_queue.sql | 7eae5a2488302e8934149167a331995b23e8e68b | main 001 (pgcrypto) | Candidate; queue only |
+| 021_background_job_queue.sql | feature/key-os-phase2-won-milestone-ui / 020_background_job_queue.sql | 7eae5a2488302e8934149167a331995b23e8e68b | main 001 (pgcrypto; UUID generation) | Candidate; queue only |
 | 022_lead_request_type_purchase.sql | New bounded migration; no donor | — | main 001 leads; main 003 users; AP-02 ingress contract | Must author; nullable legacy intent, purchase-only new ingress, unresolved history |
 | 023_real_estate_catalog.sql | integration/pr145-phase-a-extraction-2026-12-13 / 020_real_estate_catalog.sql | 59950697b33a21506aa7958b27e7b0087cad40a5 | main 003 users | Rewrite with availability/price timestamp CHECKs; no property status |
 | 024_buyer_matching.sql | feature/key-os-phase2-won-milestone-ui / 024_buyer_matching.sql | c6ac91a6ac0ca85110846e6faf9469545f0f96c5 | 022, 023, main 001 leads + main 003 users | Candidate; enforce purchase-only requirements |
@@ -503,8 +503,8 @@ candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
 | 029_workflow_trigger_outbox.sql | feature/key-os-phase2-won-milestone-ui / 040_workflow_trigger_outbox.sql | ad9cec1959c6d1b89892a55f0705e60740e45ea3 | 021 + main 005 audit events | Candidate; narrow outbox only |
 | 030_crm_showing_integrity.sql | feature/key-os-phase2-won-milestone-ui / 054_crm_showing_integrity.sql | 19a9b3c65a323b7cd9d4f287bfbd8fad9073aa13 | 028 + main 003 interactions/users | Candidate after historical event preflight |
 | 031_crm_showing_recontact_tasks.sql | feature/key-os-phase2-won-milestone-ui / 055_crm_showing_recontact_tasks.sql | ffd40e8d72af6fd2d3fd0ec2373bb7987ea010a5 | 030 + main 003 tasks | Defer from first executable allowlist pending owner scope decision |
-| 032_calendar_event_properties.sql | feature/key-os-phase2-won-milestone-ui / 057_calendar_event_properties.sql | fc2f5b27aa3656a2f8fa735e0f23b23f424f2000 | 023, 028, 030 | Candidate; showing-only property link |
-| 033_calendar_event_command_idempotency.sql | feature/key-os-phase2-won-milestone-ui / 074_calendar_event_command_idempotency.sql | 19c3725477c487f8de41119d96e696bd7365c7ae | 028 + runner transaction | Harden with TRUNCATE guard; command/event atomicity required |
+| 032_calendar_event_properties.sql | feature/key-os-phase2-won-milestone-ui / 057_calendar_event_properties.sql | fc2f5b27aa3656a2f8fa735e0f23b23f424f2000 | 023, 028, 030 + main 003 (key_users) | Candidate; showing-only property link |
+| 033_calendar_event_command_idempotency.sql | feature/key-os-phase2-won-monestone-ui / 074_calendar_event_command_idempotency.sql | 19c3725477c487f8de41119d96e696bd7365c7ae | 028 + main 003 (key_users) + runner transaction | Harden with TRUNCATE guard; command/event atomicity required |
 | 034_buyer_matching_v2_requirement_metadata.sql | feature/key-os-phase2-won-milestone-ui / 062_buyer_matching_v2_requirement_metadata.sql | 4f374e1574bd84533d62a5744713ece39407598d | 024; PostgreSQL 16 target | Candidate; JSONPath supported on PG16 |
 | 035_calendar_event_property_feedback.sql | feature/key-os-phase2-won-milestone-ui / 063_calendar_event_property_feedback.sql | f5057986d446ac21b65d7931ec516d134e3605fe | 030, 032, main 003 users | Harden with TRUNCATE guard and approved actor/end-time enforcement |
 | 036_workflow_outbox_property_feedback_events.sql | feature/key-os-phase2-won-milestone-ui / 064_workflow_outbox_property_feedback_events.sql | 55d73b4834fdd5131a63df78299230848d6e547f | 029, 035 | Candidate after existing event/entity type preflight |
@@ -549,3 +549,42 @@ Additional exact main source identities:
 The corrected dependency graph is acyclic. In particular 029 depends on 021 and main 005; 031 depends on 030 and main 003 but remains deferred; 032 does not depend on 031; 035 depends on 030/032 and main 003; 036 depends on 029/035. The first-release graph can omit 031 without breaking 032–040.
 
 Inventory row count is 20 (IDs 021 through 040 inclusive). Migration 040 is the final row; no 041 slot is implied.
+
+### 15.3 Dependency graph reconciliation against actual main foundation tables (2026-12-13)
+
+A direct review of the main SQL files corrected the earlier shorthand dependencies. The foundation is split across distinct migrations:
+
+| Main migration | Confirmed objects | Relevant downstream use |
+|---|---|---|
+| 001_init.sql | pgcrypto, key_contacts, key_leads, key_lead_events | 021 UUID generation; 022 request_type column; 024 lead FK; 028 lead/contact references |
+| 003_crm_interactions_tasks.sql | key_users, key_interactions, key_tasks | 023 catalog actors; 024 matching actors; 026 lifecycle actors; 028 calendar actors; 030 showing integrity; 031 task extension; 032/033/035/040 actor references |
+| 005_crm_audit_events.sql | key_audit_events (actor FK to key_users) | 025 deal audit insert path; 029 workflow outbox source event |
+| 009_relational_integrity_constraints.sql | key_leads(lead_id,contact_id) unique + composite interaction/task FKs | 028 calendar pair integrity target; 030 interaction/event integrity |
+| 011_crm_deals.sql | key_deals, immutable deal insert audit trigger | 025 inventory refs and audit-function replacement; 026 lifecycle events |
+| 020_crm_history_integrity.sql | existing history FKs and task-assignment integrity | Preserve unchanged; do not treat as donor migration |
+
+**Corrected dependency edges (object-level):**
+- 021 → 001 (pgcrypto only; no key_users FK).
+- 022 → 001 (key_leads).
+- 023 → 003 (key_users).
+- 024 → 001 (key_leads), 003 (key_users), 023 (key_properties), 022 (purchase request contract).
+- 025 → 011 (key_deals), 023 (key_properties/key_projects), 005 (key_audit_events).
+- 026 → 011 (key_deals), 003 (key_users).
+- 027 → no hard FK to key_users in donor DDL; actor UUID retention policy remains an explicit decision.
+- 028 → 001 (leads/contacts), 003 (users), 009 (lead/contact composite uniqueness).
+- 029 → 021 (background jobs), 005 (audit events).
+- 030 → 028 (calendar events), 003 (users/interactions), 009 (lead/contact pair integrity).
+- 031 → 030 (calendar event FK), 003 (tasks); deferred from first-release allowlist unless owner includes it.
+- 032 → 023 (properties), 028 (events), 003 (linked_by user).
+- 033 → 028 (calendar events), 003 (actor user).
+- 034 → 024 (buyer requirements).
+- 035 → 030 (showing integrity), 032 (event-property relation), 003 (actor user).
+- 036 → 029 (outbox), 035 (feedback event types).
+- 037 → 035 (feedback lookup index).
+- 038 → 026 (lifecycle events), 027 (attachments).
+- 039 → 027 (attachments), 038 (signed-contract lifecycle evidence).
+- 040 → 027/038 (evidence attachment/lifecycle) and 003 (manager actor lookup).
+
+**Important:** main migration 005 is a mandatory dependency omitted from the earlier abbreviated foundation-anchor table. key_users is created in 003, not 001. The manifest dependency graph is now corrected at the table/object level. Migration 031 remains optional/deferred and is not a dependency of 032–040; it must not be pulled into the executable set implicitly.
+
+This graph is still a static DDL review. It does not prove that the target database actually applied the main migrations in this order; the deployed database's migration history remains a separate required input.
