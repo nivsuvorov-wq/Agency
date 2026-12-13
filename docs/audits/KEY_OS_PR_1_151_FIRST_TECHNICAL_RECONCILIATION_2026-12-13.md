@@ -502,8 +502,8 @@ This checkpoint is a static GitHub source/document comparison. It does not claim
 
 ### Outstanding policy and acceptance items
 
-- The current login service still issues MFA enrollment/login pre-auth challenges to manager/admin accounts. This conflicts with the separate owner decision dated 2026-12-12 that MFA is deferred for every role and password-authenticated managers/admins may receive a normal session. Route mounting permission does not silently resolve that policy conflict; reconcile the login behavior before treating manager/admin login as accepted.
-- MFA enrollment key custody/rotation and recovery/reset operations remain operational gaps.
+- At the time of this initial checkpoint, the login service still issued MFA enrollment/login pre-auth challenges to manager/admin accounts. This finding was superseded by the later 2026-12-13 MFA policy reconciliation and runtime follow-up recorded below: password login now issues a normal session for every role, and MFA services/configuration are deferred at runtime.
+- MFA enrollment key custody/rotation and recovery/reset are deferred future scope, not first-slice startup or login prerequisites. Do not describe MFA as operational.
 - Exact HTTPS Origin values, session idle/absolute lifetime values, rate-limit policy/secrets, trusted proxy/TLS topology, bootstrap/provisioning and migration sequence require environment-specific review.
 - Actual HTTP positive/negative acceptance against a disposable PostgreSQL database remains outstanding. Source mounting is not runtime acceptance.
 - Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
