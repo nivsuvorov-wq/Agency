@@ -290,3 +290,12 @@ A single process/domain contract now connects intake, assignment, needs discover
 `operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md`
 
 This is a documentation/acceptance baseline, not an implementation claim. Critical semantic gates: deal is created at confirmed booking; booking is not `won`; `won` requires signed-contract confirmation; expected commission is not cash; partial receipts/refunds are separate movements; agent payout is separate from accrual. Developer booking confirmation requires no separate uploaded link/document, while finance commission basis requires verified partner terms/evidence. No code, schema, API, UI, permissions or finance calculations changed. No tests/CI/database/browser acceptance run.
+
+
+## 14. Buyer journey traceability matrix (2026-12-13)
+
+The next required artifact — one end-to-end traceability matrix — has been created:
+
+`../audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md`
+
+It maps the 14 buyer-to-commission steps to current modules, canonical data owners, operational roles, operations, dependencies, source status and missing acceptance. It does not assign a false ready percentage and does not treat SOURCE_PRESENT as acceptance. The matrix preserves the developer-owned inventory/booking boundary and the latest Finance rules. It is documentation-only; no tests/CI/DB/browser/deployment acceptance was run.
