@@ -10507,3 +10507,254 @@ Decision Center is architecturally feasible as a manager-only read-only composit
 It is not release-ready. The broad operations task-row scope defect, canonical Event Core runtime/configuration gate, BFF route parity defects, protected action enforcement, source-specific freshness and end-to-end acceptance remain open. Workflow execution infrastructure must be independently reviewed before any activation; this WP authorizes none.
 
 Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, workflow activation, external provider, test, CI, runtime, browser, database or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 68. WP-09I — Goal, Planning and Performance Management Architecture
+
+### 68.1 Purpose and boundary
+
+KEY OS goal management must connect organization priorities, period plans, team/agent commitments, operational execution and verified outcomes without creating a parallel KPI engine or treating every activity count as business value.
+
+The target hierarchy is:
+
+1. **Organization objectives** — strategic outcomes and constraints approved by the owner.
+2. **Period goals** — monthly/quarterly measurable outcomes with explicit scope, baseline, target and owner.
+3. **Team contribution plan** — how the team contributes to the period goals, with dependencies and capacity assumptions.
+4. **Agent commitments** — individually attributable targets, where the metric's attribution rule supports individual accountability.
+5. **Operational drivers** — lead response, follow-up, meetings/showings, qualification, property matching and deal progression.
+6. **Actual outcomes** — bookings, signed contracts, completed deals and reconciled financial facts, kept distinct.
+7. **Management review** — explain variance, choose a permitted action, verify the canonical result and revise only future plan versions through an authorized process.
+
+This is a management model over existing canonical records and analytics. It is not a new task lifecycle, CRM status model, finance ledger, forecasting engine, employee capacity system or compensation calculator.
+
+### 68.2 Existing source capability and static findings
+
+Static inspection on `feature/key-os-phase2-won-milestone-ui` confirms:
+
+- `agent-kpi-repository.mjs` already supports manager-only monthly KPI plans, active-agent listing, plan versioning, idempotent plan creation, audit event insertion and performance calculation.
+- Plan period is a UTC month anchor (`YYYY-MM-01`). Targets accept one to seven unique metrics from a fixed seven-metric allowlist. Target values are numeric, non-negative and bounded.
+- Creating a plan locks an agent+period key, verifies the agent is active, assigns the next integer version and writes the plan and target rows in one transaction. Repeating the same idempotency key and payload returns the prior plan; changed payload under the same key conflicts.
+- Plan listing/performance selects the latest version per agent and month. Historical versions are not surfaced by these current read methods.
+- KPI performance only returns agents who have a plan for the selected month; active agents without a plan are not represented in that result.
+- The seven existing metrics are `leads_received`, `first_responses`, `average_first_response_hours`, `meetings_logged`, `bookings`, `completed_deals`, and `completed_tasks`.
+- Actuals use different attribution rules: leads by current `responsible_user_id`; first response by the actor of the first qualifying outbound interaction; meetings by outbound interaction actor with channel `meeting`; bookings/completed deals by immutable `booking_agent_id`; completed tasks by `assigned_to`.
+- The first-response query bounds the first outbound interaction timestamp to the selected month, while lead receipt counts are bounded by lead `received_at`. These are event-period and receipt-period measures, not a single matched lead cohort. A first response in the selected month may belong to a lead received earlier.
+- `meetings_logged` counts logged outbound interactions whose channel is `meeting`; it does not by itself prove a scheduled showing occurred, attendance was held or feedback was recorded.
+- `average_first_response_hours` is elapsed wall-clock time between `received_at` and the qualifying outbound interaction; it is not a working-hours SLA.
+- The performance response returns target, actual, achieved and attainment percentage. A zero target has no attainment percentage. Average response time is treated as lower-is-better; other metrics are higher-is-better. This does not constitute a forecast or weighted composite score.
+- Event Core exposes GET plan listing/performance and a POST plan creation path protected by mutation-request verification. The repository enforces active manager role, but the inspected route does not demonstrate a dedicated KPI-plan named-action authorization check.
+- Local Admin BFF allowlist currently exposes GET only for `/api/crm/kpi/plans`; the POST path is not forwarded. The KPI plan UI remains explicitly gated. Event Core route presence therefore does not mean the feature is usable end-to-end.
+- Sales analytics already has broader lead/deal cohort and signed-contract semantics. KPI actuals must not be presented as interchangeable with Sales dashboard metrics.
+
+Static source hashes:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/agent-kpi-repository.mjs` | `321be6fd64d16c90bffac2ba37c2aceb5457ef00` |
+| `apps/event-core/server/src/crm-sales-analytics-repository.mjs` | `659397ecb40fb9f8252bbe8e5b014e32fa3744ca` |
+| `apps/event-core/server/src/crm-widget-aggregation-repository.mjs` | `a04f7c992fe686c23f1b5b8272cf1e434dd59340` |
+| `apps/event-core/server/src/crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+### 68.3 Goal and plan object model
+
+The target model is deliberately small and versioned:
+
+- **Objective**: stable identity, title, strategic rationale, owner, status, horizon and links to child goals. No arbitrary KPI values embedded in prose.
+- **Goal**: objective/parent reference, metric definition, target value, unit, period, scope, owner, baseline/as-of, aggregation rule and version.
+- **Contribution plan**: team or agent contribution to a goal, with explicit attribution method and dependencies. A contribution is not automatically additive to the organization target.
+- **Plan version**: immutable snapshot of approved target values and metric definitions for a period. Revisions create a new version with author, timestamp and reason; historical versions remain queryable.
+- **Actual observation**: read-only value from an existing canonical repository, tagged with metric-definition version, period semantics, attribution basis, generatedAt/asOf and freshness.
+- **Review record**: optional durable management decision only if existing audit events and canonical commands cannot already preserve the needed evidence. Do not introduce it by default.
+
+The existing `key_agent_kpi_plans` is the current agent-month plan implementation. It must not be silently repurposed as an organization/team objective hierarchy. A future hierarchy may require an additive schema, but only after an owner-approved data model and migration plan; no schema change is authorized by this WP.
+
+### 68.4 Metric dictionary and attribution contracts
+
+Every measurable goal must declare:
+
+- metric key and immutable definition version;
+- numerator, denominator and inclusion/exclusion rules where applicable;
+- event timestamp vs cohort timestamp;
+- owner attribution basis;
+- unit/currency and rounding;
+- direction (higher/lower/band);
+- aggregation rule (sum, count, ratio, average, median, distinct count);
+- target period, timezone and calendar basis;
+- source repository and source-of-truth record;
+- freshness and missing-data behavior.
+
+Required distinctions:
+
+| Metric | Canonical basis | Must not be confused with |
+|---|---|---|
+| Leads received | `received_at` period | Leads currently assigned |
+| Leads assigned | Assignment history/current owner, explicitly selected | Leads received |
+| First response | First qualifying outbound interaction after receipt | Any activity, inbound reply or actual successful contact |
+| First-response time | Elapsed receipt-to-first-outbound interval | Working-hours SLA |
+| Meetings logged | Outbound interaction with meeting channel | Scheduled calendar event, held showing or completed feedback |
+| Showings held | Calendar event + recorded held attendance | Meetings logged |
+| Bookings | Deal `booked_at`, immutable booking-agent snapshot | Leads with at least one booking |
+| Signed contracts | First contract-signed milestone using signed business timestamp | Booking or operational completion |
+| Completed deals | Canonical terminal completed milestone | Signed contracts |
+| Completed tasks | Task completion timestamp and assignee | Sales outcome or quality of work |
+| Commission expected | Expected/confirmed commission basis | Accrued or received cash |
+| Bank-reconciled receipts | Reconciled external bank movement | Expected commission or allocation |
+
+No composite score or team total may combine counts, durations, ratios and currency amounts without an explicit mathematical definition and a meaningful denominator.
+
+### 68.5 Planning and review cadence
+
+The recommended operating cadence is:
+
+- **Annual/strategic horizon**: a small number of owner-approved objectives and constraints; not a detailed agent quota calendar.
+- **Quarterly review**: adjust strategic priorities and dependencies; preserve closed period history.
+- **Monthly planning**: approve organization/team goals, derive agent commitments only where attribution and workload make sense, record baseline and plan version.
+- **Weekly review**: inspect leading indicators, data quality, workload distribution and risks; do not rewrite targets merely to make actuals look achieved.
+- **Daily operations**: use Today/Needs Attention/Decision Center and canonical tasks, not KPI-plan editing.
+- **Period close**: freeze the reporting period, reconcile source data and document any approved correction without overwriting prior observations.
+
+Planning windows must use an explicit organization timezone and calendar policy. The existing KPI implementation uses UTC month boundaries; the UI must label that basis until a separate organization timezone policy is approved. No workday, holiday or business-hours adjustment may be inferred.
+
+### 68.6 Plan governance and change control
+
+The current plan repository provides transactional creation, version increment, idempotency and audit insertion, but the product contract still needs explicit governance:
+
+- Who may propose, approve, revise and close a plan?
+- Does a plan become effective immediately or after an approval step?
+- Are targets frozen after period start, or may a new version apply prospectively?
+- How are mid-period agent onboarding, leave, reassignment and part-time schedules handled?
+- Can a metric be excluded from a particular agent's plan, and how is that absence displayed?
+- What is the effective-date rule when an agent changes teams or lead ownership?
+- How are corrections to source facts handled without rewriting historical plan snapshots?
+
+Until decided, do not invent approval states, plan locks, compensation consequences or retroactive target changes. Preserve existing behavior as an internal capability behind the closed UI/BFF gate.
+
+### 68.7 Variance and forecast boundary
+
+Variance views should compare target and actual using the metric's own direction and period basis. They must show:
+
+- target;
+- actual as of timestamp;
+- absolute variance;
+- attainment percentage only when mathematically meaningful;
+- remaining period and required run rate only when the metric is additive and the period calendar is known;
+- data completeness/freshness;
+- attribution and denominator.
+
+A linear calendar-day pace is a descriptive heuristic, not a forecast. A run rate based on early-month performance is not a calibrated prediction. No probability of closing, expected revenue or expected commission should be generated from stage age or activity counts alone.
+
+A future forecast requires historical backtesting, matured cohorts, cancellation treatment, source/agent attribution stability, confidence intervals, drift monitoring and a separate owner-approved model. Until then, label projections as scenarios or simple pace indicators, never "forecast".
+
+### 68.8 Team and agent fairness safeguards
+
+- Do not compare agents on raw totals when lead allocation, tenure, schedule, source mix or portfolio differ.
+- Do not infer agent capacity without approved work schedules and workload policy.
+- Separate current lead owner from first-response actor, meeting actor, task assignee and immutable booking-agent snapshot.
+- Show sample sizes and denominators; suppress or qualify small-sample comparisons.
+- Missing plan is "no plan", not zero target or failed performance.
+- Missing actual due to source failure is unknown/stale, not zero.
+- A zero target must not produce divide-by-zero or a misleading 100% attainment.
+- Lower-is-better metrics such as response time must reverse variance direction.
+- No leaderboard, punitive ranking, compensation deduction or automated performance verdict is authorized by this section.
+- Agent self-service KPI/finance expansion is not implied; finance remains manager-only and agent finance remains deferred.
+
+### 68.9 Information architecture
+
+Manager Planning and Performance area should compose:
+
+1. **Objectives** — strategic outcomes and linked goals.
+2. **Plans** — monthly/quarterly versions, owners, targets and approvals if later authorized.
+3. **Team contribution** — distribution of commitments and dependencies, not unsupported capacity.
+4. **Agent plan vs actual** — metric dictionary, attribution, period and data quality.
+5. **Variance review** — explain drivers using canonical lead/deal/task evidence.
+6. **History** — plan versions and source corrections, with immutable audit evidence.
+7. **Decision handoff** — deep link to Decision Center or canonical record; no direct mutation outside existing command contracts.
+
+Agent view, if separately approved, should expose only the agent's own permitted plan and source-scoped performance, not team-wide or other-agent results. No such permission or route is approved here.
+
+### 68.10 Implementation backlog
+
+| Priority | Work item | Exit condition |
+|---|---|---|
+| P0 | PLAN-01 Keep KPI plan write UI gated | No BFF bypass or direct Event Core client path |
+| P0 | PLAN-02 Add dedicated named-action authorization before any future activation | Owner-approved action, manager scope, audit and mutation protection |
+| P0 | PLAN-03 Canonical BFF POST parity | Exact route/method/body allowlist plus negative tests |
+| P1 | PLAN-04 Publish metric dictionary and attribution labels | UI and API share versioned definitions |
+| P1 | PLAN-05 Correct first-response cohort/event-period presentation | Separate receipt cohort from first-response event period |
+| P1 | PLAN-06 Include agents without plans as explicit no-plan rows | No silent omission or zero substitution |
+| P1 | PLAN-07 Add plan history/version comparison | Preserve old versions and reason for revision |
+| P1 | PLAN-08 Add plan effective-date/governance policy | Owner decisions on approval, freeze and prospective changes |
+| P1 | PLAN-09 Align UTC period boundaries with approved organization timezone | Explicit timezone and period labels |
+| P1 | PLAN-10 Connect goals to existing Decision Center evidence | No second task/exception lifecycle |
+| P2 | PLAN-11 Organization/team objective hierarchy | Owner-approved schema and migration design |
+| P2 | PLAN-12 Capacity-aware planning | Work schedules and workload policy supplied and accepted |
+| P2 | PLAN-13 Forecasting | Backtested model, calibrated uncertainty and separate approval |
+
+### 68.11 Open owner decisions
+
+1. What are the organization's strategic objectives and their review horizon?
+2. Which metrics are mandatory for every agent, and which are role/portfolio-specific?
+3. Who proposes and who approves monthly agent targets?
+4. Are plan revisions allowed after period start, and do they apply prospectively only?
+5. Which organization timezone and working calendar govern reporting and SLA-like indicators?
+6. Should team goals be manually entered or derived from approved agent plans?
+7. Which fairness adjustments are acceptable for tenure, lead allocation and schedule?
+8. Is an agent-facing personal plan view in first release, or manager-only?
+9. Should durable review records be added, or are existing audit events sufficient?
+
+These decisions remain OPEN. Existing agent KPI manager-only behavior is not a product approval for a wider goals module.
+
+### 68.12 Acceptance scenarios
+
+1. Every goal has a stable identity and explicit owner.
+2. Every metric has a versioned definition.
+3. Every target declares unit, period and aggregation.
+4. Event-period and cohort-period measures are distinguishable.
+5. Every actual identifies its canonical source.
+6. Every actual identifies its attribution basis.
+7. Missing plan is shown as no plan, not zero.
+8. Agents without plans are not silently omitted from team review.
+9. Missing source data is not rendered as zero.
+10. Stale/failed/unauthorized source states remain distinct.
+11. Zero target does not create divide-by-zero or false attainment.
+12. Lower-is-better metrics reverse achievement direction.
+13. First response is not represented as proof of successful contact.
+14. First-response event-period count is not mislabeled as same-month lead cohort conversion.
+15. Meeting logged is not represented as held showing.
+16. Booking is not represented as signed contract.
+17. Signed contract is not represented as completed deal.
+18. Expected commission is not represented as cash received.
+19. Current lead owner is not substituted for immutable booking-agent attribution.
+20. Task assignee is not substituted for sales outcome attribution.
+21. Team totals reconcile to the selected scope and period.
+22. Ratios show their numerator and denominator.
+23. Small samples are qualified and not ranked as reliable performance.
+24. No unsupported agent capacity is inferred.
+25. Plan versions are immutable and revisions auditable.
+26. Repeating identical plan create request is idempotent.
+27. Reusing an idempotency key with changed payload conflicts.
+28. Unauthorized roles cannot list or create manager KPI plans.
+29. KPI plan POST remains inaccessible through BFF until exact route and named-action gates pass.
+30. UI gate remains closed until canonical E2E acceptance.
+31. Period boundaries display the actual timezone basis.
+32. Calendar-day pace is labelled heuristic, not forecast.
+33. Forecast is not shown without calibrated/backtested model.
+34. Plan revision does not rewrite historical actuals.
+35. Decision Center deep links to canonical evidence and does not create duplicate tasks.
+36. KPI metrics do not become automatic compensation decisions.
+37. No agent finance workspace or permission is introduced.
+38. No source command is replayed after read-back failure.
+39. No organization/team goal schema is added without owner approval.
+40. All acceptance scenarios are evidenced against canonical Event Core, not Local Demo.
+
+### 68.13 Readiness verdict
+
+A manager-only monthly agent KPI plan and performance slice already exists. It is a useful first building block, but it is not yet a complete organization goal hierarchy or governed planning system. Its current metric attribution and period semantics are heterogeneous and must be made visible before targets are used for consequential performance decisions.
+
+The KPI plan write path is not end-to-end available: the UI remains gated, Local Admin BFF allowlist exposes GET only, and the inspected Event Core POST route does not demonstrate a dedicated named-action check. Do not remove the gate or activate plan writes under this documentation.
+
+First release should retain existing read-only manager KPI visibility and focus on metric definitions, attribution, period semantics and trustworthy variance. Organization/team objective hierarchy, plan approval, capacity-aware quotas, agent self-service and calibrated forecasting remain future-phase work pending owner decisions.
+
+Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, plan, target, workflow, test, CI, runtime, browser, database or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
