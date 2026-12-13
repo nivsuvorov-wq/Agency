@@ -337,3 +337,11 @@ AP-01 execution remains BLOCKED: no applied migration history, disposable Postgr
 This is a dependency-ordered acceptance plan, not evidence that any package has passed. AP-00 is **STATIC REVIEW COMPLETE**. AP-01 is **PREPARATION IN PROGRESS / EXECUTION BLOCKED**; the registry proposal is not yet approved or executable. AP-02 through AP-08 are **NOT STARTED / NOT ACCEPTED** unless separate execution evidence is linked. Current release remains:
 
 **INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
+
+### AP-01 runner-boundary reconciliation (2026-12-13)
+
+A second-pass review found that the current Event Core PostgreSQL acceptance script is not a migration runner. It validates a disposable PostgreSQL 16 target and then invokes tests that explicitly read/apply SQL files; there is no Event Core manifest-backed db:migrate command or canonical migration-history/checksum registry in the inspected server package. Selected migrations are repeated in test code, but this is not full-chain upgrade/rerun acceptance.
+
+The Local Admin draft migrator is a separate tool for Local Admin docs/db/migrations, not Event Core server/sql. It has advisory locking, per-file transaction and SHA-256 history, but its own executable target guard only checks KEY_ALLOW_INTERNAL_MIGRATIONS and URL presence; host/database validation is in the acceptance wrapper, not the migrator. Do not reuse it as a deployment/Event Core runner.
+
+**New AP-01 blocker:** design and implement an Event Core-specific explicit immutable manifest + runner with a target guard before database connection, serialized execution, per-migration atomic history/checksum, fail-closed unknown history, and separate fresh-install/known-baseline upgrade modes. Pin PostgreSQL 16 as the current candidate acceptance target. No runner/source/SQL code was changed. AP-01 remains preparation-only / execution-blocked; no PostgreSQL or CI tests were run.
