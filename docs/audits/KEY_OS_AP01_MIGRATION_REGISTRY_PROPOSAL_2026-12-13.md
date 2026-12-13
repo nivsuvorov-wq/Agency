@@ -87,7 +87,7 @@ The IDs and filenames in the first column are proposed canonical names for a fut
 | 025 `025_canonical_booking_inventory.sql` | Phase2: `025_canonical_booking_inventory.sql` | `5978c1fb3947f0e4b88bd78dd43178773458dd52` | Add canonical project/property references to CRM deal booking record; depends on catalogue and main `key_deals`. Must not mutate developer stock or imply an inventory lock. |
 | 026 `026_deal_lifecycle.sql` | Phase2: `026_deal_lifecycle.sql` | `95c6257dd86467d82b0a0742c07f4fc0d21e441f` | Append-only deal lifecycle seeded from booking; depends on main deals/users. |
 | 027 `027_crm_attachments.sql` | Phase2: `034_crm_attachments.sql` | `f11f66be91628d5506c7f4c7d642a583cf5db617` | Private attachment metadata foundation for optional signed-contract evidence; file bytes/storage service are not created by SQL. |
-| 028 `028_crm_calendar_events.sql` | Phase2: `035_crm_calendar_events.sql` | `9d44fcc7fa3091643a05eeb85725ce6e0aa27538` | Canonical CRM calendar event; depends on main leads/contacts/users. |
+| 028 `028_crm_calendar_events.sql` | Phase2: `035_crm_calendar_events.sql` | `9d44fcc7fa3091643a05eeb85725ce6e0aa27538` | Canonical CRM calendar event; depends on main leads/contacts/users. Add a composite `(lead_id, contact_id)` FK to main 009's `key_leads_lead_contact_uq` after mismatch preflight. |
 | 029 `029_workflow_trigger_outbox.sql` | Phase2: `040_workflow_trigger_outbox.sql` | `ad9cec1959c6d1b89892a55f0705e60740e45ea3` | Narrow transactional audit→outbox boundary. Depends on main audit events and 021 queue; does not require the generic workflow engine. |
 | 030 `030_crm_showing_integrity.sql` | PR #151: `054_crm_showing_integrity.sql` | `19a9b3c65a323b7cd9d4f287bfbd8fad9073aa13` | Extend existing calendar events with showing purpose, responsible agent and explicit attendance outcome. Depends on 028 and main interactions/users. |
 | 031 `031_crm_showing_recontact_tasks.sql` | PR #151: `055_crm_showing_recontact_tasks.sql` | `ffd40e8d72af6fd2d3fd0ec2373bb7987ea010a5` | Event-scoped no-show follow-up task without fabricating an interaction. Depends on 030 and main tasks. |
@@ -282,3 +282,30 @@ The static dependency review now has four cross-cutting blockers before a final 
 4. Complete the purchase-only `request_type` data preflight and lead `contract_signed → won` cross-aggregate command design.
 
 These are review findings, not proposed code changes. No SQL or runtime tests were run.
+
+### 10.9 Per-migration DDL transaction and rerun review
+
+| Proposed ID | Donor DDL wrapper | Static rerun / data notes |
+|---|---|---|
+| 021 queue | Explicit transaction | Tables/indexes use IF NOT EXISTS; trigger is dropped/recreated. Queue worker remains unproven. |
+| 022 request_type | Must be authored transactionally | New migration; requires legacy lead classification preflight and unresolved handling. |
+| 023 catalogue | Explicit transaction | Tables/indexes use IF NOT EXISTS; property history and command ledger have mutation guards. |
+| 024 buyer requirements | Explicit transaction | CREATE TABLE IF NOT EXISTS; embedded uniqueness/check constraints. Legacy apartment default must remain non-explicit. |
+| 025 booking refs | Explicit transaction | Adds unique/FK constraints without existence guards; strict one-time ledger or guarded rewrite required. |
+| 026 lifecycle | Explicit transaction | Seeds existing deals and creates immutable lifecycle triggers; preflight existing deal/lifecycle counts and sequence conflicts. |
+| 027 attachments | **No explicit transaction in donor file** | Wrap in transaction. Actor UUID columns without user FKs require explicit decision. |
+| 028 calendar | Explicit transaction | Add composite lead/contact FK; preflight existing mismatches before constraint creation. |
+| 029 outbox | Explicit transaction | Requires main audit events + 021 queue; append-only semantics and queue linkage. |
+| 030 showing integrity | Explicit transaction | Constraint existence guarded in DO blocks; DB-level pair and actor/time rules still need review. |
+| 031 recontact tasks | Explicit transaction | Adds nullable event reference and drops interaction NOT NULL; DO-guarded constraints; verify existing task rows. |
+| 032 event-property links | Explicit transaction | Trigger validates showing purpose; property-link mutation policy after completion needs acceptance. |
+| 033 calendar idempotency | **No explicit transaction in donor file** | Wrap in transaction; update/delete guard exists but no truncate guard. |
+| 034 matching metadata | Explicit transaction | JSONPath validation requires pinned PostgreSQL version; DO guards add constraints. |
+| 035 property feedback | Explicit transaction | Append-only feedback and held-showing guards; actor binding/end-time DB enforcement not complete. |
+| 036 outbox feedback types | Explicit transaction | Drops/re-adds check constraints; apply only after 029 and record immutable checksum. |
+| 037 feedback index | Explicit transaction | Additive index; verify query plan after representative fixture load. |
+| 038 lifecycle alignment | Explicit transaction | Replaces lifecycle constraints; signed-contract check is NOT VALID for history, enforce new writes. |
+| 039 evidence retention | Explicit transaction | Locks any referenced signed-contract attachment against mutation/deletion. |
+| 040 manager validation | Explicit transaction | Manager-only signed-contract actor; optional evidence must be clean and same-deal. |
+
+This matrix is static. No SQL parser, PostgreSQL execution, EXPLAIN plan, transaction-failure simulation or migration rerun was performed.
