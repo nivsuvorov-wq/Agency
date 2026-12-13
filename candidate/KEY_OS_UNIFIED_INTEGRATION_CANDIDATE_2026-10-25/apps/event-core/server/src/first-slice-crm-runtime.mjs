@@ -41,6 +41,7 @@ import { createRealEstateCatalogRepository } from './real-estate-catalog-reposit
 import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
 import { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';
 import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-storage.mjs';
+import { createTochkaBankStatementAdapter } from './tochka-bank-statement-adapter.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -137,6 +138,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
       ) === true;
     }
   });
+  const tochkaBankStatementAdapter = createTochkaBankStatementAdapter();
   const financeRepository = createFinanceRepository(pool, {
     authorizeRecordAgentAllocation: async ({ actor }) =>
       actor.role === 'manager' && await authRuntime.authorizeAction(
@@ -228,5 +230,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     attachmentRepository
   });
 
-  return Object.freeze({ handleCrmRequest: handler });
+  return Object.freeze({
+    handleCrmRequest: handler,
+    bankIntegrations: Object.freeze({ tochka: tochkaBankStatementAdapter })
+  });
 }
