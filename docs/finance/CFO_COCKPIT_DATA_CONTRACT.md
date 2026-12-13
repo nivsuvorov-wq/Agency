@@ -496,7 +496,7 @@ The existing Local Admin Finance workspace is the first management interface; no
 - period reconciled external inflows, outflows and net movement by currency;
 - unreconciled inflows/outflows separately;
 - internal transfers separately, excluded from external cash-flow totals;
-- accrued expenses, registered payment amounts, reconciled payment amounts and remaining amount to register, only when the expense list is complete;
-- cumulative agent earned, registered payouts, pending reconciliation, historical outstanding and payable availability as distinct values.
+- accrued expenses, registered payment amounts, reconciled payment amounts, pending reconciliation amounts and remaining amount to register, only when the expense list is complete;
+- agent deal-level calculated share, registered payouts, bank-reconciled payouts, pending reconciliation, historical difference and provisional availability as distinct values. The deal-level share/availability is not final agent month-close accrual; retroactive tiers, guarantees and cross-month policy decisions are not resolved here, and no automatic agent debt is created.
 
 Event Core `getOverview` now returns `internalTransfers` separately and excludes internal-transfer legs from `movements`. UI aggregation uses exact decimal arithmetic and does not combine currencies. These are source-level changes; tests are AUTHORED / NOT_RUN. No runtime, browser, DB, migration, Actions, bank API, storage or deployment acceptance. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
