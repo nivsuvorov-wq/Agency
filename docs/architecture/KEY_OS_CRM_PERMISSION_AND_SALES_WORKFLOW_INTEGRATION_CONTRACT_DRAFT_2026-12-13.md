@@ -6436,3 +6436,88 @@ This does not authorize new finance actions, new roles, bank integrations, schem
 - The documentation update is not a source edit authorization.
 
 **WP-08L exit:** first-release scope is corrected to exclude agent finance while preserving manager finance. F-12 agent-finance work is deferred; manager finance remains within its separately approved scope. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
+
+
+## 46. WP-08M — Booking Command Static Source Trace After Agent-Finance Deferral
+
+**Scope:** continue the first-release critical path with the owner-confirmed booking policy. Agent finance is excluded per WP-08L. This is a read-only source audit against candidate tree `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` on `feature/key-os-phase2-won-milestone-ui`; no runtime/tests were run.
+
+### 46.1 Verified command path
+
+**Event Core handler — exists, but is not fully authorized.**
+- `apps/event-core/server/src/crm-http.mjs` matches `POST /api/crm/leads/:leadId/deals`.
+- It validates UUID path, manager role, empty query, configured mutation protection and a strict body allowlist: `idempotencyKey`, `bookingAgentId`, `bookedAt`, optional project/property refs and IDs.
+- It passes `principal.userId` as actor ID; the request cannot supply actor ID or contact ID.
+- It invokes `dealCommandRepository.createDeal` and returns 201 for new, 200 for duplicate.
+- **Gap:** this branch does not invoke `authorizeNamedAction` / `authorizeAction` before the repository call. Manager role plus CSRF/mutation integrity is not a substitute for the named-action contract.
+
+**Named-action registry — booking action absent.**
+- `apps/event-core/server/src/authz.mjs` registers `deal.contract.confirm_signed` and finance/document actions, but no `deal.booking.record_confirmed` entry.
+- The owner-approved product decision is manager-only recording of a developer-confirmed booking, with no mandatory developer URL/document/attachment. The suggested identifier `deal.booking.record_confirmed` remains the exact proposed identifier for the booking command; it must be added to the registry and enforced only as part of the separately authorized source tranche.
+- The owner decision does not authorize an agent booking command.
+
+**BFF — exact route absent.**
+- `apps/local-admin/src/event-core-auth-proxy.mjs` uses an explicit CRM route allowlist with exact methods and query keys.
+- The allowlist contains lead GET, interactions POST, details PATCH, assignment GET/POST and timeline GET, but no `/api/crm/leads/:leadId/deals` POST entry.
+- Consequently the browser request cannot reach the existing Event Core booking handler in proxy mode. Do not broaden the lead namespace; add only the exact UUID-constrained POST route with an empty query allowlist after source-edit authorization.
+
+**Domain repository — important invariants already exist.**
+- `apps/event-core/server/src/deal-repository.mjs` requires a domain authorization callback at construction.
+- It loads the actor from DB, locks the canonical lead row, loads the booking agent and verifies that the agent is active and has agent role.
+- The callback receives DB-loaded actor, lead/contact/responsible-user and booking-agent identities; the current runtime callback requires manager actor and lead responsible user equal to booking agent.
+- Contact is resolved from the canonical lead; client-supplied contact ID is not accepted.
+- Idempotency uses an advisory transaction lock and actor/key lookup. Same-payload retry returns the prior deal only after audit-count check; changed payload conflicts.
+- Property/project lookup resolves canonical identity only. It explicitly does not reserve, lock or mutate developer inventory.
+- Deal insert is transactional; no evidence attachment is required by the approved owner decision.
+
+### 46.2 UI and integration boundary
+
+- Earlier WP-08A source trace established that the Local Admin booking form and submit handler already exist and submit the POST request with an idempotency key.
+- The booking UI gate remains intentionally closed pending the BFF route, Event Core named-action enforcement and acceptance evidence.
+- Do not remove the UI gate as part of the backend route patch. UI enablement is a later dependent work item after end-to-end acceptance.
+- After an accepted booking command, refresh only proven dependent projections: deal list, relevant calendar/analytics/KPI views according to the existing dependency audit. Do not introduce a second event bus or replay the write on read-refresh failure.
+
+### 46.3 Minimal source delta after explicit Gate B authorization
+
+1. Add exact UUID-constrained `POST /api/crm/leads/:leadId/deals` to BFF route allowlist; empty query allowlist; preserve all other route behavior.
+2. Add named-action authorization in the Event Core booking branch before `createDeal`, using the approved action and the lead resource identity. Keep manager role and mutation-integrity checks.
+3. Register exact `deal.booking.record_confirmed` action for manager only; do not grant it to agents.
+4. Preserve strict body allowlist, trusted actor, canonical lead/contact, booking-agent snapshot, repository idempotency, audit and inventory non-interference.
+5. Keep UI gate closed until route, action, domain and integrated acceptance pass.
+6. Do not add a booking evidence URL, attachment ID, document upload requirement or schema migration; owner explicitly rejected mandatory developer confirmation evidence.
+
+### 46.4 Booking acceptance delta
+
+- BFF forwards only exact UUID lead-deals POST; GET/other methods/query strings are denied.
+- Event Core rejects non-manager, missing/wrong named action, invalid mutation integrity, invalid UUID/body and unapproved fields.
+- Action registry grants the booking action to manager only.
+- Domain callback verifies booking agent is the current responsible agent at transaction time.
+- Contact is inherited from canonical lead; cannot be replaced by request body.
+- Same idempotency key and same payload returns same deal; changed payload conflicts; no duplicate deal/audit inconsistency.
+- Developer confirmation is represented by the manager's booking command and timestamp; no mandatory document/link.
+- No property reservation, inventory status update, payment or bank action occurs.
+- UI remains gated until end-to-end evidence passes.
+- Projection refresh failure does not repeat the committed booking command.
+
+### 46.5 Status
+
+| Component | Source status | First-release readiness |
+|---|---|---|
+| Booking form/submit handler | Exists | Gated |
+| Event Core POST handler | Exists | Named-action gap |
+| Booking action registry | Missing exact action | Blocked |
+| BFF exact POST route | Missing | Blocked |
+| Deal repository invariants | Exists | Preserve and test |
+| Developer evidence requirement | Not required | Resolved by owner |
+| UI gate | Closed | Must remain closed until acceptance |
+| Integrated acceptance | Not run | Blocked |
+
+### 46.6 Source hashes inspected
+
+- `authz.mjs`: `006b94bb44fda630077c816a888b1940a833ed64`
+- `crm-http.mjs`: `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5`
+- `event-core-auth-proxy.mjs`: `d8a19833357420f085edf40e91feb2096f6c2bf1`
+- `first-slice-crm-runtime.mjs`: `d341aae32f14364ceeb9a5ce78131afd53f73e44`
+- `deal-repository.mjs`: `d5564a027db833086b23c24aaef202e6e0348b0c`
+
+**WP-08M exit:** exact remaining booking blockers are confirmed: missing BFF POST allowlist entry and missing Event Core named-action enforcement/registry entry. Existing domain invariants should be reused. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
