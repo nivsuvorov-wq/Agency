@@ -8976,3 +8976,228 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `crm-global-search-repository.mjs` | `e89ac9f93da2914f8497a7380ef292329ca30a11` |
 
 This section is documentation-only. No source code, styles, route, permission policy, storage, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 61. WP-09B — User Preferences and Workspace Personalization: Personal, Team and Organization Configuration
+
+**Status:** architecture and static source reconciliation only. This section documents existing saved-view functionality and defines a bounded preferences target. It does not authorize source edits, new tables, migrations, UI changes, preference persistence, or release.
+
+#### 61.1 Scope and non-negotiable separation
+
+KEY OS personalization has three independent layers:
+
+1. **Personal preferences** — an individual user's presentation and workflow defaults.
+2. **Team/organization configuration** — shared views and operational conventions explicitly configured by an authorized manager.
+3. **Authorization and data scope** — server-enforced access to resources, fields and commands.
+
+Personalization may change presentation, never authorization. A saved filter, default workspace, favorite, hidden menu item, column layout or notification preference cannot grant access to another lead, contact, task, deal, finance record, attachment or manager-only action.
+
+No preference is trusted as a permission claim. Every read and command resolves the authenticated principal and re-applies canonical resource/field/action policy.
+
+#### 61.2 Static source trace — what already exists
+
+**Saved CRM views**
+- `crm-saved-view-repository.mjs` persists saved views in `key_crm_saved_views`.
+- Views have owner, name, visibility (`personal` or `shared`), object key, JSON definition, created/updated timestamps.
+- Agent and manager can create personal views; only managers can create shared views.
+- Personal view update/delete is owner-only. Shared view update/delete is manager-only.
+- Definitions are normalized and bounded: view type, filters/filter groups, sorts, columns, pinned columns, group-by, calendar view and event types. Object-specific capabilities constrain allowed fields and operations.
+- List/get only returns owner-owned or shared views. Runtime record queries still execute through `crmRecordScopeRepository.list(principal,...)`; saved view is a query definition, not an access grant.
+- Current supported object keys at the HTTP route are leads, contacts, tasks and deals.
+- The API exposes list/get/create/update/delete and default assignment through `/api/crm/saved-views`, protected mutation requests, trusted principal and repository validation.
+
+**Personal and team defaults**
+- Migration 044 creates `key_crm_user_view_defaults`, keyed by user and object, and `key_crm_team_view_defaults`, keyed only by object.
+- A user can set a personal default to an owned personal view or shared view.
+- A manager can set a team default only to a shared view.
+- Current precedence in UI/listing is personal default first, then team default.
+- Team default is currently a single global default per object key, not a separately scoped default for each named team. Do not describe it as per-team until a team identity/membership model is explicitly established.
+
+**Current UI**
+- `app.js` already stores view-specific state in memory and loads saved views/defaults from the API.
+- Lead views capture view mode, status, sort(s), filters, columns, pinned columns, grouping, calendar view and event types.
+- Generic object browser has its own saved-view state, defaults and object-specific columns/filters/sorts.
+- Browser history snapshots and URL parameters preserve selected workspace, object, view and record context. They are navigation state, not a durable general preference store.
+- No dedicated general user-preferences API/repository or persistent profile-settings model was found in the inspected source tree.
+- No confirmed persistent settings for default workspace, sidebar state, interface density, favorites, per-channel notification preferences or per-user timezone were found in this trace.
+
+**Notifications**
+- `crm-notification-repository.mjs` derives a bounded inbox at read time from CRM/audit/task/calendar/workflow/operations/KPI sources.
+- Read receipts are persisted per user in `key_notification_receipts`; they mark a notification key as read, not a source record resolved.
+- The current notification list is generated from current source conditions and bounded recent events; it is not a durable universal notification journal.
+- No notification channel/frequency/category preference store was found. Do not add mute/snooze/dismiss semantics to read receipts.
+
+#### 61.3 Preference taxonomy and ownership
+
+| Preference | Owner / scope | Persistence target | First-release treatment |
+|---|---|---|---|
+| Personal default saved view per object | User | Existing `key_crm_user_view_defaults` | Existing; retain |
+| Team default saved view per object | Manager / current global team scope | Existing `key_crm_team_view_defaults` | Existing; label accurately; do not imply per-team |
+| Personal default workspace | User | Future preference record | Defer until owner approves |
+| Sidebar collapsed/expanded | User/device or user | Future preference record or local ephemeral state | Keep ephemeral until storage decision |
+| Interface density | User | Future preference record | Defer |
+| Favorites / pinned destinations | User | Future preference record | Defer |
+| Saved filters, columns, sorting, grouping | User or shared manager view | Existing saved-view definitions | Existing; scope replay mandatory |
+| Default date range | User or workspace-specific | Future preference record | Defer; date/timezone policy first |
+| Timezone | User profile preference | Future profile/preference record | Defer; must not change server business-date semantics |
+| Notification category/channel/frequency | User | Future notification preference model | Defer; read receipt remains separate |
+| Language/locale | User | Future preference record | Defer; do not assume locale from device |
+| Organization-wide defaults | Organization | Explicit configuration model | Defer until organization/team identity and governance exist |
+
+No general preference key/value blob should be added merely to accelerate UI work. Each preference needs a typed schema, owner, validation, default, versioning and reset behavior.
+
+#### 61.4 Resolution precedence
+
+For a supported workspace/view, resolve effective presentation in this order:
+
+1. Canonical server authorization and resource scope (never overridden).
+2. Explicit user-selected current view for this session/navigation.
+3. User's personal default for the object/workspace.
+4. Authorized shared/team default, if one exists.
+5. Product safe default.
+
+The order applies only to presentation. A personal default should normally override a shared default, but a manager may configure a policy-mandated team landing view only after an explicit product decision; do not silently invert precedence.
+
+When a saved view is deleted, becomes unavailable, changes object type or fails validation, fall back to the next valid default and show a non-blocking explanation. Do not silently widen filters or replace a restrictive view with a broader query without informing the user.
+
+#### 61.5 Saved-view security and definition replay
+
+- Validate saved-view ownership/visibility on every list/get/update/delete/default operation.
+- Revalidate every saved definition at use time against current object capabilities and metadata visibility.
+- Apply parent resource scope before filters, relation joins, custom fields, grouping, sorting, counts and pagination.
+- A saved view created by a manager must not expose manager-only fields or rows when opened by an agent.
+- Shared means the definition is shared; it does not mean every user sees identical records. Results remain principal-scoped.
+- Metadata/field visibility changes may invalidate a previously valid definition. Return a clear validation state; do not leak hidden field names or values.
+- Never store raw contact PII, private notes, credentials or authorization claims as a saved-view preference value.
+- Team default assignment must verify that the referenced view is shared, belongs to the same object key and is currently valid.
+- A user cannot set a default to another user's personal view.
+- The existing global team-default singleton is not sufficient for multiple independent teams. If true team-level defaults are needed, first establish canonical team identity, membership, manager scope, lifecycle and migration behavior.
+
+#### 61.6 Future general preference contract
+
+If approved, add a narrowly typed preference API rather than a generic arbitrary key/value endpoint.
+
+Conceptual resource:
+- owner: authenticated user ID from session, never request body;
+- preference key: fixed allowlist;
+- schema version: explicit integer;
+- value: typed and bounded object for the key;
+- updatedAt: server timestamp;
+- optional device scope only for preferences explicitly classified device-local.
+
+Candidate first set after approval:
+- `home.defaultWorkspace`: allowlisted role-available workspace identifier;
+- `navigation.sidebarCollapsed`: boolean;
+- `appearance.density`: `comfortable` or `compact`;
+- `navigation.favorites`: bounded list of stable nav IDs, each rechecked against current capabilities;
+- `workspace.defaultDateRange`: named range, not arbitrary SQL or unbounded dates.
+
+Do not include:
+- roles, permissions, capability grants, resource IDs as access scopes;
+- finance/PII payloads or query results;
+- credentials, tokens or secrets;
+- arbitrary route/component names;
+- notification read/resolve state;
+- developer inventory state;
+- agent finance preferences (agent finance remains deferred).
+
+Server must ignore/reject owner IDs or role/capability values supplied by the client. Unknown keys and unknown schema versions fail closed. Writes require authenticated session, CSRF/mutation protection, strict body allowlist, size limits and audit policy appropriate to the preference's impact.
+
+#### 61.7 Notification preference contract — future only
+
+Separate delivery/presentation preferences from notification facts and read receipts.
+
+Possible later controls:
+- categories (assignment, task, calendar, deal, operational, KPI);
+- in-app visibility;
+- email/push delivery only after external provider and consent contract;
+- digest frequency and quiet hours with explicit timezone;
+- per-category mute only if operationally safe and manager policy permits.
+
+Safeguards:
+- Critical security/access and legally/operationally required notices cannot be silently disabled by user preference.
+- A muted notification remains an underlying source condition; it is not resolved.
+- Read receipt means seen/read only.
+- No delivery channel, email or push integration is implied by an in-app preference.
+- No autonomous scheduling, retry engine or external messaging is added by this specification.
+- Quiet hours require an explicit timezone source and daylight-saving behavior.
+- Do not persist a notification as dismissed/resolved without a separate domain decision and lifecycle.
+
+#### 61.8 Cross-device synchronization and conflict behavior
+
+- Existing server-side saved views and defaults are already shared across authenticated sessions according to their owner/visibility.
+- General preferences do not currently have a verified cross-device sync implementation.
+- If general preferences are approved, server storage should be authoritative for user-scoped preferences; device-local preferences must be explicitly classified and must not overwrite account-wide preferences.
+- Use `updatedAt`/version for optimistic concurrency. Concurrent updates must return a conflict or merge only independent typed keys; do not last-write-wins an entire opaque settings blob.
+- Logout/session switch clears private in-memory preference and view state; next authenticated user loads only their own settings.
+- Missing preference is distinct from a failed preference read. On read failure, use a safe in-memory default and visibly report that settings could not be loaded; do not overwrite server values with fallback defaults.
+- Schema upgrades require versioned migration/normalization and rollback plan; unknown future versions must not be destructively rewritten by older clients.
+
+#### 61.9 Gaps and implementation backlog
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| PREF-01 | P1 | Saved views/defaults exist; perform a dedicated runtime acceptance of ownership, shared visibility, team default, definition replay and cross-role filtering before release. |
+| PREF-02 | P1 | Current team default is one global default per object key, not per named team; label it accurately or establish canonical team model before expansion. |
+| PREF-03 | P1 | No general user-preferences API/repository found; do not persist default workspace, density, favorites or sidebar settings until typed contract and owner approval. |
+| PREF-04 | P1 | Current URL/history state preserves useful workspace context; verify logout/session switch cleanup and exclude sensitive payloads. |
+| PREF-05 | P1 | No notification category/channel/frequency preference model found; keep read receipts separate and do not imply delivery controls. |
+| PREF-06 | P1 | Saved-view definitions must be revalidated against current field/metadata/resource policy at runtime, not only creation time. |
+| PREF-07 | P1 | Ensure manager-created shared views cannot disclose manager-only fields or records to agents. |
+| PREF-08 | P2 | Define user timezone/date range before persisting calendar and analytics defaults; avoid changing server business-date semantics. |
+| PREF-09 | P2 | Define preference schema versioning, optimistic concurrency, reset and account lifecycle behavior before adding storage. |
+| PREF-10 | P2 | Favorites and per-user navigation customization should use stable nav IDs and be filtered by current server capabilities. |
+| PREF-11 | P2 | Accessibility/locale/density settings need explicit defaults and no reliance on device fingerprinting. |
+| PREF-12 | P2 | True per-team preferences require canonical team membership and manager scope; current global singleton is insufficient. |
+
+#### 61.10 Acceptance scenarios
+
+1. Agent and manager saved-view lists contain only owned personal views and permitted shared views.
+2. An agent cannot create or convert a view to shared.
+3. An agent cannot edit/delete another user's personal view.
+4. Only a manager can update/delete a shared view or set a team default.
+5. A team default can reference only a shared view for the same object key.
+6. A personal default can reference only an owned personal or permitted shared view.
+7. Personal default takes precedence over team default, then product default.
+8. Removing a default cleanly falls back without broadening the user's resource scope.
+9. A manager-created shared view opened by an agent returns only agent-authorized rows.
+10. A manager-only field in a shared definition is rejected/omitted safely for an agent; no field values leak.
+11. Relation filters, custom fields, grouping, sorting and pagination all apply after parent resource authorization.
+12. A saved view created before metadata visibility changes is revalidated at use time.
+13. An invalid/deleted saved view produces a safe fallback and visible explanation.
+14. A view cannot be used to query unsupported object keys or fields.
+15. Team default UI does not claim per-team behavior while storage is global per object key.
+16. A general preference cannot modify role, permission, capability or resource scope.
+17. Unknown preference keys/schema versions are rejected without overwriting existing preferences.
+18. Preference owner is always the authenticated user, never a body-supplied user ID.
+19. User A's settings are never returned to User B after logout/session switch.
+20. A failed preference read is not treated as an empty preference set and does not trigger a destructive reset.
+21. Concurrent updates do not silently overwrite unrelated preference keys.
+22. URL/history state contains no credentials, tokens, private notes or full finance/contact payloads.
+23. Notification read receipt remains distinct from resolve, dismiss, mute or delivery.
+24. A notification preference cannot erase the underlying operational exception.
+25. Critical access/security notices cannot be silently suppressed.
+26. Quiet hours cannot be enabled until timezone and daylight-saving rules are defined.
+27. No email/push delivery is claimed or invoked without an approved provider/consent contract.
+28. Agent finance preferences and self-service finance remain absent from first release.
+29. Saved views/defaults remain available across authenticated devices according to their existing server-side ownership.
+30. Personalization changes presentation only; direct API calls remain subject to canonical server authorization.
+
+#### 61.11 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/crm-saved-view-repository.mjs` | `618035e38a5f08743f14f6467be29cbf4243cc40` |
+| `apps/event-core/server/src/crm-notification-repository.mjs` | `6f76191f4c27820c69f451bcbfe5a7267dca915b` |
+| `apps/event-core/server/src/crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `apps/event-core/server/src/first-slice-crm-runtime.mjs` | `d341aae32f14364ceeb9a5ce78131afd53f73e44` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+| `apps/event-core/server/sql/022_crm_saved_views.sql` | `9d4944531956aed93f96785553fcf330d2c5e689` |
+| `apps/event-core/server/sql/044_crm_saved_view_defaults.sql` | `3503e1f906e6ff3baba22ffcd3df3684b616f7a6` |
+| `apps/event-core/server/sql/030_notification_receipts.sql` | `4e4804ac7f2424f22a06bafb302b11c697445e38` |
+
+This section is documentation-only. No source code, schema, migration, route, permission policy, preference storage, notification delivery, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
