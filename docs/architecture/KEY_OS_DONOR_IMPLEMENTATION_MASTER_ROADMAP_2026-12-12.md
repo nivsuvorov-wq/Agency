@@ -1634,3 +1634,8 @@ Recommend purchase (new-build + secondary market) and owner sale as the first-re
 The owner approved purchase (new-build + secondary market) and owner-side sale as first-release request types. Investment acquisition is a purchase intent, not a separate pipeline. Rental tenant/landlord workflows are deferred; rental requests must not be auto-disqualified for being out of current scope and remain pending for manager review/referral under a future explicit routing policy.
 
 Approval covers business scope only. Existing `interest_type` / `interest` mapping, qualification checklist, reason codes, permissions, correction/requalification, schema, API and UI remain separate gates. No implementation or data migration is authorized. See lifecycle contract §15.
+
+
+### Request-type field compatibility finding (2026-12-13)
+
+Static source review confirms no dedicated request-direction field exists. `interest_type` / `interest` are used by both manual and external ingress for narrower enquiry topics (including `price`); do not repurpose them as purchase/sale. Recommend a separate `request_type` discriminator, preserve existing interest fields, keep unclassifiable legacy/webhook records unresolved, and never infer from free text or campaign metadata. Investment intent requires its own optional subtype contract under purchase. Actual distinct-value counts and provider form coverage require guarded PostgreSQL/data inventory before migration. No implementation authorized by this finding. See lifecycle contract §16.
