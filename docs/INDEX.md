@@ -26,7 +26,6 @@
 
 - [Buyer Journey to Commission E2E Contract](operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md) — сквозной путь покупателя от входящей заявки до фактической комиссии, включая booking/deal, signed-contract won и Finance Core.
 - [Buyer-to-Commission Traceability Matrix](audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md) — 14 этапов пути покупателя, canonical source of truth, роли, зависимости, provenance main/donor, acceptance gates и конкретные gaps.
-- [Buyer Journey Traceability Matrix](audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md) — привязка каждого этапа к модулям, источникам истины, ролям, операциям, зависимостям и P0-проверкам.
 
 ### Общие правила и стартовая точка
 
