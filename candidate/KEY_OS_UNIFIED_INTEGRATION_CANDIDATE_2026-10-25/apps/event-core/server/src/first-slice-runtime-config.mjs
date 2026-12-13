@@ -14,16 +14,6 @@ const REQUIRED = [
   'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS',
   'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS',
   'KEY_OS_LOGIN_MAX_BODY_BYTES',
-  'KEY_OS_AUTH_CHALLENGE_TTL_SECONDS',
-  'KEY_OS_MFA_ENCRYPTION_KEY_ID',
-  'KEY_OS_MFA_ENCRYPTION_KEY_BASE64',
-  'KEY_OS_MFA_ISSUER',
-  'KEY_OS_TOTP_ALGORITHM',
-  'KEY_OS_TOTP_DIGITS',
-  'KEY_OS_TOTP_PERIOD_SECONDS',
-  'KEY_OS_TOTP_WINDOW',
-  'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS',
-  'KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS'
 ];
 
 function requiredString(env, key) {
@@ -69,29 +59,6 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
     throw new TypeError('invalid_runtime_config:KEY_OS_ALLOWED_ORIGINS');
   }
 
-  const mfaKeyId = requiredString(env, 'KEY_OS_MFA_ENCRYPTION_KEY_ID');
-  if (!/^[A-Za-z0-9._-]{1,64}$/.test(mfaKeyId)) {
-    throw new TypeError('invalid_runtime_config:KEY_OS_MFA_ENCRYPTION_KEY_ID');
-  }
-  const mfaKeyBase64 = requiredString(env, 'KEY_OS_MFA_ENCRYPTION_KEY_BASE64');
-  if (!/^(?:[A-Za-z0-9+/]{4}){10}[A-Za-z0-9+/]{3}=$/.test(mfaKeyBase64)) {
-    throw new TypeError('invalid_runtime_config:KEY_OS_MFA_ENCRYPTION_KEY_BASE64');
-  }
-  const mfaEncryptionKey = Buffer.from(mfaKeyBase64, 'base64');
-  if (mfaEncryptionKey.length !== 32 || mfaEncryptionKey.toString('base64') !== mfaKeyBase64) {
-    throw new TypeError('invalid_runtime_config:KEY_OS_MFA_ENCRYPTION_KEY_BASE64');
-  }
-  const mfaIssuer = requiredString(env, 'KEY_OS_MFA_ISSUER');
-  if (mfaIssuer.length > 64 || /[:/?#]/.test(mfaIssuer)) {
-    throw new TypeError('invalid_runtime_config:KEY_OS_MFA_ISSUER');
-  }
-  const totpAlgorithm = requiredString(env, 'KEY_OS_TOTP_ALGORITHM');
-  if (!['sha1', 'sha256', 'sha512'].includes(totpAlgorithm)) {
-    throw new TypeError('invalid_runtime_config:KEY_OS_TOTP_ALGORITHM');
-  }
-  const totpDigits = positiveInteger(env, 'KEY_OS_TOTP_DIGITS', { min: 6, max: 8 });
-  if (![6, 8].includes(totpDigits)) throw new TypeError('invalid_runtime_config:KEY_OS_TOTP_DIGITS');
-  const totpWindow = positiveInteger(env, 'KEY_OS_TOTP_WINDOW', { min: 0, max: 2 });
   const hmacSecret = requiredString(env, 'KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET');
   if (Buffer.byteLength(hmacSecret, 'utf8') < 32) {
     throw new TypeError('invalid_runtime_config:KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET');
@@ -118,19 +85,7 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
       idleTimeoutSeconds: positiveInteger(env, 'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS', { max: 31536000 }),
       absoluteLifetimeSeconds: positiveInteger(env, 'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS', { max: 31536000 })
     }),
-    maxLoginBodyBytes: positiveInteger(env, 'KEY_OS_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 }),
-    authChallengeTtlSeconds: positiveInteger(env, 'KEY_OS_AUTH_CHALLENGE_TTL_SECONDS', { min: 120, max: 600 }),
-    mfaEncryptionKeyId: mfaKeyId,
-    mfaEncryptionKey,
-    mfaIssuer,
-    totpOptions: Object.freeze({
-      algorithm: totpAlgorithm,
-      digits: totpDigits,
-      periodSeconds: positiveInteger(env, 'KEY_OS_TOTP_PERIOD_SECONDS', { min: 15, max: 120 }),
-      window: totpWindow
-    }),
-    mfaEnrollmentTtlSeconds: positiveInteger(env, 'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS', { min: 120, max: 900 }),
-    mfaChallengeMaxAttempts: positiveInteger(env, 'KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS', { min: 1, max: 5 })
+    maxLoginBodyBytes: positiveInteger(env, 'KEY_OS_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 })
   });
 }
 
