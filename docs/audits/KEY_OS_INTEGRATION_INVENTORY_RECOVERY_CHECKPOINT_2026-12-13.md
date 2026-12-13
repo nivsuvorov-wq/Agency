@@ -92,3 +92,18 @@ Not yet verified:
 - No post-merge push workflow run was returned for the merge commit. The pre-merge PR CI evidence is not a post-merge runtime acceptance.
 - A new recovery ref was created: `backup/post-crm-runtime-integration-2026-12-13`.
 - The integration branch is 133 commits ahead of `main`, 0 behind, with 55 changed files at this checkpoint. All feature code remains off `main`.
+
+
+## 7. CRM MVP vertical slice integration — 2026-12-13
+
+The internal integration branch now includes the sequentially reviewed PR stack #131, #137, #138, #139, #140, #141, #142, #143 and #144. These were merged in dependency order after retargeting each stacked PR to the clean integration branch. Their merge commits are recorded in `docs/integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md`.
+
+Pre-merge CI evidence for the PR heads passed:
+- #131: 15 jobs, including Node 22/24/26, PostgreSQL 16 and native Argon2id.
+- #137: Event Core committed-source CI and CRM-cycle compatibility audit.
+- #138–#139: committed-source CI and CRM-cycle compatibility audit.
+- #140–#144: committed-source CI and Local Admin authentication UI/proxy workflows; PostgreSQL 16, Node 22/24/26 and Argon2id checks passed where included.
+
+This is not yet a release candidate. The combined integration branch has not had a post-merge full-stack CI/browser/runtime/deployment acceptance run. The current active Event Core source on this branch mounts the auth/CRM runtime subject to explicit configuration; the branch is not deployed. Manager/admin MFA recovery, production key custody, session lifecycle UX, TLS/proxy topology and production migration procedure remain gates.
+
+PR #145 and workflow PRs #150–#152 remain unmerged/deferred. PR #135 remains held due unavailable CI runner evidence and incomplete wiring into the finance UI/kernel.
