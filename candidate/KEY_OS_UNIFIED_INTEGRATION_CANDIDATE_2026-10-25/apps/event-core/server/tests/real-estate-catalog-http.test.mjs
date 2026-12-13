@@ -58,3 +58,31 @@ test('catalogue mutations fail closed when CSRF verification is unavailable',asy
   assert.equal(result.status,403);
   assert.equal(result.body.error,'mutation_protection_not_configured');
 });
+
+test('manager can update a catalogue record with an optimistic version token',async()=>{
+  const id='33333333-3333-4333-8333-333333333333';
+  const {handler,calls}=makeHandler({principal:MANAGER,updated:{id,version:2}});
+  const result=await handler({
+    method:'PATCH',
+    url:'/api/crm/catalog/properties/'+id,
+    body:{requestId:'req-update-1',expectedVersion:1,unitNumber:'42'}
+  });
+  assert.equal(result.status,200);
+  assert.equal(result.body.item.id,id);
+  assert.equal(calls[0][0],'update');
+  assert.equal(calls[0][3],id);
+  assert.equal(calls[0][4].expectedVersion,1);
+});
+test('agent cannot update catalogue records and delete is never exposed',async()=>{
+  const id='33333333-3333-4333-8333-333333333333';
+  const {handler,calls}=makeHandler({principal:AGENT});
+  const update=await handler({
+    method:'PATCH',
+    url:'/api/crm/catalog/properties/'+id,
+    body:{requestId:'req-agent-update',expectedVersion:1,unitNumber:'42'}
+  });
+  const remove=await handler({method:'DELETE',url:'/api/crm/catalog/properties'});
+  assert.equal(update.status,403);
+  assert.equal(remove.status,405);
+  assert.equal(calls.length,0);
+});
