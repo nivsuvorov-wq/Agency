@@ -328,3 +328,16 @@ No single missing budget, price expectation or exact timing is an automatic disq
 Keep one lead record and a request-type discriminator; do not create separate buyer/seller lead tables. Request-type-specific fields should be sparse/optional and validated by type. Preserve `interest_type` and `interest` compatibility until a migration inventory confirms whether they can represent the proposed discriminator without ambiguous remapping. No enum constraint or backfill is authorized at this stage.
 
 **Decision gate:** this is a recommended first-release scope, not an owner-approved business decision. Confirm buyer + seller in first release, investment as purchase intent, and rental deferred. Until confirmation, no source/schema/UI/action changes.
+
+
+## 15. Owner-approved first-release request-type scope (2026-12-13)
+
+**Owner decision:** approved the proposed first-release request-type scope:
+- `purchase`: buyer requests for new-build and secondary-market property;
+- `sale`: owner-side requests to sell an existing property;
+- investment acquisition is represented as an intent/subtype within `purchase`, not a separate pipeline;
+- `rent`: tenant/landlord rental workflows are deferred beyond the first release.
+
+A rental enquiry received during the first release must not be automatically marked `disqualified` merely because the agency's rental workflow is deferred. It remains pending for manager review/referral under a future explicit routing policy. No unsupported routing enum or automatic task behavior is implied by this decision.
+
+This approval is limited to **business scope**. It does not approve the detailed qualification checklist, reason-code taxonomy, actor permissions, correction/requalification semantics, database representation, migration, API, action grants or UI. Those remain separate decision gates. Existing `interest_type` and `interest` values must be inventoried before mapping to the approved `purchase` / `sale` discriminator; no backfill or constraint is authorized by this decision.
