@@ -8374,3 +8374,207 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
 
 This section is a documentation-only architecture and static source trace. No source code, schema, migration, route allowlist, permission policy, UI, bank credential, external transfer, tests, CI, runtime, browser, database, deployment or provider configuration was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 58. WP-08Y — Manager Decisions Center: Decision Inbox, Evidence Review, Authorized Action and Outcome Verification
+
+**Status:** architecture and static source reconciliation only. This contract composes existing read models, notifications, canonical records and already-authorized commands. It does not create a new CRM/task lifecycle, approval engine, decision ledger, autonomous agent, permission or source-edit authorization.
+
+#### 58.1 Purpose and operating loop
+
+The Manager Decisions Center is the manager's daily control surface. It converts signals already present in KEY OS into a traceable human operating loop:
+
+1. **Detect:** receive an operational signal from an existing bounded projection or notification.
+2. **Triage:** understand severity, freshness, age and whether action is actually required.
+3. **Inspect:** open the canonical lead, task, showing, deal, document, finance movement or KPI source.
+4. **Decide:** choose an available, server-authorized action; or record that no action is required through the existing canonical workflow where supported.
+5. **Execute:** submit one command against the canonical resource, with its existing permission, idempotency and expected-version rules.
+6. **Verify:** reload the canonical resource and dependent projections; confirm the actual persisted outcome.
+7. **Close the loop:** the signal disappears or changes only when its source condition changes or an existing read receipt is marked. Do not invent a separate “resolved” state.
+
+The center must never autonomously assign leads, reassign tasks, change deal stages, approve commission, record bank payments, reconcile movements, contact clients or change developer inventory.
+
+#### 58.2 Static source trace — current capability
+
+Read-only inspection on `feature/key-os-phase2-won-milestone-ui` confirmed:
+
+- `crm-notification-repository.mjs` composes notifications from existing audit events, task rows, calendar/showing state, workflow notifications, first-response policy, manager operations signals and KPI performance. It returns a bounded, time-sorted feed and computes read state from per-user notification receipts.
+- Notification types include lead assignment/reassignment, task assignment/status/reassignment/due, workflow notification, meeting invitation/reminder, first-response signal, showing completion/attendance/follow-up/no-show-recontact and manager-level overdue/unassigned/48h/KPI signals.
+- `markRead` persists a per-user receipt in `key_notification_receipts`. This is a read receipt, not a domain resolution, approval or acknowledgement of the underlying business issue.
+- `crm-operations-repository.mjs` exposes a manager-only overview with per-agent lead/task counts and aggregate operational signals. Its current implementation also returns individual open task rows with task title/description, agent, lead status and contact name. That broad task-row exposure contradicts the established D-07 aggregate-only rule and WP-08R/U P0 finding; it must not be copied into the Decisions Center.
+- `crm-workflow-automation-repository.mjs` manages manager-owned policy thresholds and produces a bounded preview; its policy keys are limited to first response, lead inactivity and overdue task. Preview is not proof of scheduled execution or completed remediation.
+- `crm-workflow-trigger-outbox-repository.mjs` appends trigger events from audit events transactionally and dispatches pending outbox rows to a queue with fingerprint/idempotency checks. This is workflow-trigger infrastructure, not a universal CRM event log or a manager decision record.
+- Event Core exposes existing manager operations, notifications and workflow/automation read paths; Local Admin BFF has explicit GET allowlist entries for operations overview, notifications and automation preview/workflow/notification reads.
+- The current UI state already has separate operations, workflowAutomation and notifications slices. It has no dedicated Decisions Center state/route or unified decision-review action contract.
+- Existing commands remain distributed across canonical CRM domains: lead assignment, task status, calendar/showing attendance and feedback, deal booking/lifecycle/documents, finance, KPI plan and marketing. Their current gates and missing route parity are unchanged by this proposal.
+
+Source-presence findings do not establish canonical runtime activation, complete route parity, valid production data, background worker operation or end-to-end acceptance.
+
+#### 58.3 Decision item is a derived card, not a new domain entity
+
+A card is a temporary projection of an existing source condition. Minimum presentation fields:
+
+- `sourceType` and immutable `sourceId`;
+- `reasonCode` and `policyVersion`;
+- human-readable observation and why it matters;
+- severity band from WP-08U: Blocking / Overdue / Attention / Information;
+- age clock and due basis (wall-clock, event time, policy threshold, or period);
+- owner/assignee only where the current read scope authorizes it;
+- source `generatedAt`, freshness and data-health state;
+- evidence summary with links to canonical source facts;
+- allowed next steps as server-projected capabilities, not client-guessed buttons;
+- canonical deep link and last verified source state.
+
+The existing WP-08U deduplication key `(sourceType, sourceId, reasonCode, policyVersion)` remains the conceptual identity for a derived signal. Do not persist a second exception table solely to keep cards visible.
+
+#### 58.4 Decision taxonomy and routing
+
+| Decision category | Example signal | Required inspection | Allowed handling |
+|---|---|---|---|
+| Incoming lead control | Unassigned lead / first-response threshold | Canonical lead and assignment history | Open lead; assignment only after existing Gate B and scoped preview/command acceptance |
+| Team execution | Overdue task / workload imbalance | Authorized manager task view; currently incomplete | Aggregate-only view until separate manager task scope is approved |
+| Showing outcome | Completed showing without attendance or follow-up | Canonical calendar event and feedback history | Existing attendance/feedback commands only within current scope |
+| Sales progression | Deal stage age / missing next document | Canonical deal lifecycle and document register | Existing authorized lifecycle/document action; age alone is not a failure verdict |
+| Booking | New or changed booking | Deal and booking snapshot | Manager-only booking command remains gated pending BFF/action/E2E acceptance |
+| Contract milestone | Contract signed / completion | Lifecycle history and signedAt evidence | Existing manager-only contract-signed action; no inferred legal verification |
+| Finance control | Unreconciled movement / commission evidence issue | Finance movement, statement evidence, deal basis | Existing manager finance permissions; bank executes transfer |
+| KPI / performance | Below-plan heuristic | KPI plan, period, denominator and activity cohort | Coaching/investigation prompt, not employee verdict or automatic penalty |
+| Data health | Stale/failed/unauthorized projection | Source timestamp, error and authorization result | Refresh/retry read only; never replay prior write |
+
+#### 58.5 Severity, confidence and freshness are separate dimensions
+
+- Severity describes operational urgency, not certainty or blame.
+- Confidence describes what the source actually proves. A missing registered outbound interaction does not prove a call was not made; a completed showing without attendance does not prove no-show; an unreconciled movement does not prove loss/fraud.
+- Freshness describes how current the projection is. A high-severity card with stale data must be marked stale and cannot offer a destructive command based on stale assumptions.
+- Authorization is not a severity. Unauthorized means do not expose details or actions; do not convert it to an empty result.
+- Unknown/missing values remain unknown; they are not zero.
+- Stage age buckets are descriptive absent an owner-approved SLA. KPI pace is a calendar-day heuristic, not a forecast.
+- Never compute a composite AI risk score or sort agents into a punitive leaderboard from these cards.
+
+#### 58.6 Daily screen layout
+
+**A. Decision header**
+- Selected business date/timezone and manager identity from trusted session.
+- Counts by severity and data-health state.
+- “Last updated” per underlying projection; no global atomic snapshot claim.
+- Quick filter by category, severity, owner only where permitted, and freshness.
+
+**B. Needs attention queue**
+- Reuse WP-08U cards and taxonomy; no duplicate exception calculation.
+- Group Blocking → Overdue → Attention → Information, then age within band.
+- Deduplicate repeated source signals; show count only where multiple independent canonical sources are represented.
+- Keep read/unread receipt separate from source condition and severity.
+
+**C. Decision detail panel**
+- Observed fact, source, timestamp, cohort/period, current owner and source freshness.
+- Why it surfaced and what is not known.
+- Canonical record preview under the same authorization scope as the destination.
+- Available next steps and required permission.
+- Prior relevant audit/lifecycle evidence when authorized.
+- No copied contact PII or task description in a broad queue card.
+
+**D. Action confirmation**
+- One action at a time.
+- Display exact target resource, effect, expected version/current state and any required reason.
+- Require explicit user confirmation for destructive/reassigning/financial actions where the existing command requires it.
+- Reuse canonical command forms; do not introduce a generic “fix” endpoint.
+- If permission or route gate is closed, show “Недоступно в текущем релизе” and a safe read-only destination.
+
+**E. Outcome verification**
+- Re-read canonical record after successful command.
+- Refresh only dependent existing projections via the documented projection dependency contract.
+- If write succeeded but refresh failed, show “Действие сохранено; данные требуют обновления” and never submit the write again automatically.
+- If source condition persists, keep the card or regenerate it from the source; a read receipt does not suppress the underlying issue.
+- If source condition clears, derived card naturally disappears or changes category.
+
+**F. Decision history**
+- First release: use canonical audit/event history already available for the source record.
+- Do not create a second append-only decision ledger or free-form manager action log.
+- A future cross-resource decision journal requires separate owner-approved retention, privacy, audit and data model contract.
+
+#### 58.7 Command and permission contract
+
+The Decisions Center is an orchestration/presentation layer only:
+
+- Server-projected capabilities may guide UI visibility but never replace server-side named-action, resource-scope and route checks.
+- Every write goes through the existing canonical endpoint/repository and preserves trusted actor, idempotency, expectedVersion, transaction/audit/outbox and conflict semantics.
+- Do not pass client-supplied actor, role, owner or resource scope as authority.
+- Do not add `manager.decision.execute`, generic `crm.resolve`, `workflow.approve` or blanket `finance.write`.
+- Do not convert a notification into an approval request unless the source domain already has an explicit approval contract.
+- A read receipt is not an approval, dismissal, snooze or resolution.
+- Do not expose manager-wide finance, agent compensation, contact PII or task details in a general card feed.
+- Agent finance remains deferred. Bank execution remains external. Developer inventory remains external.
+- Existing booking, lead assignment, KPI plan write, Buyer Matching writes and manager task-detail gaps remain under their current release gates.
+
+#### 58.8 Open gaps and delivery sequence
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| Y-01 | P0 | Fix WP-08R/U broad operations overview leak: manager overview must not return individual task/contact rows. Decisions Center must consume aggregate signals only until separately scoped manager task read is approved. |
+| Y-02 | P1 | No dedicated unified Decisions Center route/state exists; compose current notifications, WP-08U exception cards and domain read models in UI without adding a second exception engine. |
+| Y-03 | P1 | Current notification receipt is a read marker, not resolution. UI must explain this and keep source condition visible until it changes. |
+| Y-04 | P1 | Notification list combines heterogeneous generated/event timestamps and bounded windows; each card must show its own time basis and source freshness. |
+| Y-05 | P1 | Manager task detail/reassignment scope remains absent; do not expose task titles/descriptions via operations overview or decision cards. |
+| Y-06 | P0 release gate | Canonical Event Core/auth/BFF/database runtime and acceptance remain blocked under WP-08P. |
+| Y-07 | P1 | Workflow preview/outbox infrastructure does not establish a continuously running worker/scheduler or autonomous remediation; label preview/manual/queued states truthfully. |
+| Y-08 | P1 | Add consistent per-projection generatedAt/freshness/error and partial-failure semantics using existing loaders/dependency map; no global snapshot claim. |
+| Y-09 | P1 | Action availability needs a server-derived capability contract or existing endpoint checks; do not derive permission from role strings in UI. |
+| Y-10 | P2 | Cross-resource decision history is not present; use canonical audit histories first and seek separate approval before introducing a persistent decision journal. |
+
+**Delivery order:**
+- **Y0 — Safety prerequisite:** remove individual task/contact rows from broad manager overview and verify aggregate-only response.
+- **Y1 — Read-only composition:** create a manager-only screen over existing notification/exception/domain read models; no new commands.
+- **Y2 — Evidence and verification:** canonical drill-down, freshness/partial-failure and post-command refresh.
+- **Y3 — Existing command affordances:** expose only already-integrated, accepted commands; preserve all closed gates.
+- **Y4 — Automation:** no autonomous execution in first release. Any future scheduler, retries, approvals or external messaging requires a separate owner decision and operational contract.
+
+#### 58.9 Acceptance scenarios
+
+1. A manager sees only aggregate team task signals in the broad queue; no task title, description, contact name or phone is returned.
+2. A non-manager cannot read manager-only operational or decision projections.
+3. A read receipt changes read/unread presentation but does not mark a source issue resolved.
+4. A source condition that persists remains visible after marking its notification read.
+5. A cleared source condition disappears or changes only after canonical source re-read.
+6. Every card carries source type/id, reason code, time basis, generatedAt/freshness and canonical destination.
+7. A stale card cannot trigger a write based on outdated owner/version/state.
+8. Failed or unauthorized source projection is shown distinctly from zero/empty.
+9. Partial projection failure does not hide successful independent sections or imply a global snapshot.
+10. A 48h no-outbound signal is not described as proof no call occurred.
+11. Missing attendance is not automatically described as buyer no-show.
+12. Unreconciled movement is not described as loss/fraud.
+13. Stage age alone does not produce an SLA breach or employee performance verdict.
+14. KPI pace signal includes period/target/actual and is labelled heuristic.
+15. A task detail link is not shown as authorized while manager task scope remains unavailable.
+16. A lead assignment action is unavailable while Gate B remains closed.
+17. Booking action remains unavailable until exact BFF route, named action and canonical E2E acceptance pass.
+18. KPI plan write remains gated; read-only performance remains separate.
+19. Finance action requires exact manager named action and canonical resource; no generic resolve/finance write action exists.
+20. A manager decision cannot trigger a bank transfer; actual transfer remains bank-owned.
+21. No card or command changes developer inventory.
+22. Every mutation uses the canonical command, trusted actor, idempotency and expected-version contract where required.
+23. Duplicate command response does not create a second audit/domain outcome.
+24. Stale-version conflict returns the user to canonical current state; no blind overwrite.
+25. Successful write followed by read-refresh failure is not resubmitted.
+26. A card disappears because source condition cleared, not merely because the manager marked it read.
+27. Workflow preview is not labelled completed automation or proof a background worker ran.
+28. Queued workflow event is not labelled successful business remediation.
+29. Agent finance data/routes/actions remain absent from first-release decision surface.
+30. Cross-resource decision journal is not persisted without separate approval.
+
+#### 58.10 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `crm-notification-repository.mjs` | `6f76191f4c27820c69f451bcbfe5a7267dca915b` |
+| `crm-operations-repository.mjs` | `b95db020ce2120c0f5058f2c2b8cf58deade4684` |
+| `crm-workflow-automation-repository.mjs` | `298a4c8dfdeee68637d5192e20336e11818fb2f7` |
+| `crm-workflow-trigger-outbox-repository.mjs` | `99930b4e1f3cd7eb40df3a050e259b7bd08bc04c` |
+| `crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+This section is a documentation-only architecture and static source trace. No source code, schema, migration, route allowlist, permission policy, UI, tests, CI, runtime, browser, database, external messaging, bank transfer, deployment or provider configuration was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
