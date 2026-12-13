@@ -93,6 +93,7 @@ test('executive finance summary separates account balances, period cash flow and
   assert.match(panel, /Подтверждённые остатки/);
   assert.match(panel, /Денежный поток за период/);
   assert.match(panel, /Внутренние переводы — отдельно/);
+  assert.match(panel, /Сумма зарегистрированных сторон/);
   assert.match(panel, /Начисленные обязательства перед контрагентами/);
   assert.match(panel, /Контроль агентских расчётов — предварительно/);
   assert.match(panel, /Агентские расчёты — накопительно \\(предварительно\\)/);
