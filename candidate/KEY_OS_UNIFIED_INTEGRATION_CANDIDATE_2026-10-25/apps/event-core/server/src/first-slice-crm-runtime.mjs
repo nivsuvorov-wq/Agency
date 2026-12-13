@@ -4,6 +4,8 @@ import { createLeadAssignmentRuntime } from './lead-assignment-repository.mjs';
 import { createLeadScopeRepository } from './lead-scope-repository.mjs';
 import { createTaskScopeRepository } from './task-scope-repository.mjs';
 import { createContactScopeRepository } from './contact-scope-repository.mjs';
+import { createManualLeadRepository } from './manual-lead-repository.mjs';
+import { createEmployeeDirectoryRepository } from './employee-directory-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -40,6 +42,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     statusTransitionPolicy: async () => true
   });
   const contactRepository = createContactScopeRepository(pool);
+  const manualLeadRepository = createManualLeadRepository(pool);
+  const employeeDirectoryRepository = createEmployeeDirectoryRepository(pool);
 
   const handler = createCrmHttpHandler({
     resolvePrincipal: authRuntime.resolvePrincipal,
@@ -49,7 +53,9 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     taskRepository,
     contactRepository,
     crmRepository,
-    assignmentRuntime
+    assignmentRuntime,
+    manualLeadRepository,
+    employeeDirectoryRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });

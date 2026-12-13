@@ -99,3 +99,24 @@ test('rejects unknown routes, oversized payloads, redirects and malformed JSON',
   const oversized = createEventCoreAuthProxy({ ...config, maxResponseBytes: 1024, fetchImpl: async () => new Response('x'.repeat(2048)) });
   assert.equal((await oversized({ method: 'POST', url: '/api/auth/login', body: { username: 'owner', password: 'x' } })).status, 502);
 });
+
+
+test('manager lead intake and active-agent directory use only the explicit authenticated allowlist', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }});
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/agents', headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/agents');
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/agents?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  const payload = { requestId: 'manual-create-1', contact: { name: 'Synthetic', phone: '+7 900 000-00-00' }, source: 'Avito' };
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads', headers: { cookie: sessionCookie }, body: payload })).status, 403);
+  const created = await proxy({ method: 'POST', url: '/api/crm/leads', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: payload });
+  assert.equal(created.status, 200);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(JSON.parse(calls[1].options.body), payload);
+  assert.equal(calls[1].options.headers.cookie, sessionCookie);
+  assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/agents', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
+});

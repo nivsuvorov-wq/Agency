@@ -162,3 +162,16 @@ The repository is not wired to `server.mjs` or an HTTP route. It does not calcul
 `src/finance-read-model.mjs` adds authorized, read-only repeatable-read snapshots for the operational overview, one CRM deal's commission/expense/movement history, and the unreconciled-movement queue. Both overview and deal reads require explicit injected host policies; inactive/unknown users and policy errors fail closed. Deal history includes cash movements linked indirectly through a direct-deal expense.
 
 The overview groups cash movements by currency, direction and reconciliation state; expenses by currency, obligation status and cost class; and commission bases by currency/confirmation state. Commission bases are a current all-deals snapshot, while movement and expense totals honor the requested date period. The response explicitly does not claim a cash balance (there is no opening-balance model), verified bank cash for unreconciled rows, statutory P&L or tax figures. This read model is not mounted to an HTTP route or UI.
+
+## Manager manual lead intake (internal candidate)
+
+The authenticated CRM handler also exposes a deliberately narrow manager workflow:
+
+- `POST /api/crm/leads` — creates one contact and one manual lead in a single PostgreSQL transaction, then appends the lead-created audit event in that same transaction. The actor is derived from the trusted manager session; actor/contact IDs are not accepted from the request body.
+- `GET /api/crm/agents?limit=100` — returns only active `agent` users and only the fields needed for assignment. The route requires the manager role and the named `lead.assign` capability.
+
+Manual lead creation uses the `manual` provider namespace and the caller's opaque request key for idempotency. The payload hash is stored in `raw_metadata` so a retry with the same key and same payload returns the original record, while reusing the key with a different payload returns `409 idempotency_conflict`.
+
+Phone keys use the same Russian 10-digit normalization as migration `007_phone_key_ru_normalization.sql`. Advisory locks serialize matching phone/email identity keys, and the canonical unique indexes remain the final integrity boundary. If either identity already exists, creation returns `409 contact_identity_conflict`; it does not merge contacts or attach a new lead to an existing contact. A dedicated manager contact-search/review workflow is required before safe reuse can be offered.
+
+The first Local Admin UI only supports initial assignment of unassigned leads. It obtains the current assignment version from the existing manager preview route and invokes the existing atomic assignment command. Reassignment and per-task handoff are intentionally not exposed by this UI yet. This remains `INTERNAL_ONLY`; run the disposable PostgreSQL acceptance suite before treating the command as validated.

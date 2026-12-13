@@ -20,6 +20,7 @@ function fakePool() {
       }
       if (sql.includes('FROM key_leads AS l') && sql.includes('WHERE l.responsible_user_id')) return { rows: [] };
       if (sql.includes('FROM key_contacts AS c')) return { rows: [] };
+      if (sql.includes('FROM key_users') && sql.includes("role='agent'")) return { rows: [{ id: 'd8b0d1e2-1234-4234-9234-123456789abc', display_name: 'Agent One', email: 'agent@example.test' }] };
       if (sql.includes('FROM key_tasks AS t') && sql.includes('JOIN key_leads')) return { rows: [] };
       throw new Error('unexpected_pool_query');
     },
@@ -126,6 +127,9 @@ test('composed CRM handler reads through scoped repositories and denies manager 
 
   const managerRuntime = createFirstSliceCrmRuntime({ pool: fakePool(), authRuntime: authRuntime('manager') });
   assert.equal((await managerRuntime.handleCrmRequest({ method: 'GET', url: '/api/crm/tasks' })).status, 403);
+  const agents = await managerRuntime.handleCrmRequest({ method: 'GET', url: '/api/crm/agents?limit=10' });
+  assert.equal(agents.status, 200);
+  assert.equal(agents.body.items[0].display_name, 'Agent One');
   assert.equal((await managerRuntime.handleCrmRequest({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 403);
 });
 
