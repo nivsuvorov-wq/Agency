@@ -116,6 +116,8 @@ test('expense obligation totals are hidden when the expense register is truncate
   const panel = appSource.slice(panelStart, panelEnd);
   assert.match(panel, /expenseSummaryComplete=state\\.loadedSections\\?\\.expenses===true&&!state\\.pagination\\.expenses\\.hasMore/);
   assert.match(panel, /Полный реестр расходов не загружен/);
+  assert.match(panel, /Ожидает сверки/);
+  assert.match(panel, /pending_payment_total/);
 });
 
 test('agent summary distinguishes historical outstanding from currently payable amount', () => {
