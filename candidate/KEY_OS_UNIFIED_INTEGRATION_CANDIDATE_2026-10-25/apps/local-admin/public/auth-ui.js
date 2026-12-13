@@ -85,18 +85,11 @@ async function submitLogin(event) {
   try {
     const result = await authRequest('/api/auth/login', { username, password });
     auth$('#authPassword').value = '';
-    if (result.status === 202) {
-      challengeToken = result.data.challengeToken;
-      challengeType = result.data.challengeType;
-      if (typeof challengeToken !== 'string' || !['mfa_enrollment', 'mfa_login'].includes(challengeType)) {
-        clearPreAuth();
-        throw new Error('Сервис авторизации вернул некорректный этап входа.');
-      }
-      if (challengeType === 'mfa_enrollment') await beginEnrollment();
-      else showAuthStep('verify', 'Подтвердите вход', 'Введите одноразовый код из приложения-аутентификатора.');
-    } else {
-      showAuthenticated(result.data);
+    if (result.status !== 200) {
+      clearPreAuth();
+      throw new Error('Сервис авторизации вернул неподдерживаемый этап входа.');
     }
+    showAuthenticated(result.data);
   } catch (error) {
     auth$('#authError').textContent = error.message;
   } finally {
