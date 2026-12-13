@@ -6393,3 +6393,46 @@ The source hashes inspected in this pass:
 The audit was performed against the named candidate tree and branch. It does not prove that the branch is deployed, that Event Core routes are mounted in a running environment, or that database state matches migrations.
 
 **WP-08K exit:** the existing manager finance capabilities and exact agent self-read gaps are identified. The central blocker is not a missing generic finance module; it is the absence of safe agent-scoped read policy/query/UI, while current manager-wide endpoints expose cross-agent datasets. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
+
+
+## 45. WP-08L — Owner Scope Correction: Defer Agent Finance
+
+**Owner decision (2026-12-13):** agent finance is removed from the first-release scope and deferred to a later phase. This decision supersedes the first-release inclusion assumptions in WP-08J and the first-release priority labels in WP-08K.
+
+### 45.1 First-release scope correction
+
+- Do not implement an agent finance workspace, agent self-service finance read model, agent finance routes, agent finance permissions or agent finance-specific projections in the first release.
+- Do not add agent to the `finance.read` grant. Existing manager-wide finance endpoints must remain manager-only.
+- Preserve the existing manager finance workspace, manager compensation register/summary, manager-authorized compensation configuration, payout recording and reconciliation within their already-approved boundaries.
+- Preserve the bank boundary: KEY OS records and reconciles financial evidence; the bank executes transfers.
+- Do not delete, weaken or refactor existing manager finance capabilities as a side effect of deferring agent finance.
+- Keep source observations in WP-08K as useful future-phase discovery, but reclassify all agent self-read/workspace gaps as **DEFERRED**, not first-release P0 blockers.
+- Remove F-12A..F-12H from the first-release critical path. Retain them as a future-phase backlog candidate, subject to a fresh scope decision before implementation.
+
+### 45.2 First-release finance boundary
+
+First release retains manager-facing financial oversight needed by the CRM/deal workflow:
+- manager finance read and deal finance drill-down under existing approved manager scope;
+- manager compensation register and monthly summary;
+- manager-controlled compensation allocation and payout recording;
+- manager-controlled movement reconciliation;
+- existing expense and movement workflows where already in the approved first-release scope.
+
+This does not authorize new finance actions, new roles, bank integrations, schema changes or payment execution. Existing route and UI gaps remain subject to their own acceptance evidence.
+
+### 45.3 Backlog and release-gate correction
+
+- F-10 remains the manager read-only deal-finance acceptance slice.
+- Manager finance operations already approved for first release remain conditional on their exact operation-specific permissions and G5 evidence; they are not expanded by this decision.
+- Agent self-read, agent payout visibility, agent compensation dashboard and agent finance workspace are deferred and must not block first-release G0–G7.
+- Update the critical path and evidence register so no EV item whose sole purpose is agent self-service finance is treated as a first-release gate blocker. Preserve manager finance evidence cases.
+- Before a later phase starts, reopen a separate owner decision covering agent-visible fields, own-record scope, correction request workflow, payout visibility and export policy.
+
+### 45.4 Status of WP-08J and WP-08K
+
+- WP-08J remains a useful future-phase technical design reference; it is **not first-release scope**.
+- WP-08K remains a static source audit; its findings about cross-agent manager-wide queries are still security-relevant. They explicitly prohibit exposing those manager-wide endpoints to agents.
+- No agent finance implementation is authorized or planned in the first-release tranche.
+- The documentation update is not a source edit authorization.
+
+**WP-08L exit:** first-release scope is corrected to exclude agent finance while preserving manager finance. F-12 agent-finance work is deferred; manager finance remains within its separately approved scope. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
