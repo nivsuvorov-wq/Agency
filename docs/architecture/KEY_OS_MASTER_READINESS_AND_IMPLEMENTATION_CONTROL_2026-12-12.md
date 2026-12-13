@@ -1462,3 +1462,8 @@ Status: SOURCE IMPLEMENTED / TESTS AUTHORED-NOT_RUN / NOT RUNTIME VERIFIED. Jour
 Status: DESIGN-ONLY / OWNER APPROVAL REQUIRED. Proposed safe defaults for all nine bank import decisions are recorded in the bank statement design. No decision is approved by implication. No sample or real bank files received; no storage or bank format selected; no roles, schema, endpoints, parser or upload UI implemented. Existing movement evidence and one-way reconciliation are unchanged. Implementation gate remains blocked pending explicit approval. No tests, Actions, DB, migrations, runtime, browser or deployment.
 
 WP-0.4cd provider note: Tochka Bank identified by owner as likely first provider, not fully approved. Public docs reviewed for statement API shape only. No account alias/currency, auth mode, scopes, secret storage, sample, date mapping or secure storage decision approved. No connection or code integration. Payment capabilities remain excluded.
+
+
+### WP-0.4ce — single-account Tochka scope (2026-12-13)
+
+Status: OWNER CONFIRMED SCOPE / DESIGN-ONLY / ACTIVATION BLOCKED. The first Tochka integration targets one settlement account, with one fixed provider account binding mapped to one canonical KEY OS finance account alias and currency. No account switcher, multi-account orchestration or multi-tenant onboarding in the first slice. Exact account ID, legal account owner, currency, auth mode, credential handling and secure storage remain unresolved prerequisites. Statement-read only; no bank-write permissions. No connector, credentials, schema, migration, parser, API/UI, tests, Actions, DB, runtime, browser or deployment. Existing movement/evidence policy is unchanged.
