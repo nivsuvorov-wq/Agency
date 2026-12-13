@@ -3688,11 +3688,10 @@ The BFF findings are static allowlist comparison against \`CRM_ROUTES\` in \`eve
 - BFF currently exposes GET and suggestions GET only.
 - Read-side refresh code after a write does not fix a write that cannot traverse the BFF. Keep the write dependency map documented but gated.
 
-**P1 — Finance evidence add/revoke route mismatch.**
-- Event Core has add/revoke command branches and UI submits them.
-- No matching BFF allowlist entries were found in the inspected route array.
-- Finance refresh helper is present but cannot make these commands reachable through an absent BFF route.
-- Treat evidence update/revocation flow as gated pending explicit route/action review.
+**Correction from WP-07E-3 source recheck — Finance evidence add/revoke is BFF-allowed.**
+- The current BFF allowlist explicitly contains `POST /api/crm/finance/commission-basis-evidence/add` and `/revoke` (the grouped `(add|revoke)` route at the inspected allowlist entries).
+- Event Core has matching POST branches and UI handlers.
+- Therefore these commands are not blocked by a missing BFF route. Their named-action/permission and end-to-end acceptance gates remain separate.
 
 **P1 — Current command refresh is narrower than its read-model dependency graph.**
 - Booking refreshes the deal object list only; it does not refresh the lead record, sales analytics, KPI or Finance deal picker.
@@ -3750,3 +3749,161 @@ For reachable commands:
 Next bounded step: WP-07E-3 — author the minimal deterministic registry contract and map only currently reachable commands; keep route-gated commands explicitly disabled until the separate route/action gate is resolved.
 
 **Boundary:** documentation only. No source, BFF route allowlist, permission policy, schema, UI or runtime changed. No tests, CI, server, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 29. WP-AUTH-DYNAMIC-07E-3 — Minimal Typed Projection Dependency Registry
+
+**Status:** architecture contract completed for the currently BFF-reachable command families. This is a small client-side orchestration contract, not a new server, event bus, database table, workflow engine or universal cache.
+
+### 29.1 Recheck correction to §28
+
+A targeted re-read of the current BFF \`CRM_ROUTES\` entries found that §28 incorrectly classified Finance commission-basis evidence add/revoke as missing:
+- \`POST /api/crm/finance/commission-basis-evidence/add\` and \`/revoke\` are explicitly allowed by the grouped BFF route pattern.
+- Matching Event Core branches and Local Admin UI handlers are present.
+- They are therefore **BFF-reachable by route/method**, subject to principal/action policy, mutation integrity and release gates.
+- Booking \`POST /api/crm/leads/:id/deals\` remains absent from BFF.
+- Buyer Matching \`PUT /api/crm/leads/:id/buyer-matching\`, shortlist \`POST\` and shortlist \`PATCH\` remain absent from BFF.
+
+This correction supersedes the Finance-evidence blocker statement in §28.4 and the corresponding summary in §28.7. No route was added or changed.
+
+### 29.2 Registry design principles
+
+1. Register only commands with an observed UI handler, Event Core branch and BFF route/method.
+2. Trigger invalidation only after the mutation request resolves successfully and the response has passed the caller's success checks.
+3. Do not treat HTTP success alone as proof that a domain fact changed: duplicate/no-op responses may require no invalidation unless response semantics or an explicit stale result says otherwise.
+4. Use canonical IDs from the response where present; otherwise use the exact resource ID in the submitted route. Never infer IDs from labels or currently selected UI rows.
+5. Refresh projections through existing loaders. Do not patch aggregate totals locally.
+6. Visible affected projections reload; hidden affected projections become dirty and reload when activated.
+7. Keep request-sequence, selected-resource and workspace guards already implemented in the loaders.
+8. A refresh failure changes freshness state only; it must never replay the write.
+9. Clear dirty state and widget cache on authenticated principal/session change.
+10. Do not introduce global page reload, new event table, second task/deal lifecycle or dependency on workflow outbox.
+
+### 29.3 Stable projection keys
+
+| Projection key | Existing owner / loader | Resource scope |
+|---|---|---|
+| \`crm.leads.list\` | \`loadCrmLeads\` | list/filter/saved-view context |
+| \`crm.lead.detail\` | lead record selection loader | \`leadId\` |
+| \`crm.lead.timeline\` | \`loadCrmTimeline\` | \`leadId\` |
+| \`crm.tasks.list\` | task object-record loader / \`loadCrmTasks\` where active | current task query |
+| \`crm.calendar.combined\` | \`loadCrmCalendar\` | date range + assignee filter |
+| \`crm.calendar.showings\` | calendar event projection within \`loadCrmCalendar\` | date range + assignee filter |
+| \`crm.buyer-matching\` | \`loadBuyerMatching\` | \`leadId\` |
+| \`crm.deals.list\` | deal object-record loader | deal query |
+| \`crm.operations.overview\` | \`loadCrmOperations\` | manager workspace |
+| \`crm.analytics.sales\` | \`loadCrmSalesAnalytics\` | report range/compare |
+| \`crm.kpi\` | \`loadCrmKpi\` | period month |
+| \`finance.overview\` | \`loadCrmFinanceOverview\` | finance date range |
+| \`finance.deal.detail\` | \`loadCrmDealFinanceEvidence\` | \`dealId\` |
+| \`crm.widgets.record-page\` | record-page widget registry/cache | object + record + widget |
+
+Keys identify existing projections, not new APIs.
+
+### 29.4 Command dependency registry — reachable commands
+
+| Stable command key | Route/method currently allowed by BFF | Changed fact | Projections to invalidate |
+|---|---|---|---|
+| \`lead.create.manual\` | \`POST /api/crm/leads\` | new canonical lead/contact linkage | leads list; operations overview; sales analytics; KPI; optionally lead detail if response supplies lead ID |
+| \`lead.assign\` | \`POST /api/crm/leads/:leadId/assignment\` | current responsible agent; atomic task handoffs | leads list; lead detail; tasks list; combined calendar; operations overview; sales analytics; KPI; record-page widgets for lead/task |
+| \`lead.interaction.create-with-task\` | \`POST /api/crm/leads/:leadId/interactions\` | interaction + follow-up task in one command | lead timeline; tasks list; combined calendar; operations overview; sales analytics; KPI; lead/task widgets |
+| \`task.status.transition\` | \`PATCH /api/crm/tasks/:taskId/status\` | task terminal status | tasks list; combined calendar; operations overview; sales analytics; KPI; lead timeline when the task belongs to the currently selected lead; task/lead widgets |
+| \`showing.create\` | \`POST /api/crm/calendar/events\` | showing/calendar event and linked properties | showing calendar; lead timeline; sales analytics; record-page widgets |
+| \`showing.update\` | \`PATCH /api/crm/calendar/events/:eventId\` | event schedule/status/attendees/linked properties | showing calendar; lead timeline; sales analytics; widgets for event/lead |
+| \`showing.attendance.record\` | \`POST /api/crm/calendar/events/:eventId/attendance\` | attendance evidence/status | showing calendar; lead timeline; sales analytics; event/lead widgets |
+| \`showing.feedback.record\` | \`POST /api/crm/leads/:leadId/calendar-events/:eventId/properties/:propertyId/feedback\` | append-only property feedback version | showing calendar/property feedback surface; Buyer Matching for lead; widgets for lead/property. Do not invalidate lead timeline solely for feedback. |
+| \`finance.account.open\` | \`POST /api/crm/finance/accounts\` | account/opening-balance fact | Finance overview/balances; journal |
+| \`finance.transfer.record\` | \`POST /api/crm/finance/transfers\` | paired internal movements | Finance overview/balances; movement history; journal |
+| \`finance.commission-basis.record\` | \`POST /api/crm/finance/commission-bases\` | commission basis/version | Finance overview; compensation; deal financial columns; deal drill-down if selected; journal |
+| \`finance.commission-evidence.add\` | \`POST /api/crm/finance/commission-basis-evidence/add\` | supporting evidence added | Finance overview; compensation/evidence validity; deal financial columns; selected deal drill-down; journal |
+| \`finance.commission-evidence.revoke\` | \`POST /api/crm/finance/commission-basis-evidence/revoke\` | evidence validity revoked | Same projections as evidence add |
+| \`finance.movement.record\` | \`POST /api/crm/finance/movements\` | actual cash movement recorded, initially unreconciled | Finance overview; movement history; unreconciled queue; balances/journal only where movement/account semantics include it; compensation/deal drill-down if linked |
+| \`finance.movement.reconcile\` | \`POST /api/crm/finance/movements/reconcile\` | reconciliation state/evidence | Finance overview; movement history; unreconciled queue; balances/journal; compensation/deal drill-down when linked |
+| \`finance.expense.record\` | \`POST /api/crm/finance/expenses\` | expense fact, not cash movement | Finance overview; expenses; journal; deal drill-down if linked. **Do not refresh account balances solely for expense creation.** |
+| \`finance.expense.payment.record\` | \`POST /api/crm/finance/expenses/:expenseId/payments\` | payment movement linked to expense | Finance overview; expenses/payment status; movement history; unreconciled queue; balances/journal; deal drill-down if linked |
+| \`finance.compensation.allocate\` | \`POST /api/crm/finance/agent-compensation/allocations\` | agent allocation fact | Finance overview; compensation; payout/reconciliation projections; deal drill-down when linked |
+| \`finance.compensation.payout\` | \`POST /api/crm/finance/agent-compensation/payouts\` | payout movement/reconciliation fact | Finance overview; compensation/payouts; movement history; unreconciled queue; balances/journal |
+
+**Conditional dependencies:** sales analytics and KPI should refresh only if the affected fact can change the selected report period/current-state metric. The loaders can still be marked dirty without eagerly reloading when the report period is unrelated.
+
+### 29.5 Route-gated commands — no active registry dispatch
+
+| Command key | Missing BFF method | Status |
+|---|---|---|
+| \`deal.book.create\` | \`POST /api/crm/leads/:leadId/deals\` | \`blocked_by_route_gate\` |
+| \`buyer.requirement.save\` | \`PUT /api/crm/leads/:leadId/buyer-matching\` | \`blocked_by_route_gate\` |
+| \`buyer.shortlist.add\` | \`POST /api/crm/leads/:leadId/shortlist\` | \`blocked_by_route_gate\` |
+| \`buyer.shortlist.update\` | \`PATCH /api/crm/leads/:leadId/shortlist/:itemId\` | \`blocked_by_route_gate\` |
+
+These commands must not emit a successful command event or optimistic invalidation until the BFF route and named action are independently approved and implemented. The presence of UI code is not an authorization grant.
+
+### 29.6 Minimal registry entry shape
+
+A registry entry is static, typed configuration, conceptually:
+
+| Field | Contract |
+|---|---|
+| \`commandKey\` | Stable allowlisted identifier |
+| \`routePattern\` | Exact known route family, not arbitrary client URL |
+| \`method\` | Exact HTTP method |
+| \`reachability\` | \`reachable\` or \`blocked_by_route_gate\` |
+| \`resourceIdSource\` | Response field or route resource ID |
+| \`successPredicate\` | Caller-validated successful committed result |
+| \`noOpPredicate\` | Duplicate/no-op semantics where known |
+| \`changedFacts\` | Domain facts actually changed |
+| \`projectionKeys\` | Static set of dependent projection keys |
+| \`scopeResolver\` | Derives only canonical IDs from response/route |
+| \`refreshPolicy\` | Visible reload / hidden dirty / conditional report refresh |
+
+The registry must not accept client-supplied SQL, table names, arbitrary projection names, arbitrary loader callbacks or a client-supplied list of invalidation targets. The caller selects a stable command key; the registry owns its effects.
+
+### 29.7 Execution algorithm
+
+1. UI submits existing command through \`crmRequest\`.
+2. Existing server-side auth, named action, mutation integrity and repository transaction execute unchanged.
+3. On rejected request: do not invalidate.
+4. On confirmed successful response: resolve canonical resource IDs and classify committed/duplicate/no-op result.
+5. Registry resolves changed facts to static projection keys.
+6. Increment generation/mark dirty for every affected key and resource scope.
+7. If a matching projection is visible and its query context is still current, call its existing loader.
+8. If hidden, leave dirty marker; activation triggers loader and clears marker only after successful current-context response.
+9. If refresh fails, retain dirty/stale state and offer read retry; never replay the mutation.
+10. On session/principal change, clear all dirty markers, request sequences and widget cache before loading the new principal's projections.
+
+### 29.8 Idempotency and stale-response rules
+
+- An HTTP 200 duplicate response is not automatically a new changed fact. Use explicit response semantics if present; if absent, conservative refresh is allowed only as a read refresh, never a second write.
+- No-op assignment must not produce unnecessary analytics/KPI recomputation unless server result reports changed assignee/task handoff.
+- Assignment invalidates both prior and new assignee scoped projections. Old assignee ID must come from trusted response or pre-command server-owned state; do not reconstruct it from an untrusted UI label.
+- A task transition must use task ID and, when available, canonical lead ID from the task response; never invalidate a currently selected unrelated lead timeline.
+- Showing feedback is scoped by lead, event and property IDs.
+- Finance dependency keys distinguish expense creation from expense payment and movement reconciliation.
+- Existing request sequence guards remain authoritative for whether a response may update the currently selected workspace/resource.
+
+### 29.9 Acceptance matrix (authored, NOT RUN)
+
+| Test scenario | Expected behavior |
+|---|---|
+| Mutation rejected by BFF/Event Core | No success toast, no invalidation |
+| Mutation succeeds with canonical ID | Only static dependent projection keys invalidated |
+| Hidden projection affected | Mark dirty; refresh on activation |
+| Visible projection affected | Reuse existing loader with current query context |
+| User changes selected lead while refresh in flight | Existing sequence guard discards stale response |
+| Duplicate/no-op command | No second write; conservative read refresh only if required |
+| Lead reassigned | Old/new assignee task/calendar projections and aggregate projections updated |
+| Task completed | Task/calendar/operations and applicable analytics/KPI/timeline refreshed |
+| Showing feedback saved | Feedback and Buyer Matching refreshed; timeline not refreshed solely due feedback |
+| Expense recorded without payment | Expenses/overview/journal updated; account balance not invalidated solely by expense |
+| Expense payment/movement recorded | Cash/movement/balance/journal projections refreshed according to linked account semantics |
+| Finance mutation succeeds, read refresh fails | Mutation remains committed; dirty state retained; retry is read-only |
+| Session/principal changes | All old principal projection state/cache cleared |
+
+### 29.10 WP-07E-3 exit status
+
+**Completed:** minimal registry contract, stable projection keys, reachable command mapping, route-gated command list, success/no-op semantics, scoped invalidation rules and acceptance matrix authored.
+
+**Still not implemented:** no registry code, loader wiring, UI dirty-state store, cache clearing or route allowlist change has been made. WP-07E-3 is a design deliverable only.
+
+Next step: WP-07E-4 — reconcile exact mutation response envelopes and resource ID availability against each repository command, then reduce the registry to only dependencies that can be resolved without guessing.
+
+**Boundary:** documentation only. No production source, schema, BFF route, permission, UI or runtime changed. No tests, CI, server, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
