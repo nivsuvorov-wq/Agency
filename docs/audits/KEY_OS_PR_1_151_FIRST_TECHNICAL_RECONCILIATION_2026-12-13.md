@@ -542,3 +542,17 @@ These are source and test updates only. Tests have **not** been executed, CI rem
 - `f94be4c` — update first-slice runtime guide for deferred MFA.
 - `00708a4` — reconcile architecture decision register with the owner-approved MFA policy.
 - `ba036d3` — update repository status.
+
+
+### Follow-up: remove MFA as a runtime prerequisite (2026-12-13)
+
+The first implementation pass still initialized MFA storage and required encryption/TOTP environment variables even though password login no longer enforced MFA. That contradicted the owner decision to defer MFA modules. The runtime has now been narrowed further:
+
+- `employee-login-runtime.mjs` no longer initializes MFA challenge repositories, TOTP services, encrypted-secret storage or MFA key providers. It exposes the reserved MFA route seam as a fail-closed `404 { error: 'mfa_deferred' }` response.
+- `first-slice-runtime-config.mjs` no longer requires MFA encryption keys, issuer, TOTP parameters or MFA challenge/enrollment TTL settings for Event Core startup.
+- Runtime/config tests now assert that MFA is deferred and no longer a startup dependency.
+- The first-manager bootstrap output and current repository status no longer claim that manager login is blocked by MFA.
+
+Additional commits: `b234816`, `b015cfc`, `81ad587`, `a577fe4`, `d4dfad6`, `3464fcb`, `b17319b`, `d29ea62`.
+
+No test runner or CI was executed. This remains source-level implementation and test-specification work; runtime startup, HTTP, PostgreSQL, deployment and production acceptance are still unverified.
