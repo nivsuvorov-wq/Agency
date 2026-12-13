@@ -1,0 +1,319 @@
+# KEY OS — Buyer-to-commission acceptance execution plan
+
+**Date:** 2026-12-13  
+**Status:** EXECUTION PLAN / NOT AN IMPLEMENTATION AUTHORIZATION  
+**Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED  
+**Scope:** first agency team up to 10 people; buyer purchase requests and developer inventory only.
+
+## 1. Objective
+
+Turn the Buyer-to-Commission Traceability Matrix into a dependency-ordered acceptance program. The objective is to prove the existing main-integrated foundation, selectively reconcile donor-only extensions, and then accept the complete buyer-to-commission journey.
+
+This plan does not authorize code, schema, migration, API, UI, permission, finance-policy or production changes. Each implementation package requires a separate explicit authorization after its acceptance prerequisites and exact source provenance are confirmed.
+
+## 2. Governing documents
+
+- `KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md` — canonical stage-by-stage source and gap map.
+- `KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md` — business semantics and 14-stage journey.
+- `KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md` — Phase A readiness and existing acceptance gaps.
+- `KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md` — PR/source provenance and main-vs-donor distinction.
+- `KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` — route, role, PII, idempotency and concurrency contracts.
+- `KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md` — donor source inventory and extraction dependencies.
+- `AGENT_COMPENSATION_POLICY.md` and `CFO_COCKPIT_DATA_CONTRACT.md` — Finance Core and agent compensation policy.
+
+If documents conflict, explicit owner decisions and the current canonical traceability matrix take precedence over older donor roadmap wording. Historical matrix `KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md` is superseded and must not be used as the active execution map.
+
+## 3. Execution rules
+
+1. **Main first:** prove what is already in `main` before considering donor code.
+2. **No blind merges:** do not merge cumulative donor branches or whole PRs as a shortcut. Extract only bounded capabilities after file-level comparison.
+3. **No migration guessing:** inspect current main migration registry, checksums, dependencies, fresh-install and upgrade paths before any donor migration is considered.
+4. **No test claims without evidence:** source inspection, authored tests, executed tests and accepted behavior are four different states.
+5. **No CI claim:** monthly GitHub Actions quota is exhausted. CI remains unavailable until quota resets or a separately approved runner is configured.
+6. **Synthetic data only:** no real customer PII or production database in acceptance.
+7. **Fail closed:** unresolved identity collisions, unknown criteria, stale inventory, unauthorized actions and unmatched cash remain explicit exceptions, not guessed success.
+8. **One source of truth:** Event Core/PostgreSQL owns canonical CRM and Finance data; Local Admin/BFF is a client/workspace, not a second database.
+9. **Business scope stays fixed:** purchase only; developer-owned supply; no seller intake, secondary market, rental workflow or separate agent-facing Finance Agent.
+10. **Release remains blocked** until all required gates pass and the owner explicitly approves the next release stage.
+
+## 4. Dependency-ordered work packages
+
+### AP-00 — Baseline and provenance freeze
+
+**Purpose:** ensure every acceptance run refers to the same source baseline.
+
+**Prerequisites:** none.
+
+**Work:**
+- Record exact `main` HEAD, repository state and relevant PR merge commits.
+- Reconcile current source paths for CRM, catalogue, matching, calendar, booking/deal, lifecycle and Finance Core.
+- Record each candidate donor branch, commit and changed-file list; mark open PR #151 donor-only unless independently merged.
+- Verify canonical migration registry, applied migration history assumptions, checksums and duplicate migration IDs without applying anything.
+- Identify any stale documentation links and superseded source maps.
+
+**Exit criteria:**
+- One immutable baseline SHA is recorded.
+- Each capability has a verified main path or explicit donor-only/missing status.
+- No unresolved claim that donor code is already integrated.
+- Migration dependency inventory is complete enough to design a safe disposable-database test.
+
+**Evidence:** source-path manifest, commit/branch provenance, migration inventory, updated traceability statuses.
+
+**Gate:** stop if main baseline or migration order cannot be established.
+
+### AP-01 — Database and migration chain acceptance
+
+**Purpose:** prove the persistence substrate before testing business workflows.
+
+**Prerequisites:** AP-00 complete; disposable PostgreSQL environment available.
+
+**Work:**
+- Validate database identity guards and fail-closed behavior.
+- Validate ordered migration registry, unique IDs, checksums, dependency/preflight rules and history handling.
+- Run a fresh database installation from zero.
+- Run supported upgrade path from the documented baseline.
+- Verify constraints, indexes, foreign keys, transaction rollback and migration idempotency expectations.
+- Verify unknown/modified migration history fails safely.
+- Do not use production or personal data.
+
+**Exit criteria:**
+- Fresh install and supported upgrade both finish cleanly.
+- Schema invariants and required constraints are verified.
+- Invalid database identity/history and checksum drift fail closed.
+- A repeat run behaves according to the migration contract without duplicate effects.
+
+**Evidence:** sanitized logs, schema snapshots, migration history, SQL assertions, failure-case results.
+
+**Gate:** no CRM, booking or finance acceptance against a database whose migration chain is not proven.
+
+### AP-02 — CRM ingress, assignment and activity
+
+**Purpose:** accept the first employee workflow on main-integrated CRM.
+
+**Prerequisites:** AP-01 passed; authenticated Event Core and Local Admin test environment.
+
+**Work:**
+- Test inbound lead creation and provider retry/idempotency.
+- Test exact duplicate retry, changed payload under same idempotency key and ambiguous contact identity collision.
+- Confirm purchase-only request discriminator and safe handling of unknown/unrecognized requests.
+- Test manager assignment to active employees with authoritative role `agent` only.
+- Test reassignment history, optimistic version conflict and explicit task handoff.
+- Test agent record scope, manager PII minimization, guessed IDs and alternate route access.
+- Test interaction + next task + audit atomicity and retry behavior.
+- Verify `closed`, `disqualified`, `won` and `archived` remain distinct dimensions.
+
+**Exit criteria:**
+- Duplicate delivery creates no duplicate lead.
+- Ambiguous identity is not silently merged.
+- Only eligible agents can be assigned.
+- Cross-agent PII access is denied.
+- Reassignment preserves history and tasks are explicitly handled.
+- Interaction/task/audit operations are atomic and retry-safe.
+- Unrecognized/rental requests remain unresolved / manager review.
+
+**Evidence:** API tests, PostgreSQL concurrency tests, role × action × scope negative tests, browser walkthrough.
+
+**Gate:** do not proceed to full buyer workflow if identity, ownership or PII scope is unsafe.
+
+### AP-03 — Developer catalogue, buyer requirements and matching
+
+**Purpose:** prove buyer-to-supply matching without inventing inventory facts.
+
+**Prerequisites:** AP-01 passed; AP-02 lead/contact scope accepted.
+
+**Work:**
+- Verify canonical developer → project/complex → unit identifiers and relationships.
+- Verify source attribution, last-confirmed timestamp, stale-data handling and price/availability update permissions.
+- Verify buyer purchase requirement profile and progressive updates.
+- Verify matching v2 SQL/JS parity, supported criteria, deterministic ranking and explanation.
+- Verify missing, unknown and unsupported criteria remain distinct from mismatch.
+- Verify RUB-only budget behavior and supported location/rooms/area constraints.
+- Verify shortlist lifecycle and that stale/unavailable units cannot be presented as currently available without reconfirmation.
+
+**Exit criteria:**
+- Catalogue records have traceable source/freshness.
+- Buyer profile contains only approved purchase criteria; no seller details.
+- SQL and JS evaluator results agree for fixtures.
+- Unknown/unsupported criteria never become false positive matches.
+- Shortlist preserves canonical unit IDs and user/agent feedback.
+- Availability is always treated as developer-authoritative.
+
+**Evidence:** catalogue fixtures, SQL/JS parity report, synthetic matching dataset, API/browser tests.
+
+**Gate:** no showing/booking test using stale or untraceable inventory.
+
+### AP-04 — Calendar showing and feedback
+
+**Purpose:** complete presentation and visit workflow on the existing Calendar Event aggregate.
+
+**Prerequisites:** AP-01 through AP-03 passed.
+
+**Work:**
+- Confirm current main calendar event contract and property-link schema.
+- Reconcile donor-only property-link/showing changes file by file, including PR #151 and migration dependencies.
+- Ensure one calendar event can reference multiple canonical units.
+- Verify event outcomes (held, buyer no-show, other not held), attendance, overall reaction and per-unit feedback.
+- Verify event outcome, timeline interaction and follow-up task are atomic and idempotent.
+- Verify reschedule/cancel and ownership behavior.
+
+**Exit criteria:**
+- No duplicate showing aggregate is introduced.
+- One showing can link multiple selected units.
+- Attendance and per-unit feedback persist correctly.
+- Follow-up task is created exactly once.
+- Calendar retries do not duplicate events or interactions.
+- Donor migration dependencies are reconciled and safe for fresh install and upgrade.
+
+**Evidence:** migration dependency report, browser walkthrough, API and concurrency tests.
+
+**Gate:** do not import PR #151 wholesale; if the bounded property-link extension cannot be isolated safely, record blocker and redesign extraction.
+
+### AP-05 — Developer-confirmed booking, deal and signed contract
+
+**Purpose:** prove the agency transaction record while keeping inventory authority with the developer.
+
+**Prerequisites:** AP-01 through AP-04 passed.
+
+**Work:**
+- Verify exact main booking/deal command and fields.
+- Confirm developer confirmation can be recorded without mandatory link/upload.
+- Confirm the selected canonical unit and known reservation terms are recorded; no external inventory mutation occurs.
+- Verify one deal per distinct confirmed booking, unique booking relation and idempotent retry.
+- Verify booked-agent snapshot is immutable after lead reassignment.
+- Verify separate recorder identity and booked-agent identity.
+- Verify deal lifecycle events are append-only and actor-authorized.
+- Verify booking, handoff and document upload cannot mark deal `won`.
+- Verify only signed-contract confirmation yields `won`; lead `closed` remains independent.
+
+**Exit criteria:**
+- Repeated booking/deal command creates exactly one deal.
+- Distinct confirmed bookings may create distinct deals from one lead.
+- Deal links correct lead/contact/developer/project/unit.
+- Reassignment does not alter historical booked agent.
+- KEY OS does not reserve/hold/release or mark developer stock.
+- `won` requires signed-contract milestone.
+- Booking confirmation does not require uploaded proof; finance basis rules remain separate.
+
+**Evidence:** PostgreSQL unique/concurrency/rollback tests, role-aware API tests, complete browser transaction walkthrough.
+
+**Gate:** no commission acceptance until booking/deal and signed-contract semantics pass.
+
+### AP-06 — Finance Core: commission basis to payout
+
+**Purpose:** prove financial facts remain separate, immutable and reconcilable.
+
+**Prerequisites:** AP-05 passed; finance policy and data contract reconciled.
+
+**Work:**
+- Verify partner terms/version and evidence required to confirm commission basis.
+- Verify expected commission is not cash.
+- Enforce no receipt without confirmed documentary commission basis.
+- Verify exact decimal path through repository, kernel/adapters, snapshot/view-model and manager UI; PR #165 alone is not end-to-end proof.
+- Verify partial receipts as separate immutable movements, duplicate protection and source reconciliation.
+- Keep unmatched receipts unreconciled; no guessed allocation.
+- Verify agent allocation uses immutable booked-agent identity and owner-approved compensation policy.
+- Verify receipt month, compensation month, own-client classification, documented direct deductions and post-departure receipt entitlement.
+- Verify payout is a separate movement from accrual and is idempotent.
+- Keep refund/reversal/clawback routes disabled/deferred until owner-approved policy exists.
+
+**Exit criteria:**
+- Commission basis is confirmed only with verified terms/evidence.
+- No receipt is accepted against an unconfirmed basis.
+- Partial receipts and corrections are immutable and traceable.
+- Reconciliation ties receipts to commission basis without silently changing source movements.
+- Allocation and payout follow approved policy and period semantics.
+- Finance Core and manager CFO Cockpit share one proven source of truth.
+- No agent-facing Finance Agent is added to Phase A.
+
+**Evidence:** finance fixture suite, exact-money boundary tests, ledger invariants, reconciliation reports, role-aware browser walkthrough.
+
+**Gate:** no real payouts or financial production data before explicit finance acceptance.
+
+### AP-07 — Full buyer-to-commission browser E2E
+
+**Purpose:** prove the journey works for actual employee roles, not just isolated APIs.
+
+**Prerequisites:** AP-01 through AP-06 passed.
+
+**Work:**
+- Use synthetic developer, project, units, buyer contacts and test employees.
+- Run one manager and at least two agents through separate lead ownership scopes.
+- Complete ingress → assignment → first contact → needs → catalogue/matching → shortlist → showing → developer-confirmed booking → deal → signed contract → commission basis → partial receipt(s) → reconciliation → allocation → payout.
+- Exercise negative paths: duplicate ingress, reassignment, stale inventory, unknown matching criteria, no-show, booking retry, missing commission evidence, unmatched receipt and unauthorized finance access.
+- Confirm no local/demo JSON fallback is used in authenticated mode.
+
+**Exit criteria:**
+- All required happy paths and negative paths pass.
+- No cross-agent PII leaks.
+- No duplicate records or money movements.
+- Every state change has attributable audit history.
+- Browser, BFF and Event Core use the same canonical source of truth.
+
+**Evidence:** test run IDs, screenshots/video where appropriate, sanitized logs, database assertions, defect list and sign-off.
+
+### AP-08 — Operational rehearsal and controlled pilot decision
+
+**Purpose:** ensure the system can be operated safely before any real-data pilot.
+
+**Prerequisites:** AP-07 passed.
+
+**Work:**
+- Verify secrets handling, TLS/proxy, session controls, rate limits and logging.
+- Exercise backup and restore, rollback and recovery runbooks.
+- Verify attachment scanning/retention where attachments are supported.
+- Verify monitoring, alerting, access review and incident response.
+- Train manager and agents on exception queues and unresolved requests.
+- Review data retention, privacy and legal/accounting boundaries with appropriate owners.
+- Produce a release decision record.
+
+**Exit criteria:**
+- Restore and rollback are demonstrated.
+- Critical operational/security defects are closed.
+- Role access and audit review are signed off.
+- Owner explicitly authorizes controlled pilot.
+- Production approval is recorded separately; this plan itself never grants it.
+
+## 5. Priority and dependency graph
+
+```text
+AP-00 Baseline / provenance
+  └── AP-01 Database / migrations
+       └── AP-02 CRM ingress / assignment / activity
+            └── AP-03 Developer catalogue / buyer profile / matching
+                 └── AP-04 Calendar showing / feedback
+                      └── AP-05 Booking / deal / signed contract
+                           └── AP-06 Finance Core / commission / payout
+                                └── AP-07 Full browser E2E
+                                     └── AP-08 Operational rehearsal / pilot decision
+```
+
+Some work can be prepared in parallel as documentation-only review, but acceptance gates remain sequential. Finance policy clarification may proceed during AP-03/AP-04, but financial acceptance cannot pass before AP-05.
+
+## 6. Immediate next execution slice
+
+The next safe slice is **AP-00 only**:
+1. Capture exact current `main` HEAD and status.
+2. Produce a file-level source manifest for each stage.
+3. Reconcile migration registry and donor dependencies.
+4. Confirm PR #151 remains donor-only and list only the required bounded showing changes.
+5. Freeze a baseline before any source modification.
+
+Do not start AP-01 until a disposable PostgreSQL environment and an explicit test execution path are available. Do not treat exhausted CI quota as permission to skip acceptance.
+
+## 7. Release blockers and non-goals
+
+- CI monthly quota is exhausted; no CI result is available.
+- No PostgreSQL, browser, deployment or staging acceptance is claimed by this plan.
+- No seller/owner-side requests, secondary-market workflows or rental workflow.
+- No separate agent-facing Finance Agent.
+- No automated developer inventory mutation.
+- No mandatory attachment/link for recording developer booking confirmation.
+- No refund/clawback automation without owner-approved policy.
+- No production data, real customer PII or real payouts in acceptance.
+- No code, schema, migration, API, UI, permissions or finance calculation changes authorized.
+
+## 8. Plan status
+
+This is a dependency-ordered acceptance plan, not evidence that any package has passed. All packages are **NOT STARTED / NOT ACCEPTED** unless separate evidence is linked. Current release remains:
+
+**INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
