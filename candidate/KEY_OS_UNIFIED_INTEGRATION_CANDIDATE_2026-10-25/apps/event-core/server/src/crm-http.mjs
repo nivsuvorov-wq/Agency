@@ -24,7 +24,7 @@ function parseCursor(value, kind) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -66,6 +66,137 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
           : await leadRepository.listAssignedLeads(principal, { limit, before });
         return json(200, { items });
+      }
+      const assignmentMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/assignment$/);
+      if (assignmentMatch) {
+        if (!UUID.test(assignmentMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!assignmentRuntime) return fail(404, 'not_found');
+        if (method === 'GET') {
+          if (typeof assignmentRuntime.previewLeadReassignment !== 'function') return fail(404, 'not_found');
+          const item = await assignmentRuntime.previewLeadReassignment(request, assignmentMatch[1]);
+          return json(200, { item });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (typeof assignmentRuntime.assignLead !== 'function') return fail(404, 'not_found');
+
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) {
+          if (error?.status === 503) throw error;
+          mutationAllowed = false;
+        }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+
+        const body = request?.body;
+        const allowedKeys = ['targetAgentId', 'expectedCurrentAssigneeId', 'expectedLeadVersion', 'requestId', 'reason', 'taskHandoffs'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowedKeys.includes(key)) ||
+            typeof body.targetAgentId !== 'string' ||
+            !Number.isSafeInteger(body.expectedLeadVersion) || body.expectedLeadVersion < 1 ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
+            (body.expectedCurrentAssigneeId != null && typeof body.expectedCurrentAssigneeId !== 'string') ||
+            (body.reason != null && typeof body.reason !== 'string') ||
+            (body.taskHandoffs != null && !Array.isArray(body.taskHandoffs))) {
+          return fail(400, 'invalid_assignment_payload');
+        }
+        const taskHandoffs = body.taskHandoffs ?? [];
+        const allowedHandoffKeys = ['taskId', 'expectedAssigneeId', 'expectedVersion', 'newAssigneeId'];
+        if (taskHandoffs.some(item =>
+          !item || typeof item !== 'object' || Array.isArray(item) ||
+          Object.keys(item).some(key => !allowedHandoffKeys.includes(key)) ||
+          typeof item.taskId !== 'string' || typeof item.expectedAssigneeId !== 'string' ||
+          !Number.isSafeInteger(item.expectedVersion) || item.expectedVersion < 1 ||
+          typeof item.newAssigneeId !== 'string'
+        )) return fail(400, 'invalid_task_handoff_payload');
+
+        const result = await assignmentRuntime.assignLead(request, {
+          leadId: assignmentMatch[1],
+          targetAgentId: body.targetAgentId,
+          expectedCurrentAssigneeId: body.expectedCurrentAssigneeId ?? null,
+          expectedLeadVersion: body.expectedLeadVersion,
+          requestId: body.requestId,
+          reason: body.reason,
+          taskHandoffs
+        });
+        return json(result.duplicate || result.noOp ? 200 : 201, { item: result });
+      }
+      const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
+      if (interactionMatch) {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!crmRepository || typeof crmRepository.recordInteractionAndCreateTask !== 'function') {
+          return fail(404, 'not_found');
+        }
+
+        // Request integrity is checked before permissions or resource reads.
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) {
+          if (error?.status === 503) throw error;
+          mutationAllowed = false;
+        }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+
+        if (typeof authorizeAction !== 'function') return fail(403, 'action_permission_not_configured');
+        let actionAllowed = false;
+        try {
+          actionAllowed = (await authorizeAction(principal, 'interaction.record_and_followup', {
+            resourceType: 'lead', resourceId: interactionMatch[1]
+          })) === true;
+        } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+
+        const body = request?.body;
+        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowedBodyKeys.includes(key)) ||
+            typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() ||
+            body.idempotencyKey.length > 200 ||
+            typeof body.channel !== 'string' || typeof body.direction !== 'string' ||
+            typeof body.occurredAt !== 'string' ||
+            (body.outcome != null && typeof body.outcome !== 'string') ||
+            (body.notes != null && typeof body.notes !== 'string')) {
+          return fail(400, 'invalid_interaction_payload');
+        }
+        const nextTask = body.nextTask;
+        const allowedTaskKeys = ['title', 'description', 'dueAt', 'priority'];
+        if (!nextTask || typeof nextTask !== 'object' || Array.isArray(nextTask) ||
+            Object.keys(nextTask).some(key => !allowedTaskKeys.includes(key)) ||
+            typeof nextTask.title !== 'string' || typeof nextTask.dueAt !== 'string' ||
+            (nextTask.description != null && typeof nextTask.description !== 'string') ||
+            (nextTask.priority != null && typeof nextTask.priority !== 'string')) {
+          return fail(400, 'invalid_next_task_payload');
+        }
+
+        // This read is the record-level scope check. The repository repeats the
+        // ownership check under a row lock before committing any write.
+        const lead = await leadRepository.getAssignedLead(principal, interactionMatch[1]);
+        if (!lead) return fail(404, 'not_found');
+        if (typeof lead.contact_id !== 'string' || !UUID.test(lead.contact_id)) {
+          throw new Error('assigned_lead_contact_contract_invalid');
+        }
+
+        const result = await crmRepository.recordInteractionAndCreateTask({
+          contactId: lead.contact_id,
+          leadId: interactionMatch[1],
+          actorId: principal.userId,
+          idempotencyKey: body.idempotencyKey,
+          channel: body.channel,
+          direction: body.direction,
+          occurredAt: body.occurredAt,
+          outcome: body.outcome,
+          notes: body.notes,
+          nextTask: {
+            title: nextTask.title,
+            description: nextTask.description,
+            dueAt: nextTask.dueAt,
+            priority: nextTask.priority,
+            assignedTo: principal.userId
+          }
+        });
+        return json(result.duplicate ? 200 : 201, { item: result });
       }
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
@@ -123,6 +254,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     } catch (error) {
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
+      if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
+      if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
+      if (error?.status === 409 || error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' ||
+          error?.code?.startsWith?.('KEY_ASSIGNMENT_')) return fail(409, error.code || 'assignment_conflict');
       // Do not leak SQL messages, connection details, or resource existence on failures.
       return fail(503, 'crm_temporarily_unavailable');
     }
@@ -130,7 +265,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, authorizeAction, verifyMutationRequest });
 }

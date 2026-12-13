@@ -82,6 +82,43 @@ test('JSON ingress body over 256 KiB still returns 413', async (t) => {
 });
 
 
+test('employee login uses a streaming byte limit and passes only the socket peer as client context', async (t) => {
+  let received = null;
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    employeeLoginHandler: async request => {
+      received = request;
+      return { status: 200, body: { csrfToken: 'test' }, headers: { 'set-cookie': 'test-cookie' } };
+    },
+    loginMaxBodyBytes: 300
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+
+  const oversized = await fetch(base + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'agent.one', password: 'x'.repeat(400) })
+  });
+  assert.equal(oversized.status, 413);
+  assert.equal(received, null, 'oversized body must be rejected before invoking login handler');
+
+  const accepted = await fetch(base + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'agent.one', password: 'secret' })
+  });
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.headers.get('set-cookie'), 'test-cookie');
+  assert.equal(received.remoteAddress, '127.0.0.1');
+  assert.equal(received.headers['x-forwarded-for'], undefined);
+  assert.equal(received.body.username, 'agent.one');
+});
+
 test('actual HTTP server does not expose CRM routes or process untrusted identity headers', async (t) => {
   let ingressCalls = 0;
   const server = createKeyHttpServer({

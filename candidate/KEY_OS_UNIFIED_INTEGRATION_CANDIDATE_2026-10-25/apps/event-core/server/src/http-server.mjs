@@ -49,11 +49,13 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         }
       }
 
+      const requestBodyLimit = url.pathname === '/api/auth/login' && employeeLoginHandler
+        ? loginMaxBodyBytes : 256 * 1024;
       const chunks = [];
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 256 * 1024) {
+        if (size > requestBodyLimit) {
           if (!res.headersSent && !res.destroyed && !req.socket.destroyed) {
             res.writeHead(413);
             res.end();
@@ -83,13 +85,13 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           headers: req.headers,
           body,
           bodyBytes: size,
-          requestId: randomUUID()
+          requestId: randomUUID(),
+          remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
       }
       if (/^\/api\/crm(?:\/|$)/.test(url.pathname)) {
-        // The active server composition deliberately supplies no CRM handler. This
-        // injection seam exists for actual-server acceptance and future reviewed wiring.
+        // CRM is mounted only by the explicit Event Core server composition.
         if (!crmHandler) return send(404, { error: 'not_found' });
         let body;
         if (rawBody.length > 0) {
