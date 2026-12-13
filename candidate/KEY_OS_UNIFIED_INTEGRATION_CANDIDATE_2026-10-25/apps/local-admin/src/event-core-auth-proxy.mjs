@@ -167,7 +167,7 @@ export function createEventCoreAuthProxy({
     }
   };
 }), methods: new Set(['PATCH']), query: new Set() },
-  { pattern: /^\\/api\\/crm\\/catalog\\/(developers|projects|properties)$/, methods: new Set(['GET', 'POST']), query: new Set(['limit', 'offset', 'q', 'projectId', 'developerId', 'status', 'externalAvailability']) },
+  { pattern: new RegExp('^/api/crm/catalog/(developers|projects|properties)$'), methods: new Set(['GET', 'POST']), query: new Set(['limit', 'offset', 'q', 'projectId', 'developerId', 'status', 'externalAvailability']) },
   { pattern: new RegExp('^/api/crm/catalog/(developers|projects|properties)/(' + CRM_UUID + ')
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const SAFE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
