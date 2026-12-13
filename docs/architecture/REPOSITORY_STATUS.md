@@ -513,3 +513,20 @@ Added migration `020_crm_history_integrity.sql` and identifier-only preflight `0
 This prevents hard deletion from silently detaching an interaction or leaving an open task as a hidden standalone row. Contact deletion remains restricted by existing references. The current slice has **no archive lifecycle**; any future archive command must be a separate soft-state operation with an explicit open-task policy.
 
 The guarded PostgreSQL acceptance harness now applies migration 020 twice and includes direct-SQL mismatch, delete-restriction and isolated preflight-rollback specifications. These are **AUTHORED / NOT RUN**. No Node test, PostgreSQL, HTTP, browser or CI run was performed. No production data was contacted or changed. CI quota remains exhausted. Status: `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+### 2026-12-13 — Lead lifecycle contract drafted; implementation deliberately gated
+
+A source audit confirmed four distinct lead lifecycle dimensions:
+- operational `key_leads.status` (current manual-create allowlist: `new`, `in_progress`, `qualified`, `closed`);
+- qualification `qualification_status` (schema default `pending`) and `disqualification_reason`;
+- commercial outcome, whose `won` milestone is tied to manager-confirmed signed contract in the deal lifecycle, not booking or lead status;
+- archive state, for which no canonical field/command is implemented in this slice.
+
+Created `docs/architecture/KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`. It defines candidate qualification commands, transactional/audit/idempotency requirements, status/qualification/outcome/archive separation, and the owner decisions needed before implementation. The roadmap's §6T and `docs/INDEX.md` link to the draft.
+
+No lifecycle mutation route, action permission, UI control, state constraint or archive migration was added. The candidate transition graph, meaning of operational `closed`, qualification correction policy, open-task behavior during archive and restore rules remain owner decisions. Existing `assignment_version` is not repurposed as a general lifecycle version.
+
+A static review also caught a malformed PL/pgSQL dollar delimiter in the just-authored migration 020; corrected the DO block and re-fetched the file to verify it now opens/closes with `$$`. This is source-level correction only, not a SQL execution result.
+
+No Node tests, PostgreSQL, HTTP, browser or CI acceptance was run. CI quota remains exhausted. No production database/data was contacted or changed. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
