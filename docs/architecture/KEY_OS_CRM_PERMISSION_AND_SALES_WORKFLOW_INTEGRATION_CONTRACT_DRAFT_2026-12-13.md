@@ -18336,3 +18336,374 @@ Recommended sequence:
 7. Defer forecasts, individual operational quotas, budget execution and compensation linkage until separately approved.
 
 Documentation-only. No source, schema, route, permission, UI, goal, metric, KPI formula, target, initiative, task, decision, forecast, review, CRM record, finance event, employee record, notification, migration, test, CI, runtime, browser, database, environment, provider, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 94. WP-10I — Client Experience, Service Quality & Complaint Resolution
+
+**Status:** documentation-only target contract. This work package governs the quality and consistency of the agency's service to buyers, sellers and other clients across the real-estate journey. It reuses canonical CRM identity, lead/deal/showing/booking/interaction records, Tasks, Calendar, Decision Center, Knowledge Base and authorized analytics. It does not create a second CRM, client messaging channel, task engine, survey vendor integration, public review platform or employee disciplinary system.
+
+### 94.1 Purpose and service principles
+
+The service-quality layer makes client experience observable and improvable without reducing it to a single satisfaction score. It must help the agency:
+- define what a client should reliably experience at each service stage;
+- capture feedback and service failures with context and provenance;
+- distinguish a complaint, a question, a request, a suggestion and ordinary deal friction;
+- assign accountable resolution ownership;
+- communicate a clear status through approved client communication channels;
+- learn from recurring patterns and improve service standards;
+- protect client privacy and employee fairness.
+
+Principles:
+1. Client safety, informed choice and accurate representation outrank conversion pressure.
+2. A complaint is a service signal, not proof of employee misconduct or client fault.
+3. No feedback is not positive feedback.
+4. A resolved complaint is not necessarily a satisfied client.
+5. A survey response is not a verified transaction outcome.
+6. A client-facing promise must be recorded and owned; internal status changes are not client communication.
+7. Quality measurement must account for case complexity, supply constraints, financing conditions, client preferences and events outside agency control.
+
+### 94.2 Scope and explicit exclusions
+
+First-release design scope:
+- service standards by journey stage and client relationship type;
+- client feedback capture linked to the correct canonical contact/lead/deal/showing;
+- complaint and service-recovery case lifecycle;
+- severity, urgency, impact and safeguarding escalation;
+- accountable case owner, supervisor and authorized resolver;
+- response/resolution target policy with business-calendar semantics;
+- client communication references through the existing interaction history;
+- evidence and timeline of investigation and resolution;
+- quality reviews and coaching referrals with privacy boundaries;
+- recurring issue taxonomy and root-cause analysis;
+- aggregate service-quality dashboard with minimum cohort/privacy rules;
+- controlled service-standard publication and version history.
+
+Not in scope:
+- a new customer chat, email, telephony or SMS provider;
+- autonomous client replies or AI-generated commitments;
+- public star-rating/reputation management integrations;
+- automated refunds, compensation, fee changes or contract amendments;
+- legal advice, legal case management or regulatory reporting automation;
+- automatic employee ranking, discipline, pay or dismissal recommendations;
+- hidden call recording, sentiment inference or employee surveillance;
+- replacing CRM, Tasks, Calendar, Decision Center or Knowledge Base.
+
+### 94.3 Client journey and service-standard catalogue
+
+Define service standards for the agency journey, with configurable applicability:
+1. Initial enquiry and first response.
+2. Qualification and needs discovery.
+3. Property/project selection and explanation.
+4. Viewing preparation, scheduling and follow-up.
+5. Offer, reservation/booking coordination and expectation setting.
+6. Contract and transaction coordination.
+7. Completion, handover and post-transaction support.
+8. Seller/owner acquisition, property presentation and progress reporting where the agency provides that service.
+9. Referral and ongoing relationship care.
+
+Each standard contains:
+- stable standard ID, title and version;
+- applicable client type, service stage and channel;
+- expected behavior and required disclosures;
+- required data/evidence, if any;
+- target response or completion window and calendar basis;
+- exception conditions and escalation route;
+- accountable process owner and approver;
+- effective dates, publication status and change history;
+- linked SOP/knowledge article and training material.
+
+Standards describe agency commitments and minimum quality expectations, not guarantees about developer inventory, mortgage approval, market price, legal outcome or third-party timing. Client-specific commitments must be authorized and recorded in the canonical interaction/deal context. A standard cannot silently create a contract term.
+
+### 94.4 Feedback capture and provenance
+
+Feedback may originate from:
+- direct client statement recorded by an authorized employee;
+- completed showing feedback;
+- post-stage or post-transaction request;
+- manager quality review;
+- documented service recovery conversation;
+- imported source only after a provider and consent/legal basis are separately approved.
+
+Capture only necessary information:
+- feedback ID and canonical client/lead/deal/showing reference;
+- author/source and capture time;
+- client-stated text or controlled category;
+- journey stage and service dimension;
+- sentiment only if explicitly self-reported using a transparent scale;
+- consent/notice context where required;
+- linked evidence and related complaint/case;
+- visibility classification and retention class.
+
+Preserve verbatim client statements separately from employee interpretation. Mark paraphrases and translations. Do not silently rewrite, normalize or delete critical feedback. Corrections are appended with author, timestamp and reason. A client may decline to provide feedback; refusal must not affect service access or deal progression.
+
+Do not infer satisfaction from deal closure, referral, response latency or lack of complaint. Do not infer dissatisfaction from a delayed deal where external factors are documented.
+
+### 94.5 Complaint, concern and service-recovery classification
+
+Use distinct categories:
+- service complaint: client states that agency service fell below an expectation or commitment;
+- information request: client needs explanation or status;
+- service concern: potential issue requiring review before harm occurs;
+- safeguarding/privacy/security concern: restricted escalation;
+- transaction/developer/bank/legal issue: external or specialist dependency, with clear ownership boundaries;
+- suggestion/praise: improvement or positive feedback, not a complaint.
+
+A complaint record includes:
+- canonical client and relevant business-record links;
+- client-stated issue and requested outcome;
+- incident/service stage and date basis;
+- impact and urgency;
+- severity with rationale;
+- owner, supervisor and specialist escalation;
+- acknowledgement and next-update commitment;
+- investigation steps/evidence;
+- resolution proposal, approval and client communication reference;
+- outcome, client response and closure reason;
+- reopen/appeal history and audit trail.
+
+Do not classify every objection, negotiation, price disagreement, unavailable property or delayed third-party action as employee service failure. Record the responsible party and dependency explicitly. A complaint can be valid even when no contractual breach is established; a complaint can be unsubstantiated without being malicious.
+
+### 94.6 Lifecycle and service recovery
+
+Proposed lifecycle:
+- received;
+- triaged;
+- acknowledged;
+- investigating;
+- awaiting client;
+- awaiting internal dependency;
+- awaiting external dependency;
+- resolution proposed;
+- resolution approved where approval is required;
+- communicated;
+- resolved;
+- closed;
+- reopened.
+
+Lifecycle transitions are explicit commands with role and state guards. “Resolved” means the agency's documented resolution action is complete; it does not assert that the client agrees. “Closed” requires a closure reason and appropriate communication or documented inability to contact. Reopening preserves prior history and does not erase the earlier resolution.
+
+Service recovery actions may include clarification, correction of inaccurate information, apology, revised process, additional support or escalation to an authorized manager. Refunds, fee changes, compensation, contract changes and legal positions require their own authorized workflows and cannot be approved by a complaint status transition.
+
+### 94.7 Severity, response targets and escalation
+
+Severity is based on client impact, urgency, risk and reversibility—not employee identity or commercial value alone. Suggested bands:
+- **Critical:** immediate safety, credible threat, serious privacy/security exposure, suspected fraud or material legal/regulatory risk.
+- **High:** imminent material client harm, serious misrepresentation concern, missed critical commitment or transaction-threatening service failure.
+- **Standard:** service-quality issue requiring investigation and a defined response.
+- **Low:** suggestion, minor inconvenience or non-urgent clarification.
+
+The exact definitions and response windows require owner approval. Targets must use an explicit business calendar, timezone, pause reason and out-of-hours policy. Elapsed wall-clock time must not be presented as a business-hours SLA. Pauses require reason and evidence; they cannot be used to hide overdue work.
+
+Critical cases use the approved security/privacy/legal escalation channels and least-privilege access. A line manager must not suppress or downgrade a protected complaint involving their own conduct. Escalation does not prove fault.
+
+### 94.8 Ownership, independence and conflicts
+
+Separate:
+- case owner: coordinates investigation and updates;
+- service-stage owner: accountable for the process standard;
+- supervisor: supports prioritization and resources;
+- independent reviewer: assesses disputed or high-severity cases where required;
+- specialist: handles legal, privacy, security, finance or external dependency;
+- approver: authorizes a defined remedy where policy requires it.
+
+The subject of a complaint may provide factual context but cannot be the sole investigator or final approver for a complaint about their own conduct. Conflicts are declared and reassignment is audited. Case ownership does not grant access to unrelated client records, employee reviews or finance details.
+
+### 94.9 Client communication and commitments
+
+Client updates use existing approved communication/interaction channels. The quality layer stores references to canonical interactions; it does not send messages itself.
+
+A communication record must distinguish:
+- drafted;
+- approved where required;
+- sent/attempted;
+- accepted/delivered/read/replied only when the underlying provider or channel supplies that evidence.
+
+An internal note, task completion, status transition or reminder is not proof that the client was informed. Do not claim delivery when only an attempt is recorded. Each client-facing next-update commitment records owner, due time, channel and source interaction. A missed commitment is visible as a service exception, not silently reset.
+
+Templates are governed by Knowledge Base and legal/policy review where appropriate. No automatic reply may promise inventory availability, financing, price, approval, refund, compensation or a legal outcome.
+
+### 94.10 Service-quality review and coaching boundaries
+
+Quality reviews may sample interactions, journey records and complaint outcomes under an approved sampling policy. Reviews must define purpose, scope, reviewer, evidence, period and retention.
+
+Evaluation dimensions may include:
+- accuracy and completeness of information;
+- needs discovery and suitability;
+- clarity of next steps and expectation setting;
+- timeliness under the applicable service standard;
+- respectful and non-coercive conduct;
+- record completeness and consent/notice compliance;
+- follow-through on commitments.
+
+A review records observed evidence, context, uncertainty, employee response and correction request. It must distinguish confirmed fact, reviewer judgment and client allegation. Employees may challenge inaccurate facts and attach a response.
+
+Quality observations can inform coaching through WP-10A, but are not automatically an employee performance score, compensation input or disciplinary finding. Repeated patterns require context and human review. No hidden scoring, automated ranking or sentiment analysis is permitted.
+
+### 94.11 Root-cause and continuous improvement
+
+Use a controlled cause taxonomy:
+- unclear or missing service standard;
+- knowledge/training gap;
+- process handoff failure;
+- CRM/data quality issue;
+- capacity or workload constraint;
+- product/property supply limitation;
+- third-party delay or failure;
+- communication/expectation mismatch;
+- policy/system defect;
+- isolated/unknown cause.
+
+Root-cause labels are hypotheses until supported by evidence. One case may have multiple contributing causes. Do not attribute a systemic failure to an individual solely because that person owned the client record when the event occurred.
+
+Improvement proposals link to WP-10F feedback where employee-originated, WP-10H objectives where strategically approved, and canonical Tasks/Decision Center for execution and approval. The quality module tracks references and outcomes; it does not become a separate issue tracker or initiative engine.
+
+### 94.12 Analytics and management dashboards
+
+Proposed read-only views:
+- **Client Experience Overview:** feedback coverage, response patterns, complaint volume and severity by period/cohort.
+- **Open Service Cases:** owner, age under business calendar, severity, next update and dependency.
+- **Journey Quality:** stage-level completeness, service-standard adherence and friction points.
+- **Resolution Outcomes:** resolution type, time to acknowledgement/resolution, reopened cases and client-stated outcome.
+- **Root-Cause Trends:** recurring causes, process areas and improvement links.
+- **Quality Review:** sample coverage, evidence-backed findings, employee response and coaching references.
+
+Every metric states denominator, eligible population, period, source, attribution, freshness and missing-data semantics. Complaint counts are not comparable without exposure/volume context. Feedback response rate must use eligible invitations as denominator and distinguish no response from negative response. Small cohorts are suppressed or aggregated to protect privacy.
+
+Do not publish league tables of agents by complaint count or satisfaction score. If team-level comparison is permitted, show workload, lead mix, transaction complexity, stage exposure and confidence limitations. Metrics are diagnostic and must not trigger automatic HR action.
+
+### 94.13 Permissions, privacy, retention and audit
+
+Capabilities are separate: capture feedback, view own linked case, view team cases, triage, assign, investigate, add evidence, communicate, propose resolution, approve remedy, close/reopen, quality review, view aggregate analytics, export and administer standards.
+
+Client statements, employee allegations, safeguarding details and legal/privacy/security evidence require field-level and record-level restrictions. Aggregate dashboards must not reveal restricted text through drill-down, tooltips, search, exports or cached projections.
+
+Access to a complaint does not grant unrestricted access to the employee's HR/coaching record. WP-10A coaching data does not become a complaint evidence store. The client can access only client-facing information through an approved channel; internal investigation notes remain internal unless disclosure is legally required or separately approved.
+
+Retention, deletion, legal hold and data-subject handling follow WP-09Q and applicable record classes. Audit captures access to restricted cases, edits, assignment, escalation, communication references, remedy approval and closure. Export is minimized, permissioned and audited.
+
+### 94.14 Integration with existing KEY OS modules
+
+- **CRM / Client 360 / Lead / Deal Workspace:** canonical client identity and business context; no duplicate contact or deal.
+- **Showings and feedback:** reuse existing per-property showing feedback; do not overwrite or reinterpret it as a general satisfaction survey.
+- **Interactions / Inbox / communications:** canonical record of actual client contact and delivery evidence; this package stores references only.
+- **Tasks / My Day:** canonical investigation and follow-up work; no second task lifecycle.
+- **Calendar:** meetings and scheduled follow-up events remain canonical there.
+- **Decision Center:** remedy approvals, policy exceptions and material service decisions.
+- **WP-10D Knowledge Base:** published service standards, scripts and SOPs.
+- **WP-10C Academy:** training material and practice; course completion is not proof of service competence.
+- **WP-10A Performance & Coaching:** controlled coaching referral with employee response and privacy boundaries.
+- **WP-10F Feedback:** internal employee ideas and process-friction reports; external client feedback remains a distinct source and record class.
+- **WP-10H Strategy:** aggregate service objectives and approved improvement initiatives; no automatic target or employee quota changes.
+- **Finance Core:** no refund, payout, fee, commission or cash mutation; authorized finance workflow remains separate.
+- **WP-09Q Security & Privacy:** restricted escalation, retention, access review and incident response.
+- **WP-09U Data Governance:** canonical identity, taxonomy, source provenance and data stewardship.
+
+### 94.15 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| CX-01 | P0 | Approve client journey stages and service-standard ownership | Journey/owner matrix |
+| CX-02 | P0 | Approve feedback taxonomy and provenance requirements | Typed feedback contract |
+| CX-03 | P0 | Define complaint vs concern vs request vs external dependency | Classification policy |
+| CX-04 | P0 | Approve severity bands and protected escalation | Severity/escalation matrix |
+| CX-05 | P0 | Define case lifecycle and guarded transitions | State-transition contract |
+| CX-06 | P0 | Define case ownership, conflict and independent review rules | RACI/conflict policy |
+| CX-07 | P0 | Define client update commitments and communication evidence | Interaction-link contract |
+| CX-08 | P0 | Define privacy, field visibility, retention and export | Permission/data matrix |
+| CX-09 | P1 | Design service-standard catalogue and version lifecycle | Catalogue specification |
+| CX-10 | P1 | Design feedback capture linked to canonical CRM records | Intake UX/API contract |
+| CX-11 | P1 | Define investigation evidence and correction history | Evidence/audit contract |
+| CX-12 | P1 | Define resolution proposal and remedy approval boundaries | Remedy decision matrix |
+| CX-13 | P1 | Define business-calendar response targets and pause semantics | SLA policy |
+| CX-14 | P1 | Define quality sampling and reviewer independence | QA sampling protocol |
+| CX-15 | P1 | Define coaching referral and employee response boundary | WP-10A integration contract |
+| CX-16 | P1 | Define root-cause taxonomy and improvement linkage | Cause/improvement model |
+| CX-17 | P1 | Define aggregate dashboards, denominators and cohort suppression | Analytics contract |
+| CX-18 | P1 | Define client-facing status/portal disclosure policy | Disclosure/access policy |
+| CX-19 | P2 | Define migration of existing complaint/feedback records | Provenance migration plan |
+| CX-20 | P2 | Define accessibility, localization and mobile capture | UX acceptance pack |
+
+### 94.16 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Feedback can be linked to the correct canonical contact, lead, deal or showing without creating a duplicate client.
+2. Feedback source, author and capture timestamp are preserved.
+3. Verbatim client statement is distinct from employee interpretation.
+4. Corrections append provenance and do not silently erase the original statement.
+5. Client refusal to provide feedback does not affect service or deal progression.
+6. No feedback is not interpreted as positive feedback.
+7. Deal closure or referral is not treated as proof of satisfaction.
+8. Complaint, concern, information request, suggestion and praise use distinct categories.
+9. External developer/bank/legal delay is not automatically classified as agency employee failure.
+10. Complaint records preserve client-stated issue and requested outcome.
+11. Severity requires rationale and uses impact/urgency rather than employee identity.
+12. Critical safeguarding/privacy/security cases route to restricted authorized responders.
+13. A manager cannot suppress or downgrade a protected complaint involving their own conduct.
+14. Lifecycle transitions enforce role, state and required evidence.
+15. Resolved does not imply client agreement or satisfaction.
+16. Reopening preserves the previous investigation and resolution history.
+17. Remedy status cannot authorize a refund, fee change, contract amendment or payment.
+18. Case owner cannot access unrelated client or employee records by virtue of assignment.
+19. Subject of a complaint cannot be sole investigator/final approver where conflict rules apply.
+20. Client update commitment has owner, due time and channel.
+21. Internal note or task completion is not treated as client communication.
+22. Attempted/sent/delivered/read states are distinguished according to available channel evidence.
+23. Client-facing templates are sourced from approved Knowledge Base versions.
+24. No automated reply promises inventory, mortgage, price, compensation or legal outcomes.
+25. Quality review records evidence, context, uncertainty and reviewer identity.
+26. Employee can submit a factual correction or response to a review.
+27. Coaching referral does not automatically create a disciplinary finding or performance score.
+28. No automated agent ranking or hidden sentiment scoring is generated.
+29. Root-cause hypotheses are distinguished from confirmed causes.
+30. Systemic failure is not attributed to the record owner without supporting evidence.
+31. Improvement work links to canonical Tasks, Decision Center, WP-10F or WP-10H records.
+32. Service-quality dashboards state denominator, cohort, period, source and freshness.
+33. No response is distinct from negative feedback.
+34. Complaint volume is contextualized by eligible client/transaction exposure.
+35. Small cohorts and restricted case details are suppressed from aggregate views.
+36. Team comparisons disclose workload, lead mix and complexity limitations where available.
+37. Export and drill-down recheck record/field permissions.
+38. Access, edits, escalation, assignment, remedy and closure are audited.
+39. Retention and legal hold follow the approved privacy record class.
+40. Quality layer introduces no second CRM, client communication provider, task engine, public review platform or HR disciplinary system.
+
+### 94.17 Open owner decisions
+
+1. Which client journey stages and service types are mandatory in the first release?
+2. Which service standards are agency-wide and which are team-specific?
+3. Who approves and publishes service-standard versions?
+4. Which client feedback moments are appropriate, and how is consent/notice handled?
+5. Is first release limited to manually recorded feedback, or is one survey provider desired later?
+6. Which complaint categories require independent review?
+7. What exact conditions qualify as Critical or High severity?
+8. Which role owns safeguarding, privacy, security and legal escalations?
+9. What response and resolution targets apply by severity and business calendar?
+10. Which pause reasons are legitimate, and who can approve a pause?
+11. What client-update frequency is required while a case is open?
+12. Which remedies require manager, owner, legal or finance approval?
+13. What evidence is mandatory before a complaint can be closed?
+14. What appeal/reopen window should apply?
+15. What sampling rate and selection method should quality reviews use?
+16. Which interaction types may be reviewed, and what notice/consent is required?
+17. Which service-quality measures may be used for coaching, and which are prohibited for compensation/discipline?
+18. What minimum cohort size is required for team-level reporting?
+19. Which historical feedback/complaint sources are reliable enough to migrate?
+20. Who owns the service-quality operating process and periodic standards review?
+
+### 94.18 Readiness conclusion and next sequence
+
+**Verdict: external client experience and service recovery are specified as a target contract, not implemented or operationally accepted.** The safest first slice is a manually captured, CRM-linked feedback and complaint register; explicit severity and conflict rules; canonical Tasks and Interaction references; auditable resolution history; and aggregate read-only reporting. Client survey automation, public reputation integration, remedies with financial impact and advanced quality scoring should remain deferred until legal basis, source reliability, authorization and service ownership are approved.
+
+Recommended sequence:
+1. Resolve CX-01..CX-08: journey, taxonomy, severity, lifecycle, ownership, client communication evidence and privacy.
+2. Map each feedback/complaint record to canonical CRM identity and exact source permissions.
+3. Approve service standards, business-calendar targets and independent escalation.
+4. Design manual intake and resolution around canonical Tasks, Interactions and Decision Center.
+5. Prove restricted-case isolation, audit, retention and export controls.
+6. Add aggregate quality dashboards only after denominators, cohort rules and freshness are verified.
+7. Defer provider surveys, public review integrations, automatic remedies and employee scoring.
+
+Documentation-only. No source, schema, route, permission, UI, client record, feedback, complaint, interaction, task, calendar event, decision, remedy, payment, employee review, finance event, notification, provider, migration, test, CI, runtime, browser, database, environment, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
