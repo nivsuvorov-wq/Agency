@@ -239,7 +239,7 @@ Both donor lines and original PRs are preserved. Neither donor branch was merged
 - PRs #131 and #137: their unique first-slice auth/CRM foundation is represented in main through #163.
 - PRs #138–#144: their unique owner bootstrap, MFA lifecycle, manager intake and Local Admin workflow changes are represented in main through #164.
 - PR #145 and PRs #146–#151: still not integrated. Their cumulative Twenty workspace and workflow execution changes require a separate path/dependency reconciliation; do not merge their large divergent branches wholesale.
-- PR #135 Finance exact-decimal: still requires independent code reconciliation; previous failing CI checks remain unverified because Actions quota is exhausted.
+- PR #135 Finance exact-decimal: bounded source changes are imported via PR #165; its workflow changes remain deferred and the original PR stays open/preserved. The previous failing CI checks remain unverified because Actions quota is exhausted.
 - PRs #129/#130 and #146–#151 remain preserved as separate review candidates; no blanket merge is implied by these integration checkpoints.
 
 ### Verification status
@@ -257,7 +257,7 @@ GitHub Actions monthly quota is exhausted. No CI pass is claimed for #163 or #16
 - **#151 — preserve/freeze.** Open Draft, 139 changed paths; cumulative branch is 2,530 commits ahead and 47 behind current main (300 changed paths). It contains migrations 045–060, durable workflow effects/reconciliation, attachment scanning, showing and signed-contract additions. The branch's own static audit says no crm.workflow.execute.v1 worker handler, concrete provider adapter or operational KMS integration is connected. Not an operational automation feature and not safe as a wholesale merge.
 - Showing/follow-up and signed-contract confirmation remain possible later bounded business slices; generic workflow/control-plane expansion is deferred.
 
-**Current main integration checkpoint:** #163 and #164 are merged as clean, main-based squash commits. PRs #145–#151 remain preserved and unmerged. Continue with targeted direct-main candidates, including PR #135 Finance exact-decimal, after a separate source review.
+**Current main integration checkpoint:** #163 and #164 are merged as clean, main-based squash commits. PRs #145–#151 remain preserved and unmerged. Continue with targeted direct-main candidates after a separate source review; PR #135's bounded source slice is already integrated through PR #165.
 
 **Release status: NOT RELEASE READY.** No CI pass or local PostgreSQL acceptance is claimed while the Actions quota remains exhausted.
 
