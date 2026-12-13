@@ -378,3 +378,10 @@ WP-0.4ch validation follow-up: pipeline validates the requested period, statemen
 
 
 WP-0.4ch idempotency and enablement refinement: the pipeline is disabled unless both read-only exact lookup contracts are injected (provider source-identity duplicate lookup and canonical movement exact matcher). The archive adapter now handles a conditional-create conflict by reading only object metadata: identical SHA-256 content is treated as an idempotent retry; different or unverifiable content returns `TOCHKA_STATEMENT_ARCHIVE_IDENTITY_CONFLICT` and stops for manual identity review. Signed opening/closing balance fields are validated before archive write, so malformed balances cannot leave an artifact that looks like a completed import. This remains source-level only; no tests executed.
+
+
+## WP-0.4ci — statement registry and append-only provenance draft
+
+Created `docs/finance/KEY_OS_BANK_STATEMENT_REGISTRY_AND_PROVENANCE_SCHEMA_DRAFT_2026-12-13.md`. It defines immutable statement-import batch metadata, per-statement line occurrences, account-wide provider transaction identity handling for overlapping statements, and append-only movement provenance decisions. Provider identifiers are represented by deployment-keyed HMAC fingerprints; raw bank payload and counterparty/purpose fields remain in private archive storage. A provenance candidate/confirmation is not itself reconciliation and cannot alter a posted movement. Cardinality, HMAC lifecycle, account mapping, retention, access separation and review policy remain owner/security decisions. No migration or persistence implementation is approved.
+
+Added `tochka-statement-registry-contract.mjs`, a pure metadata draft builder. It requires an injected fingerprint function, validates the prepared import and candidate references, emits version-1 immutable-shaped batch/line records and normalized line SHA-256, redacts raw provider identifiers, and explicitly returns `not_persisted` with no provenance links or cash/reconciliation changes. Tests are authored, NOT_RUN. No SQL migration, DB/repository writes, API, scheduler or runtime activation.
