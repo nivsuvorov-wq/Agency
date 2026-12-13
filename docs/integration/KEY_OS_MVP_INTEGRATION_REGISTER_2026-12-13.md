@@ -108,3 +108,32 @@ PRs #145 and #150–#152 contain larger UI/workflow extensions. They are not MVP
 - No production deployment or migration was performed. Protected CRM/login routes remain unmounted in the integrated #131 source.
 - No external/off-platform archive was created. All recovery refs are in the same private GitHub repository/account.
 - The product remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED` until release gates pass.
+
+
+## Current integration checkpoint — CRM MVP vertical slice
+
+The following stacked PRs have been retargeted to and merged into `integration/mvp-code-2026-12-13`, not `main`:
+
+| PR | Integrated scope | Merge commit |
+|---|---|---|
+| #131 | Employee authentication foundation, Argon2id, session/MFA persistence primitives, non-mounted CRM composition | `897c22193676e0069c78fb6baf0ffb22313d8c58` |
+| #137 | Event Core auth + CRM runtime composition and scoped CRM HTTP routes | `32e5a4b263e458ec0d7b7577fe344e63940d7947` |
+| #138 | Owner-only local first-manager bootstrap | `71e9cb8d56eab58b1e83e4497d8ab157e82accaf` |
+| #139 | Manager/admin TOTP enrollment and password-plus-TOTP login challenge | `a31de82a2850a685c7782f0cf7bbc6493db2c546` |
+| #140 | Local Admin login and MFA enrollment UI, loopback auth bridge | `092594ec98635f1614766ad00d030e1f85aab723` |
+| #141 | Strict allowlisted authenticated CRM API bridge | `cadd9524a5b403285765c77b86895a0c337e8727` |
+| #142 | Authenticated Event Core-backed CRM workspace | `ecace9b070396974ae34f3feec100a296fcd1a38` |
+| #143 | Manager lead intake, active-agent directory and initial assignment | `60a00aff699fc5379717b1949a31256a3c475932` |
+| #144 | Agent task completion/cancellation controls | `5985d22c9572ca2a6c558b6758ef1074fa478165` |
+
+### Integration boundaries still open
+
+- PR #138 uses a local interactive CLI and is not a public bootstrap endpoint.
+- PR #139 adds MFA enrollment and TOTP login challenge, but recovery codes, lost-device recovery, audited reset and production key custody/rotation are not implemented.
+- PR #140–#144 keep Local Admin as a loopback BFF/client; Event Core/PostgreSQL remains authoritative.
+- Session restoration/logout/revocation UX and contact identity review remain incomplete.
+- PR #145 (Twenty-inspired workspace foundation) remains unmerged: 1,527 commits / 160 files, no current-head CI run returned. It requires a full cumulative diff/ancestry review before consideration.
+- PRs #150–#152 remain deferred workflow infrastructure, outside Phase A MVP.
+- PR #135 exact decimal money remains held until full CI executes with usable runner evidence and the staged integration into Finance kernel/adapters is reviewed.
+- No production migration, VPS deployment, production credentials or real customer data were used.
+- Pre-merge CI for PRs #138–#144 was successful on the reported heads. No post-merge push workflow run was returned for the combined integration branch; integrated stack acceptance is still required.
