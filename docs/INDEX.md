@@ -20,8 +20,9 @@
 
 - [Local Admin ↔ Event Core HTTP Route Contract Matrix](audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md) — текущая матрица authenticated UI callers, BFF allowlist, Event Core handlers, auth/CSRF/Origin и границы доказательств.
 - [Event Core Relational Integrity Review](audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md) — ограничения связей CRM, миграции 009/020, защита истории и границы ещё не реализованного архивирования.
-- [Lead Lifecycle Contract Draft](architecture/KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md) — разделение рабочего статуса, квалификации, коммерческого результата и архивирования; переходы и права требуют решения владельца.\n- [Lead Request Data Contract Draft](architecture/KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md) — типы заявок purchase/sale, совместимость с interest_type, контракты ручного создания и webhook, безопасная миграция и UI.
-- [Real-Estate Request & Property Domain Matrix](architecture/KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md) — атрибуты покупателя и продавца, границы каталога, Buyer Matching v2 и отдельная модель имущества собственника.
+- [Lead Lifecycle Contract Draft](architecture/KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md) — разделение рабочего статуса, квалификации, коммерческого результата и архивирования; переходы и права требуют решения владельца.
+- [Lead Request Data Contract Draft](architecture/KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md) — покупательская заявка на недвижимость от застройщиков, совместимость с legacy-полями и proposed API/webhook.
+- [Real-Estate Request & Property Domain Matrix](architecture/KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md) — покупательские потребности, каталог застройщиков и границы Buyer Matching v2.
 
 ### Общие правила и стартовая точка
 
