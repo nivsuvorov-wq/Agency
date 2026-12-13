@@ -103,6 +103,9 @@ test('monthly compensation separates historical earnings from evidence-gated pay
   assert.match(balanceSql, /generate_series\([\s\S]*?date_trunc\('month',\$1::date\)[\s\S]*?date_trunc\('month',\$2::date\)/);
   assert.match(balanceSql, /LEAST\(\(month_start \+ interval '1 month - 1 day'\)::date,\$2::date\) AS as_of_date/);
   assert.match(balanceSql, /m\.movement_date <= cal\.as_of_date/);
+  assert.match(balanceSql, /m\.reconciled_at < cal\.reconciliation_cutoff_exclusive/);
+  assert.match(balanceSql, /m\.reconciled_at >= cal\.reconciliation_cutoff_exclusive/);
+  assert.match(balanceSql, /AT TIME ZONE 'UTC'/);
   assert.match(balanceSql, /movement_type='commission_receipt'[\s\S]*?\) receipts ON true/);
   assert.match(balanceSql, /movement_type='agent_payout'[\s\S]*?\) payouts ON true/);
   assert.match(balanceSql, /earned_minus_reconciled_paid/);
