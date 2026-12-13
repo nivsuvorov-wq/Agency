@@ -198,3 +198,6 @@ Snapshot immutable. Повторный запуск создаёт новую в
 5. Добавить тесты как файлы; запускать только после отдельного разрешения пользователя.
 6. Отдельно получить разрешение на миграцию/runtime acceptance; до этого всё остаётся candidate source.
 
+## 11. Bank statement import and reconciliation dependency
+
+The bank statement import/reconciliation design is documented in `KEY_OS_BANK_STATEMENT_IMPORT_AND_RECONCILIATION_DESIGN_DRAFT_2026-12-13.md`. It must precede production use of imported bank data and settlement allocations. The current movement repository can record and one-way reconcile individual movements, but does not yet provide batch/line staging, stable bank transaction identity, duplicate-export protection, completeness attestation or statement-line provenance. Do not treat file parsing as reconciliation. Raw statements require protected storage; no real banking data belongs in Git or CI. Implementation remains blocked pending owner approval of bank formats, access roles, evidence storage, matching policy, batch close and provenance model.
