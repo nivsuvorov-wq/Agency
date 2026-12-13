@@ -16456,3 +16456,297 @@ Recommended sequence:
 7. Keep offline, agent finance, HRIS/payroll, autonomous messaging and developer inventory mutation out of scope.
 
 Documentation-only. No source, schema, route, permission, UI, task, calendar, notification, employee profile, request, finance, migration, test, CI, runtime, browser, database, environment, export, offline sync or deployment change is made. All 44 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 88. WP-10C — Employee Onboarding, Training & Knowledge Academy
+
+**Status:** documentation-only target contract. This package defines a governed employee onboarding and learning experience for KEY OS. It reuses canonical employee membership, role/capability boundaries, CRM workflows, goals and coaching; it is not an HRIS, payroll system, public course marketplace, generic LMS replacement or permission-granting certification engine.
+
+### 88.1 Purpose and outcomes
+
+The Academy should help an employee become operationally competent in the actual work they are authorized to perform. It must connect learning to approved business processes without confusing course completion with production competence or authorization.
+
+Target outcomes:
+- a new employee understands the agency's operating model, client-service standards and escalation paths;
+- role-specific learning is mapped to real, versioned KEY OS workflows;
+- practice occurs with synthetic or explicitly approved training data;
+- knowledge checks test understanding rather than reward memorization alone;
+- a manager or designated trainer can observe practical performance and provide evidence-based feedback;
+- employees can find current procedures at the point of work;
+- obsolete guidance is withdrawn or visibly superseded;
+- training completion, acknowledgement, practical assessment and authorization remain distinct facts.
+
+Learning is a support system for work, not an employee surveillance or automated disciplinary mechanism. No course score, quiz result or completion badge independently grants CRM, finance, booking, export, administrative or other permissions.
+
+### 88.2 Product boundaries and source-of-truth rules
+
+The Academy is a learning and knowledge layer. It does not become the source of truth for:
+- employee identity, employment status, team, manager or role membership (WP-09W/WP-09X/WP-09Y);
+- access rights and action authorization (WP-09Q and Resource Authorization Layer);
+- lead, contact, task, calendar, showing, booking, deal or finance state;
+- approved goals and formal performance metrics (WP-09I/WP-10A);
+- published employee work queue (WP-10B);
+- legal, regulatory or HR records that belong in a designated system.
+
+Learning records may reference canonical employee IDs and content/workflow IDs, but must not copy full CRM records or unnecessary client PII into course materials, quiz answers, screenshots, recordings or trainer notes.
+
+A workflow lesson must identify the canonical process owner and source contract/version. If the underlying route, command, permission or business policy changes, affected learning content must be reviewed. A lesson cannot preserve an obsolete process merely because employees have completed it previously.
+
+### 88.3 Learning architecture and content model
+
+Proposed content hierarchy:
+1. **Academy** — governed learning catalogue and navigation.
+2. **Learning path** — ordered or recommended set of modules for a role or competency.
+3. **Module** — coherent topic with explicit learning outcomes.
+4. **Lesson** — explanation, demonstration, checklist or guided walkthrough.
+5. **Practice activity** — sandbox exercise or scenario with defined expected behavior.
+6. **Knowledge check** — questions tied to learning outcomes and versioned answer key.
+7. **Practical assessment** — observed task or scenario evaluated against a rubric.
+8. **Reference article / SOP** — current point-of-work procedure, separately versioned and owned.
+9. **Learning assignment** — employee-specific enrollment with due basis and status.
+10. **Learning evidence** — completion, attempt, acknowledgement, trainer observation or assessment outcome.
+
+Content metadata must include stable ID, title, type, owner, reviewer, version, status, effective date, review date, prerequisite, intended role/competency, learning outcomes, source references, sensitivity classification and retention class. Statuses should distinguish draft, in_review, published, superseded, withdrawn and archived. Only published and effective content is assignable as current mandatory learning.
+
+A version is immutable after publication. Corrections create a new version with change summary and effective date. Assignments record the version actually assigned; later revisions do not silently rewrite historical learning evidence. A critical policy change may explicitly supersede an assignment and create a replacement assignment with reason and deadline.
+
+### 88.4 Role-based learning paths
+
+Learning paths are recommendations or approved assignments, not authorization policies. Candidate paths:
+- **Agency foundations:** agency model, customer experience, data handling, internal conduct and escalation.
+- **Sales consultant:** lead lifecycle, first contact, qualification, needs discovery, interaction logging, task discipline, showings, feedback and booking handoff.
+- **Senior consultant / mentor:** practical coaching, case review, peer support and safe escalation, subject to role approval.
+- **Team manager:** workload and assignment governance, team operations, evidence-based coaching, goals, manager-only actions and audit responsibilities.
+- **Operations / administrator:** platform operations and security responsibilities only for separately authorized technical scope; technical learning does not grant business access to client records.
+- **Specialist modules:** property catalog provenance, document handling, marketing attribution and other domains only when the employee's duties require them.
+
+Each path defines mandatory vs recommended modules, prerequisites, expected time range (if known), completion criteria, renewal trigger and owner. No path should be assigned solely from job title text or inferred from historical activity. Assignment uses canonical role/membership and explicit owner-approved mapping. Transfers between teams/roles trigger review of relevant learning assignments, not automatic deletion of completed history.
+
+### 88.5 First-week and first-month onboarding journey
+
+A proposed onboarding journey:
+- **Before access:** agency orientation, security basics, privacy/data minimization, acceptable use and escalation contacts. Sensitive system access remains independently provisioned.
+- **Day 1:** product navigation, My Day, task lifecycle, employee workspace, communication boundaries and where to find authoritative SOPs.
+- **First week:** role-specific lead handling, client interaction recording, calendar/showing lifecycle, handoff and exception escalation using synthetic cases.
+- **Weeks 2–4:** supervised practice on approved real workflows, structured manager check-ins and targeted modules based on observed skill gaps.
+- **At 30 days:** manager/trainer review of practical evidence, employee feedback, unresolved learning needs and next development goals.
+
+This is a configurable suggested cadence, not a mandatory employment probation rule or legal HR schedule. The owner must approve actual timelines, required modules and accountable trainers. The system must support part-time schedules, leave and delayed start without inferring personal reasons or marking an employee as failing due to unavailable training time.
+
+### 88.6 Training environments, synthetic data and practice safety
+
+Practice must be isolated from production business records and commands. Default training environment uses synthetic contacts, leads, properties, appointments and deals. Any use of anonymized or copied production data requires explicit privacy/security approval, documented minimization and verified de-identification; merely masking a name is not sufficient.
+
+Training mode must be unmistakable in navigation and record presentation. Training exercises must not:
+- send real client messages or notifications;
+- create real bookings, deals, finance movements or commission evidence;
+- alter live developer inventory or property availability;
+- write into production CRM, audit or workflow outbox;
+- expose real customer contact data;
+- use production credentials or reusable session tokens.
+
+If an exercise requires demonstrating a privileged action, use a simulator, mock response or isolated environment. Never temporarily grant production privileges merely to complete a lesson. Training environment identity, datasets, reset behavior and external network restrictions must be documented before practical exercises are enabled.
+
+### 88.7 Knowledge checks and practical competency assessment
+
+Knowledge checks are tied to explicit learning outcomes and content version. They should use scenario-based questions, explanations and remediation, not trick questions or arbitrary pass thresholds. Attempts, score, question bank version and completion time are recorded only to the extent necessary.
+
+Practical competency is separate from quiz completion. A rubric may assess observable behavior such as:
+- correctly identifying the canonical record and lifecycle state;
+- recording an interaction without fabricating client contact;
+- choosing a permitted next action;
+- protecting client data and respecting field-level access;
+- recognizing a booking/deal boundary and escalating exceptions;
+- explaining uncertainty, stale data and source provenance;
+- performing a correct handoff with auditability.
+
+Rubric criteria must be explicit, role-relevant, versioned and reviewable. The assessor records observed evidence, context, date and feedback. Subjective personality labels, opaque composite scores, peer popularity and unsubstantiated judgments are prohibited. The employee can see the published assessment and add a response or request correction of factual errors. Draft assessor notes remain restricted and must not be used as hidden permanent performance records.
+
+A failed knowledge check triggers explanation and a retry path, not an automatic loss of access or punitive escalation. A practical assessment marked “not yet demonstrated” triggers targeted practice and support. Formal HR performance or disciplinary action remains outside Academy workflow and requires the appropriate separate process.
+
+### 88.8 Learning assignments, reminders and completion semantics
+
+Assignment states should distinguish assigned, available, in_progress, submitted_for_review, completed, waived, expired and withdrawn. A waiver requires an authorized approver, reason, timestamp and scope; it must not be inferred from seniority, prior employment or manager silence.
+
+Completion semantics:
+- opening a lesson is not completion;
+- watching or reading content is not proof of understanding;
+- acknowledgement means the employee confirms they have seen a specified version, not that they agree;
+- quiz completion is not practical competency;
+- practical assessment is evidence for a defined skill, not blanket authorization;
+- a course badge is not a permission grant;
+- a manager's verbal statement is not a system-recorded approval unless an authorized actor records the decision.
+
+Reminders should be proportionate, configurable and transparent. Due dates account for approved working schedule and leave information only where an authorized source provides the minimum necessary availability fact. The Academy must not infer absence, disability, family status or other sensitive circumstances. Repeated reminders must not become public shaming or team leaderboard signals.
+
+### 88.9 Point-of-work knowledge and SOP governance
+
+Authoritative SOPs should be searchable from the relevant workspace and workflow, with:
+- clear owner and reviewer;
+- version and effective date;
+- last reviewed date and next review date;
+- related workflow/command and role;
+- concise steps, decision points and escalation;
+- known limitations and prohibited shortcuts;
+- change log and superseded version reference.
+
+Search must enforce content classification and employee access. Results should prefer current effective guidance and clearly label archived material. A cached lesson must not be presented as current if the source policy has been withdrawn or superseded. If content freshness cannot be established, display its status and direct the employee to the owner rather than assert it is authoritative.
+
+Critical SOP changes should trigger impact review: identify affected learning paths and active assignments, determine whether acknowledgement, retraining or practical reassessment is needed, and record the decision. Do not automatically force every content edit into mandatory retraining.
+
+### 88.10 Content creation, review and publication governance
+
+Content lifecycle uses separation of duties where practical:
+- author drafts and supplies source references;
+- domain owner validates business correctness;
+- security/privacy reviewer validates sensitive handling where relevant;
+- learning reviewer checks clarity, accessibility and assessment alignment;
+- authorized publisher makes the version effective.
+
+The author should not silently approve their own high-risk policy content. Emergency correction may use an expedited path with reason, approver and follow-up review. Published content is immutable; withdrawal/supersession is explicit and audited.
+
+External laws, mortgage rules, developer requirements, pricing and market facts require source, jurisdiction, verification date and expiry/review policy. The Academy must not turn unverified advice or a sales script into an authoritative legal/financial promise. Claims about availability, price or financing must defer to current authoritative sources and include the limits of what KEY OS knows.
+
+### 88.11 Permissions, privacy and retention
+
+Target access model, subject to WP-09Q:
+- employee reads assigned learning paths, own attempts, published feedback and current SOPs available to their role;
+- trainer sees assigned learners and assessment evidence only for their designated scope;
+- manager sees team learning status and published competency outcomes, not unrestricted private drafts;
+- content author edits assigned drafts; reviewer approves within assigned domain; publisher performs publication;
+- operations/admin technical access does not automatically grant unrestricted employee or client learning records;
+- cross-team and organization-wide analytics require explicit permission and aggregation thresholds.
+
+Learning records are employee data. Collect only what is needed to deliver training and demonstrate an approved requirement. Do not store sensitive HR, health, family, political, religious or other special-category information in learning notes. Avoid recording real client details in assessment evidence. Define retention by record class, legal purpose and owner policy; deletion/anonymization requests follow the approved privacy process, not ad hoc UI deletion.
+
+A manager should not use lesson views, time-on-page, click counts or raw quiz attempts as a proxy for effort, loyalty or productivity. Aggregate adoption metrics should be privacy-safe and not used for individual ranking.
+
+### 88.12 Integration with WP-10A and WP-10B
+
+Integration boundaries:
+- WP-10A may consume published practical competency evidence as one contextual input to a development conversation, but not as an automatic performance score or compensation decision.
+- WP-10B may surface assigned learning actions in My Day and published development activities in My Development, but must preserve assignment scope and source links.
+- Goals may include an approved development objective; Academy completion does not automatically mark a business KPI achieved.
+- Employee transfer or role change triggers learning-path review; it does not rewrite historical assessments or automatically grant permissions.
+- Task/lead/deal outcomes remain sourced from canonical CRM and analytics domains.
+- No agent finance, payroll or HRIS data is imported into Academy.
+
+### 88.13 Accessibility, usability and localization
+
+Lessons and assessments must be usable on narrow mobile screens and desktop. Support keyboard navigation, semantic headings, captions/transcripts for media, meaningful alt text, readable contrast, scalable text and non-color-only status. Provide text alternatives to video demonstrations and avoid requiring audio in shared workspaces.
+
+Language and terminology should be consistent with the agency's operating vocabulary. If multiple languages are supported, each translation is a linked content version with reviewer and effective date; a translation must not silently drift from the canonical policy. Dates, currencies and regional rules must be explicit. Localization does not change legal or business policy.
+
+### 88.14 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| ACD-01 | P0 | Approve Academy scope, owners and first-release learning paths | Owner decision and responsibility map |
+| ACD-02 | P0 | Define content taxonomy, metadata and immutable version lifecycle | Content schema/contract and lifecycle cases |
+| ACD-03 | P0 | Define role-to-learning-path mapping from canonical membership | Approved mapping and negative cases |
+| ACD-04 | P0 | Approve training environment isolation and synthetic-data policy | Environment/data boundary evidence |
+| ACD-05 | P0 | Define permission matrix for learner, trainer, author, reviewer and publisher | Resource/action/field matrix |
+| ACD-06 | P0 | Define completion, acknowledgement, waiver and practical-assessment semantics | State machine and audit requirements |
+| ACD-07 | P1 | Design first-week/first-month onboarding journey | Approved journey and owner assignments |
+| ACD-08 | P1 | Build content source/provenance and SOP review register | Source and freshness register |
+| ACD-09 | P1 | Define knowledge-check item bank and versioning | Assessment contract |
+| ACD-10 | P1 | Define practical competency rubrics | Role-specific observable criteria |
+| ACD-11 | P1 | Define trainer assignment and learner feedback process | Trainer workflow and scope |
+| ACD-12 | P1 | Integrate assigned learning into WP-10B My Day | Source-to-card and permission trace |
+| ACD-13 | P1 | Integrate published competency evidence with WP-10A development | Read-only evidence contract |
+| ACD-14 | P1 | Define content search, publication and supersession behavior | Search/freshness acceptance |
+| ACD-15 | P1 | Define reminder cadence and schedule-aware due dates | Owner-approved reminder policy |
+| ACD-16 | P1 | Define retention, employee correction and privacy requests | Approved retention/rights workflow |
+| ACD-17 | P2 | Define localization and accessible media standards | Accessibility/localization review |
+| ACD-18 | P2 | Define privacy-safe Academy adoption reporting | Aggregation and anti-surveillance policy |
+| ACD-19 | P2 | Define external content/legal source verification policy | Source owner and expiry rules |
+| ACD-20 | P2 | Define content incident/urgent withdrawal and correction process | Audited emergency procedure |
+
+### 88.15 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Academy uses canonical employee identity and does not create duplicate employee accounts.
+2. Learning-path assignment follows explicit approved role mapping, not title-text inference.
+3. Role transfer triggers review of assignments without rewriting historical learning evidence.
+4. Only published effective content is assigned as current mandatory learning.
+5. Published content version is immutable.
+6. New content version records change summary, reviewer and effective date.
+7. Historical assignment retains the exact content version assigned.
+8. Superseded content is visibly marked and not presented as current SOP.
+9. Content owner and next review date are visible.
+10. A workflow lesson links to its canonical process owner/version.
+11. A changed permission or command triggers content impact review.
+12. Training uses synthetic data by default.
+13. Training exercise cannot write to production CRM, finance, booking or inventory.
+14. Training exercise cannot send real client communication or notification.
+15. Production credentials and reusable tokens are not present in training material.
+16. Copied production data requires explicit privacy/security approval and verified de-identification.
+17. Training mode is visually unmistakable.
+18. Opening a lesson does not mark it complete.
+19. Acknowledgement is distinct from agreement.
+20. Quiz completion is distinct from practical competency.
+21. Course completion does not grant permissions.
+22. Failed quiz offers explanation and remediation rather than automatic access revocation.
+23. Practical assessment uses a published, versioned rubric.
+24. Assessment records observable evidence, context, assessor and date.
+25. Employee can view published assessment and submit a factual correction request.
+26. Private draft assessor notes are not exposed as published feedback.
+27. Waiver requires authorized approver, reason and audit record.
+28. Expired or withdrawn assignment is not counted as completed.
+29. Reminder respects approved schedule/availability inputs and does not infer sensitive absence reasons.
+30. Lesson views and time-on-page are not used as individual productivity scores.
+31. Trainer sees only learners within designated scope.
+32. Author cannot self-publish restricted high-risk policy content without required review.
+33. Emergency content withdrawal is audited and triggers affected-assignment review.
+34. Search does not expose restricted content or archived guidance as current.
+35. Unverified legal, financing or developer claims are not presented as authoritative advice.
+36. My Day shows only assigned learning actions visible to the employee.
+37. WP-10A consumes competency evidence as context, not an automatic rating or pay decision.
+38. Role change does not automatically grant CRM, finance or admin permissions.
+39. Learning analytics use aggregation thresholds and avoid public rankings.
+40. Retention and correction requests follow approved employee-data policy.
+41. Mobile lesson layout supports readable content and accessible controls.
+42. Video content has captions/transcripts or equivalent text alternative.
+43. Translation version remains linked to reviewed canonical content.
+44. No agent-finance, payroll or HRIS capability is introduced.
+
+### 88.16 Open owner decisions
+
+1. Which learning paths are mandatory for the first agency release?
+2. Which role/membership source is authoritative for assignment eligibility?
+3. Who owns Academy product governance and each domain's learning content?
+4. Who may author, review and publish content, and which actions require separation of duties?
+5. Which training environment will be used, and who owns its isolation and reset?
+6. Is any de-identified production data allowed, or synthetic-only for the first release?
+7. Which knowledge checks are required and what constitutes completion?
+8. Which roles require practical assessment before independent work, and who assesses?
+9. What are the approved onboarding milestones and schedule accommodations?
+10. Which SOP categories require periodic review and what are their review intervals?
+11. Which policy changes trigger mandatory acknowledgement or retraining?
+12. Which learning records may managers see, and which draft notes remain restricted?
+13. What retention periods apply to attempts, assessments, acknowledgements and requests?
+14. Can employees challenge factual assessment errors, and who adjudicates?
+15. Which reminder channels and cadence are permitted?
+16. Which languages and accessibility standard are required for first release?
+17. Which aggregated adoption measures are useful without creating surveillance?
+18. Which external legal, mortgage, developer and market sources are approved for training content?
+19. Is Academy in first operational release or a later controlled pilot?
+20. Who owns learner support, content incidents and emergency withdrawal?
+
+### 88.17 Readiness conclusion and next sequence
+
+**Verdict: Academy and onboarding are specified as a target contract, not implemented or operationally accepted.** The safest first slice is a governed SOP catalogue with version/provenance and a small set of synthetic-data learning paths, followed by isolated practice and explicit practical assessment. Employee-visible assignments can later appear in WP-10B only after scope and permission approval. No Academy completion may substitute for server-side authorization or formal HR approval.
+
+Recommended sequence:
+1. Resolve ACD-01..ACD-06: scope, content ownership, role mapping, isolated training environment, permissions and completion semantics.
+2. Select a minimal set of high-frequency first-release SOPs and map each to its canonical workflow and source version.
+3. Establish content review, publication, supersession and urgent-withdrawal governance before mandatory learning.
+4. Approve synthetic training data and prove that exercises cannot reach production commands or external client channels.
+5. Pilot knowledge checks and practical rubrics with trainer review and employee correction rights.
+6. Integrate learning assignments into WP-10B and competency evidence into WP-10A only through read-only, scope-checked contracts.
+7. Defer advanced LMS features, offline learning, external course marketplaces and automated permission/HR decisions.
+
+Documentation-only. No source, schema, route, permission, UI, employee record, training environment, content repository, course, assessment, CRM, finance, HRIS, payroll, notification, migration, test, CI, runtime, browser, database, environment, export, external provider or deployment change is made. All 44 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
