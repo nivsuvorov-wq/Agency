@@ -2405,3 +2405,314 @@ Exit criteria:
 - positive/negative UI and API tests are authored and later executed only after separate project authorization.
 
 **Boundary:** documentation-only. No UI source, server source, schema, migration, BFF route, permission or workflow behavior changed. No tests, CI, runtime, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 22. WP-AUTH-DYNAMIC-06 — Unified Workflow & Domain State Consistency
+
+**Status:** source-backed workflow architecture contract; owner decisions preserved; documentation only.  
+**Purpose:** define how lead, task, calendar/showing, booking/deal and downstream management/finance views relate without creating a universal status field, duplicate transaction entities or an agency-owned property reservation system.
+
+### 22.1 Core domain boundary
+
+KEY OS coordinates agency work. It does not become the developer's inventory, reservation, legal-document authority or bank/payment processor.
+
+| Domain object | What it represents | Authoritative owner | KEY OS responsibility |
+|---|---|---|---|
+| Contact | Canonical person identity | Event Core CRM identity | Shared identity; access remains lead-scoped |
+| Lead | One agency workstream/enquiry | Event Core CRM | Assignment, pipeline, interactions and next actions |
+| Task | A specific employee obligation | Event Core CRM | Assignee, due date, status, completion/cancellation and audit |
+| Calendar event / showing | Scheduled interaction or visit | Event Core calendar domain; external attendance facts remain evidence-backed | Scheduling, attendance and feedback where approved |
+| Booking / deal | One confirmed developer booking | Developer confirmation is external evidence; Event Core stores canonical CRM identity | Record immutable booking identity and actor/booking-agent attribution |
+| Project / property | Developer inventory reference | Developer / approved catalogue source | Reference and display only; no reservation authority |
+| Finance record | Commission basis, receipts, deductions and payouts | Finance domain; actual cash movement is bank-owned | Management read model, reconciliation and evidence references |
+
+A single customer may have multiple leads; a lead may produce zero or multiple deals; each distinct confirmed booking receives its own deal ID. The contact referenced by a deal must be the same contact linked to its originating lead. Booking agent is a historical snapshot and is not rewritten when lead ownership later changes.
+
+### 22.2 No universal lifecycle
+
+Do not introduce a single \`status\` field or universal state machine across all domains. Each entity has its own lifecycle, command vocabulary, actor authority, evidence and terminal semantics.
+
+The workflow is a graph of related entities and explicit events:
+
+\`Lead → Interaction → Task / Calendar event → Showing evidence → Confirmed booking → Immutable Deal identity → Finance references\`
+
+This is a conceptual relationship, not a mandatory linear funnel. A lead can have multiple interactions, tasks, calendar events, showings and deals. A showing does not automatically imply a booking; a booking does not imply commission receipt; a deal record does not imply that developer inventory has been reserved.
+
+### 22.3 Entity-specific state contracts
+
+#### Lead
+
+- Lead remains the pre-booking pipeline/workstream entity.
+- Assignment is mutable only through the separately authorized assignment/reassignment command and its atomic task-handoff rules.
+- A reassignment changes current responsibility; it does not rewrite historical interaction actors or a deal's immutable booking agent.
+- Lead stage vocabulary and allowed transition graph must be taken from the canonical approved CRM pipeline contract. Do not invent a second stage enum in this integration layer.
+- Stage changes require a named command, current record scope, expected version, audit and server-approved transition.
+- A lead can remain open after one deal if another booking/workstream is still legitimate; do not auto-close it merely because a deal was created.
+
+#### Task
+
+The owner-approved first-slice task graph is explicit:
+
+| From | To | Rule |
+|---|---|---|
+| \`open\` | \`completed\` | Current assignee only; explicit complete action |
+| \`open\` | \`cancelled\` | Current assignee only; explicit cancel action |
+| \`completed\` | \`open\` | Denied by ordinary command |
+| \`cancelled\` | \`open\` | Denied by ordinary command |
+| \`completed\` | \`cancelled\` | Denied |
+| \`cancelled\` | \`completed\` | Denied |
+| Any | Same state | No-op; no duplicate audit |
+
+- Visibility (assignee OR current responsible agent of linked lead) does not grant mutation.
+- Manager lead-read or handoff-preview access does not grant task status mutation.
+- Status update, version increment and audit append are one transaction.
+- Task status change increments the shared assignment version so a stale lead-handoff preview conflicts.
+- Reopen/restore is not part of the ordinary state graph. Any future correction is a separate, reason-bearing, explicitly authorized command and requires a separate owner decision.
+
+#### Calendar event and showing
+
+- Scheduling, rescheduling, completion, cancellation, attendance recording/correction and showing feedback are distinct commands, not interchangeable status edits.
+- A calendar event must retain its linked lead and responsible actor context; a client-provided lead/actor/owner cannot override server-resolved relationships.
+- Attendance is an evidence-backed fact. It must not be inferred merely from event completion, a calendar timestamp or a UI click.
+- Showing feedback is a separate domain record/event linked to the relevant showing and lead. It must not be silently folded into task completion or deal creation.
+- A showing can be rescheduled or cancelled without changing the lead's pipeline stage automatically.
+- The exact showing feedback vocabulary, required evidence and role matrix remain subject to the existing owner-approved calendar/showing contracts. This section does not widen those permissions.
+
+#### Booking and deal
+
+- A deal is created only after confirmed booking; pre-booking pipeline remains a lead.
+- One confirmed booking creates one canonical deal ID; one lead can produce multiple deals.
+- Deal requires originating lead, same contact as that lead, immutable booking-agent snapshot, booked timestamp and trusted recorder identity.
+- Actor (recorder) and booking agent (beneficiary) are separate identities. Any on-behalf recording requires explicit permission; it is not inferred from manager role.
+- Confirmed deal is immutable in the first slice. No ordinary cancellation, reopen, delete or generic update command is authorized.
+- Booking correction/cancellation is a separate future workflow requiring owner-approved event semantics, evidence, compensation implications, permission and append-only correction history. Until then, do not implement it.
+- KEY OS records the developer's confirmed booking; it does not reserve, lock, release or change property inventory state. Inventory status remains developer-owned and informational in KEY OS.
+
+#### Finance
+
+- Deal identity is the CRM anchor; Finance references \`key_deals.id\` and does not create a second deal register.
+- Expected commission, confirmed commission basis, actual receipt, partial receipt, refund, direct deduction, accrual and payout are distinct facts.
+- Booking is not cash receipt; deal creation must never create a receipt, accrual or payout implicitly.
+- Actual money movement remains bank-owned. KEY OS stores imported/reconciled facts and management projections, not payment execution.
+- Corrections to financial facts use separately approved reversal/correction records; do not overwrite immutable bank-originated movements.
+
+### 22.4 Commands, not generic status patches
+
+Every state change is an explicit domain command with a server-selected action and canonical resource. Generic PATCH of a status or lifecycle field is prohibited.
+
+Minimum command envelope (conceptual; exact transport schema is a WP-AUTH-DYNAMIC-04 implementation contract):
+
+\`\`\`json
+{
+  "commandId": "stable-client-generated-idempotency-key",
+  "expectedVersion": 12,
+  "resourceId": "canonical-resource-id",
+  "payload": {},
+  "reasonCode": null,
+  "evidenceRefs": []
+}
+\`\`\`
+
+Server context, never caller payload, supplies:
+- authenticated principal and active employee state;
+- named action and policy version;
+- canonical resource type and ID resolved from route;
+- current owner/assignee and linked-record identities;
+- server timestamp and request correlation ID.
+
+For each command, the server must:
+1. validate strict input and request integrity;
+2. resolve trusted actor and named action;
+3. load and lock the canonical resource and any dependent rows in the documented global lock order;
+4. verify row/field scope and expected version;
+5. validate the exact from-state → to-state transition;
+6. validate required evidence and linked-entity invariants;
+7. apply the state change and append audit/event records atomically;
+8. commit and return the authoritative resource projection, new version and event/correlation identifiers;
+9. let the UI refresh affected projections only after the committed response.
+
+A failed authorization, validation, evidence check, stale version or audit append must produce no partial domain mutation. A stale command returns a conflict with enough safe metadata for the UI to refresh; it must not silently overwrite the newer state.
+
+### 22.5 Idempotency, concurrency and event consistency
+
+- Retryable commands require a stable idempotency key scoped to actor + command type + canonical resource (or a documented command scope).
+- The normalized payload is fingerprinted. Same key + same payload returns the original canonical result; same key + changed payload returns a conflict.
+- Idempotency record, domain mutation and audit/event append commit atomically. A committed mutation without its required audit/event is invalid.
+- Idempotency retention and replay response policy must be documented per command family; do not invent a universal expiry that could permit duplicate booking or money facts.
+- Mutable resources use monotonically increasing versions. Every command compares the expected version under transaction/row lock.
+- Multi-row commands define one global lock order. Lead reassignment and task status mutation must share the documented lead → task lock order; stale handoff preview conflicts as a whole.
+- No UI optimistic mutation may be presented as committed success. Pending state is visibly distinct from confirmed state.
+- Event delivery to projections/integrations must use a transactional outbox or equivalent durable handoff if asynchronous consumers are introduced. Do not publish an external event before the database transaction commits.
+- Consumers must be idempotent by stable event ID; retries and out-of-order delivery must not regress a projection.
+- If the current implementation has no outbox, do not claim reliable asynchronous delivery. First-slice synchronous read-after-write may refresh from the committed command response/database; future async integration requires a separate design and operational ownership.
+
+### 22.6 Canonical event vocabulary and audit separation
+
+The following are proposed event families, not a claim that every event type is currently implemented:
+
+| Event family | Examples | Required invariant |
+|---|---|---|
+| Lead | \`lead.created\`, \`lead.assigned\`, \`lead.reassigned\`, \`lead.stage_changed\` | Actor, lead ID, prior/new assignment or stage, version |
+| Interaction | \`interaction.recorded\` | Actor, lead/contact link, event time; no arbitrary PII snapshot in audit |
+| Task | \`task.created\`, \`task.status_changed\`, \`task.reassigned\` | Task ID, assignee, prior/new status, version |
+| Calendar | \`calendar.created\`, \`calendar.rescheduled\`, \`calendar.cancelled\` | Event ID, linked lead, actor, old/new time/state |
+| Attendance | \`attendance.recorded\`, \`attendance.corrected\` | Evidence reference, actor, event ID, reason for correction |
+| Showing | \`showing.feedback_recorded\` | Showing/event ID, linked lead, structured feedback, actor |
+| Booking | \`deal.booked\` | Deal ID, lead/contact, immutable booking agent, booked time, trusted recorder |
+| Finance | \`commission_basis.confirmed\`, \`cash.received\`, \`cash.refunded\`, \`payout.recorded\` | Source evidence/bank reference, amount/currency, period and immutable movement identity |
+
+Distinguish:
+- **Domain event:** a business fact or accepted command outcome.
+- **Audit event:** who performed what action, on which resource, when, under which request/policy context.
+- **Projection:** a rebuildable read model for a screen, dashboard, saved view or report.
+- **External evidence:** developer confirmation, signed document, attendance proof or bank-originated transaction reference.
+
+Do not use a dashboard projection as a source of truth. Do not store full client PII, free-text notes, document contents, secrets or payment credentials in generic audit snapshots. Store stable references and minimal before/after fields required for accountability.
+
+### 22.7 Cross-entity invariants
+
+1. A deal's contact must equal the contact on its originating lead.
+2. A deal's booking agent is an immutable historical snapshot; current lead owner may differ.
+3. Task visibility and task mutation remain separate; task assignee OR current lead owner is a read predicate, not a write predicate.
+4. A task linked to a lead/contact/interaction must preserve relational consistency; independent foreign keys are not enough where cross-entity mismatch is possible. Enforce composite relationship constraints or transaction-level checks at persistence boundary.
+5. A calendar/showing event linked to a lead cannot be rebound to another lead by an ordinary client update.
+6. Attendance and showing feedback require their own event/evidence; they do not automatically change lead stage or create a deal.
+7. Deal creation never mutates developer property inventory.
+8. Deal creation never creates Finance cash/commission facts.
+9. Finance records reference canonical deal identity; they do not duplicate CRM identity.
+10. Lead reassignment after booking does not rewrite the deal's booking agent or historical audit.
+11. Corrections are append-only, reason-bearing and separately authorized; do not rewrite history silently.
+12. A projection must be rebuildable from canonical records/events and must not grant access beyond current actor/resource/field policy.
+
+### 22.8 Projection refresh and dependency map
+
+After a committed command, refresh only affected projections, but invalidate all dependent caches that could now be stale.
+
+| Command family | Projections to refresh/invalidate |
+|---|---|
+| Lead create/update/stage | Lead list/detail, pipeline counts, assigned-work queues, related contact summary, lead-linked tasks/calendar |
+| Lead assignment/reassignment | Lead list/detail for old/new owners, manager aggregates, task assignment/visibility, calendar ownership, saved views/widgets and cached search results |
+| Interaction + follow-up task | Lead timeline, interaction list, task list/counts, next-action summary, manager aggregate counters |
+| Task status | Task row/list/counts, due/overdue aggregates, lead next-action summary, handoff preview/version |
+| Calendar schedule/reschedule/cancel | Calendar views, lead activity summary, participant workload and reminders |
+| Attendance/showing feedback | Event detail, lead timeline/summary, showing outcome widgets; do not mutate deal or inventory |
+| Deal booking | Deal register/detail, originating lead's booking summary, booking-agent performance projections, Finance linkage/read models |
+| Finance import/reconciliation | Finance register, commission/cash reconciliation, period and agent payout projections; never mutate CRM booking identity |
+| Permission/policy change | Capability cache, field/query cache, saved-view/widget output, all protected panel data |
+
+A projection refresh failure after a successful command must be reported as **command succeeded, view refresh pending** with correlation ID and retry path. It must not invite the user to repeat the original mutation. The server command result remains canonical.
+
+### 22.9 Conflict, partial failure and recovery behavior
+
+| Failure | Required behavior |
+|---|---|
+| Stale expected version | 409/conflict; no write; refresh canonical record and require user review |
+| Duplicate same idempotency key + same payload | Return original result; do not create second event/deal |
+| Duplicate key + different payload | Conflict; no mutation |
+| Authorization/policy dependency unavailable | Fail closed; no mutation |
+| Evidence missing/invalid | Reject command with actionable field-level error; preserve draft |
+| Audit/outbox write failure | Roll back domain mutation in same transaction |
+| External provider timeout before confirmed outcome | Mark pending/unknown; reconcile by provider reference before retry; never assume failure or success |
+| Projection/cache refresh failure after commit | Keep committed state; show refresh pending and retry refresh only |
+| Partial read across independent panels | Label partial data; do not display aggregate as complete or infer missing rows as zero |
+| Concurrent lead handoff and task mutation | Shared lock order/version checks; one command conflicts/retries; no partial transfer |
+
+For external developer and bank integrations, timeout can leave the external outcome unknown. A retry must first query/reconcile by stable external reference or idempotency key; blindly resubmitting may create duplicate bookings or money movement.
+
+### 22.10 Owner decisions and explicit non-decisions
+
+Already approved and must be preserved:
+- one canonical deal ID per confirmed booking;
+- one lead may produce multiple deals;
+- deal contact must match originating lead contact;
+- immutable booking-agent snapshot, separate from trusted recorder;
+- one primary booking agent in the first slice;
+- deal cancellation/lifecycle transitions are not approved;
+- task ordinary transition graph is terminal after completion/cancellation;
+- actual money movement is bank-owned; KEY OS finance is management/read-model and reconciliation.
+
+Not approved by this work package:
+- new lead stage names or transition graph;
+- showing feedback enum, mandatory evidence or role permissions beyond existing contracts;
+- deal cancellation/reopen/correction command;
+- booking-agent correction or multi-agent booking allocation;
+- automatic lead closure after booking;
+- inventory reservation/status writes;
+- external provider event delivery guarantees without outbox/operational design;
+- any new finance write or payment execution path.
+
+### 22.11 Work packages and dependencies
+
+**WP-AUTH-DYNAMIC-06A — Domain lifecycle inventory**
+- Inventory canonical entities, status columns, commands, route handlers, repository writes and owner-approved transition policies.
+- Separate current implementation from approved business policy and proposed future behavior.
+- Do not add a second pipeline or deal model.
+
+**WP-AUTH-DYNAMIC-06B — Cross-entity relational integrity**
+- Reconcile lead/contact/task/interaction/calendar/deal foreign keys and composite relationships.
+- Identify direct-SQL integrity gaps and repository-only assumptions.
+- Propose forward-only constraints only after migration safety review; no migration is authorized here.
+
+**WP-AUTH-DYNAMIC-06C — Command and event registry**
+- Map each route to named command, action capability, canonical resource, expected version, idempotency and audit event.
+- Explicitly mark read-only, mutation, external-evidence and deferred commands.
+- No generic status PATCH.
+
+**WP-AUTH-DYNAMIC-06D — Transaction and concurrency contract**
+- Document row locks, global lock order, version checks, idempotency scope and audit/outbox atomicity.
+- Preserve task-handoff/task-status race safety.
+- Define external unknown-outcome reconciliation before enabling provider writes.
+
+**WP-AUTH-DYNAMIC-06E — Projection dependency registry**
+- Map each command to screens, counters, widgets, saved views and caches requiring refresh/invalidation.
+- Keep projections rebuildable and authorization-filtered.
+- Distinguish committed command success from delayed projection refresh.
+
+**WP-AUTH-DYNAMIC-06F — End-to-end workflow verification**
+- Author synthetic journey cases from lead creation through interaction, task, calendar/showing, confirmed booking and finance read model.
+- Cover negative transitions, duplicate requests, stale versions, reassignment, cross-contact integrity, audit rollback and partial projection failures.
+- Acceptance tests remain NOT RUN until the execution gate is explicitly lifted.
+
+### 22.12 Acceptance matrix (authored, NOT RUN)
+
+| Scenario | Expected result |
+|---|---|
+| One lead produces two distinct confirmed bookings | Two deal IDs, same originating lead/contact, independent immutable booking-agent snapshots |
+| Deal contact differs from lead contact | Reject at persistence boundary |
+| Lead reassigned after booking | Current lead owner changes; historical deal booking agent does not |
+| Deal creation request retried identically | Same deal returned; no duplicate audit/domain event |
+| Same idempotency key with changed payload | Conflict; no second deal |
+| Task completed then ordinary reopen attempted | Deny; no mutation/audit |
+| Manager can read lead but is not task assignee | Cannot complete/cancel task |
+| Stale task-handoff preview after status change | Whole handoff conflicts; fresh preview required |
+| Showing marked attended without attendance evidence | Reject or remain unverified according to approved attendance contract |
+| Showing feedback recorded | Feedback projection updates; no implicit deal or inventory mutation |
+| Deal booked | CRM deal created; developer inventory unchanged; no Finance receipt/accrual created |
+| Finance receipt imported | Finance read model updates; deal identity remains unchanged |
+| Audit/outbox append fails | Domain transaction rolls back |
+| Projection refresh fails after command commit | Show committed success + refresh pending; do not repeat mutation |
+| External booking/bank request times out | Unknown outcome reconciliation before any retry |
+| User changes role/session while screen open | Capability and protected projections invalidated; no stale command authority |
+
+### 22.13 Priority and exit criteria
+
+Priority:
+1. Preserve immutable confirmed-deal semantics and developer-owned inventory boundary.
+2. Preserve task terminal transition policy and lead-handoff concurrency.
+3. Close cross-entity contact/lead/task/interaction integrity gaps at persistence boundary.
+4. Build a canonical command/event registry from existing routes and repositories; do not invent new routes.
+5. Define projection invalidation for each already-approved command.
+6. Resolve owner decisions before any lifecycle expansion.
+7. Author end-to-end synthetic acceptance coverage; execute only after explicit gate release.
+
+Exit criteria:
+- every mutable entity has an explicit, reviewed lifecycle contract;
+- every state transition is a named command with actor, scope, version and evidence rules;
+- confirmed deal identity remains immutable and separate from developer inventory and Finance cash facts;
+- cross-entity relationships are enforced beyond happy-path repository assumptions;
+- idempotency, concurrency, audit and projection refresh behavior are deterministic;
+- every UI panel can distinguish committed facts, pending external outcomes and rebuildable projections;
+- no unapproved command, state or permission is introduced;
+- all acceptance cases are authored and explicitly marked NOT RUN until authorized.
+
+**Boundary:** documentation-only. No application source, UI, BFF route, permission, schema, migration or production data changed. No tests, CI/Actions, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
