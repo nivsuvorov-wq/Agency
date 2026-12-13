@@ -5,6 +5,8 @@
 
 ## Рекомендуемый порядок чтения
 
+- [PR #1–#151 Preservation & Integration Register](audits/KEY_OS_PR_001_151_PRESERVATION_INTEGRATION_REGISTER_2026-12-13.md) — полный реестр PR, промежуточных базовых веток, пропущенных номеров и правил сохранения всех изменений.
+
 - [Phase A MVP Readiness Audit](audits/KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md) — инвентаризация уже существующих модулей, критических P0 gaps и условий допуска к пилоту.
 
 - [KEY OS Product Strategy & Phased Architecture Roadmap](strategy/KEY_OS_PRODUCT_STRATEGY_AND_PHASED_ROADMAP_2026-12-13.md) — главный приоритетный документ: MVP до 10 человек, расширение до 50 и корпоративный уровень до 150.
