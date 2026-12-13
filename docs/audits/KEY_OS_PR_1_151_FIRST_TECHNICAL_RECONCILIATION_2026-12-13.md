@@ -644,3 +644,17 @@ until an operator inspects/recreates the disposable database.
 were not executed. No database was contacted, no migration was applied, and no data was
 changed. CI remains unavailable due to exhausted monthly Actions quota. Status remains
 `AUTHORED / NOT_RUN` and `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+### Guard compatibility correction — local Docker bridge
+
+A static review of the documented Compose topology found that PostgreSQL inside Docker reports
+its container interface address (typically RFC1918), not the host's loopback address, through
+`inet_server_addr()`. A strict server-loopback-only check would therefore reject the project's
+own documented local Compose setup.
+
+The live guard now keeps the connection URL restricted to a loopback host and requires both
+server-side TCP endpoint addresses (`inet_server_addr()` and `inet_client_addr()`) to be
+loopback or RFC1918 private. Null/Unix-socket and public addresses are refused. Unit cases
+cover the private Docker bridge path and public-address rejection. This is a compatibility
+correction, not a relaxation to arbitrary remote hosts; no actual connection was made.
