@@ -62,6 +62,9 @@ export function createTochkaStatementArchiveStorage({
         throw new TypeError('invalid_statement_archive_body');
       }
       const bytes = Buffer.from(body);
+      const jsonText = bytes.toString('utf8');
+      if (!Buffer.from(jsonText, 'utf8').equals(bytes)) throw new TypeError('statement_archive_invalid_utf8');
+      try { JSON.parse(jsonText); } catch { throw new TypeError('statement_archive_invalid_json'); }
       const sha256 = digest(bytes);
       const key = objectKey({ accountId: account, statementId: statement });
       const result = await client.send(new commands.PutObjectCommand({
