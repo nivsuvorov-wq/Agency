@@ -9612,3 +9612,263 @@ Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
 | `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
 
 This section is documentation-only. No source code, schema, migration, route, permission policy, task lifecycle, scheduler, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
+
+
+---
+
+### 64. WP-09E — End-to-End Buyer Journey: Lead Intake → Qualification → Matching → Showing → Booking → Deal Completion
+
+**Status:** architecture and static source reconciliation only. This section reconciles existing domain commands and records a coherent journey without introducing a universal lead/deal state machine. It does not authorize source edits, provider integration, Buyer Matching write-route activation, booking UI activation, new domain tables, tests or release.
+
+#### 64.1 Core model: a journey is a graph of canonical records, not one status column
+
+The customer journey is composed of distinct canonical records:
+- **Lead** — agency work context and ownership for a buying/sales opportunity.
+- **Contact** — person identity; one contact may be related to multiple leads.
+- **Interaction** — evidence of a recorded contact/activity, linked to lead and contact.
+- **Task** — explicit next work item with assignee, due date and lifecycle.
+- **Buyer requirement** — structured buyer criteria used by matching.
+- **Shortlist item** — a property proposed/presented/considered/rejected for a buyer requirement.
+- **Calendar event** — scheduled meeting/showing; a showing has concrete property links and attendance evidence.
+- **Property feedback** — per-property buyer reaction recorded after a held showing.
+- **Deal** — separate canonical booking record, created only by confirmed booking command.
+- **Deal lifecycle event** — append-only progress evidence from booking through signed contract/registration/completion.
+- **Document requirement/attachment** — deal-scoped checklist and evidence, not a lead status.
+
+One lead can produce multiple deals/bookings. A deal is not a renamed lead and must retain the contact identity of its source lead. Booking agent attribution is an immutable snapshot, separate from the actor who records the command.
+
+#### 64.2 Stage A — intake and canonical lead creation
+
+**Current source trace**
+- Current first-release intake boundary is manager-entered manual lead creation; no real selected provider integration has been proven.
+- `manual-lead-repository.mjs` permits active manager server-session only.
+- It accepts an existing contact only when the manager explicitly selects that contact. For a new contact it requires name and phone or email.
+- Phone/email are normalized for duplicate detection. If an identity already exists, the repository rejects with an identity conflict rather than silently merging or attaching the new lead.
+- Lead creation is transactional, request-idempotent, creates the canonical contact/lead, writes audit and appends the workflow trigger outbox occurrence.
+- Intake fields include source, channel, property, interest type/text, status and bounded attribution fields (UTM, landing page, referrer).
+- Allowed initial statuses include new, in_progress, qualified and closed. This is a legacy/business status field, not a complete customer-journey state machine.
+- Provider adapters remain deferred until a provider and official integration contract are selected. Do not infer Yandex Forms, Tilda, VK or Telegram integration from attribution labels or generic webhook scaffolding.
+
+**Target experience**
+- Capture source/channel and attribution as received evidence; preserve raw provider receipt separately from canonical lead fields when an approved provider is later selected.
+- Detect possible duplicates and require explicit identity resolution; never auto-merge people based only on phone/email collision.
+- Confirm lead creation once, show the canonical lead destination and current owner state.
+- Unassigned lead is a visible manager queue condition, not an agent-owned lead.
+- Manual intake is the approved temporary boundary; do not make a public webhook/provider claim.
+
+#### 64.3 Stage B — assignment and qualification
+
+**Current source trace**
+- Manager can list/filter leads and view assignment state; agent read scope is only currently assigned leads.
+- Lead assignment/reassignment has a dedicated preview/command, expected lead version, task handoff preview and transactional audit/idempotency.
+- Assignment UI controls remain gated pending canonical runtime and end-to-end acceptance.
+- Lead details command is manager-only, uses expectedVersion and request idempotency, and supports source, channel, property, interest type/text and a free-text `nextAction` field.
+- Lead list model also contains `qualification_status` and `next_action_at`; these are not the same as the free-text `nextAction` details field.
+- No complete agent-facing structured qualification command/contract was established by this static trace. Do not claim that every qualification field has a verified write path.
+- Status values span current and legacy variants; no single enforced ordered pipeline from new → qualified → booked → won exists.
+
+**Target experience**
+- Assignment is an explicit manager decision with preview and task handoff; it is not inferred from first response.
+- Qualification should capture structured buyer need, budget/financing, desired location/project, rooms/area, timing and decision participants only through approved fields and privacy rules.
+- Keep qualification evidence separate from lead operational status. A qualified buyer is not a booked buyer.
+- Define mandatory qualification fields and progression gates as a product decision before implementing them; do not treat empty fields as a failed lead or auto-close.
+- Agent may update only through a separately authorized scoped command; manager-only details edit is not evidence of agent write access.
+
+#### 64.4 Stage C — contact, interaction and next action
+
+**Current source trace**
+- `recordInteractionAndCreateTask` is a canonical transactional command.
+- It validates lead/contact identity and responsible agent; when linked to a showing it requires a completed, held showing whose scheduled window ended and the actor is its responsible agent.
+- It records the interaction and creates a linked next task in the same transaction, with audit and workflow outbox evidence.
+- The next task is assigned to the acting agent; cross-user task assignment is rejected in this command.
+- Idempotency prevents duplicate interaction/task creation on retry; changed payload with reused key conflicts.
+- For showing-linked interaction, a buyer reaction is required from the allowed set; non-showing interactions do not require a showing reaction.
+- Interaction history and task lifecycle remain separate. A completed task is not proof of contact; only recorded interaction is evidence of contact.
+- This command requires a next task in its payload. The system does not establish that every contact must always have a next task in all circumstances; that is a product/workflow policy choice.
+
+**Target experience**
+- Every recorded contact should answer: who contacted whom, when, through which channel, what was learned, and what happens next.
+- When a next action is agreed, create the canonical task in the same command as the interaction.
+- If no next action is appropriate, do not fabricate one. Define an explicit no-follow-up outcome only through an approved command contract.
+- Avoid free-text-only next steps when a canonical task is appropriate; do not duplicate the task in lead notes, notifications and calendar.
+- Preserve event time vs record time and actor attribution.
+
+#### 64.5 Stage D — buyer requirement and property matching
+
+**Current source trace**
+- Buyer Matching reads structured buyer requirements and property catalog data; it evaluates candidates using a versioned `buyer-matching-v2` / `buyer-fit-v2` contract.
+- It returns matching status, searchable criteria count, unsupported criteria and warnings. Insufficient structured criteria returns `insufficient_criteria`, not a fabricated ranking.
+- Text-only district hints are explicitly not treated as verified structured district filters.
+- Candidate ranking excludes unavailable properties and properties already in the shortlist; shortlist items preserve position/status/note.
+- Buyer Matching reads latest per-property feedback and historical reactions for the same lead/property.
+- Shortlist statuses include proposed, presented, interested, rejected and removed.
+- Transition to `presented` requires a completed held showing containing that property.
+- Transition to `interested` requires supporting feedback evidence according to repository checks.
+- Buyer Matching write-route parity was explicitly deferred from first-release scope; do not imply that all shortlist edits are currently operational or approved.
+- Property availability is a catalog/developer fact, not a KEY OS reservation. Matching never reserves or changes inventory.
+
+**Target experience**
+- Capture structured requirements before presenting ranking as meaningful.
+- Display why a property matched, unsupported criteria, data freshness and catalog availability source.
+- Distinguish algorithmic fit from agent recommendation and buyer preference.
+- A proposed shortlist item is not proof the client saw the property; `presented` requires held-showing evidence.
+- Buyer reaction is evidence linked to a concrete showing/property, not an inferred score.
+- Keep unsupported criteria visible; never silently convert free-text hints into hard filters.
+
+#### 64.6 Stage E — showing, attendance and feedback
+
+**Current source trace**
+- Showing event requires a concrete property; event repository stores lead, responsible agent, attendees and linked properties.
+- Scheduling checks agency calendar conflicts but does not reserve developer inventory.
+- Attendance is recorded after event completion using held, buyer_no_show or other_not_held.
+- Manager corrections require a reason and are constrained once downstream evidence exists.
+- Per-property feedback is recorded only after a completed, held showing whose time window ended, by the responsible agent, for a property linked to that event.
+- Feedback history is versioned; corrections require a reason; audit/outbox are transactional.
+- Overall interaction + next task is a separate atomic command; property feedback can be recorded separately and partially. UI retains per-property idempotency keys so retries can resume without duplicating already committed writes.
+- Booking is not technically blocked on attendance or feedback; owner policy is warn-only for stale/missing showing evidence.
+
+**Target experience**
+- Calendar event → attendance → meeting summary/interaction → per-property reaction → next task are distinct steps with visible completion state.
+- Do not let a single “showing completed” button imply that attendance, interaction, every property reaction and follow-up are all recorded.
+- Partial completion must be visible and safely resumable.
+- Missing attendance is not automatically a no-show; missing feedback is not automatically negative.
+- Freshness warning may inform booking decision but must not silently block manager-authorized booking.
+
+#### 64.7 Stage F — booking and deal creation
+
+**Current source trace**
+- Deal creation is a separate manager-only confirmed-booking command `deal.booking.record_confirmed`.
+- Booking creates a new canonical deal with unique ID, source lead/contact identity, booking agent snapshot and bookedAt.
+- Contact is resolved from the canonical lead; client body cannot substitute a different contact or actor.
+- Booking agent must be a valid active agent and matches current lead responsible agent under repository invariants.
+- Command is transactional and idempotent; same request/payload returns the existing result, changed payload conflicts.
+- No developer confirmation document/link/attachment is required by owner decision.
+- No inventory reservation/status change is performed.
+- Required first-release integration delta remains the separately documented exact BFF POST route and Event Core named-action enforcement/registry. Booking UI gate remains closed pending Gate B and canonical E2E acceptance.
+- One lead can create multiple distinct bookings; don't assume one lead = one deal.
+
+**Target experience**
+- Manager sees current lead owner, booking agent snapshot, selected project/property and latest showing/feedback context (warn-only).
+- Manager explicitly confirms booking; KEY OS records agency-side fact, not developer inventory reservation.
+- Successful booking opens the canonical deal workspace with the deal ID; never reuse lead ID as deal ID.
+- Duplicate submission returns the same deal; no second deal or inventory mutation.
+
+#### 64.8 Stage G — deal execution, documents and completion
+
+**Current source trace**
+- Deal lifecycle is append-only and separate from lead status.
+- Lifecycle path: booking_confirmed → documents_preparation → documents_requested → documents_received → documents_handed_to_developer → contract_preparation → contract_signed → registration → completed; mortgage_approval is an optional milestone in the supported path. Cancellation is available before terminal completion.
+- `contract_signed` is manager-only and requires a valid past `signedAt`; attachment is optional for this lifecycle event under current owner policy.
+- Deal lifecycle transition is idempotent, locked, sequence-ordered and audited.
+- Document register has its own checklist states and attachment/scanning requirements. It is not a substitute for lifecycle milestones.
+- Commission basis is a separate manager finance fact and requires confirmed basis plus valid clean-scanned same-deal evidence. This does not add developer evidence requirement to booking.
+- Finance is manager-only in first release; agent finance remains deferred. Bank executes transfers; KEY OS records/imports/reconciles.
+- Lifecycle does not mutate property inventory.
+
+**Target experience**
+- Deal page is the operational home after booking; lead remains source/customer relationship context.
+- Show lifecycle milestones, document checklist, required attachments, commission basis and finance outcomes as separate evidence panels.
+- Do not equate documents received with developer acknowledgement, contract signed with registration, operational completion with signed contract, or payout record with bank-reconciled payment.
+- Completion requires the canonical terminal lifecycle transition; it must not be inferred from a paid commission or a closed lead status.
+
+#### 64.9 Cross-stage integrity invariants
+
+1. A contact can have multiple leads; a lead has one canonical contact identity.
+2. A lead can have multiple deals; each booking creates a unique deal ID.
+3. Deal contact must match the source lead contact.
+4. Booking agent snapshot is immutable attribution; command actor is separate.
+5. Lead owner and booking agent can differ only through explicit, audited correction/policy path; do not silently rewrite history.
+6. Interactions, tasks, calendar events, property feedback, shortlist items and deal lifecycle events remain distinct records.
+7. Showing feedback belongs to the exact event/property pair and has versioned correction history.
+8. `presented` shortlist state requires held-showing evidence for the same property.
+9. Booking does not require developer attachment or showing feedback; showing freshness is warn-only.
+10. KEY OS does not reserve or alter developer inventory.
+11. Lead status does not drive deal lifecycle automatically.
+12. No generic “complete journey” command may bypass stage-specific authorization/evidence.
+13. Every mutation uses trusted actor, resource scope, idempotency and expected version/locking as defined by its canonical command.
+14. A failed read refresh never replays a committed mutation.
+
+#### 64.10 Cross-stage friction and backlog
+
+| ID | Priority | Finding / required treatment |
+|---|---|---|
+| JOURNEY-01 | P0 | Current manual intake is manager-only; provider selection/integration remains intentionally open. Keep manual intake as the documented first-release boundary. |
+| JOURNEY-02 | P1 | Lead status, qualification_status and next_action/next_action_at are separate fields with no verified unified agent qualification workflow. Define structured qualification contract before UI activation. |
+| JOURNEY-03 | P0 | Lead assignment UI remains gated pending canonical runtime/E2E acceptance. Do not promise fully automated intake-to-agent assignment. |
+| JOURNEY-04 | P1 | Interaction command currently requires a next task; product must decide how to record legitimate no-follow-up outcomes without fabricating tasks. |
+| JOURNEY-05 | P1 | Buyer Matching shortlist write-route parity deferred; keep write controls gated and distinguish read-only matching from accepted mutation paths. |
+| JOURNEY-06 | P1 | Showing journey has multiple independently committed evidence steps; UI must expose partial completion and retry state, not one misleading completion flag. |
+| JOURNEY-07 | P1 | Lead timeline does not currently include per-property feedback history; decide whether unified timeline should project existing feedback without duplicating storage. |
+| JOURNEY-08 | P1 | Booking Event Core route exists but BFF POST parity and named action registry gap remain; keep booking UI gate closed until Gate B and canonical E2E. |
+| JOURNEY-09 | P1 | Booking agent must match current lead owner under repository invariant; any exception/reassignment must be explicit, audited and policy-approved. |
+| JOURNEY-10 | P1 | One lead may create multiple deals; all dashboards, navigation, timeline and matching must handle one-to-many correctly. |
+| JOURNEY-11 | P1 | Lifecycle, document checklist, commission basis and finance outcomes must remain separate, with precise milestone labels. |
+| JOURNEY-12 | P2 | Define journey-level reporting milestones and conversion denominators; do not infer conversion from current status alone. |
+| JOURNEY-13 | P2 | Provider-specific raw receipt/normalization contract must be designed only after provider selection and official API/webhook specification. |
+| JOURNEY-14 | P1 | Canonical cross-panel refresh dependencies must cover lead, interaction, task, calendar, feedback, shortlist, deal, lifecycle, document and finance projections. |
+
+#### 64.11 Acceptance scenarios
+
+1. Manual lead creation is manager-only and creates canonical contact/lead exactly once.
+2. Duplicate phone/email collision requires explicit contact selection; no silent merge.
+3. Repeated same request/payload returns same lead; changed payload conflicts.
+4. Attribution values are preserved as attribution, not treated as proof of provider integration.
+5. Agent cannot read unassigned lead; manager scope remains separately authorized.
+6. Lead assignment preview shows current lead/task versions and handoff choices.
+7. Assignment controls remain gated until canonical E2E acceptance.
+8. Qualification fields are not silently inferred from free text or status.
+9. Agent cannot update manager-only lead details endpoint.
+10. Interaction records correct lead/contact/actor/channel/time.
+11. Interaction and next task commit atomically.
+12. Idempotent retry does not duplicate interaction or task.
+13. Cross-user task assignment is rejected by interaction command.
+14. Completed task is not treated as proof of contact.
+15. Buyer matching reports insufficient criteria rather than fabricated ranking.
+16. Unsupported district/free-text criteria remain explicit warnings.
+17. Unavailable properties are excluded according to catalog status; no reservation occurs.
+18. Shortlist item proposed is distinct from presented.
+19. Presented requires completed held showing containing same property.
+20. Interested state requires supporting feedback evidence.
+21. Showing scheduling creates calendar event and property links without inventory mutation.
+22. Attendance cannot be recorded as held before event completion.
+23. Missing attendance is not auto-classified as buyer no-show.
+24. Feedback requires exact held event/property/responsible agent scope.
+25. Feedback corrections require reason and preserve history.
+26. Partial showing feedback retry does not duplicate already committed reactions.
+27. Booking is independent from feedback/attendance prerequisite; freshness is warning only.
+28. Booking creates new deal ID and preserves canonical lead contact.
+29. Booking actor and booking-agent snapshot are distinct.
+30. Same booking request returns same deal; changed payload conflicts.
+31. Booking requires no developer confirmation attachment/link.
+32. Booking UI remains gated until exact BFF route and named-action checks pass canonical E2E.
+33. One lead can have multiple deals without identity collision.
+34. Deal lifecycle cannot be mutated through lead status.
+35. Contract-signed event requires manager and valid past signedAt.
+36. Document checklist state is separate from lifecycle state.
+37. Commission basis requires its own valid same-deal evidence.
+38. Finance first release remains manager-only; no agent finance surface.
+39. Bank transfer execution is not represented as a KEY OS command.
+40. Property inventory is never reserved/changed by booking or lifecycle.
+41. Lead timeline and My Day refresh after canonical commands without replaying writes.
+42. Failed source projection is not represented as an empty successful stage.
+43. Dashboard conversion metrics distinguish lead count, booking count, signed deal count and completed deal count.
+
+#### 64.12 Source basis and hashes
+
+Static source files inspected on `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/manual-lead-repository.mjs` | `0216704ee44695cf8220a081bed7ac886b1b8236` |
+| `apps/event-core/server/src/lead-details-command-repository.mjs` | `b01668646053519ebefaa2ca7d026f69d5430cc6` |
+| `apps/event-core/server/src/lead-scope-repository.mjs` | `e1de765b6a44070d898b95c1adbdfb8ca85353b5` |
+| `apps/event-core/server/src/crm-repository.mjs` | `216c04990e919ecdb63a2b1439036cad66023152` |
+| `apps/event-core/server/src/crm-showing-feedback-repository.mjs` | `dc7856c7abac688eb121cdf28b1bc2a00994de80` |
+| `apps/event-core/server/src/buyer-matching-repository.mjs` | `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa` |
+| `apps/event-core/server/src/deal-repository.mjs` | `d5564a027db833086b23c24aaef202e6e0348b0c` |
+| `apps/event-core/server/src/deal-lifecycle-repository.mjs` | `797af558e4955d9c409fe42bea3d4ab4a1829c76` |
+| `apps/event-core/server/src/crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+This section is documentation-only. No source code, schema, migration, route, permission policy, provider adapter, Buyer Matching write route, booking gate, UI, tests, CI, runtime, browser, database, external provider or deployment was changed or executed. All acceptance scenarios remain NOT RUN. Agent finance remains DEFERRED. `INTERNAL_ONLY / NOT_RELEASE_READY` remains; Gate B source-edit authorization remains closed; `main` is untouched.
