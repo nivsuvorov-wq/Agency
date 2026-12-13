@@ -1,0 +1,231 @@
+# KEY OS — проект импорта банковских выписок и сверки денежных движений
+
+**Версия:** 0.1  
+**Дата:** 2026-12-13  
+**Статус:** DESIGN DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR REAL BANK DATA OR RUNTIME  
+**Связанные документы:** `CFO_COCKPIT_DATA_CONTRACT.md`; `KEY_OS_AGENT_COMPENSATION_OBLIGATION_AND_PAYOUT_ALLOCATION_DESIGN_DRAFT_2026-12-13.md`; `KEY_OS_MONTH_END_AGENT_COMPENSATION_CLOSE_DRAFT_2026-12-13.md`.
+
+## 1. Назначение и границы
+
+KEY OS получает банковские данные только для управленческого учёта, подтверждения фактических движений, сверки и аналитики. Банк остаётся единственным местом, где выполняются переводы и платежи.
+
+Импорт:
+- не открывает банковскую сессию и не получает полномочия распоряжаться счётом;
+- не инициирует, не планирует, не утверждает и не отправляет платежи;
+- не меняет банковскую операцию;
+- не считает выписку поручением на перевод;
+- не превращает прогноз, начисление или обязательство в денежное движение;
+- не меняет и не переписывает уже проведённые движения KEY OS.
+
+В первой версии рассматривается контролируемая загрузка экспортированной пользователем выписки/файла. Прямые банковские API, Open Banking, web scraping, автоматическая авторизация в банке и получение учётных данных не входят в объём. Конкретные форматы файлов и банковские адаптеры должны быть выбраны отдельно; нельзя объявлять CSV/OFX/MT940/CAMT поддержанными до разработки и проверки соответствующих парсеров.
+
+## 2. Что подтверждено текущим source
+
+По чтению candidate source на текущей ветке:
+- `key_finance_movements` — канонический реестр денежных движений; новая запись начинается как `unreconciled`, а единственный разрешённый UPDATE — односторонняя reconciliation с доказательством и audit metadata.
+- `financeRepository.recordMovement` создаёт движение с idempotency key и бизнес-связями; текущий код требует `deal_id` для `commission_receipt`, `expense_id` для `expense_payment`, `agent_id + deal_id + compensation_month` для `agent_payout`.
+- `financeRepository.reconcileMovement` принимает существующий movement ID, evidence reference и request ID; после проверки разрешения переводит его в reconciled. Уже reconciled движение не может получить другое evidence reference.
+- Текущий `key_finance_accounts` содержит псевдоним счёта, валюту и неизменяемый opening balance с evidence reference; он не является банковской интеграцией и не подтверждает полноту выписки.
+- Текущая модель не предоставляет полноценный bank statement import batch, statement line staging, provider transaction identity, duplicate-file registry, line-to-movement provenance link или statement completeness attestation.
+
+Это описание candidate source, не утверждение о включённом production runtime.
+
+## 3. Целевой поток обработки
+
+1. Уполномоченный пользователь получает выписку в банковской системе и самостоятельно экспортирует её.
+2. Пользователь загружает файл в защищённый импортный контур KEY OS, выбирает заранее зарегистрированный псевдоним счёта и период.
+3. Система сохраняет неизменяемый исходный файл в защищённом документном хранилище, вычисляет криптографический digest и создаёт import batch.
+4. Парсер конкретного формата создаёт staging statement lines; оригинальный файл не переписывается.
+5. Система выполняет структурную, арифметическую и дубликатную проверку и показывает полноту/ошибки импорта.
+6. Каждая строка классифицируется как candidate match, unmatched, duplicate, ambiguous, excluded/pending или invalid.
+7. Уполномоченный пользователь проверяет предложения сопоставления. Никакого автоматического fuzzy matching по имени, сумме, дате или назначению.
+8. Для уникального подтверждённого совпадения строка связывается с существующим unreconciled movement и передаётся на reconciliation с доказательством исходной строки.
+9. Если движение отсутствует, пользователь сначала проверяет бизнес-смысл и создаёт отдельную запись движения из факта выписки с уникальным idempotency key; затем отдельным действием выполняет reconciliation. Импорт сам по себе не должен молча создавать и подтверждать движение.
+10. Неразрешённые строки остаются в очереди исключений; batch может быть частично обработан, но не получает статус complete/reconciled, пока не выполнены критерии полноты.
+
+## 4. Логические сущности (не утверждённые имена SQL-таблиц)
+
+### 4.1. Statement import batch
+
+Минимальные атрибуты:
+- `batch_id`, `account_ref`, `currency`;
+- `source_format`, `parser_name`, `parser_version`, `schema_version`;
+- `statement_period_from`, `statement_period_to`;
+- `opening_balance`, `closing_balance`, `total_inflows`, `total_outflows` как суммы в валюте счёта, если они присутствуют в оригинале;
+- `source_file_ref`, `source_file_sha256`, `uploaded_by`, `uploaded_at`;
+- `source_statement_id` и source account fingerprint только если их действительно предоставляет банк; хранить без раскрытия реквизитов;
+- `line_count`, `parsed_line_count`, `duplicate_line_count`, `invalid_line_count`, `unmatched_line_count`;
+- состояние обработки, validation results, review reasons, audit metadata.
+
+Исходный файл и его digest неизменяемы. Повторная загрузка того же файла не создаёт новый набор движений. Новый экспорт с теми же транзакциями, но другим файлом, должен быть распознан на уровне банковских transaction IDs/line IDs или устойчивого transaction fingerprint.
+
+### 4.2. Staged statement line
+
+Минимальные атрибуты:
+- `statement_line_id`, `batch_id`, ordinal/source row reference;
+- bank transaction ID, bank entry/reference ID, end-to-end ID — nullable, только если присутствуют в источнике;
+- booking date, value date (раздельно), timestamp/timezone если банк их предоставляет;
+- amount (положительное число), currency, direction;
+- counterparty display/reference, remittance text/reference — только в защищённом хранилище и с ограничением доступа;
+- account reference/fingerprint, bank status (booked/pending/reversed etc. согласно конкретному формату);
+- raw row digest и normalized record digest;
+- proposed movement type/links — как предложения, не как подтверждённые факты;
+- match status, matched movement ID (nullable), evidence/document reference;
+- review reasons и actor/time для ручного решения.
+
+Строки выписки — staging evidence, не самостоятельный canonical cash movement до прохождения validation/acceptance. Pending/authorized-but-not-booked строки не входят в ДДС и не подтверждают фактическое движение.
+
+### 4.3. Statement-to-movement provenance
+
+Нужна отдельная неизменяемая связь statement line ↔ canonical movement:
+- `statement_line_id`, `movement_id`;
+- `link_type` (matched_existing / created_from_statement);
+- `linked_by`, `linked_at`, `evidence_ref`, `idempotency_key`;
+- exact match fields/digest and validation outcome.
+
+Одна фактическая банковская строка не может подтверждать два движения. Одно canonical movement не должно подтверждаться двумя разными строками без специального документированного банковского объяснения (например, split/aggregate posting); в таком случае требуется отдельная модель составного сопоставления и review, не обходной дубль.
+
+## 5. Идемпотентность и дубликаты
+
+Проверки выполняются слоями, потому что digest файла и идентичность банковской операции — разные вещи.
+
+1. **Файл:** SHA-256 исходных байтов + account_ref. Повтор того же файла для того же счёта обнаруживается до создания новых staged lines.
+2. **Идентификатор банка:** если банк предоставляет устойчивый transaction/entry ID, ключ строится из bank/provider namespace + account fingerprint + transaction ID. Уникальность — в рамках провайдера и счёта.
+3. **Fallback fingerprint:** если устойчивого ID нет, использовать canonical normalized tuple: account_ref, booking/value date (оба отдельно), direction, amount, currency, bank reference, counterparty/reference, normalized remittance reference и source row identity, если стабильна. Fingerprint не является абсолютным доказательством уникальности.
+4. Если fallback tuple совпадает у двух легитимных одинаковых платежей, система не склеивает их автоматически. Она показывает duplicate candidate и требует проверки по исходному документу/банковской reference.
+5. Если один bank transaction ID пришёл с разными суммами/валютами/датами, это конфликт источника и блокирующая ошибка, не новая операция.
+6. Повторный импорт и повторное нажатие reconciliation должны быть идемпотентными. Повторная команда с другим payload по тому же ключу — conflict.
+
+Никакая проверка дубликатов не может удалять или менять ранее проведённое движение.
+
+## 6. Matching policy
+
+### 6.1. Допустимые кандидаты
+
+Для автоматического предложения кандидата обязательны точные совпадения:
+- account_ref;
+- currency;
+- direction;
+- amount;
+- booking date по явно выбранному bank mapping;
+- доступная банковская transaction reference, если она присутствует у обеих сторон.
+
+Counterparty/remittance и business link используются как дополнительные доказательства. Если по строгим признакам найдено 0 кандидатов — unmatched; 1 кандидат — proposed exact match; больше 1 — ambiguous.
+
+Разница booking date/value date, банковская комиссия, split posting, batch payroll payout, агрегированная комиссия, FX или различие amount не исправляются допуском в несколько дней/копеек. Это отдельная review queue и явное решение пользователя.
+
+### 6.2. Запрещённые автоматические действия
+
+- сопоставление только по сумме;
+- fuzzy match по имени агента/контрагента;
+- присвоение сделки по названию ЖК, тексту назначения или близкой дате;
+- автоматическое превращение неизвестной строки в commission receipt, expense payment или agent payout;
+- автоматическое объединение двух одинаковых платежей;
+- автоматическое закрытие всех строк после загрузки файла;
+- автоматическая reconciliation при импорте без подтверждения пользователя и проверки обязательных business evidence.
+
+## 7. Reconciliation и создание движений
+
+Текущий source ожидает, что движение уже существует, а reconciliation получает `movementId`, `evidenceRef` и `requestId`. Поэтому рекомендуемый безопасный workflow:
+
+- **Matched existing:** пользователь подтверждает exact candidate; система связывает statement line с существующим unreconciled movement и запускает текущий one-way reconciliation с evidence reference на конкретную statement line.
+- **Unmatched booked line:** пользователь выбирает тип движения и необходимые business links; система создаёт новый movement через canonical repository как unreconciled, с idempotency key, account_ref и ссылкой на statement evidence. После проверки движения выполняется reconciliation.
+- **Unknown/ambiguous:** движение не создаётся и не reconciles; строка остаётся exception.
+- **Already reconciled:** если movement уже reconciled с другим evidence_ref, импорт не меняет evidence и не делает повторное reconciliation. Строка получает статус already_reconciled_needs_provenance_review; исходное подтверждение остаётся неизменным.
+- **Potential duplicate:** запрещено создавать второй movement до разрешения конфликта.
+
+В текущем repository у movement только один evidence_ref и нет statement line provenance. Для полноценной поддержки нескольких источников доказательств нельзя заменять исходный evidence_ref. Требуется отдельный append-only provenance/evidence link. Сама reconciliation остаётся одноразовым переходом unreconciled → reconciled.
+
+## 8. Полнота выписки и арифметическая сверка
+
+Import batch должен отличать «файл прочитан» от «период полностью сверён».
+
+Проверки:
+- валидность account_ref и совпадение валюты с зарегистрированным счётом;
+- непротиворечивость периода from/to;
+- последовательность строк и уникальность source IDs;
+- контрольные opening/closing balances, если они предоставлены;
+- расчёт: opening balance + inflows − outflows = closing balance в валюте счёта, с учётом правил конкретного формата и отдельно отражённых bank fees;
+- line count / debit-credit totals против итогов банка, если доступны;
+- overlapping statement periods и gaps между последовательными выписками;
+- pending vs booked, reversal/correction indicator в банковском документе;
+- внутренние переводы: подтверждение обеих сторон на соответствующих счетах, валюта и сумма совпадают.
+
+Если opening balance отсутствует или неизвестен — null, не ноль. Если выписка не покрывает полный период или контрольные итоги отсутствуют, batch не получает complete status; UI показывает coverage_partial / completeness_not_attested. Отдельная операция не объявляется отсутствующей только потому, что её нет в частичной выписке.
+
+Банковская комиссия, удержанная банком отдельной строкой, — самостоятельный реальный outflow. Если комиссия уже включена в net settlement, нельзя создавать второй fee movement без банковского подтверждения.
+
+## 9. Статусы batch и строк
+
+Предлагаемые статусы batch:
+- `uploaded` — исходный файл принят и сохранён;
+- `parsed` — формат распознан, строки извлечены;
+- `validation_failed` — структурная/арифметическая ошибка;
+- `review_required` — есть неоднозначности или конфликты;
+- `partially_reconciled` — часть строк сопоставлена и подтверждена;
+- `reconciled` — все in-scope booked строки разрешены, контроль полноты пройден;
+- `closed_with_exceptions` — владелец сверки явно закрыл batch с перечисленными исключениями, не заявляя полного reconciliation.
+
+Предлагаемые статусы строки:
+- `pending_excluded`;
+- `unmatched`;
+- `candidate_exact_match`;
+- `ambiguous`;
+- `duplicate_candidate`;
+- `invalid`;
+- `matched_reconciled`;
+- `created_and_reconciled`;
+- `already_reconciled_needs_provenance_review`;
+- `excluded_with_reason`.
+
+Исключение не исчезает при закрытии batch. Закрытие с исключениями сохраняет все причины, суммы и ответственное лицо.
+
+## 10. Доступ, безопасность и защита данных
+
+- Импорт и reconciliation доступны только ролям с явными отдельными permissions: finance statement import, finance movement reconciliation, finance exception review.
+- Разделение обязанностей предпочтительно: uploader/parser не должен единолично подтверждать неоднозначные строки и закрывать собственный batch без независимой проверки.
+- Реальные банковские файлы, номера счетов, карты, имена контрагентов, назначения, персональные данные и выписки запрещено коммитить в Git, тестовые fixtures, CI artifacts или логи.
+- Файлы хранятся в защищённом document storage с шифрованием, ограничением доступа, retention policy, backup и audit access log.
+- В БД и UI использовать псевдонимизированный account_ref и ограниченный набор полей; raw file и чувствительные строки не выводить в общий audit payload.
+- Digest файла и normalized digest не заменяют исходный документ и не должны раскрывать чувствительные данные.
+- Требуются антивирусная проверка/контроль типа и размера файла, защита от malformed/polyglot files, лимиты строк и времени парсинга.
+- Не использовать банковские логины, пароли, SMS/OTP, токены с правом платежа или полномочия распоряжения счётом.
+
+## 11. CFO Cockpit и управленческие отчёты
+
+Отдельно отображать:
+- число/сумму строк выписки по валюте;
+- число exact matches, новых движений, unmatched, ambiguous, duplicate candidates, pending excluded;
+- фактические inflows/outflows по reconciled movements;
+- reconciliation coverage: reconciled in-scope booked lines / total in-scope booked lines;
+- completeness status и даты покрытия;
+- bank statement totals vs KEY OS totals по счёту/валюте/периоду;
+- расхождения и возраст неразрешённых исключений;
+- внутренние переводы — отдельно, без включения в консолидированные income/expense;
+- opening/closing balances — только если они подтверждены источником и период непрерывен.
+
+Нельзя выводить единый статус «всё сверено», если хотя бы одна in-scope строка остаётся unresolved или completeness не подтверждён. Частичная сверка должна быть явно обозначена.
+
+## 12. Решения владельца до реализации
+
+1. Какие банки/счета и форматы выписок нужны первыми; конкретные форматы и банковские поля подтвердить на обезличенных sample files вне Git.
+2. Где размещать raw statement files и какой retention/access policy применять.
+3. Кто может загружать, сопоставлять, подтверждать reconciliation и закрывать batch; требуется ли обязательный второй согласующий.
+4. Допускается ли закрытие batch с исключениями, кто его утверждает и каковы SLA по unmatched lines.
+5. Какие bank/provider identifiers гарантированно стабильны для выбранных форматов; fallback fingerprint остаётся только кандидатом.
+6. Как отображать bank value date и booking date в cash-flow policy для каждого банка.
+7. Как подтверждать составные/агрегированные движения, банковские удержания и обе стороны внутренних переводов.
+8. Утвердить ли отдельный append-only provenance link, не меняющий существующий evidence_ref у reconciled movement.
+9. Утвердить модель прав доступа, audit access log, шифрование, резервирование и retention.
+
+## 13. Implementation gates
+
+До owner approval:
+- только этот design draft и статическое чтение source;
+- не загружать реальные банковские выписки;
+- не создавать staging tables, endpoints, upload UI, parser или bank connector;
+- не менять reconciliation semantics и не создавать новые движения;
+- не применять миграции, не подключать runtime и не запускать тесты/Actions;
+- не считать текущий candidate runtime доступным для production.
+
+После owner approval потребуется: schema/API impact map, выбор банковских форматов, threat/privacy review, миграционный план, source implementation, authored regression tests и отдельное разрешение на их запуск и runtime acceptance.
