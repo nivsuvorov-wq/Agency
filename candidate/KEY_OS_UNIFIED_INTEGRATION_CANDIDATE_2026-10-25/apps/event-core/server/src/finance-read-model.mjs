@@ -641,8 +641,8 @@ export function createFinanceReadModel(pool, {
              ) receipts ON true
              LEFT JOIN LATERAL (
                SELECT COALESCE(sum(m.amount),0) AS paid_total,
-                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled' AND m.reconciled_at < cal.reconciliation_cutoff_exclusive),0) AS reconciled_paid,
-                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled' OR (m.reconciliation_status='reconciled' AND (m.reconciled_at IS NULL OR m.reconciled_at >= cal.reconciliation_cutoff_exclusive))),0) AS pending_paid
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled'),0) AS reconciled_paid,
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled'),0) AS pending_paid
                FROM key_finance_movements m
                WHERE m.deal_id=a.deal_id AND m.currency=a.currency
                  AND m.movement_type='agent_payout'
@@ -705,8 +705,8 @@ export function createFinanceReadModel(pool, {
              ) receipts ON true
              LEFT JOIN LATERAL (
                SELECT COALESCE(sum(m.amount),0) AS paid_total,
-                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled'),0) AS reconciled_paid,
-                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled'),0) AS pending_paid
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled' AND m.reconciled_at < cal.reconciliation_cutoff_exclusive),0) AS reconciled_paid,
+                      COALESCE(sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled' OR (m.reconciliation_status='reconciled' AND (m.reconciled_at IS NULL OR m.reconciled_at >= cal.reconciliation_cutoff_exclusive))),0) AS pending_paid
                FROM key_finance_movements m
                WHERE m.deal_id=a.deal_id AND m.currency=a.currency
                  AND m.movement_type='agent_payout'
