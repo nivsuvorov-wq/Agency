@@ -229,3 +229,7 @@ Import batch должен отличать «файл прочитан» от «
 - не считать текущий candidate runtime доступным для production.
 
 После owner approval потребуется: schema/API impact map, выбор банковских форматов, threat/privacy review, миграционный план, source implementation, authored regression tests и отдельное разрешение на их запуск и runtime acceptance.
+
+## Relationship to the unified financial journal
+
+The unified journal design is documented in `KEY_OS_UNIFIED_FINANCIAL_JOURNAL_AND_TRACEABILITY_DESIGN_DRAFT_2026-12-13.md`. Bank statement batches/lines and provenance are source evidence in the bank-account timeline; only explicitly accepted and reconciled canonical movements enter cash reporting. Statement rows must not become a second cash ledger. The journal projection must preserve the original bank evidence reference, distinguish statement booking/value dates, and expose import coverage/completeness. This relationship does not authorize implementation or real bank data import.
