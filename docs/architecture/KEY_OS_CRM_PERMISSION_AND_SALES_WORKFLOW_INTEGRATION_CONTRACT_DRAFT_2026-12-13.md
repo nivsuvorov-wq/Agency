@@ -6306,3 +6306,90 @@ This section does not authorize implementation. The prior WP-08G Gate B packet c
 No finance source file, route, policy, UI, schema, migration, test, CI workflow, runtime or deployment is changed by this specification.
 
 **WP-08J exit:** the first-release agent finance outcome, fact semantics, role/scope matrix, operation-specific authorization, read isolation, UI minimum, bank boundary, projection expectations, acceptance matrix, source discovery checklist and implementation slices are defined. Exact code reachability and source-edit authorization remain open.
+
+
+## 44. WP-08K — Static Source Reachability Audit: Agent Finance
+
+**Audit baseline:** candidate source tree `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` on `feature/key-os-phase2-won-milestone-ui`. Read-only GitHub source inspection. No runtime or database inspection; no tests executed. Findings describe source wiring, not deployed behavior.
+
+### 44.1 Verified existing capabilities
+
+| Layer | Source | Verified capability | Classification |
+|---|---|---|---|
+| Finance read model | `apps/event-core/server/src/finance-read-model.mjs` | `listAgentCompensation`, `listAgentCompensationSummary`, deal finance, overview and movement queries | EXISTS |
+| Finance command repository | `apps/event-core/server/src/finance-repository.mjs` | commission allocation, movement recording, reconciliation, idempotency and injected policy callbacks | EXISTS |
+| Event Core HTTP | `apps/event-core/server/src/crm-http.mjs` | GET compensation register and summary; POST allocation and payout; POST reconciliation; finance routes use strict query/body validation, mutation protection and named-action checks | EXISTS |
+| Event Core composition | `apps/event-core/server/src/first-slice-crm-runtime.mjs` | constructs finance read model/repository and injects read/write policy callbacks | EXISTS |
+| Action registry | `apps/event-core/server/src/authz.mjs` | finance.read, compensation configure/pay/refund and movement reconcile action concepts | EXISTS |
+| Local Admin BFF | `apps/local-admin/src/event-core-auth-proxy.mjs` | exact allowlist entries for compensation register/summary GET, allocation/payout POST and reconciliation POST | EXISTS |
+| UI | `apps/local-admin/public/app.js` | manager finance workspace loads compensation register and summary; manager forms submit allocation and payout commands | EXISTS |
+
+### 44.2 Blocking findings: agent self-service read
+
+**K-01 — Finance read policy is manager-only.** In `first-slice-crm-runtime.mjs`, both `authorizeReadFinance` and `authorizeReadDealFinance` reject any actor whose role is not `manager`, then call `finance.read`. In `authz.mjs`, `finance.read` is registered for `manager` only. Agent self-read is therefore not currently authorized.
+
+**K-02 — Compensation register is a manager-wide query, not an agent-scoped query.** `finance-read-model.mjs:listAgentCompensation` calls the global injected `authorizeReadFinance` policy and selects across `key_deals`, `key_finance_agent_commission_allocations`, `key_finance_movements`, `key_users` and `key_contacts`. The query is paginated but has no `agent_id = authenticated_actor_agent_id` predicate. It returns agent IDs/names and contact names. It must not be exposed to agents by merely adding `agent` to the `finance.read` role grant.
+
+**K-03 — Monthly summary is also cross-agent.** `listAgentCompensationSummary` uses the same global finance-read authorization and groups by agent across the selected period. It is not safe as an agent endpoint without a separate self-scope policy and SQL-level restriction applied before aggregation.
+
+**K-04 — Existing payout list is also cross-agent.** Within `listAgentCompensation`, the payout query selects all `agent_payout` movements and joins agent/contact names; it has no authenticated-agent predicate. A future self-service endpoint must use a separate query or a mandatory server-derived agent scope.
+
+### 44.3 Blocking findings: write permissions and command surfaces
+
+**K-05 — Allocation configuration is manager-only end-to-end.** Event Core route `POST /api/crm/finance/agent-compensation/allocations` requires `principal.role === 'manager'`, mutation verification and `finance.agent_compensation.configure`. Runtime repository policy independently requires manager plus the same action. This matches the proposed manager-controlled configuration boundary; no agent self-mutation should be added by default.
+
+**K-06 — Payout recording is manager-only end-to-end.** Event Core route `POST /api/crm/finance/agent-compensation/payouts` requires manager role, mutation verification and `finance.agent_compensation.pay`; repository policy also checks the manager role/action. This is a manager payout-recording command, not a bank transfer.
+
+**K-07 — Refund action exists in policy/repository concepts, but an independently reachable refund route was not established by this pass.** The runtime selects `finance.agent_compensation.refund` for a movement with `reversalOfId`; the action is registered manager-only. The exact HTTP payload/route reachability and correction invariants require a dedicated trace before classifying refund as end-to-end implemented.
+
+**K-08 — Reconciliation is manager-only.** The Event Core reconciliation route checks manager role, mutation integrity and `finance.movement.reconcile`; runtime repository policy also checks manager plus the action. BFF has an exact POST allowlist entry.
+
+### 44.4 UI and BFF status
+
+- BFF allowlist already contains the compensation GET register/summary and allocation/payout POST routes. Route forwarding exists; that does not make the reads safe for agents.
+- `app.js` finance loader requests the manager-wide compensation register and monthly summary alongside account balances, financial overview, deals, movements and expenses.
+- The inspected finance state and loader belong to the existing manager finance workspace. No separate agent-owned finance workspace/loader was established by this trace.
+- Existing manager UI commands for allocation and payout must remain manager-capability-driven. Do not copy these controls into the agent workspace.
+- No separate agent-scoped compensation route was found in the inspected route branch.
+
+### 44.5 Required implementation delta
+
+1. Preserve existing manager-wide finance endpoints and their manager-only authorization.
+2. Add a separate agent self-read policy and query contract; derive the agent's canonical staff ID from the trusted principal, never from a query/body parameter.
+3. Add SQL-scoped agent read methods for compensation items, payout history and monthly totals. Every relation and aggregate must be restricted before aggregation; no manager-wide result may be filtered in the browser.
+4. Decide whether agent read is exposed through new exact routes or a separately scoped existing route. Do not broaden current manager routes or their `finance.read` policy.
+5. Keep allocation, payout, refund/correction and reconciliation manager-only unless the owner separately approves a request/approval workflow or another precise role grant.
+6. Build a distinct read-only agent finance workspace and loaders. Do not reuse manager-wide finance payloads.
+7. Trace the refund/reversal HTTP contract and bank evidence matching before marking F-12E/F-12F reachable.
+8. Add cross-agent negative tests for list, detail, monthly summary, payout history, relation joins, filters, exports and direct IDs; add manager regression tests to prove existing scope is unchanged.
+
+### 44.6 Current status matrix
+
+| Capability | Current source status | First-release agent finance status |
+|---|---|---|
+| Manager finance overview | Exists; manager-only policy | Preserve |
+| Manager compensation register | Exists; cross-agent manager view | Preserve; never expose to agent |
+| Manager monthly compensation summary | Exists; cross-agent aggregate | Preserve; never expose to agent |
+| Agent own compensation read | No self-scope path established | **MISSING / P0** |
+| Agent own payout history | Current payout query is cross-agent | **MISSING / P0** |
+| Agent own monthly summary | Current summary is cross-agent | **MISSING / P0** |
+| Manager compensation allocation | Route/repository/UI path exists | Preserve and regression-test |
+| Manager payout recording | Route/repository/UI path exists | Preserve and regression-test |
+| Refund/correction | Action/repository concept exists; HTTP reachability not established | **PARTIAL / TRACE REQUIRED** |
+| Movement reconciliation | Manager route/repository/BFF path exists | Preserve; bank-evidence acceptance required |
+| Agent finance workspace | Not established by inspected UI trace | **MISSING / P0** |
+
+### 44.7 Source identity and audit limits
+
+The source hashes inspected in this pass:
+- `finance-read-model.mjs`: `307785670871ec801ba99c0540650fb21f559b9f`
+- `finance-repository.mjs`: `0852dd35156fd88548cd4567dda41528fb8a18c8`
+- `crm-http.mjs`: `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5`
+- `authz.mjs`: `006b94bb44fda630077c816a888b1940a833ed64`
+- `first-slice-crm-runtime.mjs`: `d341aae32f14364ceeb9a5ce78131afd53f73e44`
+- `event-core-auth-proxy.mjs`: `d8a19833357420f085edf40e91feb2096f6c2bf1`
+- `app.js`: `7e3dcb801a00ac942bbe7c1528db919f8aa771db`
+
+The audit was performed against the named candidate tree and branch. It does not prove that the branch is deployed, that Event Core routes are mounted in a running environment, or that database state matches migrations.
+
+**WP-08K exit:** the existing manager finance capabilities and exact agent self-read gaps are identified. The central blocker is not a missing generic finance module; it is the absence of safe agent-scoped read policy/query/UI, while current manager-wide endpoints expose cross-agent datasets. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
