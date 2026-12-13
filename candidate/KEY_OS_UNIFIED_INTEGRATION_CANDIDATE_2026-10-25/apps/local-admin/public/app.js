@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -187,6 +187,7 @@ function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
   if (!root) return;
+  if (crmState.view === 'catalog') { root.innerHTML = renderRealEstateCatalogWorkspace(); return; }
   const agent = crmState.user?.role === 'agent';
   const manager = crmState.user?.role === 'manager';
   const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
@@ -254,6 +255,7 @@ function renderCrmWorkspace() {
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
     '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button></nav>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
@@ -267,6 +269,94 @@ function renderCrmWorkspace() {
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
+}
+const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Объекты'});
+function catalogDateTime(value){
+  if(!value)return '';
+  const date=new Date(value);if(Number.isNaN(date.getTime()))return '';
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function catalogField(name,label,value='',type='text',required=false,options=null){
+  const v=value??'';
+  if(options){
+    return '<label class="crm-catalog-field"><span>'+esc(label)+'</span><select name="'+esc(name)+'" '+(required?'required':'')+'>'+options.map(option=>'<option value="'+esc(option.value)+'" '+(String(v)===String(option.value)?'selected':'')+'>'+esc(option.label)+'</option>').join('')+'</select></label>';
+  }
+  if(type==='textarea')return '<label class="crm-catalog-field"><span>'+esc(label)+'</span><textarea name="'+esc(name)+'" rows="2" maxlength="'+(name==='sourceNote'?1000:3000)+'">'+esc(v)+'</textarea></label>';
+  return '<label class="crm-catalog-field"><span>'+esc(label)+'</span><input name="'+esc(name)+'" type="'+type+'" value="'+esc(type==='datetime-local'?catalogDateTime(v):v)+'" '+(required?'required':'')+' '+(type==='number'?'step="any" min="0"':'')+'></label>';
+}
+function catalogFields(kind,item={}){
+  const fields=[];
+  const statusOptions=kind==='developers'?[['active','Активен'],['inactive','Неактивен']]:[['active','Активен'],['completed','Завершён'],['paused','Приостановлен'],['archived','Архив']];
+  if(kind==='developers'){
+    fields.push(catalogField('name','Название',item.name,'text',true),catalogField('legalName','Юридическое название',item.legal_name),catalogField('website','Сайт',item.website,'url'),catalogField('phone','Телефон',item.phone),catalogField('email','Email',item.email,'email'),catalogField('description','Описание',item.description,'textarea'));
+    fields.push(catalogField('status','Статус',item.status||'active','text',true,statusOptions.map(([value,label])=>({value,label}))));
+  }else if(kind==='projects'){
+    const developers=crmState.catalog.developers.filter(x=>x.status==='active'||x.id===item.developer_id);
+    fields.push(catalogField('developerId','Застройщик',item.developer_id,'text',true,developers.map(x=>({value:x.id,label:x.name}))));
+    fields.push(catalogField('name','Название ЖК',item.name,'text',true),catalogField('city','Город',item.city),catalogField('address','Адрес',item.address),catalogField('website','Сайт',item.website,'url'),catalogField('description','Описание',item.description,'textarea'));
+    fields.push(catalogField('status','Статус',item.status||'active','text',true,statusOptions.map(([value,label])=>({value,label}))));
+  }else{
+    const projects=crmState.catalog.projects.filter(x=>['active','completed'].includes(x.status)||x.id===item.project_id);
+    fields.push(catalogField('projectId','Жилой комплекс',item.project_id,'text',true,projects.map(x=>({value:x.id,label:x.name+(x.city?' · '+x.city:'')}))));
+    fields.push(catalogField('building','Корпус',item.building),catalogField('section','Секция',item.section),catalogField('unitNumber','Номер квартиры / объекта',item.unit_number,'text',true));
+    fields.push(catalogField('rooms','Комнат',item.rooms,'number'),catalogField('areaSqm','Площадь, м²',item.area_sqm,'number'),catalogField('floor','Этаж',item.floor,'number'),catalogField('floorsTotal','Этажей в доме',item.floors_total,'number'));
+    fields.push(catalogField('price','Цена, RUB (точное значение)',item.price,'text'),catalogField('currency','Валюта',item.currency||'RUB'),catalogField('finishing','Отделка',item.finishing),catalogField('layoutUrl','Ссылка на планировку',item.layout_url,'url'),catalogField('description','Описание',item.description,'textarea'));
+    const availability=[['unknown','Неизвестно'],['available','Доступен по источнику'],['unavailable','Недоступен по источнику']];
+    const sources=[['manual','Вручную'],['nmarket_pro','Нмаркет.ПРО'],['developer','Застройщик'],['partner','Партнёр'],['other','Другое']];
+    fields.push(catalogField('externalAvailability','Внешняя доступность',item.external_availability||'unknown','text',true,availability.map(([value,label])=>({value,label}))));
+    fields.push(catalogField('sourceKind','Источник',item.source_kind||'manual','text',true,sources.map(([value,label])=>({value,label}))));
+    fields.push(catalogField('sourceLabel','Название источника',item.source_label),catalogField('sourceNote','Примечание к источнику',item.source_note,'textarea'));
+    fields.push(catalogField('availabilityCheckedAt','Когда проверена доступность',item.availability_checked_at,'datetime-local'),catalogField('priceCheckedAt','Когда проверена цена',item.price_checked_at,'datetime-local'));
+  }
+  return fields.join('');
+}
+async function loadRealEstateCatalog(kind=crmState.catalog.kind){
+  if(!CRM_CATALOG_LABELS[kind])return;
+  const state=crmState.catalog;state.kind=kind;state.loading=true;state.error='';state.selectedId=null;renderCrmWorkspace();
+  try{
+    if(kind==='projects'&&!state.developers.length){const d=await crmRequest('/api/crm/catalog/developers?limit=100');state.developers=Array.isArray(d.items)?d.items:[];}
+    if(kind==='properties'&&!state.projects.length){const p=await crmRequest('/api/crm/catalog/projects?limit=100');state.projects=Array.isArray(p.items)?p.items:[];}
+    const params=new URLSearchParams({limit:'100'});
+    if(state.query.trim())params.set('q',state.query.trim());
+    if(kind==='properties'&&state.externalAvailability)params.set('externalAvailability',state.externalAvailability);
+    if(kind!=='properties'&&state.status)params.set('status',state.status);
+    const response=await crmRequest('/api/crm/catalog/'+kind+'?'+params.toString());
+    state[kind]=Array.isArray(response.items)?response.items:[];
+    state.selectedId=state[kind][0]?.id||null;
+  }catch(error){state.error=error.message;}
+  state.loading=false;renderCrmWorkspace();
+}
+function renderRealEstateCatalogWorkspace(){
+  const state=crmState.catalog,kind=state.kind,manager=crmState.user?.role==='manager',items=state[kind]||[];
+  const selected=items.find(item=>item.id===state.selectedId)||null;
+  const tabs=Object.entries(CRM_CATALOG_LABELS).map(([key,label])=>'<button type="button" data-catalog-kind="'+key+'" class="'+(key===kind?'active':'')+'">'+label+'</button>').join('');
+  const label=item=>kind==='properties'?(item.unit_number||'Объект')+(item.building?' · '+item.building:''):item.name;
+  const sub=item=>kind==='developers'?(item.legal_name||item.website||'Застройщик'):kind==='projects'?(item.city||item.address||'Жилой комплекс'):(crmState.catalog.projects.find(p=>p.id===item.project_id)?.name||'Жилой комплекс');
+  const rows=items.map(item=>'<button type="button" class="crm-catalog-row '+(item.id===state.selectedId?'selected':'')+'" data-catalog-record="'+esc(item.id)+'"><strong>'+esc(label(item))+'</strong><small>'+esc(sub(item))+'</small></button>').join('');
+  const filter=kind==='properties'
+    ?'<select data-catalog-availability><option value="">Любая доступность</option><option value="unknown" '+(state.externalAvailability==='unknown'?'selected':'')+'>Неизвестно</option><option value="available" '+(state.externalAvailability==='available'?'selected':'')+'>Доступен по источнику</option><option value="unavailable" '+(state.externalAvailability==='unavailable'?'selected':'')+'>Недоступен по источнику</option></select>'
+    :'<select data-catalog-status><option value="">Все статусы</option>'+(kind==='developers'?'<option value="active">Активен</option><option value="inactive">Неактивен</option>':'<option value="active">Активен</option><option value="completed">Завершён</option><option value="paused">Приостановлен</option><option value="archived">Архив</option>')+'</select>';
+  const details=selected?'<dl class="crm-catalog-details">'+Object.entries(selected).filter(([key,value])=>!['id','created_by','updated_by','version'].includes(key)&&value!==null&&value!=='').map(([key,value])=>'<div><dt>'+esc(key.replace(/_/g,' '))+'</dt><dd>'+esc(String(value))+'</dd></div>').join('')+'</dl>':'<p class="crm-empty">Выберите запись в списке.</p>';
+  const createForm=manager?'<form class="crm-catalog-form" data-catalog-create="'+kind+'"><h3>Добавить запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,{})+'</div><button class="primary-button" type="submit">Создать</button></form>':'';
+  const editForm=manager&&selected?'<form class="crm-catalog-form" data-catalog-update="'+kind+'" data-record-id="'+esc(selected.id)+'" data-version="'+esc(selected.version)+'"><h3>Изменить выбранную запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,selected)+'</div><button class="primary-button" type="submit">Сохранить</button></form>':'';
+  return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Каталог недвижимости</h1><p class="crm-muted">Единый внутренний каталог. Внешняя доступность — только наблюдение из указанного источника.</p></div><button class="outline-button" type="button" data-crm-refresh>Обновить ↻</button></header>'+
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button></nav>'+
+    '<div class="crm-catalog-tabs">'+tabs+'</div>'+
+    (state.error?'<div class="crm-error" role="alert">'+esc(state.error)+'</div>':'')+
+    '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>'+esc(CRM_CATALOG_LABELS[kind])+'</h2><span class="crm-muted">'+items.length+'</span></div>'+
+    '<div class="crm-catalog-toolbar"><input data-catalog-search type="search" value="'+esc(state.query)+'" placeholder="Поиск по каталогу">'+filter+'<button type="button" class="outline-button" data-catalog-refresh>Обновить</button></div>'+
+    (state.loading?'<p class="crm-empty">Загрузка…</p>':rows||'<p class="crm-empty">Записей пока нет.</p>')+'</section>'+
+    '<section class="crm-panel"><h2>'+(selected?esc(label(selected)):'Карточка объекта')+'</h2>'+details+editForm+createForm+'</section></div>'+
+    '<footer class="crm-footer">Каталог Event Core · цены передаются точными десятичными строками · KEY OS не резервирует инвентарь застройщика</footer></div>';
+}
+function catalogFormPayload(form,update=false){
+  const payload=Object.fromEntries(new FormData(form).entries());
+  payload.requestId=crypto.randomUUID();
+  for(const key of ['rooms','areaSqm','floor','floorsTotal'])payload[key]=payload[key]===''?null:Number(payload[key]);
+  if(payload.price==='')payload.price=null;
+  for(const key of ['availabilityCheckedAt','priceCheckedAt'])payload[key]=payload[key]?new Date(payload[key]).toISOString():null;
+  if(update)payload.expectedVersion=Number(form.dataset.version);
+  return payload;
 }
 async function loadCrmWorkspace() {
   if (crmState.loading) return;
