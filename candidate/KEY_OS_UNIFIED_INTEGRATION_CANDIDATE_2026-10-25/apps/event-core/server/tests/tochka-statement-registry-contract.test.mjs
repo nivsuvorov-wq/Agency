@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { buildTochkaStatementRegistryDraft } from '../src/tochka-statement-registry-contract.mjs';
 
-const fingerprintIdentity = ({ namespace, value }) =>
-  createHash('sha256').update(namespace + ':' + value, 'utf8').digest('hex');
+const fingerprintIdentity = ({ namespace, value, keyVersion }) =>
+  createHash('sha256').update(keyVersion + ':' + namespace + ':' + value, 'utf8').digest('hex');
 
 function prepared(overrides = {}) {
   return {
