@@ -361,3 +361,21 @@ Reviewed the current schema and both lead-ingress paths:
 Before implementation, inventory actual distinct `interest_type` values and counts in a guarded disposable PostgreSQL copy; this has not been run because PostgreSQL acceptance remains unexecuted. Review provider form contracts and Local Admin rendering before choosing null versus `unknown`, request-type validation and investment-intent representation.
 
 No schema, source, API, UI, permissions or data were changed as part of this inventory.
+
+
+## 17. Request data contract (DESIGN ONLY)
+
+The first-release business request scope is owner-approved: `purchase` (new-build and secondary-market buyer requests) and `sale` (owner-side sale requests); investment acquisition is a purchase intent; rental workflows are deferred.
+
+The separate request-data contract draft proposes:
+- a new nullable `request_type` discriminator with only `purchase` / `sale` values;
+- preservation of existing `interest_type` and `interest` as enquiry topic/free-text fields (for example `interest_type='price'`);
+- optional `purchase_purpose` for own-use/investment, subject to exact vocabulary approval;
+- sparse, type-validated `request_details`;
+- unresolved NULL for legacy or unverified provider records; no inference/backfill from free text, UTM, property code or legacy interest fields;
+- manual create requires explicit type in the future contract; legacy webhooks may omit it and remain unresolved;
+- additive nullable migration only after data/provider inventory and owner approval.
+
+The current Local Admin manual form incorrectly uses free-text “Тип интереса” with purchase/sale/rent examples; future UI should separate “Тип заявки” from “Тема обращения”. No code/schema/API/UI/data changes have been made. See `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md`.
+
+**Status:** DATA CONTRACT DRAFT / NOT APPROVED FOR IMPLEMENTATION. No tests, PostgreSQL, CI, browser or runtime acceptance. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
