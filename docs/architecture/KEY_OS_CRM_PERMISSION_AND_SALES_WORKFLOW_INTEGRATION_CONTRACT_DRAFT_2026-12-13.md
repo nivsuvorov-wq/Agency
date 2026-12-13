@@ -2716,3 +2716,184 @@ Exit criteria:
 - all acceptance cases are authored and explicitly marked NOT RUN until authorized.
 
 **Boundary:** documentation-only. No application source, UI, BFF route, permission, schema, migration or production data changed. No tests, CI/Actions, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 23. WP-AUTH-DYNAMIC-07 — End-to-End Source Trace & Readiness Matrix
+
+**Status:** static source trace against \`feature/key-os-phase2-won-milestone-ui\`; not runtime acceptance.  
+**Purpose:** distinguish source presence, composition, HTTP reachability, UI usage and release proof for the complete agency sales journey. This section supersedes older roadmap statements where the current source was subsequently changed; it does not claim that any route is deployed or operationally accepted.
+
+### 23.1 Source baseline and confidence rules
+
+Reviewed source on the active source branch:
+- \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/server.mjs\`
+- \`first-slice-crm-runtime.mjs\`
+- \`crm-http.mjs\`
+- \`crm-repository.mjs\`
+- \`task-scope-repository.mjs\`
+- \`crm-calendar-event-repository.mjs\`
+- \`crm-showing-feedback-repository.mjs\`
+- \`deal-repository.mjs\`
+- \`finance-read-model.mjs\`
+- Local Admin \`public/app.js\`
+- \`KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md\` and canonical source/integrity audits.
+
+Readiness labels:
+- **SOURCE_PRESENT** — implementation exists in the candidate source tree.
+- **COMPOSED** — first-slice runtime constructs/injects the repository.
+- **ROUTE_PRESENT** — CRM handler has a concrete HTTP branch.
+- **UI_PRESENT** — Local Admin has a corresponding screen or command call.
+- **GATED** — configuration, policy, provider, owner decision or release gate prevents treating it as available.
+- **NOT_PROVEN** — no permitted end-to-end runtime/browser/PostgreSQL evidence in this audit.
+- **GAP** — required product behavior or route/projection is missing or incomplete.
+
+None of these labels means deployed, production-ready or accepted.
+
+### 23.2 End-to-end matrix
+
+| Journey step | Source / domain command | Runtime / HTTP | UI | Current assessment |
+|---|---|---|---|---|
+| Lead intake | Event Core signed form ingress writes the reference PostgreSQL ingress schema; canonical CRM lead repository and separate provider delivery ledger exist | Ingress endpoint exists; CRM route supports lead operations; no proven provider-to-canonical-CRM synchronization | CRM lead workspace and manual lead flows exist | **PARTIAL / GATED:** actual form provider and signature/retry contract must be confirmed; ingress README explicitly says it does not push into an external/final CRM. Do not equate ingress persistence with canonical CRM intake. |
+| Lead assignment / reassignment | Scoped lead assignment repository and assignment runtime; atomic open-task recipient selection and assignment history contract | Manager command route is composed and guarded | Manager assignment UI exists | **SOURCE_PRESENT / COMPOSED / ROUTE_PRESENT / UI_PRESENT; NOT_PROVEN:** no live session, browser or PostgreSQL acceptance in this audit. |
+| Interaction + follow-up task | \`recordInteractionAndCreateTask\` locks/revalidates lead, verifies lead/contact and optional completed held showing, creates interaction + actor-owned task, appends separate audit events and workflow-outbox occurrences in one transaction; idempotent retry checks prior result | Repository injected into CRM handler; mutation requires trusted principal, action policy and mutation integrity | Interaction/follow-up UI command exists | **STRONG SOURCE SLICE / NOT_PROVEN:** atomicity and source guards are present; do not infer deployed reliability. |
+| Task lifecycle | Scoped task repository enforces assignee-only \`open → completed/cancelled\`, terminal ordinary transitions, same-state no-op, shared assignment version and transactional audit | Task routes and named action checks exist in CRM handler | Table/Kanban/calendar views and completion/cancellation actions exist | **SOURCE_PRESENT / COMPOSED / ROUTE_PRESENT / UI_PRESENT; NOT_PROVEN:** actual integrated runtime/DB acceptance is still a release gate. |
+| Calendar / showing scheduling | Calendar event repository creates/updates showing under transaction and lead lock; canonical property references, audit and idempotent reminder jobs | Calendar event repository and showing routes are composed in first-slice runtime | Calendar workspace, create/edit showing forms and property picker exist | **SOURCE_PRESENT / COMPOSED / ROUTE_PRESENT / UI_PRESENT; POLICY GAP:** linked properties are checked for existence, not shortlist membership or current availability. Product must decide whether non-shortlisted properties may be shown. |
+| Attendance | Calendar repository records held / buyer-no-show / other-not-held after scheduled end; agent responsible for event, manager can record/correct; correction reason and downstream dependency guards apply | Attendance route is composed and guarded | Attendance controls exist in calendar flow | **SOURCE_PRESENT; NOT_PROVEN:** evidence semantics and manager correction behavior require owner-approved policy and integrated acceptance; a completed calendar event alone is not proof of attendance. |
+| Showing overall outcome + next task | Interaction command validates completed, held, ended showing and responsible agent; interaction and follow-up task are atomic | CRM interaction command route | Showing outcome / follow-up UI | **SOURCE_PRESENT / ROUTE_PRESENT / UI_PRESENT; NOT_PROVEN:** one command is atomic for the event summary and its next task. |
+| Per-property showing feedback | Append-only feedback versions; requires completed, held, ended showing, matching lead, responsible agent and linked property; corrections reasoned, idempotent and audited/outboxed | Feedback read/write repositories composed; dedicated route | Per-property feedback panel and buyer shortlist latest/history projections exist | **SOURCE_PRESENT / COMPOSED / ROUTE_PRESENT / UI_PRESENT; NOT_PROVEN:** read scope is less restrictive than write scope; UI must not infer write eligibility from successful read. Multi-property feedback writes are independent/resumable, not one all-properties transaction. |
+| Confirmed booking → deal | \`createDeal\` derives contact from locked lead, checks active actor/booking agent and injected authorization, uses actor-scoped idempotency, inserts immutable canonical deal and audit trigger | Manager-only \`POST /api/crm/leads/:leadId/deals\`; route verifies mutation integrity; manager booking agent must equal current responsible agent | Manager booking UI explicitly describes recording an already developer-confirmed booking | **SOURCE_PRESENT / COMPOSED / ROUTE_PRESENT / UI_PRESENT; NOT_PROVEN:** source-level path exists; concurrent PostgreSQL/browser acceptance remains open. |
+| Developer inventory | Current \`deal-repository.mjs\` resolves property/project identity only; it does not lock property/project rows, check availability/bookability, mutate status or write reservation history | Deal command is composed through first-slice runtime | Booking UI says availability is confirmed with developer and is not reserved in KEY OS | **BOUNDARY RESTORED:** this supersedes roadmap §6Z.19's earlier description of inventory reservation. The later §6Z.45 records removal of that regression in commit \`14d535e74dab530fdb7ecc110995eca3f2eccac9\`; current fetched source confirms identity-only resolution. The property availability state remains external/informational. |
+| Deal lifecycle / signed contract | Deal lifecycle repository and document-register repository exist; owner-approved signed-confirmation behavior is a separate bounded command | Composed in first-slice runtime; route families exist | Deal process and document sections exist | **PARTIAL / NOT_PROVEN:** confirmed deal identity is immutable; document register and signed milestone are not proof that the full legal contract lifecycle, external evidence verification or all corrections are complete. No deal cancellation/reopen command is approved. |
+| Finance facts | Finance repository supports commission basis, receipts, expenses, cash movements, reconciliation, agent allocation/payout and statement import adapters | Several finance write/read route families are present in CRM handler and runtime; each requires explicit finance action policy | CFO workspace and registers exist | **PARTIAL / GATED / NOT_PROVEN:** operational finance routes exist in source; bank import/provider account configuration, evidence verification, correction/refund route/UI and full operational acceptance remain gaps. Actual money movement is bank-owned. |
+| Deal-linked finance read model | Finance read-model methods exist for operational overview, deal financial history and other read projections | **GAP:** roadmap confirms deal finance read model is not mounted as a route; no complete deal drill-down contract is proven | CFO UI has finance registers, but CRM deal-to-finance drill-down is not proven end-to-end | **NOT COMPLETE:** do not label booking → deal → financial history a finished integrated journey. |
+| Cross-panel projections | Multiple read repositories, dashboard/widget aggregations, saved views and buyer shortlist projections exist | No single verified command-to-projection invalidation registry across all journey steps | Panels refresh selectively after their own commands | **PARTIAL:** WP-AUTH-DYNAMIC-06's dependency registry is still required; refresh of every dependent panel/cache is not proven. |
+
+### 23.3 Critical correction: property inventory ownership
+
+The current active source and later roadmap correction agree:
+- booking records an already developer-confirmed fact;
+- property/project IDs are resolved for canonical reference only;
+- no inventory lock, availability gate, \`available → reserved\` update or reservation history is performed by KEY OS;
+- the earlier roadmap §6Z.19 text describing such mutation is superseded by §6Z.45 and must not be used as the current implementation description.
+
+This is not a request to add a new property reservation service. The current boundary is intentionally the opposite: the developer owns inventory and confirmation. A future integration may import a developer confirmation reference/evidence artifact, but no provider or evidence contract is approved here.
+
+### 23.4 Cross-step gaps that block a truthful "working system" claim
+
+**P0 — runtime/release boundary**
+1. \`server.mjs\` mounts employee auth and first-slice CRM only when a complete opt-in employee-auth configuration is present. With the flag/config absent, CRM and employee-auth handlers are not mounted. Source composition is not proof of the configured deployment.
+2. The actual ingress provider and its production-to-canonical-CRM synchronization contract remain unconfirmed. Signed webhook ingestion into a reference store is not an end-to-end lead intake pipeline.
+3. No integrated browser, real session, disposable PostgreSQL or provider acceptance is claimed by this static audit.
+
+**P1 — business workflow completeness**
+1. Showing may reference a property that is no longer available or bookable; current showing creation checks existence only. UI must disclose availability is external and may change; a future revalidation/read-only warning needs owner policy.
+2. No canonical developer confirmation evidence/reference contract is required by current deal creation. Decide whether a provider confirmation ID, attachment, or structured confirmation record is mandatory before widening booking access.
+3. Deal finance read model is not mounted as a route, so the deal record cannot yet prove the complete financial drill-down from the CRM surface.
+4. Finance release gaps remain: refund/reversal HTTP/UI, commission-basis correction, independent evidence verification, and bank account/opening-balance/import operational acceptance.
+5. Showing feedback read access can return a projection outside the write-eligible state; UI must explain read-only/history state and not present an enabled feedback command unless server capability confirms eligibility.
+6. Cross-panel invalidation is fragmented; a committed command can leave other panels stale unless the dependency registry is completed.
+7. Lead provider intake, manager assignment, agent follow-up and booking are not proven in one shared live identity/session and tenant boundary.
+
+### 23.5 What is reusable now vs what must not be rebuilt
+
+**Preserve and integrate; do not rewrite without a demonstrated defect:**
+- canonical lead/contact/interactions/tasks;
+- lead assignment and task handoff/version contract;
+- atomic interaction + follow-up command;
+- calendar/showing/attendance/per-property feedback;
+- canonical immutable deal identity and idempotent booking command;
+- Finance domain records and bank statement adapter boundary;
+- existing CRM workspace, record browser, calendar and CFO panels.
+
+**Do not create:**
+- a second generic Activity entity;
+- a second task/status engine;
+- a second deal/booking register;
+- a KEY OS property reservation engine;
+- a parallel CFO application or bank payment processor;
+- a universal workflow engine to compensate for missing route/projection wiring.
+
+**Build only the proven integration gaps:**
+- provider-to-canonical-lead intake adapter and reconciliation;
+- explicit developer confirmation evidence contract, if owner approves;
+- deal-linked finance read endpoint and CRM drill-down;
+- one command-to-projection invalidation registry;
+- consistent capability response and error/pending UI states;
+- runtime/browser/PostgreSQL acceptance after explicit gate release.
+
+### 23.6 Minimal integrated release slice
+
+The smallest coherent first agency slice is:
+
+1. Receive a lead through a verified provider adapter (or create one through an authorized manager flow).
+2. Manager assigns/reassigns lead and resolves open-task handoff atomically.
+3. Responsible agent records an interaction and next task in one idempotent command.
+4. Agent/manager schedules a showing with canonical property references; availability is explicitly confirmed externally.
+5. Attendance and showing feedback are recorded under their distinct rules.
+6. Manager records a developer-confirmed booking, preserving responsible booking-agent snapshot and immutable deal ID.
+7. Finance records/reconciles the commission and actual cash facts under explicit Finance permissions and bank evidence.
+8. CRM deal view links to the permitted deal-finance read model; CFO views update without duplicating deal identity.
+9. All related screens show committed, pending and stale states accurately; audit and event history remain consistent.
+
+A step is not considered complete merely because its repository or UI exists. For release it must have: trusted identity, named route/action, resource/field scope, transaction and idempotency behavior, audit, projection refresh, UI handling, and authorized acceptance evidence.
+
+### 23.7 Priority work packages
+
+**WP-AUTH-DYNAMIC-07A — Provider intake to canonical lead**
+- Identify actual provider, signature scheme, stable submission key and retry semantics.
+- Trace ingress record → canonical contact/lead creation → dedupe → attribution → manager queue.
+- Define reconciliation/dead-letter behavior and prevent duplicate canonical leads.
+- No provider write or production integration until selected and authorized.
+
+**WP-AUTH-DYNAMIC-07B — Showing/property freshness boundary**
+- Define whether showing may include a non-shortlisted property.
+- Define UI warning and stale availability behavior without treating KEY OS as inventory authority.
+- Decide whether developer availability snapshot timestamp/source is useful; no reservation write.
+
+**WP-AUTH-DYNAMIC-07C — Booking confirmation evidence**
+- Owner decides minimum confirmation reference/evidence, required actor and correction process.
+- Keep immutable deal ID and booking-agent snapshot.
+- No cancellation/reopen or inventory mutation.
+
+**WP-AUTH-DYNAMIC-07D — Deal → Finance drill-down**
+- Expose existing deal-linked Finance read-model methods through a scoped named GET route.
+- Ensure lead/deal scope and finance permissions are independently checked.
+- Add CRM link to CFO detail; do not duplicate finance facts in deal table.
+
+**WP-AUTH-DYNAMIC-07E — Projection dependency registry**
+- Implement the command-to-panel/widget/saved-view/cache map from WP-AUTH-DYNAMIC-06.
+- Define committed-success/refresh-pending behavior and correlation IDs.
+
+**WP-AUTH-DYNAMIC-07F — Integrated acceptance plan**
+- One synthetic identity and dataset through all steps.
+- Include duplicate intake, reassignment race, task conflict, showing property stale state, attendance correction, feedback idempotency, duplicate booking, finance receipt/reconciliation and projection refresh failure.
+- Author only until explicit runtime/DB/browser gate release.
+
+### 23.8 Acceptance status
+
+| Evidence | Status |
+|---|---|
+| Static source inspection | COMPLETED for listed source paths |
+| Route/repository composition trace | PARTIAL; source composition and handler branches inspected |
+| UI call-site and visible workflow trace | PARTIAL; Local Admin source inspected |
+| Provider-to-CRM intake acceptance | NOT PROVEN |
+| Authenticated browser journey | NOT RUN |
+| Disposable PostgreSQL end-to-end journey | NOT RUN |
+| Concurrent booking/duplicate command acceptance | AUTHORED / NOT RUN |
+| Finance drill-down acceptance | GAP / NOT RUN |
+| Projection invalidation acceptance | NOT AUTHORED / NOT RUN |
+| Production deployment or live provider | NOT AUTHORIZED / NOT CLAIMED |
+
+### 23.9 Exit criteria
+
+- The actual lead provider and canonical CRM intake path are proven.
+- Each journey step has one canonical entity and one named command.
+- Showing, attendance, feedback and booking are separate facts with separate evidence/permissions.
+- Deal creation stores an already confirmed booking without mutating developer inventory.
+- Deal-linked Finance read model is reachable through a scoped route and linked from CRM.
+- Finance facts reconcile with bank-originated evidence and never imply that expected commission is cash.
+- All dependent projections refresh or explicitly report pending refresh.
+- The whole journey passes authorized synthetic browser and PostgreSQL acceptance.
+- No unresolved owner decision is silently converted into code or a permission grant.
+
+**Boundary:** static source/documentation audit only. No application source, route, schema, migration, permission or production data changed. No tests, CI/Actions, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
