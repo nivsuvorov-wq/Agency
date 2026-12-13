@@ -8,7 +8,7 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 
 - `apps/event-core/server/src/migration-runner.mjs`: explicit CLI and injectable runner.
 - `apps/event-core/server/sql/migrations.manifest.json`: fixed, ordered allowlist of migrations 001–023. Preflight SQL files are deliberately excluded.
-- `apps/event-core/server/tests/migration-runner.test.mjs`: unit coverage for SHA-256, manifest validation, outer transaction normalization, and rejection of unmatched transaction wrappers.
+- `apps/event-core/server/tests/migration-runner.test.mjs`: unit coverage for SHA-256, manifest validation, outer transaction normalization, fresh install, idempotent rerun, checksum drift refusal, unknown history refusal, and rollback behavior using an isolated PostgreSQL-client test double.
 - `npm run migrate`: explicit command. Server startup does not invoke migrations.
 - `.env.example`: documents separate runtime and migration database credentials.
 
@@ -17,7 +17,7 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 1. Requires `DATABASE_MIGRATION_URL`; never falls back to `DATABASE_URL`.
 2. Requires `DATABASE_URL` only to verify that runtime and migration credentials identify different database roles.
 3. Requires exact `KEY_OS_MIGRATION_ROLE`, `KEY_OS_MIGRATION_ENV` (`development`, `test`, or `staging`) and `KEY_OS_MIGRATION_CONFIRM_DATABASE`. The database name must explicitly contain the matching environment marker (`dev`, `test`, or `staging`/`stage`).
-4. Refuses production-like database names, PostgreSQL versions below 16, superuser/CREATEDB/CREATEROLE migration roles, and roles without CREATE on `public`.
+4. Refuses production-like database names, PostgreSQL versions below 16, superuser/CREATEDB/CREATEROLE migration roles, and roles without CREATE on the confirmed database and `public` schema. The database-level CREATE grant supports the initial `pgcrypto` extension install without granting the role-level CREATEDB attribute.
 5. Takes a PostgreSQL advisory lock before inspecting or applying migration history.
 6. Uses a fixed 001–023 manifest. Preflight files are not migration entries.
 7. Stores the SHA-256 of each exact source file in `public.key_schema_migrations`. Rechecks every applied file before applying anything new; checksum drift, gaps, unknown versions, and out-of-order history stop execution.
@@ -31,7 +31,7 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 - No production connection or production data was accessed.
 - No existing database is automatically adopted or repaired.
 - The runner does not execute standalone `*_preflight.sql` reports. Data-dependent preflights remain explicit acceptance gates and must be reviewed before a disposable-database upgrade test.
-- This is not yet a claim of PostgreSQL acceptance. The new tests have been authored but have not been executed in this environment. GitHub Actions monthly quota remains exhausted; do not trigger CI to validate this change.
+- This is not yet a claim of PostgreSQL acceptance. The behavior-level tests use a test double and have been authored but have not been executed in this environment. GitHub Actions monthly quota remains exhausted; do not trigger CI to validate this change.
 
 ## Required acceptance before any use beyond isolated development
 
