@@ -487,3 +487,16 @@ Priority:
 - P2: P&L, contribution margin, ROMI, budgets and forecasts after owner approval of recognition, attribution and FX policies.
 
 Statement registry persistence, migration 080, HMAC lifecycle and extended provenance are parked. Do not create a second ledger or payment execution path. The Local Admin labels now explicitly say that payment/transfer facts are recorded after execution outside KEY OS. Tests AUTHORED / NOT_RUN. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+## 7.25. WP-0.4cl — executive finance summary
+
+The existing Local Admin Finance workspace is the first management interface; no separate CFO application or parallel ledger is required for P0. The executive summary displays:
+- confirmed account balances per account/currency and as-of date;
+- period reconciled external inflows, outflows and net movement by currency;
+- unreconciled inflows/outflows separately;
+- internal transfers separately, excluded from external cash-flow totals;
+- accrued expenses, registered payment amounts, reconciled payment amounts and remaining amount to register, only when the expense list is complete;
+- cumulative agent earned, registered payouts, pending reconciliation, historical outstanding and payable availability as distinct values.
+
+Event Core `getOverview` now returns `internalTransfers` separately and excludes internal-transfer legs from `movements`. UI aggregation uses exact decimal arithmetic and does not combine currencies. These are source-level changes; tests are AUTHORED / NOT_RUN. No runtime, browser, DB, migration, Actions, bank API, storage or deployment acceptance. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
