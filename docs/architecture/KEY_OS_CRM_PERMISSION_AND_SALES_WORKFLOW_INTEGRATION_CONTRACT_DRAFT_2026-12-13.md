@@ -5610,3 +5610,151 @@ This snapshot is a documentation baseline, not a claim about external environmen
 **Next step:** WP-08F — convert the evidence register into a dependency-aware implementation and verification backlog, preserving evidence IDs through source changes and acceptance. Do not execute tests or change source until the owner decisions and explicit gates are released.
 
 **Boundary:** documentation-only. No source, schema, action policy, route, UI gate, database, credentials, environment, migration, import, test, CI, deployment or production data changed or accessed.
+
+
+## 39. WP-08F — Dependency-Aware First-Release Implementation and Verification Backlog
+
+**Status:** implementation backlog prepared from WP-08A–WP-08E and the prior static source reconciliation. All work items are PLANNED; source changes and acceptance execution are NOT AUTHORIZED. This backlog does not create owner approval or change release scope.
+
+### 39.1 Planning conventions
+
+Work item status:
+- `PLANNED` — defined, not started.
+- `BLOCKED — OWNER` — requires an explicit owner decision.
+- `BLOCKED — PREREQUISITE` — depends on an earlier work item or environment.
+- `READY FOR IMPLEMENTATION` — prerequisites and source-edit authorization have been explicitly released.
+- `IMPLEMENTED — NOT ACCEPTED` — source change exists but linked evidence has not passed.
+- `ACCEPTED` — linked EV cases passed and were independently reviewed.
+
+Priority:
+- **P0:** required to protect data, authority, integrity or the first release's core journey.
+- **P1:** required for a coherent, supportable first release.
+- **P2:** intentionally deferred or only required if the approved first-release scope includes it.
+
+Work is not considered done when code compiles or a route exists. Each item must satisfy its exit criteria and linked evidence IDs. Estimates are intentionally omitted until source-edit authorization, team capacity and acceptance environment are known.
+
+### 39.2 Dependency map
+
+The critical path is:
+
+`F-00 Owner decisions → F-01 Canonical runtime → F-02 Data baseline → F-03 Security policy enforcement → F-04 CRM route parity and booking authorization → F-05 Booking evidence contract → F-06 UI enablement and projection refresh → F-07 CRM end-to-end acceptance → F-08 Finance acceptance → F-09 Operations readiness → F-10 Pilot authorization`
+
+Cross-cutting:
+- F-11 acceptance harness and evidence capture supports F-02 through F-10.
+- F-12 data migration/cutover is required only if an approved existing dataset must be imported.
+- F-13 individually approved finance write operations are optional for a first read-only finance slice; they must not block read-only deal-finance acceptance unless owner scope requires them.
+- F-14 Buyer Matching write routes and F-15 external provider adapters remain deferred unless an explicit scope decision pulls them into the first release.
+
+No implementation item may bypass F-00 owner decisions or the explicit source-edit gate.
+
+### 39.3 Work-item backlog
+
+| ID | Priority | Work item and disposition | Source touchpoints / deliverable | Dependencies | EV evidence |
+|---|---|---|---|---|---|
+| F-00 | P0 | Close owner policy decisions. **Decision work; no code.** Approve booking action/role, confirmation evidence, correction rules, booking-agent snapshot, showing freshness behavior, finance role/action matrix, manual intake boundary and provider deferral. | §35 decision register with approver, date and exact approved values. | None | EV-G0-01..06 |
+| F-01 | P0 | Establish canonical acceptance runtime. **Configuration/infrastructure work; no new application runtime.** Prove Local Admin proxy mode, mounted protected Event Core handlers, employee auth, isolated DB and optional attachment scanner. | Existing Local Admin/Event Core composition; environment manifest, redacted config validation and readiness probes. | F-00 for approved operating boundary; explicit environment authorization | EV-G1-01..07 |
+| F-02 | P0 | Establish data/schema and recovery baseline. **Existing migration/data path; no speculative schema.** Inventory migrations, validate fresh/upgrade path, seed only synthetic fixtures, test backup/restore. | Existing Event Core migration runner and schema; migration inventory, fixture manifest, backup/restore evidence. | F-01 | EV-G2-01..03, EV-G2-07 |
+| F-03 | P0 | Enforce resource and field authorization consistently. **Confirmed remediation work from §§14–23.** Apply parent resource scope before relation/custom-field reads; ensure lead/contact/task/interaction/deal scope; close manager PII and individual-task projection leaks; reapply policy to saved views, metadata, filters, sorts, groups and exports. | Existing Resource Authorization Layer, policy registry/adapters, query/field authorization, route and projection paths identified in §§16–23. Exact source-file mapping must be frozen from the implementation checkout before edits; do not introduce a parallel policy engine. | F-00, F-01; isolated fixture support from F-11 | EV-G3-01..08, EV-G3-12 |
+| F-04 | P0 | Close exact booking BFF route gap. **Minimal source change.** Add only the UUID-constrained POST lead-deals route and empty query allowlist. | `apps/local-admin/src/event-core-auth-proxy.mjs`; exact route only, no broad lead namespace. | F-00, F-01, explicit source-edit gate | EV-G4-07 |
+| F-05 | P0 | Enforce approved booking named action in Event Core. **Minimal source change.** Add the exact owner-approved action to registry and require it before repository invocation; preserve manager role, mutation integrity, strict body allowlist, trusted actor and duplicate response. | `apps/event-core/server/src/crm-http.mjs`, `apps/event-core/server/src/authz.mjs`. Proposed `deal.booking.record_confirmed` is inactive until owner approval. | F-00, F-01, F-04 | EV-G3-09..10, EV-G4-08 |
+| F-06 | P0 | Finalize booking confirmation evidence contract. **Contract decision plus bounded implementation if required.** Determine whether a developer reference, attachment ID or both are mandatory; validate evidence server-side and retain verifier/source/audit linkage. Do not infer proof from free-text property/project labels. | Existing booking request/repository and supported attachment/evidence path; likely touchpoints `crm-http.mjs`, booking repository and existing evidence storage. Schema change only if an approved requirement cannot be represented. | F-00, F-01, F-05 | EV-G0-02, EV-G4-09, EV-G3-11 |
+| F-07 | P0 | Preserve booking domain invariants and idempotency. **Reuse existing repository; change only for a proven defect.** Verify canonical lead contact, responsible-agent snapshot, immutable deal ID, exact retry and changed-payload conflict. | `apps/event-core/server/src/deal-repository.mjs`, existing `first-slice-crm-runtime.mjs` composition. | F-01, F-05, F-06 | EV-G4-10..11, EV-G2-05..06 |
+| F-08 | P0 | Enable booking UI only after server acceptance; implement dependency-based refresh. **Existing UI gate remains closed until then.** On accepted booking, refresh deal list, combined calendar, analytics and KPI as defined in §31; do not falsely invalidate lead timeline/cash balances. Read failure must not replay the write. | `apps/local-admin/public/app.js`; reuse existing loader guards and typed projection dependency map from §§29–31. | F-04..F-07 and successful booking acceptance | EV-G4-12; EV-G6-04..05 |
+| F-09 | P0 | Run integrated CRM journey and negative acceptance. **Acceptance-only after implementation.** Exercise lead intake/ownership, follow-up, task/calendar/showing, freshness policy, confirmed booking and canonical deal with synthetic data. | Existing CRM commands/read models and WP-07F journey plan; no second lifecycle or event engine. | F-01..F-08, F-11 | EV-G4-01..12 and applicable EV-G3 cases |
+| F-10 | P0 | Accept manager read-only deal-finance drill-down. **Mostly existing backend; UI and acceptance completion.** Verify deal-scoped authorization and semantic separation of expected commission, basis, evidence, accrual, receipt, expense, movement and payout. | `apps/event-core/server/src/finance-read-model.mjs`, `first-slice-crm-runtime.mjs`, `crm-http.mjs`, Local Admin finance workspace and deal-page UI. Reuse existing GET route; no second ledger or payment service. | F-00, F-01, F-02, F-09 | EV-G5-01..02, EV-G5-10 |
+| F-11 | P0 | Build/prepare isolated acceptance fixtures and evidence capture. **Test infrastructure, not production behavior.** Provide synthetic actors, cross-owner records, lead/deal/finance fixtures, bank-statement fixture, attachment test files and reproducible evidence metadata. | Existing test harnesses and repository conventions; fixture ownership and exact test paths to be identified before implementation. | F-00; can be prepared in parallel with F-01 after authorization | Supports EV-G1..G6; all evidence records per §38.2 |
+| F-12 | P1 | Complete finance operation-by-operation acceptance only where individually approved. **Conditional scope.** Test basis, evidence add/revoke, expense, movement and reconciliation as separate commands/actions; ensure bank remains executor and corrections are append-only. | Existing finance authorization callbacks and repositories; no blanket `finance.write`. | F-00, F-01, F-02; F-10 for read context | EV-G5-03..09, EV-G3-09..10 |
+| F-13 | P1 | Complete operational observability and recovery runbooks. **Reuse existing logging/health/outbox mechanisms; fill demonstrated gaps.** Distinguish committed write from failed projection refresh, monitor outbox/projection freshness, backup age, auth denials and dependency readiness. | Existing Event Core/Local Admin health, logging and outbox paths; add only missing instrumentation and runbooks. | F-01, F-02, F-08, F-11 | EV-G6-01..08 |
+| F-14 | P1 | Rehearse data import/cutover if the owner chooses to migrate existing operational data. **Conditional; no import by default.** Map canonical IDs, deduplicate, dry-run, reconcile, freeze/journal source writes and rehearse rollback. | Existing import/migration facilities only after source inventory; no permanent Local JSON/Event Core dual-write. | F-00, F-01, F-02, named data owner | EV-G2-04..08 |
+| F-15 | P0 | Complete final security regression and release evidence review. **Acceptance/sign-off, not a feature.** Re-run all mandatory negative tests against the exact release candidate and review evidence/defects. | EV register, CI/test artifacts, security review and defect register. | F-02..F-14 as applicable | All EV-G3; re-run failed/changed EV-G2/G4/G5 cases |
+| F-16 | P0 | Authorize and operate bounded pilot. **Owner authorization.** Name pilot users, records, observation window, reconciliation owner, rollback triggers and exit/stop criteria. | Approved pilot charter, access review, support rota, rollback/runbook references. | F-00..F-15; mandatory gates PASS | EV-G7-01..07 |
+| F-17 | P2 | Buyer Matching write-route parity. **Deferred.** Add only if the owner confirms the first-release journey requires these writes. | Exact routes from §34.5: buyer-matching, shortlist create and shortlist item patch; exact BFF allowlist plus named action/resource tests. | Separate scope decision, policy and source-edit approval | Extend EV-G3/G4 register before implementation |
+| F-18 | P2 | External provider adapter. **Deferred.** Select provider and obtain official contract, account owner, authentication/signature, retry and delivery semantics before adapter work. | Provider-specific adapter behind provider-neutral intake contract; no guessed Tilda/Yandex/VK/Telegram integration. | F-00 provider decision and official vendor contract | Extend EV-G4 and EV-G1 evidence before implementation |
+
+### 39.4 Source change order — smallest safe tranche
+
+After owner decisions and explicit source-edit authorization, the first bounded code tranche should be:
+
+1. F-04 exact BFF booking route.
+2. F-05 Event Core named-action enforcement and exact approved action registry entry.
+3. F-06 approved evidence contract, with schema/storage changes only if demonstrated necessary.
+4. F-07 repository invariants and idempotency fixes only if tests reveal a defect.
+5. F-08 UI gate and projection invalidation only after server-side route/action/evidence acceptance.
+
+This order deliberately does not start with a UI change. The server-side command boundary must be correct before a user can invoke it.
+
+The broader F-03 authorization remediation is a separate P0 security workstream and must be completed before any real customer data is exposed. It may proceed in parallel with isolated runtime and fixture preparation only after its exact file map and review owner are established.
+
+### 39.5 Existing capability vs actual gap
+
+| Area | Source-grounded position | Backlog treatment |
+|---|---|---|
+| Booking form and submit handler | Present; currently gated | Preserve; enable only in F-08 |
+| Event Core booking command/repository | Present with validation, trusted actor, idempotency and agent invariant | Verify; minimal fix only if evidence shows defect |
+| Booking BFF POST route | Missing | F-04 |
+| Booking named-action check | Missing in Event Core booking branch | F-05 |
+| Dedicated developer confirmation evidence in request | Not present in current payload | F-06 owner decision and contract |
+| Deal finance GET/read model | Present | F-10 acceptance and UI completion |
+| Finance operation authorization callbacks | Present in runtime composition; does not prove grants or accepted end-to-end behavior | F-12 conditional acceptance |
+| Projection loader guards | Present in UI | Reuse in F-08; no second refresh engine |
+| Unified command-to-projection invalidation | Not verified as complete | F-08 implement minimal typed dependency map from §§29–31 |
+| Canonical proxy runtime | Supported by source/configuration, not proven active in acceptance | F-01 |
+| Resource/field authorization | Audited gaps and inconsistencies documented in §§14–23 | F-03 |
+| Provider adapter | No selected provider integration proven | F-18 deferred |
+| Buyer Matching writes | BFF route parity incomplete | F-17 deferred |
+
+### 39.6 Requirement-to-work-item traceability
+
+| Evidence group | Primary work items |
+|---|---|
+| EV-G0-01..06 | F-00 |
+| EV-G1-01..07 | F-01, F-11 |
+| EV-G2-01..03 | F-02 |
+| EV-G2-04..06 | F-02, F-07, F-14 |
+| EV-G2-07..08 | F-02, F-14 |
+| EV-G3-01..08 | F-03, F-11, F-15 |
+| EV-G3-09..10 | F-05, F-12, F-15 |
+| EV-G3-11..12 | F-03, F-06, F-13, F-15 |
+| EV-G4-01..06 | F-03, F-09, F-11 |
+| EV-G4-07..09 | F-04, F-05, F-06 |
+| EV-G4-10..12 | F-07, F-08, F-09 |
+| EV-G5-01..02 | F-10 |
+| EV-G5-03..10 | F-10, F-12 |
+| EV-G6-01..08 | F-08, F-11, F-13 |
+| EV-G7-01..07 | F-16 |
+
+This mapping is intentionally many-to-many: a work item may satisfy multiple assertions, and one assertion may require several work items. The EV ID remains stable when code changes or tests are rerun.
+
+### 39.7 Definition of done for every implementation item
+
+A work item may move to `IMPLEMENTED — NOT ACCEPTED` only when:
+- its approved scope and source files are recorded;
+- change is limited to the agreed responsibility;
+- no second CRM, task/deal lifecycle, event bus, ledger or authorization engine is introduced;
+- code review identifies security and data-integrity implications;
+- unit/integration evidence is attached where authorized;
+- affected EV IDs are linked to exact test cases;
+- migration/configuration impact is explicitly declared, including "none";
+- rollback or compensating correction path is documented.
+
+It may move to `ACCEPTED` only after all mandatory linked EV cases pass on the exact candidate commit and independent reviewers approve the artifacts. A source change, green build or open PR is not acceptance.
+
+### 39.8 Current backlog state and next execution boundary
+
+At authoring time:
+- F-00: **BLOCKED — OWNER**.
+- F-01: **BLOCKED — PREREQUISITE / ENVIRONMENT AUTHORIZATION**.
+- F-02..F-10: **BLOCKED — upstream decisions/runtime/source-edit gate**.
+- F-11: **PLANNED**, can be prepared only in an authorized isolated test branch/environment.
+- F-12 and F-14: **CONDITIONAL** on owner scope.
+- F-13: **PLANNED**, implementation depends on runtime/observability inspection.
+- F-15 and F-16: **BLOCKED** until evidence exists and prior gates pass.
+- F-17 and F-18: **DEFERRED**.
+
+No source edits, test runs, CI, runtime, browser, database, migrations, imports, credentials or deployment were performed for WP-08F.
+
+**WP-08F exit:** the first-release implementation backlog is dependency-aware, source-grounded, explicitly separates existing capabilities from gaps and decisions, and maps the 70 EV cases to implementation/acceptance work.
+
+**Next sensible package:** WP-08G — implementation authorization and execution packet: define the exact first source tranche, branch/commit boundary, review checklist and stop conditions, while leaving execution locked until the owner explicitly approves the named decisions and source-edit gate.
+
+**Boundary:** documentation-only. No application source, schema, action policy, route, UI gate, database, environment, migration, import, test, CI, deployment or production data changed or accessed.
