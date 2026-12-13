@@ -489,3 +489,9 @@ The findings in §§12.1–12.3 take precedence over enabling new Buyer Matching
 **Exit:** current read surfaces comply with D-05/D-07/D-08 before any additional write permission is enabled.
 
 After WP-AUTH-CRM-00 is accepted, proceed with WP-AUTH-CRM-01 (complete route/action/scope matrix), then Buyer Matching/catalogue/booking and attachment integration in the sequence above. This is a priority correction to §6, not an authorization to change code now.
+
+
+**UI implementation surface for WP-AUTH-CRM-00 (static mapping):**
+- `apps/local-admin/public/app.js` currently consumes `contact_phone` and `contact_email` in global lead search text, lead cards, phone/email table columns and the selected-lead detail panel. A server-side field projection correction must be paired with role-aware UI behavior; UI hiding alone is not a security control.
+- The same file's manager operations panel renders the individual task queue using task title, contact name, assignee and due time. Remove/replace that detailed queue if the safe aggregate-only policy is retained.
+- Keep the existing manager contact search used specifically by `lead.create_from_existing_contact`; do not turn it into a general contact browser.
