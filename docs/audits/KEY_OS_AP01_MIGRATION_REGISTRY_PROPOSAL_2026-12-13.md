@@ -493,10 +493,10 @@ candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
 | Canonical ID / proposed filename | Donor ref + original filename | Git blob SHA | Depends on | Current disposition |
 |---|---|---|---|---|
 | 021_background_job_queue.sql | feature/key-os-phase2-won-milestone-ui / 020_background_job_queue.sql | 7eae5a2488302e8934149167a331995b23e8e68b | main 001 (pgcrypto; UUID generation) | Candidate; queue only |
-| 022_lead_request_type_purchase.sql | New bounded migration; no donor | — | main 001 leads; main 003 users; AP-02 ingress contract | Must author; nullable legacy intent, purchase-only new ingress, unresolved history |
+| 022_lead_request_type_purchase.sql | New bounded migration; no donor | — | main 001 (key_leads); AP-02 ingress contract | Must author; nullable legacy intent, purchase-only new ingress, unresolved history |
 | 023_real_estate_catalog.sql | integration/pr145-phase-a-extraction-2026-12-13 / 020_real_estate_catalog.sql | 59950697b33a21506aa7958b27e7b0087cad40a5 | main 003 users | Rewrite with availability/price timestamp CHECKs; no property status |
 | 024_buyer_matching.sql | feature/key-os-phase2-won-milestone-ui / 024_buyer_matching.sql | c6ac91a6ac0ca85110846e6faf9469545f0f96c5 | 022, 023, main 001 leads + main 003 users | Candidate; enforce purchase-only requirements |
-| 025_canonical_booking_inventory.sql | feature/key-os-phase2-won-milestone-ui / 025_canonical_booking_inventory.sql | 5978c1fb3947f0e4b88bd78dd43178773458dd52 | 023, main 011 deals (transitively main 001/003/009) | Rewrite; partial pair CHECK + guarded/ledger-controlled constraints |
+| 025_canonical_booking_inventory.sql | feature/key-os-phase2-won-milestone-ui / 025_canonical_booking_inventory.sql | 5978c1fb3947f0e4b88bd78dd43178773458dd52 | 023, main 011 (key_deals), main 005 (key_audit_events) | Rewrite; partial pair CHECK + guarded/ledger-controlled constraints |
 | 026_deal_lifecycle.sql | feature/key-os-phase2-won-milestone-ui / 026_deal_lifecycle.sql | 95c6257dd86467d82b0a0742c07f4fc0d21e441f | main 011 deals + main 003 users | Candidate after seed/sequence preflight and transition-boundary decision |
 | 027_crm_attachments.sql | feature/key-os-phase2-won-milestone-ui / 034_crm_attachments.sql | f11f66be91628d5506c7f4c7d642a583cf5db617 | migration runner transaction; optional main 003 users FK if approved | Candidate; metadata only; actor FK decision open |
 | 028_crm_calendar_events.sql | feature/key-os-phase2-won-milestone-ui / 035_crm_calendar_events.sql | 9d44fcc7fa3091643a05eeb85725ce6e0aa27538 | main 001 leads/contacts + main 003 users + main 009 composite key | Rewrite with lead/contact pair FK |
@@ -504,7 +504,7 @@ candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
 | 030_crm_showing_integrity.sql | feature/key-os-phase2-won-milestone-ui / 054_crm_showing_integrity.sql | 19a9b3c65a323b7cd9d4f287bfbd8fad9073aa13 | 028 + main 003 interactions/users | Candidate after historical event preflight |
 | 031_crm_showing_recontact_tasks.sql | feature/key-os-phase2-won-milestone-ui / 055_crm_showing_recontact_tasks.sql | ffd40e8d72af6fd2d3fd0ec2373bb7987ea010a5 | 030 + main 003 tasks | Defer from first executable allowlist pending owner scope decision |
 | 032_calendar_event_properties.sql | feature/key-os-phase2-won-milestone-ui / 057_calendar_event_properties.sql | fc2f5b27aa3656a2f8fa735e0f23b23f424f2000 | 023, 028, 030 + main 003 (key_users) | Candidate; showing-only property link |
-| 033_calendar_event_command_idempotency.sql | feature/key-os-phase2-won-monestone-ui / 074_calendar_event_command_idempotency.sql | 19c3725477c487f8de41119d96e696bd7365c7ae | 028 + main 003 (key_users) + runner transaction | Harden with TRUNCATE guard; command/event atomicity required |
+| 033_calendar_event_command_idempotency.sql | feature/key-os-phase2-won-milestone-ui / 074_calendar_event_command_idempotency.sql | 19c3725477c487f8de41119d96e696bd7365c7ae | 028 + main 003 (key_users) + runner transaction | Harden with TRUNCATE guard; command/event atomicity required |
 | 034_buyer_matching_v2_requirement_metadata.sql | feature/key-os-phase2-won-milestone-ui / 062_buyer_matching_v2_requirement_metadata.sql | 4f374e1574bd84533d62a5744713ece39407598d | 024; PostgreSQL 16 target | Candidate; JSONPath supported on PG16 |
 | 035_calendar_event_property_feedback.sql | feature/key-os-phase2-won-milestone-ui / 063_calendar_event_property_feedback.sql | f5057986d446ac21b65d7931ec516d134e3605fe | 030, 032, main 003 users | Harden with TRUNCATE guard and approved actor/end-time enforcement |
 | 036_workflow_outbox_property_feedback_events.sql | feature/key-os-phase2-won-milestone-ui / 064_workflow_outbox_property_feedback_events.sql | 55d73b4834fdd5131a63df78299230848d6e547f | 029, 035 | Candidate after existing event/entity type preflight |
@@ -519,7 +519,9 @@ These are source identity anchors, not a complete historical migration ledger:
 
 | Main path | Git blob SHA | Role |
 |---|---|---|
-| apps/event-core/server/sql/001_init.sql | 6df653ed637988a958fd6bd32c424352bd6d041a | Core tables and pgcrypto |
+| apps/event-core/server/sql/001_init.sql | 6df653ed637988a958fd6bd32c424352bd6d041a | Contacts, leads and pgcrypto |
+| apps/event-core/server/sql/003_crm_interactions_tasks.sql | 33825e2a58b0bf981c07738594f48c396a1a7b11 | Users, interactions and tasks |
+| apps/event-core/server/sql/005_crm_audit_events.sql | 710f24bd2c2d03ebefea3d344e746d7ff7f4e053 | Audit events; depends on key_users from 003 |
 | apps/event-core/server/sql/009_relational_integrity_constraints.sql | 9486a7fd132aa46a8444619d1f8a1755661779a8 | Lead/contact composite unique key |
 | apps/event-core/server/sql/011_crm_deals.sql | 8271dd030ae3be4aa3e98e179db6f6474349e778 | Deals foundation |
 | apps/event-core/server/sql/020_crm_history_integrity.sql | 108b6a9093484faa57f4425def04396ae3b82da6 | Existing main history integrity; preserve untouched |
