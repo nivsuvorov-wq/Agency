@@ -32,16 +32,6 @@ The runtime intentionally has no security-policy defaults. Set all of the follow
 - `KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS`
 - `KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS`
 - `KEY_OS_LOGIN_MAX_BODY_BYTES`
-- `KEY_OS_AUTH_CHALLENGE_TTL_SECONDS`: short-lived pre-authentication challenge lifetime, 120–600 seconds.
-- `KEY_OS_MFA_ENCRYPTION_KEY_ID`: identifier stored in the encrypted TOTP envelope.
-- `KEY_OS_MFA_ENCRYPTION_KEY_BASE64`: exactly 32 random bytes encoded as Base64; do not commit it or put it in source control.
-- `KEY_OS_MFA_ISSUER`: authenticator-app issuer label.
-- `KEY_OS_TOTP_ALGORITHM`: `sha1`, `sha256` or `sha512`.
-- `KEY_OS_TOTP_DIGITS`: `6` or `8`.
-- `KEY_OS_TOTP_PERIOD_SECONDS`: 15–120 seconds.
-- `KEY_OS_TOTP_WINDOW`: accepted clock window, 0–2 steps.
-- `KEY_OS_MFA_ENROLLMENT_TTL_SECONDS`: pending enrollment lifetime, 120–900 seconds.
-- `KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS`: maximum failed TOTP attempts per pre-auth challenge, 1–10.
 
 Choose Argon2id costs only after benchmarking the actual target machine. Choose rate-limit and session values as explicit product/security policy. The config parser validates shape and bounds; it does not decide the policy values.
 
@@ -51,7 +41,7 @@ The existing required Event Core variables remain required: `DATABASE_URL`, `FOR
 
 **Owner decision (2026-12-12): MFA is deferred for every role in the first slice.** After a valid password check, every active role (agent, manager, admin and operations) receives the normal server-side session. Login does not issue MFA enrollment or TOTP pre-auth challenges, including when a legacy MFA state is present. MFA is not an access prerequisite.
 
-The MFA cryptographic, persistence and enrollment/challenge modules are deferred work, not a dependency for password login. Do not represent MFA as enabled, enforced or operational in this first-slice release. Any future optional enrollment flow must be separately reviewed and must not silently reintroduce mandatory MFA.
+The MFA cryptographic, persistence and enrollment/challenge modules are deferred work, not a dependency for password login. The mounted `/api/auth/mfa/*` route seam returns `404 { error: 'mfa_deferred' }` in this release. MFA environment secrets are not required for startup. Do not represent MFA as enabled, enforced or operational. Any future optional enrollment flow must be separately reviewed and must not silently reintroduce mandatory MFA.
 
 
 ## Proxy and local testing
