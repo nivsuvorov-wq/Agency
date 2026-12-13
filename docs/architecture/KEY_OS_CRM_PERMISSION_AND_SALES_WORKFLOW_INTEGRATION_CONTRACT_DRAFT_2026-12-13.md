@@ -14116,3 +14116,372 @@ Recommended sequence:
 7. Run a supervised pilot only in the approved canonical environment; publish a closeout report before expansion.
 
 Documentation-only. Static documentation and source/README/auth-UI inspection only. No account, invitation, credential, MFA, data, source, UI, route, permission, workflow, provider, test, CI, browser, runtime, database, migration, environment, support-system, deployment or production changes. All 35 pilot scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+---
+
+## 80. WP-09U — First-Release Data Governance & Operational Master Data Contract
+
+**Status:** documentation-only governance and implementation contract. Defines ownership, canonical identity, lifecycle, change control, provenance, quality and stewardship for first-release master/reference data. It does not authorize source, schema, route, UI, migration or live-data changes.
+
+### 80.1 Purpose and governing principles
+
+KEY OS requires consistent operational vocabulary and stable references so CRM workflows, permissions, analytics, documents and finance interpret the same business facts. Data governance is a control over existing domain records and reference values, not a proposal for a parallel master-data platform.
+
+Mandatory principles:
+1. One canonical owner per data domain. Multiple screens may display a value; only its owning domain controls writes.
+2. Stable identifiers, mutable labels. IDs referenced by leads, tasks, deals, audit events and reports are never recycled.
+3. No silent reinterpretation. Renaming, merging, deactivating or remapping must not rewrite historical meaning without an explicit reviewed policy.
+4. Preserve provenance. Distinguish user-entered, imported, provider-observed, externally confirmed, internally reviewed and system-derived facts.
+5. No hard delete for referenced master data. Retire/archive values and preserve historical references, subject to separately approved privacy/legal erasure.
+6. Fail closed on ambiguity. Unknown/conflicting values go to review, not a convenient default.
+7. No new engines or shadow registries. Reuse canonical employee, campaign, catalog, CRM, audit and finance boundaries.
+8. Separate master data from transactions. A dictionary value classifies; a lead, task, interaction, booking, deal or movement records an operational fact.
+9. Preserve historical meaning. Reports resolve values and mappings effective at event/cohort time, not merely today's label.
+10. Governance does not authorize new scope. Writes, permissions, migrations and integrations retain their own approval gates.
+
+### 80.2 Data-domain authority matrix
+
+This matrix assigns logical authority from existing KEY OS contracts; it does not claim that every domain already has a complete UI or write route.
+
+| Domain | Canonical authority / existing boundary | Business owner | First-release change boundary |
+|---|---|---|---|
+| Employee identity/status | Authenticated employee/principal and employee lifecycle (WP-09Q) | Agency owner / identity administrator | Approved joiner, mover, leaver and role/team updates only |
+| Teams/reporting structure | Organization/team membership attached to canonical employee identity | Agency owner / designated manager | Effective-dated membership; no implied access from team label |
+| Lead source/campaign | Campaign directory and reviewed UTM mappings (WP-09J); lead retains observed facts | Marketing owner / manager | Reviewed, effective-dated mapping; raw UTM is not attribution |
+| Lead disposition/loss reason | Canonical lead lifecycle and controlled disposition vocabulary | Sales operations owner | Approved values at supported transitions; no lifecycle bypass |
+| Interaction type/outcome | Existing interaction command/model (WP-09M) | Sales operations owner | Classification only; no false delivery/connection claims |
+| Task type/priority | Existing task lifecycle and command contract | Sales operations owner | Values only where currently supported; no new task state |
+| Showing feedback | Existing showing/feedback domain contract | Sales operations owner | Feedback classification; not proof of inventory availability |
+| Developer/project/property | Canonical real-estate catalog (WP-09K) | Catalog steward / manager | Corrections with provenance/history; no reservation or stock mutation |
+| Contact identity/points | Contact and lead model under WP-09N | Data-quality reviewer / authorized manager | Review identity conflicts; no silent attach, merge or deletion |
+| Document category/milestone | Deal-document checklist and item lifecycle (WP-09L) | Transaction operations owner | Controlled labels; no implication of legal sufficiency or external acceptance |
+| Finance classification | Manager finance, expense and movement contracts | Finance owner / manager | Controlled category under approved accounting policy; no cash mutation |
+| KPI/goal taxonomy | KPI and goal contract (WP-09I) | Agency owner / sales lead | Versioned definitions and effective periods; no silent historical recalculation |
+
+If the current write path does not support a governed change, the value remains read-only or requires separately authorized implementation. No ad hoc UI or direct database update is permitted.
+
+### 80.3 Master, reference, observed, transactional and derived data
+
+The system must distinguish:
+- **Master data:** relatively stable entities with canonical identity: employees, teams, contacts, developers, projects and properties.
+- **Reference data:** controlled classifications: lead source category, loss reason, interaction/task type, document category, expense category and KPI definition.
+- **Observed external facts:** provider/source values such as raw UTM tuples, developer price/status observations or imported contact points.
+- **Reviewed mappings:** explicit human-approved interpretation of observed facts into canonical values.
+- **Transactional records:** leads, tasks, interactions, showings, feedback, bookings, deals, documents, expenses, movements and commission evidence.
+- **Derived projections:** dashboards, search indexes, workload summaries, conversion metrics and decision cards.
+
+A projection never becomes the authority for a master-data edit. A UI label is not a canonical identifier. An import row is not a transaction until it passes the existing domain command and authorization boundary.
+
+### 80.4 Canonical identifier and reference-value contract
+
+For every governed entity/value:
+- use an immutable opaque canonical ID generated by the owning domain;
+- retain a stable machine key where integration/report semantics require it;
+- store display label separately from machine key;
+- define description, category/group, active/retired status and effective dates where relevant;
+- record actor, timestamps, reason and audit reference;
+- define whether a value is selectable for new records, historically visible, or both;
+- never reuse a retired ID/key for a different meaning;
+- do not use mutable labels as foreign keys, permission scopes, event names or analytics join keys.
+
+Keys are unique within the owning namespace and organization scope as defined by that domain. Do not introduce global uniqueness where shared values are valid. Case, whitespace and Unicode normalization must be explicit. Visually similar strings are not assumed identical.
+
+Localization changes presentation, not stored business meaning. A translated label must resolve to the same canonical ID.
+
+No silent fallback to the first option, Other, Unknown or an arbitrary active value when input is invalid. If Unknown/Not provided is operationally necessary, it must be distinguishable from a confirmed classification and included in quality reporting.
+
+### 80.5 Controlled vocabularies for the first release
+
+Exact values remain owner decisions; these are candidate dimensions, not approved taxonomies.
+
+| Vocabulary | Candidate dimensions | Required control |
+|---|---|---|
+| Lead source | Organic, referral, direct, campaign, partner, other | Separate observed source from reviewed mapping |
+| Lead disposition/loss reason | No response, not eligible, timing, budget, competitor, duplicate enquiry, invalid contact, other | Required only at approved terminal transition |
+| Interaction type | Call attempt, connected call, meeting, message, inbound request, note | Attempt, connection, delivery and response are distinct |
+| Interaction outcome | Reached, no answer, callback requested, information sent, client replied, unresolved | Only outcomes supported by evidence |
+| Task type | Call back, prepare offer, arrange showing, collect documents, follow-up, internal review | Type is not task status |
+| Task priority | Normal, high, urgent (if approved) | Define ordering; priority cannot bypass assignment/due-date rules |
+| Showing outcome | Attended, cancelled, no-show | Attendance distinct from qualitative feedback |
+| Showing feedback | Positive, neutral, negative, needs follow-up | Feedback distinct from attendance and next action |
+| Document category | Identity, booking support, signed contract, mortgage, registration, commission basis, other | Category is not proof of signature/acceptance |
+| Expense category | Marketing, operations, office, travel, service, other | Align with approved accounting policy |
+| Team/role labels | Sales team, manager, agent, operations | Display label separate from canonical role/action policy |
+| KPI definition | Lead cohort, signed contract, completed deal, commission received, conversion | Version formula, denominator, cohort, source and effective period |
+
+Each controlled value needs a plain-language definition, positive/negative examples, owner, selectability, requiredness, allowed transition, effective date and deprecation/mapping rule. Other requires an explanation when used operationally; free text is not an unlimited replacement for controlled values.
+
+### 80.6 Ownership and stewardship
+
+Every domain needs:
+- **Business owner:** accountable for meaning, allowed values, retention and policy.
+- **Data steward:** day-to-day quality review, conflict triage, label clarity and change proposals.
+- **Technical owner:** schema/API integrity, constraints, migrations, audit and compatibility.
+- **Approver:** accepts high-impact changes affecting access, finance, legal documents, historical analytics or integrations.
+- **Consumer:** uses approved APIs/read models and reports defects; does not redefine semantics.
+
+In a small agency one person may hold multiple roles, but every decision/action remains attributable. For high-risk changes (employee role/scope, contact reconciliation, finance category semantics, signed-contract/KPI definitions), separation of duties applies where required by WP-09Q.
+
+Routine label maintenance may be delegated under a pre-approved policy. Delegation does not grant authority to edit historical transactions, reassign record ownership, merge contacts, change privileges or alter financial outcomes.
+
+### 80.7 Change lifecycle, versioning and effective dating
+
+Governed lifecycle:
+
+Proposed → Impact reviewed → Approved → Scheduled/Effective → Monitored → Retired
+
+Rejected proposals remain auditable with a reason. Emergency corrections require an incident/change record and subsequent review; urgency does not bypass authorization.
+
+Every proposal includes target domain and IDs/keys; current and proposed meaning; business reason/example; affected forms, filters, saved views, imports, reports and integrations; historical impact and effective date; compatibility/mapping plan; approver, steward and implementer; verification and rollback/forward-fix plan.
+
+Use effective_from/effective_to for mappings and definitions whose meaning changes over time. Cohort reports resolve the definition effective for the relevant event/period. Today's mapping is not retroactively applied to old records unless a separately approved, clearly labelled restatement preserves the original result.
+
+A materially changed KPI formula, loss-reason definition, campaign mapping or finance classification is a new semantic version/effective-dated definition, not an in-place rename. Historical records retain the reference/version that applied when recorded. Spelling-only corrections may retain the ID if meaning is unchanged and the correction is audited.
+
+Retired values cannot be selected for new records but remain visible on historical records, reports and audit. Successor mapping is explicit and reviewed; one-to-many or many-to-one mapping requires owner approval. No silent mass rewrite.
+
+### 80.8 Employee, team and access-data governance
+
+Employee identity and authorization remain governed by WP-09Q; this section adds stewardship rules, not a new identity model:
+- canonical employee ID is the stable reference for CRM ownership, audit actor, tasks, booking-agent snapshot and finance attribution;
+- display name, email and team label are attributes, not identity keys;
+- deactivation does not delete the employee or rewrite historical actor/owner references;
+- mover events update team/manager membership with effective date and audit;
+- leaver events revoke access/sessions and disable future assignment under the accepted offboarding policy; historical records and booking-agent snapshots remain interpretable;
+- manager change does not automatically reassign every open lead/task without an explicit audited operation;
+- team membership is not equivalent to record access; server authorization is re-evaluated for each command;
+- client-side role flags, saved views and team filters are not security controls.
+
+Reactivation policy must define whether the same canonical identity is restored or a new identity is provisioned. An ID is never recycled to another person.
+
+### 80.9 Lead source, campaign and attribution governance
+
+Reuse WP-09J:
+- preserve raw observed UTM/source values subject to security/privacy rules;
+- reviewed mappings are explicit, effective-dated and owned;
+- raw UTM presence is not validated attribution;
+- campaign external ID and internal canonical ID remain distinct;
+- campaign deactivation does not erase historical leads or spend;
+- overlapping/ambiguous mapping intervals are blocked for new attribution pending review;
+- reports disclose unmapped, ambiguous and legacy records separately;
+- campaign spend, expense allocation, cash payment and reconciled movement remain separate financial facts.
+
+Do not infer budget, ROMI, causal lift or profitability from a source label. WP-09J's open accounting/attribution decisions remain open.
+
+### 80.10 Contact, catalog and document boundaries
+
+**Contacts:** reuse WP-09N. Multiple leads may relate to one contact; repeated enquiry is not automatically a duplicate lead; phone/email matches are review evidence, not identity proof. No silent attach, merge, delete or contact-point overwrite. The future contact-point/review workflow remains separately gated.
+
+**Real-estate catalog:** reuse WP-09K. Developer → project → property identity remains canonical. Preserve source observation, local update and agency verification as separate claims/timestamps. Local available means latest known local state, not live developer availability. Corrections to price/status/details require provenance and history. No inventory reservation or external status mutation.
+
+**Documents:** reuse WP-09L. Category and checklist requirement are controlled metadata. handed_off and acknowledged remain staff-entered milestones; do not present them as verified developer receipt. Clean scan is technical safety status, not legal authenticity or sufficiency.
+
+These domain contracts take precedence over generic dictionary convenience. A generic admin panel must not override their constraints.
+
+### 80.11 Data-quality dimensions and operational controls
+
+| Dimension | Example check | Response |
+|---|---|---|
+| Identity integrity | Referenced employee/contact/project/property exists and is in scope | Block unsafe write; review conflict |
+| Validity | Value belongs to allowed vocabulary and was effective at event time | Reject/quarantine; no silent default |
+| Completeness | Required field exists for this command/state | Block affected transition only |
+| Consistency | Lead source, campaign mapping and cohort agree under effective dates | Flag conflict; preserve raw facts |
+| Uniqueness | Stable key collision within owning namespace | Block duplicate master value; review |
+| Timeliness | External catalog observation exceeds freshness policy | Mark stale; recheck before consequential use |
+| Provenance | Required source, actor, observed/verified time and method exist | Mark unverified; do not imply confirmation |
+| Referential integrity | No orphan references after reassignment/deactivation/import | Block mutation or use approved reconciliation |
+| Historical meaning | Old transactions resolve to original semantic definition | Block destructive remap pending compatibility plan |
+| Privacy minimization | No unnecessary PII in metadata, logs, exports or review queues | Stop exposure; privacy/security review |
+
+Controls distinguish error, warning, stale, unverified, not applicable and not provided. A warning does not become a hard block unless the domain contract requires it. Authorization/integrity failures are never downgraded to cosmetic warnings.
+
+### 80.12 Data-quality review and correction workflow
+
+Use existing authorized review/exception mechanisms where available. Do not create a second ticket queue or background engine solely for data governance.
+
+A review item contains canonical domain/entity ID, issue type/severity, evidence references, minimal masked fields, source and observed time, proposed correction/mapping, requester/steward/approver, expected resolution and audit trail.
+
+Lifecycle:
+
+Detected → Triaged → Assigned → Evidence reviewed → Decision recorded → Corrected through canonical command → Read-back verified → Closed
+
+Decisions: CONFIRM, CORRECT, MAP, KEEP DISTINCT, REQUEST SOURCE UPDATE, DEFER or REJECT. Merge is not a generic review decision; contact merge remains separately governed by WP-09N. A correction uses the owning domain command and permission. If no such command exists, record the gap; do not write directly to storage.
+
+Fuzzy matching must not overwrite canonical fields. Suggestions may be shown for human review only if separately approved and clearly marked.
+
+### 80.13 Import, migration and external-source reconciliation
+
+Reuse WP-09O and WP-09N:
+- every import has source identity, content hash, schema/mapping version, batch ID, actor and purpose;
+- preflight/dry-run reports new, matched, conflicting, invalid and ambiguous rows without writes;
+- duplicate detection within file and against canonical records is separate from transaction idempotency;
+- row outcomes are durable/resumable; retries cannot duplicate business events;
+- imports call existing domain commands and preserve lead/deal/booking/finance lifecycle;
+- unknown dictionary values are quarantined or sent to steward review, not auto-created;
+- source-system IDs are separate from canonical IDs;
+- conflicting source updates do not overwrite reviewed local facts without explicit policy;
+- partial batches are reported as partial;
+- no import bypasses authorization, audit, attachment scanning or property inventory boundary.
+
+Provider intake, bulk import and manual manager intake remain separate entry boundaries with the same canonical identity and provenance rules.
+
+### 80.14 Access, privacy and audit
+
+Master-data administration is privileged. Permission must be domain- and action-specific, not implied by manager role or screen access.
+
+Conceptual action families (not authorization to add routes):
+- master_data.read
+- master_data.propose_change
+- master_data.approve_change
+- master_data.activate_value
+- master_data.retire_value
+- master_data.map_legacy_value
+- master_data.resolve_quality_issue
+- domain-specific employee/team, campaign, catalog, contact, finance and KPI actions
+
+The server binds each action to actor, organization, domain, resource, expected version, reason and idempotency key as applicable. Read permission is separate from write/approve. Sensitive employee/contact/finance data is minimized and field-scoped. Reviewers see only evidence needed for their decision.
+
+Audit records before/after semantics, stable IDs, actor, approver, reason, effective time, command/correlation ID and outcome. Secrets and unnecessary raw PII are excluded. Audit is protected according to WP-09Q; this contract does not claim external tamper-proof storage.
+
+### 80.15 Analytics and downstream compatibility
+
+Reports grouping by governed values must:
+- group by canonical ID/version, not mutable label;
+- display current label while preserving definition effective for cohort;
+- expose unmapped/unknown/retired buckets instead of silently dropping them;
+- declare cohort date, event date, denominator and definition version;
+- distinguish current team assignment from historical ownership at event time;
+- avoid recalculating historical KPI under new definition without labelled restatement;
+- invalidate/reload dependent projections using existing WP-07E dependency contract.
+
+A master-data write is not complete until dependent read models are verified or explicitly marked stale. Projection refresh failure must not replay the write. No second analytics engine or shadow dictionary cache is introduced.
+
+### 80.16 First-release scope and exclusions
+
+**In scope, subject to existing route/permission gates:**
+- minimal employee/team references for approved assignment/reporting;
+- reviewed campaign/source mapping under WP-09J;
+- stable catalog identities and provenance labels under WP-09K;
+- controlled values needed for lead, task, interaction, showing, document and expense workflows where already supported;
+- read-only active/retired values and quality warnings;
+- audited manager/steward review only where a safe existing command exists.
+
+**Excluded without separate owner approval:**
+- generic self-service master-data administration console;
+- arbitrary user-defined fields or unrestricted dictionary creation;
+- new MDM service, event bus, workflow engine or data warehouse;
+- automated contact matching/merging or identity graph;
+- autonomous correction, fuzzy auto-merge or mass overwrite;
+- new provider integrations, developer inventory sync or ad-platform ingestion;
+- historical KPI restatement or retroactive attribution rewrite;
+- employee ranking based on quality/activity telemetry;
+- agent finance, agent compensation self-service or payout visibility;
+- direct SQL editing or bulk correction outside canonical commands.
+
+### 80.17 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| MDG-01 | P0 | Inventory canonical IDs, dictionaries, owners and write paths by domain | Evidence-backed authority register |
+| MDG-02 | P0 | Resolve employee/team authority and effective-dated mover/leaver policy | Owner-approved identity/team contract |
+| MDG-03 | P0 | Define lead source/disposition values and mapping semantics | Approved vocabulary/transition matrix |
+| MDG-04 | P0 | Define provenance fields/labels for source, catalog and reviewed facts | Provenance acceptance |
+| MDG-05 | P0 | Ensure retired values remain historically readable and IDs never reused | Referential/history acceptance |
+| MDG-06 | P0 | Define action-level authorization and separation for propose/approve/retire | Permission matrix and negative tests |
+| MDG-07 | P1 | Establish data steward responsibilities and correction review | Named owners and operating procedure |
+| MDG-08 | P1 | Define interaction/task/showing/document vocabularies consistent with lifecycles | Approved values/examples |
+| MDG-09 | P1 | Define effective dating/versioning and legacy mapping rules | Temporal semantics specification |
+| MDG-10 | P1 | Define import unknown-value quarantine and row reconciliation | WP-09O-compatible acceptance |
+| MDG-11 | P1 | Add domain-level quality indicators to existing read models | Verified quality dimensions |
+| MDG-12 | P1 | Define projection invalidation/read-back for governed changes | WP-07E traceability evidence |
+| MDG-13 | P1 | Define privacy-safe audit and reviewer field minimization | WP-09Q-aligned evidence |
+| MDG-14 | P2 | Prepare versioned glossary and steward guide | Approved glossary |
+| MDG-15 | P2 | Review historical report compatibility for changed vocabularies | Report regression evidence |
+| MDG-16 | P2 | Prepare periodic owner/steward recertification | Review cadence and signed decisions |
+
+### 80.18 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Every governed domain has one canonical authority and accountable business owner.
+2. A screen/projection cannot become an alternate write authority.
+3. Employee identity resolves by canonical employee ID, not display name/email.
+4. Employee deactivation preserves historical actor and booking-agent references.
+5. Team change has an effective date and does not silently reassign open leads/tasks.
+6. Team membership alone does not grant resource access.
+7. Retired value cannot be selected for new records but remains historically readable.
+8. Retired ID/machine key cannot be reused for a different meaning.
+9. Display-label correction does not change canonical identity or historical grouping.
+10. Semantic definition change creates a version/effective-dated definition.
+11. Historical report resolves definition effective for the cohort/event.
+12. Unknown imported value is quarantined/reviewed, not silently mapped to Other.
+13. Raw UTM is distinguishable from reviewed campaign attribution.
+14. Ambiguous/overlapping source mapping is blocked for new attribution pending review.
+15. Local property status is not presented as live developer inventory confirmation.
+16. Document checklist category does not imply signature, legal sufficiency or external receipt.
+17. Phone/email collision creates review, not silent contact merge.
+18. Repeated enquiry can create a separate lead without incorrect identity merging.
+19. Data correction requires owning domain's authorized command.
+20. Read-only user cannot propose/change a reference value.
+21. Proposer cannot approve high-risk change where separation of duties applies.
+22. Approved change records actor, approver, reason, effective time and before/after semantics.
+23. Audit metadata excludes unnecessary raw PII and secrets.
+24. Quality issue shows minimal masked evidence to authorized steward.
+25. Reviewer cannot resolve issue outside domain/resource scope.
+26. Fuzzy suggestion cannot overwrite canonical value.
+27. Import dry-run performs no writes.
+28. Import retry does not duplicate canonical records/domain events.
+29. Partial import batch is not reported as fully successful.
+30. Import cannot bypass booking, deal, finance or document lifecycle commands.
+31. Campaign deactivation does not erase historical leads, spend or attribution.
+32. Finance classification change does not create/alter cash movements.
+33. KPI definition change does not silently restate historical results.
+34. Master-data write invalidates only projections defined in WP-07E.
+35. Projection refresh failure does not replay committed master-data command.
+36. Stale catalog fact is visibly stale and rechecked before consequential use.
+37. Quality warnings remain distinct from authorization/integrity errors.
+38. Missing required value blocks only the relevant command/transition.
+39. No generic admin UI exposes unapproved employee/contact/finance fields.
+40. Agent finance remains unavailable under first-release scope.
+41. No new master-data service, dictionary engine, CRM lifecycle or analytics engine is introduced.
+42. Steward can explain source, owner and effective date of reviewed mapping.
+43. User can distinguish not provided, unknown, unverified, stale and not applicable.
+44. Domain owner can retire value without destroying historical reports.
+45. Quality report states scope, denominator, timestamp and unresolved exceptions.
+
+### 80.19 Open owner decisions
+
+1. Who is the accountable business owner for each master-data domain?
+2. Who stewards employee/team, sales vocabulary, marketing mappings, catalog and document values?
+3. Which employee/team system is authoritative for joiner/mover/leaver updates?
+4. Is team membership effective-dated from first release, and how are historical team reports handled?
+5. Which exact lead source and disposition/loss-reason values are approved?
+6. Which reason values are mandatory at which terminal lead transitions?
+7. Which interaction types/outcomes and task types/priorities are approved?
+8. Which showing attendance and feedback values are approved and distinct?
+9. Which document categories are mandatory, optional or conditional?
+10. Which expense categories and finance classification policy are approved?
+11. Which values are organization-wide versus team-specific, and may they be localized?
+12. What normalization policy applies to machine keys, labels, whitespace, case and Unicode?
+13. Which changes require dual approval or separation of duties?
+14. What effective-date rule applies when a mapping is corrected after the event?
+15. Which historical reports may be restated, by whom, and how is the original preserved?
+16. Which quality issues are hard blockers versus warnings by domain?
+17. What retention/deletion exceptions apply under WP-09Q?
+18. What cadence/evidence is required for owner/steward recertification?
+
+### 80.20 Readiness conclusion and next sequence
+
+**Verdict: master-data governance is specified but not operationally accepted.** Existing contracts establish canonical boundaries for employee identity, campaign mappings, real-estate catalog, contact identity, documents, finance and KPI definitions. They do not prove a unified master-data registry, steward workflow, complete owner register, effective-dated dictionary lifecycle or operational quality queue. These capabilities must not be assumed to exist.
+
+Recommended sequence:
+1. Complete MDG-01 source inventory with exact file/route/schema evidence for every governed value.
+2. Obtain owner decisions for domain authority, vocabulary, effective dating and separation of duties.
+3. Resolve P0 identity, provenance, authorization and historical-integrity requirements.
+4. Implement only through each owning domain's approved command/schema boundary; no generic write surface.
+5. Verify read models, analytics and imports against canonical IDs/effective definitions.
+6. Run acceptance and privacy/authorization negative tests only after separate source-edit and test authorization.
+7. Add steward operations to the WP-09T pilot runbook before any real-data onboarding.
+
+Documentation-only. This section does not claim a production master-data registry or operational steward queue exists. No source, schema, route, permission, UI, migration, test, CI, runtime, browser, database, environment, provider, import, data correction, deployment or production change is made. All 45 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, and INTERNAL_ONLY / NOT_RELEASE_READY remains. main is untouched.
