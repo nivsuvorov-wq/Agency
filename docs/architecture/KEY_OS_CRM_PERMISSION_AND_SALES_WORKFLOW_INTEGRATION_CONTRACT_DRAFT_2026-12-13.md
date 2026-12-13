@@ -5954,3 +5954,74 @@ At authoring time:
 **Next safe action:** obtain and record G0 owner decisions and the separate source-edit authorization. Once both exist, re-fetch the approved base and source files, compare them to this packet, then implement only C1–C3 as the first bounded tranche. C4 remains conditional.
 
 **Boundary:** documentation-only. No implementation branch was created; no application source, schema, policy, route, UI gate, database, environment, migration, import, test, CI, deployment or production data was changed or accessed.
+
+
+## 41. WP-08H — Owner Decision Amendments: Booking Confirmation and Agent Finance
+
+**Decision status:** owner-confirmed in the project conversation on 2026-12-13. This section supersedes conflicting proposals in §§35, 36 and 40. It records product policy only; it does not authorize source edits, tests, schema changes, migrations or release.
+
+### 41.1 Booking confirmation — no mandatory external evidence
+
+The owner explicitly rejects a mandatory developer confirmation URL, document, attachment or evidence reference for recording a booking.
+
+Approved first-release rule:
+- The booking command may be recorded without a developer confirmation document, URL or attachment.
+- The system records the authenticated staff actor and server-side operation timestamp in the canonical deal/audit trail.
+- The booking remains a KEY OS record of a reported/confirmed business event; it does not reserve, lock or mutate developer inventory.
+- Do not add a mandatory evidence field, attachment workflow, evidence-storage dependency or schema migration for this purpose.
+- Existing idempotency, trusted actor, authorization, audit/outbox, canonical lead/contact and booking-agent invariants remain mandatory.
+
+This supersedes the proposed evidence requirement in §35 D-08B-02, the conditional evidence contract in §§36 and 40, and any implementation note that treats a developer document/reference as a booking prerequisite.
+
+### 41.2 Agent finance is included in the first release
+
+The owner explicitly includes agent finance in the first-release scope. It is not deferred as a later phase.
+
+First-release finance scope must support the relevant agent-compensation lifecycle using existing finance domain concepts and per-operation authorization:
+- viewing an agent's own compensation/finance information within the approved resource scope;
+- manager review of agent compensation and related finance evidence;
+- configuring compensation where the role is explicitly granted;
+- recording payment/payout operations where the role is explicitly granted;
+- recording refund/correction operations through the existing audited domain commands;
+- reconciling recorded movements against bank-originated evidence.
+
+Authorization rules:
+- No blanket `finance.write` grant.
+- Keep operation-specific actions separate (including the existing runtime action concepts for compensation configure, pay and refund).
+- Agents may access only their own permitted compensation records and associated fields; no cross-agent visibility by default.
+- Managers receive only the manager-scoped finance access explicitly granted by policy.
+- Finance read access, compensation configuration, payment recording, refund recording and reconciliation are distinct capabilities.
+- Server-side resource and field authorization is required; UI role checks are not authorization.
+- Actual transfer of money remains bank-owned. KEY OS records, imports and reconciles evidence; it is not a bank or payment processor.
+- Expected commission, accrued compensation, recorded payout, bank movement and refund remain distinct facts and must not be conflated.
+
+Implementation impact:
+- Reclassify the agent-finance work item(s) in §39 from deferred/conditional to first-release required, subject to the same security and acceptance gates.
+- Update the first-release scope and release evidence matrix to include agent self-scope, manager oversight, operation-specific permissions, compensation configuration, payment, refund and reconciliation.
+- Reuse existing finance repositories, read models, command handlers and authorization callbacks wherever possible. Do not introduce a second ledger, compensation engine or generic finance permission.
+- Any missing route, field scope, command or projection is a separately evidenced implementation gap; do not assume that existing runtime callback wiring proves the end-to-end capability.
+
+### 41.3 Confirmed first-release policy baseline
+
+The following baseline is confirmed by the owner:
+- Booking recording: manager-only.
+- Named action: `deal.booking.record_confirmed`.
+- Developer confirmation document/link: not required.
+- Booking-agent snapshot: current lead responsible at booking time; correction remains separately audited.
+- Showing freshness: warn-only, not an automatic booking block.
+- Agent finance: included in first release with own-record scope and per-operation permissions.
+- Bank: executes actual money transfers; KEY OS records/reconciles.
+- Lead intake: manager manual intake is an acceptable temporary first-release boundary.
+- Provider adapters: deferred until a provider and its official integration contract are selected.
+- Developer inventory: external; KEY OS does not reserve or change availability.
+- Buyer Matching write-route parity: deferred unless separately brought into the approved release scope.
+
+### 41.4 Authorization state after this decision
+
+- Gate A / product-policy decisions covered by this section: **OWNER-CONFIRMED**, subject to recording the exact approval reference in the project decision log.
+- Gate B / source-edit authorization: **NOT GRANTED by this section**. The owner has confirmed product rules but has not explicitly specified the implementation branch/base SHA, exact source file allowlist (including any finance files), permitted test commands/environment and reviewer roles.
+- No implementation branch created; no application source changed; no tests, CI, runtime, database, migrations or deployment performed.
+- Existing UI booking gate remains closed until server-side authorization and acceptance pass.
+- PR #154 remains a documentation-only Draft PR.
+
+**WP-08H exit:** the booking-evidence requirement is removed; agent finance is promoted into first-release scope; permission boundaries and bank execution boundary are explicit. Source-edit authorization remains a separate gate.
