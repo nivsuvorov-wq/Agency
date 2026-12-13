@@ -1482,3 +1482,6 @@ Status: SOURCE SCAFFOLD IMPLEMENTED / TESTS AUTHORED-NOT_RUN / STORAGE NOT ENABL
 ### WP-0.4ch — statement import pipeline
 
 Status: SOURCE SCAFFOLD IMPLEMENTED / TESTS AUTHORED-NOT_RUN / NOT RUNTIME VERIFIED. Pipeline is composed in Event Core and remains disabled by default. It requires original provider bytes, archives them before candidate generation, runs exact identity duplicate lookup and exact-only movement matching, and checks statement balance arithmetic. Single exact movement candidates are still review-required; ambiguous and unmatched rows remain exceptions. Conditional archive conflicts stop for identity review. All results are in-memory; no database persistence, cash movement creation or reconciliation. No API, scheduler, credentials, bank API, live storage or deployment. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+WP-0.4ch runtime configuration: the isolated Event Core factory now accepts explicit future injection seams for the fixed Tochka account ID, read-only transport, private archive storage, exact source identity lookup and exact movement matcher. Defaults remain disabled; no credentials, bank client, database persistence, reconciliation or deployment.
