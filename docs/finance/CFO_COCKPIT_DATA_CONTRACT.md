@@ -469,3 +469,6 @@ WP-0.4ch safety refinement: pipeline enablement requires both injected read-only
 
 
 WP-0.4ci — durable statement registry design: proposed append-only import batches, statement-line occurrences, provider transaction identity index for overlapping statement periods, and append-only statement-line↔movement provenance decisions. Metadata stores keyed fingerprints, not raw provider identifiers; raw source documents remain in the private archive. Provenance is distinct from reconciliation and never changes movement facts. Owner/security decisions remain open for HMAC key lifecycle, account mapping, relationship cardinality, retention, roles and conflict handling. A pure source-level contract builder produces `not_persisted` batch/line drafts; no DB writes, schema, migration or endpoint. Tests AUTHORED / NOT_RUN.
+
+
+WP-0.4ci runtime seam: the pure statement registry draft builder is exposed through Event Core composition for later orchestration. No fingerprint key, database persistence or bank activation is configured.
