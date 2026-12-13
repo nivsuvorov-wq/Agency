@@ -313,3 +313,12 @@ Static AP-00 review froze `main` at `8b287a5b06002e3e1d3d249955182b2cf49341cc` a
 The review corrects earlier overstatements: PR #163/#164 CRM/auth source is merged into the internal Event Core candidate tree, but Local Admin still defaults to LocalJsonRepository and the fetched server does not establish a complete CRM API proxy. Developer catalogue, Buyer Matching v2, deal lifecycle and showing/property-link extension are not present in the inspected main paths. Main contains deal schema/internal create primitive and Finance schema/repository/read-model primitives, but deal and Finance HTTP routes are not mounted; Finance is not an operational ledger/UI workflow. PR #168, #160 and #151 remain open/draft donors and must not be treated as main-integrated.
 
 **Blocking migration conflict:** main already owns `020_crm_history_integrity.sql`; PR #168 proposes `020_real_estate_catalog.sql` and its registry omits main's 020. AP-01 is blocked until a unique reviewed migration registry preserves main history and records explicit donor dependencies. No migrations or tests were run. This section supersedes earlier broader descriptions of catalogue/matching and Finance source status. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 17. AP-01 migration proposal and schema blockers (2026-12-13)
+
+The bounded AP-01 migration design is documented in `KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`. It preserves the exact main SQL inventory and proposes only the schema capabilities needed for the buyer-to-commission first release. It is not an executable registry or authorization to change SQL.
+
+Static review identified a critical semantic mismatch: the selected PR #168 catalogue schema uses developer-sourced `external_availability` and source freshness, while the evolved Buyer Matching repository filters the older `key_properties.status='available'` field. Matching must be adapted to a fresh external availability observation and must not mutate or claim authority over developer stock. A purchase-only `request_type` migration is also required; ambiguous legacy intent must remain unresolved. The selected lifecycle path requires `signed_at` and manager confirmation while allowing optional attachment evidence. Developer booking confirmation remains recordable without a mandatory link/document.
+
+AP-01 remains preparation-only. No SQL/source change, migration application, PostgreSQL test, browser test or deployment acceptance was performed. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
