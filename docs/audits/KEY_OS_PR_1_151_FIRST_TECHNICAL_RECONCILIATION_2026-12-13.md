@@ -368,3 +368,23 @@ PRs #163–#167 are now confirmed merged. The previously documented dispositions
 Continue importing only bounded, independently reviewed packages based on the latest `main`. Do not merge cumulative donor branches (#145/#151) wholesale or treat preserved PRs as automatically accepted. Before each import, compare every changed path against the merge base and current `main`; record exact path counts, deletions, migration/dependency effects and verification limits. CI quota exhaustion remains a verification limitation, never a test-pass claim.
 
 **Release status: NOT RELEASE READY.** No new CI, local test, PostgreSQL, browser, deployment or production-data acceptance is claimed by this checkpoint.
+
+
+## Selective preservation of the PR #73 operating-process draft (2026-12-13)
+
+PR #73 was reviewed as a documentation-only candidate. Its two paths have different dispositions:
+
+- `docs/architecture/REPOSITORY_STATUS.md` already exists in `main`; the donor copy was not imported or used to overwrite the current main version.
+- `docs/operations/AGENCY_OPERATING_PROCESS_ARCHITECTURE_DRAFT_2026-11-01.md` did not exist in `main`. Its source blob was fetched from the original PR branch and imported unchanged as one new file. The original PR and branch remain preserved.
+
+The operating-process document is explicitly a **DRAFT**, not an approved regulation or business model. It provides a neutral customer journey, conditional supplier/property-owner flow, responsibility functions, exception handling and minimum management questions. It does not approve a segment, commission model, staffing plan, KPI targets, CRM schema or production permissions.
+
+The new document is linked from `docs/INDEX.md`. This is a selective one-file preservation, not a merge of PR #73.
+
+### Other reviewed documentation candidates
+
+- PR #70's D-04 document already exists in `main` with a different blob and a stronger `OWNER-APPROVED CONTRACT / IMPLEMENTATION PENDING` status. The older donor draft was not imported over it.
+- PR #26's high-performance agency strategy document already exists in `main` with a different blob. The donor copy was not imported over the current version.
+- PR #43 contains a broad 27-path identity/CRM documentation and spike package. It remains unreviewed at file-level in this checkpoint; no wholesale import is authorized.
+
+**Verification:** GitHub source blobs and current-main presence were inspected. No CI, local tests, PostgreSQL, browser, runtime or deployment validation was performed. The operating-process document remains planning material only.
