@@ -498,3 +498,18 @@ The canonical PostgreSQL acceptance helper `assertCrmInteractionTaskAtomicity()`
 - **Changed-payload reuse:** the same actor/key with a changed outcome returns `KEY_CRM_IDEMPOTENCY_CONFLICT`; postconditions assert the original one interaction, one task and two audit events remain unchanged.
 
 Existing incomplete-audit and audit-failure rollback specifications remain. These cases are **AUTHORED / NOT RUN**; no PostgreSQL, Node test runner, live HTTP, browser or CI acceptance was performed. CI quota remains exhausted. No database or production data was touched. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+### 2026-12-13 — CRM history integrity migration 020 authored
+
+The maintained Event Core candidate already applies migration 009 for composite contact/lead consistency. A further static review found that `key_task_assignments.task_id` and `lead_id` were independently valid FKs, so the history row could name a lead different from the referenced task.
+
+Added migration `020_crm_history_integrity.sql` and identifier-only preflight `020_crm_history_integrity_preflight.sql`:
+- composite task/lead FK for task-assignment history;
+- interaction/task composite lead/contact FKs changed from `ON DELETE SET NULL` to `ON DELETE RESTRICT`;
+- removal of the older single-column lead FKs that performed nullification;
+- no new archive state or route.
+
+This prevents hard deletion from silently detaching an interaction or leaving an open task as a hidden standalone row. Contact deletion remains restricted by existing references. The current slice has **no archive lifecycle**; any future archive command must be a separate soft-state operation with an explicit open-task policy.
+
+The guarded PostgreSQL acceptance harness now applies migration 020 twice and includes direct-SQL mismatch, delete-restriction and isolated preflight-rollback specifications. These are **AUTHORED / NOT RUN**. No Node test, PostgreSQL, HTTP, browser or CI run was performed. No production data was contacted or changed. CI quota remains exhausted. Status: `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
