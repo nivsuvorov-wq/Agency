@@ -626,3 +626,10 @@ Corrected documents: `KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md` and
 ## 19. Buyer-to-commission process contract (2026-12-13)
 
 Added `docs/operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md`, connecting buyer intake through developer inventory, matching, showing, booking, signed contract, commission basis, actual receipt, reconciliation and agent payout. It preserves the buyer-only/developer-inventory boundary, the one-deal-per-confirmed-booking model, signed-contract `won`, and the distinction between expected commission and cash received. Booking confirmation does not require a separate uploaded link/document; finance commission basis still requires verified terms/evidence. Documentation only; no source/schema/API/UI/finance calculation changed and no acceptance tests were run.
+
+
+## 20. Buyer journey traceability matrix (2026-12-13)
+
+Added `docs/audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md`. It maps all 14 buyer-to-commission steps to canonical modules/data owners, operational owners, required writes, dependencies, current source status and missing acceptance. It distinguishes source presence from runtime acceptance and records the corrected developer-owned inventory/booking boundary, signed-contract milestone, and independent Finance Core operations.
+
+The matrix is a reconciliation of existing source/audit evidence, not a fresh execution. It does not authorize code/schema/API/UI/permission or finance-policy changes. CI quota remains exhausted; no tests, PostgreSQL, browser, deployment or production-data acceptance were run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
