@@ -488,3 +488,13 @@ The canonical PostgreSQL acceptance helper `assertCrmInteractionReassignmentRace
 - Agent interaction first: interaction + follow-up + both audit events commit; the waiting manager command detects the newly changed exact open-task set and conflicts. The lead remains with the original agent until the manager refreshes the preview and explicitly hands off the new task.
 
 Fixtures use distinct contact identities and a real manager principal with the owner-approved active-agent recipient policy. These PostgreSQL acceptance cases are **AUTHORED / NOT RUN**. No DB, Node runner, actual HTTP, browser or CI acceptance was executed. CI quota remains exhausted. No production data/migrations were touched; release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+### 2026-12-13 — CRM interaction idempotency acceptance authored
+
+The canonical PostgreSQL acceptance helper `assertCrmInteractionTaskAtomicity()` now specifies three distinct retry cases:
+
+- **Concurrent identical submissions:** deterministic trigger/advisory-lock barrier proves the second command waits behind the first command-key lock, then returns the same interaction/task IDs. Assertions require one interaction, one follow-up task and exactly two audit events.
+- **Lost-response retry:** after commit, a second call with the same stable key and unchanged payload returns the original IDs as a duplicate, without appending audit events.
+- **Changed-payload reuse:** the same actor/key with a changed outcome returns `KEY_CRM_IDEMPOTENCY_CONFLICT`; postconditions assert the original one interaction, one task and two audit events remain unchanged.
+
+Existing incomplete-audit and audit-failure rollback specifications remain. These cases are **AUTHORED / NOT RUN**; no PostgreSQL, Node test runner, live HTTP, browser or CI acceptance was performed. CI quota remains exhausted. No database or production data was touched. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
