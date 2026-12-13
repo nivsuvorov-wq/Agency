@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
+import { createHash } from 'node:crypto';
 import { createTochkaStatementArchiveStorage } from '../src/tochka-statement-archive-storage.mjs';
 
 class PutObjectCommand { constructor(input) { this.input = input; } }
@@ -93,4 +94,42 @@ test('archive rejects unsupported content, invalid identities and oversized payl
     accountId: 'a', statementId: 's', body: Buffer.alloc(20 * 1024 * 1024 + 1)
   }), /invalid_statement_archive_body/);
   assert.equal(calls.length, 0);
+});
+
+
+test('archive treats a pre-existing identical artifact as idempotent and rejects content collisions', async () => {
+  const body = Buffer.from('{"statement":true}');
+  const contentSha256 = createHash('sha256').update(body).digest('hex');
+  let existingDigest = contentSha256;
+  const calls = [];
+  const client = {
+    async send(command) {
+      calls.push(command);
+      if (command instanceof PutObjectCommand) {
+        const error = new Error('precondition failed');
+        error.name = 'PreconditionFailed';
+        throw error;
+      }
+      if (command instanceof HeadObjectCommand) {
+        return { Metadata: { content_sha256: existingDigest }, ContentLength: body.length, ETag: 'existing-etag' };
+      }
+      throw new Error('unexpected_command');
+    }
+  };
+  const storage = createTochkaStatementArchiveStorage({
+    client, bucket: 'private-bank-archive',
+    commands: { PutObjectCommand, HeadObjectCommand, GetObjectCommand },
+    enabled: true
+  });
+  const same = await storage.putStatementArtifact({ accountId: 'account-1', statementId: 'statement-1', body });
+  assert.equal(same.alreadyExists, true);
+  assert.equal(same.contentSha256, contentSha256);
+  assert.equal(calls.length, 2);
+
+  existingDigest = 'f'.repeat(64);
+  await assert.rejects(
+    storage.putStatementArtifact({ accountId: 'account-1', statementId: 'statement-1', body }),
+    error => error.code === 'TOCHKA_STATEMENT_ARCHIVE_IDENTITY_CONFLICT'
+  );
+  assert.equal(calls.length, 4);
 });
