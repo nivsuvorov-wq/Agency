@@ -170,3 +170,8 @@ The migration allowlist remains draft pending the owner/security choices recorde
 ### AP-01 canonical manifest provenance (2026-12-13)
 
 The proposed canonical migration slots 021–040 now have a source identity inventory in AP-01 proposal §15. Every donor-backed slot is tied to an exact source ref and Git blob SHA; 022 is custom. These are provenance identifiers, not SHA-256 content checksums. Required rewrites are 023, 025, 028, 033 and 035. Migration 031 is deferred from first-release allowlist pending owner decision. Main baseline anchors 001, 009, 011 and protected 020 are recorded. No SQL has been authored/applied; no migration is approved by inventory completion alone.
+### AP-01 main migration dependency correction (2026-12-13)
+
+The base dependency graph is now object-level rather than shorthand. Main 003 creates key_users/interactions/tasks; 004 adds responsible_user_id and depends on 003; 005 creates key_audit_events and explicitly requires 003 + 004; 009 creates the lead/contact composite key; 011 creates key_deals and its insert trigger writes key_audit_events, therefore requiring 003/005/009. Main 020 remains protected. Proposed 022 requires 001 leads only (not users); 023 requires 003; 025 requires 005/011/023; 029 requires 005/021. Full edges and blob provenance are in proposal §§15.3–15.4.
+
+The proposed donor sequence remains static review only; fresh install requires the existing main chain through 020, while upgrade requires independently verified applied history. No SQL changes or execution occurred.
