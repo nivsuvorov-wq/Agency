@@ -697,3 +697,24 @@ Static comparison performed 2026-12-14 using current main `3b90ef0b18a423d914ac7
 ### 16.1 Catalogue migration dependency correction (2026-12-14)
 
 The catalogue repository's `appendAudit()` writes `key_audit_events`; that table is created by main migration 005, while `key_users` is created by main migration 003. Therefore canonical migration 023 has explicit object dependencies on both 003 and 005. This is a static source dependency correction; it does not approve the executable manifest or authorize applying migration 023.
+
+
+### 16.2 Owner-directed buyer intake and ordered schema slice — 2026-12-14
+
+The owner reaffirmed the first-release business model: the agency receives buyer purchase requests and works with developer-owned supply. Seller intake, seller inventory and rental workflows are excluded.
+
+The integration branch now carries the ordered schema slice:
+- `021_background_job_queue.sql`: canonicalized queue schema from the reviewed donor. It provides durable job/attempt tables only; no worker, provider delivery or reminder SLA is claimed.
+- `022_lead_request_type_purchase.sql`: adds nullable `key_leads.request_type` with the only accepted non-null value `purchase`. There is deliberately no historical backfill: without a source-data inventory, legacy/ambiguous rows remain NULL for manager review.
+- `023_real_estate_catalog.sql`: developer → project → property catalogue.
+
+The manual CRM intake contract was changed in the same branch:
+- Requires `requestType: 'purchase'`; sale/rental/unknown and missing request type are rejected.
+- Removes legacy `property` and free-text `interestType` fields from this intake contract.
+- Removes caller-controlled operational lead status; new manual leads are created as `status='new'`, with the existing qualification default untouched.
+- Scoped agent/manager lead reads now include `request_type`; NULL is displayed as requiring clarification, never silently interpreted as purchase.
+- Existing legacy/external ingresses that do not provide a trusted explicit purchase discriminator remain NULL/unresolved. No auto-classification or auto-disqualification is performed.
+
+Source tests were updated for purchase-only ingress, seller/rental rejection, server-owned initial status and request_type projection. These tests have not been executed because the available GitHub Actions jobs did not start and no local Node/PostgreSQL runtime is connected in this work session.
+
+This records the owner's direction for the bounded first-release implementation; it does not authorize applying migrations. The canonical runner/manifest, checksum ledger, preflight and disposable PostgreSQL acceptance gates remain open.
