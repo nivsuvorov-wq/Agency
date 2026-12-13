@@ -26,14 +26,14 @@ Scope: buyer purchase requests and developer-owned inventory only. No seller int
 - **#164** — manager bootstrap/MFA and Local Admin CRM workflow; 50-path integration package.
 - **#165** — exact decimal-money input boundary and tests; not a complete Finance migration.
 - **#166–#167** — security decision and infrastructure/recovery documentation.
-- **#168 remains open** — bounded developer/project/property catalogue candidate; PostgreSQL and browser acceptance not run.
+- **#168 remains open** — bounded developer/project/property catalogue candidate; 14 changed paths; PostgreSQL and browser acceptance not run.
 
 These are real forward steps. The next work should connect them into the buyer workflow, not restart the architecture.
 
 ### Integration candidates and donors that need reconciliation
-- **#160** (`integration/mvp-code-2026-12-13`, 336 commits): cumulative Phase A auth/CRM/agent workspace candidate. It is a draft PR to main. Treat as a donor/reference branch, not as a second source of truth; compare against #163/#164 and current main to identify only missing capabilities.
+- **#160** (`integration/mvp-code-2026-12-13`, 336 commits, 87 changed paths): cumulative Phase A auth/CRM/agent workspace candidate. It is a draft PR to main. Treat as a donor/reference branch, not as a second source of truth; compare against #163/#164 and current main to identify only missing capabilities.
 - **#158** (`feature/crm-interaction-http-vertical-slice`, 127 commits): donor PR based on the preservation branch, not a clean main merge target. Its initial auth/CRM slice has already been imported in bounded form by #163; inspect for residual unique changes only.
-- **#145** (`feature/key-os-twenty-workspace-foundation`, 1,527 commits): broad Twenty-inspired workspace branch. Do not merge wholesale. Extract only the operator UI needed for the 10-person workflow, reusing current CRM/calendar/tasks.
+- **#145** (`feature/key-os-twenty-workspace-foundation`, 1,527 commits, 160 changed paths): broad Twenty-inspired workspace branch. Do not merge wholesale. Extract only the operator UI needed for the 10-person workflow, reusing current CRM/calendar/tasks.
 - **#151/#152**: workflow execution and developer handoff branches depend on the broad #145 foundation. Evaluate only the concrete first-release steps that make buyer → showing → developer-confirmed booking → signed contract work. Defer generic workflow infrastructure that does not enable that path.
 - **#150**: latest workflow-step persistence candidate in a series (#146–#149 were closed without merge). Check whether its required behavior is already present in #151/#152 or main before extracting.
 - **#168**: catalogue is the first bounded business-domain extraction. Prioritize acceptance and integration of the catalogue, then buyer requirements/matching, then showing and deal steps.
@@ -53,6 +53,18 @@ These are real forward steps. The next work should connect them into the buyer w
 7. **One end-to-end rehearsal** with synthetic data for 10-person operating roles; only then decide pilot readiness.
 
 A blocker is P0 only if it prevents a real operator from safely completing one of these steps or would corrupt customer/developer/financial data. Other architecture hardening goes to later phases.
+
+## File-level overlap checkpoint (2026-12-13)
+
+GitHub changed-file lists were fetched for #160, #168 and #145:
+- #160: 87 changed paths.
+- #168: 14 changed paths; overlap with #160: 9.
+- #145: 160 changed paths; overlap with #168: 9; overlap with #160: 16.
+
+#168 paths are all under the older candidate workspace tree and include catalogue migration 020, Event Core catalogue repository/HTTP composition, Local Admin UI and focused tests. The overlap count with #160 is 9; this confirms #168 is not an unrelated new module, and the same paths must not be blindly imported twice. The exact paths are in the PR changed-file list; next compare the file contents/merge-base and current main to decide whether #168 is already partly present in #160 or has unique fixes.
+
+#145's changed-file list includes both the business workflow candidates (catalogue, buyer matching, booking/deal, calendar/showing) and many broader metadata/workflow-engine files. Treat the PR as a source pool; only pull the minimum coherent vertical slice required for the 10-person buyer workflow.
+
 
 ## PR inventory
 
