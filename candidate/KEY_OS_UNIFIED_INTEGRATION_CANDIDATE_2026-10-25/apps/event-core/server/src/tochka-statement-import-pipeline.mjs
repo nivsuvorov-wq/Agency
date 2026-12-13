@@ -1,5 +1,14 @@
 const MAX_LINES = 50000;
 const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const CURRENCY = /^[A-Z]{3}$/;
+
+function assertDate(value, field) {
+  if (typeof value !== 'string' || !DATE.test(value)) throw invalid('invalid_import_' + field);
+  const parsed = new Date(value + 'T00:00:00.000Z');
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) throw invalid('invalid_import_' + field);
+  return value;
+}
 
 function invalid(code) {
   return Object.assign(new TypeError(code), { code });
@@ -64,9 +73,17 @@ export function createTochkaStatementImportPipeline({
         status: 503
       });
     }
-    const statement = await adapter.fetchStatement({ from, to });
+    const fromDate = assertDate(from, 'from_date');
+    const toDate = assertDate(to, 'to_date');
+    if (fromDate > toDate) throw invalid('date_range');
+    const statement = await adapter.fetchStatement({ from: fromDate, to: toDate });
     if (!statement || statement.provider !== 'tochka' || statement.status !== 'Ready' ||
-        statement.importStatus !== 'normalized_not_persisted') {
+        statement.importStatus !== 'normalized_not_persisted' ||
+        typeof statement.accountId !== 'string' || !statement.accountId.trim() ||
+        typeof statement.statementId !== 'string' || !statement.statementId.trim() ||
+        !statement.period || assertDate(statement.period.from, 'statement_period_from') !== fromDate ||
+        assertDate(statement.period.to, 'statement_period_to') !== toDate ||
+        typeof statement.currency !== 'string' || !CURRENCY.test(statement.currency)) {
       throw invalid('invalid_normalized_statement');
     }
     if (!Buffer.isBuffer(statement.rawArtifactBytes) && !(statement.rawArtifactBytes instanceof Uint8Array)) {
@@ -77,7 +94,20 @@ export function createTochkaStatementImportPipeline({
     }
 
     const sourceIdentities = statement.transactions.map(row => row?.sourceIdentity);
-    if (sourceIdentities.some(value => typeof value !== 'string' || !value.startsWith('tochka:' + statement.accountId + ':')) ||
+    for (const row of statement.transactions) {
+      if (!row || typeof row.sourceTransactionId !== 'string' || !row.sourceTransactionId.trim() ||
+          row.sourceIdentity !== 'tochka:' + statement.accountId + ':' + row.sourceTransactionId ||
+          !CURRENCY.test(row.currency || '') || row.currency !== statement.currency ||
+          (row.direction !== 'inflow' && row.direction !== 'outflow')) {
+        throw invalid('invalid_statement_line_identity_currency_or_direction');
+      }
+      const bookingDate = assertDate(row.bookingDate, 'booking_date');
+      assertDate(row.valueDate, 'value_date');
+      if (bookingDate < fromDate || bookingDate > toDate) throw invalid('booking_date_outside_period');
+      if (toMicros(row.amount, 'transaction_amount') <= 0n) throw invalid('invalid_import_transaction_amount');
+      if (row.amountNat != null && toMicros(row.amountNat, 'transaction_amount_nat') <= 0n) throw invalid('invalid_import_transaction_amount_nat');
+    }
+    if (sourceIdentities.some(value => typeof value !== 'string') ||
         new Set(sourceIdentities).size !== sourceIdentities.length) {
       throw invalid('invalid_or_duplicate_source_identity');
     }
