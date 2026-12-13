@@ -19,7 +19,7 @@ test('password login replaces browser Origin and preserves the session cookie', 
     calls.push({ url: String(url), options });
     return new Response(JSON.stringify({ csrfToken }), { status: 200, headers: { 'set-cookie': '__Host-key_os_session=opaque; Path=/; Secure; HttpOnly; SameSite=Lax' } });
   }});
-  const result = await proxy({ method: 'POST', url: '/api/auth/login', headers: { origin: 'http://127.0.0.1:4173' }, body: { email: 'agent@example.test', password: 'test-password' } });
+  const result = await proxy({ method: 'POST', url: '/api/auth/login', headers: { origin: 'http://127.0.0.1:4173' }, body: { username: 'agent@example.test', password: 'test-password' } });
   assert.equal(result.status, 200);
   assert.equal(result.body.csrfToken, csrfToken);
   assert.match(result.headers['set-cookie'][0], /HttpOnly/);
