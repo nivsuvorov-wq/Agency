@@ -370,3 +370,14 @@ No canonical budget register was found in the inspected finance/marketing contra
 Budget basis is explicit: recognized P&L, cash, commitment or forecast. Actuals compare only on matching basis, currency, scope and period. Reconciled bank movements are cash actual; accrued obligations and approved/planned commitments remain separate; CRM pipeline and expected commissions are forecast only. Missing or incomparable data yields not_comparable/not_calculated, never zero.
 
 Approved budgets are immutable versions; reforecast/reallocation creates an auditable new version. Marketing budget is not actual spend or ROMI. Agent compensation budget is not accrual and cannot alter approved compensation or payable obligations. Overspend produces a review signal, not a payment block or movement mutation. Draft is not approved for schema/API/UI/runtime.
+
+
+## 7.19. Management KPI and financial-result boundary
+
+Management analytics design: `docs/analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md`.
+
+The agency scorecard must distinguish operational activity, commercial outcomes and financial outcomes. Outbound interactions, meetings and completed tasks are activity; bookings and signed/completed milestones are distinct sales outcomes; earned commission, reconciled receipts and recognized contribution margin are separate financial layers. Cash receipts must not be presented as earned revenue or profit. Agent payouts are not a second P&L expense.
+
+KPI ratios are calculated from aggregate numerators/denominators, with explicit cohort/event/accrual/cash basis, period, timezone, sample size, maturity and completeness. Never average agent percentages to derive agency conversion. Missing/zero denominator, ambiguous owner, immature cohort or incomplete attribution yields not_calculated/not_comparable/provisional, not zero.
+
+Current agent KPI and sales analytics sources are candidate read models, not proof of production wiring. Historical agent-level conversion requires ownership-at-event evidence; current responsible_user_id alone can shift historical attribution after reassignment. Qualification cannot be inferred from operational lead status. Financial KPI and ROMI remain gated by approved recognition/attribution policies.
