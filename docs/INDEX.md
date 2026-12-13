@@ -5,6 +5,8 @@
 
 ## Рекомендуемый порядок чтения
 
+- [KEY OS PR Consolidation Register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — полный GitHub inventory PR и практическая последовательность сборки работающего релиза для 10 сотрудников; это delivery register, не архитектурный аудит.
+
 - [PR #1–#151 First Technical Reconciliation](audits/KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md) — проверенные merge ancestry, отсутствующие auth/CRM файлы, cumulative donor branches и draft PR #158.
 - [PR #145 Phase A extraction decision](audits/KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md#pr-145--phase-a-extraction-and-supersession-decision-2026-12-13) — карта функций PR #145, которые уже заменены текущими реализациями, и первый безопасный этап: acceptance вместо повторного импорта.
 
