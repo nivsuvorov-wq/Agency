@@ -6708,3 +6708,87 @@ Important product distinction:
 - `app.js`: `7e3dcb801a00ac942bbe7c1528db919f8aa771db`
 
 **WP-08O exit:** post-booking lifecycle, document register and manager commission-basis flows are present in source and wired through Event Core/BFF/UI. No developer evidence is required for booking; contract copy is optional; commission-basis evidence remains mandatory for finance integrity. The highest release blocker is proving canonical auth/CRM runtime startup and protected-route acceptance. Agent finance remains deferred. No source changes, tests, CI, runtime, browser, database, migrations or deployment were performed.
+
+
+## 49. WP-08P — Canonical Runtime Activation and Attachment Infrastructure Gate
+
+**Scope:** static startup/configuration trace for the first release. Agent finance remains deferred. Source baseline: candidate tree `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`, branch `feature/key-os-phase2-won-milestone-ui`. No runtime or deployment environment was inspected.
+
+### 49.1 Runtime activation is explicitly opt-in
+
+**Event Core**
+- `server.mjs` calls `readEmployeeAuthConfig(process.env)`.
+- `KEY_OS_AUTH_ENABLED` absent or `false` returns no auth config. In that case `authRuntime` and `crmRuntime` remain null, and `createKeyHttpServer` receives `crmHandler: null`, `employeeLoginHandler: null` and `employeeLogoutHandler: null`.
+- CRM/auth endpoints are therefore not mounted in the default candidate startup. This is not a code-path failure; it is an explicit fail-closed release gate.
+- With `KEY_OS_AUTH_ENABLED=true`, startup requires the complete security configuration. Missing/invalid values throw and prevent startup; no insecure defaults are guessed.
+
+Required auth configuration keys:
+- Argon2: `ARGON2_MEMORY_COST_KIB`, `ARGON2_TIME_COST`, `ARGON2_PARALLELISM`, `ARGON2_HASH_LENGTH`, `ARGON2_SALT_LENGTH`.
+- Rate limiting: `LOGIN_RATE_LIMIT_HMAC_SECRET` (minimum 32 UTF-8 bytes), `LOGIN_RATE_LIMIT_WINDOW_SECONDS`, `LOGIN_RATE_LIMIT_MAX_ATTEMPTS`, `LOGIN_RATE_LIMIT_BLOCK_SECONDS`, `LOGIN_RATE_LIMIT_RETENTION_SECONDS`, `LOGIN_RATE_LIMIT_PRUNE_BATCH_SIZE`.
+- Sessions: `AUTH_SESSION_IDLE_TIMEOUT_SECONDS`, `AUTH_SESSION_ABSOLUTE_LIFETIME_SECONDS`.
+- Origins/body/token limits: `AUTH_ALLOWED_ORIGINS` (HTTPS origins only), `AUTH_LOGIN_MAX_BODY_BYTES`, `AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES`, `AUTH_CREDENTIAL_TOKEN_TTL_SECONDS`.
+- Credential email relay is optional, but if any relay field is configured, all of `AUTH_CREDENTIAL_MAIL_RELAY_URL`, `AUTH_CREDENTIAL_MAIL_RELAY_TOKEN` and `AUTH_PUBLIC_APP_ORIGIN` must be supplied, and the public origin must be in `AUTH_ALLOWED_ORIGINS`.
+
+**Local Admin**
+- `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` must be supplied together or both omitted.
+- If both are omitted, Local Admin initializes `LocalJsonRepository` + `KeyOsService`; `/api/runtime` reports `LOCAL_DEMO_ONLY`, and the production-connected flag is false.
+- If both are supplied, Local Admin disables demo API and forwards only the explicit CRM/auth allowlist through the BFF.
+- BFF requires Event Core URL to be loopback-only and Event Core origin to be an exact HTTPS origin. It forwards cookies/CSRF only through the controlled allowlist.
+- Canonical first-release acceptance must use paired Event Core URL/origin and protected Event Core handlers; local JSON/demo acceptance is not evidence of canonical CRM readiness.
+
+### 49.2 Private attachments are disabled by default
+
+- `createAttachmentStorageFromEnv` reads `KEY_ATTACHMENT_S3_ENABLED`; absent/false returns an explicitly disabled S3-compatible adapter.
+- When enabled, bucket and region are required; access key and secret must be supplied as a pair; optional endpoint must use HTTPS in production (HTTP loopback only in non-production).
+- `createAttachmentScannerFromEnv` returns no scanner when storage is disabled. When storage is enabled, `KEY_ATTACHMENT_CLAMAV_HOST` is mandatory; port defaults to 3310 and timeout to 120000 ms.
+- Local Admin CSP upload origins are configured separately by `KEY_OS_ATTACHMENT_UPLOAD_ORIGINS` (comma-separated HTTPS origins). If direct signed uploads are used, the actual storage origin must be allowed by the browser's connect-src policy.
+- Attachment repository rejects linking files unless they are available, clean-scanned, checksummed and scanned. It also enforces parent/deal scope.
+- Therefore, enabling CRM/auth alone does not make document upload available. The private S3-compatible store, ClamAV scanner, browser upload origin and attachment lifecycle must be configured and verified.
+- Manager commission-basis creation requires at least one valid clean-scanned attachment belonging to the deal. With attachment storage/scanning disabled, this finance workflow cannot reach its intended acceptance state.
+
+### 49.3 First-release infrastructure readiness matrix
+
+| Gate | Required state | Source-level default | Acceptance evidence needed |
+|---|---|---|---|
+| Event Core DB | Canonical PostgreSQL + approved schema/recovery baseline | Required DB URL; actual environment unknown | Isolated DB, schema version, backup/restore proof |
+| Employee auth + CRM | `KEY_OS_AUTH_ENABLED=true` + all required security config | Disabled unless explicitly enabled | Startup proof, login/session/CSRF/origin tests |
+| Local Admin BFF | Both Event Core URL and HTTPS origin | Local demo if both omitted | Runtime mode reports Event Core auth; route allowlist tests |
+| Attachment storage | Private S3-compatible store enabled | Disabled | Upload/download/retention/access tests |
+| Malware scanner | ClamAV reachable when storage enabled | Not created when storage disabled | Clean/infected/timeout/retry/quarantine evidence |
+| Commission evidence | Clean scanned deal attachment | Required by finance basis command | Positive/negative deal-scope and revoked-evidence tests |
+| External developer inventory | Separate source of truth | Not modified by KEY OS | No inventory write side effects |
+
+### 49.4 Recommended next execution order (planning only)
+
+1. Owner/operations provide the canonical environment and hosting topology; do not infer secrets or production origins.
+2. Confirm PostgreSQL isolation, migration baseline, backup and restore plan.
+3. Prepare the auth configuration manifest by key name only; secrets remain in the secret manager, never in the repository or PR.
+4. Configure the Event Core URL/origin pair and verify the BFF allowlist in a controlled environment.
+5. Provision private attachment storage and ClamAV; configure allowed upload origin.
+6. Verify protected auth, CRM, deal, document and manager-finance routes using the integrated acceptance matrix.
+7. Only after these gates pass, consider opening the booking UI gate and internal pilot.
+8. Keep deploy and production enablement as separate owner-approved gates.
+
+### 49.5 Security and scope guardrails
+
+- Never commit secrets, credentials, connection strings, signed URLs, session cookies or CSRF values.
+- Do not use the local JSON runtime for canonical acceptance.
+- Do not disable auth or malware scanning to make a demo pass.
+- Do not allow clean-file status to be supplied by the browser; it is server/scanner-owned.
+- Do not make developer evidence mandatory for booking; the commission-basis attachment is a separate downstream financial control.
+- Do not add agent finance. Existing manager finance remains manager-only.
+- No changes to Event Core startup, Local Admin, storage/scanner, schema, CI, tests, database or deployment were made in this work packet.
+
+### 49.6 Source hashes inspected
+
+- `server.mjs` (Event Core): `4037580dff511ea7193c3b73133cfbe00c733242`
+- `employee-auth-config.mjs`: `db4b426e69c0e9fb64cf6f32790b2d6d4e6aff40`
+- `http-server.mjs`: `6d0117d79269da7bb979d45274bb612ef4859f85`
+- `server.mjs` (Local Admin): `dafc906d9b51ff845a49f667e6a9bdebaac34c11`
+- `event-core-auth-proxy.mjs`: `d8a19833357420f085edf40e91feb2096f6c2bf1`
+- `attachment-storage-runtime.mjs`: `6add43e9c3e949ccfc0dc1ad1132223c26d388f7`
+- `attachment-scanner-runtime.mjs`: `440e9f1ea65a88dc53a52fdf135bd6e97e1e21ce`
+- `crm-attachment-repository.mjs`: `a6416cce63aa179b3a1bd31d10fd8fc029f14fa7`
+- `finance-repository.mjs`: `0852dd35156fd88548cd4567dda41528fb8a18c8`
+
+**WP-08P exit:** the canonical runtime and attachment prerequisites are explicit. Source code is present, but default startup is demo/local or CRM/auth-disabled unless the owner-provided environment activates the protected Event Core path. Private attachment storage/scanning is separately opt-in and required for commission-basis evidence. This packet defines readiness checks; it does not assert that any environment is configured or deployed.
