@@ -1491,3 +1491,8 @@ WP-0.4ch validation refinement: pipeline checks statement period, account/statem
 
 
 WP-0.4ch safety refinement: pipeline stays disabled unless both exact duplicate-identity and exact movement-matcher read contracts are supplied. Conditional archive retry compares existing object content digest: same digest safely resumes; different or unverifiable digest blocks for identity review. Opening/closing balance validation runs before archive write. No database or financial movement changes. Tests AUTHORED / NOT_RUN; no Actions or runtime verification.
+
+
+### WP-0.4ci — statement registry and provenance
+
+Status: DESIGN DRAFT + PURE CONTRACT BUILDER ADDED / TESTS AUTHORED-NOT_RUN / NOT PERSISTED. Draft covers immutable statement import batches, line occurrences, provider transaction identity handling across overlapping statements and append-only provenance decisions. Sensitive provider IDs use deployment-keyed HMAC fingerprints; raw statement documents remain in private archive. Provenance is not reconciliation and cannot mutate cash movements. Added metadata-only contract builder; no database, SQL migration, repository, API, scheduler or runtime activation. Owner/security approval still required for HMAC key lifecycle, account mapping, cardinality, roles, retention and conflict policy. Product remains INTERNAL_ONLY / NOT RELEASE_READY.
