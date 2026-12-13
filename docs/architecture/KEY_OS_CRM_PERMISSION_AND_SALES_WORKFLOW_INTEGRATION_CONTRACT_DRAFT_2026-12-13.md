@@ -7541,3 +7541,257 @@ A displayed capability is a convenience hint, not a grant. Every server command 
 This catalogue is derived from static findings in WP-08M through WP-08S and the previously documented CRM authorization, calendar, deal lifecycle, document register, finance and projection contracts. In particular: WP-08R records the manager overview task-row scope conflict and elapsed-time semantics; WP-08N distinguishes showing attendance from property feedback and booking; WP-08O defines deal/document/commission evidence states; WP-08Q distinguishes signed, completed and finance outcomes; WP-08S documents the manager task-scope gap and gated lead assignment.
 
 The catalogue is a proposed presentation and rule contract. It does not assert that every signal has a production-ready manager read endpoint, that freshness metadata is already exposed by every repository, or that any write gate has passed. No source code, permission policy, API/BFF route, UI, test, CI, runtime, browser, database, migration or deployment was changed.
+
+
+## 55. WP-08V — Team Workbench: Agent Capacity, Execution Quality, Outcomes and Manager Interventions
+
+**Status:** architecture / product contract proposal, documentation only. This section specifies the Team screen referenced by WP-08T and WP-08U. It composes existing manager-scoped employee directory, sales analytics, KPI and operations read models. It does not create a second performance system, new agent lifecycle, automatic ranking, compensation engine or new write permission.
+
+### 55.1 Product objective
+
+The Team screen helps a manager distinguish workload and current operational capacity; execution discipline and follow-up coverage; speed and quality of lead handling; commercial outcomes across distinct business milestones; and records requiring manager intervention.
+
+It must not reduce an agent to a single score. A large number of leads is not proof of high productivity; a low number of bookings is not proof of poor work without cohort, lead source, lead quality, tenure and time-to-maturity context.
+
+The screen is a manager operating view, not an employee surveillance feed. Only work-relevant, policy-approved CRM facts are displayed. No private device, location, personal communication or off-platform activity is inferred.
+
+### 55.2 Screen layout
+
+**A. Team overview**
+- Active agent count.
+- Leads currently assigned, where a current assignment aggregate is available.
+- Open / overdue / due-soon task aggregates only where manager-scoped data is authorized.
+- Meetings/showings today and upcoming, with event responsibilities shown from calendar scope.
+- Current active bookings, signed deals and completed deals as separate measures.
+- Source freshness and selected reporting period.
+
+Do not show task titles, descriptions, contact PII or per-task rows in a broad team overview. This preserves the WP-08R R-01 correction. Individual detail must use a separately authorized manager-scoped route.
+
+**B. Agent roster**
+Each row contains only:
+- agent display name and active status;
+- current assigned lead count (if verified);
+- open / overdue / due-soon task counts (only if manager task scope exists);
+- period lead handling / first-response indicators;
+- meeting/showing activity;
+- booking / signed / completed outcome counts;
+- KPI plan status where a plan exists;
+- data freshness and a neutral attention marker.
+
+No personal email or credential activation data is needed on the performance roster. The employee directory used for assignment may return those fields for its own purpose; do not copy them into the Team screen by default.
+
+**C. Agent detail**
+Sections:
+1. Current workload — assigned leads and task aggregates, not unrestricted task rows.
+2. Lead handling — leads received/assigned, first response coverage, response-time distribution and source/cohort context.
+3. Client work — meetings/showings, attendance, feedback and follow-up coverage as separate facts.
+4. Sales outcomes — bookings, active/cancelled bookings, signed contracts and completed deals, with attribution basis and cohort.
+5. KPI plan — target versus actual for configured metrics only.
+6. Manager attention — open WP-08U exceptions linked to the agent's authorized work.
+7. History — bounded period comparisons, no unsupported lifetime ranking.
+
+**D. Workload distribution**
+- Compare current assigned lead counts and task aggregates across active agents.
+- Show unassigned leads separately.
+- Show open, overdue and due-soon tasks separately.
+- Display meetings/showings by date and responsible agent.
+- Highlight concentration or imbalance only as descriptive facts until an owner-approved capacity model exists.
+- Do not infer free capacity from low lead count alone; agents may have different active deals, meeting schedules, task complexity or working schedules.
+
+### 55.3 Metric dictionary and attribution rules
+
+Every metric must display its unit, period, denominator where applicable, cohort date and attribution rule. Existing source attribution is heterogeneous and must not be presented as if all metrics belong to the same agent cohort.
+
+| Metric | Definition / attribution | Caveat |
+|---|---|---|
+| Leads received | Count of leads received in selected cohort; existing KPI query groups by current responsible_user_id | Not necessarily historical owner-at-receipt attribution |
+| First responses | Count of first-response events in period; attributed to actor who recorded first response | Can differ from current lead owner |
+| Average first response | Mean elapsed hours from lead received to first response; attributed to first-response actor | Display median and sample count where available; outliers affect mean |
+| Meetings logged | Outbound meeting interactions recorded in period; attributed to interaction actor | Not identical to scheduled calendar meetings/showings |
+| Appointments/showings | Calendar events in selected period; attributed to event responsible agent | Separate from interaction count and attendance |
+| Bookings | Count of bookings by booking date; attributed to immutable booking_agent_id snapshot | One lead can have multiple bookings |
+| Signed / won deals | First signed-contract lifecycle event in cohort; attributed to booking-agent snapshot | Not the same as booking count or operational completion |
+| Completed deals | Operational terminal completion in cohort; attributed to booking-agent snapshot in sales analytics | Not synonymous with signed contract |
+| Cancelled bookings | Bookings whose current state is cancelled under selected cohort; attributed to booking-agent snapshot | Distinguish cancellation count from leads with a cancelled booking |
+| Completed tasks | Tasks completed in selected period; attributed to task assignee | Not necessarily the agent responsible for the linked lead |
+| Active task count | Non-cancelled task records under source definition; attributed to task assignee / scoped lead relationship | Does not measure task effort or complexity |
+| Attendance / feedback | Recorded showing attendance and property reactions; attributed to showing responsible agent under existing contract | Missing evidence is not an inferred no-show or negative reaction |
+
+**Mandatory display rule:** if the selected metric's attribution basis differs from the roster's current assignment, label it (for example: “по ответственному сейчас”, “по автору первого ответа”, “по агенту бронирования”, “по исполнителю задачи”). Never sum or compare heterogeneous attributions as one undifferentiated “agent productivity” number.
+
+### 55.4 Quality and execution indicators
+
+The first release may show descriptive, denominator-backed indicators:
+- First-response coverage = leads with a recorded first response / leads in the same explicitly defined cohort.
+- Mean and median first-response elapsed hours, with sample count.
+- Follow-up task coverage after held showings and buyer-no-show events, using existing showing analytics definitions.
+- Open/overdue task counts where manager task scope is implemented.
+- Document checklist overdue counts per deal, if the manager deal/document read model exposes the necessary scope.
+- Booking cancellation and completion rates, using clearly stated denominators and cohort basis.
+
+Do not label these “quality score” or “customer satisfaction”. A completed task is not proof that the customer was served well. A meeting log is not proof that a meeting occurred. Attendance and property feedback are stronger but still distinct evidence.
+
+No first-release metric should infer number or quality of calls from no interaction record; customer sentiment from missing feedback; agent negligence from an overdue task without schedule/absence context; conversion quality without source and cohort maturity; or working-hours SLA from elapsed wall-clock response time.
+
+### 55.5 KPI plans and target attainment
+
+Use the existing manager KPI plan contract and metric set:
+- leads_received
+- first_responses
+- average_first_response_hours
+- meetings_logged
+- bookings
+- completed_deals
+- completed_tasks
+
+Rules:
+- Show only configured targets; absence of a plan means “план не задан”, not zero target.
+- Lower-is-better applies only to average first-response hours under current contract.
+- A zero target must not produce an invented infinite attainment percentage.
+- Null actual is unknown/not measurable, not zero.
+- Actual and target must share the same metric definition and compatible period/cohort before an attainment value is shown.
+- The current KPI plan write UI remains gated; read access does not imply write permission.
+- Calendar-day straight-line pace remains a heuristic until the owner approves calendar-day, working-day or milestone-based calculation.
+- Do not treat below-pace as an automatic performance failure or trigger compensation/reassignment.
+
+### 55.6 Comparison and fairness safeguards
+
+Permitted comparisons:
+- same metric, same time window, same cohort rule and same attribution basis;
+- prior period with equivalent duration and explicit date boundaries;
+- agent's own trend over time;
+- team aggregate with the same denominator.
+
+Comparisons that require caution or must be suppressed:
+- agents with materially different lead sources or lead maturity;
+- new agents versus established agents without tenure context;
+- booking outcomes for leads that have not had comparable time to mature;
+- counts compared without exposure volume;
+- averages with very small sample sizes;
+- current owner attribution compared to booking-agent snapshot as if equivalent.
+
+Do not publish an ordinal leaderboard or composite score in first release. If a later owner-approved ranking is requested, it requires metric governance, minimum sample sizes, cohort normalization, appeal/correction process and explicit employee policy.
+
+### 55.7 Manager intervention model
+
+| Situation | Manager response | Current gate |
+|---|---|---|
+| Unassigned lead | Open lead and assignment preview | Assignment controls remain disabled until Gate B + E2E |
+| Uneven lead distribution | Inspect lead mix and assignment history | Reassignment remains gated |
+| Overdue task concentration | Open authorized task queue and inspect context | Manager task list/detail scope is not yet established |
+| Slow first-response trend | Inspect lead cohort, source and recorded interactions | No automatic task creation or disciplinary action |
+| Missing showing attendance | Open event and record/correct attendance if authorized | Existing event/action scope and post-event precondition |
+| Follow-up coverage gap | Open showing/lead and existing task context | No automatic creation without an authorized command |
+| Stage aging / document delay | Open deal lifecycle/document register | Existing operation-specific permissions |
+| KPI below pace | Review target and actual definitions with agent | KPI plan mutation remains gated |
+| Signed-contract / completion gap | Inspect deal lifecycle and blockers | No inferred transition or forced completion |
+| Finance outcome mismatch | Open manager finance workspace | Manager-only finance operations; bank executes transfer |
+
+No “rebalance team”, “fix all overdue”, “auto-assign”, “discipline agent” bulk action or “pay agent” operation is introduced.
+
+### 55.8 Privacy, scope and security
+
+- Team roster and analytics are manager-only read surfaces under active manager authorization.
+- Agent detail must not become an indirect path to another agent's lead contacts, task descriptions, finance or private notes.
+- Aggregate cards should use minimum necessary fields and avoid contact PII.
+- Deep links resolve through existing scoped routes; a URL or record ID is never authority.
+- Agent finance remains deferred. Do not expose compensation, payout, refund or personal finance data in agent detail.
+- Manager finance stays in its own manager-authorized workspace; only explicitly approved summary measures may be composed on the manager home.
+- No email, credentials, login state or authentication secrets in analytics.
+- All filters, exports and saved views must replay server-side scope; hiding columns in UI is not authorization.
+
+### 55.9 Data freshness and partial failure
+
+- Each section displays period, timezone/date basis, generatedAt, source and freshness.
+- Agent roster may load while KPI or finance section fails; sections fail independently.
+- Failed, stale, unauthorized, missing plan and genuine zero are distinct states.
+- Do not merge current roster assignments with historical outcomes without visible attribution labels.
+- A successful command remains successful if the following analytics refresh fails; do not replay it.
+- Avoid N+1 per-agent requests; use existing bounded manager analytics/read models and fetch detail after navigation.
+- Do not cache manager-scope data across actors or allow saved filters to widen scope.
+
+### 55.10 First-release source readiness matrix
+
+| Capability | Static source finding | Team screen treatment |
+|---|---|---|
+| Active agent directory | Manager-only directory exists, bounded to 100; assignment directory includes email/credential metadata | Use minimal display name + active status; avoid unrelated metadata |
+| KPI plans and actuals | Manager KPI repository exists; seven metric keys; plan write UI gated | Read-only plan/actual display where plan exists |
+| Sales outcome analytics | Manager sales analytics includes bookings, signed/won, completed, cancelled, active and stage bottlenecks | Reuse with exact cohort and attribution labels |
+| Agent activity | Analytics includes first responses, response time, outbound interactions, meetings logged and completed tasks | Display descriptive indicators, not a single quality score |
+| Showing execution | Analytics includes appointment, attendance, feedback and follow-up coverage summaries | Keep appointment, held/no-show and follow-up distinct |
+| Workload overview | Operations overview has task aggregates but also individual task rows conflicting with D-07 | Remove rows from broad overview; aggregates only |
+| Manager task detail | Existing task list/detail read path is agent-scoped | Do not expose; separate manager scope required |
+| Lead assignment | Repository and route/UI exist, but UI controls disabled pending integration acceptance | Read/preview only if permitted; no enabled mutation |
+| Finance | Manager read model and manager operations exist | Keep manager-only; agent finance excluded |
+| Unified refresh | No fully verified command-to-projection invalidation registry | Show independent freshness; complete registry before claiming immediate consistency |
+
+### 55.11 Acceptance scenarios
+
+1. An agent with zero current assigned leads is not labelled “available” unless capacity policy and calendar/task context support that statement.
+2. Team overview shows aggregate task counts only, never individual task titles/descriptions or contact PII.
+3. Agent roster uses active-agent directory and does not expose credential activation timestamps or personal email by default.
+4. Leads received are labelled by current responsible-user attribution if that is the query basis.
+5. First responses are attributed to the actor who recorded the first response, not silently to current lead owner.
+6. Bookings and signed/completed outcomes use immutable booking-agent attribution.
+7. Completed tasks use task assignee attribution, not lead owner attribution.
+8. Meetings logged are not conflated with scheduled meetings/showings.
+9. Held/no-show attendance is not inferred from missing feedback.
+10. First-response coverage displays numerator, denominator and cohort.
+11. Null average response time is unknown, not zero.
+12. Missing KPI plan displays “план не задан”; null actual is not zero.
+13. Zero target does not produce infinite or misleading attainment.
+14. Below-pace KPI does not trigger a write, reassignment or compensation action.
+15. Agents with different cohort windows or attribution bases are not ranked together.
+16. Small-sample comparisons are marked insufficient or suppressed under an approved threshold.
+17. A manager cannot obtain agent-only task details by guessing an agent or task ID.
+18. Agent detail does not expose agent finance or another agent's private lead data.
+19. If KPI source fails but sales analytics loads, the sales section remains usable and KPI shows unavailable.
+20. A failed refresh after a manager command does not replay the command.
+21. Assignment and KPI plan controls remain gated until their individual acceptance conditions pass.
+22. Team finance summaries, if later approved, distinguish expected commission, signed deals, accrual, payout record and bank-reconciled movement.
+
+### 55.12 Owner decisions still open
+
+1. Is current assigned-lead count sufficient as first-release workload context, or is a separate manager task list/detail required?
+2. Should the Team screen include calendar capacity by working schedule, and if so who maintains agent working hours/absence data?
+3. What minimum sample size is required before displaying agent comparisons or period deltas?
+4. Which cohort basis should be the default for “leads received”: current responsible agent or historical owner at receipt? Existing KPI source currently uses current responsible user.
+5. Should a read-only manager finance summary appear on Team, or remain only in the dedicated finance workspace?
+6. Should first-release Team include source-level lead quality breakdown, subject to existing marketing attribution completeness?
+7. Are any agent performance comparisons intended for compensation or HR decisions? If yes, that is a separate governance and owner approval, not implied by this screen.
+
+### 55.13 Delivery sequence
+
+**V0 — data-scope correction (P0)**
+- Remove individual task rows/contact/task descriptions from broad operations overview.
+- Keep aggregates only; preserve existing agent task scope.
+
+**V1 — read-only team overview (P1)**
+- Active agent roster, existing sales outcome aggregates, activity and KPI read-only values.
+- Label each metric's attribution and cohort basis.
+- No ranking, composite score or write controls.
+
+**V2 — agent detail (P1)**
+- Compose existing manager sales analytics, KPI and showing summaries.
+- Add scoped manager task detail only after separate authorization design and acceptance.
+- Ensure no agent finance.
+
+**V3 — workload/capacity refinement (later)**
+- Requires owner-approved working schedule, absence, task effort/complexity and capacity definitions.
+- No “available/overloaded” claim based on raw counts alone.
+
+**V4 — intervention activation (separate gates)**
+- Lead assignment, task reassignment and KPI plan writes only after their own Gate B and canonical end-to-end acceptance.
+- No bulk or autonomous action.
+
+### 55.14 Source basis and implementation limits
+
+Static source inspection for this section covered:
+- agent-kpi-repository.mjs — manager-only KPI plans and actuals; current metric set and attribution query.
+- crm-sales-analytics-repository.mjs — booking-agent outcome attribution, response/activity and showing summaries.
+- crm-widget-aggregation-repository.mjs — comparisons, conversion and headline metric composition.
+- employee-directory-repository.mjs — active manager-only agent directory.
+- lead-assignment-repository.mjs — transactional manager assignment/handoff command, still subject to the UI integration gate.
+- Prior WP-08R / WP-08S findings — operations overview task-row scope conflict and manager task-detail gap.
+
+This section is a screen and metric contract based on static source inspection. It does not assert that every source is mounted in canonical runtime, that the manager task scope exists, or that end-to-end acceptance has passed. No source code, permission policy, API/BFF route, UI, test, CI, runtime, browser, database, migration or deployment was changed.
