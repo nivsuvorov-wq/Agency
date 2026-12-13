@@ -6,12 +6,6 @@ import { createPostgresLoginRateLimiter } from './login-rate-limiter.mjs';
 import { createPostgresAuthSessionStore } from './auth-session-store.mjs';
 import { createPrincipalResolver, createFirstSliceActionAuthorizer } from './authz.mjs';
 import { createSessionMutationVerifier } from './session-mutation-integrity.mjs';
-import { createEmployeeAuthChallengeRepository } from './employee-auth-challenge-repository.mjs';
-import { createEmployeeMfaRepository } from './employee-mfa-repository.mjs';
-import { createEmployeeMfaEnrollmentService } from './employee-mfa-enrollment-service.mjs';
-import { createEmployeeMfaPreauthService } from './employee-mfa-preauth-service.mjs';
-import { createEmployeeMfaLoginService } from './employee-mfa-login-service.mjs';
-import { createEmployeeMfaHttpHandler } from './employee-mfa-http.mjs';
 
 /**
  * Compose the first-slice Event Core employee-auth services over one canonical
@@ -27,13 +21,6 @@ export async function createEmployeeLoginRuntime({
   sessionPolicy,
   allowedOrigins,
   maxLoginBodyBytes,
-  authChallengeTtlSeconds,
-  mfaEncryptionKeyId,
-  mfaEncryptionKey,
-  mfaIssuer,
-  totpOptions,
-  mfaEnrollmentTtlSeconds,
-  mfaChallengeMaxAttempts,
   resolveTrustedClientKey
 } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
@@ -51,9 +38,6 @@ export async function createEmployeeLoginRuntime({
   if (!Array.isArray(allowedOrigins) || allowedOrigins.length === 0) {
     throw new TypeError('explicit_allowed_origins_required');
   }
-  if (typeof mfaEncryptionKeyId !== 'string' || !Buffer.isBuffer(mfaEncryptionKey) || mfaEncryptionKey.length !== 32) {
-    throw new TypeError('explicit_mfa_encryption_key_required');
-  }
   if (typeof resolveTrustedClientKey !== 'function') {
     throw new TypeError('trusted_client_key_resolver_required');
   }
@@ -64,44 +48,13 @@ export async function createEmployeeLoginRuntime({
   const credentialReader = createEmployeeLoginCredentialReader({ pool });
   const rateLimiter = createPostgresLoginRateLimiter({ ...rateLimitPolicy, pool });
   const sessionStore = createPostgresAuthSessionStore({ ...sessionPolicy, pool });
-  const challengeRepository = createEmployeeAuthChallengeRepository({ pool, maxFailedAttempts: mfaChallengeMaxAttempts });
-  const keyProvider = async requestedKeyId => requestedKeyId === mfaEncryptionKeyId
-    ? Buffer.from(mfaEncryptionKey) : null;
-  const managerMfaPolicy = async ({ actor, target }) =>
-    actor.id === target.id && target.active === true && ['manager', 'admin'].includes(actor.role);
-  const mfaRepository = createEmployeeMfaRepository({
-    pool,
-    keyProvider,
-    authorizeStartEnrollment: managerMfaPolicy,
-    authorizeConfirmEnrollment: managerMfaPolicy,
-    authorizeVerifyTotp: managerMfaPolicy
-  });
-  const enrollmentDomain = createEmployeeMfaEnrollmentService({
-    repository: mfaRepository,
-    keyProvider,
-    keyId: mfaEncryptionKeyId,
-    issuer: mfaIssuer,
-    totpOptions,
-    enrollmentTtlSeconds: mfaEnrollmentTtlSeconds
-  });
-  const enrollmentPreauth = createEmployeeMfaPreauthService({
-    challengeRepository,
-    enrollmentService: enrollmentDomain
-  });
-  const mfaLoginService = createEmployeeMfaLoginService({
-    challengeRepository,
-    mfaRepository,
-    keyProvider,
-    totpOptions,
-    sessionStore,
-    rateLimiter
-  });
-  const handleMfaRequest = createEmployeeMfaHttpHandler({
-    enrollmentService: enrollmentPreauth,
-    loginService: mfaLoginService,
-    resolveTrustedClientKey,
-    allowedOrigins,
-    maxBodyBytes: maxLoginBodyBytes
+  // MFA is explicitly deferred for every role in the first slice. Keep the
+  // route seam mounted but return a non-enumerating disabled response; do not
+  // initialize MFA keys, challenge storage or TOTP services as login prerequisites.
+  const handleMfaRequest = async () => Object.freeze({
+    status: 404,
+    body: Object.freeze({ error: 'mfa_deferred' }),
+    headers: Object.freeze({ 'cache-control': 'no-store' })
   });
   const loginService = createEmployeeLoginService({
     credentialReader,
@@ -136,8 +89,6 @@ export async function createEmployeeLoginRuntime({
   return Object.freeze({
     handleLoginRequest,
     handleMfaRequest,
-    mfaRepository,
-    challengeRepository,
     sessionStore,
     rateLimiter,
     resolvePrincipal,
