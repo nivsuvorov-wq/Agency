@@ -394,3 +394,8 @@ WP-0.4cj: documented the persistence transaction contract, including sorted advi
 
 
 WP-0.4cj integrity follow-through: the pure transaction planner revalidates the batch and every line, recomputes normalized line SHA-256 against the keyed provider transaction fingerprint, checks account/key-version/currency consistency and UUID candidate references, and rejects actor mismatch or pre-confirmed provenance. Tests added for tampered digest and immutable draft cases; AUTHORED / NOT_RUN.
+
+
+## 20. Working Product First priority correction — WP-0.4ck
+
+WP-0.4ck pauses further bank statement persistence infrastructure after WP-0.4cj. The product is an agency operating system with management finance control, not a banking system. Current Local Admin finance UI, Event Core finance repository/read model/routes and campaign financial components are retained as the working foundation. Priority is P0 daily finance usability and correct balances/cash-flow/obligations/agent compensation, P1 minimal one-account read-only Tochka import with manual exceptions, and P2 governed P&L/ROMI/budget/forecast. Root CFO Cockpit is not assumed integrated. Statement registry writer, migration 080, HMAC lifecycle and extended provenance are parked. Payment/transfer UI wording clarifies that KEY OS only records already executed bank/cash movements. Test AUTHORED / NOT_RUN; no runtime/DB/migration/browser/bank/storage acceptance. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
