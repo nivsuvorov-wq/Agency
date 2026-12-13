@@ -530,3 +530,16 @@ No lifecycle mutation route, action permission, UI control, state constraint or 
 A static review also caught a malformed PL/pgSQL dollar delimiter in the just-authored migration 020; corrected the DO block and re-fetched the file to verify it now opens/closes with `$$`. This is source-level correction only, not a SQL execution result.
 
 No Node tests, PostgreSQL, HTTP, browser or CI acceptance was run. CI quota remains exhausted. No production database/data was contacted or changed. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+### 2026-12-13 — Owner approves lead lifecycle semantic separation
+
+The owner approved the conceptual lifecycle model recorded in `KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`:
+- `closed` means agency work on the lead is finished, regardless of commercial result;
+- `won` / `lost` are commercial outcomes in the canonical deal lifecycle, not lead operational statuses;
+- `disqualified` is a qualification result, not a synonym for `closed` or `lost`;
+- `archived` is a separate soft-state that preserves history, not a delete/status shortcut.
+
+The roadmap and lifecycle contract now reflect this owner decision. Detailed operational transitions, legacy `status='qualified'` compatibility/migration, qualification permissions/corrections, loss reasons/evidence, archive open-task policy, visibility and restore behavior remain unresolved. No lifecycle migration, route, UI, action permission or workflow trigger was added. Existing `assignment_version` remains scoped to assignment/handoff concurrency.
+
+This is an owner-approved semantic decision, not implementation or production authorization. No Node tests, PostgreSQL, HTTP, browser or CI acceptance was run. CI quota remains exhausted; no production database/data was contacted or changed. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
