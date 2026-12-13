@@ -19081,3 +19081,287 @@ Recommended sequence:
 7. Defer provider-specific automation, auto-publishing, automatic optimization and budget execution.
 
 Documentation-only. No source, schema, route, permission, UI, campaign, content, asset, provider, CRM lead/contact, attribution formula, marketing directory record, budget, expense, payment, task, decision, calendar event, notification, employee record, finance event, migration, test, CI, runtime, browser, database, environment, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
+
+
+---
+
+## 95. WP-10J — Agency Marketing Operations, Campaign Planning & Lead Acquisition
+
+**Status:** documentation-only target contract. This package governs how the agency plans, launches, monitors and improves marketing campaigns and lead acquisition. It composes existing Marketing Directory, Marketing Attribution Engine/Query Engine, canonical CRM lead intake, workflow/notification infrastructure, Tasks, Decision Center, Knowledge Base and authorized Finance read models. It does not create a second contact database, campaign attribution calculator, CRM, advertising account, payment rail or autonomous media-buying agent.
+
+### 95.1 Purpose and operating principles
+
+The marketing operations layer connects business objectives to controlled campaigns and traceable demand:
+- define the audience, offer, geography, property segment and intended client journey;
+- approve campaign brief, channel, creative, landing destination and lead-capture method;
+- identify campaign, channel, source and creative consistently;
+- verify that captured inquiries become canonical CRM leads without silent loss or duplication;
+- monitor quality and downstream conversion, not just clicks or lead volume;
+- reconcile spend and commercial outcomes through authorized sources;
+- preserve consent, provenance, privacy and platform-policy requirements.
+
+Principles:
+1. No campaign launches without an accountable owner, approved brief and explicit status.
+2. Campaign metadata is not proof of spend, delivery, lead quality or commercial result.
+3. Clicks, impressions, form submissions, canonical leads, qualified leads, bookings and signed contracts are distinct events.
+4. Attribution is a governed analytical result, not a mutable field agents can overwrite.
+5. Budget authorization and actual cash movement remain outside the marketing workspace.
+6. No automated client contact, mass messaging, audience upload or ad-account mutation without a separately approved integration and permission contract.
+
+### 95.2 Scope and domain boundaries
+
+First-release design scope:
+- campaign and campaign-brief register;
+- channel and placement references using governed Marketing Directory identities;
+- audience, geography, segment, offer and landing-page metadata;
+- creative and content asset references with version/provenance;
+- UTM/tracking convention and campaign identifiers;
+- campaign approval and launch checklist;
+- lead-capture endpoint/provider reference and integration readiness;
+- canonical lead-intake trace and duplicate/rejection visibility;
+- daily/weekly performance snapshots from approved sources;
+- spend and outcome reconciliation references;
+- campaign experiment register and documented learnings;
+- campaign pause/close and archive lifecycle.
+
+Explicitly excluded:
+- ad account credentials or direct media buying;
+- automated bidding, budget pacing or spend changes;
+- a new marketing contact database or parallel lead inbox;
+- replacement of Marketing Directory or Attribution Engine;
+- autonomous creative generation/publication;
+- scraping, purchased lists or unlawful audience enrichment;
+- client messaging outside canonical communication controls;
+- agent finance, payroll or commission execution.
+
+### 95.3 Campaign object and lifecycle
+
+A campaign record includes stable ID, name, objective, owner, sponsor, status, time window, target geography, property/client segment, offer, channel/placement references, landing destination, tracking key, planned outcome, budget reference (not an authorization), linked assets, approval references, source systems and audit history.
+
+Lifecycle: draft → brief review → approved → scheduled → active → paused → completed / cancelled → archived. Transitions require capability checks and required evidence. “Approved” does not itself authorize spending. “Active” means the campaign owner has recorded that launch checks passed; it is not external proof that an ad platform is serving.
+
+A material change to audience, offer, channel, destination, tracking identity, budget reference or creative after approval requires a new version and re-review. Preserve prior versions and performance periods. A campaign cannot be silently repurposed while retaining the same attribution identity.
+
+### 95.4 Brief, objectives and audience definition
+
+The brief records:
+- business objective and linked agency objective/key result from WP-10H;
+- intended audience and eligibility/exclusion criteria;
+- property type, geography, price band and relevant inventory constraints;
+- client problem, value proposition and offer;
+- channel rationale and expected journey;
+- planned dates, owner and contributors;
+- measurement plan and primary/guardrail metrics;
+- legal, consent, brand and platform-policy review;
+- risks, assumptions and stop conditions.
+
+Audience descriptions must be purpose-limited and lawful. Do not infer sensitive traits, use protected-class proxies, or create exclusion criteria that breach applicable housing, consumer or advertising rules. Property availability and price claims must be grounded in current approved catalogue/developer data; stale inventory cannot be advertised as available. Material offer terms and disclaimers must be reviewable and versioned.
+
+### 95.5 Channel, placement and marketing identity
+
+Channels, placements, publishers, campaigns, creative variants and landing destinations reference canonical Marketing Directory identities and aliases. The workspace may hold campaign-specific metadata but must not become a second source of truth for vendor identity, channel taxonomy or attribution dimensions.
+
+Each published link carries stable campaign and source identifiers under the approved tracking convention. UTM parameters are normalized and validated; unknown values are preserved as unresolved rather than silently mapped to a guessed source. Redirects and shortened URLs must retain attribution parameters and lead-intake correlation where technically supported.
+
+A channel is not a provider integration. A campaign record referencing a social network, portal or ad platform does not prove credentials, API access, delivery or spend retrieval.
+
+### 95.6 Creative and landing-page governance
+
+Creative assets are referenced by immutable asset/version identifiers with owner, reviewer, approval, publication window, rights/provenance and expiry where applicable. Campaign changes must not overwrite previously published creative evidence.
+
+Landing pages and forms must disclose the agency identity, purpose of data collection, applicable privacy notice and contact preferences. Form fields are minimized to the stated purpose. Consent or other lawful basis is recorded according to the actual channel and jurisdiction; the system must not invent a consent state from a checkbox default or successful submission.
+
+Claims about developers, properties, mortgage terms, prices, availability, yields or delivery dates require a named source and checked-at timestamp. Unsupported claims block approval. A campaign cannot imply that KEY OS reserves developer inventory or guarantees property availability.
+
+### 95.7 Lead capture and canonical CRM intake
+
+A marketing inquiry must enter the existing canonical lead-intake path with stable external submission ID, campaign/source metadata, captured-at time, consent/provenance evidence where applicable and idempotency key. The intake contract must define:
+- accepted/rejected/duplicate outcomes;
+- validation errors and retry semantics;
+- identity/contact-point resolution;
+- attribution metadata preservation;
+- responsible owner assignment source;
+- audit and correlation IDs;
+- provider delivery/reconciliation evidence.
+
+Do not create a parallel marketing lead table as a substitute for CRM. A submitted form is not automatically a unique person or qualified lead. Duplicate submissions must not inflate lead counts. Failed or quarantined submissions remain visible to authorized operators with reason and recovery state; they must not be silently discarded or automatically attached to a possibly matching person.
+
+Provider selection, credentials and webhook verification are explicit integration decisions. No vendor is assumed configured merely because a connector or form reference appears in a brief. Manual intake fallback must remain distinguishable from provider-synchronized intake.
+
+### 95.8 Measurement and attribution boundaries
+
+The Attribution Engine and Query Engine remain authoritative for approved attribution calculations and query semantics. Campaign Operations supplies governed metadata and operational evidence; it does not recalculate attribution locally.
+
+Every metric names event, source, grain, time zone, date basis, cohort, attribution model/version, deduplication rule and freshness. Separate:
+- delivery: impressions, reach, clicks where platform evidence exists;
+- response: form starts/submissions and contact requests;
+- intake: accepted canonical leads, duplicates, rejected/quarantined submissions;
+- quality: qualified leads and eligibility/fit under governed CRM definitions;
+- funnel: showings, bookings, signed contracts and completed deals;
+- economics: authorized spend, cost measures and finance outcomes.
+
+Do not treat click-through rate as lead conversion, cost per form as cost per qualified lead, lead count as unique clients, booking as signed contract, expected commission as cash or attributed revenue as bank-reconciled receipt. Cross-channel comparisons require comparable attribution windows and cohorts. Unknown attribution remains unknown; do not force-fit it to “organic” or “direct.”
+
+### 95.9 Budget, spend and commercial reconciliation
+
+Campaign planned budget, approved spending authority, platform-reported spend, invoiced amount, paid cash and attributed commercial outcome are separate facts.
+
+The campaign workspace may display a budget reference and authorized read-only summaries, but cannot approve or transfer funds, create payments, modify finance allocations or infer cash movement. Any financial authority must use the existing approved Finance Core process and its own role/operation checks. Bank records remain the authority for actual cash movement and reconciliation. Agent finance remains DEFERRED.
+
+Budget variance is not automatically evidence of overspend or fraud; missing platform data is not zero spend. Every financial figure must show source, period, currency, tax treatment if available, reconciliation state and freshness.
+
+### 95.10 Optimization, experiments and stop rules
+
+Experiments specify hypothesis, single primary variable where practical, audience/cohort, duration, success and guardrail metrics, minimum evidence threshold, owner and decision date. Preserve variant identity and exposure evidence. Avoid declaring winners from tiny or biased samples.
+
+Optimization recommendations may include pause, revise creative, adjust landing page, investigate lead quality or continue measurement. They are advisory. A human with the appropriate external platform authority performs any actual media change outside this specification until a separate integration is approved.
+
+Stop conditions include inaccurate property claims, stale availability, consent/privacy defect, broken lead capture, material tracking loss, suspected fraud, policy/legal complaint, unexpected spend signal or severe lead-quality deterioration. Pausing the KEY OS campaign record does not automatically pause external ads; record the external action and its evidence separately.
+
+### 95.11 Permissions, approvals and audit
+
+Capabilities are separated: view campaign, create draft, edit brief, manage assets, submit for review, approve content, approve launch readiness, mark active/paused/closed, view spend, view attribution, export and administer taxonomies. Approval authority does not imply ad-account access or payment authority.
+
+Sensitive audience definitions, lead-level drill-down and financial details inherit their source permissions. Agency-wide aggregate dashboards must apply small-cohort protections and prevent re-identification through filters or exports.
+
+Audit records actor, action, timestamp, campaign/version, before/after fields, reason, approval reference and correlation ID. No credential, access token, raw sensitive form payload or unnecessary personal data is copied into audit metadata. Material campaign changes retain version history.
+
+### 95.12 Dashboards and operational queues
+
+Proposed views:
+- **Campaign Portfolio:** status, owner, objective, channel, launch window and blockers.
+- **Launch Readiness:** brief, creative, claims, consent, tracking, landing page, intake and approval checklist.
+- **Lead Intake Health:** submissions, accepted, duplicates, rejected, quarantined, retrying and unresolved.
+- **Demand Quality:** canonical lead qualification and downstream funnel by comparable cohort.
+- **Attribution & Outcomes:** approved attribution outputs with model/version and source freshness.
+- **Spend Reconciliation:** authorized spend summaries and reconciliation state, never payment controls.
+- **Experiments & Learnings:** hypothesis, variant, evidence, decision and follow-up.
+- **Exceptions:** broken links, stale claims, missing source data, intake failures, attribution gaps and stop-rule triggers.
+
+All metrics display period, denominator, source, freshness, definition and attribution version. Partial data is labelled partial; stale values are not shown as current. Drill-down rechecks CRM and Finance source permissions.
+
+### 95.13 Operating cadence and ownership
+
+Campaign owner is accountable for the brief, launch checklist, monitoring and closure. Marketing steward governs taxonomy and tracking conventions. CRM intake owner governs lead synchronization and reconciliation. Content reviewer checks claims, rights and brand. Privacy/legal reviewer handles applicable compliance. Finance owner controls financial approvals and reconciliation. Agency owner/sponsor resolves priority conflicts.
+
+Recommended cadence:
+- weekly campaign and intake health review;
+- monthly channel/cohort performance review;
+- quarterly strategy alignment and portfolio reprioritization;
+- immediate stop-rule escalation for material compliance, claim or intake failures.
+
+Meeting agendas/minutes use WP-10G; decisions use Decision Center; follow-ups use Tasks; SOPs use WP-10D; internal coordination uses WP-10E. No second marketing chat, meeting or task system is created.
+
+### 95.14 Reliability, privacy and data quality
+
+Inbound events use authenticated provider signatures where supported, bounded replay windows, idempotency and retry/backoff. Correlation IDs connect provider submission, intake attempt, canonical CRM lead and attribution event without exposing secrets. Reconciliation compares provider delivery totals with accepted/duplicate/rejected/quarantined outcomes and reports unexplained gaps.
+
+Retention is purpose- and jurisdiction-specific. Do not retain raw form payloads, tracking identifiers or audience data indefinitely by default. Access, correction, deletion/objection and legal-hold workflows follow the applicable privacy governance. Export and bulk audience access are restricted and audited.
+
+### 95.15 Implementation backlog
+
+| ID | Priority | Work item | Exit evidence |
+|---|---|---|---|
+| MKT-01 | P0 | Approve campaign object and lifecycle | Domain contract |
+| MKT-02 | P0 | Map channel/vendor identities to Marketing Directory | Canonical identity matrix |
+| MKT-03 | P0 | Approve brief, audience and offer fields | Brief schema |
+| MKT-04 | P0 | Define property-claim evidence and freshness | Claim checklist |
+| MKT-05 | P0 | Approve tracking/UTM naming and normalization | Tracking dictionary |
+| MKT-06 | P0 | Trace provider/manual intake to canonical CRM lead path | Intake source trace |
+| MKT-07 | P0 | Define duplicate, quarantine and retry reconciliation | Intake acceptance contract |
+| MKT-08 | P0 | Map approved metrics to Attribution Engine versions | Metric/source matrix |
+| MKT-09 | P1 | Define creative asset version and review lifecycle | Asset governance |
+| MKT-10 | P1 | Define launch approval and capability matrix | Permission/approval matrix |
+| MKT-11 | P1 | Define campaign portfolio and readiness views | UX specification |
+| MKT-12 | P1 | Define lead-quality and funnel cohort reporting | Cohort/denominator contract |
+| MKT-13 | P1 | Define spend reference and Finance Core read-only composition | Finance boundary contract |
+| MKT-14 | P1 | Define experiments and minimum evidence thresholds | Experiment contract |
+| MKT-15 | P1 | Define stop conditions and human external action evidence | Stop/restore playbook |
+| MKT-16 | P1 | Define webhook signature, idempotency and retry controls | Provider reliability contract |
+| MKT-17 | P1 | Define privacy, retention and export boundaries | Data governance review |
+| MKT-18 | P2 | Define campaign migration from existing spreadsheets | Provenance/migration plan |
+| MKT-19 | P2 | Define channel performance and learning review cadence | Operating handbook |
+| MKT-20 | P2 | Define adoption, source-quality and reconciliation monitoring | Operational scorecard |
+
+### 95.16 Acceptance scenarios
+
+Specification only; NOT RUN.
+
+1. Campaign has stable ID, owner, objective, status, period and version.
+2. Campaign lifecycle transitions require explicit capability and required evidence.
+3. Approval does not grant spending or ad-account authority.
+4. Material brief changes create a new version and preserve historical performance context.
+5. Campaign objective can link to WP-10H goal/key result without copying its state.
+6. Channel and vendor identities resolve through Marketing Directory or remain explicitly unresolved.
+7. Tracking identifiers follow approved normalization and preserve unknown values.
+8. Redirects preserve attribution parameters where supported.
+9. Creative assets retain immutable version, rights/provenance and review evidence.
+10. Unsupported or stale property claims block launch readiness.
+11. Landing page identifies data purpose and applicable privacy information.
+12. Form submission does not imply consent where consent was not actually obtained.
+13. Provider submission enters canonical CRM intake, not a parallel lead database.
+14. Duplicate external submission is idempotent and does not inflate unique lead counts.
+15. Failed/quarantined intake remains visible with reason and recovery status.
+16. Unknown identity is not silently attached to an existing contact.
+17. Provider absence/credentials missing are shown as not configured, not operational.
+18. Manual intake is distinguishable from provider-synchronized intake.
+19. Clicks, submissions, canonical leads, qualified leads and signed contracts remain distinct.
+20. Attribution uses approved Attribution Engine model/version and cannot be locally overridden.
+21. Unknown source is not force-classified as organic/direct.
+22. Cost per form is not labelled cost per qualified lead.
+23. Booking, signed contract, completed deal, expected commission and bank cash remain distinct.
+24. Cross-channel comparison requires compatible cohorts and attribution windows.
+25. Missing platform spend is not interpreted as zero spend.
+26. Campaign budget reference does not authorize or execute payment.
+27. Finance drill-down respects existing manager scope; agent finance remains deferred.
+28. Experiment records hypothesis, cohort, variant, duration and guardrail metrics.
+29. Insufficient sample size prevents unsupported winner declaration.
+30. Optimization recommendations do not mutate external ad accounts.
+31. Pausing campaign in KEY OS does not claim external ads were paused.
+32. Stop-rule escalation records owner, reason and evidence.
+33. Campaign-level aggregate views do not expose protected client records.
+34. Lead drill-down rechecks CRM record/field permissions.
+35. Financial details are not exposed through campaign filters, exports or cached projections.
+36. Provider webhook validates signature and replay window where supported.
+37. Retry/replay does not create duplicate canonical leads.
+38. Reconciliation exposes unexplained provider-to-CRM intake gaps.
+39. Campaign and metric audit history records actor, version, reason and approval reference.
+40. Campaign Operations creates no second CRM, contact store, attribution engine, finance ledger, task engine or autonomous media buyer.
+
+### 95.17 Open owner decisions
+
+1. Which campaign types are in first release: paid media, portals, organic content, referrals, offline?
+2. Which business objectives and WP-10H key results are mandatory on every campaign?
+3. Who owns campaign taxonomy and canonical channel/vendor identities?
+4. Which geography, property segment and offer dimensions are mandatory?
+5. What evidence and freshness window are required for property availability and price claims?
+6. Which roles can approve creative, claims, privacy and launch readiness?
+7. Is a two-person approval required for material paid campaigns?
+8. Which UTM/campaign naming convention is authoritative?
+9. Which existing lead-intake path is canonical for each provider/channel?
+10. Which provider, if any, is selected for first-release forms and webhook delivery?
+11. What is the approved fallback when provider integration is unavailable?
+12. Which attribution model/version is used for management reporting by channel?
+13. What attribution windows and cohort rules apply to portal, paid, organic and referral sources?
+14. Which campaign metrics are mandatory, and what minimum denominators apply?
+15. What constitutes a material lead-quality deterioration and a stop trigger?
+16. Who may view campaign-level spend and detailed attribution results?
+17. How are budget requests approved and linked to Finance Core without duplicating authority?
+18. Which retention period and lawful basis apply to form payloads and tracking data?
+19. Which campaign history/spreadsheets are candidates for migration?
+20. Who owns weekly campaign health, monthly performance and quarterly portfolio review?
+
+### 95.18 Readiness conclusion and next sequence
+
+**Verdict: campaign planning and lead-acquisition governance are specified, not implemented or operationally accepted.** The safest first slice is a campaign register and versioned brief, canonical channel/tracking references, explicit launch checklist, and an evidence-backed reconciliation view from lead submission to canonical CRM intake. Read-only attribution and authorized spend summaries follow only after source semantics and permissions are proven.
+
+Recommended sequence:
+1. Resolve MKT-01..MKT-08 before selecting or activating any provider.
+2. Trace the actual lead-intake route per channel and prove idempotency, duplicate handling and quarantine recovery.
+3. Reuse Marketing Directory and Attribution Engine definitions; do not create local shadow dimensions or formulas.
+4. Approve property-claim freshness, content review, privacy and launch authority.
+5. Add campaign portfolio and lead-intake health views before optimization dashboards.
+6. Introduce spend/outcome reconciliation only through authorized Finance and Attribution sources.
+7. Defer ad-account mutation, autonomous optimization, audience activation and automated client messaging.
+
+Documentation-only. No source, schema, route, permission, UI, campaign, creative asset, landing page, provider, CRM lead, attribution rule, finance event, payment, task, decision, notification, employee record, migration, test, CI, runtime, browser, database, environment, credential, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, INTERNAL_ONLY / NOT_RELEASE_READY remains, and main is untouched.
