@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import os from 'node:os';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { runMigrations } from '../src/migration-runner.mjs';
@@ -83,17 +85,55 @@ try {
     throw new Error('Runtime role must connect to keyos_test as a distinct, non-privileged role with no schema/database CREATE rights.');
   }
   const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const migrationsDir = path.resolve(serverRoot, 'sql');
+  const manifestPath = path.resolve(serverRoot, 'sql/migrations.manifest.json');
+
+  // Prove PostgreSQL transaction rollback using the real runner: run 001–022,
+  // then force a syntax failure in 023. Its DDL and ledger row must both roll back.
+  const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
+  let rollbackRefused = false;
+  try {
+    await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
+    const finalMigrationPath = path.join(rollbackFixtureDir, '023_real_estate_catalog.sql');
+    const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
+    await writeFile(finalMigrationPath, `${finalMigrationSql}\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n`, 'utf8');
+    try {
+      await runMigrations({
+        client: migrationClient,
+        migrationsDir: rollbackFixtureDir,
+        manifestPath,
+        environment: 'test',
+        confirmedDatabase: 'keyos_test',
+        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+        runtimeDatabaseUrl: runtimeUrl
+      });
+    } catch (error) {
+      rollbackRefused = /023_real_estate_catalog\.sql failed; transaction rolled back/.test(error.message);
+    }
+    if (!rollbackRefused) throw new Error('Runner did not report the deliberately failing final migration.');
+    const rollbackState = await migrationClient.query(`
+      SELECT
+        (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
+        to_regclass('public.key_developers') IS NULL AS catalogue_ddl_rolled_back
+    `);
+    if (Number(rollbackState.rows[0].ledger_rows) !== 22 || !rollbackState.rows[0].catalogue_ddl_rolled_back) {
+      throw new Error('PostgreSQL rollback failed: expected exactly 22 ledger rows and no catalogue table from migration 023.');
+    }
+  } finally {
+    await rm(rollbackFixtureDir, { recursive: true, force: true });
+  }
+
   const first = await runMigrations({
     client: migrationClient,
-    migrationsDir: path.resolve(serverRoot, 'sql'),
-    manifestPath: path.resolve(serverRoot, 'sql/migrations.manifest.json'),
+    migrationsDir,
+    manifestPath,
     environment: 'test',
     confirmedDatabase: 'keyos_test',
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 23 || first.alreadyApplied !== 0) {
-    throw new Error(`Fresh-install expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  if (first.applied.length !== 1 || first.alreadyApplied !== 22 || first.applied[0] !== '023_real_estate_catalog.sql') {
+    throw new Error(`Rollback recovery expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
   const second = await runMigrations({
@@ -188,7 +228,9 @@ try {
     status: 'PASS',
     database: 'keyos_test',
     migrationRole: process.env.KEY_OS_MIGRATION_ROLE,
-    firstRunApplied: first.applied.length,
+    rollbackFailureObserved: rollbackRefused,
+    rollbackRetainedLedgerRows: 22,
+    recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
     ledgerRows: ledger.rows.length,
     readiness
