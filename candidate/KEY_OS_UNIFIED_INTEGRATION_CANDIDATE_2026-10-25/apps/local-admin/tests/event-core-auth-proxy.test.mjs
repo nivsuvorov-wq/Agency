@@ -422,6 +422,9 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal((await get('/api/crm/finance/agent-compensation/summary?from=2026-12-01&to=2026-12-31')).status, 200);
   assert.equal((await get('/api/crm/finance/agents?limit=100&offset=0')).status, 200);
   assert.equal((await get('/api/crm/finance/cfo-snapshot?from=2026-01-01&to=2026-12-31&asOf=2026-12-31&currency=RUB')).status, 200);
+  assert.equal((await get('/api/crm/finance/journal?from=2026-12-01&to=2026-12-31&currency=RUB&layer=cash&entityType=deal&entityId=' + leadId + '&limit=100&offset=0')).status, 200);
+  assert.equal((await get('/api/crm/finance/journal?asOf=2026-12-31')).status, 400);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/finance/journal', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
   assert.equal((await get('/api/crm/finance/accounts/balances?asOf=2026-12-31')).status, 200);
   assert.equal((await get('/api/crm/finance/movements/history?from=2026-12-01&to=2026-12-31&type=commission_receipt&direction=inflow&currency=RUB&status=reconciled&dealId=' + leadId + '&limit=100&offset=0')).status, 200);
   assert.equal((await get('/api/crm/finance/movements/history?unexpected=1')).status, 400);
@@ -461,7 +464,7 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   })).status, 405);
   assert.equal((await get('/api/crm/finance/private-admin-export')).status, 404);
 
-  assert.equal(calls.length, 23);
+  assert.equal(calls.length, 24);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/finance/deals?limit=100&offset=200');
   assert.equal(calls[3].url, 'http://127.0.0.1:8787/api/crm/finance/deals/' + leadId);
