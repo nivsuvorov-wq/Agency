@@ -295,3 +295,74 @@ Then:
 - Verify partial UI failures do not show a false all-saved state; if multiple writes are introduced later, each item must expose its own save result.
 
 **Do not create:** another buyer record, shortlist table, property inventory, matching engine or separate showing-feedback store.
+
+
+## 10. WP-CRM-02 / WP-CRM-03 deep audit — Catalogue and confirmed booking
+
+### 10.1 Catalogue: current source contract
+
+Sources: `real-estate-catalog-repository.mjs`, `crm-http.mjs`, migration `023_real_estate_catalog.sql`, Local Admin `app.js`.
+
+- Canonical hierarchy is developer → project → property. Existing deals retain display snapshots while canonical nullable project/property references are stored separately.
+- Agent and manager can read catalogue records. Repository create/update is manager-only.
+- Event Core supports catalogue POST and PATCH, validates field allowlists and references, writes audit events, and writes property history for creation and price/status/details changes.
+- Local Admin has create/edit forms, but `CRM_UNAPPROVED_WRITE_GATES` intentionally disables them pending approval of catalogue permissions.
+- BFF currently allows catalogue GET only. POST/PATCH are missing.
+- Event Core catalogue handlers check manager role and mutation-request integrity, then repository manager scope. They do not invoke a dedicated named catalogue action in the first-slice action policy.
+- UI sends a fresh random `requestId`; repository stores it in audit metadata only. It is not command idempotency. Create retries are not replayed as the same result; update has no `expectedVersion` and row locking alone does not prevent stale-form last-write-wins behavior.
+- Updates accept allowed statuses but do not enforce a status transition graph.
+
+### 10.2 Catalogue status authority — unresolved consistency boundary
+
+The property status enum includes `available`, `reserved`, `sold` and `off_market`. The catalogue PATCH command can change status directly.
+
+The confirmed-booking command deliberately does **not** lock, reserve or change the property status. It resolves canonical property/project identity only; availability remains owned by the developer and is informational in KEY OS. The deal lifecycle also explicitly does not mutate property status/history.
+
+Therefore:
+- Do not claim that booking automatically changes catalogue availability.
+- Do not introduce a property-status write from the deal lifecycle as a shortcut.
+- Before enabling catalogue status edits, decide how a manager records developer-sourced availability updates, including source/evidence and last-verified time. Current catalogue schema/history records actor and before/after state but no structured provider/source or verification timestamp.
+- Decide whether manual manager changes to `reserved`/`sold` are permitted and what authoritative developer confirmation they require.
+- Keep publication/channel status separate from inventory availability.
+
+### 10.3 Booking creation: existing Event Core contract
+
+Sources: `deal-repository.mjs`, `crm-http.mjs`, `first-slice-crm-runtime.mjs`, `authz.mjs`, migration `011_crm_deals.sql`, migration `025_canonical_booking_inventory.sql`.
+
+- The UI builds `POST /api/crm/leads/:leadId/deals` from the selected lead and canonical property picker. It keeps a stable idempotency key on the form across a retry and clears it only after success.
+- Event Core handler accepts manager principals only and checks mutation-request integrity. Actor ID is derived from the trusted principal, not the body.
+- Runtime-injected `authorizeCreateDeal` additionally requires the booking agent to equal the lead's current responsible agent. The repository independently verifies the actor is active and the booking agent is an active agent.
+- Repository locks the lead, serializes the idempotency key, returns the original deal for an identical replay, and rejects key reuse with a changed payload.
+- Contact identity is derived from the locked lead; the caller cannot supply a different contact.
+- If a canonical property ID is supplied, the repository verifies that the property exists and derives project/property display snapshots. It deliberately does not require the cached property status to be available, lock inventory or update inventory status; the developer remains the reservation authority.
+- Migration 011 adds a database trigger that writes the `deal.booked` audit event in the same transaction. The deal row is immutable after creation.
+- Migration 025 adds canonical project/property foreign keys, including a composite constraint ensuring the property belongs to the selected project.
+- `deal.create` / `deal.booking.record` is not present in the current named-action policy. The UI explicitly gates booking creation until the named action and route acceptance are approved.
+- BFF currently has no `POST /api/crm/leads/:leadId/deals` allowlist entry. The UI remains gated and the route cannot be reached through the current proxy contract.
+
+### 10.4 Booking and lifecycle boundaries
+
+- Booking is a developer-confirmed fact recorded by a manager; it is not an internal KEY OS reservation command.
+- The immutable booking row and append-only deal lifecycle are separate: booking identity is stable; progress is represented by lifecycle events.
+- Lifecycle writes are idempotent, sequence-checked and serialized. Agent writes require current lead ownership; booking-agent read access alone is not write access. Managers have agency deal scope.
+- `contract_signed` requires manager authorization through the named `deal.contract.confirm_signed` action and a valid `signedAt`; a clean retained attachment is optional if supplied.
+- Developer legal teams own legal preparation and registration. KEY OS records requested/received/handoff and developer-reported milestones; it is not a legal review or registration platform.
+- Lifecycle changes do not update property status. Do not merge the booking, `won`, registration and completion milestones.
+
+### 10.5 Required decisions and implementation sequence
+
+Before opening catalogue writes:
+1. Approve manager catalogue create/update permissions, including explicit named actions or a documented equivalent role+scope contract.
+2. Decide source/evidence and verification-time requirements for inventory status and price updates.
+3. Decide whether status changes need an explicit transition graph and whether `reserved`/`sold` can be edited directly.
+4. Add request idempotency and stale-write/version behavior for create/update where retries or concurrent edits can create duplicate or lost history.
+5. Add BFF POST/PATCH only after the Event Core policy and repository contract are aligned; keep UI gates until then.
+
+Before opening booking creation:
+1. Approve a dedicated manager booking-record action (or explicitly approve the existing manager role + injected domain policy as the complete action contract).
+2. Preserve active-agent/current-lead-owner validation, trusted actor derivation, immutable booking record, exact idempotency replay and DB-trigger audit.
+3. Add the BFF POST route only after policy approval and exact UI payload validation.
+4. Keep inventory status outside booking/lifecycle writes; record only the developer-confirmed booking fact.
+5. Test duplicate retry, changed-payload key reuse, inactive booking agent, stale lead owner, mismatched property/project, two leads referring to the same property and audit atomicity.
+
+The UI gates for catalogue create/update and booking create remain in place until the complete contracts are approved and accepted.
