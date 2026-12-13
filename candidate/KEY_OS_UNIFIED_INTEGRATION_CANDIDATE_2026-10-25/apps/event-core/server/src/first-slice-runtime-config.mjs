@@ -130,7 +130,7 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
       window: totpWindow
     }),
     mfaEnrollmentTtlSeconds: positiveInteger(env, 'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS', { min: 120, max: 900 }),
-    mfaChallengeMaxAttempts: positiveInteger(env, 'KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS', { min: 1, max: 10 })
+    mfaChallengeMaxAttempts: positiveInteger(env, 'KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS', { min: 1, max: 5 })
   });
 }
 
