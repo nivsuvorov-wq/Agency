@@ -416,3 +416,45 @@ Release gates still open:
 5. Rehearse buyer request → catalogue search/matching as the next vertical slice.
 
 No production database touched. No code merged to main.
+
+
+### Latest live checkpoint — purchase intake + catalogue PR #169 (2026-12-14)
+
+- PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+- Title: `[WIP] KEY OS: purchase intake + developer catalogue for 10-person agency`
+- Branch/head: `integration/key-os-10p-catalogue` / `ea4bcc6d160d623cdcbb36af68a9ff887e0294f9`
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
+- GitHub comparison: 36 commits ahead, 0 behind, 22 changed files.
+- PR is open and draft; GitHub reports mergeable=true, mergeable_state=unstable. Do not treat this as acceptance.
+
+Ordered schema slice now present in the branch:
+- 021 queue schema (tables/indexes/triggers only; no worker/provider delivery).
+- 022 nullable purchase-only `key_leads.request_type`; only non-null value accepted is `purchase`; no historical backfill.
+- 023 developer/project/property catalogue.
+- All three SQL files omit embedded transaction wrappers; the canonical runner must own per-migration transaction and checksum ledger.
+
+Buyer intake implementation:
+- Manual CRM API requires explicit `requestType='purchase'`; sale, rental, missing request type and legacy `property`/`interestType` fields are rejected.
+- Caller-supplied operational lead status is no longer accepted; server creates manual leads with `status='new'`.
+- Scoped lead list/detail projections include `request_type`.
+- NULL legacy/external leads remain unresolved and are shown as requiring clarification; no free-text inference or automatic disqualification.
+- Source tests were updated for purchase-only ingress, seller/rental rejection, server-owned initial status and request-type projection. Tests remain unexecuted.
+
+Catalogue implementation remains as previously recorded:
+- Agent read-only; manager create/update; no DELETE.
+- Runtime composition, authenticated HTTP routes, Local Admin proxy/UI, exact decimal price, source timestamps, optimistic version checks, command idempotency, audit and property history.
+
+Latest Actions evidence on the current PR head:
+- Run 49166311344: 15 jobs failed.
+- Run 49166311393: 1 job failed.
+- All 16 jobs had empty step arrays; step inspection returned no steps; job log download returned BlobNotFound. No test/build/PostgreSQL command is evidenced as having started. These are unavailable runner executions, not code-test failures or passes.
+- No unit, PostgreSQL, migration-runner, or browser/E2E acceptance has been completed.
+
+Release gates:
+1. Implement and review canonical Event Core migration runner/manifest/checksum ledger and unknown-history refusal.
+2. Run Node 22+ Event Core and Local Admin unit tests on a real runner.
+3. Run PostgreSQL 16 fresh-install/upgrade tests for 021–023 and request_type/catalog invariants.
+4. Rehearse manager purchase intake → agent assignment → catalogue search/matching in browser.
+5. Keep PR #169 draft until all gates pass.
+
+No production database touched. No code merged into main.
