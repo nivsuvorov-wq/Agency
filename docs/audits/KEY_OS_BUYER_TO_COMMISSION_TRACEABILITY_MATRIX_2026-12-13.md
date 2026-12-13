@@ -166,3 +166,7 @@ AP-01 therefore also requires an Event Core-specific explicit manifest/runner, p
 ### AP-01 owner decisions (2026-12-13)
 
 The migration allowlist remains draft pending the owner/security choices recorded in proposal §14: migration 031 first-release scope; DB guards for showing actor/end-time and lifecycle transitions; attachment actor FK/retention; treatment of historical signed-evidence rows; availability freshness SLA; and project-only booking validity. Technical preflights (pair mismatches, lifecycle seed coverage, outbox event types, historical status/request intent) remain mandatory regardless of those choices. No schema or runtime changes have been applied.
+
+### AP-01 canonical manifest provenance (2026-12-13)
+
+The proposed canonical migration slots 021–040 now have a source identity inventory in AP-01 proposal §15. Every donor-backed slot is tied to an exact source ref and Git blob SHA; 022 is custom. These are provenance identifiers, not SHA-256 content checksums. Required rewrites are 023, 025, 028, 033 and 035. Migration 031 is deferred from first-release allowlist pending owner decision. Main baseline anchors 001, 009, 011 and protected 020 are recorded. No SQL has been authored/applied; no migration is approved by inventory completion alone.
