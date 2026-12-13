@@ -1,6 +1,6 @@
 # KEY OS — состояние репозитория и техническая инвентаризация
 
-**Дата обновления:** 2026-12-13  
+**Дата обновления:** 2026-12-14 (current main source reconciliation appended in §31)  
 **Текущая базовая ветка:** `main`  
 **Release status:** `INTERNAL_ONLY` — login and CRM handlers are source-mounted in the internal Event Core candidate under explicit owner authorization dated 2026-12-13; the reserved MFA route seam is mounted but returns `mfa_deferred`. Runtime/HTTP/PostgreSQL acceptance and production approval remain outstanding.
 
@@ -731,3 +731,28 @@ Static review of the inspected main foundation and selected donor SQL found no C
 AP-01 now requires an explicit restricted migration role separate from a non-owner runtime role. The HTTP process must not receive migration credentials. Runtime role must not own business/audit tables, perform DDL, disable triggers, escalate privileges or TRUNCATE; append-only tables permit only required INSERT/SELECT. Acceptance must inspect effective/inherited/default privileges and run positive/negative probes with actual credentials. Detailed contract: AP-01 proposal §15.7.
 
 No roles, grants, credentials, SQL or runtime source changed. No database or PostgreSQL acceptance ran. AP-01 remains PREPARATION IN PROGRESS / EXECUTION BLOCKED; INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## 31. Current main source reconciliation — 2026-12-14
+
+**Audited ref:** `main` at `b58277e42836f669461fa6c50ea3736522f10b89`. The recursive Git tree returned 903 tracked blobs without truncation. The machine-readable inventory is `KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json`; the authoritative capability/source/wiring map is `KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md`.
+
+This update supersedes earlier main/donor classifications written before the recent integration commits. The preserved `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` folder is not merely an external donor: its source is present in main. It contains 464 Event Core files and 72 Local Admin files. Event Core currently has 130 server source modules, 146 server test files and 100 SQL files (including deferred/preflight); the active migration manifest contains 001–023 only.
+
+### Confirmed current source wiring
+
+- Event Core `server.mjs` creates the canonical PostgreSQL pool, employee login runtime and first-slice CRM runtime; it passes employee login, MFA seam, CRM handler and voice transcription handler to the HTTP server.
+- First-slice CRM composition mounts lead scope, CRM repository, assignment runtime, task/contact scopes, manager manual purchase intake, employee directory and developer catalogue repositories.
+- Manual lead creation requires `requestType = purchase`; migration 022 adds a nullable discriminator and does not infer legacy rows.
+- Developer → project → property catalogue source is mounted in Event Core and migration 023 is in the active manifest.
+- Buyer matching, calendar/showing, deal lifecycle/document and Finance Core modules are present in the main source tree but are not all mounted into the current CRM HTTP composition. Their exact statuses and paths are in the current implementation catalog.
+- Local Admin has an authenticated BFF proxy and CRM/catalogue UI source. A specific wiring gap remains: `apps/local-admin/src/server.mjs` does not include `/api/crm/catalog/*` in its `crmRoute` forwarding condition, although the proxy module allowlist and browser UI callsites include those paths. The catalogue UI is therefore not end-to-end connected through the current Local Admin server.
+- Root CFO Cockpit UI/kernel/adapters remain a separate isolated financial surface, not a live Event Core ledger integration.
+
+### Migration runner status
+
+Event Core now has `src/migration-runner.mjs` and an explicit `server/sql/migrations.manifest.json` for 001–023. The runner requires separate migration credentials, explicit environment/database/role confirmation, advisory serialization, SHA-256 ledger verification and transactional DDL+ledger writes. It is not invoked on server startup. No PostgreSQL migration execution is claimed by this source reconciliation.
+
+### Verification boundary
+
+This was a static Git tree and source inspection. No GitHub Actions were triggered, no current Node suite was run, no PostgreSQL database was connected, no browser E2E was executed, and no deployment or production database was accessed. Product status remains `INTERNAL_ONLY`.
