@@ -1881,3 +1881,239 @@ Exit criteria:
 - positive/negative non-interference cases are authored and later executed under the separate project gate.
 
 **Boundary:** documentation-only. No production source, schema, migration, BFF route, UI or permission behavior changed. No tests, CI, runtime, browser, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 20. WP-AUTH-DYNAMIC-04 — API Contract & Route Enforcement
+
+**Status:** source-backed route/BFF contract audit and implementation plan. Documentation only.  
+**Purpose:** make the HTTP surface a closed, auditable projection of approved named actions and repository policy. A route is not authorized merely because it falls under \`/api/crm\`, exists in Event Core, is forwarded by the BFF, or has a UI control.
+
+### 20.1 Route authorization invariant
+
+Every externally reachable route/method must have one explicit contract row containing:
+
+1. canonical route template and HTTP method;
+2. authentication requirement and trusted principal source;
+3. named action (or explicit public/auth-only classification);
+4. resource type and resource identifier derivation;
+5. row-scope adapter and field/query projection;
+6. request schema, query allowlist and mutation-integrity requirement;
+7. repository method and transaction/idempotency guarantees;
+8. response schema and information classification;
+9. BFF exposure decision;
+10. UI exposure decision and owner approval reference.
+
+Unknown path, method, action, resource type, role, query parameter or body property fails closed. Namespace membership is routing hygiene only; it is not an authorization decision.
+
+### 20.2 Source-backed HTTP structure
+
+Inspected active branch:
+- \`apps/event-core/server/src/crm-http.mjs\`
+- \`apps/local-admin/src/event-core-auth-proxy.mjs\`
+- \`apps/event-core/server/src/authz.mjs\`
+- UI route call sites and existing \`CRM_UNAPPROVED_WRITE_GATES\` from prior audit.
+
+Findings:
+- \`crm-http.mjs\` first uses a broad \`isCrmPath\` prefix/namespace predicate, then resolves the principal and dispatches through explicit path/method branches. The namespace predicate must never be treated as the route allowlist.
+- Many branches correctly reject unsupported methods and validate query/body keys. This is a useful baseline, but the rules are distributed across a large handler.
+- Named-action checks are present on selected flows (e.g. deal document items, recontact task, showing feedback, attachments, selected lead operations). Other branches rely on role checks or repository checks and do not consistently call a named action.
+- \`authz.mjs\` explicitly documents named action authorization as separate from repository record/field scope. Its current \`KEY_OS_FIRST_SLICE_ACTION_POLICY\` is a narrow first-slice list; it does not contain all route actions currently referenced or implied by the HTTP handler.
+- The active auth module comments that the active server entrypoint intentionally does not mount employee-auth or CRM handlers pending security/release acceptance gates. Source presence is not evidence that the route is live or deployable.
+- BFF \`CRM_ROUTES\` is a separate explicit route/method/query allowlist. Its matching is path-template based and rejects methods not listed. It also checks raw path canonicalization before forwarding, bounds request/response sizes, and applies mutation protection for non-GET requests. These controls do not replace Event Core authorization.
+- BFF and Event Core route inventories are not identical. A route can exist in Event Core but be intentionally unreachable through the BFF, or be forwarded by the BFF while Event Core denies it at a later gate.
+
+### 20.3 Confirmed BFF / Event Core asymmetries
+
+The following are source-level contract discrepancies, not approval to enable anything:
+
+| Surface | BFF allowlist | Event Core handler | Contract disposition |
+|---|---|---|---|
+| Catalogue collection | GET only | GET, POST | Keep writes closed at BFF until named action, owner approval and repository policy are complete |
+| Catalogue item | No item PATCH route in inspected BFF list | PATCH | Keep unreachable; add only after explicit status-evidence policy |
+| Attachment upload intent | POST allowed | POST requires \`attachment.upload\` | BFF exposure does not make it functional; action missing from current first-slice policy and repository write scope is manager-only |
+| Attachment upload completion | POST allowed | POST requires \`attachment.upload.complete\` | Same; explicit action missing from current policy |
+| Attachment review | Review queue GET allowed; review POST absent | Review POST exists and checks \`attachment.review\` | Do not expose until action policy and manager-only repository scope are reconciled |
+| Attachment delete | DELETE absent | DELETE exists and checks \`attachment.delete\` | Keep BFF closed; add only after action/policy approval |
+| Generic record list/detail/columns/relations | GET allowed | GET implemented | Reachable read surface; must inherit WP-AUTH-DYNAMIC-01..03 policy, not role-only manager checks |
+| Generic record details PATCH | Absent | PATCH task/contact details exists | Keep closed pending named action, field allowlist and repository row scope |
+| Saved views | GET only | GET, POST, PATCH, PUT defaults, DELETE | Writes remain unreachable; reads must revalidate query capabilities at execution |
+| Metadata relation records | GET allowed | GET, POST, DELETE | Keep relation writes unreachable pending metadata action and both endpoint record scopes |
+| Metadata object fields/relations | GET routes allowed | Manager-only metadata write branches exist | BFF keeps configuration writes closed; configuration authority does not imply record access |
+| Buyer Matching | GET and suggestions GET | GET plus PUT, shortlist POST/PATCH | Writes intentionally not exposed; retain UI gate and no route expansion |
+| Lead booking | No lead-deals POST in BFF list | Event Core POST deal creation exists | Keep closed until \`deal.create\`/booking action is approved and mapped |
+| Deal lifecycle | GET/POST exposed | GET/POST implemented; transition checks include specific contract-sign action | Validate each transition action separately; route-level POST is not blanket permission for every transition |
+| Operations overview | GET exposed | GET handler returns manager overview | WP-AUTH-CRM-00 aggregate-only correction must precede any manager overview enablement |
+| Finance / analytics / KPI / marketing | Several read and write routes explicitly listed | Broad handler surface | Every operation needs domain-specific action and repository scope; \`finance.read\` is not a general write permission |
+
+The BFF must be treated as a second independent gate. A missing BFF route is an intentional deny, not an invitation to add it for parity.
+
+### 20.4 Route families and authorization contracts
+
+The route inventory is grouped by domain. This is a contract baseline; each concrete route and method must be expanded into a machine-reviewable matrix during implementation.
+
+| Route family | Read contract | Mutation contract | Key enforcement |
+|---|---|---|---|
+| Identity \`/me\`, agents | Authenticated principal; narrow directory fields | Provisioning/deactivation through auth subsystem only | Trusted session + authoritative user; no browser role claim |
+| Leads | Agent assigned scope; manager agency scope with D-05 projection | Lead create/update/assign/reassign named actions | SQL scope, field projection, mutation integrity |
+| Contacts | Agent through assigned lead; manager only narrow lead-creation lookup exception | Contact changes require explicit action and parent scope | No general manager contact browsing |
+| Tasks | Assignee/current lead owner per D-07 | Completion/cancel/handoff exact capability | No manager-wide task list/detail |
+| Timeline/interactions | Only approved assigned-lead scope | Interaction record action | No manager timeline read by implication |
+| Dynamic records | Object-specific scope and WP-AUTH-DYNAMIC-03 field policy | Explicit command actions only | No generic role-wide manager access |
+| Relations | Source + relation + target row + target field | Relation metadata writes separate from data relation writes | Both endpoint scopes |
+| Metadata/custom fields | Presentation metadata separate from values | Configuration action separate from record-value write | Parent record scope first |
+| Saved views/widgets/search | Revalidate every referenced field and record | Saved view owner/manager CRUD is not data permission | Same query policy as direct request |
+| Buyer Matching/shortlist | Explicitly approved lead scope and target inventory fields | Dedicated matching/shortlist action | No inferred write permission |
+| Catalogue | Agent/manager read only as approved | Manager catalogue command action plus provenance/evidence rules | No automatic property state change from booking |
+| Booking/deal lifecycle | Deal scope distinct from lead read | Deal create and each lifecycle transition separately authorized | Idempotency, state transition and audit |
+| Attachments | Parent scope + clean-state download | Upload, completion, review, delete separate actions | Private storage, scan state and evidence retention |
+| Calendar/attendance/feedback | Calendar scope is not feedback/timeline scope | Each event/attendance/feedback command separate | Exact event/lead/property relationship |
+| Finance | Manager read model under \`finance.read\` | Separate commission/expense/movement/compensation actions | KEY OS finance is not bank/payment execution |
+| Marketing/automation/KPI/operations | Explicit domain-specific read actions | Separate configuration and mutation actions | No generic manager permission |
+| Unknown route | Deny | Deny | 404/405/403 according to safe route contract |
+
+### 20.5 Named action coverage and route-level gaps
+
+Current first-slice policy has a limited explicit inventory. Route references and role/repository checks outside that inventory must be reconciled before activation.
+
+Required action naming convention:
+- \`<domain>.<resource>.<verb>\` for a single command;
+- distinct read actions for sensitive domains and projections;
+- separate actions for lifecycle transitions with different authority;
+- action resource descriptor must be derived server-side from validated path/body, never trusted from client-supplied owner/team claims.
+
+Minimum action families to resolve:
+- dynamic records: \`record.<object>.read\`, plus operation-specific field policy; avoid one broad \`record.read.all\`;
+- relations: \`relation.read\`, \`relation.link\`, \`relation.unlink\`, plus both endpoint scopes;
+- metadata: \`metadata.read\`, \`metadata.field.configure\`, \`metadata.relation.configure\`, \`metadata.layout.configure\`;
+- saved views: \`saved_view.read\`, \`saved_view.create\`, \`saved_view.update\`, \`saved_view.delete\`, \`saved_view.defaults.configure\`;
+- attachments: \`attachment.upload\`, \`attachment.upload.complete\`, \`attachment.review\`, \`attachment.delete\`;
+- catalogue: \`catalog.read\`, \`catalog.create\`, \`catalog.update\` (status provenance and evidence constraints remain separate);
+- booking: \`deal.create\` (or owner-approved equivalent) distinct from \`deal.document_item.*\` and lifecycle transitions;
+- operations/KPI/analytics/notifications/automation/marketing: explicit read/configure/command actions per data sensitivity and domain;
+- Buyer Matching: separate \`buyer_matching.update\`, \`shortlist.add\`, \`shortlist.update\`;
+- finance: keep existing per-command actions; do not infer them from \`finance.read\`.
+
+Names above are proposed contract identifiers, not additions to the live policy. Owner approval is required before any action is added.
+
+### 20.6 Method, request and response contract
+
+For every route:
+- enumerate allowed methods exactly; no method fallback;
+- define accepted query keys per method and reject duplicate/unknown keys;
+- define strict body schemas with unknown-key rejection, size limits and type-specific validation;
+- require mutation-integrity verification before resource mutation;
+- require stable idempotency keys for retryable commands and bind key reuse to the exact normalized payload and actor/resource;
+- define optimistic concurrency/version preconditions for mutable configuration/state where stale updates would overwrite work;
+- validate resource IDs and derive resource type/ID from the canonical route;
+- return only approved projection fields; never return repository rows wholesale;
+- set no-store for sensitive CRM responses and do not expose stack traces, SQL, tokens, raw session identifiers or internal policy details;
+- make 404/403 behavior consistent with the relevant resource existence policy;
+- treat HEAD/OPTIONS/TRACE and method-override headers explicitly; unsupported methods are denied, not implicitly forwarded.
+
+### 20.7 BFF allowlist contract
+
+BFF route table is a security boundary and must remain explicit:
+- exact canonical path template;
+- exact method set;
+- exact query parameter allowlist per method;
+- request/response byte caps;
+- timeout;
+- raw path canonicalization and encoded path rejection;
+- origin/host restriction;
+- mutation CSRF/integrity enforcement;
+- no generic wildcard route and no automatic mirroring of Event Core routes.
+
+A route is eligible for BFF exposure only after its Event Core action and repository policies are approved and its negative tests are authored. Event Core may deliberately contain internal routes not exposed by BFF. Parity means reviewed correspondence, not equal route counts.
+
+### 20.8 Route inventory completion process
+
+Implementation must generate a complete inventory from both route sources and reconcile:
+1. parse every Event Core path/method branch, including regex routes and method multiplexing;
+2. parse every BFF \`CRM_ROUTES\` entry and method/query set;
+3. normalize parameter names to canonical route templates;
+4. compare the sets in both directions;
+5. attach action, resource, adapter, projection, mutation-integrity and owner decision;
+6. classify each difference as intentional deny, approved exposure, missing contract or accidental mismatch;
+7. cross-check every UI \`crmRequest\` call against the BFF route table;
+8. verify no route is reachable through alternate path normalization, encoded separators, duplicate query keys or method override;
+9. mark routes not mounted by the active server entrypoint as source-defined but not live.
+
+This is a static inventory task. It does not authorize running the application, browser, server, integration tests or database.
+
+### 20.9 Acceptance matrix (authored, NOT RUN)
+
+| Scenario | Expected result |
+|---|---|
+| Unknown CRM path under namespace | Deny; no generic dispatch |
+| Known path with unlisted method | 405/deny; no mutation |
+| BFF path absent from allowlist | Reject before forwarding |
+| Event Core write exists but BFF method absent | Remains unreachable from UI/BFF |
+| BFF permits attachment completion but Event Core action absent | Event Core denies; route remains disabled pending policy |
+| BFF permits generic record GET | Repository enforces object row and field/query scope |
+| BFF permits operations overview | Only aggregate-safe projection after WP-AUTH-CRM-00 |
+| Duplicate or unknown query parameter | Reject before repository call |
+| Unknown body property | Reject before mutation |
+| Invalid/ambiguous resource ID | Reject before action or repository |
+| Client supplies owner/role/resource scope fields | Ignore/reject; derive trusted actor and resource server-side |
+| Mutation integrity absent/invalid | Reject before mutation |
+| Named action missing or policy dependency fails | Deny; no role-only fallback |
+| Repository scope dependency fails | Fail closed; do not return unscoped result |
+| Route exists in UI but not BFF | UI must not claim action is available; preserve explicit gate |
+| Route exists in source but server entrypoint does not mount it | Mark not live; do not claim operational availability |
+| Encoded path/dot-segment/backslash alias | Reject before forwarding |
+| HEAD/OPTIONS/method override attempts | Explicitly deny unless separately designed and approved |
+| Sensitive response | No-store; only approved response projection |
+
+### 20.10 Implementation work packages
+
+**WP-AUTH-DYNAMIC-04A — Static route inventory**
+- Extract canonical Event Core route/method inventory.
+- Extract BFF path/method/query allowlist.
+- Extract UI API call inventory.
+- Generate three-way parity report and classify every delta.
+
+**WP-AUTH-DYNAMIC-04B — Route contract registry**
+- Define typed route descriptors with action, resource resolver, adapter, request/response schema and BFF exposure.
+- Keep route dispatch explicit; do not introduce a wildcard router.
+- Reject any route lacking a descriptor.
+
+**WP-AUTH-DYNAMIC-04C — Named action coverage**
+- Resolve owner-approved actions for all sensitive reads and writes.
+- Remove role-only route authorization where a named action is required.
+- Preserve repository row/field scope as an independent gate.
+
+**WP-AUTH-DYNAMIC-04D — BFF synchronization**
+- Add/remove BFF methods only after action/scope approval.
+- Keep intentionally closed routes closed.
+- Add exact query/method contract and canonicalization cases.
+
+**WP-AUTH-DYNAMIC-04E — UI contract alignment**
+- Compare UI controls and \`crmRequest\` call sites to enabled routes.
+- Disabled/unapproved actions must be visibly unavailable and must not send requests.
+- UI visibility is not authorization.
+
+**WP-AUTH-DYNAMIC-04F — Verification and release gate**
+- Author route matrix tests for actor/action/resource/field/method/query/body/CSRF failures.
+- Verify mounted server composition separately from source route presence.
+- Execute only after the project execution gate is explicitly lifted.
+
+### 20.11 Priority and exit criteria
+
+Priority:
+1. Keep all currently unapproved writes closed at BFF and UI.
+2. Complete route inventory and classify every Event Core/BFF/UI delta.
+3. Add missing named action contracts for sensitive read and write surfaces.
+4. Align generic records, metadata, relations, saved views and widgets with WP-AUTH-DYNAMIC-03.
+5. Reconcile finance, marketing, automation, KPI and analytics by domain.
+6. Verify server mount status and release readiness independently.
+
+Exit criteria:
+- every route/method has a unique reviewed contract;
+- every route has explicit principal, named action, resource resolver, repository adapter and field projection;
+- every BFF method/query is intentionally approved and maps to an Event Core contract;
+- every UI API call maps to an enabled BFF route or is intentionally disabled;
+- all intentional route deltas are documented;
+- no generic role-only or namespace-only authorization path remains;
+- tests are authored for positive and negative cases, then run only after separate project authorization.
+
+**Boundary:** documentation-only. No production source, schema, migration, BFF route, UI or permission behavior changed. No tests, CI, runtime, browser, database, migrations or deployment were run. The active server entrypoint's mount status remains a separate release gate. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
