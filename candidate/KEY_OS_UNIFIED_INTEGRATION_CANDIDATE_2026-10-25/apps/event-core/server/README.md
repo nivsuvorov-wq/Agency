@@ -87,11 +87,11 @@ cd server
 npm install
 docker compose -f docker-compose.postgres-test.yml up -d --wait
 KEY_OS_TEST_DATABASE_URL='postgres://keyos_test:keyos_test_local_only@127.0.0.1:55432/keyos_test' \
-KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 PGSSL=disable npm run test:postgres:safe
+KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 PGSSL=disable npm run test:postgres
 docker compose -f docker-compose.postgres-test.yml down -v
 ```
 
-This compose file binds only to `127.0.0.1` and uses a disposable in-memory database volume. The safe runner verifies loopback host, exact disposable database/user, live PostgreSQL 16 version, an empty `public` schema, and absence of stale `keyos_it_*` schemas before it starts the acceptance harness. The harness creates temporary schemas and removes them afterward. The explicit opt-in flag is still required because the harness creates and drops database objects. Never use these credentials or this command against production or a database containing real client data. The PostgreSQL acceptance result remains unverified until the command has actually run successfully. The guarded PostgreSQL harness also invokes `tests/event-core-http-postgres-acceptance.mjs`, which exercises the mounted Node HTTP server with the real auth and CRM runtimes against the isolated test schema. It is an authored acceptance suite, not evidence of a passing run until the guarded command has executed successfully.
+This compose file binds only to `127.0.0.1` and uses a disposable in-memory database volume. Both `npm run test:postgres` and `npm run test:postgres:safe` invoke the same guarded runner. The runner validates the URL before opening a socket, then verifies the live database/user, PostgreSQL 16 version, TCP loopback server address, absence of relations/routines/types/extensions in `public`, and absence of stale `keyos_it_*` schemas. The acceptance harness repeats the live-target guard itself, so direct invocation of `tests/postgres-acceptance.mjs` cannot bypass the target checks. The harness creates random temporary schemas and removes only those schemas afterward. The explicit opt-in flag is still required because the harness creates and drops database objects. Never use these credentials or this command against production or a database containing real client data. The PostgreSQL acceptance result remains unverified until the command has actually run successfully. The guarded PostgreSQL harness also invokes `tests/event-core-http-postgres-acceptance.mjs`, which exercises the mounted Node HTTP server with the real auth and CRM runtimes against the isolated test schema. It is an authored acceptance suite, not evidence of a passing run until the guarded command has executed successfully.
 
 ### Authentication/RBAC primitives and automated gates
 
