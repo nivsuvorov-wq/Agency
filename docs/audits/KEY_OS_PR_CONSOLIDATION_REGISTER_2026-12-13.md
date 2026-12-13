@@ -383,3 +383,36 @@ Do not rerun Actions or claim test results until quota is restored. The source r
 - Added explicit HTTP coverage for manager PATCH with optimistic version and agent write denial / no-delete boundary.
 - Current Local Admin proxy is restored to the 167-line main implementation plus two explicit catalogue route patterns (169 lines total); no duplicated proxy body remains.
 - Automated Actions runs described above were not executed on a runner. No test result is claimed.
+
+
+### Corrected live checkpoint — PR #169 (2026-12-14)
+
+The preceding checkpoints above are historical snapshots. The current live GitHub state is:
+- PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+- Branch/head: `integration/key-os-10p-catalogue` / `16784b7ea744028739386a0141b9ae4d7dc3d9ac`
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
+- Comparison: 24 commits ahead, 0 behind, 15 changed files.
+- PR remains open and draft; GitHub reports mergeable=true, mergeable_state=unstable. This is not test acceptance.
+
+Static source review confirmed:
+- Catalogue paths are inside the CRM authentication boundary.
+- `createFirstSliceCrmRuntime` constructs and injects `createRealEstateCatalogRepository(pool)`.
+- Agent read and manager write are represented in the named action policy; repository methods independently reject non-manager writes.
+- The UI displays create/edit forms only for manager sessions.
+- No DELETE route is exposed.
+- Exact decimal-string price input, source timestamps, optimistic version checks, idempotency records, audit events and append-only property history are implemented in source.
+
+Automated workflow evidence:
+- Run 49165136017 (source-tree CI): 15 jobs failed.
+- Run 49165136044 (CRM compatibility audit): 1 job failed.
+- All 16 jobs returned empty step arrays; step inspection returned no steps; job-log download returned BlobNotFound. Therefore no test/build/PostgreSQL command is evidenced as having started. These are not test failures from executed code and not passes.
+- No unit, PostgreSQL or browser/E2E test has been executed by this work session.
+
+Release gates still open:
+1. Canonical migration runner/manifest and checksum contract acceptance. Migration 023 is not to be applied before this.
+2. Execute Event Core and Local Admin unit tests on a usable Node 22+ runtime.
+3. PostgreSQL acceptance for migration 023 and catalogue write/read/version/idempotency behavior.
+4. Browser rehearsal for manager create/update and agent read-only use.
+5. Rehearse buyer request → catalogue search/matching as the next vertical slice.
+
+No production database touched. No code merged to main.
