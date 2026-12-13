@@ -195,6 +195,7 @@ PR #145 остаётся открытым Draft и сохраняется как
 **Рабочая ветка:** `integration/pr145-phase-a-extraction-2026-12-13` (изолирована от main; PR #145 и donor branch сохранены).
 
 На ветке подготовлен адаптированный A1 slice:
+- `sql/MIGRATION_REGISTRY.md` — явный allowlist 001–020; три preflight SQL-файла помечены как ручные diagnostics и исключены из auto-apply.
 - `sql/020_real_estate_catalog.sql` — каталог застройщиков, проектов и объектов; provenance/freshness; внешняя доступность отдельно от внутренней сделки; версии записей; append-only property history; idempotency command ledger. Ветка имеет уникальную последовательность 001–020, без параллельных вариантов 020–023.
 - `src/real-estate-catalog-repository.mjs` — manager-only create/update, read для активных agent/manager, exact decimal price strings, обязательные timestamps проверки фактов, idempotency и optimistic concurrency.
 - `src/first-slice-crm-runtime.mjs` и `src/crm-http.mjs` — композиция репозитория и authenticated GET/POST/PATCH endpoints.
