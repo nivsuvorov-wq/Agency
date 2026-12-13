@@ -155,10 +155,10 @@ test('cash summary preserves unavailable aggregates instead of rendering fabrica
 
 test('agent payout history labels actual movement date separately from compensation month', () => {
   const panelStart = appSource.indexOf('function renderCrmFinancePanel');
-  const panelEnd = appSource.indexOf('\\nasync function createBuyerNoShowRecontactTask', panelStart);
+  const panelEnd = appSource.indexOf('\nasync function createBuyerNoShowRecontactTask', panelStart);
   const panel = appSource.slice(panelStart, panelEnd);
   assert.match(panel, /Дата фактической выплаты/);
   assert.match(panel, /Месяц вознаграждения/);
-  assert.match(panel, /x\\.movement_date/);
-  assert.match(panel, /x\\.compensation_month/);
+  assert.match(panel, /x\.movement_date/);
+  assert.match(panel, /x\.compensation_month/);
 });
