@@ -121,7 +121,8 @@ test('pipeline does not overwrite an existing archived statement and stops for i
   const guarded = createTochkaStatementImportPipeline({
     adapter: { getStatus: () => ({ configured: true }), async fetchStatement() { calls.push(['fetch']); return statement(); } },
     archiveStorage: blockedArchive,
-    identityLookup: { async findExistingSourceIdentities() { calls.push(['identityLookup']); return []; } }
+    identityLookup: { async findExistingSourceIdentities() { calls.push(['identityLookup']); return []; } },
+    movementMatcher: { async findExactMatches() { calls.push(['movementMatcher']); return []; } }
   });
   const result = await guarded.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
   assert.equal(result.archiveStatus, 'conditional_create_conflict');
@@ -203,7 +204,9 @@ test('pipeline continues after an identical archive retry but routes conflicting
   };
   const guarded = createTochkaStatementImportPipeline({
     adapter: { getStatus: () => ({ configured: true }), async fetchStatement() { return statement(); } },
-    archiveStorage: conflictingArchive
+    archiveStorage: conflictingArchive,
+    identityLookup: { async findExistingSourceIdentities() { return []; } },
+    movementMatcher: { async findExactMatches() { return []; } }
   });
   const result = await guarded.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
   assert.equal(result.archiveStatus, 'conditional_create_conflict');
