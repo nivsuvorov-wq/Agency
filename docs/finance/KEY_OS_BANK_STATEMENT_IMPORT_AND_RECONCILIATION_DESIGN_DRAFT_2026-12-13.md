@@ -341,3 +341,19 @@ Initial adapter constraints:
 
 **Still not approved:** exact account selection/ID, legal account owner details, currency, authentication mode, credential storage, sample statement, secure storage provider, and permission separation. This owner decision does not authorize connection, credentials, ingestion code, schema, migration or runtime activation.
 
+
+
+## 17. WP-0.4cf — Tochka adapter scaffold in Event Core (2026-12-13)
+
+Implemented a disabled-by-default `createTochkaBankStatementAdapter` in the isolated Event Core candidate and composed it into `createFirstSliceCrmRuntime().bankIntegrations.tochka`. This is a genuine adapter boundary, not a live bank connection.
+
+The scaffold:
+- fixes the initial scope to one configured Tochka `accountId`;
+- defines the asynchronous transport seam (`initStatement`, `getStatement`) corresponding to the provider statement lifecycle;
+- strictly validates statement ID, configured account identity, final `Ready` status, statement currency, opening/closing balances, unique provider transaction IDs, booking/value dates, positive decimal amounts, direction and transaction currency;
+- normalizes source transaction identity as `tochka:<accountId>:<transactionId>` and retains booking date and value date separately;
+- preserves `amount` and `amountNat` separately; `amountNat` is source-reference-only pending approved FX policy;
+- labels every normalized row `import_candidate_not_reconciled` and returns `cashMovementCreated=false`; no DB writes, canonical movement creation, reconciliation, file storage or payment methods exist;
+- exposes status as `awaiting_account_and_api_transport` until exact account ID and API transport are supplied.
+
+The transport does not yet implement HTTP endpoints, JWT/token acquisition, secret storage, retries/rate limits or exact raw-Tochka-JSON mapping. Those remain API/auth integration tasks after account credentials and a safe secret store exist. The strict normalized envelope is an internal adapter contract, not a claim that raw provider JSON already matches it. Tests authored, NOT_RUN. No Actions, DB, migration, runtime deployment, live bank request or bank data handling.
