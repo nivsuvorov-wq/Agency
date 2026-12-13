@@ -473,3 +473,19 @@ Required correction before using this as an operational SLA signal:
 | Aggregate team workload | Manager operational overview is present in UI/source | Aggregate view is manager-only; task-level detail within it needs a separate policy decision |
 
 Do not widen any of these surfaces based on the manager role alone. Any approved change must be reflected in the named action policy, SQL field projection, BFF route, UI and positive/negative acceptance matrix.
+
+
+### 12.5 Priority override — security projection before new write routes
+
+The findings in §§12.1–12.3 take precedence over enabling new Buyer Matching, catalogue, booking or attachment writes.
+
+**WP-AUTH-CRM-00 — reconcile existing manager read projections first**
+1. Remove contact phone/email from manager lead list/detail projections unless a distinct owner-approved field capability is granted. Decide explicitly whether a minimal contact display name is allowed.
+2. Until an explicit task-queue permission is approved, make the manager operations overview aggregate-only: workload counts and due/overdue totals without task IDs, titles, descriptions, contact labels or direct task details.
+3. If the owner later approves a limited task queue, add a dedicated named action and exact row/field scope; do not grant general manager task read.
+4. Add positive and negative API/SQL acceptance cases proving manager lead visibility does not expose contact PII, manager operations does not expose unapproved task fields, and agents cannot cross-read other agents' records.
+5. Correct the 48-hour signal's interaction lower bound and define working-time SLA before relabeling it as a response-SLA measure.
+
+**Exit:** current read surfaces comply with D-05/D-07/D-08 before any additional write permission is enabled.
+
+After WP-AUTH-CRM-00 is accepted, proceed with WP-AUTH-CRM-01 (complete route/action/scope matrix), then Buyer Matching/catalogue/booking and attachment integration in the sequence above. This is a priority correction to §6, not an authorization to change code now.
