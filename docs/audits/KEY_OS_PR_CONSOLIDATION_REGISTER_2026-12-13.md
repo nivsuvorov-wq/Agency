@@ -492,3 +492,20 @@ Next practical gates:
 4. Only then proceed to manager buyer intake → agent catalogue read/matching browser acceptance.
 
 No production database touched. No code merged to main.
+
+
+### Follow-up checkpoint — migration runner behavioral test coverage (2026-12-14)
+
+- PR #169 head at this checkpoint: `e9bcf5f948ca2caa06b4ddcbc444619297999f86` (before this register update).
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`.
+- PR remains open and draft; GitHub mergeability is a branch-diff signal only, not acceptance.
+- Added behavior-level test cases using an isolated PostgreSQL-client test double:
+  - Fresh install applies the ordered 001–023 sequence and records all checksums.
+  - Second invocation is idempotent.
+  - Changed source bytes for an applied migration trigger checksum refusal before new work.
+  - Unknown migration history is refused.
+  - A simulated failure rolls back the failed migration and its ledger write, retaining earlier committed migrations.
+- Tightened the migration-role guard to require database-level CREATE privilege (without role-level CREATEDB) as well as CREATE on `public`; this supports the initial `pgcrypto` extension bootstrap while keeping the role non-superuser.
+- Updated PR description and migration-runner audit note to describe the actual implementation and remaining acceptance gates.
+- Tests are authored, not executed. The test double does not substitute for a real PostgreSQL 16 acceptance run. No database was connected or migrated; no production access; no CI rerun due exhausted monthly quota.
+- Next: execute the focused Node 22+ test file and full suites when a runner is available; then run the disposable PostgreSQL 16 fresh-install and failure/rollback scenarios. Keep PR draft until evidence exists.
