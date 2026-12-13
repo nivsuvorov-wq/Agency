@@ -124,6 +124,7 @@ test('rejects line identity, period, amount, direction and currency mismatches',
 
 test('rejects invalid timestamp, balance diagnostics and invalid candidate list', () => {
   assert.throws(() => build(prepared(), { importedAt: '2026-12-13T10:00:00' }), /invalid_registry_imported_at/);
+  assert.throws(() => build(prepared(), { actorRef: null }), /invalid_registry_actor_ref/);
   assert.throws(() => build(prepared({ balanceCheck: null })), /registry_balance_check_required/);
   assert.throws(() => build(prepared({ balanceCheck: { ...prepared().balanceCheck, openingBalance: 'NaN' } })), /registry_opening_balance_invalid/);
   const value = prepared();
