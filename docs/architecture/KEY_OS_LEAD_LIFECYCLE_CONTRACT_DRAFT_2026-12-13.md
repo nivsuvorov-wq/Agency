@@ -5,6 +5,8 @@
 **Source baseline:** Event Core `key_leads`, CRM scope/creation repositories, first-slice action policy, canonical `key_deals` and the program roadmap.  
 **Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
 
+> **Current business-scope override (owner clarification, 2026-12-13):** first-release request type is buyer `purchase` only, working with developer-owned supply. Any historical sections below that mention seller/owner-side `sale`, seller intake, seller-owned property, owner mandates or secondary-market workflows are superseded and are not implementation requirements. Investment remains a purchase purpose; rental remains unresolved/manager review and is not relabelled as purchase. Do not add seller fields to intake or buyer request details.
+
 ## 1. Purpose
 
 Define the boundaries between a lead's operational work state, qualification result, commercial outcome and archive state. These are separate dimensions. A single overloaded `status` field must not represent all four.
