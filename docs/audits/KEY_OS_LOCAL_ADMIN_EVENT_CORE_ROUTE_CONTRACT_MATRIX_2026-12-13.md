@@ -133,3 +133,35 @@ This aligns the BFF surface with the deferred-MFA policy. It does not activate M
 2. No end-to-end browser test currently proves form-level retry behavior; the lead and interaction fixes are source-reviewed only.
 3. Repository unit and PostgreSQL acceptance specifications exist for transactionality, concurrency, audit and idempotency, but none were executed in this review.
 4. The first-slice HTTP contract does not yet prove the whole path against a live auth runtime, real CRM repositories and PostgreSQL in one run.
+
+## 10. Role and record-scope audit — manager lead/contact separation
+
+### Finding
+
+The owner-approved policy distinguishes:
+- manager `lead.read.agency`: read agency-wide lead records, including unassigned leads;
+- agent `contact.read.via_assigned_lead`: read contact data only through at least one currently assigned lead;
+- manager lead visibility does not grant contact details, tasks, interactions, contact search, or exports.
+
+The manager-specific SQL methods previously selected `contact_id`, joined `key_contacts`, and returned contact name, phone and email. That exceeded the approved manager lead-read scope.
+
+### Corrective changes
+
+- `listAllLeadsForManager()` now selects only lead-domain fields and assignment metadata; it no longer joins `key_contacts` or returns `contact_id` / contact PII.
+- `getLeadForManager()` applies the same minimized projection.
+- Agent lead list/detail projections remain unchanged and retain contact fields under the agent's assigned-lead scope.
+- Local Admin manager list and detail now display a clear message that contact data is available to the responsible agent, rather than rendering absent values as if the contact were missing.
+- Repository test specifications assert that manager list/detail SQL contains no contact join, contact ID or contact PII columns while retaining access to unassigned agency leads.
+
+### Other role checks confirmed by source review
+
+- Agent lead reads are scoped by `responsible_user_id = principal.userId` in SQL.
+- Manager lead reads use dedicated manager-only repository methods; no admin/operations fallback exists.
+- Contact detail repository rejects manager/admin/operations and requires an agent plus an assigned linked lead.
+- Task list/detail is agent-only and uses the owner-approved predicate: task assignee OR current owner of its linked lead. Standalone tasks are excluded by the mandatory lead join.
+- Task status mutation is narrower than task visibility: current task assignee only, with named action permission, locked transition policy and transactional audit.
+- Assignment and reassignment are manager-only; repository resolves actor from trusted auth runtime and checks target eligibility and versions inside the transaction. Reassignment/handoff remains a distinct capability, not a side effect of manager lead-read.
+
+### Evidence boundary / follow-up
+
+This is static source review plus authored repository test specifications; tests were not run. No PostgreSQL or browser acceptance is claimed. Verify that every manager read route returns the minimized projection and that actual HTTP responses do not reintroduce contact fields through serialization. Preserve the current deny-by-default boundary for admin/operations and broad search/export.
