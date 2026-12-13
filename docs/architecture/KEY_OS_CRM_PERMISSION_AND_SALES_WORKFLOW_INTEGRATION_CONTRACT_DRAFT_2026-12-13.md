@@ -5385,3 +5385,228 @@ Do not show invented conversion rates, inferred availability, or a single blende
 **Next package WP-08E:** a concise release evidence register and acceptance workbook: every gate mapped to exact test/evidence, owner, execution environment, result and defect reference. This should be prepared before source changes so implementation and acceptance remain traceable.
 
 **Boundary:** documentation-only. No source, schema, action policy, route, UI gate, database, credentials, environment, migration, import, test, CI, deployment or production data changed or accessed.
+
+
+## 38. WP-08E — Release Evidence Register and Acceptance Workbook
+
+**Status:** evidence register and acceptance specifications prepared; all execution results remain **NOT RUN**. This section does not approve release, grant permissions, authorize source edits, or claim that any test has passed.
+
+### 38.1 Evidence rules and status vocabulary
+
+Every release assertion must have a stable evidence ID and an attributable artifact. The following statuses are the only permitted values:
+
+- `NOT RUN` — test/evidence has not been produced.
+- `BLOCKED` — cannot run because a prerequisite, owner decision, environment or implementation is missing.
+- `PASS` — expected result observed and evidence reviewed by the designated approver.
+- `FAIL` — expected result not observed; defect must be recorded.
+- `WAIVED` — explicitly accepted residual risk, with named approver, rationale, scope, expiry and compensating control. P0 security/privacy and data-integrity failures are not waivable for real-data release.
+
+A test run is not a pass merely because a command exited zero. The artifact must show environment identity, build/commit, test case, timestamp, actor/runner, inputs or fixture ID, actual result, expected result and reviewer. Redact secrets and unnecessary personal data.
+
+### 38.2 Evidence record schema
+
+Each executed case must produce a record with these fields:
+
+| Field | Requirement |
+|---|---|
+| Evidence ID | Stable ID from this register |
+| Gate | G0–G7 |
+| Requirement / assertion | Exact behavior being verified |
+| Source/build | Repository, branch, commit SHA and build identifier |
+| Environment | Local, disposable acceptance/staging or production; production only where separately approved |
+| Data fixture | Synthetic fixture ID or approved sanitized dataset reference |
+| Preconditions | Required owner decision, configuration and seeded state |
+| Execution | Test command or documented manual procedure and runner |
+| Expected result | Deterministic acceptance criterion |
+| Actual result | Observed outcome, not paraphrased expectation |
+| Status | NOT RUN / BLOCKED / PASS / FAIL / WAIVED |
+| Artifact | CI run, test report, redacted request/response, audit trace, screenshot or reconciliation report |
+| Defect | Issue/PR reference for every FAIL |
+| Reviewer | Named technical/business approver and review date |
+| Notes | Limits, deviations, waiver expiry or follow-up |
+
+Evidence must be immutable or versioned. Re-running a test creates a new run record; it must not overwrite a prior failure.
+
+### 38.3 Gate register — current state
+
+| Gate | Evidence group | Required approver role | Execution environment | Current status |
+|---|---|---|---|---|
+| G0 Owner policy | EV-G0-01..06 | Product/business owner | Document review | BLOCKED — decisions pending |
+| G1 Runtime | EV-G1-01..07 | Technical owner / operations | Disposable acceptance | BLOCKED — canonical runtime not proven |
+| G2 Data | EV-G2-01..08 | Data owner / technical owner | Disposable acceptance | BLOCKED — schema/import/restore evidence absent |
+| G3 Security | EV-G3-01..12 | Security owner / product owner | Disposable acceptance | BLOCKED — acceptance not run |
+| G4 Core journey | EV-G4-01..12 | CRM process owner / QA | Disposable acceptance | BLOCKED — booking route/action gap and policy decisions |
+| G5 Finance | EV-G5-01..10 | Finance owner / technical owner | Disposable acceptance | BLOCKED — reconciliation acceptance absent |
+| G6 Operations | EV-G6-01..08 | Operations owner | Disposable acceptance | BLOCKED — operational controls not evidenced |
+| G7 Pilot | EV-G7-01..07 | Product owner / pilot owner | Approved limited pilot | BLOCKED — prior gates not passed |
+
+Role labels are placeholders for accountable functions, not assumed named individuals. Each must be assigned before execution. No gate may be marked PASS by the person who produced the evidence alone where independent review is required.
+
+### 38.4 G0 — Owner policy evidence
+
+| Evidence ID | Acceptance assertion | Required artifact |
+|---|---|---|
+| EV-G0-01 | Booking named action identifier and manager-only scope explicitly approved | Signed/recorded decision with exact action ID, role and approver |
+| EV-G0-02 | Developer booking confirmation evidence type and verification owner defined | Decision record specifying reference/attachment rules, source and verifier |
+| EV-G0-03 | Showing stale/unknown availability behavior selected | Explicit block or warn-only decision |
+| EV-G0-04 | Finance per-operation read/write roles approved | Action-to-role matrix, including evidence revoke and reconciliation |
+| EV-G0-05 | Append-only correction/reversal model approved | Decision covering original fact, reason, actor and audit history |
+| EV-G0-06 | Manual intake or named external provider selected | Decision naming intake boundary, provider owner and official contract if applicable |
+
+**Pass rule:** all six decisions are explicit, internally consistent, attributable to the owner and reflected in the policy register. Silence or prior assistant recommendations do not count as approval.
+
+### 38.5 G1 — Canonical runtime evidence
+
+| Evidence ID | Acceptance assertion | Required artifact |
+|---|---|---|
+| EV-G1-01 | Local Admin is configured in paired Event Core proxy mode | Redacted configuration manifest showing both required origin settings |
+| EV-G1-02 | Proxy forwards only the intended protected API routes | Route inventory and positive/negative route tests |
+| EV-G1-03 | Event Core auth and CRM handlers are actually mounted | Startup/readiness evidence from the configured acceptance instance |
+| EV-G1-04 | Employee authentication configuration is complete | Redacted configuration validation; no secrets in artifact |
+| EV-G1-05 | Database connection and schema readiness are verified | Health/readiness result and migration inventory |
+| EV-G1-06 | Attachment storage/scanner is ready if evidence attachments are enabled | Upload, scan, quarantine and authorized retrieval test report |
+| EV-G1-07 | Demo/local JSON mode is not used as canonical acceptance proof | Environment manifest and test-run metadata |
+
+**Pass rule:** a fresh authenticated session traverses Local Admin → Event Core → isolated PostgreSQL and, where enabled, attachment storage. The evidence identifies the exact commit and environment. Process liveness alone is insufficient.
+
+### 38.6 G2 — Data integrity and recovery evidence
+
+| Evidence ID | Acceptance assertion | Required artifact |
+|---|---|---|
+| EV-G2-01 | Migration inventory is deterministic and reviewed | Ordered migration list, checksums and review sign-off |
+| EV-G2-02 | Migrations apply cleanly to a fresh disposable database | Migration run log and resulting schema version |
+| EV-G2-03 | Existing supported upgrade path is verified | Upgrade run log from the approved prior schema fixture |
+| EV-G2-04 | Seed/import mapping is deterministic and deduplication rules hold | Dry-run report with source counts and create/update/skip/conflict/invalid totals |
+| EV-G2-05 | Canonical lead/contact/deal identity is preserved | Referential-integrity report and sampled record reconciliation |
+| EV-G2-06 | Audit/outbox facts are consistent with committed mutations | Transaction-level test report and audit/outbox samples |
+| EV-G2-07 | Backup completes and restore succeeds in isolation | Backup identifier, restore log and integrity checks |
+| EV-G2-08 | Cutover/rollback procedure is rehearsed | Timed rehearsal report, decision points and verified recovery outcome |
+
+**Pass rule:** no unexplained count delta, orphaned canonical reference, checksum ambiguity, missing audit record or unverified backup. No production migration/import is implied by these tests.
+
+### 38.7 G3 — Security and privacy evidence
+
+| Evidence ID | Acceptance assertion | Required artifact |
+|---|---|---|
+| EV-G3-01 | Anonymous and inactive users cannot access protected CRM/finance routes | Negative API test report |
+| EV-G3-02 | Agent cannot read another agent's lead/contact/task data | Cross-owner resource-scope denial report |
+| EV-G3-03 | Manager aggregate overview does not leak individual task data contrary to policy | Response-field assertion report |
+| EV-G3-04 | Contact PII is filtered by server-side role and field policy | Field-level positive/negative response matrix |
+| EV-G3-05 | Relations cannot bypass parent-resource scope | Relation traversal and nested projection denial report |
+| EV-G3-06 | Filters/sorts/groups/exports cannot reveal unauthorized fields or rows | Query-shape and export negative tests |
+| EV-G3-07 | Saved views/custom metadata re-evaluate current policy at read time | Policy-change replay test |
+| EV-G3-08 | UI capability hiding is not relied on as authorization | Direct API invocation with hidden/disabled UI action |
+| EV-G3-09 | Named action is required for every protected write | Missing-action and wrong-action denial tests |
+| EV-G3-10 | Mutation origin/CSRF and idempotency protections work | Invalid/missing token, origin and retry test report |
+| EV-G3-11 | Attachments enforce authorization, scanning and retention | Cross-user download, malicious fixture quarantine and retention tests |
+| EV-G3-12 | Logs and errors do not disclose secrets or unnecessary PII | Redacted log/error review and automated secret scan artifact |
+
+**Pass rule:** every P0 security/privacy assertion passes. A UI-only restriction, unverified policy callback or local role label cannot satisfy this gate.
+
+### 38.8 G4 — CRM core journey evidence
+
+| Evidence ID | Acceptance assertion | Required artifact |
+|---|---|---|
+| EV-G4-01 | Lead intake creates one canonical lead and preserves provider/manual source provenance | Intake API and canonical record trace |
+| EV-G4-02 | Duplicate intake follows deterministic deduplication policy | Duplicate/replay report with no unintended second lead |
+| EV-G4-03 | Assignment updates responsible agent and dependent KPI/task projections | Command response and projection comparison |
+| EV-G4-04 | Task lifecycle rejects invalid terminal-state transitions | State-transition test matrix |
+| EV-G4-05 | Calendar/showing commands preserve distinct appointment and feedback facts | Command and read-model assertions |
+| EV-G4-06 | Stale/unknown property availability follows the owner-selected policy | Positive/negative freshness test report |
+| EV-G4-07 | Booking POST traverses the exact BFF allowlist route | Proxy request/response trace and neighboring-route denials |
+| EV-G4-08 | Booking Event Core branch checks approved named action | Authorized, missing-action and wrong-action tests |
+| EV-G4-09 | Booking evidence is required and auditable under approved policy | Evidence link, actor, timestamp and verification test |
+| EV-G4-10 | Deal contact and booking-agent snapshot derive from canonical lead invariants | Domain repository test report |
+| EV-G4-11 | Idempotent retry returns same deal; changed payload conflicts | Repeated command report and database uniqueness evidence |
+| EV-G4-12 | No inventory mutation occurs; dependent projections refresh without write replay | Before/after inventory comparison and projection refresh trace |
+
+**Pass rule:** the full journey succeeds in proxy mode with synthetic fixtures and all negative cases pass. Booking remains gated until EV-G4-07 through EV-G4-12 pass.
+
+### 38.9 G5 — Finance evidence and reconciliation
+
+| Evidence ID | Acceptance assertion | Required artifact |
+|---|---|---|
+| EV-G5-01 | Deal finance drill-down is restricted to approved manager scope | Authorized and unauthorized read test |
+| EV-G5-02 | Expected commission is distinct from accrued/received amounts | Read-model fixture and field-level assertion |
+| EV-G5-03 | Commission basis references deal, period, amount/rate and source | Command/audit/read-back trace |
+| EV-G5-04 | Evidence add/revoke retains history and reason | Evidence lifecycle audit trace |
+| EV-G5-05 | Expense requires approved fields and supporting evidence | Valid/invalid expense command report |
+| EV-G5-06 | Movement records require external bank/source reference | Valid/invalid movement command report |
+| EV-G5-07 | Reconciliation matches or explicitly records mismatch | Reconciliation report with unmatched and matched samples |
+| EV-G5-08 | Compensation/payout facts are separately classified | Calculation-to-payout evidence report |
+| EV-G5-09 | No KEY OS command executes or initiates a bank transfer | Route inventory and negative integration test |
+| EV-G5-10 | Unauthorized finance roles/actions and agent finance reads are denied | Role/action matrix test report |
+
+**Pass rule:** every displayed financial figure has a defined semantic class and traceable source. Expected commission, basis, evidence, accrual, bank receipt, expense, movement and payout must not be collapsed into one ambiguous balance.
+
+### 38.10 G6 — Operational readiness evidence
+
+| Evidence ID | Acceptance assertion | Required artifact |
+|---|---|---|
+| EV-G6-01 | Logs carry safe correlation/request/resource context | Redacted structured log sample |
+| EV-G6-02 | Logs/errors exclude tokens, credentials and unnecessary PII | Automated scan and manual review |
+| EV-G6-03 | Readiness distinguishes app liveness from auth/DB/storage readiness | Health-check test report |
+| EV-G6-04 | Failed command and failed post-commit projection refresh are distinguishable | Fault-injection trace; no command replay |
+| EV-G6-05 | Outbox backlog/failure and stale projections are observable | Alert/dashboard demonstration |
+| EV-G6-06 | Backup age, capacity and dependency failures have alert ownership | Alert routing and runbook test |
+| EV-G6-07 | Support can diagnose and correct a seeded failure using runbooks | Tabletop or controlled recovery exercise |
+| EV-G6-08 | Incident, access revocation and data-correction ownership is assigned | Approved operations roster and escalation procedure |
+
+**Pass rule:** an operator who did not implement the feature can identify the failure, determine whether the write committed, and follow the documented recovery path without unsafe replay.
+
+### 38.11 G7 — Pilot authorization evidence
+
+| Evidence ID | Acceptance assertion | Required artifact |
+|---|---|---|
+| EV-G7-01 | All prior mandatory gates have approved PASS evidence | Gate summary signed by approvers |
+| EV-G7-02 | Pilot scope, users, roles and data boundary are explicit | Approved pilot charter |
+| EV-G7-03 | Pilot data is limited to authorized records and users | Access review and data-scope report |
+| EV-G7-04 | Rollback owner, triggers and forward-fix boundary are defined | Approved rollback decision record |
+| EV-G7-05 | Daily reconciliation owner and observation window are assigned | Pilot operating schedule |
+| EV-G7-06 | Critical incident response and escalation are rehearsed | Tabletop report and contact path |
+| EV-G7-07 | Expansion/stop criteria are measurable and approved | Pilot exit decision matrix |
+
+**Pass rule:** pilot is explicitly authorized by the product owner after technical, security, data, finance and operations sign-offs. Passing staging tests alone does not authorize production use.
+
+### 38.12 Defect severity and release blocking
+
+| Severity | Definition | Release handling |
+|---|---|---|
+| P0 Critical | Unauthorized data access, PII exposure, money/data integrity corruption, duplicate deal/movement, untrusted actor, unsafe inventory mutation | Immediate release block; no waiver for real-data release |
+| P1 High | Core journey broken, idempotency/concurrency failure, missing audit/outbox, unrecoverable projection or attachment failure | Release block until fixed and retested |
+| P2 Medium | Non-critical workflow defect with safe documented workaround | Owner decision; waiver must be scoped and time-limited |
+| P3 Low | Cosmetic/usability issue with no material workflow/security impact | May be deferred with owner and target date |
+
+Every FAIL must link to a defect with reproduction steps, expected/actual behavior, affected build/environment, severity, owner, fix commit and retest evidence. Closing a defect does not automatically change the evidence status; the case must be rerun.
+
+### 38.13 Workbook execution order and dependencies
+
+1. Complete EV-G0 owner decisions first.
+2. Establish isolated canonical proxy-mode environment for EV-G1.
+3. Review schema/migration/import plan before EV-G2 execution.
+4. Run EV-G3 security negatives before any real customer data.
+5. Execute EV-G4 CRM journey with synthetic records.
+6. Reconcile EV-G5 finance facts against synthetic bank-statement fixtures.
+7. Run EV-G6 operational fault/recovery exercises.
+8. Authorize EV-G7 pilot only after all mandatory gates have independent PASS review.
+
+Where an implementation prerequisite is absent, mark the case BLOCKED and reference the exact blocker. Do not mark it FAIL merely because it was not yet implemented; do not mark it PASS based on static source inspection alone.
+
+### 38.14 Initial register snapshot
+
+At authoring time:
+- All EV-G0..EV-G7 cases: **NOT RUN**.
+- Gate roll-up: G0–G7 **BLOCKED** pending decisions, runtime, implementation and/or evidence.
+- No named individual owners assigned.
+- No acceptance environment identified or verified.
+- No test artifact, CI run, database result, migration result, restore result or pilot authorization exists in this work package.
+
+This snapshot is a documentation baseline, not a claim about external environments.
+
+### 38.15 Exit status
+
+**WP-08E:** release evidence register prepared with 70 evidence cases across eight gates, standardized evidence schema, status vocabulary, defect severity and execution dependencies.
+
+**Next step:** WP-08F — convert the evidence register into a dependency-aware implementation and verification backlog, preserving evidence IDs through source changes and acceptance. Do not execute tests or change source until the owner decisions and explicit gates are released.
+
+**Boundary:** documentation-only. No source, schema, action policy, route, UI gate, database, credentials, environment, migration, import, test, CI, deployment or production data changed or accessed.
