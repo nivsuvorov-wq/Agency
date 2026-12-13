@@ -6992,3 +6992,110 @@ Each section must display its own generatedAt, period and source. Cross-panel fi
 - app.js: 7e3dcb801a00ac942bbe7c1528db919f8aa771db
 
 **WP-08R exit:** the core manager operating loop exists across separate read models and workspaces, but it is not yet a unified, freshness-aware decision surface. The broad operations endpoint leaks individual task rows against D-07; the 48-hour signal is a wall-clock interaction-log heuristic; projection freshness and finance composition remain incomplete. The next implementation-ready priority is to correct the overview data contract, then compose the existing projections into a manager-only daily screen. This is a documentation finding and recommendation only; no source code, permission registry, BFF route, UI, test, database or deployment was changed.
+
+## 52. WP-08S — Agent Management, Lead Assignment, Task Handoff and Daily Work Control
+
+**Scope:** static source trace of manager-to-agent operations, assignment and reassignment, task scope/status, team calendar and UI write gates. This is a source/documentation audit only. No tests, runtime, DB, CI or deployment were executed.
+
+### 52.1 Employee directory and assignment capability
+
+- `GET /api/crm/agents` is manager-only, bounded to 1–100, and additionally checks named action `lead.assign`.
+- The employee directory returns active agent IDs, display names, email and credential activation timestamp. It does not expose inactive employees as assignable recipients.
+- Named-action policy grants `lead.assign` and `lead.reassign` to managers only.
+- Lead assignment uses the exact per-lead route `/api/crm/leads/:leadId/assignment`; BFF allowlist includes GET preview and POST command with UUID-constrained lead ID and no query parameters.
+- The Event Core runtime resolves the trusted server-session principal. The repository separately requires an active manager session, active manager DB row and named action. Client JSON cannot choose the actor.
+- Assignment command requires target agent, expected current assignee, expected lead assignment version, request ID, optional reason and optional task handoffs. Unknown body fields are rejected at HTTP boundary.
+
+### 52.2 Reassignment and task handoff invariants
+
+The reassignment path is unusually strong at the domain level:
+1. Manager previews current assignee, lead version and every open task's assignee/version.
+2. UI requires a reason for reassignment and asks the manager to choose the destination of each open task separately.
+3. Command locks actor/recipient rows in stable order, then locks the lead and its complete open-task set.
+4. It rejects stale lead versions, stale task versions, changed open-task sets, inactive/non-agent lead recipients and ineligible task recipients.
+5. Lead reassignment, task handoffs, assignment history, audit events and idempotency result are committed in one transaction.
+6. Same actor/request ID/payload returns the previous result; changed payload conflicts.
+7. Initial assignment is intentionally simpler: an unassigned lead cannot carry task handoffs through this command. If the preview unexpectedly contains tasks or an assignee, UI refuses and requires a separate path.
+
+The runtime currently supplies task-recipient eligibility as active agent only. The repository keeps this as an explicit injected policy rather than silently accepting arbitrary recipients.
+
+### 52.3 Important release gate: UI assignment controls are disabled
+
+Although the assignment API, BFF route, named actions and repository command exist, `CRM_UNAPPROVED_WRITE_GATES` currently disables both `[data-crm-assign]` and `[data-crm-reassign]` in the UI. The UI message explicitly says the controls remain disabled until BFF and Event Core integration acceptance is complete.
+
+Therefore the correct status is **source-present, UI-gated, not accepted for operational use**. Do not remove the gate merely because the route and repository exist. The command needs Gate B authorization and end-to-end acceptance under the canonical Event Core runtime before the UI control is enabled.
+
+### 52.4 Task ownership and manager visibility
+
+- Agent task list/detail reads are intentionally agent-only.
+- Agent read scope is: task assigned to the agent OR current responsible agent of the linked lead. The lead join is mandatory; standalone tasks are excluded.
+- Agent status mutation requires task-assignee scope and only permits terminal transitions `open → completed` or `open → cancelled`; reopening is rejected. Mutation is audited transactionally.
+- Task details can be edited through a separate record command, but that is not equivalent to changing task assignee.
+- Manager can see team task aggregates in operations overview and calendar entries with an assignee filter. However, the current task detail/list API is agent-only, and the operations endpoint returns detailed task rows against D-07 (already recorded as R-01 in WP-08R).
+- Manager task reassignment is only supported as part of lead reassignment's explicit handoff list. No separate manager task-reassignment route/command was found in the inspected route inventory.
+
+**Finding S-01 — manager task control is incomplete. P1.** After correcting the broad operations endpoint under WP-08R, manager needs a separately scoped, paginated task queue/detail path and a dedicated task reassignment command if product requires managers to reassign individual tasks independently of lead ownership. Do not broaden the agent-only `/api/crm/tasks` routes or use generic record PATCH for assignment.
+
+### 52.5 Calendar and showing management
+
+- Manager calendar supports assignee filtering; the repository validates selected assignee is an active agent.
+- Calendar read model merges task due dates, interactions and bookings; calendar-event repository supplies meetings/showings. Pagination uses a scope-bound cursor.
+- Manager can create calendar meetings/showings and can set a responsible agent for a showing. A showing requires at least one concrete property; it does not reserve inventory.
+- Calendar event update checks record scope, optimistic version and terminal/frozen showing rules. Only manager may change the responsible agent on a showing.
+- Agent can update their own responsible showing while scheduled and before its start; showing details freeze at start. Attendance is recorded after completion/end; manager corrections require a reason and downstream-evidence safeguards.
+- BFF allowlist contains calendar GET, event POST, event PATCH, attendance POST, response POST and feedback/recontact paths. This makes the calendar transport surface more complete than manager task queue management.
+- Calendar, attendance and feedback remain separate domain operations. Event scheduling is not proof of attendance or a completed meeting.
+
+### 52.6 Operational decision matrix
+
+| Manager action | Source capability | Current readiness |
+|---|---|---|
+| View active assignable agents | Directory + manager named action | Present |
+| Assign an unassigned lead | Preview + transactional command | UI gated; not accepted |
+| Reassign lead with task handoffs | Versioned preview + atomic transaction | UI gated; not accepted |
+| Reassign one task independently | No dedicated manager command found | Missing / owner scope decision |
+| Read agent task list/detail | Agent-only endpoints | Not a manager capability |
+| See team task counts | Operations aggregate | Present, but overview detail leak must be corrected |
+| Filter calendar by agent | Manager calendar query | Present |
+| Create/update meeting/showing | Calendar commands | Present in source; canonical runtime acceptance still outstanding |
+| Change showing responsible agent | Manager-only repository rule | Present in source; acceptance outstanding |
+| Correct showing attendance | Manager-only correction with reason | Present in source; acceptance outstanding |
+| Change agent KPI targets | UI write gate + no BFF POST | Intentionally deferred pending separate permission decision |
+
+### 52.7 Priorities and acceptance requirements
+
+**S-01 — Manager task queue/detail and standalone task handoff. P1.** Design explicit manager-scoped read and assignment contracts. Enforce named actions and resource scope in Event Core, exact BFF allowlist, optimistic version, idempotency, audit and atomic update. Preserve agent's own task scope and terminal status graph.
+
+**S-02 — Assignment UI gate. P0 release gate, not a missing implementation.** Keep both assignment controls disabled until canonical runtime, BFF/Event Core route parity, mutation protection, manager action checks, stale-preview conflicts, task handoff invariants and audit/outbox are accepted end-to-end. Gate A product decision does not imply Gate B source/activation authorization.
+
+**S-03 — Manager command feedback. P1.** After accepted assignment/handoff, refresh lead ownership, agent workload, task/calendar views, inbox notifications and KPI projections using the existing typed projection dependency registry. Do not replay the assignment if a read refresh fails.
+
+**S-04 — Calendar-to-task consistency. P1.** Verify that a task generated by a showing follow-up, an appointment reassignment and a lead handoff cannot leave mismatched responsible parties. Keep calendar attendance/feedback distinct from task completion and lead ownership.
+
+Acceptance cases:
+- Agent directory rejects agent caller and returns only active agent recipients for manager.
+- Initial assignment requires unassigned lead, current version and active agent recipient.
+- Reassignment requires reason, expected assignee/version and explicit handoff decision for every currently open task.
+- Concurrent lead/task changes produce conflict and no partial reassignment.
+- Lead and task handoffs, audit, history and outbox commit or roll back together.
+- Same idempotency key and payload is duplicate-safe; changed payload conflicts.
+- Assignment UI remains disabled before canonical integration acceptance.
+- Manager cannot use agent task list/detail or agent task-status route to bypass separate manager scope.
+- No generic task details update can change task assignee.
+- Calendar manager assignee filter rejects inactive/non-agent IDs; event writes respect version, showing freeze and terminal-state rules.
+- Projection refresh updates every affected visible panel; refresh failure never replays command.
+
+### 52.8 Source hashes inspected
+
+- lead-assignment-repository.mjs: 6b4f56eab51b7aa426bf5b695313dbfdc2d8334c
+- employee-directory-repository.mjs: 1628b912f3dbde88697dfd84d59c71fa1daea89c
+- task-scope-repository.mjs: e5378364fd7cff677066da76ece7d2cdbaee6bd1
+- crm-calendar-repository.mjs: 0d7d9787c75a04ffcadbc0c18463c0647e7d1790
+- crm-calendar-event-repository.mjs: 72e21232824229de9f28309d8b7ccbfa3f81d4a
+- authz.mjs: 006b94bb44fda630077c816a888b1940a833ed64
+- crm-http.mjs: ed3f2ce6ee4513592784314d8d68edfa4a9b7db5
+- event-core-auth-proxy.mjs: d8a19833357420f085edf40e91feb2096f6c2bf1
+- first-slice-crm-runtime.mjs: d341aae32f14364ceeb9a5ce78131afd53f73e44
+- app.js: 7e3dcb801a00ac942bbe7c1528db919f8aa771db
+
+**WP-08S exit:** manager lead assignment and full lead-plus-task handoff are implemented in source with strong transaction and concurrency controls, but the UI is explicitly gated and cannot be treated as operationally accepted. Individual manager task queue/detail/reassignment remains a separate capability gap. Calendar management is broader but still depends on canonical runtime and end-to-end acceptance. This section documents findings only; no source code, permission policy, BFF route, UI, tests, database or deployment changed.
