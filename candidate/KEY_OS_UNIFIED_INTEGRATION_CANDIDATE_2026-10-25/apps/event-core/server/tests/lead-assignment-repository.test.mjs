@@ -192,6 +192,28 @@ test('authorization denial and recipient-policy denial roll back before domain w
   assert.ok(!pool.calls.some((call) => /UPDATE key_leads|UPDATE key_tasks/.test(call.sql)));
 });
 
+test('audit write failure rolls back lead assignment and does not commit a partial command', async () => {
+  const pool = fakePool((sql) => {
+    if (/SELECT id, role, active/.test(sql)) return { rows: userRows([managerId, agentA]), rowCount: 2 };
+    if (/SELECT payload_hash, result/.test(sql)) return { rows: [], rowCount: 0 };
+    if (/SELECT lead_id, responsible_user_id/.test(sql)) {
+      return { rows: [{ lead_id: leadId, responsible_user_id: null, assignment_version: 1 }], rowCount: 1 };
+    }
+    if (/UPDATE key_leads/.test(sql)) return { rows: [{ assignment_version: 2 }], rowCount: 1 };
+    if (/INSERT INTO key_lead_assignments/.test(sql)) return { rows: [], rowCount: 1 };
+    if (/INSERT INTO key_audit_events/.test(sql)) throw new Error('audit storage unavailable');
+    return { rows: [], rowCount: 1 };
+  });
+  const repo = createLeadAssignmentRepository(pool, policies);
+  await assert.rejects(repo.assignLead(principal, initial), /audit storage unavailable/);
+  assert.ok(pool.calls.some(call => /UPDATE key_leads/.test(call.sql)), 'lead write is attempted inside the transaction');
+  assert.ok(pool.calls.some(call => /INSERT INTO key_lead_assignments/.test(call.sql)), 'history write is attempted inside the transaction');
+  assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'), 'audit failure must roll back the transaction');
+  assert.ok(!pool.calls.some(call => call.sql === 'COMMIT'), 'a partial assignment must never commit');
+  assert.ok(!pool.calls.some(call => /INSERT INTO key_lead_assignment_commands/.test(call.sql)), 'no idempotency receipt may commit after audit failure');
+  assert.ok(pool.calls.some(call => call.sql === 'RELEASE'));
+});
+
 test('repository never reads or writes legacy responsible_id', async () => {
   const source = await readFile(new URL('../src/lead-assignment-repository.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /responsible_id(?!_user_id)/);
