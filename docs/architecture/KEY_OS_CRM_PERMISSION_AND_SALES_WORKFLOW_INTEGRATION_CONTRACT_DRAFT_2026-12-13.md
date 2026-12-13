@@ -6104,3 +6104,205 @@ F-14 data migration remains conditional on a separately approved import need. F-
 - PR #154 remains documentation-only, Draft, open and unmerged.
 
 **WP-08I exit:** the backlog and finance evidence expectations now reflect the owner's first-release scope. The booking evidence requirement is removed, agent finance is mandatory, and source-edit authorization remains a separate explicit gate.
+
+
+## 43. WP-08J — Agent Finance First-Release Technical Contract
+
+**Purpose:** translate the owner-confirmed inclusion of agent finance into a bounded, testable first-release contract. This section supplements §§25, 36, 38, 39, 41 and 42. Where earlier sections defer agent finance or deny all agent reads, this section and §41–42 control.
+
+**Status:** architecture/specification only. This section does not claim that every route, screen, projection or command is currently wired. Exact source reachability must be established before implementation. No source-edit authorization is granted here.
+
+### 43.1 First-release user outcomes
+
+An authenticated agent must be able to:
+- open a personal finance workspace without seeing another agent's financial data;
+- understand their own expected commission, approved/accrued compensation, recorded payouts, refunds/corrections and reconciliation state as distinct categories;
+- open a finance item and see its permitted basis/evidence and status, subject to field-level policy;
+- distinguish an expected amount from an approved/accrued amount and from money actually transferred by the bank;
+- see a clear empty state where no record exists and a clear pending/unreconciled state where bank evidence has not yet been matched.
+
+An authorized manager/finance operator must be able to:
+- review agent compensation within their manager resource scope;
+- configure compensation only when the corresponding operation-specific action is granted;
+- record payout/payment facts only when the corresponding action is granted;
+- record refund/correction facts through the audited domain command and correction policy;
+- reconcile recorded movements with bank-originated evidence under a separate permission.
+
+These are product outcomes, not a claim that the current UI already provides them.
+
+### 43.2 Canonical finance facts and presentation
+
+Do not collapse the following into a single "agent balance" or editable amount:
+1. **Expected commission** — forecast derived from deal/commission assumptions; not an entitlement or cash.
+2. **Commission basis** — the approved calculation basis and its effective/versioned terms.
+3. **Accrued/approved compensation** — a recognized payable amount under the business rules.
+4. **Recorded payout** — KEY OS record that a payout instruction/operation was recorded; not proof that the bank executed it.
+5. **Bank movement** — imported or recorded bank-originated debit/credit evidence.
+6. **Receipt/reconciliation** — evidence that the bank movement was matched to the intended payout/obligation.
+7. **Refund/reversal/correction** — a distinct compensating fact linked to the original record; do not overwrite or delete historical facts.
+8. **Outstanding/unmatched amount** — a derived read-model result with an explicit as-of time and source status.
+
+The UI must label each amount by its semantic category and status. A bank transfer must never be shown as completed solely because a KEY OS payout command succeeded. If bank confirmation is absent, show the payout as recorded/pending reconciliation, not paid.
+
+No aggregate may sum incompatible states without an explicit definition. If a dashboard displays "available", "earned", "paid" or "due", its formula, included statuses, currency, as-of timestamp and source records must be documented and tested.
+
+### 43.3 Authorization matrix
+
+| Capability | Agent | Manager | Finance operator |
+|---|---|---|---|
+| Read own permitted finance records | Allow, own resource only | Only manager-scoped records | Only explicitly scoped records |
+| Read another agent's records | Deny | Only within manager scope | Only within explicitly granted scope |
+| Read deal finance | No blanket grant; only separately approved fields/resources | Existing manager finance-read boundary | Only if separately granted |
+| Configure compensation | Deny by default | Only with exact configure action and scope | Only with exact configure action and scope |
+| Record payout/payment | Deny by default | Only with exact pay action and scope | Only with exact pay action and scope |
+| Record refund/correction | Deny by default | Only with exact refund/correction action and scope | Only with exact refund/correction action and scope |
+| Reconcile bank movement | Deny by default | Only with exact reconcile action and scope | Only with exact reconcile action and scope |
+| Export finance data | Deny unless a separately scoped export capability is approved | Same | Same |
+
+Role labels alone do not authorize any row. Every operation must be checked server-side against the authenticated principal, named action, target resource, relationship/scope and field policy. Agent self-scope is not inferred from a client-supplied agentId. The server derives the agent identity from the trusted principal and canonical staff relationship.
+
+The matrix is a first-release default. If the business wants agents to initiate a correction or payout request, that is a separate workflow (request/approval), not a direct grant to execute finance mutations.
+
+### 43.4 Operation-specific action contract
+
+Reuse and verify the existing action concepts already identified in the finance runtime:
+- `finance.read`;
+- `finance.agent_compensation.configure`;
+- `finance.agent_compensation.pay`;
+- `finance.agent_compensation.refund`;
+- `finance.movement.reconcile`;
+- and the existing commission-basis/expense/movement actions where they are relevant to the agent-compensation lifecycle.
+
+Do not create a generic `finance.write` permission. Do not assume the presence of a runtime callback proves that the action is registered, granted to a role, enforced on every route/repository, or represented in UI capability data.
+
+For each operation, acceptance must prove:
+- exact command/route and method;
+- exact action identifier;
+- role grant and resource scope;
+- strict request body allowlist;
+- actor identity from trusted server context;
+- target agent/deal/compensation relationship checked server-side;
+- expected-version/idempotency behavior where the command is retryable or concurrent;
+- atomic domain mutation plus audit/outbox behavior;
+- exact mutation response and dependent projection invalidation;
+- denial for missing, wrong, expired or revoked permission.
+
+No new route names or request payloads are prescribed in this architecture section. The implementation audit must inventory the real route table, BFF allowlist, command handler, repository and UI call site before deciding whether a gap exists.
+
+### 43.5 Read contract and own-record isolation
+
+Agent finance read surfaces must use a server-authorized read model, not client-side filtering of manager-wide results.
+
+Required controls:
+- Resolve the agent's canonical staff identity from the authenticated principal.
+- Apply parent resource scope before relation expansion, joins, aggregates, filters, sorts, groups, saved views, exports and metadata-driven queries.
+- Apply field authorization after resource scope; hidden fields must not leak through counts, facets, sort order, filter results, grouping, search snippets or error messages.
+- Enforce identical scope for list, detail, drill-down, direct-ID access, relation endpoints and exports.
+- Re-run policy at request time for saved views; definition-time validation is insufficient.
+- Prevent a caller from changing agentId, ownerId, dealId or relation IDs in query/body to escape their own scope.
+- Return only the minimum fields required for the agent's finance task.
+- Ensure manager and finance-operator views do not bypass their own resource boundaries.
+
+Positive own-record tests must be paired with cross-agent negative tests. A list that hides another agent while a direct detail route still returns that agent's record is a release-blocking defect.
+
+### 43.6 Agent finance workspace — minimum first-release UI
+
+The workspace is a presentation of existing finance domain records and read models, not a second ledger.
+
+Minimum sections:
+1. **Overview:** expected commission, accrued/approved compensation, recorded payouts and unreconciled amounts, shown separately with as-of dates.
+2. **Compensation items:** itemized records, basis, status, effective period and permitted evidence.
+3. **Payout history:** recorded payout, date, amount, status and reconciliation state; clearly distinguish bank-confirmed movement from a KEY OS record.
+4. **Corrections/refunds:** visible linked correction history without destructive edits.
+5. **Details/drill-down:** permitted deal/commission context and evidence, with sensitive fields omitted according to field policy.
+
+Agent workspace is read-only by default in the first release. Agent self-service mutation buttons must not appear unless a separate owner-approved request/approval workflow and exact server action are documented. Manager/finance operator command surfaces remain separately capability-driven.
+
+Loading, empty, stale, denied and partial-failure states must be explicit. A read refresh failure must never replay a payout/refund/configuration write.
+
+### 43.7 Bank boundary and reconciliation
+
+- The bank executes actual transfers. KEY OS does not initiate, schedule, hold, route or execute funds.
+- A payout command records an internal business fact/instruction only.
+- Bank statement/API/import evidence is external evidence. Import must be idempotent and preserve source identity.
+- Reconciliation links a bank movement to the relevant payout/obligation without mutating the source bank record.
+- Partial payments, combined transfers, fees, reversals, duplicate imports and unmatched movements must be represented explicitly; do not silently force a one-to-one match.
+- A correction is append-only and references the original fact. Reconciliation must be repeatable and auditable.
+- Do not mark an obligation paid from a manual UI toggle without the required bank-originated evidence and authorized reconciliation operation.
+
+### 43.8 Projection and refresh dependencies
+
+After a committed finance command, refresh or mark dirty only projections that depend on the changed fact. At minimum, the implementation trace must evaluate:
+- agent finance overview;
+- agent compensation list/detail;
+- manager compensation overview;
+- deal finance detail where the fact is deal-linked;
+- payout/reconciliation history;
+- relevant manager KPI/financial summary only if its query actually consumes the changed fact.
+
+Use the existing typed projection dependency registry if present by the time of implementation; do not create a second invalidation bus. Duplicate/no-op command results must not cause misleading duplicate activity. If projection refresh fails after a committed write, retain the successful write result, show stale/read-refresh status and retry reads only.
+
+### 43.9 First-release acceptance matrix delta
+
+Add/expand the following acceptance assertions under F-10, F-12 and F-15, retaining the existing EV-G5 identifiers unless the evidence register assigns a more precise child identifier:
+
+| Area | Required acceptance |
+|---|---|
+| Agent self-read | Agent A can read only A's permitted records and fields. |
+| Cross-agent isolation | Agent A cannot read B through list, direct ID, relation, filter, sort, group, search, saved view, metadata, export or aggregate. |
+| Manager scope | Manager can read only records within the approved manager scope. |
+| Configure compensation | Exact configure action required; missing/wrong/revoked action denied; version and audit preserved. |
+| Record payout | Exact pay action required; duplicate retry safe; no claim of bank execution; audit/outbox preserved. |
+| Refund/correction | Exact refund action required; linked append-only correction; original record remains intact. |
+| Reconciliation | Exact reconcile action required; bank-originated evidence retained; duplicate/partial/unmatched cases deterministic. |
+| Amount semantics | Expected, basis, accrual, payout record, bank movement and refund are not conflated. |
+| UI capability | Agent cannot invoke hidden/disabled manager commands through direct API calls. |
+| Projection freshness | Only dependent views refresh; read failure never repeats a financial write. |
+| Non-interference | No unauthorized access or command can mutate another agent's compensation or any bank account/payment. |
+
+All evidence remains NOT RUN until produced in the approved isolated acceptance environment. Any cross-agent read, unauthorized write, destructive correction, false bank-paid state or financial double application is P0 and blocks release.
+
+### 43.10 Implementation discovery checklist
+
+Before source edits, inspect and record exact current state for:
+- finance action registry and role grants;
+- `authorizeReadFinance` and `authorizeReadDealFinance` composition;
+- agent compensation read-model/repository methods and their scope predicates;
+- compensation configure/pay/refund command handlers and repositories;
+- movement reconcile handler and bank evidence import boundary;
+- Event Core route/method/body allowlist;
+- Local Admin BFF route/method/query allowlist;
+- UI loaders, workspace components and command call sites;
+- audit/outbox and idempotency/version handling;
+- projection dependencies and response envelopes;
+- tests covering own-agent, cross-agent and manager scope.
+
+For each item, classify **EXISTS AND REACHABLE**, **EXISTS BUT NOT REACHABLE**, **PARTIAL**, **MISSING**, or **NOT VERIFIED**. Link the exact source path and relevant function/test. Do not add a route, table, action or migration merely because a UI screen is missing.
+
+### 43.11 Work breakdown and dependencies
+
+Split the former broad F-12 implementation into verifiable slices while retaining F-12 as the release umbrella:
+- **F-12A — Finance policy and action registry:** exact role/action grants and resource scope.
+- **F-12B — Agent self-scope read model:** own-record list/detail/overview and field authorization.
+- **F-12C — Compensation configuration:** manager/finance operator command path and audit.
+- **F-12D — Payout recording:** manager/finance operator command path, idempotency and pending-bank semantics.
+- **F-12E — Refund/correction:** append-only correction path and linked history.
+- **F-12F — Bank movement reconciliation:** import/source identity, matching, partial/unmatched/reversal handling.
+- **F-12G — Agent finance workspace:** read-only first-release UI and correct states.
+- **F-12H — Integrated finance acceptance:** end-to-end permissions, ledger semantics, projections and non-interference.
+
+Dependencies: F-00, F-01, F-02, F-03 and F-11 are prerequisites. F-10 read acceptance is a dependency for F-12B/F-12G. F-12C..F require the relevant operation-specific policy and isolated acceptance fixtures. F-15 security regression covers all F-12 slices. F-16 pilot remains blocked until required finance evidence passes.
+
+### 43.12 Source-edit and release boundary
+
+This section does not authorize implementation. The prior WP-08G Gate B packet covered only the narrowly bounded booking tranche and did not include finance source files. A separate explicit source-edit authorization must list:
+- exact finance source files and allowed functions/routes;
+- approved base branch and observed SHA;
+- permitted focused test commands and isolated environment;
+- review/acceptance roles;
+- explicit exclusions (bank execution, production data, migrations, deployment);
+- linked EV IDs and expected evidence artifacts.
+
+No finance source file, route, policy, UI, schema, migration, test, CI workflow, runtime or deployment is changed by this specification.
+
+**WP-08J exit:** the first-release agent finance outcome, fact semantics, role/scope matrix, operation-specific authorization, read isolation, UI minimum, bank boundary, projection expectations, acceptance matrix, source discovery checklist and implementation slices are defined. Exact code reachability and source-edit authorization remain open.
