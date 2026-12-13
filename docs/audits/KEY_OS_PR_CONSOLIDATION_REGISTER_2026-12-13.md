@@ -458,3 +458,37 @@ Release gates:
 5. Keep PR #169 draft until all gates pass.
 
 No production database touched. No code merged into main.
+
+
+### Latest live checkpoint — canonical Event Core migration runner added (2026-12-14)
+
+- PR: https://github.com/nivsuvorov-wq/Agency/pull/169
+- Branch/head: `integration/key-os-10p-catalogue` / `53105e0b404631566497b56bf7ec5b9970e4d8a1`
+- Base/main: `a25cad7f8e248bf5bc537aadacb3adc007abda97`
+- GitHub comparison: 47 commits ahead in PR history, 28 changed files at this checkpoint.
+- PR remains open and draft; GitHub reports mergeable=true. This is not test acceptance.
+
+New migration infrastructure on the PR branch:
+- `server/src/migration-runner.mjs`: explicit runner; requires `DATABASE_MIGRATION_URL`, `DATABASE_URL` for role-separation verification, exact migration role, explicit non-production environment, and exact database confirmation.
+- The target database name must explicitly identify the selected `development`, `test`, or `staging` environment; production-like names are refused.
+- The migration role must be non-superuser, lack CREATEDB/CREATEROLE, and have CREATE on `public`. PostgreSQL 16+ is required.
+- Fixed manifest contains only ordered migrations 001–023; standalone preflight SQL files are excluded.
+- SHA-256 of exact source bytes is stored in `public.key_schema_migrations`; applied checksums are rechecked before pending migrations.
+- Advisory lock serializes execution. Each migration and ledger insert are in one transaction. Donor outer BEGIN/COMMIT wrappers are normalized at execution time; procedural PL/pgSQL blocks are preserved.
+- Fresh initialization refuses untracked public relations, routines and custom types. Existing schemas without a ledger, and empty ledgers with existing objects, are not automatically adopted.
+- Added focused tests for SHA-256, manifest sequence, outer transaction normalization and unmatched wrappers; added `npm run migrate`.
+- Added root audit note `docs/audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md` and linked it from `docs/INDEX.md`.
+
+Important status:
+- Tests have been authored but not executed. No CI rerun was triggered because the monthly Actions quota is exhausted.
+- No migration was applied to any database. No PostgreSQL fresh-install/upgrade acceptance or browser rehearsal has run.
+- Existing databases require a separately reviewed adoption/reconciliation path; do not point this runner at an existing business database.
+- PR #169 remains draft and must not be merged on the basis of static review alone.
+
+Next practical gates:
+1. Execute focused and full Node 22+ tests on an available local/remote runner.
+2. Run fresh-install and upgrade acceptance against a disposable PostgreSQL 16 database with distinct least-privilege runtime and migration roles.
+3. Verify idempotent rerun, checksum drift refusal, unknown history refusal, and transaction rollback.
+4. Only then proceed to manager buyer intake → agent catalogue read/matching browser acceptance.
+
+No production database touched. No code merged to main.
