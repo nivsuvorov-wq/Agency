@@ -137,7 +137,7 @@ The selected direction is internal email+password accounts with server-side sess
 The Local Admin can run in one of two mutually exclusive modes:
 
 - **Demo mode** (default): the existing synthetic JSON sandbox. It is not authenticated and must never contain real client data.
-- **Event Core auth mode**: enabled only when both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set. In this mode the JSON repository is not initialized, demo API routes return `404 demo_api_disabled`, and only the explicit password/MFA and CRM allowlists are proxied to Event Core.
+- **Event Core auth mode**: enabled only when both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set. In this mode the JSON repository is not initialized, demo API routes return `404 demo_api_disabled`, and only the explicit password-login, reserved disabled-MFA and CRM allowlists are proxied to Event Core.
 
 Example local environment:
 
@@ -164,7 +164,7 @@ The bridge forwards a strict allowlist:
 
 CRM reads require the opaque session cookie. CRM mutations additionally require the 43-character CSRF token held in page memory; the bridge forwards it as `X-CSRF-Token` and never stores it. CRM query parameters are allowlisted per route. Unknown paths, methods, query keys, missing session cookies, and malformed CSRF tokens are rejected before reaching Event Core. Event Core remains responsible for the authoritative role, record-level authorization, Origin/CSRF verification, and transactional writes. The bridge does not add client-side authorization.
 
-The opaque Event Core session cookie is passed through to the browser and back to Event Core. The browser does not store passwords, challenge tokens, TOTP secrets, or session tokens in localStorage/sessionStorage. The challenge token, enrollment secret and CSRF token are held only in page memory and are cleared when their flow completes. The TOTP secret is shown for manual entry; no QR-code dependency is added.
+The opaque Event Core session cookie is passed through to the browser and back to Event Core. The browser does not store passwords, session tokens or CSRF tokens in localStorage/sessionStorage; the CSRF token is held only in page memory. MFA is deferred for every role in the first slice: Local Admin accepts only a successful HTTP 200 password-login response and fails closed on any challenge response. The reserved MFA API seam currently returns `404 mfa_deferred`; no enrollment, TOTP or recovery flow is available.
 
 **Event Core workspace boundary:** after authentication, Local Admin loads the trusted current-user identity, leads and (for agents only) assigned tasks. Managers see the agency lead list and a minimal directory of active agents. Managers can create a new contact and lead in one PostgreSQL transaction, then make an initial assignment to an active agent through the existing versioned assignment command. Agents see only records returned by Event Core's assigned-lead scope, can record an interaction plus its next task atomically, and can complete or cancel their own open tasks. Existing phone/email identity matches stop manual creation with a conflict; the system never silently merges contacts. Contact search/review and reassignment with task handoff are not exposed in this UI yet. Session restoration after refresh and logout/revocation UX remain follow-up work. Task status changes are limited to completing or cancelling an open task; reopening tasks is not exposed. The CSRF token is available to the CRM client only through an in-memory getter; it is never written to browser storage.
 
