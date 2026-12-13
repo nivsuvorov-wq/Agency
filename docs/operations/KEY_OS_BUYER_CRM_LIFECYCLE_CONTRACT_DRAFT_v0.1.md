@@ -380,3 +380,14 @@ The former aftercare stage is intentionally outside the sales funnel. Post-sale 
 
 
 **Supersession note:** older exchange-claim language in this draft is superseded by the explicit manager-only exchange-allocation decision in the lifecycle proposal §13.9. Agents do not self-claim. Assignment preserves the existing sales stage.
+
+
+## 12. Qualification dimension — design addendum (WP-0.4bw)
+
+See `KEY_OS_LEAD_QUALIFICATION_AND_LOSS_REASON_DESIGN_DRAFT_2026-12-13.md`.
+
+Qualification is independent from lifecycle status and journey stage. Proposed states reuse the existing `qualification_status` field: `pending`, `qualified`, `disqualified`. A lead can remain active/pending while discovery continues; a qualified lead may later pause or close; closing a qualified lead does not rewrite its qualification history. An unanswered lead remains pending and follows the three-distinct-days inactive-exchange rule.
+
+The existing close-reason taxonomy in §2.3 remains the lead-close taxonomy. Disqualification reasons are a separate proposed controlled set; invalid contact, duplicate request, do-not-contact and unreachable must not be used as disqualification reasons. Deal loss is a separate deal-level outcome, not a lead close or qualification state.
+
+This addendum is a design clarification only. Qualification mutation command, controlled reason keys, evidence requirements, requalification authority, audit store and UI are not approved or implemented. Do not treat the existence of read fields as a working write lifecycle.
