@@ -37,6 +37,20 @@ function harness(overrides = {}) {
   return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
+test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
+  const agent = harness();
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/me' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { user: { id: agentId, role: 'agent' } });
+
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const manager = harness({ resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }) });
+  const managerResponse = await manager.handler({ method: 'GET', url: '/api/crm/me' });
+  assert.deepEqual(managerResponse.body, { user: { id: managerId, role: 'manager' } });
+  assert.equal((await agent.handler({ method: 'POST', url: '/api/crm/me' })).status, 405);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/me?role=manager' })).status, 400);
+});
+
 test('lead and task list/detail routes pass trusted principal to scoped repositories', async () => {
   const { handler, calls } = harness();
   for (const [url, expected] of [

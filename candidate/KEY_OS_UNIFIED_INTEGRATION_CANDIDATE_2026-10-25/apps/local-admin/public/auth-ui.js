@@ -48,11 +48,21 @@ function clearPreAuth() {
 }
 
 function showAuthenticated(data) {
+  if (typeof data?.csrfToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(data.csrfToken)) {
+    throw new Error('Сервис авторизации не выдал корректный CSRF-токен.');
+  }
   csrfToken = data.csrfToken;
   clearPreAuth();
   auth$('#loginForm').reset();
-  showAuthStep('authenticated', 'Доступ подтверждён', 'Вы успешно вошли в систему.');
+  auth$('#authScreen').hidden = true;
+  document.querySelector('.app-shell')?.removeAttribute('hidden');
+  window.dispatchEvent(new CustomEvent('keyos:authenticated'));
 }
+
+window.KEYOS_AUTH = Object.freeze({
+  getCsrfToken: () => csrfToken,
+  clear: () => { csrfToken = null; }
+});
 
 async function beginEnrollment() {
   const result = await authRequest('/api/auth/mfa/enrollment/start', { challengeToken });

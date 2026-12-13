@@ -29,6 +29,24 @@ test('auth routes replace browser Origin and preserve the session cookie', async
   assert.equal(calls[0].options.redirect, 'manual');
 });
 
+test('current-user route is forwarded only as an authenticated CRM GET', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify({ user: { id: '123e4567-e89b-42d3-a456-426614174000', role: 'agent' } }), { status: 200 });
+    }
+  });
+  const result = await proxy({ method: 'GET', url: '/api/crm/me', headers: { cookie: sessionCookie } });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.user.role, 'agent');
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/me');
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/me?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/me' })).status, 401);
+  assert.equal(calls.length, 1);
+});
+
 test('CRM GET routes forward session cookie and only approved query parameters', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => { calls.push({ url: String(url), options }); return new Response(JSON.stringify({ items: [] }), { status: 200 }); }});
