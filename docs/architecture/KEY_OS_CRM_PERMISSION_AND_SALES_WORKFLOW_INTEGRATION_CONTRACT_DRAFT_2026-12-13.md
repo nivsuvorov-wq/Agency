@@ -10989,3 +10989,266 @@ However, three major limits remain: no campaign budget register, no approved con
 First release should expose the existing manager-only reporting and evidence reconciliation only after canonical BFF and action authorization gates are satisfied. It must clearly distinguish observed UTM, reviewed attribution, recorded spend, allocated expense, reconciled cash and deal outcomes. ROMI remains not calculated; budget pacing and autonomous optimization remain deferred.
 
 Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, campaign, UTM mapping, spend entry, expense allocation, provider connection, workflow, test, CI, runtime, browser, database or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
+
+
+## 70. WP-09K — Real Estate Catalog, Developer Data Provenance and Inventory Boundary
+
+### 70.1 Purpose and owner boundary
+
+The KEY OS real-estate catalog is an agency-owned reference and sales workspace for developers, residential projects and concrete properties/lots. It is not the developer's inventory system, reservation service, pricing authority or legal source of truth.
+
+The developer or its explicitly authorized system owns:
+- actual unit availability and reservation state;
+- inventory holds, release and reservation confirmation;
+- authoritative price/discount/offer terms;
+- construction phase/queue and delivery information;
+- legal and contractual confirmation.
+
+KEY OS may store the latest information received or manually checked by agency staff, preserve its provenance and timestamp, help agents compare and present alternatives, and record a manager's report that a developer-confirmed booking occurred. It must never reserve, hold, release, sell, mark available, or otherwise mutate developer inventory.
+
+Owner-approved booking boundary remains:
+- booking is recorded only after the manager confirms that the developer has confirmed the booking;
+- a developer confirmation URL, document, attachment or evidence ID is NOT mandatory for first release;
+- the manager's booking command creates an agency CRM deal and immutable booking-agent snapshot;
+- the command does not mutate property/project status, inventory history or reservation state;
+- missing external evidence is not silently represented as a verified attachment.
+
+### 70.2 Static source findings
+
+Static inspection on `feature/key-os-phase2-won-milestone-ui` confirms:
+
+- `real-estate-catalog-repository.mjs` implements a canonical catalogue for `developers`, `projects` and `properties`.
+- Migration `023_real_estate_catalog.sql` defines `key_developers`, `key_projects`, `key_properties` and `key_property_history`.
+- `first-slice-crm-runtime.mjs` constructs and injects the catalog repository into Event Core CRM HTTP handling.
+- `crm-http.mjs` exposes catalog GET, POST and PATCH routes.
+- Local Admin `app.js` contains a catalog workspace, paginated list, search/status/project filters, manager create/edit forms and property pickers.
+- Local Admin Event Core BFF currently allowlists only the catalog collection GET route. It does not allowlist catalog POST or item PATCH routes. The UI submits both write methods, so these controls do not have canonical BFF route parity.
+- Event Core catalog POST/PATCH handlers check manager role and mutation-request protection, but the inspected route does not call the dedicated named-action authorizer used by other sensitive commands.
+- The canonical deal repository resolves a selected property to canonical identity only. It explicitly does not lock the property, inspect cached availability, reserve it, or change property/project status/history.
+- Buyer Matching v2 currently filters suggestion candidates by local `property.status='available'`, active/completed project and active developer; shortlist creation and the transition to interested also check the local property status. These checks are against the KEY OS catalog snapshot, not a live developer inventory API.
+- No external developer inventory/pricing connector or provider contract was verified in this source trace.
+
+Static source hashes:
+
+| Source | Blob SHA |
+|---|---|
+| `apps/event-core/server/src/real-estate-catalog-repository.mjs` | `c376490ead77a2efac9e43942d55dbd8eaca36f4` |
+| `apps/event-core/server/sql/023_real_estate_catalog.sql` | `c8bc1d05405551c4db363b288b3b38f2c074a85d` |
+| `apps/event-core/server/src/buyer-matching-repository.mjs` | `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa` |
+| `apps/event-core/server/src/deal-repository.mjs` | `d5564a027db833086b23c24aaef202e6e0348b0c` |
+| `apps/event-core/server/src/crm-http.mjs` | `ed3f2ce6ee4513592784314d8d68edfa4a9b7db5` |
+| `apps/event-core/server/src/first-slice-crm-runtime.mjs` | `d341aae32f14364ceeb9a5ce78131afd53f73e44` |
+| `apps/local-admin/src/event-core-auth-proxy.mjs` | `d8a19833357420f085edf40e91feb2096f6c2bf1` |
+| `apps/local-admin/public/app.js` | `7e3dcb801a00ac942bbe7c1528db919f8aa771db` |
+
+### 70.3 Current canonical hierarchy and gaps
+
+Current normalized hierarchy:
+
+`Developer → Project / Residential Complex → Property / Lot`
+
+The property record stores building and section as text fields and unit number as a required identifier. There are no separate canonical entities for:
+- project phase/queue;
+- building;
+- section;
+- floor plan/plan variant;
+- offer/price list;
+- developer inventory snapshot.
+
+This is adequate for a simple agency catalog but does not yet model all developer inventory structures. Do not introduce generic EAV fields or a duplicate hierarchy to solve this. Add normalized entities only if a selected developer data contract or a real sales workflow requires them.
+
+Catalog fields currently include developer contact/reference data; project name/city/address/website/status; property unit/building/section/rooms/area/floor/floors/price/currency/finishing/layout/status/description. There are no explicit source provider, external source ID, source record version, source observed timestamp, agency verified timestamp, verification actor, validity interval or source confidence fields in the inspected catalog projection.
+
+### 70.4 Price and status history
+
+The catalog stores current price and status on `key_properties`. Migration 023 creates `key_property_history` with before/after JSON, actor, event type and occurrence timestamp. Repository create/update writes history for creation, price changes, status changes and detail changes in the same transaction as the catalog mutation.
+
+Important limitations:
+- The inspected repository exposes no method to list property history.
+- The catalog HTTP handler exposes no history endpoint.
+- The Local Admin catalog detail panel renders current fields but no price/status timeline.
+- A history row proves that a KEY OS user changed the local catalog value; it does not prove that the developer changed its official price or availability.
+- `updated_at` is a local row update timestamp, not a developer source timestamp or verification timestamp.
+- The current model does not distinguish an official developer price, a public advertised price, a manager-entered estimate, a discount, a mortgage subsidy or a personalized offer.
+
+The target should preserve separate facts:
+1. `observed_price`: value received from a named source, with currency and observed time.
+2. `verified_price`: value manually checked against an identified developer contact/system, with checker and verification time.
+3. `offer_terms`: discount/subsidy/validity/eligibility conditions, separately dated and sourced.
+4. `agency_display_price`: optional display projection derived from an explicitly selected current fact, never an unlabelled overwrite.
+
+For first release, do not add a pricing engine or assume multiple price layers are approved. At minimum, the UI must label locally maintained values as agency catalog data and show the last local update; it must not claim live or developer-verified pricing when no provenance exists.
+
+### 70.5 Availability is information, not reservation authority
+
+Current local status vocabulary is `available`, `reserved`, `sold`, `off_market`. It is stored as a mutable local property field. Buyer Matching uses `available` as a candidate filter, and shortlist actions use the same local value. That creates a freshness hazard: a stale local `available` value can cause an unavailable developer unit to appear as a suggestion, while a stale `reserved` value can hide an actually available unit.
+
+Required semantics:
+- `available` in KEY OS means "latest known local catalog status is available", not "developer guarantees availability now".
+- A candidate match is a preference/criteria match, not a verified inventory result.
+- Before a showing, booking discussion or offer submission, the responsible agent must recheck the developer's latest information using the agency's accepted process.
+- Unknown, missing, stale or conflicting availability must be shown as unknown/needs recheck, never coerced to available.
+- A showing does not reserve the property and does not prove availability.
+- A developer-confirmed booking is recorded by the manager only after external confirmation; no KEY OS inventory mutation follows.
+- A subsequent developer status change is reflected as new source information, not as a KEY OS reservation side effect.
+
+The owner decision that KEY OS does not reserve or change inventory supersedes any older roadmap language about property row locks, availability guards, reservation status changes or booking race tests as product requirements. Do not restore those behaviors.
+
+### 70.6 Catalog access and API readiness
+
+Current repository behavior:
+- Active managers and agents can list/read developers, projects and properties.
+- Create/update is manager-only in repository and Event Core route.
+- List page uses a single read-only `REPEATABLE READ` transaction for items and count.
+- Property list joins project name; developer details are not fully joined into every property row.
+- Event Core supports collection GET, collection POST and item PATCH with mutation-request verification.
+- BFF allowlist currently includes only collection GET for catalog. It lacks collection POST and UUID-constrained item PATCH.
+- The UI displays manager forms and submits POST/PATCH, but canonical BFF cannot forward these requests under the current allowlist.
+- The Event Core catalog write routes do not show operation-specific named-action authorization. Manager role plus CSRF/mutation-request verification is not a substitute for an explicit `catalog.developer.create/update`, `catalog.project.create/update` and `catalog.property.create/update` policy.
+- No catalog property detail GET or history GET route is present in the inspected route family.
+
+This is a P0 route/policy parity gap. Keep catalog writes unavailable until exact BFF allowlist, named-action checks, strict payload validation, audit and negative authorization tests are accepted. Do not add a generic catalog PATCH route or rely only on UI role checks.
+
+### 70.7 Buyer Matching and sales workflow integration
+
+Buyer Matching v2 is a separate lead-scoped read/write model over canonical properties:
+- agent access is constrained to the currently assigned lead; manager access is manager scope;
+- matching suggestions rank candidates by required/preferred criteria, data confidence, price, update timestamp and stable ID;
+- suggestions currently exclude local properties whose status is not `available`;
+- shortlist rows retain canonical property IDs and current property status;
+- a property that later becomes unavailable remains in the shortlist as historical context and should display a non-destructive warning;
+- marking an item presented requires a completed held showing containing that property;
+- a showing must contain at least one concrete property; project-only visit targets are not part of the approved product scope;
+- feedback is recorded per property after a completed held showing and is distinct from booking;
+- shortlist matching, showing feedback and booking are different business facts.
+
+The target catalog flow is:
+
+`Catalog search → Buyer criteria → Candidate comparison → Shortlist → Showing → Per-property feedback → Developer availability recheck → Manager records developer-confirmed booking → Deal lifecycle`
+
+No step may silently convert a suggestion, shortlist status, showing attendance or property feedback into a developer reservation.
+
+### 70.8 Target catalog workspace and data contract
+
+The manager/agent catalog workspace should compose:
+
+1. **Developer directory** — legal/business identity, contacts, official website and active/inactive state.
+2. **Project directory** — developer relationship, city/address, project status and source provenance.
+3. **Property inventory reference** — concrete lot identity, building/section/unit, dimensions, layout, current known price and local status.
+4. **Price and offer history** — dated values, source, currency, effective period and verification status.
+5. **Availability review** — latest known status, source/checked time, checker, freshness and explicit recheck warning.
+6. **Buyer Matching** — criterion match, unknown/unsupported criteria, data confidence, shortlist and feedback.
+7. **Booking handoff** — manager confirmation that developer has confirmed; creates agency deal only and does not change inventory.
+8. **Data quality queue** — stale records, missing provenance, duplicate external identifiers, invalid relationships, missing price/currency, conflicting availability and unreviewed changes.
+
+Every externally sourced fact should carry:
+- `sourceType` (manual, developer portal, official feed/API, approved partner feed);
+- `sourceRecordId` when supplied;
+- `observedAt` and optional source update/version;
+- `verifiedAt`, `verifiedBy` and verification method when manually confirmed;
+- effective-from/effective-to where the source provides it;
+- currency and price type for monetary facts;
+- raw-source receipt reference only when a real integration supplies one.
+
+A manual check must not be presented as automated sync. A source timestamp must not be substituted with local `updated_at`.
+
+### 70.9 External provider integration boundary
+
+No developer/provider is selected in this WP. No API, portal scraping, feed format, credentials, rate limit, webhook signature or legal data-use permission is assumed.
+
+Before building an adapter, obtain:
+- selected developer and authoritative system/contact;
+- official API/feed/export specification;
+- access and data-use authorization;
+- stable external identifiers and entity mapping;
+- update cadence and deletion/withdrawal semantics;
+- price/availability effective-time semantics;
+- authentication/signature and credential rotation contract;
+- rate limits, retries, pagination, backfill and outage behavior;
+- source precedence when manual and automated values conflict.
+
+Provider-neutral infrastructure may later receive a normalized observation and retain its provenance. Do not build speculative Yandex/Avito/CRM-style adapters for developer inventory. Do not scrape private portals or store credentials in repository content.
+
+### 70.10 Implementation backlog
+
+| Priority | Work item | Exit condition |
+|---|---|---|
+| P0 | CAT-01 Restore exact BFF parity for catalog reads/writes | UUID-constrained PATCH and collection POST; exact query/method allowlist |
+| P0 | CAT-02 Add named-action authorization for every catalog mutation | Manager action registry, strict payload, audit and negative tests |
+| P0 | CAT-03 Remove any UI implication that local availability is live/guaranteed | Explicit local-known status and recheck warning |
+| P1 | CAT-04 Add property history read projection and timeline | Price/status/detail history with actor and time, clearly marked agency-recorded |
+| P1 | CAT-05 Add source provenance and verification freshness contract | Source type, observedAt, verifiedAt/by, freshness state |
+| P1 | CAT-06 Add non-destructive stale/unknown availability presentation | Matching and shortlist preserve records but warn/recheck |
+| P1 | CAT-07 Clarify price types and offer validity | No mixing official list price, promotional price and estimate |
+| P1 | CAT-08 Add duplicate/external identity and catalog data-quality review | Deterministic identity resolution; no fuzzy destructive merge |
+| P2 | CAT-09 Normalize phase/building/section hierarchy only if selected provider requires it | Domain model justified by actual feed and sales workflows |
+| P2 | CAT-10 Select developer source and official integration contract | Owner-approved provider, legal/access and API specification |
+| P2 | CAT-11 Provider ingestion and reconciliation | Durable observations, deduplication, source provenance and outage states |
+| P2 | CAT-12 Multi-provider conflict/precedence policy | Deterministic authoritative source and manual override history |
+
+### 70.11 Open owner decisions
+
+1. Which developer(s) should be treated as the first authoritative data source?
+2. Will the first release use only manual catalog entry and manual availability checks, with no external sync?
+3. Who may verify price and availability, and how long is a manual check considered fresh?
+4. Which price should the agent show by default: public list, promotional, mortgage-program or a verified personalized offer?
+5. Should price/availability changes require manager review before appearing in the agent workspace?
+6. Which developer project structures require a separate phase/queue/building entity rather than text attributes?
+7. What is the approved external confirmation process for booking, while retaining the decision that no link/document is mandatory in KEY OS?
+8. What should happen to a shortlist item after the developer marks a property sold/reserved: warning only, explicit agent decision or archived display?
+9. Which provider's official API/feed and data-use terms can be supplied for a future integration?
+
+These decisions remain OPEN except the already approved no-reservation/no-inventory-mutation boundary and no mandatory booking evidence attachment/link.
+
+### 70.12 Acceptance scenarios
+
+1. Developer, project and property have stable canonical IDs.
+2. Property belongs to exactly one canonical project.
+3. Project belongs to exactly one canonical developer.
+4. Building/section/unit identity does not silently collide within a project.
+5. Duplicate unit creation is rejected by canonical uniqueness.
+6. Agents/managers can read catalog within the current approved agency scope.
+7. Only authorized managers can create/update catalog records.
+8. Catalog write routes are not reachable through BFF until exact parity is approved.
+9. Every catalog mutation is protected against CSRF/mutation replay.
+10. Every catalog mutation has a dedicated named action and audit record.
+11. UI role visibility is not treated as server authorization.
+12. Catalog list items and total come from one consistent read snapshot.
+13. Missing price is unknown, not zero.
+14. Currency is explicit and not silently assumed for imported facts.
+15. Price history records before/after values and local actor/time.
+16. Price history is not described as official developer history without source provenance.
+17. Local updated_at is not labelled developer updatedAt or verifiedAt.
+18. Manual availability is clearly labelled as locally checked/known.
+19. Stale availability is not represented as current guaranteed availability.
+20. Unknown/conflicting status is not treated as available.
+21. Buyer Matching candidate score is not a guarantee of current inventory.
+22. A stale local available status triggers recheck before consequential action.
+23. Shortlist item remains visible as historical context after property status changes.
+24. Unavailable shortlist items are warned, not silently deleted.
+25. Showing requires at least one concrete property target.
+26. Showing does not reserve or lock inventory.
+27. Showing feedback does not reserve or lock inventory.
+28. Booking command resolves canonical property identity only.
+29. Booking does not lock, reserve, release or change property/project status/history.
+30. Booking is recorded only after manager confirms developer confirmation.
+31. No developer confirmation URL/document/attachment/evidence ID is mandatory for booking.
+32. Booking agent snapshot remains immutable and separate from recorder identity.
+33. Deal lifecycle completion/cancellation does not mutate developer inventory.
+34. Provider connection is not inferred from a developer website or external ID.
+35. No provider API/feed is called without selected official contract and authorization.
+36. Source observations retain source identity and observed timestamp.
+37. Manual corrections do not erase prior source observations/history.
+38. Conflicting source values are surfaced for review, not silently overwritten.
+39. Provider outage/stale feed is not rendered as zero inventory or fresh availability.
+40. All acceptance scenarios are evidenced against canonical Event Core, not Local Demo.
+
+### 70.13 Readiness verdict
+
+The canonical developer → project → property catalog and its basic manager CRUD/agent read model exist. The property record contains useful sales attributes and a local price/status history writer. Buyer Matching v2 consumes the canonical catalog and preserves shortlist history. Deal creation resolves property identity without mutating developer inventory.
+
+The catalog is not yet a trustworthy live inventory integration. It has no source/verification freshness contract, no history read timeline, no official price/offer model, and no selected developer provider. The local availability status is used by Buyer Matching as a candidate filter even though it may be stale. In addition, catalog POST/PATCH UI calls are not admitted by the Local Admin BFF allowlist, and Event Core catalog writes lack the dedicated named-action authorization demonstrated by other protected commands.
+
+First release should retain manual catalog maintenance and manual developer rechecks, with honest labels and warnings. Close BFF/action-policy gaps before enabling catalog writes. Do not build an inventory reservation engine, do not make booking depend on an attachment/link, and do not claim live availability or developer-sourced price until an official provider contract and provenance are implemented.
+
+Documentation-only. No production source, schema, migration, route allowlist, permission policy, UI, catalog record, property price/status, provider connection, inventory status, test, CI, runtime, browser, database, migration application or deployment was changed or executed. Acceptance scenarios are NOT RUN. Agent finance remains DEFERRED. Gate B remains closed. `INTERNAL_ONLY / NOT_RELEASE_READY` remains. `main` is untouched.
