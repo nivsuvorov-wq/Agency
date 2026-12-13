@@ -276,3 +276,58 @@ The branch's own static workflow audit records important operational gaps:
 The candidate Finance repository now rejects JavaScript Number for monetary command inputs. The RUB primitive uses BigInt minor units and decimal-string boundaries. It is not yet wired into the CFO kernel, adapters, snapshot v1, view-model or UI; those still use the legacy numeric contract.
 
 **Disposition:** the input precision hazard is reduced at the candidate repository boundary, but this is not a complete Finance migration and does not authorize connecting Finance read models to production or real money.
+
+
+## PR #145 — Phase A extraction and supersession decision (2026-12-13)
+
+**Decision: no source import from PR #145 is justified at this point.** Do not merge the donor branch wholesale and do not transplant its historical catalogue, buyer-matching, booking/deal-lifecycle or calendar implementations. The current Phase A readiness audit and the 2026-12-12 donor implementation master roadmap describe newer source-integrated implementations. The correct work is acceptance closure on the current canonical code, not reintroducing the older snapshot.
+
+### Current PR topology
+
+- PR #145 remains open and Draft; its own diff changes 160 paths (137 candidate application paths and 23 documentation paths), with approximately 24.6k additions and 191 deletions.
+- Head: `feature/key-os-twenty-workspace-foundation`; base: `feature/local-admin-task-status-actions`, not `main`.
+- Compared with current `main`, the donor branch is divergent: 1,836 commits ahead / 62 behind at review time. It is not a safe merge base.
+- All source changes are under `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`; this is a historical candidate tree, not a clean main-based patch.
+
+### Capability-by-capability disposition
+
+| PR #145 capability | Current Phase A decision |
+|---|---|
+| Lead workspace, table/Kanban, task agenda, record panel, timeline | Current CRM workspace/tasks/timeline have since been extended. Preserve current code; verify route, scope and browser acceptance; do not transplant old UI. |
+| Saved views, nested filters, global search, record navigation | Current donor implementation roadmap records these capabilities in the main source tree. Fix only measured UX/query/authorization gaps. |
+| Developer/project/property catalogue | Canonical catalogue already exists in the current Phase A baseline. Preserve its schema and IDs; verify source/provenance and update workflow. Do not import historical migration 023. |
+| Buyer requirements, matching and shortlist | Buyer Matching v2 is source-integrated across SQL ranking, Event Core, BFF and Local Admin; the readiness audit references migration 062 and SQL/JS parity fixtures. Do not rebuild. Run acceptance and resolve only measured gaps. |
+| Canonical booking/inventory and deal lifecycle | Current canonical booking and append-only lifecycle are present; current roadmap identifies lifecycle migration 061. Preserve them; accept concurrency, rollback, idempotency and signed-contract/won milestone. |
+| Calendar/showings | Existing calendar event remains the canonical showing surface. PR #151 source adds property links through migration 057 and timeline projection. Do not create a second showing aggregate or import old PR #145 calendar migration 035. |
+| Finance and commission views/writes | Current Finance Core has its own source and audit gaps. Do not copy broad Finance additions from PR #145; reconcile one canonical ledger and accept exact money, receipts, allocations, payouts and reconciliation. |
+| Sales/marketing analytics and KPI | Current read models and metric dictionary exist. Phase A keeps only validated manager metrics; defer advanced campaign/ROMI and configurable analytics. |
+| Attachments/document UI | Preserve current attachment pipeline and manual per-deal document register (migration 066); no second file store or in-house legal workflow. |
+| Generic metadata/custom-field builder, record layouts/widgets and relation engine | Some foundations already exist. Verify real use cases and access control; defer additional generic builder surface unless it blocks agency operations. |
+| Background queue/scheduler/reminders | Keep only narrowly required, verifiable reminders. Generic scheduler expansion is not a sales requirement. |
+| Workflow definitions, conditions, versions, activation, execution and trigger outbox | Freeze generic workflow engine expansion. Use explicit domain commands, tasks and calendar until repeated operating evidence justifies automation. |
+
+### Historical migration collision
+
+PR #145's candidate SQL contains duplicate numeric prefixes:
+- `020_background_job_queue.sql` / `020_object_field_metadata.sql`;
+- `021_custom_field_values.sql` / `021_job_scheduler.sql`;
+- `022_crm_saved_views.sql` / `022_object_relation_metadata.sql`;
+- `023_real_estate_catalog.sql` / `023_record_relations.sql`.
+
+These files do not define a safe migration sequence. Current source has evolved beyond this snapshot: the current audits refer to Buyer Matching migration 062, calendar/property relation migration 057, deal lifecycle migration 061 and manual deal document register migration 066. Do not rename or apply historical PR #145 migrations. Build the authoritative manifest from current main and its dependency graph.
+
+### First safe Phase A work package — acceptance, not reimplementation
+
+1. Reconcile current main migrations into one ordered manifest with unique IDs, checksums, dependencies and fresh-schema/upgrade paths.
+2. Repair the disposable-PostgreSQL acceptance fixture without weakening constraints:
+   - Buyer Matching v2: migration 062, SQL/JS parity, lead visibility, inventory availability and shortlist idempotency.
+   - Showings: existing calendar event + property links (057), attendance/outcome, linked interaction and follow-up; no duplicate showing entity.
+   - Booking/deal: canonical inventory lock, append-only lifecycle (061), concurrent booking, cancellation/release, rollback and idempotent retry.
+   - Deal documents: manual register (066), clean attachment linkage and role scope; no legal-review gate.
+3. Reconcile Event Core → BFF → Local Admin route/method/body/response contracts and role × resource scope.
+4. Run authorized disposable-PostgreSQL and browser acceptance only when a permitted runner/environment is available. Until then mark SOURCE_PRESENT / NOT_VERIFIED; no test success is claimed.
+5. Update the Phase A readiness audit only from actual acceptance evidence.
+
+**Phase boundary:** for an agency up to 10 people, Phase A needs the real sales cycle, safe access, basic manager visibility and minimum finance controls. It does not need a generic workflow designer, full marketing analytics, advanced custom-object builder, multi-team hierarchy, HRIS, BI warehouse or enterprise governance.
+
+**Evidence limits:** this is a static GitHub source/document review. No tests, CI, PostgreSQL, browser, deployment or production migration were run. PR #145 and its branch remain preserved; no files or refs were deleted or rewritten.
