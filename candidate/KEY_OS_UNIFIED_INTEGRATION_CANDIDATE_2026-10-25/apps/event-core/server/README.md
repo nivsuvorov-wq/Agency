@@ -177,7 +177,7 @@ Phone keys use the same Russian 10-digit normalization as migration `007_phone_k
 The first Local Admin UI only supports initial assignment of unassigned leads. It obtains the current assignment version from the existing manager preview route and invokes the existing atomic assignment command. Reassignment and per-task handoff are intentionally not exposed by this UI yet. This remains `INTERNAL_ONLY`; run the disposable PostgreSQL acceptance suite before treating the command as validated.
 ## Phase A A1 — extracted real-estate catalogue foundation
 
-**Status: isolated source slice; not wired to HTTP routes or Local Admin; not deployed.**
+**Status: isolated candidate implementation with authenticated routes and Local Admin view; not deployed, acceptance pending.**
 
 - Migration: `sql/020_real_estate_catalog.sql`, following the candidate baseline through `019_employee_auth_challenges.sql`.
 - Repository: `src/real-estate-catalog-repository.mjs`.
@@ -186,7 +186,7 @@ The first Local Admin UI only supports initial assignment of unassigned leads. I
 - Price input is a decimal string for `numeric(18,2)`, never a JavaScript Number. A non-null price requires `priceCheckedAt`; known external availability requires `availabilityCheckedAt`.
 - Developer/project/property writes are manager-only, transactionally audited, idempotent by actor + request ID, and protected by optimistic `expectedVersion` on updates.
 - Source kind/label/note and independent price/availability check timestamps preserve provenance and freshness. A source URL or confirmation document is not mandatory.
-- The SQL migration is candidate-only. Do not apply it to production. Before use, complete route/auth integration, UI adaptation, PostgreSQL fresh-install/upgrade acceptance, idempotency/concurrency tests and browser acceptance on synthetic data.
+- The SQL migration is candidate-only. Do not apply it to production. Before use, complete PostgreSQL fresh-install/upgrade acceptance, idempotency/concurrency tests and browser acceptance on synthetic data.
 - The focused contract checks were exercised in an isolated JavaScript harness during authoring; the Node test runner, PostgreSQL, HTTP runtime, browser and CI have not been run.
 ### A1 extraction progress update (2026-12-13)
 
