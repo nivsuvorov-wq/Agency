@@ -288,3 +288,40 @@ Unapproved or partially approved decisions remain blockers. Implementation may p
 ### 15.3. Current execution boundary
 
 WP-0.4cd is documentation-only. No bank/provider was selected, no real or sample bank file was received, no storage provider was assumed, and no role permissions were added. No SQL table, migration, parser, upload endpoint, connector, UI, movement mutation, tests execution, Actions, database, runtime or deployment is authorized by this decision pack.
+## 16. Candidate provider profile — Tochka Bank (owner indication, 2026-12-13)
+
+**Status:** CANDIDATE / OWNER SAID “MOST LIKELY” / NOT A FINAL PROVIDER APPROVAL. No credentials, account IDs, bank connection or sample statement have been received.
+
+The owner indicated Tochka Bank as the likely first provider. Official Tochka API documentation confirms a read-only account statement flow:
+- statement access requires the `ReadStatements` permission;
+- `Init Statement` requests a statement for an `accountId` and date range and returns a `statementId`;
+- generation is asynchronous; the caller subsequently retrieves the statement using `Get Statement` (or lists available statements);
+- the JSON statement includes opening/closing balances and transactions;
+- only transactions in final `Ready` status are included;
+- a generated statement is available for retrieval for 24 hours;
+- transaction `amount` is in account currency, `amountNat` is a RUB-converted amount, and `creditDebitIndicator` distinguishes credit/inflow from debit/outflow.
+
+Official references: Tochka API overview and statement-method documentation (see external links in implementation research record). This provider profile is based on public documentation, not a live account test.
+
+### 16.1. Proposed first adapter boundary
+
+1. Start with a single-company internal integration, subject to owner confirmation. The bank documentation describes JWT for an integration for personal use and OAuth 2.0 for a service integrating multiple Tochka customers. Do not select OAuth or multi-tenant onboarding unless KEY OS scope changes.
+2. Request only `ReadStatements` and the minimum account/statement read scopes required by the actual methods. Do not request payment creation, payment signing, bulk payment, SBP refund or other execution permissions.
+3. Treat statement generation as asynchronous. Persist the provider statement ID, requested period, account identity, retrieval timestamps and adapter version; retrieve promptly within the documented 24-hour availability window.
+4. Preserve both `amount` and `amountNat` as separate source fields. Use `amount` with the account currency for movement matching. Do not use `amountNat` for consolidated reporting until an owner-approved FX policy defines rate source, date and rounding.
+5. Map `creditDebitIndicator=credit` to candidate inflow and `debit` to candidate outflow only after checking the exact response schema and transaction status. Do not ingest non-final/pending/authorized transactions as cash.
+6. Do not assume `transactionTypeCode` is a payment order in every case; the bank documentation notes that a memorial order may represent a transfer still progressing through bank statuses. Keep bank transaction type/status as source evidence and do not infer settlement prematurely.
+7. Do not use webhooks as a replacement for statements. If later approved, they may be a notification/refresh trigger; the statement remains the authoritative source for period opening/closing controls and booked transactions.
+8. Keep the existing manual redacted sample path as a schema-validation fallback. A real sample must be supplied through an approved secure channel, never committed to Git.
+
+### 16.2. Open owner confirmations specific to Tochka
+
+- Confirm this is the bank holding the agency operating account and identify the account alias/currency; do not put account numbers or tokens in Git.
+- Confirm whether KEY OS should use an internal JWT integration for this one company or whether multi-customer OAuth is genuinely required.
+- Approve the exact read-only scopes and the secret-management location before implementation.
+- Confirm the statement period/date fields and how the bank's booking date/value date map to canonical `movement_date`.
+- Approve secure storage/retention, role separation, exception closure and append-only statement-line provenance as defined in §15.
+
+### 16.3. Execution boundary
+
+This is a provider-specific design profile only. No API credentials were requested or stored; no connection, statement request, sample download, parser, adapter, webhook, schema, migration, endpoint, UI or runtime change was made. Payment-creation/signing capabilities documented by the bank are explicitly out of scope for KEY OS.
