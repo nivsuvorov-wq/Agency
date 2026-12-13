@@ -62,7 +62,7 @@ export function normalizeCatalogInput(kind,input){
     if(!(key in input))continue;
     if(key==='price'){out.price=normalizeCatalogMoney(input.price);continue;}
     if(['rooms','areaSqm','floor','floorsTotal'].includes(key)){
-      out[COLUMNS[key]||key]=numeric(input[key],key,{integer:['floor','floorsTotal'].includes(key),min:key==='floor'||key==='floorsTotal'?1:0});
+      out[COLUMNS[key]||key]=numeric(input[key],key,{integer:['floor','floorsTotal'].includes(key),min:key==='floor'||key==='floorsTotal'?1:key==='areaSqm'?0.01:0});
       continue;
     }
     if(['projectId','developerId'].includes(key)){
