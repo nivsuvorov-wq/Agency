@@ -165,3 +165,48 @@ test('pipeline formats negative fractional cash movement net without floating-po
   assert.equal(prepared.balanceCheck.calculatedClosingBalance, '99.5');
   assert.equal(prepared.balanceCheck.status, 'matched');
 });
+
+
+test('pipeline rejects malformed period and normalized transaction semantics before archiving', async () => {
+  const cases = [
+    { override: { bookingDate: '2026-02-30' }, expected: /invalid_import_booking_date/ },
+    { override: { direction: 'sideways' }, expected: /invalid_statement_line_identity_currency_or_direction/ },
+    { override: { currency: 'USD' }, expected: /invalid_statement_line_identity_currency_or_direction/ },
+    { override: { sourceIdentity: 'tochka:account-001:another-id' }, expected: /invalid_statement_line_identity_currency_or_direction/ },
+    { override: { amount: '0' }, expected: /invalid_import_transaction_amount/ },
+    { override: { amountNat: '0' }, expected: /invalid_import_transaction_amount_nat/ }
+  ];
+  for (const item of cases) {
+    const original = statement();
+    const row = { ...original.transactions[0], ...item.override };
+    const { pipeline, calls } = fixture({ result: statement({ transactions: [row] }) });
+    await assert.rejects(pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }), item.expected);
+    assert.equal(calls.some(call => call[0] === 'archive'), false);
+  }
+  const { pipeline } = fixture();
+  await assert.rejects(pipeline.prepareImport({ from: '2026-02-30', to: '2026-12-31' }), /invalid_import_from_date/);
+  await assert.rejects(pipeline.prepareImport({ from: '2026-12-31', to: '2026-12-01' }), /date_range/);
+});
+
+test('pipeline continues after an identical archive retry but routes conflicting artifact content to review', async () => {
+  const { pipeline } = fixture();
+  const sameContent = await pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
+  assert.equal(sameContent.importStatus, 'prepared_for_review_not_persisted');
+
+  const conflictingArchive = {
+    enabled: true,
+    async putStatementArtifact() {
+      throw Object.assign(new Error('archive identity collision'), {
+        code: 'TOCHKA_STATEMENT_ARCHIVE_IDENTITY_CONFLICT'
+      });
+    }
+  };
+  const guarded = createTochkaStatementImportPipeline({
+    adapter: { getStatus: () => ({ configured: true }), async fetchStatement() { return statement(); } },
+    archiveStorage: conflictingArchive
+  });
+  const result = await guarded.prepareImport({ from: '2026-12-01', to: '2026-12-31' });
+  assert.equal(result.archiveStatus, 'conditional_create_conflict');
+  assert.equal(result.importStatus, 'existing_archive_requires_identity_review');
+  assert.equal(result.databaseRowsCreated, false);
+});
