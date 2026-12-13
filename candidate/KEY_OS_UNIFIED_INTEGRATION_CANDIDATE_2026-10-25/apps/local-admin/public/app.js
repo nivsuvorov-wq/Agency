@@ -2472,7 +2472,7 @@ function renderCrmFinancePanel(){
  const movementCurrencies=currencyCodes(report?.movements||[]);
  const periodCashRows=movementCurrencies.map(currency=>{
   const amount=(direction,status)=>sumRows(report.movements,x=>x.currency===currency&&x.direction===direction&&x.reconciliation_status===status);
-  const inflow=amount('inflow','reconciled')||'0.000000',outflow=amount('outflow','reconciled')||'0.000000';
+  const inflow=amount('inflow','reconciled'),outflow=amount('outflow','reconciled');
   return '<tr><td>'+esc(currency)+'</td><td>'+amountText(inflow)+' '+esc(currency)+'</td><td>'+amountText(outflow)+' '+esc(currency)+'</td><td><strong>'+amountText(sumMoney([inflow,'-'+outflow]))+' '+esc(currency)+'</strong></td><td>'+amountText(amount('inflow','unreconciled'))+' / '+amountText(amount('outflow','unreconciled'))+' '+esc(currency)+'</td></tr>';
  }).join('');
  const transferRows=Array.isArray(report?.internalTransfers)?currencyCodes(report.internalTransfers).map(currency=>{
