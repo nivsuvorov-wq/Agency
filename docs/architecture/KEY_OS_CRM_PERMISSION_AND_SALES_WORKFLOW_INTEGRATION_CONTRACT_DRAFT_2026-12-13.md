@@ -3285,3 +3285,217 @@ Inside the existing canonical CRM deal detail page, add a read-only **Финан
 Earlier section 23's statement that the deal-finance route was absent is superseded by this current-branch source trace. The endpoint exists and is already forwarded; the missing work is primarily a CRM deal-page UI integration and complete rendering, not backend construction.
 
 **Boundary:** static source inspection and documentation only. No source, route, BFF allowlist, UI, schema, migration, permission or finance record changed. No tests, Actions/CI, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
+
+
+## 26. WP-AUTH-DYNAMIC-07E — Command → Projection Refresh & Cross-Panel Consistency
+
+**Status:** static source audit and bounded integration contract. Existing UI request sequencing is substantial; post-command dependency refresh remains fragmented. No generic event engine or second cache service is required.
+
+### 26.1 Four separate consistency concerns
+
+Do not conflate these mechanisms:
+
+1. **Request sequencing / response ownership** — prevents an older asynchronous response from overwriting newer state.
+2. **Workspace invalidation** — prevents hidden or abandoned reads from committing after navigation.
+3. **Post-command projection refresh** — reloads read models affected by a successfully committed command.
+4. **Cross-panel consistency** — ensures active and later-opened panels do not continue to show pre-command facts.
+
+Current Local Admin has extensive implementation for (1) and (2), but there is no single owner for (3) and (4).
+
+### 26.2 Current source mechanisms
+
+Inspected on \`feature/key-os-phase2-won-milestone-ui\`:
+- Local Admin \`public/app.js\` (CRM workspace state, loaders, widget cache, navigation invalidation, command handlers);
+- Event Core \`crm-repository.mjs\`, \`task-scope-repository.mjs\`, \`crm-calendar-event-repository.mjs\`, \`crm-showing-feedback-repository.mjs\`, \`deal-repository.mjs\`, \`finance-repository.mjs\`, \`finance-read-model.mjs\`;
+- \`crm-workflow-trigger-outbox-repository.mjs\`, \`background-job-repository.mjs\`;
+- roadmap WP-0.4 request-sequencing and refresh work packages.
+
+**Existing protections worth preserving:**
+- Per-loader monotonically increasing request sequences and request-context ownership checks for lead list, calendar, timeline, relations, buyer matching, object lists/details, attachments, deal documents, metadata, catalogue, analytics, finance, KPI, operations, notifications and workflow configuration.
+- \`invalidateCrmWorkspaceReadRequests(nextSection)\` invalidates selected in-flight reads when leaving records, objects, catalogue or finance workspaces.
+- \`loadCrmLeads\` snapshots saved-view ID, grouping, offset and workspace before committing.
+- Calendar and catalogue loaders snapshot their query context and ignore stale results.
+- Finance overview resets prior projections before requests, validates each independent response group, records partial errors and owns its request generation.
+- \`loadCrmDealFinanceEvidence\` is the single sequenced deal-evidence read path; it owns selected deal and finance workspace.
+- \`refreshCrmFinanceAfterMutation\` deliberately separates committed write success from later read failure, preserves idempotency keys and warns the user not to resubmit a saved operation if refresh fails.
+- Document/attachment list and detail loaders have per-record/per-item request ownership and clear prior-record projections on selection changes.
+- Record-page widgets use a 10-second in-memory cache with a \`clear(context)\` method and manual forced refresh. No call to \`keyOsWidgetDataSources.clear\` was found in the inspected UI; therefore cache invalidation after domain mutations is not centrally wired.
+
+These are valuable local guarantees, not a global freshness contract. A sequence guard only controls which response may commit; it does not cause a stale projection to be reloaded.
+
+### 26.3 Existing mutation refresh behavior is domain-specific
+
+| Command / mutation family | Current observed refresh behavior | Cross-panel gap |
+|---|---|---|
+| Lead create/update/assignment | Local handlers refresh selected lead/list in individual flows | Timeline, tasks/handoff, operations and analytics refresh ownership is not centralized |
+| Interaction + follow-up task | Command atomically creates interaction + task + audit/outbox; UI has local refresh flows | Task list, calendar, lead timeline, operations and KPI can be refreshed by different paths |
+| Task status | Existing task handlers refresh the local task surface/calendar selectively | Operations/KPI and other task views do not share one dependency contract |
+| Calendar/showing create/update/attendance | Several handlers explicitly reload calendar and sometimes notifications | Lead timeline, tasks and operations are not consistently invalidated by one command map |
+| Showing feedback | Repository writes audit + workflow outbox transactionally; UI reloads calendar in the local flow | Buyer-matching/lead detail surfaces need explicit dependency decision and refresh ownership |
+| Buyer requirements/shortlist | UI explicitly reloads buyer-matching read model after each write | Related record widgets or other active views have no shared invalidation signal |
+| Deal booking | Canonical immutable deal command and audit path exist; UI refresh is local to booking flow | Deal list, lead timeline, Finance deal picker, analytics/KPI and CRM deal detail need one declared dependency set |
+| Finance writes | Ten finance mutations use single-writer guard and post-commit \`refreshCrmFinanceAfterMutation\` | Refresh is intentionally skipped when Finance workspace is hidden; other dependent surfaces need dirty-on-return behavior |
+| Deal document/attachment writes | Explicitly reload document list/detail and attachment list in the local flow | Good local pattern, but not a shared cross-panel registry |
+| Catalogue changes | Catalogue loader has query/request sequencing | Buyer suggestions, property pickers and record widgets need explicit freshness rules |
+| Metadata/layout/widget changes | Dedicated metadata/layout reload and save sequencing | Dependent record-browser views and cached widgets need targeted invalidation |
+
+The matrix is a source-derived dependency hypothesis. Exact dependency edges must be confirmed against each read-model SQL and command's committed side effects before implementation; do not blindly refresh every panel after every write.
+
+### 26.4 Audit vs workflow outbox vs projection invalidation
+
+The project already has a \`key_workflow_trigger_outbox\` adapter:
+- \`crm-workflow-trigger-outbox-repository.mjs\` derives a versioned workflow occurrence from a persisted canonical audit row;
+- it requires the same PostgreSQL transaction client as the domain mutation/audit insert;
+- it validates event fingerprint and source identity, uses unique source event semantics and can enqueue pending occurrences into the existing background-job repository transactionally.
+
+This outbox is a **workflow automation delivery boundary**, not a UI cache invalidation bus and not a universal domain change log.
+
+Important limitations:
+- Only commands that explicitly append an occurrence have an outbox record. The CRM interaction+task and showing-feedback paths do; task status, calendar changes, deal booking and Finance mutations must not be assumed to have equivalent outbox coverage merely because they write audit rows or background jobs.
+- Calendar reminder jobs in \`background-job-repository.mjs\` are scheduled work, not projection invalidation events.
+- The roadmap explicitly records that the current background worker does not register \`crm.workflow.execute.v1\`; generic workflow execution is not operationally proven. Do not make UI freshness depend on the workflow engine or expand that engine to solve this problem.
+- Audit rows are immutable history, but no universal consumer currently turns every domain audit into a projection refresh notification.
+
+Therefore, do not rename or repurpose workflow outbox as a generic projection bus. Keep workflow automation and UI freshness as separate concerns.
+
+### 26.5 Target: small command-to-projection dependency registry
+
+Introduce one small, typed dependency contract in the Local Admin integration layer; no new service, table, queue or universal event engine.
+
+Logical shape:
+- command key (known server route/command family);
+- canonical resource identity (leadId, taskId, eventId, dealId, propertyId, objectKey/recordId as applicable);
+- affected projection keys;
+- active-panel refresh function;
+- inactive-panel dirty marker;
+- freshness/refresh failure state.
+
+The registry is a dependency map, not an authorization source. Event Core remains the only authorization authority. Client role checks only control presentation.
+
+Recommended behavior:
+1. A mutation handler awaits the server command.
+2. Only after confirmed command success does it call the registry with the typed command key and canonical resource IDs.
+3. Registry increments the affected projection generations immediately, so in-flight pre-mutation responses cannot overwrite post-mutation state.
+4. If an affected projection is currently visible and its context matches, reload it through its existing loader (preserving query, saved view, date range, pagination policy and selected record where safe).
+5. If hidden, mark it dirty; on next activation, reload before presenting it as fresh.
+6. If a reload fails after a committed write, retain the successful command result, show a stale/unavailable indicator and a retry-refresh action. Never show “write failed” and never resubmit the mutation.
+7. Refresh only projections whose dependency is proven. Avoid a full workspace reload and avoid refreshing unrelated panels.
+8. Keep each loader's current sequence/context guard. The registry orchestrates loaders; it does not replace their ownership checks.
+9. Widget cache invalidation must be keyed by affected object/record context; use existing \`clear(context)\` or forced loader refresh rather than adding a second cache.
+10. On session/user change, clear all client projection caches/dirty markers and increment all outstanding request generations.
+
+Proposed projection keys (reusing existing loaders/state):
+- \`crm.lead.list\`, \`crm.lead.detail\`, \`crm.lead.timeline\`, \`crm.lead.relations\`;
+- \`crm.task.list\`, \`crm.task.detail\`, \`crm.calendar\`;
+- \`crm.buyer_matching\`, \`crm.property.catalogue\`, \`crm.property.pickers\`;
+- \`crm.deal.list\`, \`crm.deal.detail\`, \`crm.deal.documents\`, \`crm.deal.attachments\`;
+- \`finance.overview\`, \`finance.deal_detail\`, \`finance.movements\`, \`finance.expenses\`, \`finance.compensation\`;
+- \`analytics.sales\`, \`analytics.kpi\`, \`operations.overview\`, \`notifications.inbox\`;
+- \`crm.record.widgets\`, \`crm.object.metadata\`, \`crm.saved_views\`.
+
+### 26.6 Initial dependency matrix — proposed, pending per-query confirmation
+
+| Successful command | Candidate projections to invalidate |
+|---|---|
+| \`lead.create/update\` | lead list, lead detail, lead timeline, operations, sales analytics, KPI |
+| \`lead.assign/reassign\` | lead list/detail/timeline, task list and handoff views, calendar if assignment affects event responsibility, operations, notifications, KPI |
+| \`interaction.record_and_task.create\` | lead timeline/detail, task list/detail, calendar if event-linked, operations, sales analytics, KPI, notifications where generated |
+| \`task.status.transition\` | task list/detail, calendar, operations, KPI |
+| \`calendar_event.create/update\` | calendar, linked lead timeline/detail, task projections only if task linkage changed, notifications/reminders where applicable |
+| \`showing.attendance.record/correct\` | calendar, linked lead timeline/detail, notifications, downstream feedback controls |
+| \`showing.feedback.record/correct\` | calendar/showing detail, linked lead timeline, buyer-matching history only if its read model consumes feedback |
+| \`buyer_requirement.save\` | buyer-matching requirements and suggestions |
+| \`shortlist.add/update\` | buyer-matching shortlist/history, linked deal/lead widgets only where those sources consume shortlist |
+| \`deal.book\` | lead detail/timeline, deal list/detail, Finance deal picker/deal read model, sales analytics, KPI, operations |
+| \`finance.*\` | finance overview and only affected finance sublists; deal-finance detail for the same deal; CRM deal finance section if open; compensation/KPI only for commands that affect their read models |
+| \`deal.document.* / attachment.*\` | deal document list/detail, deal attachments, finance evidence detail if commission evidence changed |
+| \`catalogue.*\` | catalogue, property pickers, buyer suggestions only where the relevant query depends on changed property/project fields |
+| \`metadata.* / layout.*\` | metadata, object list/detail, saved views and affected record widgets |
+
+This is a candidate dependency contract, not authorization or product-policy approval. Before implementation, trace each named read model to determine whether it actually consumes the mutated table/field and whether the mutation changes its membership, ordering, count or aggregate.
+
+### 26.7 Freshness state contract
+
+Each projection should distinguish:
+- **fresh** — last successful read completed after the latest known relevant command;
+- **refreshing** — a newer read is in flight;
+- **stale** — a relevant command committed after the last successful read, or refresh failed;
+- **unavailable** — no valid projection has loaded for the current context;
+- **partial** — independent projection groups loaded with explicit failures.
+
+Rules:
+- Never represent stale data as fresh merely because the previous array is non-empty.
+- Never translate a failed read into a valid zero/empty result.
+- Keep committed mutation status separate from projection refresh status.
+- A hidden dirty projection must refresh before it is represented as current when reopened.
+- A late pre-command response must not clear the dirty marker or become current.
+- Refresh failures do not rotate or clear mutation idempotency keys.
+- Use server timestamps/version/cursor only where the existing API provides them; do not invent a global revision counter without a real transactional source.
+- For multi-panel screens, freshness is per projection, not one global page boolean.
+
+### 26.8 Implementation work packages
+
+**07E-1 — Read-model dependency trace**
+- For each candidate edge, inspect the repository query and identify the tables/fields that determine rows, totals, sorting, grouping and derived aggregates.
+- Mark proven, conditional or not-dependent edges.
+- Do not use a blanket “refresh all” strategy.
+
+**07E-2 — Registry and typed command outcomes**
+- Add a small UI integration module/map that maps successful command families and canonical resource IDs to projection keys.
+- Keep it deterministic and explicit; no generic workflow engine or runtime expression language.
+- Preserve existing route and response contracts unless a concrete missing resource ID prevents safe invalidation.
+
+**07E-3 — Refresh orchestration**
+- Reuse existing loaders and request sequences.
+- Invalidate affected in-flight reads before triggering fresh reads.
+- Reload visible projections; mark hidden ones dirty.
+- Keep list filters, saved views, selected record, pagination and date range where safe; reset pagination only when membership/order semantics require it.
+
+**07E-4 — Widget and record-page cache**
+- Wire the existing widget cache \`clear(context)\` into proven mutation dependencies.
+- Ensure selected record/object/role context is part of cache identity and clear all user-scoped data on session change.
+- Do not add a second cache or arbitrary long TTL.
+
+**07E-5 — Stale/partial UI states**
+- Add per-projection stale/unavailable/partial indicators and retry-refresh actions.
+- Preserve successful write confirmation if refresh fails.
+- Avoid false empty states and avoid duplicate command submissions.
+
+**07E-6 — End-to-end acceptance**
+- Cover command → active projection refresh, command → hidden dirty marker → refresh on activation, out-of-order pre/post-command responses, refresh failure after committed write, rapid navigation, role/session switch, finance write and same-deal drill-down, lead reassignment/task handoff, showing feedback and booking.
+- Execute only after the project runtime/browser/PostgreSQL gate is explicitly released.
+
+### 26.9 Acceptance matrix (authored, NOT RUN)
+
+| Scenario | Expected result |
+|---|---|
+| Relevant command commits while its projection is visible | Projection generation invalidated and existing loader refetches once |
+| Relevant command commits while projection is hidden | Projection marked dirty and fetched on activation |
+| Unrelated command commits | No unnecessary projection reload |
+| Pre-command GET resolves after command success | Old response ignored; projection remains stale until post-command read succeeds |
+| Post-command GET fails | Write remains successful; projection marked stale/unavailable; retry refresh only |
+| User rapidly changes record/workspace | Existing sequence and context guards prevent cross-record data leakage |
+| Finance write succeeds but refresh fails | Success preserved; explicit refresh warning; no mutation resubmission |
+| Deal booking commits | Deal/lead/Finance/analytics dependencies update according to verified read-model edges |
+| Lead reassignment commits | Current owner/task handoff projections update; previous agent does not retain stale actionable view |
+| User/session changes | All user-scoped projection state and cache invalidated |
+| Widget data source affected by mutation | Existing widget cache is cleared or forced read is used |
+| Workflow outbox delivery is delayed/disabled | UI projection freshness remains correct; no dependency on generic workflow runner |
+| Partial dashboard load | Successful sections remain usable; failed sections show unavailable, not zero |
+| No matching dependency edge | No global reload or unrelated data churn |
+
+### 26.10 Exit criteria and scope boundary
+
+WP-07E is complete only when:
+- every supported command family has a reviewed, query-backed dependency map;
+- active and inactive projections share one invalidation/refresh owner;
+- existing request sequencing remains intact;
+- widget cache invalidation is connected to proven dependencies;
+- write success and refresh success remain separate;
+- stale/partial/unavailable states are visible and recoverable;
+- targeted source-contract tests are authored and then run only after gate release;
+- browser and PostgreSQL acceptance verify the critical cross-panel journeys after explicit authorization.
+
+**Do not build:** a second event store, universal workflow engine, generic pub/sub service, global cache daemon, new audit log, or a full workspace reload after every mutation. The existing Event Core audit/outbox, domain repositories and Local Admin loaders remain the sources to reuse.
+
+**Boundary:** static source inspection and documentation only. No production source, schema, migration, route, permission or UI changed. No tests, GitHub Actions/CI, runtime, browser, server, database, migrations or deployment were run. Project remains \`INTERNAL_ONLY / NOT_RELEASE_READY\`.
