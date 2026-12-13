@@ -1,5 +1,5 @@
 const MAX_LINES = 50000;
-const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,6})?$/;
+const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 
 function invalid(code) {
   return Object.assign(new TypeError(code), { code });
