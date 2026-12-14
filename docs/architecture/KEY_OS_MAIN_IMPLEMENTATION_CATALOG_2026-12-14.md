@@ -141,6 +141,19 @@ The bounded A-04 source patch removes catalogue writes from `deal-lifecycle-repo
 
 A static regression assertion was added to `deal-lifecycle-repository.test.mjs` to reject those inventory-write patterns. This patch is on draft PR and is **not in main** until merged. It does not mount deal lifecycle routes, activate lifecycle migrations, or establish booking/lifecycle runtime acceptance. A-04 remains bounded to source-contract correction at this step; the full developer-confirmed booking → signed-contract workflow remains not accepted.
 
+### 4.7.2 A-04 integration gate — migration provenance and runtime wiring (2026-12-14)
+
+Static reconciliation against main and the AP-01 migration registry proposal found that the lifecycle command is not yet an integratable runtime slice on main:
+
+- Main's active Event Core manifest ends at `025_buyer_matching_v2_requirement_metadata.sql`; main does not contain `026_deal_lifecycle.sql` or the donor `025_canonical_booking_inventory.sql` at the active SQL path.
+- Main's `crm-http.mjs` has no `/api/crm/deals/:id/lifecycle` route and does not accept a `dealLifecycleRepository` dependency.
+- Main's `first-slice-crm-runtime.mjs` does not instantiate or inject `createDealLifecycleRepository`.
+- The lifecycle schema and route/runtime wiring exist on donor ref `feature/key-os-phase2-won-milestone-ui`, not as a complete main-integrated slice. Donor migration 025 collides with main's existing 025 prefix and must not be copied verbatim.
+- AP-01 proposal explicitly keeps execution blocked pending collision-free migration sequencing, rewrites/preflights and owner decisions. Its static inventory is provenance, not migration approval.
+
+Therefore no lifecycle HTTP route, runtime composition, migration, or UI integration is added in this PR. The next permitted work is static reconciliation only: prepare a collision-free canonical schema plan for booking references and lifecycle, including 025/026 donor rewrites, 061 handoff dependency, append-only seed/sequence preflights, and exact dependency ordering. Only after AP-01 authorization may those migrations and route/runtime wiring be implemented.
+
+This is a source-level boundary correction only. It does not claim A-04 lifecycle integration or acceptance.
 ### 4.8 Finance Core / commissions / agent payouts
 
 **SOURCE + SCHEMA PRIMITIVES / NOT MOUNTED**
