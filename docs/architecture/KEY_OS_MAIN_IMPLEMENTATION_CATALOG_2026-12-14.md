@@ -2,7 +2,7 @@
 
 **Срез:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Ветка и commit, которые проверены:** `main` / `b58277e42836f669461fa6c50ea3736522f10b89`  
+**Кодовый baseline:** `b58277e42836f669461fa6c50ea3736522f10b89` (родитель документационного коммита); **последний проверенный HEAD main на момент сверки:** `ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e` (документационные изменения, без изменения runtime source)  
 **Статус продукта:** `INTERNAL_ONLY` — не production-ready и не разрешён для реальных клиентских данных.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
@@ -23,21 +23,21 @@
 
 ## 2. Что находится в main
 
-GitHub recursive tree на указанном commit вернул **903 tracked files**, `truncated=false`.
+GitHub recursive tree на указанном commit вернул **905 tracked files**, `truncated=false`.
 
 | Зона | Файлов | Как трактовать |
 |---|---:|---|
 | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | 556 | Основной внутренний исходный кандидат; несмотря на историческое имя папки, это код, находящийся в main |
 | └ Event Core | 464 | Сервер, UI-артефакты, SQL, тесты и документы |
 | └ Local Admin | 72 | Интерфейс, BFF, локальный demo adapter, тесты и документы |
-| `docs/` | 239 | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
+| `docs/` | 241 | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
 | `archive/` | 30 | Исторические материалы; не активный runtime |
 | `spikes/` | 36 | Изолированные эксперименты; не считать автоматически частью продукта |
 | `releases/internal/` | 12 | Внутренние архивы/контрольные суммы, не production release |
 | root `apps/` | 4 | Отдельный CFO Cockpit UI |
 | root `src/` | 5 | CFO calculation/adapters/snapshot и object capability registry |
 | root `tests/` | 5 | Тесты root finance/CFO слоёв |
-| `.github/workflows/` | 8 | Определения GitHub Actions |
+| `.github/` | 8 (7 workflows + PR template) | Определения GitHub Actions |
 
 В Event Core дополнительно обнаружено: **130 server source modules**, **146 файлов в server/tests**, **100 SQL-файлов**. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist — только 23 файла из `server/sql/migrations.manifest.json`.
 
@@ -215,11 +215,11 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 9. Проверки и ограничения аудита
 
-- Tree inventory полный: 903 tracked blobs, GitHub tree не truncated.
+- Tree inventory полный: 905 tracked blobs, GitHub tree не truncated.
 - Содержательно проверены ключевые active source entrypoints, runtime composition, HTTP handler, BFF router/proxy, UI callsites, repositories, migration runner, active migrations и основные текущие project status documents.
 - `archive/`, `releases/internal/` и `spikes/` проинвентаризированы как отдельные зоны; они не проходили построчную функциональную проверку и не включены в current runtime.
-- GitHub Actions не запускались: месячный лимит ранее был исчерпан. Не заявлять, что текущий commit прошёл тесты.
+- Автоматический push-trigger после документационного коммита `ecc23b9` создал 15 GitHub check jobs; все завершились `failure` примерно за 3 секунды, при этом у всех `steps=[]` и `runner_name` пустой. Логи одного проверочного job недоступны (`BlobNotFound` 404). Это не доказывает провал тестов приложения: ни один шаг тестирования не стартовал. Повторный запуск CI не выполнялся из-за ранее исчерпанного месячного лимита.
 - PostgreSQL, browser, staging, deployment и production acceptance не выполнялись.
-- Ветка `main` на момент аудита: `b58277e42836f669461fa6c50ea3736522f10b89`. Любой последующий merge требует сверки дельты по этому каталогу.
+- Кодовый baseline: `b58277e42836f669461fa6c50ea3736522f10b89`; документационный HEAD, проверенный при сверке: `ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e`. Последующий кодовый merge требует сверки дельты по этому каталогу; документационные изменения сами по себе не меняют runtime source.
 
 **Итог:** KEY OS не нужно начинать заново. В main уже лежит значительный объём Auth, CRM, buyer intake, developer catalogue, matching, calendar, deal, finance, jobs и CFO Cockpit кода. Главный незакрытый объём — не повторная разработка этих модулей, а правильное подключение существующих частей, устранение конкретных route/schema gaps и доказательная приёмка сквозного процесса.
