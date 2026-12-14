@@ -173,3 +173,58 @@ test('shortlist active status and inventory are revalidated before interested/pr
     error => error.message === 'property_not_available'
   );
 });
+
+function addPropertyPool({ inventoryEligible = true } = {}) {
+  const calls = [];
+  const propertyId = 'f8b0d1e2-1234-4234-9234-123456789abc';
+  const pool = {
+    calls,
+    async query() { throw new Error('unexpected_pool_query'); },
+    async connect() {
+      return {
+        async query(sql, values = []) {
+          calls.push({ sql, values });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
+          if (sql.includes('SELECT id,status FROM key_buyer_requirements')) {
+            return { rowCount: 1, rows: [{ id: requirementId, status: 'active' }] };
+          }
+          if (sql.includes('SELECT p.id') && sql.includes('FOR SHARE OF p,pr,d')) {
+            return { rowCount: inventoryEligible ? 1 : 0, rows: inventoryEligible ? [{ id: propertyId }] : [] };
+          }
+          if (sql.includes('SELECT * FROM key_buyer_shortlist_items')) return { rowCount: 0, rows: [] };
+          if (sql.startsWith('INSERT INTO key_buyer_shortlist_items')) {
+            return { rowCount: 1, rows: [{ id: 'e8b0d1e2-1234-4234-9234-123456789abc', property_id: propertyId, status: 'proposed', position: 0, note: '' }] };
+          }
+          if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
+          throw new Error('unexpected_transaction_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  return pool;
+}
+
+test('shortlist add rejects properties whose project or developer is not eligible', async () => {
+  const pool = addPropertyPool({ inventoryEligible: false });
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.addProperty(principal('manager', managerId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc'),
+    error => error.message === 'property_not_available'
+  );
+  const eligibility = pool.calls.find(call => call.sql.includes('FOR SHARE OF p,pr,d'));
+  assert.ok(eligibility, 'inventory eligibility must be checked under row locks');
+  assert.match(eligibility.sql, /JOIN key_projects pr ON pr\.id=p\.project_id/);
+  assert.match(eligibility.sql, /JOIN key_developers d ON d\.id=pr\.developer_id/);
+  assert.match(eligibility.sql, /pr\.status IN \('active','completed'\) AND d\.status='active'/);
+});
+
+test('shortlist add accepts an eligible property and commits the shortlist item', async () => {
+  const pool = addPropertyPool({ inventoryEligible: true });
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.addProperty(principal('manager', managerId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc');
+  assert.equal(result.item.status, 'proposed');
+  assert.equal(result.duplicate, false);
+  assert.ok(pool.calls.some(call => call.sql === 'COMMIT'));
+});
