@@ -131,11 +131,17 @@ test('fresh install applies all 25 legacy migrations with unchanged ledger versi
 });
 
 
-test('sparse 028/030/032 append without renumbering the 001–025 ledger', async t => {
+test('upgrade from an existing 001–025 ledger appends sparse 028/030/032 without renumbering history', async t => {
+  const f = await fixture(t);
+  const legacy = await runMigrations(f.args);
+  assert.equal(legacy.applied.length, 25);
   const migrations = [...MIGRATIONS, '028_crm_calendar_events.sql', '030_crm_showing_integrity.sql', '032_calendar_event_properties.sql'];
-  const f = await fixture(t, { migrations });
+  for (const filename of migrations.slice(25)) {
+    await writeFile(path.join(f.sqlDir, filename), `CREATE TABLE migration_test_${migrationVersion(filename)}(id integer);\\n`);
+  }
+  await writeFile(f.args.manifestPath, JSON.stringify({ version: 1, migrations }));
   const result = await runMigrations(f.args);
-  assert.equal(result.applied.length, 28);
+  assert.deepEqual(result.applied, migrations.slice(25));
   assert.deepEqual(f.state.ledger.slice(0, 25).map(row => row.version), Array.from({ length: 25 }, (_, i) => i + 1));
   assert.deepEqual(f.state.ledger.slice(25).map(row => row.version), [28, 30, 32]);
   assert.deepEqual(f.state.ledger.slice(25).map(row => row.filename), migrations.slice(25));
