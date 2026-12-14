@@ -277,6 +277,51 @@ A static scan of current `app.js` found 17 direct `crmRequest()` call sites (hel
 | Manual purchase lead | POST `/api/crm/leads` | Collection POST | Manager + CSRF + `lead.create`; strict purchase-only payload and idempotent repository command |
 | Interaction + follow-up | POST `/api/crm/leads/{leadId}/interactions` | Exact POST | Agent + CSRF + `interaction.record_and_followup`; assigned-lead scope and atomic interaction/task/audit command |
 
+### Request / response envelope reconciliation — 2026-12-14
+
+This table extends the caller map with the actual request keys and top-level response shape enforced by the current Event Core handler and consumed by the UI. It is **source-confirmed only**; no HTTP/runtime or test execution is implied.
+
+Source blobs checked:
+- UI `public/app.js`: `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0`
+- Local Admin BFF `event-core-auth-proxy.mjs`: `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`
+- Event Core `crm-http.mjs`: `78342539c6dfb989189b54251260a24f052ea433`
+- Lead scope: `3e0a04ee8895fc141017c0f616c7e9b1f84f9a73`
+- Task scope: `3f636b3876635db22982fa0a597e3a2db3e7e253`
+- Assignment repository: `cacab263dd9ba89d8081f885ced565c4d26e40ba`
+- Employee directory: `303e55ab8b61b20105f445311fbae78fc2a9d358`
+- Catalogue repository: `c38551a3b3eca2f28321aec28105c1ce346ba8d3`
+- Buyer Matching repository: `63d9734e6426b49d8131ddfd9b7d17aa407f9376`
+- Interaction repository: `39028217b20dcda1c09f322b386bb96c74c72fc1`
+- Manual lead repository: `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596`
+
+| UI caller | Request contract | Response envelope / projection |
+|---|---|---|
+| Workspace identity | GET; no query/body | `{ user: { id, role } }` |
+| Lead workspace | GET; `limit` (1–100), optional `before` lead cursor | `{ items }`; agent projection includes contact ID/name/phone/email under assigned-lead scope; manager projection omits all four contact fields and returns agency-wide lead fields only. |
+| Assignable agents | GET; `limit` (1–100); manager + `lead.assign` | `{ items }`; each row is `id, display_name, email`. |
+| Agent task workspace | GET; `limit` (1–100), optional `before` task cursor; agent-only | `{ items }`; projection is `id, contact_id, lead_id, interaction_id, title, description, assigned_to, created_by, due_at, priority, status, created_at, updated_at`. `description` is currently returned by main although the UI does not render it; PR #209 proposes removing it (AUTHORED_NOT_RUN). |
+| Buyer Matching panel | GET; no query/body; purchase-lead scope | `{ requirement, shortlist, suggestions }`; requirement currently comes from `SELECT *`; shortlist rows include item status/position/note/timestamps plus property, project and developer display fields. |
+| Buyer requirement save | POST; only `propertyType, city, districts, budgetMin, budgetMax, roomsMin, roomsMax, areaMinSqm, areaMaxSqm, paymentMethods, mortgagePreferred, desiredMoveIn, notes, status, propertyTypeExplicit, criterionImportance, requestId` | `{ requirement, shortlist }`; repository owns normalization/range/enum validation. `notes` is free text. |
+| Catalogue dependent developer read | GET; `limit=100` | `{ items, limit, offset }`; developer projection: `id, name, legal_name, website, phone, email, description, status, created_by, updated_by, created_at, updated_at, version`. |
+| Catalogue dependent project read | GET; `limit=100` | `{ items, limit, offset }`; project projection: `id, developer_id, name, city, address, description, website, status, created_by, updated_by, created_at, updated_at, version`. |
+| Catalogue list | GET; allowlisted `limit, offset, q, projectId, developerId, status, externalAvailability` (UI sends kind-specific subset) | `{ items, limit, offset }`; per-kind field allowlists and fixed SQL projections are owned by catalogue `SPECS`; property projection includes price, external availability, provenance/check timestamps and canonical project/developer identifiers. |
+| Catalogue create/update | POST/PATCH; per-kind `SPECS` fields, plus `requestId` and update `expectedVersion`; manager + `catalog.manage` + CSRF | `{ item }`; unknown fields are rejected; money requires decimal-string input; property price/availability changes require corresponding source-check timestamps. |
+| Shortlist add | POST; `propertyId` required; optional `position, note, requestId` | `{ item, duplicate }`; repository independently locks/rechecks purchase-lead scope, active requirement and canonical property availability. |
+| Task status | PATCH; body exactly `{ status }`; only `completed` or `cancelled` accepted (reopen is rejected) | `{ item }`; repository enforces task assignee, named action and transition/audit policy. |
+| Shortlist status | PATCH; optional `status, position, note, requestId`; status enum `proposed, presented, interested, rejected, removed` | `{ item }`; lead and shortlist-item parent scope are rechecked in repository. |
+| Lead assignment preview | GET; no query/body; manager + `lead.reassign` | `{ item }`; item contains `leadId, currentAssigneeId, leadVersion` and open-task snapshots `taskId, assignedTo, dueAt, priority, taskVersion`. |
+| Lead assignment commit | POST; `targetAgentId, expectedCurrentAssigneeId, expectedLeadVersion, requestId, reason, taskHandoffs[]`; each handoff has `taskId, expectedAssigneeId, expectedVersion, newAssigneeId` | `{ item }`; repository owns optimistic versions, idempotency, task-handoff and audit transaction. |
+| Manual purchase lead | POST; `requestId, requestType='purchase', contact{name, phone, email}, source, channel, interest`; contact requires name and phone or email | `{ item: { duplicate, leadId, contactId } }`; duplicate identity is rejected for human review; no automatic contact merge. |
+| Interaction + follow-up | POST; `idempotencyKey, channel, direction, occurredAt, outcome, notes, nextTask{title, description, dueAt, priority}` | `{ item: { duplicate, interactionId, taskId } }`; notes/task description are stored but not returned by the command response. No interaction GET route is mounted. |
+
+**Reconciliation boundary / open items**
+- The UI caller, BFF allowlist, Event Core route validator and response envelope are now cross-referenced for all 17 call sites. The table does not yet claim every nested response field is consumed safely by the UI.
+- `buyer_requirement` currently returns the full requirement row from `SELECT *`; review the exact native/free-text projection before treating that read as field-minimized.
+- Catalogue detail uses the generic record renderer; developer `phone/email` are returned to both roles and remain FIELD-05 owner decision.
+- Active task list/detail returns `description`; PR #209 proposes removing it. Main remains unchanged until that candidate is accepted.
+- The BFF rejects unknown/duplicate query keys and disallowed methods before forwarding. Event Core also validates route-specific bodies; do not infer direct-server exposure from the UI route map.
+- Status for every row: **SOURCE_CONFIRMED / NOT_RUNTIME_ACCEPTED**. Tests remain AUTHORED_NOT_RUN unless an exact-SHA execution record says otherwise.
+
 **Count note:** the 17 call sites include a small number of route expressions resolved through fixed UI values (catalogue kind and selected IDs). The BFF contains 15 explicit route patterns; each observed authenticated-workspace request above resolves to one of them. This is not a claim that every route in the wider historical candidate UI is still present.
 
 ### Current BFF contract
