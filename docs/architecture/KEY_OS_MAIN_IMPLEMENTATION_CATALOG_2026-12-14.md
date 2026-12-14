@@ -228,8 +228,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 | Buyer matching | PR #178 merged: runtime/HTTP/BFF/UI source wired; tests authored but not run; migrations 024–025 registered but not applied; acceptance pending. PR #192 contains additional hardening, still Draft. | Existing matching domain/evaluator |
 | Calendar/showings | Repositories source only | Calendar/showing modules |
 | Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
-| Finance | Schema/repository/read-model primitives, not mounted | Finance schema/repository and CFO calculation core |
-| Background queue | SQL/repository/worker/scheduler source | Queue primitives |
+| Finance Core / commission | Schema/repository/read-model primitives exist but are not mounted; commission basis requires documentary evidence; no accepted payout workflow | Existing finance schema, repositories and CFO calculation core |
 | Background queue | SQL/repository/worker/scheduler source exists; separate entrypoints, not automatically started with HTTP server | Queue primitives |
 | CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; not ledger-connected; tests not executed | Existing cockpit and finance kernel |
 | Voice transcription | HTTP handler mounted; provider credentials, privacy and browser acceptance not verified | Existing transcription handler |
