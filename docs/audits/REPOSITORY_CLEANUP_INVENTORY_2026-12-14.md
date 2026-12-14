@@ -24,11 +24,11 @@
 | Archive files | 29 |
 | Spike files | 36 |
 | Internal release artifacts | 12 |
-| Branch refs | 231 |
-| PR records | 196 |
-| Open PRs | 12 (all Draft) |
-| Merged PRs | 138 |
-| Closed without merge | 46 |
+| Branch refs | 233 (live, fully paginated) |
+| PR records | 199 (live reconciliation) |
+| Open PRs | 13 (all Draft) |
+| Merged PRs | 139 |
+| Closed without merge | 47 |
 
 Counts are path-based Git tree counts. They do not imply that every file is active runtime code or that tests have passed.
 
@@ -122,11 +122,19 @@ The 10 PR closures do not mean their branch refs were deleted. Their branch head
 
 ## 7. Branches and deletion limits
 
-- Current branch inventory: 229 refs; 22 backup refs; 19 branches without a current PR head/base association and outside the backup namespace.
+- Historical branch inventory at the original capture: 231 refs; live inventory: 233 refs. The 22 backup refs and 19 branches without a current PR head/base association remain classified in the branch inventory and semantic review.
 - Existing semantic review covers the 15 unassociated divergent branches. The other four are behind-only/history refs; neither group is automatically disposable.
 - 16 branch refs were added after the earlier 213-branch snapshot; all 16 correspond to PRs, so no new unassociated branch appeared.
 - The GitHub connection used here supports branch listing and ref updates, but does not expose a branch-delete operation. No branch ref was deleted.
 - Do not delete open PR heads, stacked PR bases, closed-unmerged PR heads or backup checkpoints without exact ancestry/content review and a supported deletion path.
+
+## 7A. Live branch / PR delta after the original cleanup snapshot
+
+The live branch listing is 233 unique refs (four pages, no remaining cursor), compared with 231 in the original snapshot. The only two added refs are the PR #207 closed-unmerged branch and PR #209 open Draft branch. PR #208 merged by reusing the existing post-stabilization branch, so it added no ref.
+
+Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without merge. The full current open-PR dependency map is in Release Control and the refreshed Git branch inventory.
+
+**Operational disposition:** only `main` and branches serving as heads/bases of currently open PRs are active development refs. Every other ref is read-only provenance and must not be used as a starting point for new work. The connected GitHub toolset has no branch-delete operation; physical ref retirement remains BLOCKED, while classification and the no-reuse rule are in force. No ref was deleted.
 
 ## 8. Verification boundary
 
