@@ -5,7 +5,7 @@
 **Inventory capture main:** `5942cbbdbd8544e19a1263db88944985de4cf303` (live reconciliation after PR #208; #207 and #209 are included in current PR totals)  
 **Scope:** all Git branch refs returned by GitHub REST API, all PR records returned across two pages.
 > **Live comparison refresh (2026-12-14):** branch refs remain 233. Current main baseline for this comparison is `8676b02ae6925f8e8464b519fc1be147ab430b29`. The 13 open PRs were re-compared against their current declared base/head refs: #180 6/292; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/292; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/58 (ahead/behind). All remain Draft. Main-based candidates #180, #192 and #209 are diverged; stacked calendar/AP-01 PRs remain internally ahead-only. This branch-inventory commit itself is documentation-only; no branch ref other than main is changed.
-> **Ref SHA revalidation (2026-12-14):** Re-fetched all 233 live branch refs across three non-empty API pages. Inventory contains exactly 233 unique branch names; no missing or stale refs. All 232 non-main branch SHAs match the live GitHub heads; only `main` advanced through documentation-only inventory updates, at this revalidation baseline `75db6920453a6532f846ed7b4aca8ddeb33f8c84`. Open-PR ahead/behind figures elsewhere in this file are historical to their stated comparison snapshot and must be refreshed before branch operations.
+> **Ref SHA and row-coverage revalidation (2026-12-15; immediately before this documentation update):** Re-fetched all 233 live branch refs across four API pages. The prior complete-reference table had 231 rows: all 231 names still exist, but the two post-snapshot refs for PR #207 and #209 were listed only in the delta section and were missing from the complete table. Their current heads are `9a62ad6f2f7e1b4287774ab88bfb586e9560d213` (#207, CLOSED / UNMERGED) and `39092d3fe46b01df102567e5f7e288f722eb6015` (#209, OPEN / DRAFT). All 232 non-main branch SHAs match live refs; `main` is `465548d5c9f72abbf729aa3808e3d2f153854b27` at this pre-update snapshot. The two missing rows are added below. This documentation commit will itself advance `main`; re-fetch the ref before any subsequent comparison. Open-PR ahead/behind figures elsewhere remain historical to their stated snapshots and must be refreshed before branch operations.
 
 ## Summary
 
@@ -283,6 +283,8 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `fix/event-core-relational-integrity-2026-10-31` | `f17755f363a7` | MERGED PR HEAD — delete candidate; verify SHA | #15 merged |
 | `fix/interaction-command-lead-owner-scope-2026-10-31` | `ca3fd055cdfd` | NO CURRENT PR — diverged, ahead 2; preserve pending semantic review. | — |
 | `fix/local-admin-catalog-bff-routing` | `d1870d5bb7ab` | CLOSED UNMERGED PR HEAD — preserve/review | #172 closed-unmerged |
+| `fix/rc03-lead-read-action-enforcement-2026-12-14` | `9a62ad6f2f7e` | CLOSED UNMERGED PR HEAD — preserve/review; diverged, unique changes not yet reconciled with #209 | #207 closed-unmerged |
+| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `39092d3fe46b` | OPEN PR HEAD — keep; Draft, 9 ahead / 78 behind live main; preserve pending semantic review | #209 open |
 | `fix/sparse-migration-version-ledger` | `6663555eb02e` | OPEN PR HEAD — keep | #180 open |
 | `fix/task-visibility-owner-rule-2026-10-31` | `7c2b12239455` | MERGED PR HEAD — delete candidate; verify SHA | #35 merged |
 | `infra/infrastructure-design-v1` | `6d3dee3dceba` | MERGED PR HEAD — delete candidate; verify SHA | #127 merged |
@@ -304,7 +306,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` | NO CURRENT PR — diverged, ahead 3; preserve pending integration review. | — |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` | NO CURRENT PR — diverged, ahead 2; preserve pending integration review. | — |
 | `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` | MERGED PR HEAD — delete candidate; verify SHA | #168 merged |
-| `main` | `75db6920453a` | MAIN — keep | current live main at comparison baseline; docs-only reconciliation follows |
+| `main` | `465548d5c9f7` | MAIN — keep | live main at 2026-12-15 pre-update revalidation; this inventory commit advances main |
 | `nivsuvorov-wq-patch-1` | `89f72b98709e` | MERGED PR HEAD — delete candidate; verify SHA | #18 merged |
 | `nivsuvorov-wq-patch-2` | `3858e7921438` | MERGED PR HEAD — delete candidate; verify SHA | #74 merged |
 | `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` | MERGED PR HEAD — delete candidate; verify SHA | #75 merged |
