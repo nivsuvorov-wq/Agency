@@ -6,6 +6,7 @@ const root = new URL('../', import.meta.url);
 const baseMigration = await readFile(new URL('sql/028_crm_calendar_events.sql', root), 'utf8');
 const showingMigration = await readFile(new URL('sql/030_crm_showing_integrity.sql', root), 'utf8');
 const migration = await readFile(new URL('sql/032_calendar_event_properties.sql', root), 'utf8');
+const feedbackMigration = await readFile(new URL('sql/035_calendar_event_property_feedback.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
 
 test('calendar event identity is bound to the canonical lead/contact pair', () => {
@@ -44,4 +45,17 @@ test('showings require at least one property and reminder enqueue is opt-in', ()
   assert.match(repository, /showing_requires_property/);
   assert.match(repository, /scheduleReminders=false/);
   assert.match(repository, /if\(!scheduleReminders\|\|event\.status!=='scheduled'\)return 0/);
+});
+
+
+test('per-property feedback is versioned, append-only and requires the responsible agent after a held showing', () => {
+  assert.match(feedbackMigration, /CREATE TABLE IF NOT EXISTS key_calendar_event_property_feedback/);
+  assert.match(feedbackMigration, /FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
+  assert.match(feedbackMigration, /UNIQUE \(event_id, property_id, version\)/);
+  assert.match(feedbackMigration, /UNIQUE \(actor_id, idempotency_key\)/);
+  assert.match(feedbackMigration, /property_feedback_requires_held_showing/);
+  assert.match(feedbackMigration, /event_row\.attendance_result <> 'held'/);
+  assert.match(feedbackMigration, /event_row\.responsible_agent_id IS DISTINCT FROM NEW\.actor_id/);
+  assert.match(feedbackMigration, /property_feedback_history_is_append_only/);
+  assert.match(feedbackMigration, /BEFORE TRUNCATE/);
 });
