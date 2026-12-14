@@ -177,7 +177,6 @@ export function createEventCoreAuthProxy({
     }
   };
 }), methods: new Set(['GET']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/calendar-events/(' + CRM_UUID + ')/properties/(' + CRM_UUID + ')/feedback
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/buyer-matching$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/buyer-requirement$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/shortlist$'), methods: new Set(['POST']), query: new Set() },
