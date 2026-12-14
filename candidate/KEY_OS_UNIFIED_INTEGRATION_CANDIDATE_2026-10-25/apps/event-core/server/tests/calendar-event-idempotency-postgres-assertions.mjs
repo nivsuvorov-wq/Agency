@@ -87,7 +87,7 @@ export async function assertCalendarEventCommandIdempotency(client,pool){
  const developerId=randomUUID(),projectId=randomUUID(),propertyId=randomUUID();
  await client.query('INSERT INTO key_developers(id,name,created_by) VALUES($1,$2,$3)',[developerId,`Calendar Idempotency Developer ${randomUUID()}`,agentId]);
  await client.query('INSERT INTO key_projects(id,developer_id,name,city,created_by) VALUES($1,$2,$3,\'Воронеж\',$4)',[projectId,developerId,`Calendar Idempotency Project ${randomUUID()}`,agentId]);
- await client.query('INSERT INTO key_properties(id,project_id,unit_number,created_by) VALUES($1,$2,$3,$4)',[propertyId,projectId,'CI-101',agentId]);
+ await client.query(`INSERT INTO key_properties(id,project_id,unit_number,external_availability,availability_checked_at,created_by) VALUES($1,$2,$3,'available',now(),$4)`,[propertyId,projectId,'CI-101',agentId]);
  const showingStart=new Date(Date.now()-3*3600000).toISOString();
  const showingEnd=new Date(Date.now()-2*3600000).toISOString();
  const showingRequestId=`calendar-showing-create-${randomUUID()}`;
