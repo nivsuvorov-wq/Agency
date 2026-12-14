@@ -145,3 +145,70 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 - Product remains `INTERNAL_ONLY / NOT RELEASE READY`.
 
 **Current work order:** finish repository stabilization exactly as directed by Release Control. Do not use this inventory to start feature development.
+
+## 9. Current-main semantic reconciliation — PR #151 and document inventory
+
+**Review baseline:** application-source baseline 5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc; documentation HEAD at start of this reconciliation 5a4a9af6b6df18d0db1ba2eb6ba45ca894c4efc9. All changes in this section are static repository/tree inspection only; no tests, migrations, database operations, CI or deployment were run.
+
+### 9.1 Verified repository totals
+
+- Current main history: **6,633 reachable commits** (GitHub commits API pagination: 66 full pages × 100 plus 33 on page 67).
+- Current main tree: **915 tracked blobs**, including **250 docs/** files: 244 Markdown, 3 JSON and 3 other assets.
+- All 250 docs/ files have unique Git blob SHAs: **0 exact duplicate document blobs**.
+- Current branch refs: **233**; current PR records: **199** (139 merged, 47 closed-unmerged, 13 open).
+
+### 9.2 PR #151 — status and tree reconciliation
+
+- Live PR metadata: **CLOSED / UNMERGED**, 717 commits, 141 changed files; base branch feature/key-os-twenty-workspace-foundation at 27124329e1b2cd1e0f994f1a0991fbcebb117a45; head branch feature/key-os-workflow-steps-integrated at 1fa2084685d6b5cb7eb2436139e1cf3542be9880.
+- The PR head is an ancestor of current main (compare main ← PR head: 0 ahead / 3,938 behind; merge base equals PR head). The PR itself was not merged, but its commit history is reachable through later integrations. PR state must not be used as a proxy for whether its commits are in main history.
+- PR-head tree: 673 blobs. Current-main tree: 915 blobs. Relative to the PR-head tree, 71 paths are absent from the current tree (45 SQL, 25 research documents, 1 ZIP); 86 shared paths have different blob contents.
+- Disposition: preserve PR #151 as historical provenance; do not wholesale merge or restore its old tree. The head ref is technically redundant for commit reachability, but do not delete the ref during this inventory work.
+
+### 9.3 PR #151 SQL disposition
+
+- All 45 SQL paths absent at their old PR #151 locations are preserved under candidate/.../apps/event-core/server/sql/deferred/pr151/. The old 025_canonical_booking_inventory.sql also has a later deferred/pr154 copy.
+- These files are **DEFERRED / NOT ACTIVE MIGRATIONS**. Current active manifest is 001–025; the deferred/pr151 directory is provenance and design material, not migration authorization.
+- The 45-file group covers legacy object metadata/custom fields/saved views/relations; canonical booking and deal lifecycle; marketing spend, agent commission/KPI and notification receipts; workflow policies/engine/outbox/version/activation/execution/effects/reconciliation/fencing; calendar/showing/recontact; attachment scanning/review; signed-contract evidence and developer handoff.
+- preflight_lead_lifecycle_inventory.sql is also preserved under deferred/pr151 and must not be run as an active migration.
+
+### 9.4 PR #151 research documents absent from current main
+
+| PR #151 document | Current-main replacement / disposition |
+|---|---|
+| KEY_OS_LEAD_CLOSURE_AND_WORK_STATE_PROPOSAL | Partial: architecture/KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md and operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md. Conceptual separation retained; enum/transition/legacy mapping remain unapproved. |
+| KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION | Partial: same lifecycle contract plus architecture/KEY_OS_LEAD_REQUEST_DATA_CONTRACT_DRAFT_2026-12-13.md. Do not treat the old reconciliation as current implementation authorization. |
+| KEY_OS_MANAGEMENT_ANALYTICS_INTEGRATION_AUDIT | Partial: analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md and architecture/WP-10M. Current source status remains in the main implementation catalog. |
+| KEY_OS_MANAGEMENT_METRIC_DICTIONARY | Partial: analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md; no separate fully accepted metric dictionary replaces the old research. |
+| KEY_OS_POST_SHOWING_FOLLOW_UP_MINIMUM_SLICE | Partial: research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md, architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CONTRACT_AUDIT_2026-12-11.md and architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md. Runtime showing flow remains unaccepted. |
+| KEY_OS_PROPERTY_PUBLICATION_DOMAIN_DESIGN | Partial: research/KEY_OS_AVITO_PUBLICATION_INTEGRATION_DESIGN_2026-12-11.md. This is provider-specific and does not replace the full provider-neutral domain design. |
+| KEY_OS_PROPERTY_PUBLICATION_PROVIDER_NEUTRAL_CHECKLIST | No exact replacement. architecture/KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md covers the current property domain, not provider publication readiness. Preserve as branch-history research only. |
+| KEY_OS_SHOWING_IMPLEMENTATION_SLICE | Partial: architecture/CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md and audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md. Calendar/showing implementation remains in Draft PR stack, not accepted main runtime. |
+| KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT | Partial: analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md. No current accepted showing analytics integration. |
+| KEY_OS_SHOWING_MINIMAL_CRM_EXTENSION_DESIGN | Partial: architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md and architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md. |
+| KEY_OS_SHOWING_MINIMAL_DOMAIN_CONTRACT | Partial: architecture/KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md and operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md. Neither is proof of a mounted showing workflow. |
+| KEY_OS_SHOWING_PERMISSION_AND_STATE_TRANSITIONS | Partial: audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md, security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md and security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md. Showing routes remain absent from the current CRM runtime. |
+| KEY_OS_SHOWING_POSTGRESQL_MIGRATION_CONTRACT | Partial: audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md and audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md. AP-01 remains deferred; the PostgreSQL acceptance harness has stale 001–023 assertions. |
+| KEY_OS_SIGNED_CONTRACT_V1_SCOPE_CORRECTION | Partial: research/KEY_OS_DEVELOPER_DOCUMENT_HANDOFF_V1_2026-12-12.md, architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md and architecture/KEY_OS_DEAL_DOCUMENT_CHECKLIST_DESIGN_2026-12-12.md. Product boundary is documented; runtime workflow is not accepted. |
+| KEY_OS_TOPNLAB_DOMAIN_API_DEEP_AUDIT | Partial: audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md and audits/KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md. Research only; external vendor evidence is not product authority. |
+| KEY_OS_TOPNLAB_DOMAIN_CAPABILITY_AUDIT | Partial: same current Topnlab workflow-gap and source-to-source adoption audits. |
+| KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANSFER_AUDIT | Partial: architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md, architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CONTRACT_AUDIT_2026-12-11.md and architecture/KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md. |
+| KEY_OS_TWENTY_ENGINEERING_AUDIT | Partial: audits/KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md, architecture/KEY_OS_TWENTY_CAPABILITY_PARITY_REGISTER_2026-12-10.md and architecture/KEY_OS_VS_TWENTY_COMPARATIVE_ARCHITECTURE_AUDIT_2026-12-09.md. |
+| KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDIT | Partial: architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md and audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md. Attachment schema and user workflow remain deferred. |
+| KEY_OS_TWENTY_FILE_STORAGE_TRANSFER_AUDIT | Same partial replacement as the attachment-transfer audit; preserve as separate donor evidence, not a second implementation plan. |
+| KEY_OS_TWENTY_GLOBAL_SEARCH_TRANSFER_AUDIT | No exact current-main replacement. Object capability and record-page documents do not implement or specify the full global-search transfer. Preserve in PR #151 history only; no current scope. |
+| KEY_OS_TWENTY_PERMISSION_MODEL_TRANSFER_AUDIT | Partial: security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md, security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md and audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md. |
+| KEY_OS_TWENTY_RECORD_NAVIGATION_TRANSFER_AUDIT | Partial: architecture/KEY_OS_OBJECT_CAPABILITY_REGISTRY_SPEC_2026-12-12.md, architecture/KEY_OS_UNIFIED_OBJECT_VIEW_PERMISSION_AND_CATALOG_ARCHITECTURE_2026-12-12.md and architecture/KEY_OS_SAVED_VIEW_COMPATIBILITY_AND_CANONICAL_DTO_DESIGN_2026-12-12.md. Source modules are not mounted in the first-slice runtime. |
+| KEY_OS_TWENTY_WORKFLOW_RUNTIME_DEEP_AUDIT | Partial: architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md, architecture/KEY_OS_WORKFLOW_RUNTIME_INTEGRATION_DESIGN_2026-12-12.md and architecture/KEY_OS_BACKGROUND_JOB_QUEUE_DESIGN_v0.1.md. A general-purpose execution processor is not connected to the CRM runtime. |
+| TOPNLAB_DOMAIN_AND_INTEGRATION_RESEARCH | Partial: audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md and audits/KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md. Preserve original as provenance; do not restore a duplicate current-main research document. |
+
+**Disposition of the 25 documents:** preserve in reachable Git history; do not restore wholesale to docs/. Current replacements are partial for most rows; the global-search and provider-neutral publication research have no exact current-main replacement. No deletion of historical commits or branch refs is authorized by this inventory.
+
+### 9.5 PR #151 archive asset
+
+- archive/reference-materials/BUG_DIAGNOSTICS.zip is present in the PR #151 tree but absent from current main. No exact current-main path was identified. Keep it as history-only provenance; do not restore it unless a later task identifies a unique dependency.
+
+### 9.6 Remaining PR #151 reconciliation
+
+- The 86 paths that exist in both PR #151 and current main but have different blob SHAs still require path-by-path semantic mapping to the later integrating PR/commit and current source purpose.
+- The 25-document mapping above is a first semantic replacement pass, not proof that every paragraph or decision was carried forward. The unique portions of each historical document remain available in Git history.
+- The branch ref is not deleted. Although its head commit is already reachable from main, the branch remains a useful provenance pointer until the remaining 86 changed paths and all associated PR/commit relationships are reconciled.
