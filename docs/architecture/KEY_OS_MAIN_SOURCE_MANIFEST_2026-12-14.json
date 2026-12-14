@@ -3,7 +3,7 @@
   "snapshot_date": "2026-12-14",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "3760587e15ca8db8cb98ff754ed4184f6995c0c5",
+  "audited_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
   "release_status": "INTERNAL_ONLY",
   "inventory": {
     "tracked_files": 905,
@@ -67,7 +67,7 @@
     },
     {
       "id": "buyer_requirements_matching",
-      "status": "FEATURE_BRANCH_RUNTIME_HTTP_BFF_UI_SOURCE_WIRED_TESTS_ADDED_NOT_RUN_ACCEPTANCE_PENDING"
+      "status": "MERGED_MAIN_PR_178_RUNTIME_HTTP_BFF_UI_SOURCE_WIRED_TESTS_NOT_RUN_ACCEPTANCE_PENDING"
     },
     {
       "id": "calendar_showings_feedback",
@@ -146,11 +146,11 @@
     "Buyer Matching SQL V2 ranking/metrics are source-wired and all reviewed static source assertions match: SQL expands criteria, independently projects matched/mismatched/unknown/unsupported counts, required pass, preference score, coverage and confidence, and applies canonical disposition/comparator order before LIMIT. Actual Node tests and SQL/JS parity on disposable PostgreSQL remain unverified. Migration 062 path reference is stale; its contents match active migration 025. Shortlist interested/presented revalidate active requirement and available canonical inventory; presented additionally requires completed showing with held attendance for the same lead/property. If deferred calendar-property schema is absent, presented fails closed as showing_evidence_unavailable. Positive showing-evidence acceptance and browser acceptance remain pending."
   ],
   "verification": {
-    "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence",
+    "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence; PR #178 merged by owner decision before test execution; follow-up explicitly deferred until Actions capacity returns.",
     "postgresql": "NOT_RUN",
     "browser": "NOT_RUN",
     "production": "NOT_ACCESSED",
-    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_1e9ef2c2aceb4447e54081a50267ee93f761feaa: Buyer Matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, SQL V2 metric projection/ranking before LIMIT, normalization/currency semantics, no-JS-resort guard, shortlist active-requirement/inventory/held-showing guards, PostgreSQL fixture correction and all corresponding static source assertions reviewed; static assertions matched, but Node tests not executed, PostgreSQL/browser acceptance not run.",
+    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_1e9ef2c2aceb4447e54081a50267ee93f761feaa: Buyer Matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, SQL V2 metric projection/ranking before LIMIT, normalization/currency semantics, no-JS-resort guard, shortlist active-requirement/inventory/held-showing guards, PostgreSQL fixture correction and all corresponding static source assertions reviewed; static assertions matched, but Node tests not executed, PostgreSQL/browser acceptance not run. PR #178 merged into main at f725d9b932b00126ba36fc9d2db1870830186aaf; static review was performed on the feature branch head before merge. No runtime test evidence added by the merge.",
     "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED",
     "test_inventory": {
       "event_core_server_test_files": 146,
@@ -161,7 +161,7 @@
     "documents": "ALL_241_DOC_PATHS_INVENTORIED; KEY_CURRENT_DOCUMENTS_READ; ARCHIVE_SPIKES_INTERNAL_RELEASES_INVENTORIED_ONLY",
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
-  "source_audited_commit": "3760587e15ca8db8cb98ff754ed4184f6995c0c5",
+  "source_audited_commit": "b58277e42836f669461fa6c50ea3736522f10b89",
   "documentation_inventory_baseline_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e",
   "next_work_order": [
     "Complete employee login and manager/agent first-slice CRM startup in a disposable local environment.",
