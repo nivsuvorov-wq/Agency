@@ -3,7 +3,8 @@
 **Snapshot date:** 2026-12-14  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
-**Current main:** `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`  
+**Inventory capture main:** `b07e6456cf6056bd5b36f47812314dc33ca3535e`  
+**Snapshot boundary:** captured after the owner-approved D-05 policy refresh and PR #205; the follow-up inventory-refresh PR #206 is excluded from PR totals.  
 **Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
 
@@ -11,8 +12,8 @@
 
 | Item | Verified value |
 |---|---:|
-| Tracked files on main | 915 |
-| `docs/` files | 250 |
+| Tracked files on main | 916 |
+| `docs/` files | 251 |
 | Canonical `candidate/` tree | 559 |
 | Event Core subtree | 465 |
 | Local Admin subtree | 74 |
@@ -23,10 +24,10 @@
 | Archive files | 29 |
 | Spike files | 36 |
 | Internal release artifacts | 12 |
-| Branch refs | 229 |
-| PR records | 194 |
+| Branch refs | 230 |
+| PR records | 195 |
 | Open PRs | 12 (all Draft) |
-| Merged PRs | 136 |
+| Merged PRs | 137 |
 | Closed without merge | 46 |
 
 Counts are path-based Git tree counts. They do not imply that every file is active runtime code or that tests have passed.
@@ -36,6 +37,7 @@ Counts are path-based Git tree counts. They do not imply that every file is acti
 - `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` is the only active control.
 - `README.md`, `AGENTS.md` and `docs/INDEX.md` point to it first.
 - `docs/DEVELOPMENT_CONTROL.md` is absent from both current main and this candidate; no deletion was made. Release Control is the sole active control.
+- `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` is owner-approved first-slice capability/action policy evidence; runtime acceptance remains pending and Release Control remains the sole task-order authority.
 - The implementation catalog describes source presence/wiring only. The PR consolidation register dated 2026-12-13 is historical, not current.
 
 ## 3. Canonical files and safe retention
@@ -67,7 +69,7 @@ The canonical 024 and 025 paths remain in the active migration manifest. The arc
 
 ## 4A. Cleanup candidate tree after reconciliation
 
-The merged `main` tree contains 915 tracked files: 250 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive tree response was complete (`truncated=false`). The cleanup adds six supporting documents and removes four exact duplicate paths.
+The merged `main` tree at the inventory capture commit contains 916 tracked files: 251 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive tree response was complete (`truncated=false`). The cleanup adds six supporting documents and removes four exact duplicate paths.
 
 ## 5. PR reconciliation — current open candidates and recent stabilization merges
 
@@ -90,6 +92,7 @@ All 12 open PRs are Draft. Open means candidate work, not accepted functionality
 | #188 | `main` | `chore/repository-cleanup-governance-2026-12-14` (`82be8cb3da1f`) | MERGED at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`; 17 paths, four exact-blob duplicates removed. |
 | #189 | `main` | `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`51d06c8e6475`) | MERGED at `374fd99797cc529fe2400143d2f97049061972bf`; architecture evidence and inventory reconciliation. |
 | #190 | `main` | `docs/key-os-gate-a-acceptance-matrix-2026-12-14` (`7a9021eb9922`) | MERGED at `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`; 49-check matrix remains PREPARED / NOT EXECUTED. |
+| #205 | `main` | `chore/post-stabilization-control-refresh-2026-12-14` (PR head `464757697d9b`; branch now at `f6c7d459c8f5`) | MERGED at `3d6d360215804f553adcf8559eb8f2dd3d80764e`; final control/inventory reconciliation. Branch retained and advanced for PR #206. |
 
 ### Dependency rules
 
