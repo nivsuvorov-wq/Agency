@@ -175,3 +175,33 @@ test('developer catalogue routes are allowlisted with query and mutation boundar
   assert.deepEqual(JSON.parse(calls[1].options.body), body);
   assert.equal((await proxy({ method: 'DELETE', url: path, headers: { cookie: sessionCookie } })).status, 405);
 });
+
+
+test('buyer matching routes are narrowly allowlisted with CSRF on every mutation', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }});
+  const base = '/api/crm/leads/' + leadId;
+  const read = await proxy({ method: 'GET', url: base + '/buyer-matching', headers: { cookie: sessionCookie } });
+  assert.equal(read.status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + base + '/buyer-matching');
+  assert.equal((await proxy({ method: 'GET', url: base + '/buyer-matching?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'PATCH', url: base + '/buyer-matching', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken } })).status, 405);
+  const requirement = { city: 'Воронеж', propertyType: 'apartment', propertyTypeExplicit: false };
+  assert.equal((await proxy({ method: 'POST', url: base + '/buyer-requirement', headers: { cookie: sessionCookie }, body: requirement })).status, 403);
+  const saved = await proxy({ method: 'POST', url: base + '/buyer-requirement', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: requirement });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(JSON.parse(calls[1].options.body), requirement);
+  const shortlist = await proxy({ method: 'POST', url: base + '/shortlist', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { propertyId: leadId } });
+  assert.equal(shortlist.status, 200);
+  const itemId = '223e4567-e89b-42d3-a456-426614174000';
+  const updated = await proxy({ method: 'PATCH', url: base + '/shortlist/' + itemId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { status: 'presented' } });
+  assert.equal(updated.status, 200);
+  assert.equal(calls[3].url, 'http://127.0.0.1:8787' + base + '/shortlist/' + itemId);
+  assert.equal(calls[3].options.method, 'PATCH');
+  assert.equal((await proxy({ method: 'POST', url: base + '/shortlist/not-a-uuid', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'DELETE', url: base + '/buyer-requirement', headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal(calls.length, 4);
+});
