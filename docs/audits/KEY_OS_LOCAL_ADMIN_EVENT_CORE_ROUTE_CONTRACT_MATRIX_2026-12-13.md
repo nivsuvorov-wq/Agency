@@ -347,3 +347,58 @@ Source mounting is not runtime acceptance. No server was started; no session, co
 - The current route/action map does not close native-field projection, free-text handling, or every response contract. Route match is not proof of correct field projection.
 - Tests remain AUTHORED_NOT_RUN unless a separate exact-SHA execution record says otherwise. GitHub Actions, Node, PostgreSQL, browser/E2E, migration and production checks were not run here.
 
+
+
+## Response contract reconciliation — current source snapshot 2026-12-14
+
+This is a source-level reconciliation of the response fields consumed by the 17 authenticated-workspace `crmRequest()` call sites. It does not claim runtime acceptance. Component blob SHAs at inspection:
+
+| Component | Blob SHA |
+|---|---|
+| Local Admin `public/app.js` | `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0` |
+| Local Admin `event-core-auth-proxy.mjs` | `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` |
+| Event Core `crm-http.mjs` | `78342539c6dfb989189b54251260a24f052ea433` |
+| Lead scope repository | `3e0a04ee8895fc141017c0f616c7e9b1f84f9a73` |
+| Task scope repository | `3f636b3876635db22982fa0a597e3a2db3e7e253` |
+| Buyer Matching repository | `63d9734e6426b49d8131ddfd9b7d17aa407f9376` |
+| Real-estate catalogue repository | `c38551a3b3eca2f28321aec28105c1ce346ba8d3` |
+| Employee directory repository | `303e55ab8b61b20105f445311fbae78fc2a9d358` |
+
+### BFF response behavior
+
+The Local Admin BFF parses the upstream Event Core response as JSON and returns that parsed object as `body` without field projection or role-specific response shaping. Therefore the Event Core repository projection is the effective browser data boundary. A field omitted by the UI renderer is still transferred to the browser unless the repository omits it.
+
+### UI-consumed response contract
+
+| Caller / route | Fields actually consumed by current UI | Source response / finding |
+|---|---|---|
+| `GET /api/crm/me` | `user.id`, `user.role` | Event Core returns exactly these two identity fields. |
+| `GET /api/crm/leads` | `lead_id`, `request_type`, `interest`, `responsible_user_id`, `source`, `status`, `received_at`, `channel`, `next_action`, `next_action_at`; agent renderer additionally consumes `contact_name/phone/email`. | Agent SQL projection includes contact PII under assigned-lead scope. Manager projection omits `contact_id` and all contact PII; manager UI does not render contact fields. No manager PII exposure was found in this path. |
+| `GET /api/crm/agents` | `id`, `display_name`, `email` | Repository returns exactly those directory fields; manager-only route. |
+| `GET /api/crm/tasks` | `id`, `title`, `status`, `priority`, `due_at` | Current repository also returns `contact_id`, `lead_id`, `interaction_id`, `description`, `assigned_to`, `created_by`, `created_at`, `updated_at`. None of those additional fields is read by the current task renderer. PR #209 removes `description` only; remaining unused fields are a further minimization candidate. Task scope remains agent-only and is assignment OR current linked-lead responsibility. |
+| `GET /api/crm/leads/{id}/buyer-matching` | Requirement: `city`, `districts`, budget/rooms/area bounds, `property_type`, `mortgage_preferred`, `payment_methods`, `desired_move_in`, `property_type_explicit`, `criterion_importance`, `notes`. Shortlist: `id`, `status`, `project_name`, `unit_number`, `developer_name`, `city`, `price`, `currency`. Suggestions: those displayed property fields plus `matchingV2.disposition/coveragePercent/preferenceScore/dataConfidence/criteria[].label/status/explanation`. | Requirement query is `SELECT *`; it includes row/audit metadata not read by the UI. Shortlist query returns `note`, `created_at`, `updated_at` and other property columns not read by the current renderer. Suggestion rows spread `ranked.*` and add `matchingV2SqlMetrics`; the UI reads `matchingV2`, not the SQL metrics or raw metric columns. This is a concrete response-projection minimization gap. Preserve requirement `notes`, which the UI does consume; do not conflate it with unused shortlist `note`. |
+| `POST /api/crm/leads/{id}/buyer-requirement` | No response fields; UI displays a toast and reloads Buyer Matching. | Event Core returns requirement and shortlist data that the caller discards. |
+| `POST /api/crm/leads/{id}/shortlist` | No response fields; UI displays a toast and reloads Buyer Matching. | Event Core returns the repository result that the caller discards. |
+| `PATCH /api/crm/leads/{id}/shortlist/{itemId}` | No response fields; UI reloads Buyer Matching. | Event Core returns the updated item that the caller discards. |
+| Catalogue collection GETs (developers/projects/properties) | `id`, `version` (for update form), and every non-null property displayed by the generic detail renderer. | Repository returns `created_by` and `updated_by`, but the UI explicitly filters those keys; they are still transferred. The UI displays developer `phone/email` and description fields to both roles. FIELD-05 remains an owner decision; do not mask or expand this projection without that decision. |
+| Catalogue POST/PATCH | No response fields; UI displays a toast and reloads the collection. | Event Core returns the full item, which the current caller discards. |
+| `PATCH /api/crm/tasks/{id}/status` | No response fields; UI reloads the CRM workspace. | Caller discards the mutation response. |
+| `GET /api/crm/leads/{id}/assignment` | `item.currentAssigneeId`, `item.tasks`, `item.leadVersion`. | Preview response fields consumed by the assignment guard and commit payload. |
+| `POST /api/crm/leads/{id}/assignment` | No response fields; UI displays a toast and reloads the workspace. | Caller discards the mutation response. |
+| `POST /api/crm/leads` | `item.duplicate` only. | UI uses the duplicate flag to choose the toast; remaining returned item fields are not consumed by this callsite. |
+| `POST /api/crm/leads/{id}/interactions` | No response fields; UI displays a toast and reloads the workspace. | Event Core returns only interaction/task IDs. Free-text notes are accepted for the command but are not returned by it. |
+
+### Route/caller absence checks
+
+- The current Local Admin UI loads the selected lead from the lead-list response; no direct caller for `GET /api/crm/leads/{id}` was found.
+- No current UI callsite was found for `GET /api/crm/tasks/{id}`; the task workspace uses only the list and status mutation.
+- No current UI callsite was found for a contact-detail route; the BFF does not allowlist the Event Core-only contact detail handler.
+- These absence findings are scoped to the inspected current `public/app.js` and BFF route allowlist; they are not claims about future clients.
+
+### Disposition
+
+1. **Confirmed safe minimization candidate:** task list response should be narrowed to the five fields consumed by the current UI, unless a documented in-scope caller is found. PR #209 currently removes only `description`; do not mark the task projection fully minimized yet.
+2. **Confirmed safe minimization candidate:** Buyer Matching GET should stop returning unused shortlist note/audit metadata and internal SQL metric fields; requirement notes must remain because the UI consumes them. Add exact repository and HTTP projection assertions before treating this as complete.
+3. **Confirmed safe minimization candidate:** catalogue reads need not transfer `created_by`/`updated_by` because no current UI caller reads them. Developer contact fields and displayed catalogue descriptions remain subject to FIELD-05 / free-text policy; do not alter them silently.
+4. Mutation response bodies that are discarded by the current UI may be narrowed after the response contract is explicitly fixed; this is lower priority than read-path field minimization.
+5. All findings above are source-confirmed only. Tests remain `AUTHORED_NOT_RUN`; no runtime/BFF/browser/PostgreSQL acceptance is claimed.
