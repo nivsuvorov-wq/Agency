@@ -90,7 +90,7 @@ All 12 open PRs are Draft. Open means candidate work, not accepted functionality
 | #204 | #202 (`1a9a4b2ff7e6`) | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` (`c7ff22afe283`) | OPEN / DRAFT; final AP-01 reconciliation candidate. Keep all AP-01 files deferred and active manifest 001–025. |
 | #188 | `main` | `chore/repository-cleanup-governance-2026-12-14` (`82be8cb3da1f`) | MERGED at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`; 17 paths, four exact-blob duplicates removed. |
 | #189 | `main` | `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`51d06c8e6475`) | MERGED at `374fd99797cc529fe2400143d2f97049061972bf`; architecture evidence and inventory reconciliation. |
-| #190 | `main` | `docs/key-os-gate-acceptance-matrix-2026-12-14` (`7a9021eb9922`) | MERGED at `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`; 49-check matrix remains PREPARED / NOT EXECUTED. |
+| #190 | `main` | `docs/key-os-gate-a-acceptance-matrix-2026-12-14` (`7a9021eb9922`) | MERGED at `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`; 49-check matrix remains PREPARED / NOT EXECUTED. |
 | #205 | `main` | `chore/post-stabilization-control-refresh-2026-12-14` (PR head `464757697d9b`; branch now at `3d6d36021580`) | MERGED at `3d6d360215804f553adcf8559eb8f2dd3d80764e`; final control/inventory reconciliation. Branch retained as provenance. |
 
 ### Dependency rules
