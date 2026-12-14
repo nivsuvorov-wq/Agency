@@ -1,3 +1,4 @@
+import { compareBuyerMatchingV2, evaluateBuyerPropertyMatchV2 } from './buyer-matching-v2-evaluator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
@@ -79,7 +80,7 @@ export function createBuyerMatchingRepository(pool){
   if(!req.rowCount)return null;
   const items=await client.query(
    `SELECT si.id,si.property_id,si.status,si.position,si.note,si.created_at,si.updated_at,
-           p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status AS property_status,
+           p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.external_availability AS external_availability,
            pr.id AS project_id,pr.name AS project_name,pr.city,pr.address,
            d.id AS developer_id,d.name AS developer_name
     FROM key_buyer_shortlist_items si
@@ -140,7 +141,7 @@ export function createBuyerMatchingRepository(pool){
     const req=await client.query('SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
     if(!req.rowCount)throw invalid('buyer_requirement_required');
     if(req.rows[0].status!=='active')throw invalid('buyer_requirement_not_active');
-    const property=await client.query("SELECT id FROM key_properties WHERE id=$1::uuid AND status='available' FOR SHARE",[propertyId]);
+    const property=await client.query("SELECT id FROM key_properties WHERE id=$1::uuid AND external_availability='available' FOR SHARE",[propertyId]);
     if(!property.rowCount)throw invalid('property_not_available');
     const existing=await client.query('SELECT * FROM key_buyer_shortlist_items WHERE requirement_id=$1::uuid AND property_id=$2::uuid FOR UPDATE',[req.rows[0].id,propertyId]);
     let item,created=false;
@@ -175,27 +176,26 @@ export function createBuyerMatchingRepository(pool){
     const hasCriteria=Boolean(r.city||r.districts?.length||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null);
     if(!hasCriteria){await client.query('COMMIT');return {requirement:r,items:[]};}
     const result=await client.query(
-     `WITH candidates AS (
-       SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status,p.updated_at,
-              pr.name AS project_name,pr.city,pr.address,d.name AS developer_name,
-              (CASE WHEN $2<>'' THEN (lower(trim(pr.city))=lower(trim($2)))::int ELSE 0 END +
-               CASE WHEN cardinality($3::text[])>0 THEN EXISTS(SELECT 1 FROM unnest($3::text[]) district WHERE lower(pr.address) LIKE '%'||lower(district)||'%')::int ELSE 0 END +
-               CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN (p.currency='RUB' AND p.price IS NOT NULL AND ($4::numeric IS NULL OR p.price >= $4::numeric) AND ($5::numeric IS NULL OR p.price <= $5::numeric))::int ELSE 0 END +
-               CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN (p.rooms IS NOT NULL AND ($6::numeric IS NULL OR p.rooms >= $6::numeric) AND ($7::numeric IS NULL OR p.rooms <= $7::numeric))::int ELSE 0 END +
-               CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN (p.area_sqm IS NOT NULL AND ($8::numeric IS NULL OR p.area_sqm >= $8::numeric) AND ($9::numeric IS NULL OR p.area_sqm <= $9::numeric))::int ELSE 0 END
-              ) AS matched_criteria,
-              ((CASE WHEN $2<>'' THEN 1 ELSE 0 END)+(CASE WHEN cardinality($3::text[])>0 THEN 1 ELSE 0 END)+
-               (CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN 1 ELSE 0 END)+
-               (CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN 1 ELSE 0 END)+
-               (CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN 1 ELSE 0 END)) AS total_criteria
-       FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id
-       WHERE p.status='available' AND pr.status IN ('active','completed') AND d.status='active'
-        AND NOT EXISTS(SELECT 1 FROM key_buyer_shortlist_items si WHERE si.requirement_id=$1::uuid AND si.property_id=p.id AND si.status<>'removed')
-      )
-      SELECT *,CASE WHEN total_criteria=0 THEN 0 ELSE round(100.0*matched_criteria/total_criteria)::int END AS match_score
-      FROM candidates ORDER BY match_score DESC,matched_criteria DESC,price ASC NULLS LAST,updated_at DESC,id LIMIT $10`,
-     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,limit]);
-    await client.query('COMMIT');return {requirement:r,items:result.rows};
+      `SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.external_availability,p.availability_checked_at,p.price_checked_at,p.updated_at,
+              pr.name AS project_name,pr.city,pr.address,d.name AS developer_name
+       FROM key_properties p
+       JOIN key_projects pr ON pr.id=p.project_id
+       JOIN key_developers d ON d.id=pr.developer_id
+       WHERE p.external_availability='available'
+         AND pr.status IN ('active','completed')
+         AND d.status='active'
+         AND NOT EXISTS (
+           SELECT 1 FROM key_buyer_shortlist_items si
+           WHERE si.requirement_id=$1::uuid AND si.property_id=p.id AND si.status<>'removed'
+         )
+       ORDER BY p.price ASC NULLS LAST,p.updated_at DESC,p.id
+       LIMIT 250`,
+      [r.id]);
+    const items=result.rows.map(property=>({
+      ...property,
+      matchingV2:evaluateBuyerPropertyMatchV2(r,property)
+    })).sort(compareBuyerMatchingV2).slice(0,limit);
+    await client.query('COMMIT');return {requirement:r,items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async updateItem(principal,leadId,itemId,input){
