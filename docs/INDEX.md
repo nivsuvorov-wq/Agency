@@ -2,7 +2,8 @@
 
 ## Актуальная точка входа для разработки KEY OS
 
-- [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — инвентаризация веток, PR, ZIP, архивов и ход безопасной очистки.
+- [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — инвентаризация PR, ZIP, архивов и ход безопасной очистки.
+- [Git Branch Inventory](audits/GIT_BRANCH_INVENTORY_2026-12-14.md) — полный список 213 веток, связи с 178 PR, 22 backup checkpoints и SHA-проверка кандидатов на удаление.
 
 - **[Актуальный каталог реализации main (2026-12-14)](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md)** — что есть в коде, что подключено, что частично, что ещё не принято; основной источник против повторной разработки.
 - [Машиночитаемый manifest main](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — SHA среза, количество файлов, canonical paths и capability statuses.
