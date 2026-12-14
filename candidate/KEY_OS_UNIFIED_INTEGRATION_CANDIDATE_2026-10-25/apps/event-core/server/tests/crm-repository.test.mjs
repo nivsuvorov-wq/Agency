@@ -4,7 +4,7 @@ import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
 function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
-  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true } = {}) {
+  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true, calendarEvent = null } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -19,6 +19,12 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
           rowCount: priorInteraction ? 1 : 0,
           rows: priorInteraction ? [priorInteraction] : []
         };
+      }
+      if (String(sql).includes('FROM key_calendar_events') && String(sql).includes('FOR UPDATE')) {
+        return { rowCount: calendarEvent ? 1 : 0, rows: calendarEvent ? [calendarEvent] : [] };
+      }
+      if (String(sql).includes('SELECT clock_timestamp() AS now')) {
+        return { rowCount: 1, rows: [{ now: new Date('2026-12-14T12:00:00.000Z') }] };
       }
       if (String(sql).includes('FROM key_contacts WHERE id=$1 FOR UPDATE')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
@@ -390,4 +396,91 @@ test('CRM command rejects malformed resource UUIDs before opening a database con
     );
   }
   assert.equal(pool.calls.length, 0, 'invalid UUIDs must be rejected before database access');
+});
+test('held showing feedback binds the exact completed showing and creates the next task atomically', async () => {
+  const calendarEventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const pool = mockPool({
+    calendarEvent: {
+      id: calendarEventId, lead_id: command.leadId, contact_id: command.contactId,
+      event_purpose: 'showing', status: 'completed', attendance_result: 'held',
+      ends_at: new Date('2026-12-14T11:00:00.000Z'), responsible_agent_id: command.actorId
+    }
+  });
+  const repo = createCrmRepository(pool);
+  const result = await repo.recordInteractionAndCreateTask({
+    ...command, channel: 'meeting', outcome: 'interested', calendarEventId
+  });
+  assert.equal(result.duplicate, false);
+  const eventLock = pool.calls.find(call => call.sql.includes('FROM key_calendar_events') && call.sql.includes('FOR UPDATE'));
+  assert.deepEqual(eventLock.values, [calendarEventId, command.leadId, command.contactId]);
+  const insert = pool.calls.find(call => call.sql.includes('INSERT INTO key_interactions'));
+  assert.match(insert.sql, /calendar_event_id/);
+  assert.equal(insert.values[9], calendarEventId);
+  assert.equal(pool.calls.at(-1).sql, 'COMMIT');
+});
+
+test('held showing feedback is denied unless the exact showing is completed, held, ended and assigned to actor', async () => {
+  const calendarEventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  for (const override of [
+    { event_purpose: 'meeting' },
+    { status: 'scheduled' },
+    { attendance_result: 'buyer_no_show' },
+    { responsible_agent_id: 'c8b0d1e2-1234-4234-9234-123456789abc' },
+    { ends_at: new Date('2026-12-14T13:00:00.000Z') }
+  ]) {
+    const pool = mockPool({
+      calendarEvent: {
+        id: calendarEventId, lead_id: command.leadId, contact_id: command.contactId,
+        event_purpose: 'showing', status: 'completed', attendance_result: 'held',
+        ends_at: new Date('2026-12-14T11:00:00.000Z'), responsible_agent_id: command.actorId,
+        ...override
+      }
+    });
+    const repo = createCrmRepository(pool);
+    await assert.rejects(
+      repo.recordInteractionAndCreateTask({ ...command, channel: 'meeting', outcome: 'interested', calendarEventId }),
+      error => error?.code === 'KEY_CRM_PERMISSION_DENIED'
+    );
+    assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false);
+    assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
+  }
+});
+
+test('showing feedback accepts only the constrained buyer reaction vocabulary', async () => {
+  const repo = createCrmRepository(mockPool());
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask({ ...command, calendarEventId: 'd8b0d1e2-1234-4234-9234-123456789abc', channel: 'meeting', outcome: 'free-form' }),
+    error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && error.message === 'invalid_showing_feedback_outcome'
+  );
+});
+
+
+test('held showing feedback exact replay includes the same calendar event identity', async () => {
+  const calendarEventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const feedbackCommand = { ...command, channel: 'meeting', outcome: 'interested', calendarEventId };
+  const priorInteraction = {
+    interaction_id: 'interaction-existing', task_id: 'task-existing',
+    contact_id: command.contactId, lead_id: command.leadId, channel: 'meeting',
+    direction: command.direction, outcome: 'interested', notes: command.notes,
+    calendar_event_id: calendarEventId, occurred_at: new Date(command.occurredAt),
+    task_contact_id: command.contactId, task_lead_id: command.leadId,
+    task_created_by: command.actorId, task_title: command.nextTask.title,
+    task_description: command.nextTask.description, assigned_to: command.nextTask.assignedTo,
+    due_at: new Date(command.nextTask.dueAt), priority: command.nextTask.priority,
+    interaction_audit_count: 1, task_audit_count: 1
+  };
+  const pool = mockPool({
+    calendarEvent: {
+      id: calendarEventId, lead_id: command.leadId, contact_id: command.contactId,
+      event_purpose: 'showing', status: 'completed', attendance_result: 'held',
+      ends_at: new Date('2026-12-14T11:00:00.000Z'), responsible_agent_id: command.actorId
+    },
+    priorInteraction
+  });
+  const result = await createCrmRepository(pool).recordInteractionAndCreateTask(feedbackCommand);
+  assert.equal(result.duplicate, true);
+  assert.equal(result.interactionId, 'interaction-existing');
+  assert.equal(result.taskId, 'task-existing');
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_tasks')), false);
 });
