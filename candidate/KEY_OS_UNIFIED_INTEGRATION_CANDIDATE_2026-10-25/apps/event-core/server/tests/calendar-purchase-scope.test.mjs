@@ -16,3 +16,9 @@ test('calendar creation locks the lead and accepts only confirmed purchase reque
 test('calendar-linked interactions require both lead and contact identity columns', () => {
   assert.match(showingMigration, /calendar_event_id IS NULL OR \(lead_id IS NOT NULL AND contact_id IS NOT NULL\)/);
 });
+
+
+test('manager assignee filter includes lead assignment, showing responsibility, creator and attendees', () => {
+  assert.match(repository, /l\.responsible_user_id=\$4::uuid OR e\.responsible_agent_id=\$4::uuid OR e\.created_by=\$4::uuid/);
+  assert.match(repository, /key_calendar_event_attendees x WHERE x\.event_id=e\.id AND x\.user_id=\$4::uuid/);
+});
