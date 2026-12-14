@@ -2118,6 +2118,7 @@ try {
     '023_real_estate_catalog.sql',
     '024_buyer_matching.sql',
     '025_buyer_matching_v2_requirement_metadata.sql',
+    'deferred/pr154/025_canonical_booking_inventory.sql',
     'deferred/pr151/026_deal_lifecycle.sql',
     'deferred/ap01/028_crm_attachments.sql',
     'deferred/ap01/029_crm_calendar_events.sql',
