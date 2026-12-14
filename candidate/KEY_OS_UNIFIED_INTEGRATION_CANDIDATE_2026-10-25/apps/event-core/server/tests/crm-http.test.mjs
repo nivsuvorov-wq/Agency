@@ -628,5 +628,5 @@ test('buyer matching rejects unsupported roles even when a repository is injecte
   };
   const admin = harness({ buyerMatchingRepository, resolvePrincipal: async () => ({ userId: otherId, role: 'admin', active: true }) });
   const response = await admin.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
-  assert.equal(response.status, 503);
+  assert.equal(response.status, 403);
 });
