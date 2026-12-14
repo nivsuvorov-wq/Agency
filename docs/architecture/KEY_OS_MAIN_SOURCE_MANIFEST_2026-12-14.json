@@ -24,7 +24,9 @@
     "active_event_core_migrations": 23,
     "github_directory_files": 8,
     "github_workflow_files": 7,
-    "root_files": 8
+    "root_files": 8,
+    "local_admin_source_modules": 8,
+    "local_admin_test_files": 19
   },
   "canonical_paths": {
     "event_core": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
@@ -149,8 +151,10 @@
     "postgresql": "NOT_RUN",
     "browser": "NOT_RUN",
     "production": "NOT_ACCESSED",
-    "static_source_review": "COMPLETED_FOR_ACTIVE_ENTRYPOINTS_COMPOSITION_BFF_UI_CALLS_REPOSITORIES_AND_MIGRATION_MANIFEST",
-    "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED"
+    "static_source_review": "ALL_130_EVENT_CORE_SERVER_MODULES_8_LOCAL_ADMIN_MODULES_5_ROOT_SOURCE_MODULES_AND_100_EVENT_CORE_SQL_FILES_FETCHED_FOR_STATIC_INVENTORY; KEY_ENTRYPOINTS_COMPOSITION_ROUTES_BFF_UI_CALLS_AND_REPOSITORIES_INSPECTED",
+    "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED",
+    "test_inventory": "146_EVENT_CORE_SERVER_TEST_FILES_19_LOCAL_ADMIN_TEST_FILES_5_ROOT_FINANCE_TEST_FILES_FETCHED_AND_INVENTORIED; NOT_EXECUTED",
+    "documents": "ALL_241_DOC_PATHS_INVENTORIED; KEY_CURRENT_DOCUMENTS_READ; ARCHIVE_SPIKES_INTERNAL_RELEASES_INVENTORIED_ONLY"
   },
   "source_audited_commit": "b58277e42836f669461fa6c50ea3736522f10b89",
   "documentation_inventory_baseline_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
