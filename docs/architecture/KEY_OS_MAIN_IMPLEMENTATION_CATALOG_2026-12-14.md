@@ -2,7 +2,7 @@
 
 **Срез:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Кодовый baseline:** `3760587e15ca8db8cb98ff754ed4184f6995c0c5` (main на 2026-12-14). После предыдущего аудита в main вошли изменения Local Admin BFF (#175) и активация миграций Buyer Matching 024–025. Этот документ обновлён по текущим файлам; тесты и runtime acceptance по-прежнему не выполнены.  
+**Кодовый baseline:** `3760587e15ca8db8cb98ff754ed4184f6995c0c5` (main на 2026-12-14). В feature branch `feat/buyer-matching-crm-vertical-slice` добавлена сквозная source-интеграция Buyer Matching; изменения ещё не в main. Тесты и runtime acceptance по-прежнему не выполнены.  
 **Статус продукта:** `INTERNAL_ONLY` — не production-ready и не разрешён для реальных клиентских данных.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
@@ -117,7 +117,7 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 Есть `buyer-matching-repository.mjs`, `buyer-matching-v2-evaluator.mjs` и explainability source. Миграции `024_buyer_matching.sql` и `025_buyer_matching_v2_requirement_metadata.sql` теперь включены в канонический manifest и allowlist migration runner. Они создают профиль требований покупателя, shortlist и metadata для v2 explicitness/importance.
 
-При этом текущий `first-slice-crm-runtime.mjs` не создаёт `createBuyerMatchingRepository`, `crm-http.mjs` не содержит matching endpoints, а проверенные BFF/UI файлы не дают сквозного matching-пути. Не создавать matching заново. Следующий шаг — согласовать права на изменение требований и shortlist, затем подключить существующий repository/evaluator и UI.
+В feature branch `feat/buyer-matching-crm-vertical-slice` существующий `createBuyerMatchingRepository` подключён к `first-slice-crm-runtime`; `crm-http.mjs` получил read/write endpoints; Local Admin BFF получил точный allowlist, а UI — форму buyer requirements, выбор важности критериев, explainable V2 suggestions и shortlist. Существующий V2 evaluator используется без второго движка. Owner-approved capabilities: `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`. Репозиторий повторно проверяет scope в транзакции: agent — только `responsible_user_id`, manager — agency-wide; остальные роли отклоняются. Добавлены repository scope/default tests и BFF route/CSRF tests, а также использованы существующие CRM HTTP tests. Тесты не запускались; PostgreSQL и browser acceptance не выполнены, миграции 024–025 не применялись. Это source-wired feature branch, не принятая runtime-функция.
 
 ### 4.6 Calendar / showings / feedback / reminders
 
@@ -208,7 +208,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 | CRM leads/tasks/assignment/interactions | Source mounted; acceptance отсутствует | CRM repositories и handlers |
 | Buyer purchase manual intake | Source mounted; provider E2E не принят | Manual lead repository и purchase discriminator |
 | Developer catalogue | Event Core + Local Admin BFF route wired; acceptance pending | Catalogue repository, SQL 023, UI |
-| Buyer matching | SQL 024–025 active in manifest; repository/evaluator source present but runtime/HTTP/UI path not wired | Matching domain/evaluator |
+| Buyer matching | Feature branch runtime/HTTP/BFF/UI source wired; scoped repository + V2 evaluator integrated; tests added but not run; migrations not applied; acceptance pending | Existing matching domain/evaluator |
 | Calendar/showings | Repositories source only | Calendar/showing modules |
 | Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
 | Finance | Schema/repository/read-model primitives, not mounted | Finance schema/repository and CFO calculation core |
@@ -220,7 +220,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 1. **Сначала принять уже mounted CRM/Auth:** запустить доступные unit tests локально или в разрешённом CI, затем PostgreSQL 16 и browser acceptance с manager + двумя agents. Не переписывать CRM.
 2. **Принять каталог через BFF:** PR #175 уже добавил точный route gate и real-HTTP test. Осталось выполнить тест и проверить сценарий на реальном Event Core с PostgreSQL.
-3. **Подключить buyer requirements/matching из имеющихся modules:** миграции 024–025 уже активны в manifest. До включения write routes согласовать named capabilities `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update` и actor/resource scope; затем подключить существующие repository/evaluator. Не создавать второй evaluator.
+3. **Принять Buyer Matching feature branch:** source wiring уже сделан с owner-approved capabilities и scope agent-assigned / manager-agency-wide. Проверить тесты на disposable PostgreSQL, применить миграции 024–025 только в тестовой среде, пройти browser acceptance требований → V2 matching → shortlist. До acceptance не считать функцию рабочей в эксплуатации. Не создавать второй evaluator.
 4. **Подключить существующий calendar/showing path:** использовать одну календарную сущность и связи с canonical units; не создавать второй календарь.
 5. **Завершить booking → deal → signed contract:** использовать существующие deal/lifecycle/document repositories; только manager-confirmed signed contract даёт `won`.
 6. **После этого подключить Finance Core:** документальное основание комиссии → фактические поступления → сверка → начисление → выплата; использовать существующий ledger source и CFO core.
