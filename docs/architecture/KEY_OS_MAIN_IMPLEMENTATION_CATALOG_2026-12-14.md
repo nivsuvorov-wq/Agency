@@ -121,7 +121,7 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 ### 4.6 Calendar / showings / feedback / reminders
 
-Implementation contract: `docs/architecture/CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md` defines the 10-person calendar/showing MVP boundary, agent/manager scope, proposed API contract, schema gate, wiring order and acceptance criteria. This is a plan only; no runtime source or migrations were changed.
+Implementation contract: `docs/architecture/CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md` defines the 10-person calendar/showing MVP boundary, authorization, API contract, schema gate and acceptance criteria. Follow-up source inspection corrected the migration provenance: main has no base calendar migration; canonical AP-01 slots are 028/030/032, dependent on active 021/023. Calendar repository source exists but is not instantiated by the active CRM runtime; HTTP/BFF/UI wiring is absent. Reminder enqueue is currently unconditional in the repository and must be explicitly disabled for MVP until delivery is implemented. No runtime source or migrations changed.
 
 **SOURCE ONLY / PARTIAL / NOT MOUNTED**
 
