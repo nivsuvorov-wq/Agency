@@ -27,7 +27,15 @@ function text(v,key,max,required=false){if(typeof v!=='string'||v.trim().length>
 function attendees(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_attendees');return v;}
 function propertyIds(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_property_ids');return v;}
 async function syncEventProperties(client,eventId,ids,actorId){
- if(ids.length){const valid=await client.query('SELECT id FROM key_properties WHERE id=ANY($1::uuid[])',[ids]);if(valid.rowCount!==ids.length)throw invalid('unknown_property');}
+ if(ids.length){
+  const valid=await client.query(`SELECT p.id FROM key_properties p
+   JOIN key_projects pr ON pr.id=p.project_id
+   JOIN key_developers d ON d.id=pr.developer_id
+   WHERE p.id=ANY($1::uuid[]) AND p.external_availability='available'
+    AND pr.status IN ('active','completed') AND d.status='active'
+   FOR SHARE OF p,pr,d`,[ids]);
+  if(valid.rowCount!==ids.length)throw invalid('property_not_showable_or_unavailable');
+ }
  await client.query('DELETE FROM key_calendar_event_properties WHERE event_id=$1::uuid',[eventId]);
  for(const id of ids)await client.query('INSERT INTO key_calendar_event_properties(event_id,property_id,linked_by) VALUES($1::uuid,$2::uuid,$3::uuid)',[eventId,id,actorId]);
 }
