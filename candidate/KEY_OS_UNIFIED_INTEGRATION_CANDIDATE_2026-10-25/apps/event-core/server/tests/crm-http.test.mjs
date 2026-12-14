@@ -691,3 +691,27 @@ test('calendar attendance and attendee response are separate protected commands'
   assert.equal(calendarCalls[1][0], 'response');
   assert.equal((await handler({ method: 'POST', url: '/api/crm/calendar/events/' + taskId + '/attendance', body: ['held'] })).status, 400);
 });
+
+
+test('interaction route accepts only a constrained reaction linked to a completed showing command', async () => {
+  const calendarEventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const { handler, crmCalls } = harness({
+    leadRepository: {
+      async getAssignedLead() { return { lead_id: leadId, contact_id: contactId }; }
+    },
+    authorizeAction: async (_p, action) => action === 'interaction.record_and_followup'
+  });
+  const body = {
+    idempotencyKey: 'showing-feedback-http-1', channel: 'meeting', direction: 'outbound',
+    occurredAt: '2026-12-14T12:00:00.000Z', outcome: 'interested', notes: 'Liked the layout',
+    calendarEventId, nextTask: { title: 'Send alternative', dueAt: '2026-12-15T12:00:00.000Z' }
+  };
+  const response = await handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions', body });
+  assert.equal(response.status, 201);
+  assert.equal(crmCalls[0].calendarEventId, calendarEventId);
+  assert.equal(crmCalls[0].channel, 'meeting');
+
+  const invalid = await handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions', body: { ...body, idempotencyKey: 'showing-feedback-http-2', outcome: 'free-form' } });
+  assert.equal(invalid.status, 400);
+  assert.equal(crmCalls.length, 1);
+});
