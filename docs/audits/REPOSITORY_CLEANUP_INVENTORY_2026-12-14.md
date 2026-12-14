@@ -4,7 +4,7 @@
 **Repository:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
 **Inventory capture main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`  
-**Snapshot boundary:** captured after PR #206 current-main RC-0.3 evidence reconciliation; the follow-up inventory-refresh PR #207 is excluded from PR totals.  
+**Snapshot boundary:** captured after PR #206 current-main RC-0.3 evidence reconciliation. PR #207 (new RC-0.3 code candidate) and PR #208 (this inventory refresh) are post-snapshot follow-ups and are excluded from the 196-record totals.  
 **Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
 
@@ -69,11 +69,11 @@ The canonical 024 and 025 paths remain in the active migration manifest. The arc
 
 ## 4A. Cleanup candidate tree after reconciliation
 
-The merged `main` tree at the inventory capture commit contains 915 tracked files: 250 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive tree response was complete (`truncated=false`). Recursive tree response was complete (`truncated=false`). The cleanup adds six supporting documents and removes four exact duplicate paths.
+The merged `main` tree at the inventory capture commit contains 915 tracked files: 250 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive tree response was complete (`truncated=false`). The cleanup adds six supporting documents and removes four exact duplicate paths.
 
 ## 5. PR reconciliation — current open candidates and recent stabilization merges
 
-All 12 open PRs are Draft. Open means candidate work, not accepted functionality. Base/head values below are live GitHub refs captured after the documentation merges.
+At the inventory capture commit, all 12 open PRs were Draft. PR #207 and #208 were created after this snapshot; open means candidate work, not accepted functionality. Base/head values below are live GitHub refs captured after the documentation merges.
 
 | PR | Base branch (SHA) | Head branch (SHA) | Status / disposition |
 |---:|---|---|---|
