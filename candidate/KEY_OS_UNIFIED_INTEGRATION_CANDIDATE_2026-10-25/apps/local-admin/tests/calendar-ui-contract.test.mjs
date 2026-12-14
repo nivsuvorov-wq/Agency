@@ -55,4 +55,5 @@ test('only the current responsible agent sees held-showing feedback and next-tas
   assert.match(app, /nextTask:\{title:data\.get\('taskTitle'\),dueAt:dueAt\.toISOString\(\),priority:'normal'\}/);
   assert.match(app, /\/api\/crm\/leads\/\+encodeURIComponent\(feedbackForm\.dataset\.leadId\)\+'\/interactions'/);
   assert.match(app, /feedbackForm\.dataset\.requestId\|\|\(feedbackForm\.dataset\.requestId=crypto\.randomUUID\(\)\)/);
+  assert.match(app, /occurredAt:feedbackForm\.dataset\.occurredAt\|\|\(feedbackForm\.dataset\.occurredAt=new Date\(\)\.toISOString\(\)\)/);
 });
