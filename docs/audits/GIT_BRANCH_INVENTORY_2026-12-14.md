@@ -1,7 +1,8 @@
 # Git branch inventory — 2026-12-14
 
 **Repository:** `nivsuvorov-wq/Agency`  
-**Main baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` (inventory records current branch heads separately)  
+**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
+**Current main:** `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5` (inventory records live branch heads separately)  
 **Scope:** all Git branch refs returned by GitHub REST API, all PR records returned across two pages.
 
 ## Summary
