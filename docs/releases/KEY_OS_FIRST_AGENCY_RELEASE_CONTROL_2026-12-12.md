@@ -18,7 +18,9 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 ## 2. Current state — source of truth
 
 **Current branch:** `main`  
-**Main HEAD at this control revision:** `1b9e4449c586a6a424eef891296955c9bd2c3046`  
+**Base `main` HEAD before consolidation:** `1b9e4449c586a6a424eef891296955c9bd2c3046`  
+**Control consolidation commit:** `52bbb7675072b879931cdb96142700e160c497d6`  
+**Historical snapshot commit:** `148bd524bac7d453be4946289b7c41671adbcd4f`  
 **Control file blob before this consolidation:** `d6da9ea88307aaeb0df258903d453a9c008937a1`
 
 ### Gate 0
