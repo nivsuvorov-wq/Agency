@@ -742,7 +742,7 @@ document.addEventListener('submit', async event => {
   const feedbackForm=event.target.closest('[data-showing-feedback-form]');
   if(feedbackForm){
     event.preventDefault();
-    const data=new FormData(feedbackForm),button=feedbackForm.querySelector('button[type="submit]');
+    const data=new FormData(feedbackForm),button=feedbackForm.querySelector('button[type="submit"]');
     const dueAt=new Date(data.get('dueAt'));
     if(Number.isNaN(dueAt.getTime())){toast('Укажите срок следующего действия.','error');return;}
     const body={
