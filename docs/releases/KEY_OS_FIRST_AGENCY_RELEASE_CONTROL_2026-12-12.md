@@ -48,7 +48,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 
 The complete live branch listing returned **233 unique refs over four pages**. The two refs added after the 231-ref inventory are:
 - `fix/rc03-lead-read-action-enforcement-2026-12-14` — closed-unmerged PR #207; 24 commits ahead / 18 behind main; preserve until its unique commits are confirmed represented by #209.
-- `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` — PR #209 head `7156b9a436b9495c110a7bcbc79ec87fc9cc0975`; 11 commits ahead / 2 behind the live `main` at `5180c35591a9b17de28dbb607c21f9ec52344b11`. GitHub currently reports mergeable, but the base has advanced since the last in-place rebuild. Reconcile this same branch onto current main before any merge; keep Draft and do not create a replacement PR. Pre-sync lineage: `4fde20505a3b763a520dc8e7acd64f4538d21825`.
+- `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` — PR #209 was rebuilt in place and reopened on the same PR; current head `1553a4a4957debf7cd1fdac6bbb0de6ad538dac5`, based on `main` `b0706ce0fce0114d75b4a0d9f20aebd38b815745` (11 commits ahead / 0 behind at verification; GitHub reports mergeable). Subsequent control/inventory-only commits may place it behind main; no source conflict is claimed. Keep Draft; no replacement PR. Prior candidate head `7156b9a436b9495c110a7bcbc79ec87fc9cc0975` and pre-sync lineage `4fde20505a3b763a520dc8e7acd64f4538d21825` are retained.
 
 The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/history refs retain their existing semantic classifications in `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` and `docs/audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md`. These are provenance evidence, not work queues.
 
