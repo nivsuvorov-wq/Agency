@@ -12,8 +12,8 @@ export async function assertCalendarEventCommandIdempotency(client,pool){
   `INSERT INTO key_contacts(id,name,phone,email) VALUES($1,'Calendar Idempotency Contact',$2,$3)`,
   [contactId,'+7 999 '+randomUUID().replace(/\D/g,'').slice(0,7).padStart(7,'0'),email]);
  await client.query(
-  `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,source,channel,responsible_user_id)
-   VALUES($1,$2,'calendar-idempotency-test',$3,now(),'test','calendar',$4)`,
+  `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type,source,channel,responsible_user_id)
+   VALUES($1,$2,'calendar-idempotency-test',$3,now(),'purchase','test','calendar',$4)`,
   [leadId,contactId,`submission-${randomUUID()}`,agentId]);
 
  const repository=createCrmCalendarEventRepository(pool);
