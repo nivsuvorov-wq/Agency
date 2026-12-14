@@ -189,6 +189,46 @@ Open decisions must be reconciled against existing owner comments and canonical 
 8. **Minimal change.** One bounded change at a time. No parallel implementation stacks.
 9. **No silent policy decisions.** Unresolved product/permission decisions stay blocked until their existing owner decision is reconciled or a focused owner decision is obtained.
 
+
+### Mandatory session control — anti-drift protocol
+
+This protocol is binding for every development, audit, planning and continuation session. Chat history is not the project state; this Release Control and its linked evidence are.
+
+**Session start / resume**
+1. Read this file from the live main ref before taking any project action. Do not rely on a prior assistant summary, remembered task, old PR body or chat-only checkpoint when the live control is available.
+2. Establish the active gate, one active backlog item, its exact bounded output, current blockers and last recorded checkpoint.
+3. Read only the specialist evidence linked to that active item and inspect only relevant current source/PR changes since its recorded SHAs. Do not restart completed audits.
+4. If the active item or last checkpoint cannot be established from this control and linked evidence, STOP. Restore the missing state from the named artifacts; do not invent a task, create a new audit, or ask the owner to repeat decisions already recorded.
+
+**One-task execution boundary**
+- Exactly one backlog item may be ACTIVE. Subtasks are allowed only when they directly produce that item's stated output.
+- Before each action, verify that it advances the active item's exit criteria. If not, do not perform it; record a newly discovered issue under the appropriate existing backlog item or blocker.
+- No scope expansion, parallel workstream, duplicate implementation, new roadmap, tracker or audit document without a concrete gap and explicit owner authorization.
+- A finding does not automatically authorize a code change. Record evidence, impact and proposed disposition; continue only within the active item's authority.
+- Preserve the existing no-tests/no-Actions constraint until the owner explicitly changes it and the CI limitation is resolved. No test, workflow, runtime, browser, database, migration or deployment execution is implied by static inspection.
+
+**Task closure is evidence-based**
+A task may leave ACTIVE only when its exit criteria are individually accounted for and the control records:
+- outcome and exact scope completed;
+- source paths, PR numbers, commit/tree SHAs and relevant evidence references;
+- checks actually executed, or explicit NOT_RUN / AUTHORED_NOT_RUN labels;
+- unresolved items transferred to named backlog entries with dependencies;
+- the next single eligible item and why it is now eligible.
+
+Use DONE_SOURCE only when the relevant source/evidence is in main; use ACCEPTED only after the required acceptance was actually executed on the exact candidate SHA. A review, static trace, authored test, open PR or merged code alone is not runtime acceptance.
+
+**No silent reopening**
+A completed item is not repeated because a new session starts, context is missing, a summary is short, or a similar idea is proposed in chat. Reopen it only for one of these reasons, recorded in this control: (a) a concrete contradiction in current source/evidence; (b) a relevant source change after the recorded SHA; (c) a failed acceptance; or (d) an explicit owner decision changing scope/policy. Reopening must name the new evidence and the smallest affected portion; it must not trigger a repository-wide re-audit.
+
+**Session end / interruption checkpoint**
+Before ending a bounded work session, update this same Release Control in the same workstream. Record the last completed action, files/PRs/SHAs examined or changed, exact findings, what was deliberately not done, active item status, blockers and one next action. If work is interrupted before a result is established, leave the item ACTIVE or BLOCKED and record the precise stopping point; never mark it complete by implication.
+
+**Owner-facing continuation rule**
+When the owner says “continue”, “go ahead” or equivalent, resume the one recorded next action. Do not reinterpret the request as permission to redesign, re-audit, broaden scope, run tests, merge PRs, delete branches or change architecture. If a necessary action is outside the recorded authority, stop and request only that specific authorization.
+
+**Drift recovery rule**
+If the assistant notices that it has started work outside the active item, it must stop immediately, not defend or extend the detour. Re-read this control, identify the exact point of drift, record any useful finding under the correct existing item, and resume the last valid checkpoint. The owner should not have to diagnose and correct the drift.
+
 ## 7. Task lifecycle and update protocol
 
 Every backlog item has exactly one state:
@@ -212,6 +252,25 @@ A task is not complete because a PR was opened, a test was authored, a file was 
 - refresh the main HEAD.
 
 Do not append another dated essay. Edit the relevant status row or decision entry. Keep detailed technical evidence in its specialist artifact and link it here. Preserve superseded history in the archive, not in the active control.
+
+
+### Required session checkpoint format
+
+Every session-end update must keep a compact checkpoint in this control (update the existing active-item section; do not create a separate session-log document):
+
+| Field | Required content |
+|---|---|
+| Active gate / item | One exact gate and backlog ID |
+| State | One allowed lifecycle state |
+| Last completed step | Verifiable result, not an intention |
+| Evidence examined | Exact paths, PRs and SHAs |
+| Changes made | Exact paths and resulting commit/PR, or “none” |
+| Verification | Exact checks and outcome, otherwise NOT_RUN |
+| Blockers / decisions | Named dependency and unblock condition |
+| Next action | One bounded action only |
+| Explicitly not authorized | Relevant prohibitions for the next session |
+
+A continuation response must derive its next action from this checkpoint. If this table is stale or conflicts with the active-item section, reconcile the conflict in this file before further work. Do not create another source of truth.
 
 ## 8. Historical record
 
