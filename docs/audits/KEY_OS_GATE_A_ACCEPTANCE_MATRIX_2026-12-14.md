@@ -4,13 +4,28 @@
 
 **Date:** 2026-12-14  
 **Scope:** current first-slice baseline only; capability IDs `auth_sessions`, `crm_leads_tasks_assignment_interactions`, `buyer_purchase_manual_intake`, `developer_project_property_catalogue`, `buyer_requirements_matching` from the Implementation Catalog/Source Manifest. Event Core auth/CRM, Local Admin, developer catalogue and Buyer Matching V2. Calendar/showing, deal lifecycle, Finance Core, background workers and isolated platform modules are outside this matrix scope and remain separately NOT_ACCEPTED/NOT_RUN.  
-**Code baseline SHA:** `f725d9b932b00126ba36fc9d2db1870830186aaf`; **main after documentation/cleanup merges:** `374fd99797cc529fe2400143d2f97049061972bf`.  
+**Matrix preparation baseline:** `f725d9b932b00126ba36fc9d2db1870830186aaf`; **historical main checkpoint at matrix preparation:** `374fd99797cc529fe2400143d2f97049061972bf`. These are provenance SHAs, not a claim that the matrix has been rerun on later main.  
 **Architecture reference:** `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md`.  
 **Status:** PREPARED / NOT EXECUTED. No test, database migration, browser flow or CI job is claimed as passed.
 
 
 
 > **Authority reconciliation (2026-12-14):** this is a prepared test/acceptance specification only. It is not the capability catalog, active backlog or permission to execute. The active task order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md); current source/wiring status is in [Implementation Catalog](../architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md), mirrored by [Source Manifest](../architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json). The matrix's older code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical preparation provenance; use the catalog's `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` as the application-source baseline. All rows remain NOT RUN unless a later exact-SHA execution record says otherwise. No Actions/tests may be run until separate explicit owner authorization.
+
+## 0A. Capability-to-check crosswalk
+
+The exact machine-readable mapping is maintained in [Source Manifest](../architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) under each capability's `evidence_register.acceptance_matrix_checks`. This table clarifies scope; it does not mark any check as executed.
+
+| Capability ID | Matrix rows | Interpretation |
+|---|---|---|
+| `auth_sessions` | A-05–A-13, A-44, A-49 | Runtime composition, migration safety, authentication/session and browser behavior |
+| `crm_leads_tasks_assignment_interactions` | A-14–A-18, A-23–A-27, A-45, A-47 | Role/scope isolation, assignment, tasks, interactions and manager/agent workflows |
+| `buyer_purchase_manual_intake` | A-19–A-22, A-28, A-45 | Manual purchase intake, validation, idempotency and provider boundary |
+| `developer_project_property_catalogue` | A-29–A-34 | Catalogue read, role scope, provenance/staleness, BFF allowlist and demo-backend isolation |
+| `buyer_requirements_matching` | A-35–A-43, A-46, A-48 | Requirements, SQL ranking/parity, scope, shortlist and held-showing fail-closed guard |
+| `calendar_showings_feedback` | A-42–A-43 only | Tests only the Buyer Matching fail-closed dependency while calendar is absent; does not accept calendar/showing functionality |
+| `local_admin_postgres_repository_adapter` | A-34 only | A-34 checks that demo Local JSON is not presented as canonical data in proxy mode; it does not accept this adapter |
+| Other 11 capability IDs | — | Outside Gate A; remain NOT_RUN / NOT_ACCEPTED unless a separate gate and exact-SHA evidence are recorded |
 
 ## 1. Purpose and exit criteria
 
