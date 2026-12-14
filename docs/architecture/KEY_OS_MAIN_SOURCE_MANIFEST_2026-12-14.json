@@ -6,16 +6,16 @@
   "audited_commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
   "release_status": "INTERNAL_ONLY",
   "inventory": {
-    "tracked_files": 911,
+    "tracked_files": 915,
     "tree_truncated": false,
-    "candidate_files": 561,
-    "event_core_files": 467,
+    "candidate_files": 559,
+    "event_core_files": 465,
     "local_admin_files": 74,
     "event_core_server_source_modules": 130,
     "event_core_server_test_files": 147,
-    "event_core_sql_files": 102,
-    "docs_files": 242,
-    "archive_files": 30,
+    "event_core_sql_files": 100,
+    "docs_files": 250,
+    "archive_files": 29,
     "spike_files": 36,
     "internal_release_files": 12,
     "root_cfo_ui_files": 4,
@@ -146,7 +146,7 @@
     "Buyer Matching source integration is in main via merged PR #178; PR #192 contains additional hardening and remains Draft. Tests are authored but not run; PostgreSQL/browser acceptance remains pending."
   ],
   "verification": {
-    "github_actions": "NOT_RECHECKED_FOR_THIS_SOURCE_SNAPSHOT; DO_NOT_INFER_PASS_OR_FAIL; MANUAL_DISPATCH_PROHIBITED",
+    "github_actions": "NOT_RUN_PROHIBITED_UNTIL_EXPLICIT_OWNER_AUTHORIZATION",
     "postgresql": "NOT_RUN",
     "browser": "NOT_RUN",
     "production": "NOT_ACCESSED",
@@ -163,7 +163,7 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Follow the single active item and ordered backlog in docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md. This manifest is an inventory only and must not create a parallel work queue."
+    "Follow the single active item and ordered backlog in docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md. Current active item is SYNC-0 project-wide source-of-truth synchronization; this manifest is an inventory mirror only and must not create a parallel work queue."
   ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
@@ -176,5 +176,27 @@
     "manager_scope": "agency_wide",
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
+  },
+  "repository_inventory_snapshot": "d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19",
+  "source_baseline": {
+    "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
+    "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
+  },
+  "system_of_truth": {
+    "release_control": "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md",
+    "implementation_catalog": "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+    "manifest_role": "machine-readable mirror of implementation catalog; no independent task order or acceptance authority",
+    "architecture_evidence": "docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md",
+    "acceptance_evidence": "docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md",
+    "repository_provenance": "docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md",
+    "navigation": "docs/INDEX.md"
+  },
+  "status_semantics": {
+    "source_present": "A file/module exists in the source tree; no runtime claim.",
+    "mounted_or_wired": "Included in a composition/route/UI path according to static source evidence; not runtime acceptance.",
+    "authored_not_run": "Test source exists but has not been executed for the relevant candidate.",
+    "not_run": "Required runtime, database, browser, security or CI acceptance has not been executed.",
+    "accepted": "May be used only when the exact candidate SHA has passed its required acceptance and Release Control records that evidence.",
+    "draft_pr": "Candidate/provenance only; not main implementation and not accepted."
   }
 }
