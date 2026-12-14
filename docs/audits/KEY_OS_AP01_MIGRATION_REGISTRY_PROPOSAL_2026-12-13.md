@@ -718,3 +718,94 @@ The manual CRM intake contract was changed in the same branch:
 Source tests were updated for purchase-only ingress, seller/rental rejection, server-owned initial status and request_type projection. These tests have not been executed because the available GitHub Actions jobs did not start and no local Node/PostgreSQL runtime is connected in this work session.
 
 This records the owner's direction for the bounded first-release implementation; it does not authorize applying migrations. The canonical runner/manifest, checksum ledger, preflight and disposable PostgreSQL acceptance gates remain open.
+
+
+## 17. Migration sequence reconciliation against current main and PR #187 (2026-12-14)
+
+This section records a static delta review. It does not replace the AP-01 proposal with an executable registry and does not authorize SQL edits, migration execution or PR merges.
+
+### 17.1 Exact reviewed snapshots
+
+- Current `main`: `f725d9b932b00126ba36fc9d2db1870830186aaf`.
+- Current `main` migration manifest blob: `9656df2ba9514deec38ba4bfa5d6ba17945ec453`.
+- PR #187 head reviewed: `ffd6ddba44bc1a86e7724fe30b67b6edb17ff4f3` (stacked on `feat/shortlist-to-showing-handoff`, not directly on `main`).
+- PR #187 migration manifest blob: `b90bb7a76868123586f122c01fc96b0a55e9627b`.
+- Phase2 donor branch reviewed: `feature/key-os-phase2-won-milestone-ui` at `487d891af7f4a2f28855eb939d4825f7e84194fe`.
+
+The five active main migrations 021–025 are:
+
+| Active ID | Main file | Blob SHA | Confirmed schema purpose |
+|---|---|---|---|
+| 021 | `021_background_job_queue.sql` | `40c14b10bcf8485a446b4300a7e36cec717b4990` | Durable background job and attempt tables |
+| 022 | `022_lead_request_type_purchase.sql` | `ee247e8519dda30ebfc98e2b87255f83ebf9c71d` | Nullable purchase-only lead discriminator; unresolved legacy rows remain NULL |
+| 023 | `023_real_estate_catalog.sql` | `d85a834704bb060cba9e57fa787198914e629091` | Developer → project → property catalogue and sourced availability observations |
+| 024 | `024_buyer_matching.sql` | `c6ac91a6ac0ca85110846e6faf9469545f0f96c5` | Buyer requirements and property shortlist |
+| 025 | `025_buyer_matching_v2_requirement_metadata.sql` | `4f374e1574bd84533d62a5744713ece39407598d` | Explicit property-type intent and criterion-importance metadata |
+
+**Consequence:** the donor `025_canonical_booking_inventory.sql` cannot retain ID 025, and the earlier AP-01 proposal to place Buyer Matching v2 metadata at 034 is stale: that capability is already active as main migration 025. Do not import a second copy or renumber the main migration.
+
+### 17.2 Booking and lifecycle donor provenance
+
+| Donor capability | Original donor file | Blob SHA | Static dependency / behavior |
+|---|---|---|---|
+| Canonical booking references | `025_canonical_booking_inventory.sql` | `5978c1fb3947f0e4b88bd78dd43178773458dd52` | Main `key_deals` from 011; catalogue `key_projects`/`key_properties` from 023; adds canonical project/property FKs and booking audit payload |
+| Append-only deal lifecycle | `026_deal_lifecycle.sql` | `95c6257dd86467d82b0a0742c07f4fc0d21e441f` | Main `key_deals` and `key_users`; creates ordered events and seeds `booking_confirmed` for every existing deal |
+| Attachment metadata | `034_crm_attachments.sql` | `f11f66be91628d5506c7f4c7d642a583cf5db617` | Independent private attachment metadata/audit tables; no object storage or malware-scanning service is created by SQL |
+| Developer document handoff | `061_deal_developer_document_handoff.sql` | `4779db1aad0e1048caa249931312e43a0b8d088a` | Alters lifecycle status constraints to add requested/received/handed-to-developer milestones |
+| Later lifecycle alignment | `071_deal_lifecycle_schema_alignment.sql` | `457588ba0018e3a296f5e926aff0b56dff38443f` | Depends on lifecycle events and attachment table; includes the same document-handoff statuses plus `signed_at` and optional evidence attachment |
+
+The main `011_crm_deals.sql` contract establishes `key_deals.created_by` as NOT NULL and FK-bound to `key_users`. It defines each row as a confirmed booking and protects the booking row against UPDATE, DELETE and TRUNCATE. Therefore the lifecycle seed actor is structurally present for rows created under this schema, but the migration still requires a database preflight for actual row counts, prior lifecycle objects/data and sequence/idempotency conflicts.
+
+### 17.3 Collision-free planning map — proposal only
+
+The following map preserves every active main ID and the already-registered PR #187 calendar/showing IDs. It is a candidate for owner review, not an approved manifest:
+
+| Candidate ID | Capability / source | Disposition |
+|---|---|---|
+| 021–025 | Current main chain | Preserve exact files and IDs |
+| 026 | Canonical booking references, donor 025 | Candidate; rewrite transaction/constraint guards and preflight |
+| 027 | Append-only deal lifecycle, donor 026 | Candidate; validate historical deal seed before execution |
+| 028 | Private attachment metadata, donor 034 | Candidate only if signed-contract evidence workflow is in scope; runner-owned transaction required |
+| 029 | CRM calendar events, PR #187 migration 028 | Candidate renumbering required because 028 is occupied by attachment metadata in this map |
+| 030 | Showing integrity, PR #187 migration 030 | Preserve proposed ID |
+| 031 | No-show recontact tasks, donor 055 | Deferred; not present in PR #187 active manifest |
+| 032 | Calendar event ↔ property links, PR #187 migration 032 | Preserve proposed ID |
+| 033 | Calendar command idempotency, PR #187 migration 033 | Preserve proposed ID; add TRUNCATE protection in canonical rewrite |
+| 034 | No migration proposed | Do not duplicate Buyer Matching v2 metadata already active as 025 |
+| 035 | Per-property showing feedback, PR #187 migration 035 | Preserve proposed ID; add TRUNCATE protection and close actor/time-window DB-boundary review |
+
+The PR #187 manifest currently registers 028, 030, 032, 033 and 035. It cannot be copied unchanged into the proposed map because its 028 is calendar events, while this map assigns 028 to attachment metadata. If attachments are explicitly excluded from the accepted first release, a different map may keep calendar events at 028; do not mix the two alternatives in one manifest.
+
+The narrow PR #187 repositories inspected at its exact head use the calendar event, attendee, property-link, command-idempotency and feedback tables. The showing-feedback repository writes its audit row to `key_audit_events`; it does not call the workflow-trigger outbox repository. The calendar repository also does not call that outbox repository. The outbox repository exists as separate source, but its existence alone does not establish a schema dependency for this PR. Therefore do not insert the proposed outbox migrations 029/036 into this calendar slice without a concrete runtime consumer and approved event-delivery scope.
+
+### 17.4 Donor 061 is not a standalone selected migration
+
+Migration 061 only expands the lifecycle status constraints for document handoff. Later donor migration 071 includes those same handoff statuses and additionally adds signed-contract timestamp and optional attachment-reference semantics. Applying both 061 and 071 would duplicate the same status expansion and constraint replacement. If signed-contract evidence is approved, prepare one canonical lifecycle-alignment migration based on 071 after lifecycle and attachment foundations; do not apply donor 061 as well. If signed-contract evidence is outside the accepted slice, defer both 061 and 071.
+
+The owner-approved booking boundary remains unchanged: a developer-confirmed booking can be recorded without a mandatory document. Optional attachment evidence in the later `contract_signed` milestone is a separate concern.
+
+### 17.5 Required preflight and rewrite gates
+
+1. **Booking references (donor 025):** the donor adds unique/FK constraints without existence guards. Verify the intended constraints are absent before first application and that all referenced catalogue tables/columns exist. Existing `project_ref`/`property_ref` text snapshots cannot be safely converted to canonical IDs by guessing; leave historical canonical IDs NULL unless a separately reviewed deterministic mapping is supplied. No stock, availability or property-history mutation is permitted.
+2. **Lifecycle seed (donor 026):** count all existing `key_deals`; verify `created_by` actors exist; verify no incompatible lifecycle table, prior events, duplicate initial idempotency keys or sequence rows exist. Confirm that every existing `key_deals` row truly represents a developer-confirmed booking under the 011 contract before seeding `booking_confirmed`.
+3. **Attachments (donor 034):** canonical runner must wrap the full migration in one transaction. The donor actor columns lack FKs to `key_users`; retain or change that policy only through explicit integrity review. SQL creates metadata only, not private object storage, upload authorization or malware scanning.
+4. **Calendar (PR #187):** migration 028 must retain the composite `(lead_id, contact_id)` FK to main 009's `key_leads_lead_contact_uq`; perform mismatch preflight first. Showing integrity 030, property links 032 and feedback 035 must be tested as one dependent chain against catalogue 023. The feedback/command-idempotency append-only claims require UPDATE, DELETE and TRUNCATE denial tests.
+5. **Transaction and ledger:** canonical migration runner owns one transaction per migration, including migration-history ID and checksum insertion. Remove donor BEGIN/COMMIT wrappers when producing canonical files. Do not treat `IF NOT EXISTS` as a substitute for a verified applied-history ledger. Fresh-install order and upgrade order must be specified separately.
+6. **No inferred database state:** repository file presence, a manifest, or a branch name does not prove that any target database has applied a migration. Obtain actual migration ledger/checksums, PostgreSQL version, backup state and a disposable PostgreSQL acceptance environment before execution.
+7. **No implicit inventory authority:** booking and lifecycle writes remain confined to `key_deals`, lifecycle events and deal audit. They must not update `key_properties.external_availability`, `availability_checked_at`, `key_property_history`, or claim to reserve developer inventory.
+
+### 17.6 Current disposition after this reconciliation
+
+| Item | Result |
+|---|---|
+| Main 021–025 exact identity and purpose | **STATICALLY VERIFIED** |
+| PR #187 manifest and migration IDs at exact head | **STATICALLY VERIFIED** |
+| Booking/lifecycle donor 025/026 provenance | **STATICALLY VERIFIED** |
+| Donor 061 versus 071 overlap | **STATICALLY VERIFIED; 061 not selected** |
+| Collision-free candidate map | **PROPOSED; owner review required** |
+| Full SQL dependency and data preflight | **PARTIAL; not executable-ready** |
+| Fresh-install / upgrade / rerun tests | **NOT RUN** |
+| Applied DB history, checksums, backups and PostgreSQL version | **UNKNOWN** |
+| Authorization to edit or execute SQL / merge PRs | **NOT GRANTED** |
+
+**AP-01 remains PREPARATION IN PROGRESS.** This update is documentation-only. No SQL, application source, runtime route, migration manifest or existing PR was changed. No test or database command was run. PR #187 and PR #197 remain untouched.
