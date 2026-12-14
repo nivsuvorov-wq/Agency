@@ -121,3 +121,26 @@ Static source and test-contract review only. The updated repository/test files w
 
 
 Additional reassignment reconciliation: the deal lifecycle repository previously denied the immutable former booking agent access to lifecycle history even though the approved FIELD-03 policy grants read-only history access. Its read scope now includes booking_agent_id; both transition paths explicitly request write scope and continue to deny the former agent. A regression test covers history read and transition denial. The deal-document register already follows the same current-owner/former-booking-agent read split.
+
+
+## Parent-first authorization lock ordering — ATT-AUTH-RACE-01 follow-up
+
+Implemented a consistent row-lock order for attachment operations that depend on mutable parent authorization:
+
+1. Read the attachment's parent reference without locking the attachment row.
+2. Lock the authorization source first. For a deal this is `key_deals` and its owning `key_leads` row using `FOR SHARE OF d,l`; for lead/contact and agent property scopes, lock the relevant lead/deal/showing rows before touching the attachment.
+3. Re-run authorization under the parent lock.
+4. Lock/re-read the attachment row (`FOR SHARE` for download, `FOR UPDATE` for deletion and upload claim), verify its parent reference did not change, and then check state / issue the signed URL / mutate state.
+5. Keep the transaction open until the signed download URL and audit event are committed.
+
+Applied to attachment list, upload-intent creation, upload completion claim, download authorization and deletion. Deal lifecycle confirmation already locks deal + lead with `FOR UPDATE OF d,l` before locking its evidence attachment; this is now the same parent-before-attachment order. The deal-document register already uses deal + lead before document-item locking.
+
+This prevents reassignment from committing between an agent's authorization check and the protected attachment operation. If the reassignment obtains the lead update lock first, the attachment operation waits and then evaluates the new owner. If the attachment operation obtains `FOR SHARE` first, reassignment waits until that operation commits. Attachment parent references are revalidated after the locks are acquired.
+
+Added source-contract tests for parent-before-attachment order in list, download, delete and upload completion, plus fixture support for the new query sequence.
+
+### Remaining boundaries
+
+- A signed URL issued before a later reassignment or deletion remains valid until its short TTL expires; this is not revocable with the current storage adapter.
+- Upload PUT URLs already issued cannot be revoked on reassignment; completion still rechecks authorization and objects remain private until scanning.
+- The locking behavior is source-reviewed only; real PostgreSQL concurrency/deadlock acceptance remains pending. No test command or Actions workflow was run.
