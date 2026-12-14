@@ -26,7 +26,7 @@ function parseCursor(value, kind) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -118,6 +118,67 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const item = await realEstateCatalogRepository.create(principal, kind, request?.body);
         return json(201, { item });
+      }
+      const buyerRequirementMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-requirement$/);
+      if (buyerRequirementMatch) {
+        if (!UUID.test(buyerRequirementMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        const leadId = buyerRequirementMatch[1];
+        if (method === 'GET') {
+          if (url.search) return fail(400, 'invalid_query');
+          const item = await buyerMatchingRepository.get(principal, leadId);
+          return json(200, { item });
+        }
+        if (method !== 'PUT') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const item = await buyerMatchingRepository.save(principal, leadId, request?.body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+      const buyerSuggestionsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/matching-suggestions$/);
+      if (buyerSuggestionsMatch) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!UUID.test(buyerSuggestionsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => key !== 'limit') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const limit = parseLimit(url.searchParams.get('limit') ?? '20');
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_query');
+        const item = await buyerMatchingRepository.suggest(principal, buyerSuggestionsMatch[1], { limit });
+        return item ? json(200, item) : fail(404, 'not_found');
+      }
+      const buyerShortlistAddMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/shortlist\/([^/]+)$/);
+      if (buyerShortlistAddMatch) {
+        if (!UUID.test(buyerShortlistAddMatch[1]) || !UUID.test(buyerShortlistAddMatch[2])) return fail(400, 'invalid_resource_id');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body && typeof request.body === 'object' && !Array.isArray(request.body) ? request.body : {};
+        const result = await buyerMatchingRepository.addProperty(principal, buyerShortlistAddMatch[1], buyerShortlistAddMatch[2], body);
+        return json(result.duplicate ? 200 : 201, { item: result.item, duplicate: result.duplicate });
+      }
+      const buyerShortlistItemMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/shortlist-items\/([^/]+)$/);
+      if (buyerShortlistItemMatch) {
+        if (!UUID.test(buyerShortlistItemMatch[1]) || !UUID.test(buyerShortlistItemMatch[2])) return fail(400, 'invalid_resource_id');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const item = await buyerMatchingRepository.updateItem(principal, buyerShortlistItemMatch[1], buyerShortlistItemMatch[2], request?.body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (path === '/api/crm/leads' && method === 'POST') {
         if (principal.role !== 'manager') return fail(403, 'forbidden');
@@ -378,5 +439,5 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 /** Convenience constructor that wires the existing trusted-session contract. */
 export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, authorizeAction, verifyMutationRequest });
 }
