@@ -2,7 +2,7 @@
 
 **Срез:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Кодовый baseline:** `3760587e15ca8db8cb98ff754ed4184f6995c0c5` (main на 2026-12-14). В feature branch `feat/buyer-matching-crm-vertical-slice` добавлена сквозная source-интеграция Buyer Matching; изменения ещё не в main. Тесты и runtime acceptance по-прежнему не выполнены.  
+**Source snapshot:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — последний полный source/tree inventory на 2026-12-14. Более поздние изменения main в этом потоке — управляющая документация. Buyer Matching PR #178 уже merged в main; hardening PR #192 остаётся отдельным Draft-кандидатом. Тесты и runtime acceptance не считаются выполненными.  
 **Статус продукта:** `INTERNAL_ONLY` — не production-ready и не разрешён для реальных клиентских данных.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
@@ -23,14 +23,14 @@
 
 ## 2. Что находится в main
 
-GitHub recursive tree на указанном commit вернул **905 tracked files**, `truncated=false`.
+GitHub recursive tree на указанном commit вернул **911 tracked files**, `truncated=false`.
 
 | Зона | Файлов | Как трактовать |
 |---|---:|---|
-| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | 556 | Основной внутренний исходный кандидат; несмотря на историческое имя папки, это код, находящийся в main |
-| └ Event Core | 464 | Сервер, UI-артефакты, SQL, тесты и документы |
-| └ Local Admin | 72 | Интерфейс, BFF, локальный demo adapter, тесты и документы |
-| `docs/` | 241 | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | 561 | Основной внутренний исходный кандидат; несмотря на историческое имя папки, это код, находящийся в main |
+| └ Event Core | 467 | Сервер, UI-артефакты, SQL, тесты и документы |
+| └ Local Admin | 74 | Интерфейс, BFF, локальный demo adapter, тесты и документы |
+| `docs/` | 242 | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
 | `archive/` | 30 | Исторические материалы; не активный runtime |
 | `spikes/` | 36 | Изолированные эксперименты; не считать автоматически частью продукта |
 | `releases/internal/` | 12 | Внутренние архивы/контрольные суммы, не production release |
@@ -113,11 +113,11 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 ### 4.5 Buyer requirements / matching
 
-**SCHEMA ACTIVE / DOMAIN SOURCE PRESENT / NOT RUNTIME-WIRED / NOT VERIFIED**
+**SOURCE + RUNTIME/HTTP/BFF/UI IN MAIN / NOT ACCEPTED**
 
 Есть `buyer-matching-repository.mjs`, `buyer-matching-v2-evaluator.mjs` и explainability source. Миграции `024_buyer_matching.sql` и `025_buyer_matching_v2_requirement_metadata.sql` теперь включены в канонический manifest и allowlist migration runner. Они создают профиль требований покупателя, shortlist и metadata для v2 explicitness/importance.
 
-В feature branch `feat/buyer-matching-crm-vertical-slice` существующий `createBuyerMatchingRepository` подключён к `first-slice-crm-runtime`; `crm-http.mjs` получил read/write endpoints; Local Admin BFF получил точный allowlist, а UI — форму buyer requirements, выбор важности критериев, explainable V2 suggestions и shortlist. Существующий V2 evaluator используется без второго движка. Owner-approved capabilities: `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`. Репозиторий повторно проверяет scope в транзакции: agent — только `responsible_user_id`, manager — agency-wide; остальные роли отклоняются. Добавлены repository scope/default tests и BFF route/CSRF tests, а также использованы существующие CRM HTTP tests. Тесты не запускались; PostgreSQL и browser acceptance не выполнены, миграции 024–025 не применялись. При статической приёмке обнаружен pre-existing baseline drift: `buyer-matching-v2-sql-parity.test.mjs` требует SQL V2 ranking/metrics (`ORDER BY CASE disposition`, `matchingV2SqlMetrics`) и миграцию `062` по старому пути `sql/deferred/pr154/`; её содержимое имеет тот же blob SHA, что и активная миграция `025`, поэтому это stale path reference, а не различие схемы. SQL V2 ranking/metrics теперь source-wired: критерии разворачиваются в SQL, независимо агрегируются matched/mismatched/unknown/unsupported, required pass, preference score, coverage и confidence; disposition и полный comparator применяются в SQL до `LIMIT`. JS evaluator остаётся источником explainability criteria, но больше не пересортировывает ограниченную страницу. Все проверенные source-level assertions из `buyer-matching-v2-sql-parity.test.mjs` и `buyer-matching-v2-postgres-assertions.mjs` совпадают с текущим source: SQL ordering до LIMIT, полный metric projection, normalization/currency semantics, отсутствие JS re-sort и held-showing guard. Это ручная статическая сверка исходников, не запуск Node tests и не PostgreSQL parity. Для shortlist добавлены повторные проверки active requirement и актуального inventory при переходах в `interested`/`presented`; переход в `presented` требует completed showing с `attendance_result='held'` для того же lead/property. Если deferred calendar-property schema ещё не установлена, команда явно отклоняется (`showing_evidence_unavailable`). Успешный сценарий всё ещё требует disposable PostgreSQL/browser acceptance. Ошибка fixture `firstShortlist` исправлена: результат первого `addProperty` теперь сохраняется и используется в проверке paused requirement. Остающиеся acceptance gaps: SQL/JS parity ещё не подтверждена реальным PostgreSQL тестом; positive held-showing acceptance зависит от deferred calendar migrations; тесты и browser acceptance не запускались. Это source-wired feature branch, не принятая runtime-функция.
+В merged Buyer Matching implementation PR #178 существующий `createBuyerMatchingRepository` подключён к `first-slice-crm-runtime`; `crm-http.mjs` получил read/write endpoints; Local Admin BFF получил точный allowlist, а UI — форму buyer requirements, выбор важности критериев, explainable V2 suggestions и shortlist. Существующий V2 evaluator используется без второго движка. Owner-approved capabilities: `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`. Репозиторий повторно проверяет scope в транзакции: agent — только `responsible_user_id`, manager — agency-wide; остальные роли отклоняются. Добавлены repository scope/default tests и BFF route/CSRF tests, а также использованы существующие CRM HTTP tests. Тесты не запускались; PostgreSQL и browser acceptance не выполнены, миграции 024–025 не применялись. При статической приёмке обнаружен pre-existing baseline drift: `buyer-matching-v2-sql-parity.test.mjs` требует SQL V2 ranking/metrics (`ORDER BY CASE disposition`, `matchingV2SqlMetrics`) и миграцию `062` по старому пути `sql/deferred/pr154/`; её содержимое имеет тот же blob SHA, что и активная миграция `025`, поэтому это stale path reference, а не различие схемы. SQL V2 ranking/metrics теперь source-wired: критерии разворачиваются в SQL, независимо агрегируются matched/mismatched/unknown/unsupported, required pass, preference score, coverage и confidence; disposition и полный comparator применяются в SQL до `LIMIT`. JS evaluator остаётся источником explainability criteria, но больше не пересортировывает ограниченную страницу. Все проверенные source-level assertions из `buyer-matching-v2-sql-parity.test.mjs` и `buyer-matching-v2-postgres-assertions.mjs` совпадают с текущим source: SQL ordering до LIMIT, полный metric projection, normalization/currency semantics, отсутствие JS re-sort и held-showing guard. Это ручная статическая сверка исходников, не запуск Node tests и не PostgreSQL parity. Для shortlist добавлены повторные проверки active requirement и актуального inventory при переходах в `interested`/`presented`; переход в `presented` требует completed showing с `attendance_result='held'` для того же lead/property. Если deferred calendar-property schema ещё не установлена, команда явно отклоняется (`showing_evidence_unavailable`). Успешный сценарий всё ещё требует disposable PostgreSQL/browser acceptance. Ошибка fixture `firstShortlist` исправлена: результат первого `addProperty` теперь сохраняется и используется в проверке paused requirement. Остающиеся acceptance gaps: SQL/JS parity ещё не подтверждена реальным PostgreSQL тестом; positive held-showing acceptance зависит от deferred calendar migrations; тесты и browser acceptance не запускались. Это source-wired capability в main, не принятая runtime-функция.
 
 ### 4.6 Calendar / showings / feedback / reminders
 
@@ -208,7 +208,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 | CRM leads/tasks/assignment/interactions | Source mounted; acceptance отсутствует | CRM repositories и handlers |
 | Buyer purchase manual intake | Source mounted; provider E2E не принят | Manual lead repository и purchase discriminator |
 | Developer catalogue | Event Core + Local Admin BFF route wired; acceptance pending | Catalogue repository, SQL 023, UI |
-| Buyer matching | Feature branch runtime/HTTP/BFF/UI source wired; scoped repository + V2 evaluator integrated; tests added but not run; migrations not applied; acceptance pending | Existing matching domain/evaluator |
+| Buyer matching | PR #178 merged: runtime/HTTP/BFF/UI source wired; tests authored but not run; migrations 024–025 registered but not applied; acceptance pending. PR #192 contains additional hardening, still Draft. | Existing matching domain/evaluator |
 | Calendar/showings | Repositories source only | Calendar/showing modules |
 | Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
 | Finance | Schema/repository/read-model primitives, not mounted | Finance schema/repository and CFO calculation core |
@@ -216,17 +216,11 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 | CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; test files exist, current execution not verified | Existing cockpit and finance kernel |
 | Full end-to-end buyer → commission | Not accepted | Use existing components; close wiring and acceptance gaps |
 
-## 7. P0/P1 следующий порядок — без нового большого аудита
+## 7. Очередность разработки
 
-1. **Сначала принять уже mounted CRM/Auth:** запустить доступные unit tests локально или в разрешённом CI, затем PostgreSQL 16 и browser acceptance с manager + двумя agents. Не переписывать CRM.
-2. **Принять каталог через BFF:** PR #175 уже добавил точный route gate и real-HTTP test. Осталось выполнить тест и проверить сценарий на реальном Event Core с PostgreSQL.
-3. **Принять Buyer Matching feature branch:** source wiring уже сделан с owner-approved capabilities и scope agent-assigned / manager-agency-wide. Проверить тесты на disposable PostgreSQL, применить миграции 024–025 только в тестовой среде, пройти browser acceptance требований → V2 matching → shortlist. До acceptance не считать функцию рабочей в эксплуатации. Не создавать второй evaluator.
-4. **Подключить существующий calendar/showing path:** использовать одну календарную сущность и связи с canonical units; не создавать второй календарь.
-5. **Завершить booking → deal → signed contract:** использовать существующие deal/lifecycle/document repositories; только manager-confirmed signed contract даёт `won`.
-6. **После этого подключить Finance Core:** документальное основание комиссии → фактические поступления → сверка → начисление → выплата; использовать существующий ledger source и CFO core.
-7. Полный browser journey и операционная репетиция на synthetic data. Затем отдельное решение о внутреннем пилоте.
+Этот каталог отвечает только на вопрос «что присутствует в исходниках main, где лежит код и каков уровень wiring». Он не содержит собственного backlog и не назначает следующий этап. Единственная актуальная последовательность работ и критерии закрытия находятся в [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md).
 
-Для агентства из 10 человек не строить multi-tenant, generic agent platform, отдельный Finance Agent или новую CRM ради абстрактного масштаба.
+Не начинать заново Auth, CRM, developer catalogue или Buyer Matching. Не начинать calendar/showing, deal lifecycle или Finance по этому каталогу. Сначала выполнять только активный пункт Release Control; Draft PR остаются кандидатами, а не принятыми функциями.
 
 ## 8. Жёсткие бизнес-границы первого релиза
 
@@ -240,21 +234,21 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 9. Проверки и ограничения аудита
 
-- Tree inventory полный: 905 tracked blobs, GitHub tree не truncated.
+- Tree inventory полный: 911 tracked blobs, GitHub tree не truncated.
 - Проведена статическая инвентаризация/чтение исходников всех **130 Event Core server modules**, **8 Local Admin source modules** и **5 root finance/object-capability modules**; отдельно проверены entrypoints, runtime composition, CRM HTTP handler, BFF router/proxy, UI callsites и ключевые repositories.
-- Прочитаны все **100 SQL-файлов** Event Core в предыдущем полном аудите; актуальный manifest теперь содержит 25 активных миграций (001–025), включая 024–025. Ни одна миграция не исполнялась.
-- Проинвентаризированы все **146 Event Core server test files**, **19 Local Admin test files** и **5 root finance test files**; тесты не запускались. В них есть unit/contract и PostgreSQL assertion harnesses, но наличие теста не является результатом прохождения.
-- Все **905 tracked paths** перечислены через полный Git tree. Из 241 документов прочитаны ключевые актуальные документы; `archive/` (30), `releases/internal/` (12) и `spikes/` (36) проинвентаризированы, но не проходили построчную функциональную проверку и не включены в current runtime.
+- Прочитаны все **102 SQL-файла** Event Core в предыдущем полном аудите; актуальный manifest теперь содержит 25 активных миграций (001–025), включая 024–025. Ни одна миграция не исполнялась.
+- Проинвентаризированы все **147 Event Core server test files**, **20 Local Admin test files** и **5 root finance test files**; тесты не запускались. В них есть unit/contract и PostgreSQL assertion harnesses, но наличие теста не является результатом прохождения.
+- Все **911 tracked paths** перечислены через полный Git tree. Из 242 документов прочитаны ключевые актуальные документы; `archive/` (30), `releases/internal/` (12) и `spikes/` (36) проинвентаризированы, но не проходили построчную функциональную проверку и не включены в current runtime.
 - Автоматический push-trigger после документационного коммита `ecc23b9` создал 15 GitHub check jobs; все завершились `failure` примерно за 3 секунды, при этом у всех `steps=[]` и `runner_name` пустой. Логи одного проверочного job недоступны (`BlobNotFound` 404). Это не доказывает провал тестов приложения: ни один шаг тестирования не стартовал. Повторный запуск CI не выполнялся из-за ранее исчерпанного месячного лимита.
 - PostgreSQL, browser, staging, deployment и production acceptance не выполнялись.
-- Текущий кодовый baseline этого обновления: `3760587e15ca8db8cb98ff754ed4184f6995c0c5`. PR #175 объединён; BFF route gap каталога закрыт на уровне source. Миграции 024–025 добавлены в manifest/runner, но не применялись к базе.
+- Текущий source baseline этого каталога: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. Управляющие коммиты после него не меняли application source. PR #175 объединён; BFF route gap каталога закрыт на уровне source. Миграции 024–025 добавлены в manifest/runner, но не применялись к базе.
 
 **Итог:** KEY OS не нужно начинать заново. В main уже лежит значительный объём Auth, CRM, buyer intake, developer catalogue, matching, calendar, deal, finance, jobs и CFO Cockpit кода. Главный незакрытый объём — не повторная разработка этих модулей, а правильное подключение существующих частей, устранение конкретных route/schema gaps и доказательная приёмка сквозного процесса.
 
 
-## 8. Карта тестового покрытия в исходниках (инвентаризация 146 файлов)
+## 9. Карта тестового покрытия в исходниках (инвентаризация 147 файлов)
 
-В дереве `apps/event-core/server/tests/` обнаружено и пофайлово просмотрено **146 test/acceptance/assertion файлов**. Это карта написанных проверок, а не утверждение, что они выполняются или проходят.
+В дереве `apps/event-core/server/tests/` обнаружено и пофайлово просмотрено **147 test/acceptance/assertion файлов**. Это карта написанных проверок, а не утверждение, что они выполняются или проходят.
 
 ### Покрытые исходными тестами области
 
@@ -278,10 +272,10 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 4. Поэтому текущий статус каждого тестового набора: **AUTHORED / NOT EXECUTED IN THIS AUDIT**, пока отдельный локальный прогон не даст доказательства.
 5. Нельзя переписывать перечисленные подсистемы «с нуля». Сначала определить, является ли gap отсутствующим кодом, отсутствующим route/runtime wiring, миграцией или acceptance/deployment.
 
-## 9. Практическое правило продолжения разработки
+## 10. Практическое правило использования каталога
 
 Для команды из 10 человек следующая работа должна быть не новым архитектурным проектом, а интеграцией уже существующих модулей в один путь:
 
 `employee login → buyer lead → buyer needs → developer catalogue → matching → showing → booking → signed contract → commission basis → manager visibility`
 
-Перед созданием нового модуля проверить текущий каталог и существующие репозитории. Не включать Finance Agent, seller intake, secondary-market workflows или собственный фонд объектов без отдельного решения пользователя.
+Перед любой работой открыть Release Control и выполнить только его активный пункт. Этот каталог использовать как source map; он не разрешает создание модулей и не заменяет acceptance evidence.
