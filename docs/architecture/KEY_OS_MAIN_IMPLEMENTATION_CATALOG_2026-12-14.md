@@ -230,8 +230,17 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 | Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
 | Finance | Schema/repository/read-model primitives, not mounted | Finance schema/repository and CFO calculation core |
 | Background queue | SQL/repository/worker/scheduler source | Queue primitives |
-| CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; test files exist, current execution not verified | Existing cockpit and finance kernel |
-| Full end-to-end buyer → commission | Not accepted | Use existing components; close wiring and acceptance gaps |
+| Background queue | SQL/repository/worker/scheduler source exists; separate entrypoints, not automatically started with HTTP server | Queue primitives |
+| CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; not ledger-connected; tests not executed | Existing cockpit and finance kernel |
+| Voice transcription | HTTP handler mounted; provider credentials, privacy and browser acceptance not verified | Existing transcription handler |
+| Advanced CRM search / saved views / metadata / record pages | Source only; not mounted in current first-slice runtime | Existing search, saved-view, metadata and record-page modules |
+| Object capability registry | Multiple source versions exist; no canonical version selected or mounted | Existing registry implementations; do not create another |
+| Marketing campaign / spend / attribution | Source only; no complete campaign → lead → receipt/ROMI loop | Existing marketing modules and read models |
+| CRM sales analytics / agent KPI | Source only; not mounted in current first-slice runtime | Existing analytics and KPI modules |
+| Attachments / storage / scanning | Source only; schema deferred; no accepted user workflow | Existing attachment/storage/scanner modules |
+| Tochka bank statement import | Source only; no live bank integration | Existing import/parser modules |
+| Local Admin PostgreSQL adapter | Source present but not used by current server entrypoint; Event Core remains canonical backend | Existing adapter; Local JSON remains synthetic demo only |
+| Full end-to-end buyer → commission | Not accepted; core buyer-to-matching is partially wired, downstream showing/deal/finance stages are not operational | Use existing components; close wiring and acceptance gaps |
 
 ## 7. Очередность разработки
 
