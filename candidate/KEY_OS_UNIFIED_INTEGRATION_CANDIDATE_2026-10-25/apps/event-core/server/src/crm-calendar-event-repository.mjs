@@ -108,8 +108,8 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    if(purpose!=='showing'&&selectedPropertyIds.length)throw invalid('properties_only_for_showings');
    const payloadHash=commandHash({leadId,startsAt,endsAt,title,description,location,attendeeIds:[...users].sort(),eventPurpose:purpose,responsibleAgentId:input.responsibleAgentId??null,propertyIds:[...selectedPropertyIds].sort()});
    const client=await pool.connect();try{await client.query('BEGIN');
-    const lead=await client.query(`SELECT lead_id,contact_id,responsible_user_id FROM key_leads WHERE lead_id=$1::uuid FOR UPDATE`,[leadId]);
-    if(!lead.rowCount||(principal.role==='agent'&&lead.rows[0].responsible_user_id!==principal.userId))throw notFound();
+    const lead=await client.query(`SELECT lead_id,contact_id,responsible_user_id,request_type FROM key_leads WHERE lead_id=$1::uuid FOR UPDATE`,[leadId]);
+    if(!lead.rowCount||lead.rows[0].request_type!=='purchase'||(principal.role==='agent'&&lead.rows[0].responsible_user_id!==principal.userId))throw notFound();
     const prior=await findPriorCommand(client,principal,requestId,'create',payloadHash);
     if(prior){await client.query('COMMIT');return {...prior,duplicate:true};}
     let responsibleAgentId=null;
