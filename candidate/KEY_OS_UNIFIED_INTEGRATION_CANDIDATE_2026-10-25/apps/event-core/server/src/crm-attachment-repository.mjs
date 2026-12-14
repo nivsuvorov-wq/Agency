@@ -80,7 +80,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    validate(principal);
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
    return withTransaction(pool,async client=>{
-    await authorizeParent(client,principal,parentType,parentId,false);
+    await authorizeParent(client,principal,parentType,parentId,false,{lock:true});
     const projection=principal.role==='manager'
      ? 'id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at'
      : 'id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,review_note,created_at,scanned_at';
