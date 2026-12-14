@@ -82,3 +82,58 @@ test('developer handoff is required before contract preparation on new and legac
   assert.equal(Object.isFrozen(DEAL_LIFECYCLE_TRANSITIONS), true);
   assert.ok(Object.values(DEAL_LIFECYCLE_TRANSITIONS).every(Object.isFrozen));
 });
+
+
+test('former booking agent can read lifecycle history but cannot transition the deal', async () => {
+  const formerBookingAgent = {
+    userId: 'b8b0d1e2-1234-4234-9234-123456789abc',
+    role: 'agent',
+    active: true
+  };
+  const currentOwnerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const calls = [];
+  const client = {
+    async query(sql) {
+      calls.push(sql);
+      if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+      if (sql.includes('pg_advisory_xact_lock')) return { rowCount: 0, rows: [] };
+      if (sql.includes('FROM key_deals d JOIN key_leads l')) {
+        return { rowCount: 1, rows: [{
+          id: dealId, lead_id: '33333333-3333-4333-8333-333333333333',
+          property_id: null, booking_agent_id: formerBookingAgent.userId,
+          responsible_user_id: currentOwnerId
+        }] };
+      }
+      if (sql.includes('FROM key_deal_lifecycle_events e') && sql.includes('e.actor_id=$1::uuid')) {
+        return { rowCount: 0, rows: [] };
+      }
+      if (sql.includes('FROM key_deal_lifecycle_events e')) {
+        return { rowCount: 1, rows: [{
+          id: '44444444-4444-4444-8444-444444444444', deal_id: dealId,
+          actor_id: formerBookingAgent.userId, from_status: 'contract_preparation',
+          to_status: 'contract_signed', note: null, evidence_attachment_id: attachmentId,
+          signed_at: '2026-12-12T10:00:00.000Z', created_at: '2026-12-12T10:01:00.000Z',
+          actor_name: 'Former agent'
+        }] };
+      }
+      throw new Error('unexpected_sql:' + sql);
+    },
+    release() {}
+  };
+  const pool = { connect: async () => client, query: async () => ({ rowCount: 0, rows: [] }) };
+  const repository = createDealLifecycleRepository(pool, { authorizeConfirmSigned: async () => true });
+
+  const events = await repository.list(formerBookingAgent, dealId);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].to_status, 'contract_signed');
+
+  await assert.rejects(
+    repository.transition(formerBookingAgent, dealId, {
+      idempotencyKey: 'former-agent-transition-1',
+      toStatus: 'registration'
+    }),
+    error => error?.status === 403
+  );
+  assert.ok(calls.some(sql => sql.includes('booking_agent_id')));
+  assert.ok(calls.some(sql => sql.includes('FOR UPDATE OF d,l')));
+});
