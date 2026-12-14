@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { assertCanonicalDealEntity } from './deal-postgres-assertions.mjs';
 import { assertFinanceCore } from './finance-postgres-assertions.mjs';
 import { assertCalendarEventCommandIdempotency } from './calendar-event-idempotency-postgres-assertions.mjs';
+import { assertCrmShowingFeedback } from './crm-showing-feedback-postgres-assertions.mjs';
 import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
 import { assertEmployeeCredentialLifecycle } from './employee-credential-postgres-assertions.mjs';
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
@@ -2118,7 +2119,8 @@ try {
     '028_crm_calendar_events.sql',
     '030_crm_showing_integrity.sql',
     '032_calendar_event_properties.sql',
-    '033_calendar_event_command_idempotency.sql'
+    '033_calendar_event_command_idempotency.sql',
+    '035_calendar_event_property_feedback.sql'
   ]) {
     await client.query(await sql('../sql/' + migration));
   }
@@ -2139,6 +2141,7 @@ try {
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
   await assertCalendarEventCommandIdempotency(client, scopedPool(freshSchema));
+  await assertCrmShowingFeedback(client, scopedPool(freshSchema));
   await assertAuthSessionStore(client, scopedPool(freshSchema));
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
