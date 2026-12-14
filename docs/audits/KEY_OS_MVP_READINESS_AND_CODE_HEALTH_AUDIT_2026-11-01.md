@@ -123,7 +123,7 @@ Do not add more AI, analytics or integrations before the core CRM lifecycle is c
 
 **The repository is not large by software-product standards.** 15.5 MB of tracked files is not itself a code-bloat signal. The 11 ZIPs and historical JSX releases are intentional provenance/rollback assets, not active runtime code. The 108 Markdown files are more concerning as a navigation and consistency burden than as storage overhead.
 
-There are two exact duplicate Git blobs:
+At the time of this audit there were two exact duplicate Git blob paths:
 
 - `archive/reference-materials/BUG_DIAGNOSTICS.zip`
 - `archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip`
@@ -235,3 +235,6 @@ This section supersedes any ambiguity in this audit or older V46.8/PR #43/Issue 
 - The owner-approved manager agency-wide lead-read scope is not an unresolved team-scope question. It does not grant general manager task access, shared-contact PII access, inactive-exchange preview/claim, or additional mutations.
 
 This correction changes the policy inventory and sequencing language only. It is not evidence that employee login/session issuance, HTTP authorization/CSRF/Origin enforcement, or protected CRM routes are implemented. The release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED. Issue #46 and draft PRs #43/#55 have been annotated so stale statements are not treated as current approval state.
+
+
+> **Cleanup update (2026-12-14):** the two paths listed below were confirmed byte-identical. The archive index was inspected; the retained `archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip` contains a 289-entry `skills-main/` skills bundle, not a standalone bug-diagnostics archive. The misleading duplicate path `archive/reference-materials/BUG_DIAGNOSTICS.zip` was removed in cleanup branch `chore/repository-cleanup-governance-2026-12-14`; the original blob remains in Git history. See `archive/README.md` for the canonical path.
