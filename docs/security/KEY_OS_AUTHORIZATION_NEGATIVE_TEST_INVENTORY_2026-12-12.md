@@ -1153,3 +1153,52 @@ Migration 074's actor-scoped immutable calendar command ledger now supports `cre
 PostgreSQL acceptance source covers concurrent retries, changed-payload conflicts, audit de-duplication, immutable ledger and forced insert-failure rollback for all four calendar command types. See Release Control §47.37.
 
 Status: `TEST_AUTHORED_NOT_RUN`. No tests, syntax check, CI, database, migration, server, browser or deployment was run. CRM remains globally unmounted.
+
+## 19. Current-main authorization reconciliation — 2026-12-14
+
+**This section supersedes conflicting historical source hashes, route counts, buyer-matching approval labels and “CRM unmounted” statements in earlier sections.** Earlier findings remain provenance for their exact historical snapshots only.
+
+**Current main:** `3d6d360215804f553adcf8559eb8f2dd3d80764e`
+
+| Component | Current source SHA |
+|---|---|
+| Local Admin UI | `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0` |
+| Local Admin BFF | `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` |
+| Event Core CRM HTTP | `78342539c6dfb989189b54251260a24f052ea433` |
+| Event Core action policy | `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` |
+| First-slice CRM runtime | `c86e4663618bb48519ed4fb0397c5236093d2d3e` |
+| Event Core active server | `cf93816b3fa7d04fc5318f3be9e39fa65852f463` |
+
+### Current UI/BFF/HTTP surface
+
+Current Local Admin authenticated workspace contains 17 direct `crmRequest()` call sites. The BFF contains 15 explicit CRM route patterns. Every observed call site resolves to an allowlisted path/method/query contract:
+
+- Identity, lead list/create, manager assignable-agent list, agent task list/status.
+- Lead assignment preview/commit and interaction + follow-up.
+- Buyer Matching read, requirement save, shortlist add and shortlist update.
+- Developer/project/property catalogue reads, manager create and manager update.
+
+The BFF requires a session cookie for CRM requests and a CSRF token for non-GET requests. Event Core independently resolves the trusted principal, validates action/role, applies request-integrity verification on mutations, and delegates record scope/transaction invariants to repositories.
+
+### Current source-mounted status — supersedes older unmounted claims
+
+The current Event Core `server.mjs` composes employee login and `createFirstSliceCrmRuntime()`, then injects `crmRuntime.handleCrmRequest` into `createKeyHttpServer()`. CRM and employee-auth handlers are source-mounted in the INTERNAL_ONLY candidate. The Local Admin proxy is optional by configuration; when enabled, the legacy demo API fails closed.
+
+This is source-composition evidence only. No server, session store, PostgreSQL, browser or production environment was started or exercised in this review. Runtime acceptance remains NOT_VERIFIED.
+
+### Current action and record-scope contract
+
+- Lead creation: manager only; `lead.create`, CSRF, purchase-only strict payload and idempotent repository command.
+- Assignment/reassignment: manager only; `lead.assign` / `lead.reassign`, CSRF on commit, locked lead/task versions and active-agent recipient checks.
+- Interaction + follow-up: agent only, currently assigned lead; `interaction.record_and_followup`, CSRF, transactional owner recheck, follow-up task assigned to actor.
+- Task status: current task assignee only; `task.status.complete` or `task.status.cancel`; `open → completed|cancelled`, no ordinary reopen.
+- Catalogue: `catalog.read` for agent/manager; `catalog.manage` for manager only. D-05 §17 (2026-12-14) explicitly approves manager create/update and denies delete. Availability is an observation, not inventory reservation.
+- Buyer Matching: `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update` for agent/manager; agent scope is currently assigned purchase leads, manager scope is agency-wide purchase leads, other roles denied. The owner accepted PR #178's exact action/role/resource contract before merge. The merged implementation is source-present but runtime-unverified. D-05 capability catalogue and approved mutation section have been reconciled to this owner acceptance.
+
+### Remaining policy and acceptance gaps
+
+- **FIELD-05 remains OPEN:** developer phone/email are returned by the catalogue repository and rendered by the generic detail renderer to both agent and manager. No masking or visibility expansion is authorized by this source review.
+- Free-text handling/retention and exhaustive native-field response projection remain open.
+- Buyer Matching tests, SQL/JS parity, disposable PostgreSQL, browser/E2E acceptance and deferred-calendar positive showing evidence remain NOT_RUN / NOT_ACCEPTED.
+- No test, syntax check, CI/Actions, PostgreSQL, migration, server, browser, deployment or production operation was run in this reconciliation.
+

@@ -281,3 +281,51 @@ This section supersedes stale residual statements in §§6–8 where they confli
 - The older 85-pattern BFF count, earlier source SHAs, and line references in §§1–4 are historical snapshot evidence only.
 
 The active Event Core server still does not mount employee-auth or CRM handlers. No live route forwarding is claimed. Tests and runtime acceptance remain NOT_RUN.
+
+## 11. Current-main caller reconciliation — 2026-12-14
+
+**This section supersedes earlier callsite counts, source hashes and “CRM unmounted” statements in §§1–10.** Earlier sections remain historical evidence from their respective candidate snapshots.
+
+**Main:** `3d6d360215804f553adcf8559eb8f2dd3d80764e`
+
+| Component | Current blob SHA |
+|---|---|
+| Local Admin `public/app.js` | `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0` |
+| Local Admin BFF `event-core-auth-proxy.mjs` | `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` |
+| Local Admin server `server.mjs` | `c8ed169b618a1cb29562671b5e221e1fff5419f5` |
+| Event Core server `server.mjs` | `cf93816b3fa7d04fc5318f3be9e39fa65852f463` |
+| Event Core `crm-http.mjs` | `78342539c6dfb989189b54251260a24f052ea433` |
+| Event Core `authz.mjs` | `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` |
+| CRM runtime composition | `c86e4663618bb48519ed4fb0397c5236093d2d3e` |
+
+### Current caller and route counts
+
+- Current authenticated Local Admin workspace: **17 direct `crmRequest()` call sites** (excluding the helper declaration).
+- Current BFF: **15 explicit CRM route patterns** in one `CRM_ROUTES` table.
+- All 17 observed call sites resolve to one of those 15 explicit patterns. Dynamic catalogue create/update share one call site; dependent developer/project reads are separate calls.
+- Current call families: `/me`, leads list/create, assignable agents, tasks list/status, lead assignment preview/commit, lead interaction/follow-up, Buyer Matching read/requirement/shortlist, and developer/project/property catalogue read/create/update.
+- The previous **125 callsite / 76 pattern** count refers to a different historical Local Admin candidate snapshot and must not be used as current-main counts.
+
+### Current policy crosswalk
+
+- `lead.create`: manager only; purchase-only payload, CSRF and idempotent repository command.
+- `lead.assign` / `lead.reassign`: manager only; explicit action authorization, CSRF on commit, locked lead/task version and recipient checks.
+- `interaction.record_and_followup`: agent only on currently assigned lead; CSRF and transaction-level owner recheck.
+- `task.status.complete` / `task.status.cancel`: current task assignee only; CSRF and ordinary one-way transition graph.
+- `catalog.read`: agent and manager. `catalog.manage`: manager only; owner-approved D-05 §17, no delete and no external inventory reservation authority.
+- `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`: agent and manager; agent current-assigned purchase lead, manager agency-wide purchase lead. The owner accepted PR #178's exact role/scope contract before merge; the merged source remains runtime-unverified.
+- Named-action authorization, mutation integrity, repository record scope and field projection are independent checks. None substitutes for another.
+
+### Current server composition correction
+
+Current Event Core `server.mjs` creates the employee-login runtime and `createFirstSliceCrmRuntime()`, then injects `crmRuntime.handleCrmRequest` into `createKeyHttpServer()`. CRM and employee-auth handlers are therefore source-mounted in the INTERNAL_ONLY candidate. The Local Admin server proxies the explicit auth/CRM paths when configured; in that mode the legacy demo API fails closed. This supersedes historical statements that the active Event Core entrypoint mounts ingress/voice only and leaves CRM unmounted.
+
+No server was started in this review. Source mounting does not establish successful startup, live session/cookie/CSRF behavior, database acceptance, browser behavior or production readiness.
+
+### Open field and acceptance items
+
+- FIELD-05 remains OPEN: developer phone/email are returned by the catalogue repository and rendered by the generic detail renderer to both roles. Do not mask or expand visibility without an owner decision.
+- Buyer Matching action roles/scope are accepted at source-policy level through PR #178, but tests, SQL/JS parity, disposable PostgreSQL and browser/E2E acceptance were deferred.
+- Native-field projection, free-text content policy and all response schemas are not fully closed by this caller scan.
+- Tests and syntax checks are `NOT_RUN` in this revalidation. No Actions, PostgreSQL, migration, server, browser, deployment or production operation was performed.
+

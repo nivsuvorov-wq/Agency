@@ -159,3 +159,57 @@ The BFF proxy regression tests now assert that assignment GET/POST and attachmen
 **Runtime boundary:** `server.mjs` deliberately mounts ingress/voice only. No CRM or employee-auth route is live through the active entrypoint. This remains a source-composition fact pending actual-server negative acceptance; BFF admission is not proof of reachability.
 
 Source snapshot: BFF blob `85db45d0991d0ec46b70d62d3af606958597826e`; UI blob `81fd76ff0442b5fe36fff0744768b9f31796db56`; Event Core HTTP blob `dcff3d4d1c77a57a4b163a167d93ad294c9f5db7`; active server blob must be read from current branch rather than this document's historical hash. Static only; no tests, syntax check, CI/Actions, PostgreSQL, server, browser, deployment or network probe was run.
+
+## Current-main route/action correction — 2026-12-14
+
+**This section supersedes the earlier broad route-family inventory above wherever it conflicts with current `main`.** The earlier table records historical candidate surfaces and must not be interpreted as routes mounted by the current first-slice handler.
+
+Current main: `3d6d360215804f553adcf8559eb8f2dd3d80764e`.
+
+Current source blobs:
+- BFF: `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`
+- Event Core HTTP: `78342539c6dfb989189b54251260a24f052ea433`
+- Action policy: `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`
+- Runtime composition: `c86e4663618bb48519ed4fb0397c5236093d2d3e`
+- Active Event Core server: `cf93816b3fa7d04fc5318f3be9e39fa65852f463`
+
+### Current first-slice API surface
+
+The current BFF contains 15 explicit CRM patterns:
+
+1. `GET /api/crm/me`
+2. `GET /api/crm/agents`
+3. `GET|POST /api/crm/leads`
+4. `GET /api/crm/leads/{uuid}`
+5. `GET|POST /api/crm/leads/{uuid}/assignment`
+6. `POST /api/crm/leads/{uuid}/interactions`
+7. `GET /api/crm/tasks`
+8. `GET /api/crm/tasks/{uuid}`
+9. `PATCH /api/crm/tasks/{uuid}/status`
+10. `GET|POST /api/crm/catalog/{developers|projects|properties}`
+11. `GET /api/crm/leads/{uuid}/buyer-matching`
+12. `POST /api/crm/leads/{uuid}/buyer-requirement`
+13. `POST /api/crm/leads/{uuid}/shortlist`
+14. `PATCH /api/crm/leads/{uuid}/shortlist/{uuid}`
+15. `PATCH /api/crm/catalog/{developers|projects|properties}/{uuid}`
+
+The current CRM HTTP handler independently resolves a trusted principal and handles the corresponding current route families. Historical routes for calendar, attachments, deals, finance, notifications, saved views, metadata, automation, analytics and other advanced surfaces are not part of this current BFF/handler pair and must not be treated as available in this first-slice route map.
+
+### Current action and role policy
+
+- `lead.create`: manager only; purchase-only lead creation.
+- `lead.assign` / `lead.reassign`: manager only; assignment runtime and transactional recipient/version checks.
+- `interaction.record_and_followup`: agent only; current assigned lead and actor-assigned follow-up task.
+- `task.status.complete` / `task.status.cancel`: current task assignee only; open-to-terminal transition.
+- `catalog.read`: agent and manager. `catalog.manage`: manager only; D-05 §17 owner-approved; no delete.
+- `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`: agent and manager; agent current-assigned purchase lead, manager agency-wide purchase lead; owner accepted through merged PR #178. Runtime acceptance remains pending.
+- Unsupported roles remain denied by the first-slice principal/action policy.
+
+Named action authorization, mutation integrity, record scope, transactional invariants and field projection remain independent layers. The current action map does not close FIELD-05 or the free-text/native-field policy.
+
+### Server composition and acceptance boundary
+
+Current Event Core `server.mjs` composes employee login and the first-slice CRM runtime and injects `crmRuntime.handleCrmRequest` into the HTTP server. This corrects historical statements in this file that CRM/auth handlers are unmounted. It remains INTERNAL_ONLY source mounting, not runtime acceptance. No server, PostgreSQL, browser, migration, CI or production operation was run in this refresh.
+
+For current caller-level evidence use [Local Admin ↔ Event Core Route Contract Matrix](../audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md). For current source-level negative-test and policy gaps use [Authorization Negative-Test Inventory](KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md).
+

@@ -97,16 +97,41 @@ Only the first eligible item becomes active. If its prerequisite is blocked, no 
 ### Existing evidence to reuse
 
 - `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md` — detailed authorization, route, negative-case and source evidence.
+- `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` — authoritative owner-approved action, role and resource-scope policy; draft filename is historical, current status is owner-approved first-slice policy.
 - This file's archived pre-consolidation history — dated findings and corrections; historical findings must be checked against later superseding entries before reuse.
 - Existing source and tests on `main`, plus clearly labelled unmerged PR diffs only where relevant.
+- `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` — current-main UI → BFF → Event Core trace, including exact route patterns and source SHAs; historical sections are superseded by its 2026-12-14 current-main refresh.
+- `docs/security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md` — native field classification and current FIELD-05/free-text blockers.
+
+### Current-main checkpoint — 2026-12-14
+
+**Bounded source trace completed:** current authenticated Local Admin workspace has 17 direct `crmRequest()` call sites; the current BFF has 15 explicit CRM route patterns. Every observed call resolves to an allowlisted path/method/query contract. Exact component SHAs and the route crosswalk are recorded in the current-main refresh of `KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md`.
+
+Current source refs:
+- Main: `3d6d360215804f553adcf8559eb8f2dd3d80764e`
+- Local Admin UI: `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0`
+- Local Admin BFF: `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`
+- Event Core HTTP: `78342539c6dfb989189b54251260a24f052ea433`
+- Event Core action policy: `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`
+- Event Core runtime composition: `c86e4663618bb48519ed4fb0397c5236093d2d3e`
+- Active Event Core server: `cf93816b3fa7d04fc5318f3be9e39fa65852f463`
+
+The active Event Core entrypoint source-mounts employee auth and `crmRuntime.handleCrmRequest`. This is INTERNAL_ONLY source composition, not runtime acceptance. No server was started.
+
+**Policy reconciliation completed in source documentation:**
+- D-05 §17 confirms agent/manager catalogue read and manager-only create/update, with no delete.
+- Buyer Matching capabilities `buyer_requirement.update`, `buyer_shortlist.add` and `buyer_shortlist.update` are recorded as owner-accepted through PR #178, with agent current-assigned purchase-lead scope and manager agency-wide purchase-lead scope. PR #178 remains merged but runtime-unverified.
+- FIELD-05 remains OPEN: developer phone/email are returned and rendered to both roles. No projection change is authorized by this source trace.
+
+**Not closed:** complete route × role × record × field projection; free-text policy; exhaustive request/response schema assertions; wrong-record/parent and field-level negative acceptance. Existing tests remain AUTHORED_NOT_RUN.
 
 ### Remaining output
 
-1. A canonical index of every in-scope Local Admin UI callsite and its BFF route.
-2. For each route: method, query/body contract, Event Core handler, named action or read policy, repository scope, field projection and role-specific result.
-3. Positive and negative cases: wrong role, wrong record/parent, wrong owner/assignee, unsupported action, forbidden field and invalid state.
-4. Explicit reconciliation of BFF allowlists against Event Core validators and UI controls. A visible UI control is not permission; BFF blocking is not proof of complete product wiring.
-5. Each row labelled with exact source path/ref and evidence status. Distinguish source-confirmed, authored-not-run and runtime-accepted.
+1. Complete role × record × field projection for the 17 current authenticated-workspace callers, starting with catalogue developer contact fields (FIELD-05) and free-text/native-field exposure. Do not mask fields or widen access without an owner decision.
+2. Reconcile every caller's request/response schema against Event Core validation and repository projections; record exact path/ref and status.
+3. Finish positive/negative case mapping for wrong role, wrong record/parent, wrong owner/assignee, unsupported action, forbidden field and invalid state.
+4. Keep BFF allowlists, Event Core validators and UI controls aligned. A visible UI control is not permission; BFF blocking is not proof of complete product wiring.
+5. Label each row as source-confirmed, authored-not-run or runtime-accepted. Runtime-accepted requires actual execution on the exact candidate SHA.
 
 ### Execution boundary
 
@@ -175,4 +200,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** resume RC-0.3 by reconciling existing Local Admin UI callsites through BFF routes to Event Core handlers, authorization policies, record scopes and field projections. Reuse existing evidence and exact current source refs; do not repeat a repository-wide audit or expand feature scope.
+**Immediate next action:** continue RC-0.3 with exact role × record × field projection for the 17 current authenticated-workspace callers, beginning with FIELD-05 and free-text/native-field exposure. Reuse the current route trace; do not repeat a repository-wide audit or expand feature scope.
