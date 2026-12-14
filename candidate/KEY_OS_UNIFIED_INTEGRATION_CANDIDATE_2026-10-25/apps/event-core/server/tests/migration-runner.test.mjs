@@ -149,7 +149,7 @@ test('fresh install applies all 25 legacy migrations with unchanged ledger versi
 });
 
 
-test('upgrade from an existing 001–025 ledger appends sparse 028/030/032 without renumbering history', async t => {
+test('upgrade from an existing 001–025 ledger appends sparse 028/030/032/033/035 without renumbering history', async t => {
   const f = await fixture(t);
   const legacy = await runMigrations(f.args);
   assert.equal(legacy.applied.length, 25);
@@ -166,7 +166,7 @@ test('upgrade from an existing 001–025 ledger appends sparse 028/030/032 witho
   const commits = f.state.commits;
   const second = await runMigrations(f.args);
   assert.equal(second.applied.length, 0);
-  assert.equal(second.alreadyApplied, 28);
+  assert.equal(second.alreadyApplied, 30);
   assert.equal(f.state.commits, commits);
 });
 
