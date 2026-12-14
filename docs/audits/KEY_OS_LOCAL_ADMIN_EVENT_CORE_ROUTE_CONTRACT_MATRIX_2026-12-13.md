@@ -315,12 +315,28 @@ Source blobs checked:
 | Manual purchase lead | POST; `requestId, requestType='purchase', contact{name, phone, email}, source, channel, interest`; contact requires name and phone or email | `{ item: { duplicate, leadId, contactId } }`; duplicate identity is rejected for human review; no automatic contact merge. |
 | Interaction + follow-up | POST; `idempotencyKey, channel, direction, occurredAt, outcome, notes, nextTask{title, description, dueAt, priority}` | `{ item: { duplicate, interactionId, taskId } }`; notes/task description are stored but not returned by the command response. No interaction GET route is mounted. |
 
+### Catalogue form-to-projection reconciliation — 2026-12-14
+
+The Local Admin `catalogFields()` form definitions were compared field-by-field with Event Core `real-estate-catalog-repository.mjs` `SPECS`. The writable form keys and repository input allowlists match exactly for all three record kinds:
+
+- **Developer:** `name, legalName, website, phone, email, description, status`.
+- **Project:** `developerId, name, city, address, description, website, status`.
+- **Property:** `projectId, building, section, unitNumber, rooms, areaSqm, floor, floorsTotal, price, currency, finishing, layoutUrl, description, externalAvailability, sourceKind, sourceLabel, sourceNote, availabilityCheckedAt, priceCheckedAt`.
+
+The same catalogue GET projection feeds both the list and selected-record detail; there is no separate detail endpoint. The detail renderer displays every non-empty returned field except `id, created_by, updated_by, version`; it does display `created_at` and `updated_at`. Therefore the current catalogue response is not an accidental mismatch with the form: the generic renderer intentionally exposes the business fields returned by the repository.
+
+**Role boundary:** `catalog.read` is available to agents and managers, and there is no per-field projection split. Developer `phone` and `email` are returned by the developer list and displayed to both roles. This is the already-recorded **FIELD-05 owner decision**, not an implementation detail to silently change. Do not mask or expand those fields without the owner's decision. Manager-only create/update remains independently enforced by `catalog.manage`.
+
+Source refs: UI `app.js` blob `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0`; repository `real-estate-catalog-repository.mjs` blob `c38551a3b3eca2f28321aec28105c1ce346ba8d3`.
+
 **Reconciliation boundary / open items**
 - The UI caller, BFF allowlist, Event Core route validator and response envelope are now cross-referenced for all 17 call sites. The table does not yet claim every nested response field is consumed safely by the UI.
 - On main, `buyer_requirement` returns the full requirement row from `SELECT *` and shortlist rows include fields the UI does not consume. PR #209 now contains a candidate allowlist projection matching the exact fields consumed by the UI; it retains notes because the form reads/writes them, and keeps the requirement ID internal for the shortlist join. Tests are authored, NOT_RUN.
-- Catalogue detail uses the generic record renderer; developer `phone/email` are returned to both roles and remain FIELD-05 owner decision.
+- Catalogue form fields match all three repository `SPECS` allowlists exactly. The generic detail renderer displays every non-empty response field except `id,created_by,updated_by,version`; developer `phone/email` are visible to both roles and remain FIELD-05 owner decision.
 - Active task list/detail returns `description`; PR #209 proposes removing it. Main remains unchanged until that candidate is accepted.
 - The BFF rejects unknown/duplicate query keys and disallowed methods before forwarding. Event Core also validates route-specific bodies; do not infer direct-server exposure from the UI route map.
+- Lead-assignment preview currently returns `leadId`, `currentAssigneeId`, `leadVersion` and full open-task snapshots; the current UI consumes only `currentAssigneeId`, `leadVersion` and whether `tasks.length` is non-zero. The unused task details are a response-minimization candidate, not an owner policy change.
+- Several mutation callers ignore the returned `item` payload and reload their workspace (catalog create/update, task status, shortlist updates, assignment commit and buyer-requirement save). Record exact response fields before narrowing these write envelopes; do not change them by assumption.
 - Status for every row: **SOURCE_CONFIRMED / NOT_RUNTIME_ACCEPTED**. Tests remain AUTHORED_NOT_RUN unless an exact-SHA execution record says otherwise.
 
 **Count note:** the 17 call sites include a small number of route expressions resolved through fixed UI values (catalogue kind and selected IDs). The BFF contains 15 explicit route patterns; each observed authenticated-workspace request above resolves to one of them. This is not a claim that every route in the wider historical candidate UI is still present.
