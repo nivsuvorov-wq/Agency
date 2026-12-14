@@ -76,12 +76,12 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 | Item | Status | Current truth / exit condition |
 |---|---|---|
 | RC-0.1 — source baseline | `RECORDED / REFRESH ON TRIGGER` | Historical baseline and source reconciliation are recorded. Do not repeat a repository-wide audit. Reopen only for a concrete main-source change, contradiction or failed acceptance. |
-| **RC-0.2 — evidence register** | **`ACTIVE / SOURCE RECONCILIATION`** | Complete the row-level evidence linkage for the 18 canonical capability IDs: source/wiring state, relevant PR disposition, acceptance scope/status, exact evidence paths and unresolved blockers. Reuse Catalog, Manifest, Acceptance Matrix and specialist artifacts; no new tracker and no test execution. |
+| **RC-0.2 — evidence register** | **`DONE_SOURCE / RECONCILED`** | All 18 canonical capability IDs now have exact current-main source paths, source/wiring state, live PR disposition or explicit no-PR mapping, acceptance scope/check IDs, NOT_RUN/NOT_ACCEPTED state and unresolved blocker. Catalog, Manifest and Acceptance Matrix crosswalks are aligned. No test execution. |
 | **RC-0.3 — route, role and action contract** | **`DEFERRED BY OWNER`** | Authorization matrix and multiple UI → BFF → Event Core traces exist. Full canonical route/caller/role/record/field/action reconciliation is not closed. See §4. |
 | RC-0.4 — owner/product decisions | `DEFERRED; reconcile only after project-wide source-of-truth synchronization` | Reconcile existing owner decisions into one canonical decision state. Do not ask the owner to decide something already explicitly decided. |
 | RC-0.5 — migration and runtime inventories | `DEFERRED; no execution or inventory expansion during synchronization` | Read-only inventories only, after RC-0.3/0.4. No runner implementation or migration activation. |
 
-**Repository stabilization is DONE_SOURCE. SYNC-0 is DONE_SOURCE. RC-0.2 is the sole ACTIVE item. RC-0.3 is DEFERRED BY OWNER. Gate 0 remains incomplete; no feature development or acceptance execution is authorized.**
+**Repository stabilization is DONE_SOURCE. SYNC-0 is DONE_SOURCE. RC-0.2 is DONE_SOURCE. RC-0.3 remains DEFERRED BY OWNER. No eligible work item is ACTIVE while RC-0.3 remains owner-deferred; RC-0.4/0.5 cannot be advanced out of dependency order. Gate 0 remains incomplete; no feature development or acceptance execution is authorized.**
 
 ### Product and acceptance truth
 
@@ -94,13 +94,13 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 
 ## 3. Single ordered backlog
 
-Only the first eligible item becomes active. Exactly one item is ACTIVE; deferred items are not parallel work queues.
+Only the first eligible item may become active. At most one item is ACTIVE; if every remaining item is owner-deferred or dependency-blocked, there is no active workstream. Do not activate downstream work or treat a deferred item as a parallel queue.
 
 | Order | Item | Status | Exit condition |
 |---:|---|---|---|
 | 0 | SYNC-0 — project-wide source-of-truth synchronization | DONE_SOURCE | Canonical document roles, source baseline vs inventory snapshot, all 18 capability IDs, architecture flow, acceptance boundary, PR provenance and owner-decision status are reconciled in existing artifacts. |
-| 1 | **RC-0.2 — reconcile release evidence register** | **ACTIVE** | Every capability ID has traceable current source/wiring evidence, relevant PR/branch disposition, acceptance scope and status, exact evidence paths and explicit unresolved blockers. Reuse existing artifacts; do not create a new tracker. |
-| 2 | RC-0.3 — route, role and action contract | DEFERRED | Resume only after RC-0.2 closes or a specific owner instruction reactivates it. Existing 17-caller crosswalk and PR candidates are preserved. |
+| 1 | **RC-0.2 — reconcile release evidence register** | **DONE_SOURCE** | All 18 capability IDs have traceable source/wiring evidence, relevant PR disposition or explicit no-PR mapping, acceptance scope/status, exact source paths and explicit blockers in existing Catalog/Manifest/Matrix. |
+| 2 | RC-0.3 — route, role and action contract | DEFERRED BY OWNER | RC-0.2 is closed. Resume only on a separate explicit owner instruction; existing 17-caller crosswalk and PR candidates are preserved. |
 | 3 | RC-0.4 — reconcile owner/product decisions | DEFERRED | Reconcile existing owner decisions; do not ask duplicate questions. |
 | 4 | RC-0.5 — migration and runtime inventories | DEFERRED | Read-only inventories only when selected; no runner implementation or migration activation. |
 | 5 | Gate 0 exit review | BLOCKED | Scope, evidence, decisions and operational blockers agree; owner confirms Gate 0 exit. |
@@ -121,17 +121,21 @@ Only the first eligible item becomes active. Exactly one item is ACTIVE; deferre
 | Verification | Manifest parsed as valid JSON; all 18 manifest capability IDs found in Catalog §6; no duplicate IDs; repository inventory counts agree; only one active backlog item. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment executed. |
 | Remaining work | RC-0.2 is a separate evidence-linkage task, not a repeat of SYNC-0 and not a new audit. |
 
-## 3B. Current RC-0.2 checkpoint
+## 3B. Completed RC-0.2 checkpoint
 
-| Field | Current record |
+| Field | Record |
 |---|---|
-| Active item / state | RC-0.2 — ACTIVE / SOURCE RECONCILIATION |
-| Last completed step | SYNC-0 established stable capability IDs and aligned the canonical documents. |
-| Evidence to reuse | Implementation Catalog §4–§6; Source Manifest `capabilities[]`; Gate A Acceptance Matrix (49 checks, five capability IDs in scope); End-to-end Architecture Audit; Repository Cleanup Inventory; authorization negative-test inventory; route contract matrix; Release Control PR/branch disposition. |
-| Bounded output | Complete evidence links for all 18 capability IDs using existing documents: source/wiring evidence, acceptance scope/status, relevant PR candidates/merged provenance, exact blocker and next gate. Where evidence does not exist, record `NOT_VERIFIED` / `NOT_RUN`; do not infer acceptance. Do not expand Gate A's scope or create another register. |
-| Verification boundary | Static documentation/source-reference reconciliation only. No tests, Actions, runtime, browser, database, migrations or deployment. |
-| Next action | Build the capability-ID → evidence/PR/acceptance crosswalk in the existing Catalog/Manifest/Release Control, reusing exact refs and only investigating a row where the current artifacts do not already answer it. |
-| Explicitly not authorized | No Actions or tests until separate explicit owner authorization; no application-code changes; no runtime, browser, database, migrations or deployment; no merge/close/delete PR, no branch/ref update or deletion, no new tracker/roadmap/audit. |
+| Item / state | RC-0.2 — DONE_SOURCE / RECONCILED (2026-12-14) |
+| Outcome | All 18 canonical capability IDs are cross-linked between the human-readable Implementation Catalog and machine-readable Source Manifest. Each row has current source paths, source/wiring state, PR disposition or explicit no-PR mapping, acceptance scope/check IDs, NOT_RUN/NOT_ACCEPTED state and a concrete blocker. |
+| Source verification | Current-main recursive Git tree at `b31b4418155d01096b4ea142114a97d3c2a84a4c` was complete (`truncated=false`); every exact file path listed under all 18 Manifest capability `source_paths` was present. No runtime or tests were executed. |
+| PR verification | Live PR metadata checked for #151, #175, #178, #180–#184, #186–#187, #192, #196, #201–#204 and #209. #175/#178 MERGED; #151 CLOSED_UNMERGED historical; #180–#184/#186–#187/#192/#201–#204/#209 OPEN/DRAFT; #196 OPEN/DRAFT and DIRTY. #180 is the sparse migration-ledger prerequisite; #196 is separate event-level feedback work, not the calendar stack. |
+| Acceptance mapping | Gate A has 49 authored checks, all NOT RUN. Primary mappings: auth/session A-05–A-13/A-44/A-49; CRM A-14–A-18/A-23–A-27/A-45/A-47; manual intake A-19–A-22/A-28/A-45; catalogue A-29–A-34; Buyer Matching A-35–A-43/A-46/A-48. A-42/A-43 only test the fail-closed calendar dependency; A-34 only tests demo-backend isolation for Local Admin. Other capability IDs are outside Gate A and remain NOT_ACCEPTED/NOT_RUN. |
+| Document commits | Implementation Catalog `6ceb1c867fc7f20090b2640e535bce5b94ca0a21`; Source Manifest `04e831b45e3249a03632a42227c8b373988e17b6`; Gate A Acceptance Matrix `b31b4418155d01096b4ea142114a97d3c2a84a4c`. |
+| Verification | Manifest parses as valid JSON; 18 unique IDs; all 18 IDs present in Catalog §6; all listed exact source paths present in current-main tree; no source path missing. All 49 acceptance rows remain NOT RUN. |
+| Remaining blockers | Gate 0 remains incomplete. RC-0.3 route/role/action reconciliation remains DEFERRED BY OWNER. RC-0.4/0.5 remain downstream and cannot be advanced out of order. Product remains INTERNAL_ONLY / NOT_RELEASE_READY. |
+| Execution boundary | No tests, Actions, runtime, browser, PostgreSQL, migrations, deployment, code changes, PR merges/closures, branch/ref changes or deletions. |
+| Next action | No active workstream until the owner explicitly reactivates RC-0.3 or selects another authorized task consistent with Gate 0 dependency order. |
+
 
 ## 4. Deferred work item — RC-0.3
 
@@ -327,4 +331,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action — RC-0.2:** complete the capability-ID → source/wiring → PR/branch → acceptance evidence crosswalk in the existing canonical documents: (1) Release Control authority and work order; (2) Implementation Catalog capability-by-capability current state; (3) Source Manifest as the machine-readable mirror of that catalog; (4) End-to-end Architecture Audit as business-flow/integration evidence; (5) Acceptance Matrix as execution/evidence status; (6) Repository Cleanup Inventory as repository/PR/branch provenance; (7) docs/INDEX as curated navigation. Reuse all prior audits and source evidence; inspect only concrete contradictions and missing links. Do not create a new master document, tracker, roadmap or audit. No application-code changes, tests, GitHub Actions, runtime, browser, database, migrations, deployment, merges, PR closures, branch/ref changes or deletions. Actions and tests remain prohibited until the owner gives a separate explicit instruction, regardless of quota availability.
+**Current work selection: OWNER HOLD.** RC-0.2 is DONE_SOURCE; RC-0.3 remains DEFERRED BY OWNER. Do not start RC-0.3, RC-0.4 or RC-0.5 without a separate explicit owner instruction. No application-code changes, tests, GitHub Actions, runtime, browser, database, migrations, deployment, merges, PR closures, branch/ref changes or deletions. Actions and tests remain prohibited until the owner gives a separate explicit instruction, regardless of quota availability.
