@@ -27,21 +27,25 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - Source baseline: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`; the application-source baseline remains unchanged through the documentation/cleanup merges recorded below.
 - Baseline inventory: 911 tracked files, 242 docs, 561 candidate files, 467 Event Core files, 74 Local Admin files and 102 Event Core SQL files. The source catalog/manifest retain this baseline as historical source evidence.
 
-**Current main after repository stabilization**
+**Repository-stabilization inventory snapshot**
+**Inventory snapshot main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; PR #207 is excluded from these snapshot counts.
 - 915 tracked files: 250 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive Git tree was complete (`truncated=false`).
-- 229 branch refs.
-- 194 PR records: 12 open (all Draft), 136 merged and 46 closed without merge.
+- 231 branch refs.
+- 196 PR records: 12 open (all Draft), 138 merged and 46 closed without merge.
 
 **Completed**
 - PR #188 — repository cleanup merged at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`. README, AGENTS, docs index, Working Agreement, archive index, implementation catalog, source manifest and inventories now follow one control structure.
 - PR #188 removed four exact-blob duplicates; each canonical copy remains. No nonduplicate archive, spike, workflow, test or candidate source was removed.
 - PR #189 — architecture evidence and post-cleanup inventory reconciliation merged at `374fd99797cc529fe2400143d2f97049061972bf`.
 - PR #190 — 49-check acceptance matrix and its documentation-index entry merged at `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`.
+- PR #205 — final repository-control and inventory reconciliation merged at `3d6d360215804f553adcf8559eb8f2dd3d80764e`.
+- PR #206 — current-main RC-0.3 route/action evidence reconciliation merged at `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; this is static source evidence only, not runtime acceptance.
 - The architecture audit and acceptance matrix are explicitly REFERENCE ONLY / NOT EXECUTED. They do not create a second work plan or authorize tests, migrations, deployment or feature work.
-- Cleanup and branch inventories record all 229 refs and 194 PR records. All 12 open PRs have a disposition and dependency; closed-unmerged and unassociated branches retain provenance/review classifications.
+- Cleanup and branch inventories record the 231 refs and 196 PR records at the post-#206 snapshot. The 12 open PRs at that capture have a disposition and dependency; post-snapshot PRs #207 and #208 are tracked separately and are excluded from those counts. Closed-unmerged and unassociated branches retain provenance/review classifications.
 - No branch refs were deleted. Merged-PR branches, backups and unmerged work remain preserved; branch retirement requires exact ancestry/content review and a supported safe deletion operation.
 
 **Remaining candidate work — not part of repository cleanup**
+- PR #207 is a post-snapshot Draft RC-0.3 security candidate: named-action enforcement for lead list/detail, Buyer Matching read and Event Core-only contact detail. Tests are authored, NOT_RUN; keep Draft until the agreed Actions reset.
 - PR #192 is the single Buyer Matching hardening candidate. Its source/tests are authored but not executed; refresh its base against current `main` before review.
 - PR #196 is a distinct event-level feedback/next-task candidate and remains DIRTY (12 ahead / 42 behind #187). Preserve it until its base conflict is reconciled; do not force-push or close it.
 - PRs #180–#187 and #201–#204 remain dependent calendar/showing/attachment candidates. Do not merge intermediate states independently; #204 keeps all AP-01 migrations deferred and the active manifest at 001–025.
@@ -49,7 +53,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 **Repository stabilization exit criteria — satisfied**
 1. Every open PR has an explicit disposition, dependency and live base/head relationship; superseded PRs are closed and unique work is preserved.
 2. README, AGENTS, docs index, Working Agreement, implementation catalog and source manifest point to this Release Control and retain a clearly identified source baseline.
-3. Cleanup and branch inventories reconcile all 229 refs and 194 PR records; retained unmerged branches have a documented reason.
+3. Cleanup and branch inventories reconcile all 231 refs and 196 PR records; retained unmerged branches have a documented reason.
 4. Four exact duplicate removals are present in `main`; canonical source, nonduplicate archives, tests, spikes and workflows are preserved.
 5. No tests, CI, database, migration, runtime or browser acceptance is claimed unless actually executed on the exact candidate SHA.
 
