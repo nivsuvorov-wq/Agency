@@ -51,7 +51,7 @@ This document does not grant additional roles or change existing policy. It does
 | FIELD-01 | Attachment review feedback projection | RESOLVED IN SOURCE. The deal panel renders `review_note` and `review_status` to authorized deal users; agent repository projection now omits reviewer ID, reviewer timestamp, uploader ID and verification timestamp. | Keep the note/status visible as actionable feedback; retain reviewer/uploader identifiers in manager projection only. Regression test authored, NOT_RUN. |
 | FIELD-02 | Should agents see attachments linked to any property? | Current property-parent read checks property existence only; it is not restricted to the agent's assigned lead/deal/project. | Choose: all active catalogue-property files are shared collateral, or restrict to properties/projects connected to the agent's work. |
 | FIELD-03 | Should the historical booking agent retain deal/attachment read access after lead reassignment? | Current deal scope follows current lead owner; booking agent is stored and displayed but does not independently grant access. | Choose: current owner only, current owner + booking agent, or manager-only historical access. |
-| FIELD-04 | Should managers have a dedicated contact-detail endpoint? | Managers can access contact data via agency-scoped lead/generic-record paths; the dedicated contact detail method is agent-scoped. | Choose whether the existing manager paths are sufficient or a dedicated endpoint is required for UX/API consistency. |
+| FIELD-04 | Should managers have contact-detail access? | Current manager lead projections omit contact PII. The only contact-detail handler is agent-only and assigned-lead scoped; it is not exposed by the Local Admin BFF. | Decide whether managers should receive any contact projection. If approved, specify exact manager action, record scope and minimal fields before implementing a route. |
 | FIELD-05 | Are developer phone/email fields visible to all agents? | Catalogue read is available to agent and manager; catalogue projection includes developer phone/email. | Confirm these are approved business contact fields for all agents. |
 
 ## 6. Implementation recommendations after decisions
@@ -59,7 +59,7 @@ This document does not grant additional roles or change existing policy. It does
 1. Keep the manager review queue manager-only. Keep the manager's review note/status visible to authorized deal users; agent response omits internal reviewer/uploader/verification identifiers, while manager projection remains unchanged.
 2. If FIELD-02 is restricted, add the approved project/property relationship predicate inside `authorizeParent` and cover direct list/download paths, not only UI filtering.
 3. If FIELD-03 grants historical booking-agent access, encode it as an explicit repository predicate and test reassignment before/after; do not broaden access based only on a client-supplied booking agent ID.
-4. If FIELD-04 requires a manager endpoint, add a manager-scoped read route/action with a minimal projection; otherwise document the existing agency-scoped record path as canonical.
+4. FIELD-04 is an owner policy decision: managers currently have no contact-detail path in the first slice. If approved, define a manager-scoped read action, record scope and minimal projection before implementation.
 5. If FIELD-05 is restricted, separate public developer contact data from internal/private fields in repository projections and metadata.
 
 ## 7. Verification status
@@ -105,8 +105,8 @@ The initial table in §5 is a historical decision snapshot. The following supers
 | FIELD-01 attachment review feedback | **RESOLVED** | Agent projection keeps actionable `review_status`/`review_note` and omits reviewer/uploader/internal verification identifiers; manager projection remains extended. Regression test authored, NOT_RUN. |
 | FIELD-02 property attachment read scope | **OWNER APPROVED / SOURCE FIXED** | Agents may read property attachments only through a canonical booked deal linked to a currently assigned lead, or a non-cancelled scheduled/completed showing linked to the property where they are current lead owner, responsible agent or attendee. Managers retain agency-wide read; agent property writes remain denied. Tests authored, NOT_RUN. Release Control §24. |
 | FIELD-03 historical booking-agent deal access | **OWNER APPROVED / SOURCE FIXED** | Immutable booking agent retains read-only access to that deal, its lifecycle/document register and its own deal attachments after lead reassignment; no lead/contact/task/interactions access is implied and all writes remain current-owner/manager only. Tests authored, NOT_RUN. Release Control §31. |
-| FIELD-04 manager contact detail | **PARTIALLY RESOLVED / UX DECISION OPEN** | Manager can read the fixed contact projection through agency-scoped generic records/lead paths. No dedicated manager-only contact endpoint is required for authorization; whether a dedicated route is desirable remains a UX/API decision. |
-| FIELD-05 developer phone/email | **OPEN OWNER DECISION** | Current catalogue and global-search projections expose developer business phone/email to agents and managers. Do not mask or further expose until the owner confirms the sharing policy. |
+| FIELD-04 manager contact detail | **OPEN / CURRENT FIRST-SLICE AGENT-ONLY** | Manager lead list/detail projections omit contact ID/name/phone/email. The only current contact detail handler is agent-only, requires a currently assigned lead, and is not exposed by the Local Admin BFF. Whether managers should receive contact detail is an owner policy decision; do not infer agency-wide contact visibility from manager lead visibility. |
+| FIELD-05 developer phone/email | **OPEN OWNER DECISION** | The catalogue response includes developer `phone`/`email` for agent and manager reads. The global-search repository uses those fields in its matching predicate but returns only `kind,id,lead_id,title,subtitle,sort_at`; it does not return the phone/email values. No global-search UI callsite was verified in the current `public/app.js` snapshot. |
 | Attachment deletion by non-uploader | **OPEN OWNER DECISION** | Parent-scope authorization permits an in-scope agent to request deletion even when another employee uploaded the attachment. No change until owner decides uploader-only vs parent-scope policy. |
 | Free-text fields | **OPEN POLICY** | Task descriptions, interaction notes, lead notes and review notes can contain personal/confidential material. They remain internal CRM data, not public catalogue data; retention/content guidance and response projection policy still need owner confirmation. |
 
@@ -114,24 +114,28 @@ Property catalogue visibility does not grant property attachment access. Deal vi
 
 ## 9. Current-main source recheck — 2026-12-14
 
-This section supersedes earlier source hashes and historical “CRM unmounted” wording above. Current main is `3d6d360215804f553adcf8559eb8f2dd3d80764e`.
+This section supersedes earlier source hashes and historical “CRM unmounted” wording above. Current main is `5942cbbdbd8544e19a1263db88944985de4cf303`; the application-source snapshot inspected is `3d6d360215804f553adcf8559eb8f2dd3d80764e` (intervening commits are documentation-only).
 
 | Component | Current blob SHA |
 |---|---|
 | Local Admin `public/app.js` | `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0` |
 | Event Core `real-estate-catalog-repository.mjs` | `c38551a3b3eca2f28321aec28105c1ce346ba8d3` |
 | Event Core `crm-http.mjs` | `78342539c6dfb989189b54251260a24f052ea433` |
+| Event Core `crm-global-search-repository.mjs` | `e89ac9f93da2914f8497a7380ef292329ca30a11` |
 | Event Core `authz.mjs` | `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` |
+| Event Core `contact-scope-repository.mjs` | `f38cd2706bc135202a717a52a73814ac5be762f8` |
 | Local Admin BFF | `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` |
 
 Current source confirms:
 - Agent and manager can read the shared developer/project/property catalogue through `catalog.read`.
 - Manager-only create/update is owner-approved by D-05 §17; no delete or external reservation authority exists.
-- The developer projection includes `phone` and `email`; the UI generic detail renderer displays every non-null returned field to both roles.
+- The developer catalogue projection includes `phone` and `email`; `GET /api/crm/catalog/developers` is gated by `catalog.read`, and the repository accepts active agent/manager principals. The catalogue UI renders every non-null returned field in the selected-record detail for both roles.
+- The global-search repository includes developer `phone` and `email` in its SQL match predicate, but its result projection is limited to `kind,id,lead_id,title,subtitle,sort_at`; those contact values are not returned by the search result. The current `public/app.js` snapshot contains the catalogue UI but no verified global-search callsite. Therefore search matching is evidenced; search-to-catalog navigation is not.
+- **FIELD-04 correction:** manager lead list/detail projections omit contact ID/name/phone/email. The current UI tells managers that contact details are available to the responsible agent. The only Event Core `GET /api/crm/contacts/{id}` route is agent-only and requires a currently assigned lead; the Local Admin BFF does not allowlist it. Contact collection/search is disabled. Manager contact visibility remains an owner decision, not a proven agency-wide read.
 - Project and property catalogue fields are likewise rendered from the returned projection. Availability remains a sourced observation and does not create an inventory lock or reservation.
 - Event Core's current `server.mjs` composes and injects the CRM handler. This is source mounting in the INTERNAL_ONLY candidate, not runtime or production acceptance.
 
-**FIELD-05 remains OPEN and unchanged.** Developer phone/email are business contact data, but the owner has not yet recorded whether all agents should see them, whether they may be used for search/matching, or whether navigation from search to the full contact projection is permitted. Do not mask, expand, or otherwise alter the projection until that policy is decided. The current state is a known source-level visibility exposure awaiting a decision, not a confirmed authorization breach.
+**FIELD-05 remains OPEN and unchanged.** Developer phone/email are business contact data. The current catalogue endpoint returns them to both roles and the catalogue detail UI renders them. The global-search repository also matches against them but does not include them in its returned result fields; no current UI callsite proving search-to-catalog navigation was found in the inspected `public/app.js`. The owner still needs to decide whether all agents may see the catalogue contact fields and whether search matching on those fields is permitted. Do not mask, expand, or otherwise alter the projection until that policy is decided. This is a known source-level visibility exposure awaiting a decision, not a confirmed authorization breach.
 
 No test, server, database, browser, migration, CI, deployment or production operation was run in this recheck. Tests remain NOT_RUN; product remains INTERNAL_ONLY / NOT RELEASE READY.
 
