@@ -1199,6 +1199,7 @@ This is source-composition evidence only. No server, session store, PostgreSQL, 
 
 - **FIELD-05 remains OPEN:** developer phone/email are returned by the catalogue repository and rendered by the generic detail renderer to both agent and manager. No masking or visibility expansion is authorized by this source review.
 - Free-text handling/retention and exhaustive native-field response projection remain open.
+- Buyer Matching requirement read uses `SELECT *` and suggestions use `ranked.*`; internal actor IDs/timestamps and future schema columns can flow into the response without an explicit allowlist. Add a bounded response-projection hardening change before treating field minimization as closed.
 - Buyer Matching tests, SQL/JS parity, disposable PostgreSQL, browser/E2E acceptance and deferred-calendar positive showing evidence remain NOT_RUN / NOT_ACCEPTED.
 - No test, syntax check, CI/Actions, PostgreSQL, migration, server, browser, deployment or production operation was run in this reconciliation.
 
