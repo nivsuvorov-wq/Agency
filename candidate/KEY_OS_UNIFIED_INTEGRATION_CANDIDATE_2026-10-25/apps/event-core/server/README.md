@@ -196,7 +196,7 @@ Requirements: Node.js 22+ and PostgreSQL 16+ for Event Core. This candidate is
 4. Install dependencies in this directory with `npm install`.
 5. Apply schema explicitly with `node --env-file=.env src/migration-runner.mjs`.
    Review the target database and migration role before running. Never run this
-   command against production.
+   command against production. This manifest-driven runner is the only current migration procedure; older manual migration lists elsewhere in this historical candidate README are context only and must not be followed as an alternative sequence.
 6. Start Event Core with `node --env-file=.env src/server.mjs`.
 7. In the Local Admin directory, copy `.env.example` to `.env`, run
    `npm install`, then `node --env-file=.env src/server.mjs`. Open
