@@ -294,7 +294,7 @@ Source blobs checked:
 - Interaction repository: `39028217b20dcda1c09f322b386bb96c74c72fc1`
 - Manual lead repository: `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596`
 - PR #209 Buyer Matching response-minimization candidate: repository `4c32a4237db4d78f03c8202004a0782e58b72bca`; tests `1ff55c16549eea0f7d12b02eccd2a0f798d65c56`.
-- PR #209 catalogue read-projection candidate: repository `e8167b206a711a3c14a54d654f090bc65dde110a`; tests `9c6cda1329205499f82665bc8b02e0d33ffcfa55`.
+- PR #209 catalogue read-projection/pagination candidate: repository `5be866fe02cd06a4ec4c4de906419bda255513a7`; tests `aad0e584a61b6b6003527512217febd382096c41`.
 
 | UI caller | Request contract | Response envelope / projection |
 |---|---|---|
@@ -352,7 +352,7 @@ The UI callsites were checked after each write to distinguish fields actually co
 **Reconciliation boundary / open items**
 - The UI caller, BFF allowlist, Event Core route validator and response envelope are now cross-referenced for all 17 call sites. The table does not yet claim every nested response field is consumed safely by the UI.
 - On main, `buyer_requirement` returns the full requirement row from `SELECT *` and shortlist rows include fields the UI does not consume. PR #209 now contains a candidate allowlist projection matching the exact fields consumed by the UI; it retains notes because the form reads/writes them, and keeps the requirement ID internal for the shortlist join. Tests are authored, NOT_RUN.
-- On main, catalogue read projections include `created_by` and `updated_by`, although the detail renderer filters them and no current UI caller consumes them. PR #209 now has a distinct `readSelect` for all three catalogue kinds that omits those actor IDs while preserving the write/audit `select` snapshot. The test file also had stale `listPage()`/`count()` expectations for methods absent from the active repository; those two invalid tests were removed and replaced by direct read-projection assertions. Tests remain NOT_RUN.
+- On main, catalogue read projections include `created_by` and `updated_by`, although the detail renderer filters them and no current UI caller consumes them. PR #209 now has a distinct `readSelect` for all three catalogue kinds that omits those actor IDs while preserving the write/audit `select` snapshot. The same candidate implements the already-authored `listPage()` repeatable-read snapshot and `count()` contracts, and adds project-name matching to property search; the original tests for these contracts remain in place. Catalogue create/update still return the full write snapshot (including actor IDs), but the current UI ignores those response bodies; narrowing those mutation envelopes remains a separate candidate. Tests remain NOT_RUN.
 - Catalogue form fields match all three repository `SPECS` allowlists exactly. The generic detail renderer displays every non-empty response field except `id,created_by,updated_by,version`; developer `phone/email` are visible to both roles and remain FIELD-05 owner decision.
 - Active task list/detail returns `description`; PR #209 proposes removing it. Main remains unchanged until that candidate is accepted.
 - The BFF rejects unknown/duplicate query keys and disallowed methods before forwarding. Event Core also validates route-specific bodies; do not infer direct-server exposure from the UI route map.
