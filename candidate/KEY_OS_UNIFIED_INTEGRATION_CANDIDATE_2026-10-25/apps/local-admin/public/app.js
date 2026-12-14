@@ -740,7 +740,7 @@ document.addEventListener('submit', async event => {
   const startsAt=new Date(data.get('startsAt')),endsAt=new Date(data.get('endsAt'));
   if(Number.isNaN(startsAt.getTime())||Number.isNaN(endsAt.getTime())||endsAt<=startsAt){errorNode.textContent='Проверьте время начала и окончания события.';return;}
   const body={leadId:data.get('leadId'),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),title:data.get('title'),description:data.get('description')||'',location:data.get('location')||'',attendeeIds:[],eventPurpose:purpose,propertyIds:purpose==='showing'?propertyIds:[],requestId:form.dataset.requestId||(form.dataset.requestId=crypto.randomUUID())};
-  if(crmState.user?.role==='manager'&&data.get('responsibleAgentId'))body.responsibleAgentId=data.get('responsibleAgentId');
+  if(crmState.user?.role==='manager'&&purpose==='showing'&&data.get('responsibleAgentId'))body.responsibleAgentId=data.get('responsibleAgentId');
   button.disabled=true;errorNode.textContent='';
   try{
     await crmRequest('/api/crm/calendar/events',{method:'POST',body});
