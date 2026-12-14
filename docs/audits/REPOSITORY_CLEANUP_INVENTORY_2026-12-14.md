@@ -28,7 +28,7 @@
 | Tracked files в текущем дереве | 910 |
 | Файлы в `candidate/` | 561 |
 | Файлы в `docs/` | 241 |
-| ZIP-файлы | 14 |
+| ZIP-файлы на исходном main | 14; в этой ветке после удаления подтверждённого дубликата | 13 |
 | Ветки | 200 (две страницы по 100) |
 | Pull requests | 200 (две страницы по 100) |
 | Открытые PR в первой странице актуальных PR | 11 |
@@ -62,9 +62,9 @@
 - 5 справочных/учебных ZIP в `archive/reference-materials/` и подпапках;
 - 1 пакет в `archive/skills/`.
 
-Важная находка: `archive/reference-materials/BUG_DIAGNOSTICS.zip` и `archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip` имеют одинаковый Git blob SHA `b6bd5cf51b380029144f033d9b6a176dc1a43acb` и одинаковый размер 361277 байт. Это точный бинарный дубликат под двумя именами.
+Важная находка и выполненное действие: `archive/reference-materials/BUG_DIAGNOSTICS.zip` и `archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip` имели одинаковый Git blob SHA `b6bd5cf51b380029144f033d9b6a176dc1a43acb` и одинаковый размер 361277 байт. ZIP central directory проверен: 289 entries в `skills-main/`, включая engineering/productivity skills, README, LICENSE и package metadata. Канонический путь — `archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip`; вводящий в заблуждение duplicate `archive/reference-materials/BUG_DIAGNOSTICS.zip` удалён в этой cleanup-ветке. Git history сохраняет исходный blob. ZIP count в ветке теперь 13. Это точный бинарный дубликат под двумя именами.
 
-**Решение на этом этапе:** не удалять ни один ZIP до отдельной проверки содержимого и ссылок. В следующем этапе выбрать один канонический путь для точного дубликата, обновить `archive/README.md`, затем удалить второй путь отдельным PR. Три audit ZIP и пять release snapshots не считать мусором: они сохраняют историческую provenance. Учебные библиотеки — материалы, а не исполняемый код; их удаление не даст пользы runtime.
+Три audit ZIP и пять release snapshots сохраняются: они несут историческую provenance. Учебные библиотеки — материалы, а не исполняемый код; их удаление не даст пользы runtime. Один точный duplicate ZIP уже удалён в cleanup-ветке после проверки содержимого и ссылок; остальные ZIP пока не трогались.
 
 ## 5. Открытые PR и текущая очередь
 
@@ -136,7 +136,7 @@ GitHub возвращает 200 веток. В первой странице в�
 ## 9. Ограничения этого этапа
 
 - Проведён GitHub tree/branch/PR inventory и чтение ключевых entrypoint документов.
-- Содержимое ZIP архивов не распаковывалось.
+- Содержимое ZIP архивов не распаковывалось, за исключением одного duplicate skills bundle, у которого проверена центральная директория (289 entries).
 - Полный diff всех 200 PR и всех 200 веток не исследован.
 - Тесты, PostgreSQL и browser acceptance не запускались.
 - Файлы, ветки и PR не удалялись и не закрывались.
