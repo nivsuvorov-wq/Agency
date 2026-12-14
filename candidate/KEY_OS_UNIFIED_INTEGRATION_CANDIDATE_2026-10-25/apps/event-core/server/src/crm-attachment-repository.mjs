@@ -136,8 +136,8 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
       ? "UPDATE key_crm_attachments SET state='rejected',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'"
       : "UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
       [attachmentId,scanner.provider||'clamd']);
-     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
-      [attachmentId,principal.userId,JSON.stringify({reason:invalidContent?'content_validation_failed':error?.message?.includes('size_mismatch')?'size_mismatch':'scanner_error'})]);
+     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,$3,$4::jsonb)",
+      [attachmentId,principal.userId,invalidContent?'scan_rejected':'quarantined',JSON.stringify({reason:invalidContent?'content_validation_failed':error?.message?.includes('size_mismatch')?'size_mismatch':'scanner_error',retryable:!invalidContent})]);
     });
     if(invalidContent)throw error;
     if(error?.message?.includes('size_mismatch'))throw invalid('attachment_stream_size_mismatch');
