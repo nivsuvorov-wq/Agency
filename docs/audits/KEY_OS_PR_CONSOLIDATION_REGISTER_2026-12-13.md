@@ -1,7 +1,5 @@
 # KEY OS PR consolidation register — 2026-12-13
 
-> **HISTORICAL PR SNAPSHOT — NOT CURRENT.** This register covers the earlier PR inventory through #169. Current open/closed PR states and dependency relationships are in the current Release Control and Repository Stabilization Inventory. Do not use this file as a live backlog or task order.
-
 **Purpose:** inventory every pull request currently visible in the repository so we can assemble a usable KEY OS for the first 10-person agency. This is a delivery register, not an architecture audit.
 
 ## Product-first rule
