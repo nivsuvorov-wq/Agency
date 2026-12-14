@@ -758,77 +758,46 @@ The exact status transition graph is still **UNCONFIRMED / NOT IMPLEMENTED**. Th
 
 **Open product decisions:** whether showing events must select only shortlist properties; per-property feedback schema for multi-property showings; shortlist status transition graph; whether `interested` should require prior `presented` and what evidence should support that transition.
 
-## 15. Per-property feedback design boundary — 2026-12-11
+## 15. Per-property feedback design boundary — reconciled 2026-12-14
 
-Source audit confirms a structural mismatch: a showing can contain multiple canonical properties through `key_calendar_event_properties`, while the feedback UI and `POST /leads/:leadId/interactions` submit one event-level reaction and notes. Migration 054 additionally enforces one linked interaction per event with `key_interactions_one_event_reaction_uq`. This is intentional for the lead-level showing summary and must not be weakened to simulate per-property feedback.
+A showing may contain multiple canonical properties through `key_calendar_event_properties`. The overall buyer reaction and next task are event-level CRM data and must not be copied to each property. Per-property reactions are a separate append-only record keyed by the exact showing/property pair.
 
-The target has since been implemented at source level: migration 063, dedicated versioned feedback repository, server-side showing/property/actor checks, HTTP GET/POST, runtime composition, workflow outbox event registrations and Local Admin per-property controls. The existing interaction/task remains the event-level summary/follow-up; no synthetic interaction/task fan-out occurs. See section 16 for current implementation detail and unverified acceptance gaps.
+The candidate implementation uses migration `035_calendar_event_property_feedback.sql`, not migrations 063–065. The latter paths and their outbox/buyer-history contracts are not part of the active candidate manifest. Do not renumber or recreate them by inference.
 
-Showing creation may include a canonical property not yet in shortlist; feedback binds to the event/property junction, not shortlist membership. Shortlist status auto-sync remains intentionally absent pending approval of the status transition graph.
+## 16. Per-property showing feedback — candidate implementation
 
-**Status:** source implementation present; tests and all runtime acceptance remain NOT_RUN.
+Migration 035 creates the append-only, versioned feedback table with a composite FK to the exact event/property junction. Database guards require a completed, held and ended showing and the responsible agent; the history rejects update, delete and truncate. The repository enforces lead/event/property linkage, actor scope, idempotent replay and reasoned corrections. It appends audit events.
 
-## 16. Per-property showing feedback — source implementation slice
+The Event Core runtime composes the repository; HTTP exposes the responsible-agent GET history and protected POST command; the Local Admin BFF has explicit GET/POST allowlist entries; the calendar UI records a separate reaction for each linked property and renders version history. The event-level summary + next-task form remains a separate CRM interaction/task transaction.
 
-Migrations 063/064 and `crm-showing-feedback-repository.mjs` now implement append-only, versioned reactions tied by composite FK to the exact event/property junction; 064 extends the outbox SQL allowlist for the new event types. The command verifies completed + held + ended showing, same lead, responsible agent and exact attached property; corrections require a reason and idempotency replays require an identical payload. Audit/outbox events are registered; notes and correction free text are excluded from audit payloads. Runtime, Event Core HTTP GET/POST, Local Admin BFF explicit allowlist and Local Admin per-property controls are wired. Existing event-level interaction + next-task remains distinct and is not fanned out. A database trigger and calendar repository guard prevent attendance/event-state correction from invalidating the held-showing evidence after property feedback exists.
+Property-feedback workflow-outbox publication is deliberately deferred. Do not add outbox assertions or imply that per-property feedback triggers automation.
 
-Repository unit tests, static integration guards, BFF allowlist/CSRF coverage, workflow registry coverage and an integrated PostgreSQL fixture are authored/wired. **NOT_RUN**. Migration, PostgreSQL, browser, Actions and runtime acceptance are unverified. Local Admin submits property rows sequentially; each is independently transactional/idempotent, so a failed multi-property save may be partially committed and can be safely resumed by reopening the form. An integrated calendar/catalogue/buyer-matching PostgreSQL fixture remains outstanding. Shortlist auto-sync is not implemented.
+## 17. Buyer shortlist projection — not implemented in this candidate
 
+The active `buyer-matching-repository.mjs` does not currently project the latest property reaction or a cross-showing feedback history into shortlist items. The calendar's responsible-agent panel is the current place to inspect per-showing feedback and its correction history.
 
-## 17. Per-property feedback → buyer shortlist read model — source implementation slice
+Any future shortlist projection must be a separate bounded task with lead/property scoping and data minimization. It must not be treated as already implemented based on older documentation or stale source tests.
 
-The buyer matching repository read model now enriches each shortlist item with the latest per-property reaction recorded on any linked showing for the same lead and canonical property. The lateral lookup is scoped by calendar event lead ID and property ID, and selects the newest feedback version deterministically. It returns reaction, timestamp and source event ID; it does not expose free-text feedback notes in the shortlist projection.
+## 18. PostgreSQL acceptance — wired, not executed
 
-Local Admin renders the latest reaction on the corresponding shortlist card and gives a non-mutating next-step prompt:
-- interested → clarify terms/readiness for booking;
-- considering → clarify objections and unresolved conditions;
-- not interested → capture the reason and prepare alternatives;
-- wants another showing → coordinate a repeat showing.
+The candidate PostgreSQL acceptance harness now applies migration 035 after 033 and invokes `assertCrmShowingFeedback` in the disposable schema. The fixture covers independent property reactions, idempotent replay, changed-payload conflict, reasoned correction, exact event/property linkage, responsible-agent scope, immutable history, audit events and database guards against invalidating held-showing evidence.
 
-No shortlist status is changed, and no task or interaction is created from this derived prompt. The event-level summary/follow-up remains separate. Shortlist cards without a per-property reaction explicitly show that feedback has not yet been recorded.
+The repository unit tests cover replay, correction, unlinked properties and rejection of non-held or not-yet-ended showings. Migration-runner upgrade coverage includes sparse migration IDs 028, 030, 032, 033 and 035.
 
-A source-level static guard was added to crm-showing-feedback-source.test.mjs. It asserts the lead/property-scoped query, deterministic latest-version selection, UI reaction labels and non-mutating next-step guidance. NOT_RUN. No PostgreSQL migration, tests, browser, server, Actions or runtime acceptance was executed. The source query depends on migrations 063/064 being applied in the eventual acceptance schema; no persistent database was changed.
+All these tests remain **NOT_RUN** until an approved runner and disposable PostgreSQL 16 target are available. No database or production environment was changed.
 
-**Status:** source present / integration NOT_RUNTIME_VERIFIED / INTERNAL_ONLY.
+## 19. Explicitly deferred
 
+- Workflow-outbox publication for per-property feedback.
+- Latest-reaction and cross-showing history projection in buyer shortlist.
+- No-show recontact task automation (migration 031).
+- Reminder delivery, automatic shortlist transitions and booking/commission side effects.
 
-## 18. Per-property feedback history — source implementation slice
+These are not hidden prerequisites for the current migration 035 contract.
 
-The existing responsible-agent GET endpoint for a completed showing now returns both the latest feedback projection and the complete append-only version history for every linked property. The history is built with a correlated lateral aggregate and ordered newest-first by version. Each entry contains version, reaction, notes, timestamp, actor ID and correction rationale. The API remains scoped to the showing's responsible agent; no broader manager/team history permission was introduced.
+## 20. Current status
 
-Local Admin renders a collapsed history section per property, with each version's reaction, date, notes and correction reason. The current feedback form continues to edit only the latest state by appending a correction; previous versions remain immutable. The existing per-property feedback command and event-level summary/task remain separate.
-
-Static integration coverage now checks the history projection and UI rendering. The integrated PostgreSQL fixture is extended to call the real repository list method after a correction and assert two versions in newest-first order, including correction rationale. These tests are authored/wired but **NOT_RUN**. No migration, PostgreSQL, browser, server, Actions or runtime acceptance was executed. The feature remains INTERNAL_ONLY.
-
-**Known limitation:** the history is shown in the calendar's per-showing feedback panel. The buyer shortlist card still shows only the latest reaction across showings; a cross-showing aggregate history/timeline in the buyer workspace is not implemented.
-
-
-## 19. Cross-showing buyer feedback history — source implementation slice
-
-The buyer-matching read model now includes an ordered history for each shortlisted property across completed, held showing events belonging to the same lead. Entries expose only showing identity/title, scheduled start, immutable feedback version, reaction and creation timestamp. Free-text notes, correction rationale and actor identifiers are intentionally excluded from this broader buyer-workspace projection; they remain available only in the existing responsible-agent showing-feedback panel.
-
-The query remains behind the buyer-matching repository's lead lock/scope check (agent: assigned lead; manager: manager scope), and each history lookup is constrained by the exact lead and shortlist property. The UI renders a collapsed per-property history without changing shortlist state or creating tasks/interactions. This is a source-level authorization and data-minimization decision, not a new team-wide feedback endpoint.
-
-Static source coverage and the disposable-PostgreSQL fixture are now authored. The fixture creates a second held showing for the same lead/property, verifies chronological history and correction versions, creates a second lead showing the same property, and asserts that the other lead's reaction is excluded. It also checks that notes, correction rationale and actor identifiers are absent from the buyer projection. All tests remain **NOT_RUN**. No PostgreSQL migration/test execution, browser, server, Actions or runtime acceptance was performed. Product remains **INTERNAL_ONLY**.
-
-
-## 20. Buyer journey — source reconciliation update (2026-12-11)
-
-The active source confirms the 6Z.14–6Z.16 per-property feedback implementation:
-- Per-showing feedback is keyed by event + canonical property, requires the responsible agent and a completed/held/ended showing, and is append-only with reasoned corrections and idempotent replay protection.
-- Buyer shortlist cards expose latest reaction plus a cross-showing history scoped to the same lead and property. The buyer projection omits notes, correction rationale and actor IDs; the agent's showing panel retains the detailed history.
-- The integrated PostgreSQL fixture covers multi-property separation, correction versions, repeated showings, cross-lead isolation and projection data minimization; authored/wired, **NOT_RUN**.
-- Shortlist status validation is not a full state machine. `presented` requires a matching held showing; `interested` requires an active requirement and eligible available property. The remaining status transitions are not governed by an approved predecessor matrix. Keep this as an owner policy gate, not an inferred implementation task.
-
-Next source audit: showing creation/property-link path, then booking transaction and inventory re-check. No runtime, DB, browser, test or migration execution occurred. Product remains **INTERNAL_ONLY**.
-
-
-## 20. Buyer feedback history lookup index — migration 065
-
-Added 065_buyer_feedback_history_lookup_index.sql, a property-leading composite index on the append-only feedback table ordered by property, event, creation time, version and ID. This complements migration 063's event-leading unique/index path: calendar history reads remain efficient by event/property, while buyer shortlist history can begin with the exact canonical property and then constrain the event lead.
-
-The PostgreSQL acceptance harness now references migration 065 in the same isolated showing-feedback schema after 063/064. Static coverage asserts the index definition. This is a query-shape optimization hypothesis only: no EXPLAIN/ANALYZE, benchmark, migration execution or test run has occurred. The index is source-present and unapplied; verify planner use and write amplification before production rollout. Product remains INTERNAL_ONLY.
-
+Per-property showing feedback is source-wired in the candidate PR stack and remains **INTERNAL_ONLY / ACCEPTANCE_PENDING**. The static source test has been rewritten to assert the active 035/runtime/HTTP/BFF/UI contract rather than future 063–065 features. Unit tests, PostgreSQL acceptance, browser walkthrough and GitHub Actions remain unverified.
 
 ## 21. Showing creation and booking — source trace (2026-12-11)
 
