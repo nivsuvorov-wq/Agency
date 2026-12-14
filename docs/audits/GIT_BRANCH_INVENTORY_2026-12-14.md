@@ -7,10 +7,10 @@
 ## Summary
 
 - Branch refs: **229**
-- PR records returned: **194** (14 open, 134 merged, 46 closed without merge).
-- Branches used as open PR heads: **14**.
-- Branches used as open PR bases: **11** (these are dependencies and must remain).
-- Branches used as merged PR heads: **128** (includes `main`, which is not a deletion candidate). Of these, **125** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10). Excluding `main`, 125 exact-match refs are technical deletion candidates, subject to explicit approval.
+- PR records returned: **194** (12 open, 136 merged, 46 closed without merge).
+- Branches used as open PR heads: **12**.
+- Branches used as open PR bases: **10** (these are dependencies and must remain).
+- Branches used as merged PR heads: **130** (includes `main`, which is not a deletion candidate). Of these, **127** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10). Excluding `main`, 127 exact-match refs are technical deletion candidates, subject to explicit approval.
 - Branches used as closed-unmerged PR heads: **46**.
 - Backup refs: **22**.
 - Branches with no current PR head/base association and not in backup namespace: **19**.
@@ -40,12 +40,12 @@ Counts overlap where a branch participates in more than one PR role. `main` is e
 | #201 | `prep/ap01-calendar-migration-029-2026-12-14` | `feat/showing-feedback-runtime-http-ui` | OPEN / DRAFT |
 | #202 | `prep/ap01-attachment-migration-028-2026-12-14` | `prep/ap01-calendar-migration-029-2026-12-14` | OPEN / DRAFT |
 | #204 | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `prep/ap01-attachment-migration-028-2026-12-14` | OPEN / DRAFT |
-| #189 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `main` | OPEN / DRAFT |
 
-| #190 | `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `docs/key-os-end-to-end-architecture-audit-2026-12-14` | OPEN / DRAFT |
+
+
 | #192 | `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `main` | OPEN / DRAFT |
 
-The calendar/showing stack is #180 → #181 → #182 → #183 → #184 → #186 → #187, with #196 as a distinct event-level feedback follow-up. AP-01 is #201 → #202 → #204. Do not merge intermediate migration states independently; the final #204 candidate keeps 028/029 and dependent AP-01 files deferred. #185, #191, #193–#195, #197–#200 and #203 are closed as superseded; their branch refs remain for provenance. PR #188 is merged; #189/#190 are supporting documentation PRs. #192 is the consolidated Buyer Matching hardening PR.
+The calendar/showing stack is #180 → #181 → #182 → #183 → #184 → #186 → #187, with #196 as a distinct event-level feedback follow-up. AP-01 is #201 → #202 → #204. Do not merge intermediate migration states independently; the final #204 candidate keeps 028/029 and dependent AP-01 files deferred. #185, #191, #193–#195, #197–#200 and #203 are closed as superseded; their branch refs remain for provenance. PRs #188, #189 and #190 are merged documentation/stabilization changes; their branch refs remain as provenance. #192 is the consolidated Buyer Matching hardening PR.
 
 ## Unassociated branch compare results against main
 
@@ -292,8 +292,8 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `validation/rc-0.3-proxy-contract-2026-12-12` | `8afca3c6c69c` | CLOSED UNMERGED PR HEAD — preserve/review | #153 closed-unmerged |
 
 | `docs/ap01-migration-sequence-reconciliation-2026-12-14` | `2f4a33740c90` | CLOSED UNMERGED PR HEAD — superseded by #204; preserve provenance | #198 closed |
-| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | see live PR #189 | OPEN PR HEAD — supporting architecture evidence | #189 open |
-| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | see live PR #190 | OPEN PR HEAD — supporting acceptance evidence | #190 open |
+| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `51d06c8e6475` | MERGED PR HEAD — retained as provenance; no deletion | #189 merged |
+| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `7a9021eb9922` | MERGED PR HEAD — retained as provenance; no deletion | #190 merged |
 | `feat/migration-runner-append-only-manifest-2026-12-14` | `ab41c6cdf37b` | CLOSED UNMERGED PR HEAD — superseded; preserve provenance | #200 closed |
 | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `c7ff22afe283` | OPEN PR HEAD — final AP-01 deferred candidate | #204 open |
 | `fix/buyer-matching-held-showing-ui-feedback-2026-12-14` | `8e78576c6bce` | CLOSED UNMERGED PR HEAD — superseded by #192 | #193 closed |
@@ -312,6 +312,6 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 
 **No branch refs were deleted.** The current GitHub connection does not expose a branch-delete operation. Closed PRs retain their branch refs; deletion candidates remain documented pending a supported deletion path. Also, the divergent no-PR branches and closed-unmerged PR heads require semantic preservation checks before any destructive cleanup.
 
-Snapshot note: 16 branch refs were added since the earlier 213-ref inventory; all 16 are associated with PR heads (7 currently open, 9 closed-unmerged). No new unassociated branch appeared. Live open PR heads were refreshed from GitHub on 2026-12-14; see Repository Stabilization Inventory for the current base/head SHA relationships. Thirteen moved refs were refreshed in this snapshot: #180–#187 (except #185), #189, #190, #192, #201, #202 and #204. Their exact current heads are recorded in the table. The cleanup branch head is intentionally resolved from live PR #188 metadata rather than copied here, avoiding a stale self-referential SHA after every inventory edit.
+Snapshot note: 16 branch refs were added since the earlier 213-ref inventory; all 16 are associated with PR heads. No new unassociated branch appeared. This refreshed summary reflects 12 open PRs, 136 merged PRs and 46 closed-unmerged PRs. Merged PR-head branches are retained as provenance; no branch refs were deleted. The cleanup branch head is recorded at its merged PR head SHA.
 
 Deletion candidates are not an active task queue and are not authorized for removal. The 22 backup checkpoints, 4 behind-only unassociated refs, 15 divergent unassociated refs and merged-PR head refs remain preserved. Revisit only when a supported branch-delete operation is available and the owner authorizes the exact refs.
