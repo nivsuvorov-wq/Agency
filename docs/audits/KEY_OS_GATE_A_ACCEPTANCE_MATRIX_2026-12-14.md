@@ -1,0 +1,217 @@
+# KEY OS — Gate A acceptance matrix (reference only)
+
+> **REFERENCE MATRIX ONLY — PREPARED / NOT EXECUTED.** “Gate A” is a legacy label used by this acceptance matrix, not the current Release Control gate or task order. Do not run its commands, migrations, browser checks or CI until Release Control explicitly authorizes that exact work. The sole active work order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is unchanged in application source through main merge commit `374fd99797cc529fe2400143d2f97049061972bf`; intervening changes are documentation and repository cleanup. The earlier `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` remains the source snapshot used to prepare this matrix. No PASS is claimed.
+
+**Date:** 2026-12-14  
+**Scope:** current `main` baseline only; Event Core auth/CRM, Local Admin, developer catalogue and Buyer Matching V2.  
+**Code baseline SHA:** `f725d9b932b00126ba36fc9d2db1870830186aaf`; **main after documentation/cleanup merges:** `374fd99797cc529fe2400143d2f97049061972bf`.  
+**Architecture reference:** `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md`.  
+**Status:** PREPARED / NOT EXECUTED. No test, database migration, browser flow or CI job is claimed as passed.
+
+## 1. Purpose and exit criteria
+
+Gate A answers one question: can the already-integrated main baseline safely support a manager and two agents through employee login, purchase-lead intake, assignment, activity/task handling, developer catalogue and Buyer Matching, using the canonical Event Core backend?
+
+Gate A is PASS only when all mandatory rows below have:
+- an executed test or reproducible acceptance record against the exact candidate SHA;
+- expected and actual outcomes recorded;
+- no unresolved P0/P1 defect;
+- test logs and database/migration evidence attached or linked;
+- a reviewer-confirmed result.
+
+Source presence, a test file existing, a green unrelated workflow, or a mergeable PR is not acceptance evidence.
+
+Allowed statuses: `NOT RUN`, `RUNNING`, `PASS`, `FAIL`, `BLOCKED`, `NOT APPLICABLE`. Never translate missing logs, runner assignment failures, skipped jobs or unknown results into PASS.
+
+## 2. Safety envelope
+
+1. Use synthetic identities, phone numbers, leads, catalogue records and contracts only. No real buyer/customer personal data.
+2. Use a disposable PostgreSQL 16 database created specifically for this run. Never point destructive acceptance scripts at shared, staging-with-real-data, or production databases.
+3. Before any destructive DB command, print and verify the database host, database name, user and environment. Abort if any value is unexpected.
+4. Keep production credentials, external provider credentials, payment rails, real notifications and reminder delivery disabled.
+5. Do not enable migrations automatically on application startup. Apply through the guarded migration/acceptance entrypoint only.
+6. Do not edit the migration manifest or allocate new migration IDs as part of Gate A.
+7. Do not relax authorization, fail-closed behavior, idempotency, audit, or shortlist-presentation guards to make tests pass.
+8. Preserve the exact tested Git SHA. Any code change after testing invalidates the affected results and requires rerunning the impacted rows.
+9. Do not merge the calendar PR stack as part of Gate A. Its migration and runtime dependencies belong to Gate B.
+10. Stop immediately on data loss, cross-agent access, unexpected external side effect, migration checksum mismatch, or an unexplained schema/ledger discrepancy.
+
+## 3. Execution prerequisites
+
+| Prerequisite | Required evidence | Status |
+|---|---|---|
+| Candidate SHA | Exact full SHA and clean working tree | NOT RUN |
+| Node runtimes | Node 22.23.4, 24 and 26 as CI matrix | NOT RUN |
+| PostgreSQL | Disposable PostgreSQL 16.15; record image digest and server version | NOT RUN |
+| Dependencies | `npm ci --ignore-scripts --no-audit --no-fund` succeeds using committed lockfiles | NOT RUN |
+| Environment | Test-only URLs/secrets; production/provider integrations absent | NOT RUN |
+| Migration baseline | Manifest and checksums captured; clean database has no pre-existing app schema | NOT RUN |
+| Test artifacts | Logs, exit codes, job URLs, DB migration ledger snapshot | NOT RUN |
+
+Before execution, reconfirm that the source tree is still the expected baseline. If main has advanced from `f725d9b932b00126ba36fc9d2db1870830186aaf`, do not silently reuse this matrix: record the new SHA and compare the changed files, migration manifest, package scripts and runtime composition.
+
+## 4. Test sequence and acceptance matrix
+
+### A. Source integrity, build and package regressions
+
+| ID | Surface | Execution | Acceptance criteria | Severity if failed | Status |
+|---|---|---|---|---|---|
+| A-01 | Release/source integrity | Existing source-tree CI integrity step | All referenced archive hashes, ZIP checks, lockfile hashes, package metadata and expected scripts validate | P1 | NOT RUN |
+| A-02 | Event Core app regression | From `apps/event-core`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test`; `npm run build` | All existing regression tests and build pass; no generated source drift | P1 | NOT RUN |
+| A-03 | Event Core server tests | From `apps/event-core/server`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test` | All server unit/contract tests pass | P1 | NOT RUN |
+| A-04 | Local Admin tests | From `apps/local-admin`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test` | All UI/BFF/auth-proxy and contract tests pass | P1 | NOT RUN |
+| A-05 | Runtime composition smoke | Start Event Core using test config and inspect health/startup logs | One canonical Event Core runtime starts; required repositories and routes are composed; no accidental Local JSON/demo backend in proxy mode | P0 | NOT RUN |
+
+### B. PostgreSQL schema and migration safety
+
+| ID | Surface | Execution | Acceptance criteria | Severity if failed | Status |
+|---|---|---|---|---|---|
+| A-06 | Clean install | Guarded Event Core PostgreSQL acceptance on a fresh disposable PostgreSQL 16 DB | Manifest migrations 001–025 apply in declared order; schema constraints/indexes exist; migration ledger/checksums match | P0 | NOT RUN |
+| A-07 | Migration runner integrity | `npm run test:migrations:postgres` in server package, using disposable DB only | Checksum mismatch, duplicate application, unknown ledger entries and invalid ordering fail closed; repeat run is safe | P0 | NOT RUN |
+| A-08 | Upgrade path | Restore/use a disposable DB at the documented supported pre-current state, then run guarded upgrade | Upgrade reaches same schema/ledger as clean install; no destructive loss outside documented migration contract | P0 | NOT RUN |
+| A-09 | DB isolation | Inspect test DB identity and ensure no shared/prod URL can be selected | Every destructive test connects only to the explicitly created disposable database | P0 | NOT RUN |
+
+Migration manifest membership is not proof of application. Record the exact migration names, checksums, applied timestamps and final schema version. If a supported upgrade fixture is not documented or cannot be produced, mark A-08 BLOCKED and do not invent a baseline.
+
+### C. Employee authentication and authorization
+
+Create synthetic manager, agent A, agent B and one explicitly unauthorized/disabled principal. Use separate sessions and isolated browser contexts.
+
+| ID | Scenario | Expected result | Severity | Status |
+|---|---|---|---|---|
+| A-10 | Valid employee login | Valid test credentials establish authenticated employee principal and session | P0 | NOT RUN |
+| A-11 | Invalid credentials | Generic denial; no session created; no sensitive account disclosure | P0 | NOT RUN |
+| A-12 | Session expiry/revocation | Expired/revoked/disabled principal cannot access protected routes | P0 | NOT RUN |
+| A-13 | CSRF/mutation integrity | State-changing request without valid required CSRF/origin/integrity proof is rejected | P0 | NOT RUN |
+| A-14 | Manager scope | Manager can read agency-wide purchase leads and assign work within policy | P0 | NOT RUN |
+| A-15 | Agent A scope | Agent A can access only assigned lead records and permitted related tasks/interactions | P0 | NOT RUN |
+| A-16 | Agent B isolation | Agent B cannot read, update, enumerate or infer Agent A's restricted lead data by ID, filter, pagination or related resource | P0 | NOT RUN |
+| A-17 | Unauthorized role | Unsupported, disabled or insufficient role receives deny-by-default response | P0 | NOT RUN |
+| A-18 | Audit atomicity | Authorized mutation and its audit evidence commit together; failed mutation leaves no false success audit | P1 | NOT RUN |
+
+For every negative authorization case, test both direct HTTP calls and UI navigation. Hiding a button is not authorization. Verify status code and response shape without leaking restricted record existence or personal data.
+
+### D. Buyer intake, CRM and assignment
+
+| ID | Scenario | Expected result | Severity | Status |
+|---|---|---|---|---|
+| A-19 | Manual purchase lead intake | Manager/authorized intake creates a purchase-only lead with normalized contact identity and required provenance | P0 | NOT RUN |
+| A-20 | Invalid/incomplete intake | Missing or invalid required fields rejected with actionable validation; no partial lead | P1 | NOT RUN |
+| A-21 | Duplicate/idempotent intake | Replaying the same idempotency key does not create duplicate leads or duplicate side effects | P0 | NOT RUN |
+| A-22 | Contact identity normalization | Equivalent supported phone/contact formats resolve according to canonical normalization without accidental cross-person merge | P1 | NOT RUN |
+| A-23 | Assignment | Manager assigns lead to Agent A; assignment history/audit is preserved | P0 | NOT RUN |
+| A-24 | Reassignment | Manager reassigns lead to Agent B; scope changes correctly and history remains auditable | P0 | NOT RUN |
+| A-25 | Agent self-escalation | Agent cannot assign/reassign outside explicit permission policy | P0 | NOT RUN |
+| A-26 | Task creation/completion | Authorized employee creates and completes a next task; task remains linked to the correct lead and actor | P1 | NOT RUN |
+| A-27 | Interaction history | Calls/notes/interactions append to the correct lead with actor/time and do not overwrite history | P1 | NOT RUN |
+| A-28 | Provider ingress boundary | No provider/webhook path is treated as accepted unless a separate provider contract test exists; manual intake remains distinct | P1 | NOT RUN |
+
+Do not claim provider webhook E2E is covered by manual intake tests. If provider ingress is not part of this main-baseline Gate A execution, record it as outside scope and preserve the blocker.
+
+### E. Developer/project/property catalogue
+
+| ID | Scenario | Expected result | Severity | Status |
+|---|---|---|---|---|
+| A-29 | Catalogue read | Authorized user reads developer → project → property hierarchy through Event Core | P1 | NOT RUN |
+| A-30 | Catalogue role scope | Unauthorized/agent write attempts are denied; manager-only controls match documented policy | P0 | NOT RUN |
+| A-31 | Property provenance | External availability/price observation retains source and observation/check timestamps | P1 | NOT RUN |
+| A-32 | Staleness semantics | Stale or missing observation is not presented as guaranteed live availability or reservation | P1 | NOT RUN |
+| A-33 | BFF route allowlist | Only explicitly allowed method/path/query combinations reach Event Core | P0 | NOT RUN |
+| A-34 | Demo backend isolation | When Event Core proxy mode is active, Local Admin does not silently serve synthetic Local JSON data as canonical CRM/catalogue data | P0 | NOT RUN |
+
+No real developer inventory or external reservation should be modified during these tests.
+
+### F. Buyer Matching V2 and shortlist
+
+| ID | Scenario | Expected result | Severity | Status |
+|---|---|---|---|---|
+| A-35 | Buyer requirements create/update | Authorized manager/assigned agent updates only allowed requirement fields | P0 | NOT RUN |
+| A-36 | Matching ranking | SQL computes canonical criterion metrics/disposition and ranking before LIMIT; no JS post-limit re-ranking | P0 | NOT RUN |
+| A-37 | SQL/JS parity | SQL and explainability evaluator agree on fixtures for supported criteria, boundary values and dispositions | P0 | NOT RUN |
+| A-38 | Unknown/unsupported criteria | Unknown criteria fail closed or produce documented unsupported disposition; no silent permissive match | P1 | NOT RUN |
+| A-39 | Scope isolation | Agent sees only eligible assigned-lead matches/shortlists; manager scope follows agency policy | P0 | NOT RUN |
+| A-40 | Shortlist add/update | Only owner-approved capabilities `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update` are exposed and enforced | P0 | NOT RUN |
+| A-41 | Duplicate shortlist operation | Repeated add/update request is idempotent or returns documented conflict without duplicate rows | P1 | NOT RUN |
+| A-42 | Presented fail-closed guard | A shortlist item cannot be marked `presented` without accepted held-showing evidence for the same lead/property | P0 | NOT RUN |
+| A-43 | Calendar absence behavior | Until Gate B is accepted, the held-showing guard rejects presentation; tests must not bypass it | P0 | NOT RUN |
+
+Use fixed synthetic fixtures that cover exact matches, partial matches, excluded criteria, unavailable/stale properties, no-result cases, ranking ties, pagination/limit boundaries and cross-agent access. Record fixture IDs and expected ordering. Do not tune scoring thresholds during the test run.
+
+### G. Local Admin browser acceptance
+
+Run against Event Core proxy mode and disposable test database, with separate browser contexts for manager, Agent A and Agent B.
+
+| ID | Scenario | Expected result | Severity | Status |
+|---|---|---|---|---|
+| A-44 | Login/logout navigation | Correct authenticated state and session teardown; no stale privileged UI after logout | P0 | NOT RUN |
+| A-45 | Manager workflow | Manager can intake, inspect, assign and review permitted purchase lead activity | P1 | NOT RUN |
+| A-46 | Agent A workflow | Agent A sees assigned lead, requirements, matching results and shortlist controls permitted by policy | P1 | NOT RUN |
+| A-47 | Agent B isolation | Agent B cannot access Agent A's record by UI navigation, copied URL or direct API request | P0 | NOT RUN |
+| A-48 | Error/empty/loading states | API errors, no matches, stale catalogue and denied actions are explicit; no fake success | P1 | NOT RUN |
+| A-49 | Refresh/session behavior | Refresh and navigation preserve valid session state; expired session returns to safe login state | P1 | NOT RUN |
+
+Calendar/showing screens are intentionally excluded from Gate A because they are not integrated in main. Do not use prototype-only screens as evidence of canonical backend acceptance.
+
+## 5. CI execution plan
+
+The broad workflow is `.github/workflows/key-os-source-tree-ci.yml`. It includes source integrity, Local Admin tests, Event Core regression/build, Event Core server tests, disposable PostgreSQL 16 acceptance, session resolver spike and Argon2id native runtime. Its Node matrix is 22.23.4, 24 and 26; this expands to 15 jobs before other workflows.
+
+Execution order:
+
+1. Confirm PR/base/head SHA and workflow path filters. Ensure the workflow actually triggers for the tested files.
+2. Run package-level Node tests and build once on the exact candidate SHA.
+3. Run Local Admin PostgreSQL acceptance against its own disposable database.
+4. Run Event Core PostgreSQL acceptance against its own disposable database.
+5. Run migration-runner acceptance and preserve ledger/checksum evidence.
+6. Run browser acceptance against the same candidate SHA and disposable DB snapshot.
+7. Run the required CI matrix. Wait for every required job to finish; inspect logs, not just aggregate status.
+8. Record skipped, cancelled, queued, runner-unassigned and no-log jobs as NOT RUN/UNKNOWN.
+9. Repeat only failed or invalidated checks after a fix, then rerun the complete required acceptance set on the final candidate SHA.
+
+Do not dispatch the full matrix repeatedly for each stacked PR. Do not treat the standalone session-resolver spike job as proof that the integrated Event Core auth path is accepted. Do not treat the legacy `event-core-unit-tests.yml` workflow as a general PR check; its trigger is limited to a legacy branch push and manual dispatch.
+
+## 6. Defect severity and stop rules
+
+- **P0:** cross-user/role data access, auth/session/CSRF bypass, destructive migration/data loss, duplicate financial/business side effect, unauthorized mutation, false success or bypassed held-showing guard. Stop Gate A; no merge.
+- **P1:** core workflow unusable, incorrect ranking, broken audit/assignment, incorrect catalogue provenance, non-idempotent core intake, reproducible build/test failure. Gate A cannot pass.
+- **P2:** cosmetic or low-impact usability issue with safe workaround; document owner and due date. May be accepted only by explicit owner review and must not affect data/security correctness.
+
+Never downgrade severity merely to unblock a PR.
+
+## 7. Evidence record template
+
+Complete one record per test ID:
+
+| Field | Value |
+|---|---|
+| Test ID | A-__ |
+| Candidate full SHA | |
+| Environment / Node | |
+| PostgreSQL image + version | |
+| Database identity (no secrets) | |
+| Command or browser scenario | |
+| Expected result | |
+| Actual result | |
+| Exit code / HTTP result | |
+| Log or Actions URL | |
+| Fixture IDs (synthetic only) | |
+| Status | NOT RUN |
+| Defect link / notes | |
+| Reviewer and date | |
+
+At the end, attach:
+- test summary by ID and status;
+- all failed/skipped/blocked jobs with explanation;
+- migration ledger and checksum snapshot;
+- synthetic fixture manifest;
+- security/authorization negative-path evidence;
+- browser screenshots or trace IDs without personal data;
+- exact final tested SHA.
+
+## 8. Gate A decision template (reference only)
+
+Gate A may be marked PASS only if A-01 through A-49 are PASS or explicitly NOT APPLICABLE with a written reason approved by the owner. Any P0/P1 failure, unknown job, missing migration evidence or untested cross-agent isolation blocks PASS.
+
+A PASS may be considered evidence in a later Release Control review only; it does not automatically authorize another gate or task. It never authorizes production deployment, real customer data, live developer inventory writes, reminders, payment operations or public release.
+
+**Current decision: PREPARED / NOT EXECUTED / RELEASE BLOCKED.**
