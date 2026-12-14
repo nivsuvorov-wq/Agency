@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', calendar: { from: new Date().toISOString().slice(0,10), to: new Date(Date.now()+13*86400000).toISOString().slice(0,10), items: [], properties: [], draft: null, loading: false, error: '', propertiesError: '' }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', calendar: { from: new Date().toISOString().slice(0,10), to: new Date(Date.now()+13*86400000).toISOString().slice(0,10), items: [], properties: [], draft: null, feedback: [], feedbackEventId: null, feedbackLoading: false, feedbackError: '', loading: false, error: '', propertiesError: '' }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -258,6 +258,15 @@ async function loadCalendarEvents(){
   }catch(error){cal.properties=[];cal.propertiesError=error.message;}
   cal.loading=false;renderCrmWorkspace();
 }
+async function loadShowingFeedback(eventId){
+  const cal=crmState.calendar;cal.feedbackEventId=eventId;cal.feedbackLoading=true;cal.feedbackError='';cal.feedback=[];
+  renderCrmWorkspace();
+  try{
+    const result=await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId)+'/property-feedback');
+    if(cal.feedbackEventId===eventId)cal.feedback=Array.isArray(result.items)?result.items:[];
+  }catch(error){if(cal.feedbackEventId===eventId)cal.feedbackError=error.message;}
+  finally{if(cal.feedbackEventId===eventId){cal.feedbackLoading=false;renderCrmWorkspace();}}
+}
 function renderCalendarWorkspace(){
   const cal=crmState.calendar,manager=crmState.user?.role==='manager';
   const leads=crmState.leads||[],purchaseLeads=leads.filter(lead=>lead.request_type==='purchase'),agents=crmState.agents||[];
@@ -290,7 +299,17 @@ function renderCalendarWorkspace(){
     const actionButtons=(canComplete?'<button type="button" class="outline-button" data-cal-complete="'+esc(item.id)+'">'+(isShowing?'Завершить показ':'Завершить встречу')+'</button>':'')+
       (canCancel?'<button type="button" class="text-button" data-cal-cancel="'+esc(item.id)+'">Отменить</button>':'')+
       (isShowing&&item.status==='completed'&&!item.attendance_result?['held','buyer_no_show','other_not_held'].map((result)=>'<button type="button" class="outline-button" data-cal-attendance="'+esc(item.id)+'" data-attendance="'+result+'">'+({held:'Показ состоялся',buyer_no_show:'Клиент не пришёл',other_not_held:'Показ не состоялся'}[result])+'</button>').join(''):'');
-    return '<article class="crm-task"><div><strong>'+esc(item.title)+'</strong><small>'+(isShowing?'Показ':'Встреча')+' · '+esc(item.status)+' · '+esc(item.id)+'</small><time>'+esc(fmtDate(item.starts_at,true))+' — '+esc(fmtDate(item.ends_at,true))+'</time><small>Клиент: '+esc(item.contact_name||item.lead_id)+'</small>'+(item.responsible_agent_name?'<small>Ответственный: '+esc(item.responsible_agent_name)+'</small>':'')+(properties?'<small>Объекты: '+properties+'</small>':'')+(item.attendance_result?'<small>Итог: '+esc(item.attendance_result)+'</small>':'')+(attendees?'<small>Участники: '+attendees+'</small>':'')+'</div><div class="crm-task-actions">'+actionButtons+responseButtons+'</div></article>';
+    const canRecordFeedback=isShowing&&item.status==='completed'&&item.attendance_result==='held'&&item.responsible_agent_id===crmState.user?.id;
+    const feedbackOpen=cal.feedbackEventId===item.id;
+    const feedbackItems=feedbackOpen?cal.feedback.map(f=>{
+      const reactionNames={interested:'Заинтересован',considering:'Рассматривает',not_interested:'Не заинтересован',wants_another_showing:'Хочет посмотреть ещё'};
+      const history=Array.isArray(f.feedback_history)?f.feedback_history:[];
+      const historyHtml=history.length?'<details><summary>История ('+history.length+')</summary><ol>'+history.map(v=>'<li>Версия '+esc(v.version)+' · '+esc(reactionNames[v.reaction]||v.reaction)+' · '+esc(v.createdAt?fmtDate(v.createdAt,true):'')+(v.notes?' — '+esc(v.notes):'')+(v.correctionReason?' · Причина: '+esc(v.correctionReason):'')+'</li>').join('')+'</ol></details>':'';
+      const correction=f.feedback_id?'<label>Причина исправления<textarea name="correctionReason" required maxlength="1000"></textarea></label>':'';
+      return '<form class="crm-showing-property-feedback" data-property-feedback-form data-event-id="'+esc(item.id)+'" data-lead-id="'+esc(item.lead_id)+'" data-property-id="'+esc(f.property_id)+'"><strong>'+esc((f.project_name||'ЖК')+' · '+(f.unit_number||'Объект'))+' · '+(f.version?'версия '+esc(f.version):'ещё не оценён')+'</strong>'+historyHtml+'<label>Реакция покупателя<select name="reaction" required><option value="" '+(!f.feedback_id?'selected':'')+' disabled>Выберите реакцию</option>'+[['interested','Заинтересован'],['considering','Рассматривает'],['not_interested','Не заинтересован'],['wants_another_showing','Хочет посмотреть ещё']].map(([v,n])=>'<option value="'+v+'" '+(f.reaction===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Комментарий по объекту<textarea name="notes" maxlength="5000">'+esc(f.notes||'')+'</textarea></label>'+correction+'<button type="submit" class="outline-button">Сохранить реакцию</button><p class="crm-form-error" role="alert"></p></form>';
+    }).join(''):'';
+    const feedbackPanel=canRecordFeedback?'<div class="crm-showing-feedback">'+(feedbackOpen?'<button type="button" class="text-button" data-cal-feedback-close="'+esc(item.id)+'">Скрыть реакции</button>'+(cal.feedbackLoading?'<p>Загружаем реакции…</p>':cal.feedbackError?'<p class="crm-form-error" role="alert">'+esc(cal.feedbackError)+'</p>':feedbackItems||'<p class="crm-hint">У этого показа нет связанных объектов.</p>'):'<button type="button" class="outline-button" data-cal-feedback-open="'+esc(item.id)+'">Зафиксировать реакцию по объектам</button>')+'</div>':'';
+    return '<article class="crm-task"><div><strong>'+esc(item.title)+'</strong><small>'+(isShowing?'Показ':'Встреча')+' · '+esc(item.status)+' · '+esc(item.id)+'</small><time>'+esc(fmtDate(item.starts_at,true))+' — '+esc(fmtDate(item.ends_at,true))+'</time><small>Клиент: '+esc(item.contact_name||item.lead_id)+'</small>'+(item.responsible_agent_name?'<small>Ответственный: '+esc(item.responsible_agent_name)+'</small>':'')+(properties?'<small>Объекты: '+properties+'</small>':'')+(item.attendance_result?'<small>Итог: '+esc(item.attendance_result)+'</small>':'')+(attendees?'<small>Участники: '+attendees+'</small>':'')+feedbackPanel+'</div><div class="crm-task-actions">'+actionButtons+responseButtons+'</div></article>';
   }).join('');
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Календарь</h1><p class="crm-muted">Встречи с покупателями, показы объектов и фиксация результата.</p></div><button class="outline-button" type="button" data-cal-refresh>Обновить ↻</button></header>'+
     '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="calendar" class="active">Календарь</button></nav>'+
@@ -751,6 +770,10 @@ document.addEventListener('change',event=>{
   if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
 });
 document.addEventListener('click',async event=>{
+  const feedbackOpen=event.target.closest('[data-cal-feedback-open]');
+  const feedbackClose=event.target.closest('[data-cal-feedback-close]');
+  if(feedbackOpen){await loadShowingFeedback(feedbackOpen.dataset.calFeedbackOpen);return;}
+  if(feedbackClose){crmState.calendar.feedbackEventId=null;crmState.calendar.feedback=[];crmState.calendar.feedbackError='';renderCrmWorkspace();return;}
   const refresh=event.target.closest('[data-cal-refresh]');
   if(refresh){await loadCalendarEvents();return;}
   const complete=event.target.closest('[data-cal-complete]');
@@ -773,4 +796,22 @@ document.addEventListener('click',async event=>{
     toast(complete?'Событие завершено.':cancel?'Событие отменено.':attendance?'Результат показа сохранён.':'Ответ на приглашение сохранён.');
     await loadCalendarEvents();
   }catch(error){toast(error.message,'error');button.disabled=false;}
+});
+
+
+document.addEventListener('submit',async event=>{
+  const form=event.target.closest('[data-property-feedback-form]');
+  if(!form)return;
+  event.preventDefault();
+  const data=new FormData(form),button=form.querySelector('button[type="submit"]'),errorNode=form.querySelector('.crm-form-error');
+  const requestId=form.dataset.requestId||(form.dataset.requestId=crypto.randomUUID());
+  const body={reaction:data.get('reaction'),notes:data.get('notes')||'',idempotencyKey:requestId};
+  if(data.has('correctionReason'))body.correctionReason=data.get('correctionReason');
+  button.disabled=true;errorNode.textContent='';
+  try{
+    await crmRequest('/api/crm/leads/'+encodeURIComponent(form.dataset.leadId)+'/calendar-events/'+encodeURIComponent(form.dataset.eventId)+'/properties/'+encodeURIComponent(form.dataset.propertyId)+'/feedback',{method:'POST',body});
+    delete form.dataset.requestId;
+    toast('Реакция по объекту сохранена.');
+    await loadShowingFeedback(form.dataset.eventId);
+  }catch(error){errorNode.textContent=error.message;button.disabled=false;}
 });
