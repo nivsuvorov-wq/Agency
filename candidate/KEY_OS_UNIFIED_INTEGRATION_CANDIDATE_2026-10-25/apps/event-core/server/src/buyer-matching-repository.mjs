@@ -335,6 +335,9 @@ export function createBuyerMatchingRepository(pool){
       WHERE r.lead_id=$1::uuid AND si.id=$2::uuid FOR UPDATE OF si`,[leadId,itemId]);
     if(!current.rowCount){await client.query('ROLLBACK');return null;}
     const before=current.rows[0];
+    if (data.status !== undefined && data.status !== before.status) {
+     throw invalid('shortlist_status_transition_policy_not_approved');
+    }
     if (['presented','interested'].includes(data.status)) {
      const requirement = await client.query(
       'SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',
