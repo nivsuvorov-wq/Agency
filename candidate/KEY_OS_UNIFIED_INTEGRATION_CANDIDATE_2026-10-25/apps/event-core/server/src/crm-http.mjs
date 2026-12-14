@@ -302,11 +302,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: result });
       }
 
-      const buyerMatchingMatch = path.match(/^\\/api\\/crm\\/leads\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\/buyer-matching$/i);
+      const buyerMatchingMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-matching$', 'i'));
       if (buyerMatchingMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
         if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (!['agent', 'manager'].includes(principal.role)) return fail(403, 'forbidden');
         const leadId = buyerMatchingMatch[1];
         const [current, suggestions] = await Promise.all([
           buyerMatchingRepository.get(principal, leadId),
@@ -318,7 +319,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           suggestions: suggestions.items || []
         });
       }
-      const buyerRequirementMatch = path.match(/^\\/api\\/crm\\/leads\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\/buyer-requirement$/i);
+      const buyerRequirementMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-requirement$', 'i'));
       if (buyerRequirementMatch) {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
@@ -335,7 +336,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const result = await buyerMatchingRepository.save(principal, buyerRequirementMatch[1], body);
         return result ? json(200, { requirement: result.requirement, shortlist: result.items }) : fail(404, 'not_found');
       }
-      const shortlistAddMatch = path.match(/^\\/api\\/crm\\/leads\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\/shortlist$/i);
+      const shortlistAddMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/shortlist$', 'i'));
       if (shortlistAddMatch) {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
@@ -354,7 +355,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const result = await buyerMatchingRepository.addProperty(principal, shortlistAddMatch[1], body.propertyId, body);
         return result ? json(result.duplicate ? 200 : 201, result) : fail(404, 'not_found');
       }
-      const shortlistUpdateMatch = path.match(/^\\/api\\/crm\\/leads\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\/shortlist\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+      const shortlistUpdateMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/shortlist/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i'));
       if (shortlistUpdateMatch) {
         if (method !== 'PATCH') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
