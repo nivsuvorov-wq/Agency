@@ -45,7 +45,7 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 - No Node.js tests, disposable PostgreSQL, browser/E2E, CI, or production acceptance has been run for this review branch.
 - Buyer Matching's full matching SQL/JS parity and shortlist scenarios still require disposable PostgreSQL and Node acceptance.
 - A complete shortlist status transition graph requires owner approval before any status-changing UI is re-enabled.
-- Showing feedback, follow-up automation, reminder delivery, and booking/commission workflows remain separate downstream work; held attendance is evidence, not a booking or commission basis.
+- The first held-showing feedback increment now reuses the existing interaction + next-task command in PR #185: only the current responsible agent can submit a constrained reaction after a completed, held, ended showing; the showing ID is rechecked and stored on the interaction. This is source-only and unverified. Per-property structured feedback, no-show automation, reminder delivery, and booking/commission workflows remain separate downstream work; held attendance and feedback are not a booking or commission basis.
 
 ## Required acceptance sequence
 
