@@ -87,7 +87,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
      LEFT JOIN key_contacts c ON c.id=e.contact_id LEFT JOIN key_users u ON u.id=e.created_by
      LEFT JOIN key_users ru ON ru.id=e.responsible_agent_id
-     WHERE e.starts_at >= $1::timestamptz AND e.starts_at < $2::timestamptz AND ${scope}
+     WHERE e.ends_at > $1::timestamptz AND e.starts_at < $2::timestamptz AND ${scope}
      ORDER BY e.starts_at,e.id LIMIT 500`,[a,b,principal.userId,assigneeId]);
    return r.rows;
   },
