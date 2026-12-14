@@ -283,7 +283,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!actionAllowed) return fail(403, 'forbidden');
 
         const body = request?.body;
-        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask'];
+        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask', 'calendarEventId'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowedBodyKeys.includes(key)) ||
             typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() ||
@@ -293,6 +293,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             (body.outcome != null && typeof body.outcome !== 'string') ||
             (body.notes != null && typeof body.notes !== 'string')) {
           return fail(400, 'invalid_interaction_payload');
+        }
+        if (body.calendarEventId != null &&
+            (!UUID.test(body.calendarEventId) || body.channel !== 'meeting' ||
+             !['interested','considering','not_interested','wants_another_showing'].includes(body.outcome))) {
+          return fail(400, 'invalid_showing_feedback_payload');
         }
         const nextTask = body.nextTask;
         const allowedTaskKeys = ['title', 'description', 'dueAt', 'priority'];
@@ -322,6 +327,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           occurredAt: body.occurredAt,
           outcome: body.outcome,
           notes: body.notes,
+          calendarEventId: body.calendarEventId ?? null,
           nextTask: {
             title: nextTask.title,
             description: nextTask.description,
