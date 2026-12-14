@@ -26,6 +26,10 @@
 - [Migration runner contract](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — safety contract; не означает применение миграций.
 - [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — статические находки по calendar migration candidate.
 
+## Current PR supporting evidence
+
+- [End-to-end architecture audit](audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md) — supporting architecture evidence; subordinate to Release Control.
+
 ## Repository stabilization evidence
 
 - [Repository cleanup inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — классификация файлов, PR и подтверждённых дубликатов.

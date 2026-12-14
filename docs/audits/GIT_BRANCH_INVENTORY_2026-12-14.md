@@ -7,10 +7,10 @@
 ## Summary
 
 - Branch refs: **229**
-- PR records returned: **194** (15 open, 133 merged, 46 closed without merge).
-- Branches used as open PR heads: **15**.
-- Branches used as open PR bases: **12** (these are dependencies and must remain).
-- Branches used as merged PR heads: **127** (includes `main`, which is not a deletion candidate). Of these, **124** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10). Excluding `main`, 124 exact-match refs are technical deletion candidates, subject to explicit approval.
+- PR records returned: **194** (14 open, 134 merged, 46 closed without merge).
+- Branches used as open PR heads: **14**.
+- Branches used as open PR bases: **11** (these are dependencies and must remain).
+- Branches used as merged PR heads: **128** (includes `main`, which is not a deletion candidate). Of these, **125** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10). Excluding `main`, 125 exact-match refs are technical deletion candidates, subject to explicit approval.
 - Branches used as closed-unmerged PR heads: **46**.
 - Backup refs: **22**.
 - Branches with no current PR head/base association and not in backup namespace: **19**.
@@ -40,12 +40,12 @@ Counts overlap where a branch participates in more than one PR role. `main` is e
 | #201 | `prep/ap01-calendar-migration-029-2026-12-14` | `feat/showing-feedback-runtime-http-ui` | OPEN / DRAFT |
 | #202 | `prep/ap01-attachment-migration-028-2026-12-14` | `prep/ap01-calendar-migration-029-2026-12-14` | OPEN / DRAFT |
 | #204 | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `prep/ap01-attachment-migration-028-2026-12-14` | OPEN / DRAFT |
-| #188 | `chore/repository-cleanup-governance-2026-12-14` | `main` | OPEN / DRAFT |
-| #189 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `chore/repository-cleanup-governance-2026-12-14` | OPEN / DRAFT |
+| #189 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `main` | OPEN / DRAFT |
+
 | #190 | `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `docs/key-os-end-to-end-architecture-audit-2026-12-14` | OPEN / DRAFT |
 | #192 | `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `main` | OPEN / DRAFT |
 
-The calendar/showing stack is #180 → #181 → #182 → #183 → #184 → #186 → #187, with #196 as a distinct event-level feedback follow-up. AP-01 is #201 → #202 → #204. Do not merge intermediate migration states independently; the final #204 candidate keeps 028/029 and dependent AP-01 files deferred. #185, #191, #193–#195, #197–#200 and #203 are closed as superseded; their branch refs remain for provenance. #188 is the repository cleanup vehicle; #189/#190 are supporting documentation descendants. #192 is the consolidated Buyer Matching hardening PR.
+The calendar/showing stack is #180 → #181 → #182 → #183 → #184 → #186 → #187, with #196 as a distinct event-level feedback follow-up. AP-01 is #201 → #202 → #204. Do not merge intermediate migration states independently; the final #204 candidate keeps 028/029 and dependent AP-01 files deferred. #185, #191, #193–#195, #197–#200 and #203 are closed as superseded; their branch refs remain for provenance. PR #188 is merged; #189/#190 are supporting documentation PRs. #192 is the consolidated Buyer Matching hardening PR.
 
 ## Unassociated branch compare results against main
 
@@ -114,7 +114,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `chore/key-os-repository-organization-2026-10-31` | `d00b04e84eff` | MERGED PR HEAD — delete candidate; verify SHA | #2 merged |
 | `chore/node22-engine-support-2026-11-01` | `6616b6ba5137` | MERGED PR HEAD — delete candidate; verify SHA | #66 merged |
 | `chore/repair-event-core-server-lockfile` | `ae297d9cff4d` | NO CURRENT PR — diverged, ahead 1; unique lockfile commit; inspect before removal. | — |
-| `chore/repository-cleanup-governance-2026-12-14` | see live PR #188 | OPEN PR HEAD — keep | #188 open |
+| `chore/repository-cleanup-governance-2026-12-14` | `82be8cb3da1f` | MERGED PR HEAD — retained as provenance; no deletion | #188 merged |
 | `chore/repository-foundation-2026-10-31` | `b6617717f2a0` | MERGED PR HEAD — delete candidate; verify SHA | #1 merged |
 | `ci/key-os-postgres16-acceptance-2026-10-31` | `919a037c424d` | MERGED PR HEAD — delete candidate; verify SHA | #4 merged |
 | `ci/node-compatibility-matrix-2026-11-01` | `036b4d1085a5` | MERGED PR HEAD — delete candidate; verify SHA | #57 merged |
