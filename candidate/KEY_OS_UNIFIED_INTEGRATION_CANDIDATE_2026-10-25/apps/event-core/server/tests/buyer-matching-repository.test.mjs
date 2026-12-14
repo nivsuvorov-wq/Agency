@@ -62,7 +62,7 @@ test('agent repository scope is restricted to assigned leads before reading buye
   assert.equal(result, null);
   const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
   assert.deepEqual(scope.values, [leadId, 'agent', agentId]);
-  assert.match(scope.sql, /l\\.request_type='purchase'/);
+  assert.match(scope.sql, /l\.request_type='purchase'/);
   assert.equal(pool.calls.some(call => call.sql?.includes('key_buyer_requirements')), false);
 });
 
@@ -75,7 +75,7 @@ test('manager repository scope can read agency-wide lead buyer requirements', as
   assert.deepEqual(result.items, []);
   const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
   assert.deepEqual(scope.values, [leadId, 'manager', managerId]);
-  assert.match(scope.sql, /l\\.request_type='purchase'/);
+  assert.match(scope.sql, /l\.request_type='purchase'/);
 });
 
 test('saving an empty property type preserves the non-null legacy apartment default', async () => {
