@@ -114,7 +114,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `chore/ci-consolidation-2026-10-31` | `983ed3f5c4fb` | MERGED PR HEAD — delete candidate; verify SHA | #7 merged |
 | `chore/key-os-repository-organization-2026-10-31` | `d00b04e84eff` | MERGED PR HEAD — delete candidate; verify SHA | #2 merged |
 | `chore/node22-engine-support-2026-11-01` | `6616b6ba5137` | MERGED PR HEAD — delete candidate; verify SHA | #66 merged |
-| `chore/post-stabilization-control-refresh-2026-12-14` | `6e4c5dc8d3a8` | POST-MERGE FOLLOW-UP REF — PR #205 merged; branch advanced for PR #207 inventory refresh; preserve, no deletion | #205 follow-up |
+| `chore/post-stabilization-control-refresh-2026-12-14` | `6e4c5dc8d3a8` | PR #205 merged head at snapshot; same ref later reused for post-snapshot PR #208 inventory refresh; preserve, no deletion | #205 / #208 follow-up |
 | `chore/repair-event-core-server-lockfile` | `ae297d9cff4d` | NO CURRENT PR — diverged, ahead 1; unique lockfile commit; inspect before removal. | — |
 | `chore/repository-cleanup-governance-2026-12-14` | `82be8cb3da1f` | MERGED PR HEAD — retained as provenance; no deletion | #188 merged |
 | `chore/repository-foundation-2026-10-31` | `b6617717f2a0` | MERGED PR HEAD — delete candidate; verify SHA | #1 merged |
@@ -315,6 +315,6 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 
 **No branch refs were deleted.** The current GitHub connection does not expose a branch-delete operation. Closed PRs retain their branch refs; deletion candidates remain documented pending a supported deletion path. Also, the divergent no-PR branches and closed-unmerged PR heads require semantic preservation checks before any destructive cleanup.
 
-Snapshot note: 18 branch refs were added since the earlier 213-ref inventory; all 18 are associated with PR heads. No new unassociated branch appeared. This snapshot reflects 231 refs and 196 PR records (12 open, 138 merged, 46 closed-unmerged) at main `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`. PR #205's branch has advanced to follow-up inventory work at `6e4c5dc8d3a8`; it remains preserved. PR #206's branch is retained as a merged PR head. No branch refs were deleted.
+Snapshot note: 18 branch refs were added since the earlier 213-ref inventory; all 18 were associated with PR heads. No new unassociated branch appeared at capture. This snapshot reflects 231 refs and 196 PR records (12 open, 138 merged, 46 closed-unmerged) at main `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`. PR #205's branch was at `6e4c5dc8d3a8` at capture and was later reused for post-snapshot PR #208. PR #206's branch is retained as a merged PR head. PR #207 created one new branch after capture; current branch count is 232. PR #208 reuses the existing #205 branch. No branch refs were deleted.
 
 Deletion candidates are not an active task queue and are not authorized for removal. The 22 backup checkpoints, 4 behind-only unassociated refs, 15 divergent unassociated refs and merged-PR head refs remain preserved. Revisit only when a supported branch-delete operation is available and the owner authorizes the exact refs.
