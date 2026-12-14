@@ -37,7 +37,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - PR #188 removes four exact-blob duplicates: duplicate ZIP, root object-capability registry copy, deferred migration 024 copy and deferred migration 062 copy. Canonical copies remain. These removals are candidate-only until #188 is reviewed and merged.
 - The PR #188 candidate tree has 913 tracked files: 248 docs, 559 candidate, 465 Event Core, 74 Local Admin, 100 Event Core SQL, 29 archive and 13 ZIP files. This is distinct from the 911-file main source snapshot.
 - `docs/DEVELOPMENT_CONTROL.md` is absent from current `main` and the #188 candidate; Release Control remains the sole active control.
-- PR #189 and #190 are documentation-only descendants of #188, refreshed to their current bases (0 commits behind at last compare). Their architecture and Gate A content is reference-only and subordinate to Release Control.
+- PR #189 and #190 are documentation-only descendants of #188. Their exact branch heads and base relationships are recorded in the branch inventory; both remain Draft and their architecture/Gate A content is reference-only and subordinate to Release Control.
 - All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. PR #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
 
 **Remaining**
@@ -45,7 +45,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 2. After #188 is accepted and merged, review #189 then #190 in dependency order. Both remain Draft documentation evidence, not independent work plans or test authorization.
 3. PR #192 remains an open Draft hardening candidate. Its source/test changes are not executed; Node and disposable PostgreSQL acceptance remain NOT RUN.
 4. PR #196 remains DIRTY and must be preserved until its base conflict is resolved; do not force-push, merge or close it.
-5. PRs #180–#187 and #201–#204 remain one dependent calendar/showing/attachment candidate stack. #204 is the final AP-01 candidate and keeps all AP-01 migrations deferred; do not merge intermediate migration states independently.
+5. PRs #180–#187 and #201–#204 remain one dependent calendar/showing/attachment candidate stack. Parent/child branch ancestry has been reconciled through merge commits. #204 is the final AP-01 candidate and keeps all AP-01 migrations deferred; do not merge intermediate migration states independently.
 6. Branch refs have not been deleted. The available GitHub connection has no branch-delete operation; 124 merged-PR-head refs are only technical deletion candidates pending exact live-SHA review, a supported deletion path and owner authorization.
 
 **Repository stabilization exit criteria**
