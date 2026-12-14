@@ -4,7 +4,7 @@ const denied=()=>Object.assign(new Error('forbidden'),{status:403,code:'KEY_CRM_
 const invalid=code=>Object.assign(new Error(code),{status:400,code:'KEY_CRM_VALIDATION_ERROR'});
 const notFound=()=>Object.assign(new Error('not_found'),{status:404});
 const conflict=code=>Object.assign(new Error(code),{status:409,code:'KEY_CRM_CONFLICT'});
-function principalOk(p){if(!p||p.active!==true||p.role!=='agent'||!UUID.test(p.userId||''))throw denied();}
+function principalOk(p){if(!p||p.active!==true||!['agent','manager'].includes(p.role)||!UUID.test(p.userId||''))throw denied();}
 function requiredText(v,key,max){if(typeof v!=='string'||!v.trim()||v.trim().length>max)throw invalid('invalid_'+key);return v.trim();}
 function optionalText(v,key,max){if(v==null)return '';if(typeof v!=='string'||v.length>max)throw invalid('invalid_'+key);return v.trim();}
 function validateInput(input){
@@ -30,7 +30,7 @@ export function createCrmShowingFeedbackRepository(pool){
    if(!event.rowCount)throw notFound();
    const e=event.rows[0];
    if(e.event_purpose!=='showing')throw invalid('event_not_showing');
-   if(e.responsible_agent_id!==principal.userId)throw denied();
+   if(principal.role==='agent'&&e.responsible_agent_id!==principal.userId)throw denied();
    const result=await pool.query(
     `SELECT p.id AS property_id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.external_availability AS property_status,
        latest.id AS feedback_id,latest.version,latest.reaction,latest.notes,latest.created_at,latest.actor_id,
@@ -58,6 +58,8 @@ export function createCrmShowingFeedbackRepository(pool){
   },
   async record(principal,leadId,eventId,propertyId,input){
    principalOk(principal);
+   // Managers have agency-wide read access, but feedback authorship remains with the responsible agent.
+   if(principal.role!=='agent')throw denied();
    if(!UUID.test(leadId||'')||!UUID.test(eventId||'')||!UUID.test(propertyId||''))throw invalid('invalid_resource_id');
    const value=validateInput(input),client=await pool.connect();
    try{
