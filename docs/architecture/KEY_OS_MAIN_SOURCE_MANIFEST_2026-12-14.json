@@ -350,7 +350,7 @@
           {
             "number": 180,
             "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "scope": "sparse migration-version ledger foundation; parked prerequisite/base for calendar stack, not calendar feature implementation"
           },
           {
             "number": 181,
@@ -384,8 +384,8 @@
           },
           {
             "number": 196,
-            "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "status": "OPEN_DRAFT_DIRTY",
+            "scope": "distinct event-level showing feedback/next-task integration; DIRTY, preserve and reconcile with #187 before review"
           },
           {
             "number": 201,
@@ -415,7 +415,7 @@
         ],
         "acceptance_boundary": "A-42/A-43 test only the fail-closed held-showing dependency; they do not accept calendar/showing functionality.",
         "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "Not mounted in current CRM runtime/BFF; dependent PR stack remains Draft; migration chain deferred; no Gate A feature acceptance.",
+        "next_blocker": "Current CRM runtime/BFF does not mount calendar/showing. PR #180 is a parked sparse migration-ledger prerequisite; #181–#187 are the dependent calendar/showing stack; #196 is a separate DIRTY event-level feedback candidate; #201–#204 are deferred AP-01 migration candidates. None is merged or accepted.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
