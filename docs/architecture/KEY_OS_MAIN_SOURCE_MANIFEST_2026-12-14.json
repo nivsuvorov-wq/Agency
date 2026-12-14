@@ -51,75 +51,93 @@
   "capabilities": [
     {
       "id": "auth_sessions",
-      "status": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED"
+      "status": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED",
+      "catalog_section": "§4.1"
     },
     {
       "id": "crm_leads_tasks_assignment_interactions",
-      "status": "SOURCE_MOUNTED_PARTIAL_NOT_ACCEPTED"
+      "status": "SOURCE_MOUNTED_PARTIAL_NOT_ACCEPTED",
+      "catalog_section": "§4.2"
     },
     {
       "id": "buyer_purchase_manual_intake",
-      "status": "SOURCE_MOUNTED_PARTIAL_PROVIDER_E2E_NOT_ACCEPTED"
+      "status": "SOURCE_MOUNTED_PARTIAL_PROVIDER_E2E_NOT_ACCEPTED",
+      "catalog_section": "§4.3"
     },
     {
       "id": "developer_project_property_catalogue",
-      "status": "EVENT_CORE_MOUNTED_BFF_ROUTE_WIRED_NOT_ACCEPTED"
+      "status": "EVENT_CORE_MOUNTED_BFF_ROUTE_WIRED_NOT_ACCEPTED",
+      "catalog_section": "§4.4"
     },
     {
       "id": "buyer_requirements_matching",
-      "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN_NOT_ACCEPTED; TESTS_AUTHORED_NOT_RUN; MIGRATIONS_024_025_REGISTERED_NOT_APPLIED; HARDENING_PR_192_DRAFT"
+      "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN_NOT_ACCEPTED; TESTS_AUTHORED_NOT_RUN; MIGRATIONS_024_025_REGISTERED_NOT_APPLIED; HARDENING_PR_192_DRAFT",
+      "catalog_section": "§4.5"
     },
     {
       "id": "calendar_showings_feedback",
-      "status": "SOURCE_ONLY_NOT_MOUNTED"
+      "status": "SOURCE_ONLY_NOT_MOUNTED",
+      "catalog_section": "§4.6"
     },
     {
       "id": "booking_deal_lifecycle_documents",
-      "status": "PARTIAL_SCHEMA_AND_REPOSITORIES_NOT_MOUNTED"
+      "status": "PARTIAL_SCHEMA_AND_REPOSITORIES_NOT_MOUNTED",
+      "catalog_section": "§4.7"
     },
     {
       "id": "finance_core",
-      "status": "SCHEMA_REPOSITORIES_NOT_MOUNTED"
+      "status": "SCHEMA_REPOSITORIES_NOT_MOUNTED",
+      "catalog_section": "§4.8"
     },
     {
       "id": "background_jobs",
-      "status": "SCHEMA_REPOSITORY_WORKER_SCHEDULER_PRESENT_SEPARATE_ENTRYPOINTS"
+      "status": "SCHEMA_REPOSITORY_WORKER_SCHEDULER_PRESENT_SEPARATE_ENTRYPOINTS",
+      "catalog_section": "§4.9"
     },
     {
       "id": "cfo_cockpit",
-      "status": "ISOLATED_UI_AND_CALCULATION_CORE_NOT_LEDGER_CONNECTED"
+      "status": "ISOLATED_UI_AND_CALCULATION_CORE_NOT_LEDGER_CONNECTED",
+      "catalog_section": "§4.11"
     },
     {
       "id": "voice_transcription",
-      "status": "HTTP_HANDLER_MOUNTED_PROVIDER_AND_BROWSER_ACCEPTANCE_NOT_VERIFIED"
+      "status": "HTTP_HANDLER_MOUNTED_PROVIDER_AND_BROWSER_ACCEPTANCE_NOT_VERIFIED",
+      "catalog_section": "§4.9"
     },
     {
       "id": "advanced_crm_search_saved_views_metadata_record_pages",
-      "status": "SOURCE_ONLY_NOT_MOUNTED"
+      "status": "SOURCE_ONLY_NOT_MOUNTED",
+      "catalog_section": "§4.10"
     },
     {
       "id": "object_capability_registry",
-      "status": "MULTIPLE_SOURCE_VERSIONS_NOT_SELECTED_OR_MOUNTED"
+      "status": "MULTIPLE_SOURCE_VERSIONS_NOT_SELECTED_OR_MOUNTED",
+      "catalog_section": "§4.10"
     },
     {
       "id": "marketing_campaign_spend_attribution_analytics",
-      "status": "SOURCE_ONLY_NOT_END_TO_END"
+      "status": "SOURCE_ONLY_NOT_END_TO_END",
+      "catalog_section": "§4.9"
     },
     {
       "id": "crm_sales_analytics_agent_kpi",
-      "status": "SOURCE_ONLY_NOT_MOUNTED"
+      "status": "SOURCE_ONLY_NOT_MOUNTED",
+      "catalog_section": "§4.10"
     },
     {
       "id": "attachments_storage_scanning",
-      "status": "SOURCE_ONLY_DEFERRED_SCHEMA_NO_ACCEPTED_USER_FLOW"
+      "status": "SOURCE_ONLY_DEFERRED_SCHEMA_NO_ACCEPTED_USER_FLOW",
+      "catalog_section": "§4.9"
     },
     {
       "id": "tochka_bank_statement_import",
-      "status": "SOURCE_ONLY_NO_LIVE_BANK_INTEGRATION"
+      "status": "SOURCE_ONLY_NO_LIVE_BANK_INTEGRATION",
+      "catalog_section": "§4.8"
     },
     {
       "id": "local_admin_postgres_repository_adapter",
-      "status": "SOURCE_PRESENT_NOT_USED_BY_CURRENT_SERVER_ENTRYPOINT"
+      "status": "SOURCE_PRESENT_NOT_USED_BY_CURRENT_SERVER_ENTRYPOINT",
+      "catalog_section": "§3"
     }
   ],
   "business_scope": {
@@ -198,5 +216,6 @@
     "not_run": "Required runtime, database, browser, security or CI acceptance has not been executed.",
     "accepted": "May be used only when the exact candidate SHA has passed its required acceptance and Release Control records that evidence.",
     "draft_pr": "Candidate/provenance only; not main implementation and not accepted."
-  }
+  },
+  "capability_linkage_rule": "Each capability ID maps to the row with the same ID in KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md §6. The catalog is the human-readable source of truth; this manifest is its machine-readable mirror."
 }
