@@ -14,7 +14,7 @@
 ### Authority and product objective
 - This file is the single ordered release backlog and execution control for the first operational KEY OS release. Do not create another master roadmap, parallel readiness tracker or competing task sequence.
 - Product objective: one integrated agency workflow from first buyer inquiry through qualification, shortlist, showing, developer-confirmed booking, signed contract and reconciled management/finance visibility.
-- Current implementation truth is the exact source on `main` plus explicitly identified, unmerged candidate diffs. A draft PR is not an accepted capability. The current `main` HEAD at this checkpoint is `f725d9b932b00126ba36fc9d2db1870830186aaf`.
+- Current implementation truth is the exact source on `main` plus explicitly identified, unmerged candidate diffs. A draft PR is not an accepted capability. The `main` source HEAD immediately before this control update was `f725d9b932b00126ba36fc9d2db1870830186aaf`; this checkpoint was committed to `main` as `5c6caf0d78c4f21a2d6bd73c3e77c00a4bee7a42`.
 - Product status remains `INTERNAL_ONLY / NOT_RELEASE_READY`. Source presence, static inspection, authored tests and mergeability are not runtime acceptance.
 
 ### Current gate and approved order
