@@ -81,6 +81,7 @@ export function createBuyerMatchingRepository(pool){
   const result=await client.query(
    `SELECT l.lead_id FROM key_leads l
     WHERE l.lead_id=$1::uuid
+      AND l.request_type='purchase'
       AND ( ($2='manager') OR ($2='agent' AND l.responsible_user_id=$3::uuid) )
     FOR UPDATE`,[leadId,principal.role,principal.userId]);
   return result.rowCount>0;
