@@ -8,6 +8,7 @@
 - [Catalogue A1 static review (unverified)](audits/CATALOGUE_A1_STATIC_REVIEW_UNVERIFIED_2026-12-13.md) — сохранённая историческая заметка с явным предупреждением об ошибочной ссылке на PR #145; не является подтверждённым аудитом.
 
 - [Сквозной архитектурный аудит KEY OS (2026-12-14)](audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md) — актуальная карта buyer-to-commission: runtime wiring, миграции, PR #180–#187, acceptance gates и реальные блокеры.
+- [Gate A Acceptance Matrix (2026-12-14)](audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md) — 49 проверок auth, CRM, каталога, Buyer Matching, PostgreSQL и Local Admin; команды, критерии PASS/FAIL, safety envelope и шаблон evidence. Подготовлено, тесты не запускались.
 - **[Актуальный каталог реализации main (2026-12-14)](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md)** — что есть в коде, что подключено, что частично, что ещё не принято; основной источник против повторной разработки.
 - [Машиночитаемый manifest main](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — SHA среза, количество файлов, canonical paths и capability statuses.
 - Старые аудиты с датами 2026-12-11…13 являются историческими срезами. Если их выводы о main/donor расходятся с каталогом от 2026-12-14, использовать новый каталог и проверять код на текущем HEAD.
