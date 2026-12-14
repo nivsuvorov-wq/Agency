@@ -172,3 +172,35 @@ No tests, PostgreSQL, browser acceptance, migrations or deployment were executed
 ## 8. AP-00 current-main correction (2026-12-13)
 
 The later AP-00 direct source review is authoritative for the current main baseline: `docs/audits/KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`. It confirms that main already owns `020_crm_history_integrity.sql`; therefore the bounded catalogue donor migration `020_real_estate_catalog.sql` in PR #168 cannot be imported as numbered. The complete PR #145 donor filename inventory also reveals duplicate prefixes 020, 021, 022 and 023; the evolved phase2 branch adds duplicate prefixes 030 and 061. The dedicated catalogue, Buyer Matching v2, deal lifecycle and showing/property-link repositories remain donor-only/missing from main. Do not rely on older statements in this extraction map as evidence of main integration; use AP-00 plus the current traceability matrix.
+
+
+## 9. Current-main ancestry and path correction — 2026-12-15
+
+**This section supersedes the earlier PR-status, branch-divergence and “missing from main” statements above wherever they conflict.** The original extraction map remains historical provenance; it is not the current implementation authority or task order.
+
+### 9.1 Live PR and ancestry facts
+
+- PR #145 is **CLOSED / MERGED** (2026-12-13T22:01:39Z) into its declared base branch, feature/local-admin-task-status-actions. Base SHA: 3563e70c7eecfca8e4adaacbe2cc049fbcdc1a1a. Head branch: feature/key-os-twenty-workspace-foundation. Head SHA: 27124329e1b2cd1e0f994f1a0991fbcebb117a45. Merge commit: 6942d8a799cf8239c103b4f951b240ebb8510f81.
+- PR #151 is **CLOSED / UNMERGED**. Its base is feature/key-os-twenty-workspace-foundation at 27124329e1b2cd1e0f994f1a0991fbcebb117a45; its head is feature/key-os-workflow-steps-integrated at 1fa2084685d6b5cb7eb2436139e1cf3542be9880.
+- At current main 3d9e6e67141478c7829a175774a99d3c831e23d7, PR #145's head and merge commit are ancestors of main (main is respectively 4,680 and 4,679 commits ahead, 0 behind). PR #151's head is also an ancestor of main (6,207 ahead, 0 behind). Thus these PRs' commit histories are reachable from main even though PR #145 merged into a feature branch and PR #151 itself did not merge.
+- The earlier 1,836/62 and 5,292/70 branch comparisons are historical snapshots, not current ancestry status.
+
+### 9.2 Current-main source-path correction
+
+The following paths are present in the current main tree. Presence does not imply full workflow wiring or acceptance:
+
+| Capability / artifact | Current-main path | Current status |
+|---|---|---|
+| Developer/project/property catalogue repository | candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/real-estate-catalog-repository.mjs | SOURCE + MOUNTED IN EVENT CORE / BFF ROUTE WIRED / NOT ACCEPTED. See Main Implementation Catalog §4.4. |
+| Buyer Matching repository | candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/buyer-matching-repository.mjs | SOURCE + RUNTIME/HTTP/BFF/UI IN MAIN / NOT ACCEPTED. Migrations 024–025 are in the active manifest but have not been applied. See §4.5. |
+| Deal lifecycle repository | candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/deal-lifecycle-repository.mjs | PARTIAL SOURCE / NOT MOUNTED. The full booking/deal/document workflow is not accepted. See §4.7. |
+| Showing integrity migration | candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr151/054_crm_showing_integrity.sql | DEFERRED / NOT ACTIVE. It is preserved under deferred/pr151 and is not in the active migration manifest 001–025. |
+
+The earlier statement that these repository files and migration 054 are absent from main is superseded. Do not re-import these files merely because the historical extraction map described them as donor-only. Do not treat source presence or ancestry as proof of runtime, PostgreSQL, browser or production acceptance.
+
+### 9.3 Current authority and disposition
+
+- Current task order and release boundary: docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md.
+- Current source presence and wiring: docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md §§4.4–4.7 and docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json.
+- PR #151 path, SQL and document provenance: docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md §§9.2–9.7 and §13.
+- Preserve PR #145 and #151 history/refs as provenance. Do not wholesale merge, restore old trees, or duplicate already-present source. No tests, CI, migrations, database operations, deployment or application-code changes were performed for this correction.
