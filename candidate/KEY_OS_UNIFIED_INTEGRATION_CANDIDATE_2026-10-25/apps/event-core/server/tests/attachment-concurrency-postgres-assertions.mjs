@@ -4,8 +4,6 @@ import { createCrmAttachmentRepository } from '../src/crm-attachment-repository.
 import { createDealLifecycleRepository } from '../src/deal-lifecycle-repository.mjs';
 import { createLeadAssignmentRepository } from '../src/lead-assignment-repository.mjs';
 
-let phoneSequence = 0;
-
 const managerPrincipal = userId => ({
   userId, role: 'manager', active: true,
   authMethod: 'server-session', sessionIdHash: 'a'.repeat(64)
@@ -48,7 +46,7 @@ async function createFixture(client, pool, label) {
   const newOwnerId = user('new-');
   const bookingAgentId = user('booking-');
   const managerId = user('manager-');
-  const phone = '+7 999 ' + String(1_000_000 + phoneSequence++);
+  const phone = '+7 999 ' + suffix.replace(/\\D/g, '').padEnd(7, '0').slice(0, 7);
   const contact = await client.query(
     'INSERT INTO key_contacts (name,phone,email) VALUES ($1,$2,$3) RETURNING id',
     [`Attachment Race ${label}`, phone, `attachment-race-${suffix}@example.test`]
