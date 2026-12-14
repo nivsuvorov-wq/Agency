@@ -635,7 +635,7 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 
 ### 13.1 Reachable history and source-baseline delta — verified 2026-12-15
 
-- Current main snapshot `21d955f63e26543cecdaafc8430b9e1904e0fa84f8` is the current branch head. The application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` has 6,342 reachable commits; current main therefore has **6,677 reachable commits**.
+- Main HEAD at audit capture (before this inventory update): `21d955f63e26543cecdaafc8430b9e1904e0fa84f8`. This register update is a subsequent documentation-only main commit and is outside the 335-commit audit range. The application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` has 6,342 reachable commits; current main therefore has **6,677 reachable commits**.
 - GitHub compare reports **335 commits ahead / 0 behind** from the application-source baseline to current `main`.
 - The 335-commit delta is now reconciled by exact PR-list membership and commit structure:
 
@@ -711,10 +711,10 @@ These commits follow the 38-commit range in §13.1A. Each was individually fetch
 | `3b37b7e351fb8caecfadf8430b9e1904e0fa84f8` | Refresh repository inventory checkpoint in Release Control | Direct main; one parent; docs-only; no PR association | KEEP_PROVENANCE |
 
 | `7586741bb41b9fe110da797360bd0f61019de37d` | Reconcile main commit provenance checkpoint and add the three post-tail SHA records | Direct main; one parent; docs-only; no PR association | KEEP_PROVENANCE |
-| `c83e113ce1c2a8f10ff2468d9beaccf96e9b2440` | Checkpoint repository inventory continuation and record the 332-commit source-baseline delta | Direct main; one parent; docs-only; no PR association | KEEP_PROVENANCE |
+| `c83e113ce1c2a8f10ff2468d9beaccf96e9b2440` | Checkpoint repository inventory continuation and record the 333-commit source-baseline delta | Direct main; one parent; docs-only; no PR association | KEEP_PROVENANCE |
 | `912fe7330042ce833c95e17b1b406a864e95f083` | Synchronize repository inventory and release checkpoint; incorporate the next source-baseline delta | Direct main; one parent; docs-only; no PR association (verified 2026-12-15) | KEEP_PROVENANCE |
 | `7d981ed0d431ec66d4307acc99ad9e216a881cbe` | Record latest main inventory checkpoint provenance | Direct main; one parent; docs-only; no PR association (verified 2026-12-15) | KEEP_PROVENANCE |
-| `21d955f63e26543cecdaafc4a4b1f?` | Reconcile Release Control with latest main provenance | Direct main; one parent; docs-only; no PR association (verified 2026-12-15) | KEEP_PROVENANCE |
+| `21d955f63e26543cecdaafc8430b9e1904e0fa84f8` | Reconcile Release Control with latest main provenance | Direct main; one parent; docs-only; no PR association (verified 2026-12-15) | KEEP_PROVENANCE |
 
 ### 13.1C. SHA-level disposition — remaining 95 direct-main commits
 
@@ -818,7 +818,7 @@ Disposition for all rows: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`. The no-op
 | `dd11e5851d80980ab44a7576e15a5053d85c6cbe` | Close RC-0.2 evidence crosswalk and record owner hold | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
 | `bdfa0f1d50591c94343367530ced112ecb2475b6` | Remove stale synchronization-prerequisite wording | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
 | `4b8bdcccff2ce5920987be8086ef268a6e08d404` | Align manifest work order with completed RC-0.2 owner hold | `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` |
-| `97140f48a112b9a91e00cc552d626868ad1a5ce` | Reconcile lifecycle and inactive-exchange authority (seven documentation paths) | `7 documentation paths; see commit diff` |
+| `97140f48a112b9a91e00cc552d626868ad1a5ce` | Reconcile lifecycle and inactive-exchange authority across seven documentation files | `docs/architecture/KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md`; `docs/architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md`; `docs/architecture/KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`; `docs/operations/KEY_OS_BUYER_CRM_LIFECYCLE_CONTRACT_DRAFT_v0.1.md`; `docs/operations/KEY_OS_BUYER_OPERATING_PROCESS_DRAFT_v0.1.md`; `docs/operations/KEY_OS_LEAD_QUALIFICATION_AND_LOSS_REASON_DESIGN_DRAFT_2026-12-13.md`; `docs/research/KEY_OS_BUYER_INQUIRY_WORKFLOW_EVIDENCE_AUDIT_2026-12-12.md` |
 
 **Result:** 95/95 individually checked; 0 associated PRs; 94 documentation-changing commits; 1 empty/no-op commit; 0 application-source changes. The 95 are now fully classified by purpose and changed path. Combined with the 46 previously checked direct-main commits in §§13.1A–13.1B, all 141 single-parent direct-main commits in the 335-commit delta have SHA-level PR-association checks complete.
 
