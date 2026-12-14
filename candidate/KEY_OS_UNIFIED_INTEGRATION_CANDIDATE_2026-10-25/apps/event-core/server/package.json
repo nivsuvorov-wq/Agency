@@ -1,8 +1,8 @@
 {
-  "name": "key-os-marketing-ingress-candidate",
+  "name": "key-os-event-core",
   "version": "0.1.0",
   "private": true,
-  "description": "Reference server-side ingress for KEY x K15 external form submissions; not deployed",
+  "description": "Internal Event Core backend for employee authentication, first-slice CRM, buyer purchase intake, developer catalogue, ingress and optional voice transcription. Not deployed; INTERNAL_ONLY.",
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
