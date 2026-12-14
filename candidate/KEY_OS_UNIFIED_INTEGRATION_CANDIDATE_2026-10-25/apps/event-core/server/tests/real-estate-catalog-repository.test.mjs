@@ -8,6 +8,33 @@ const principal = Object.freeze({
   active: true
 });
 
+test('catalogue read projections omit internal actor IDs while retaining UI and edit-version fields', async () => {
+  for (const kind of ['developers', 'projects', 'properties']) {
+    let captured;
+    const pool = {
+      async query(sql, values) {
+        captured = { sql, values };
+        return { rows: [] };
+      },
+      async connect() {
+        throw new Error('connect_not_expected_for_catalog_read');
+      }
+    };
+    const repository = createRealEstateCatalogRepository(pool);
+    await repository.list(principal, kind, { limit: 10, offset: 0 });
+    const projection = captured.sql.match(/^SELECT (.*?) FROM /)?.[1];
+    assert.ok(projection, kind + ' must use an explicit read projection');
+    assert.doesNotMatch(projection, /created_by|updated_by/, kind + ' read must not return internal actor IDs');
+    assert.match(projection, /created_at/);
+    assert.match(projection, /updated_at/);
+    assert.match(projection, /version/, 'manager edit form requires optimistic version');
+    if (kind === 'developers') {
+      assert.match(projection, /phone/);
+      assert.match(projection, /email/);
+    }
+  }
+});
+
 test('catalog list binds limit and offset as SQL parameters', async () => {
   let captured;
   const pool = {
