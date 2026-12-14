@@ -143,14 +143,14 @@
     "Full runtime, PostgreSQL 16, browser, security and deployment acceptance not verified.",
     "Advanced CRM search, saved views, metadata/record pages, widget aggregation and object capability registry have source modules but are not mounted into the current first-slice CRM runtime.",
     "Marketing, sales analytics, agent KPI, attachment and Tochka bank statement modules are source-level components only; no accepted end-to-end operational path.",
-    "Buyer Matching acceptance is blocked by pre-existing baseline drift: buyer-matching-v2-sql-parity.test.mjs expects SQL V2 ranking/metrics and migration 062, while only migration 025 is active and the repository has no SQL V2 projection; migration 062 is deferred under sql/deferred/pr154. buyer-matching-v2-postgres-assertions.mjs expects held-showing validation for status=presented and references undeclared firstShortlist. Reconcile this test/schema contract before claiming V2 parity or accepting the feature."
+    "Buyer Matching acceptance is blocked by pre-existing baseline drift: buyer-matching-v2-sql-parity.test.mjs expects SQL V2 ranking/metrics absent from the active repository. It also references migration 062 under sql/deferred/pr154/, but that file has the same blob SHA/content as active migration 025 (stale path reference, not a schema difference). buyer-matching-v2-postgres-assertions.mjs expects held-showing validation for status=presented and references undeclared firstShortlist. Reconcile this test/source contract before claiming V2 parity or accepting the feature."
   ],
   "verification": {
     "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence",
     "postgresql": "NOT_RUN",
     "browser": "NOT_RUN",
     "production": "NOT_ACCESSED",
-    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_e5bbf3f7e2bb6a9670fcab5dd1b7ea90a3610c3f: buyer matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, repository/HTTP/BFF tests, active SQL 024–025, deferred SQL 062 and existing V2 SQL parity expectations reviewed; tests not executed, PostgreSQL/browser acceptance not run.",
+    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_7fbe2d2f687d6df4ba5d8e496860385ad39e44e3: buyer matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, repository/HTTP/BFF tests, active SQL 024–025, duplicate deferred 062 migration path and existing V2 SQL parity expectations reviewed; tests not executed, PostgreSQL/browser acceptance not run.",
     "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED",
     "test_inventory": {
       "event_core_server_test_files": 146,
