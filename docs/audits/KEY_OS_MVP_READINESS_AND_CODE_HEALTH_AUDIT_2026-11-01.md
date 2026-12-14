@@ -1,5 +1,7 @@
 # KEY OS — MVP readiness, repository health and refactoring audit
 
+> **HISTORICAL SNAPSHOT — 2026-11-01.** This audit is not the current release status, backlog or authorization. Use the current Release Control and implementation catalog for present state.
+
 **Audit date:** 2026-11-01  
 **Repository:** `nivsuvorov-wq/Agency`, branch `main`  
 **Release state:** `INTERNAL_ONLY`  

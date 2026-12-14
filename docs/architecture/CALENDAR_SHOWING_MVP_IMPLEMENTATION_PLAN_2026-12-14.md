@@ -1,4 +1,6 @@
-# Calendar & Showing MVP — implementation plan (2026-12-14)
+# Calendar & Showing MVP — technical scope reference (2026-12-14)
+
+> **REFERENCE ONLY — NOT THE ACTIVE WORK PLAN.** The only task order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Buyer Matching PR #178 is merged. Calendar/showing stack #180 → #181 → #182 → #183 → #184 → #186 → #187 remains unmerged; PR #196 adds a distinct event-level reaction + next-task slice but is DIRTY (12 ahead / 42 behind #187). AP-01 chain #201 → #202 → #204 is attachment-first; #204 keeps 028 attachments, 029 calendar and dependent AP-01 migrations deferred, with active manifest 001–025 unchanged. PR #185 is closed as superseded; its event-level slice is carried in #196. No runtime, Node, PostgreSQL or browser acceptance is claimed. This document does not authorize feature work before Release Control Gate 0 exit.
 
 > **Current implementation status update (2026-12-14, after PR #178):** this document is the product/implementation plan, not an acceptance record. Buyer Matching PR #178 is merged to main. Calendar/showing implementation remains a stacked, unmerged candidate chain: #180 (sparse migration runner) → #181 (migrations/repository compatibility) → #182 (runtime/HTTP) → #183 (BFF) → #184 (Local Admin UI), with #185 and #186 as sibling follow-ups and #187 stacked on #186. Main's active migration manifest still ends at 025; proposed calendar migrations 028/030/032 and feedback migration 035 are not active. PR #180–#187 have not passed runtime/database/browser acceptance. Do not treat any candidate-branch behavior as present in main until merged and verified.
 
@@ -136,7 +138,7 @@ No SQL or runtime source was changed. No disposable PostgreSQL is available; mig
 
 - Calendar repository source exists in main but is not instantiated by `first-slice-crm-runtime.mjs`; there are no calendar routes in `crm-http.mjs`, no BFF allowlist entries and no Local Admin calendar UI. The base event migration is also absent from the active main SQL directory.
 - `crm-calendar-event-properties.test.mjs` expects `propertyIds` HTTP/UI markers absent from current source; reconcile before treating it as a valid gate.
-- Current migration runner cannot yet accept the sparse AP-01 slots 028/030/032; no manifest activation is safe until runner semantics are updated and tested.
+- AP-01 migration candidates remain deferred and unregistered in the active manifest. PR #204 is an unmerged candidate that must be reviewed as a complete attachment-first chain.
 - Current calendar repository reads nonexistent `key_properties.status`; it must be adapted to canonical 023 fields before runtime wiring.
 - Command idempotency migration `074` is not used by current event repository.
 - Reminder handler worker registration is unverified.
@@ -144,4 +146,4 @@ No SQL or runtime source was changed. No disposable PostgreSQL is available; mig
 
 ## Immediate implementation slice
 
-Implement the canonical schema bundle (028/030/032) after disposable-PostgreSQL validation; then make reminder enqueue explicitly disabled by default, wire runtime/HTTP/BFF/UI for event CRUD + showing properties + attendance, and test agent/manager scope. Keep feedback, reminders, no-show automation and command replay as separate explicit work items.
+Do not use this document to select implementation work. Follow Release Control. No calendar/showing or AP-01 feature work is authorized before Gate 0 exit.

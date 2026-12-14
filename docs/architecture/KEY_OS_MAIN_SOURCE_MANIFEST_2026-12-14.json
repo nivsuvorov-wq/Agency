@@ -3,10 +3,10 @@
   "snapshot_date": "2026-12-14",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
+  "audited_commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
   "release_status": "INTERNAL_ONLY",
   "inventory": {
-    "tracked_files": 910,
+    "tracked_files": 911,
     "tree_truncated": false,
     "candidate_files": 561,
     "event_core_files": 467,
@@ -14,7 +14,7 @@
     "event_core_server_source_modules": 130,
     "event_core_server_test_files": 147,
     "event_core_sql_files": 102,
-    "docs_files": 241,
+    "docs_files": 242,
     "archive_files": 30,
     "spike_files": 36,
     "internal_release_files": 12,
@@ -144,7 +144,10 @@
     "Advanced CRM search, saved views, metadata/record pages, widget aggregation and object capability registry have source modules but are not mounted into the current first-slice CRM runtime.",
     "Marketing, sales analytics, agent KPI, attachment and Tochka bank statement modules are source-level components only; no accepted end-to-end operational path.",
     "Buyer Matching SQL V2 ranking/metrics are source-wired and all reviewed static source assertions match: SQL expands criteria, independently projects matched/mismatched/unknown/unsupported counts, required pass, preference score, coverage and confidence, and applies canonical disposition/comparator order before LIMIT. Actual Node tests and SQL/JS parity on disposable PostgreSQL remain unverified. Migration 062 path reference is stale; its contents match active migration 025. Shortlist interested/presented revalidate active requirement and available canonical inventory; presented additionally requires completed showing with held attendance for the same lead/property. If deferred calendar-property schema is absent, presented fails closed as showing_evidence_unavailable. Positive showing-evidence acceptance and browser acceptance remain pending.",
-    "Buyer Matching is source-wired through main after PR #178; Node tests, disposable PostgreSQL SQL/JS parity, migrations 024–025 application on disposable DB, and browser acceptance remain unverified."
+    "Buyer Matching is source-wired through main after PR #178; Node tests, disposable PostgreSQL SQL/JS parity, migrations 024–025 application on disposable DB, and browser acceptance remain unverified.",
+    "Calendar/showing stack #180–#187 plus distinct PR #196 remains unmerged; AP-01 chain #201/#202/#204 remains deferred.",
+    "Buyer Matching hardening PR #192 is a consolidated unmerged candidate; source/test changes are authored but not run.",
+    "Developer inventory boundary correction and attachment-first AP-01 reconciliation are present in unmerged PR #204, not in main. KEY OS must not mutate developer-owned inventory."
   ],
   "verification": {
     "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence",
