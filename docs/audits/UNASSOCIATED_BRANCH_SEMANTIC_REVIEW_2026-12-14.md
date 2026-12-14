@@ -11,7 +11,7 @@ The 15 branches are not all disposable. After the archive and identity-spike che
 - **Historical/duplicate documentation:** 4 branches (two policy-draft refs and two identical catalogue-review refs).
 - **Preserve for explicit follow-up:** 1 branch with a potentially useful finance UI variant that needs a dedicated comparison.
 
-No branch was deleted, no code was merged, and no tests were run as part of this review. The refreshed 229-ref inventory adds 16 branches, all associated with PR heads (7 open and 9 closed-unmerged); no additional unassociated branch was introduced.
+No branch was deleted, no code was merged, and no tests were run as part of this review. Live branch-ref reconciliation now confirms 233 refs. This review covers 15 divergent unassociated branches; four additional unassociated refs are behind-only/history and are covered by GIT_BRANCH_INVENTORY. The two refs added after the 231-ref snapshot are PR #207 and PR #209 heads, both PR-associated. No new unassociated branch was introduced.
 
 ## Branch-by-branch disposition
 
