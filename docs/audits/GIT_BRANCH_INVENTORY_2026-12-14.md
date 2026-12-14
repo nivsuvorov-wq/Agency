@@ -61,7 +61,7 @@ PR #208 merged at `2026-12-14T16:14:49Z` and reused the existing `chore/post-sta
 
 ### Live open-PR head/base comparison — 2026-12-14
 
-The 13 currently open PRs were fetched individually and compared against their declared base refs. Every PR remains Draft. Counts below are GitHub commit-ahead/behind values at the time of this check; `mergeable` is GitHub metadata, not acceptance evidence. The latest comparison used live `main` `181a417a1158ecfa6bad90d538eabc71197a44fe`.
+The 13 currently open PRs were fetched individually and compared against their declared base refs. Every PR remains Draft. Counts below are GitHub commit-ahead/behind values at the time of this check; `mergeable` is GitHub metadata, not acceptance evidence. The latest comparison used live `main` `ef4c78a8ab57fbfa37d862c4faeff8d74f0795d8`.
 
 | PR | Head → base | Ahead | Behind | GitHub mergeable | Current disposition |
 |---:|---|---:|---:|---|---|
