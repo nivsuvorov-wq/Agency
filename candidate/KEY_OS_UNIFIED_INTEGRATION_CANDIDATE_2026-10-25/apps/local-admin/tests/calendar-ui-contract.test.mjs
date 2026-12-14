@@ -37,3 +37,10 @@ test('calendar create and actions retain request IDs across retries and do not c
   assert.match(app, /Бронирование и резервирование инвентаря здесь не выполняются/);
   assert.match(app, /напоминания пока отключены/);
 });
+
+
+test('shortlist statuses are displayed but not editable before transition policy approval', () => {
+  assert.match(app, /Предложен/);
+  assert.match(app, /Показан/);
+  assert.doesNotMatch(app, /data-bm-shortlist-status/);
+});
