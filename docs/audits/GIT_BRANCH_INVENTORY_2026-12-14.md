@@ -55,17 +55,17 @@ The complete live GitHub listing returned 233 unique refs. The only two branch n
 | Branch | Current head SHA | PR | Current state | Comparison against live main | Disposition |
 |---|---|---:|---|---|---|
 | `fix/rc03-lead-read-action-enforcement-2026-12-14` | `9a62ad6f2f7e1b4287774ab88bfb586e9560d213` | #207 | CLOSED / UNMERGED | 24 ahead / 18 behind; diverged | Preserve until its unique commits are confirmed represented by #209. Do not start new work here. |
-| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `1553a4a4957debf7cd1fdac6bbb0de6ad538dac5` | #209 | OPEN / DRAFT | 11 ahead / 0 behind at verification against `b0706ce0fce0114d75b4a0d9f20aebd38b815745`; mergeable | Rebuilt in place on current main; subsequent control/inventory commits are documentation-only. Same PR retained; keep Draft. |
+| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `0095852e41610713d5f46a238c820840aa5e42e9` | #209 | OPEN / DRAFT | 12 ahead / 2 behind live main `8ee8ead27563438296a17825fd67379329887ea9`; not mergeable | Same PR/branch; main advanced by control/matrix documentation commits. Reconcile this branch in place after the current documentation updates; keep Draft. |
 
 PR #208 merged at `2026-12-14T16:14:49Z` and reused the existing `chore/post-stabilization-control-refresh-2026-12-14` branch, so it added no third ref.
 
 ### Live open-PR head/base comparison — 2026-12-14
 
-The 13 currently open PRs were fetched individually and compared against their declared base refs. Every PR remains Draft. Counts below are GitHub commit-ahead/behind values at the time of this check; `mergeable` is GitHub metadata, not acceptance evidence.
+The 13 currently open PRs were fetched individually and compared against their declared base refs. Every PR remains Draft. Counts below are GitHub commit-ahead/behind values at the time of this check; `mergeable` is GitHub metadata, not acceptance evidence. The latest comparison used live `main` `8ee8ead27563438296a17825fd67379329887ea9`.
 
 | PR | Head → base | Ahead | Behind | GitHub mergeable | Current disposition |
 |---:|---|---:|---:|---|---|
-| #209 | `fix/rc03-lead-read-action-enforcement-v2` → `main` | 11 | 2 | yes | Active RC-0.3 candidate; rebase same branch onto latest main before merge; tests NOT_RUN. |
+| #209 | `fix/rc03-lead-read-action-enforcement-v2` → `main` | 12 | 2 | no | Active RC-0.3 candidate; contains named-action gates, task description minimization and Buyer Matching read projection minimization; tests NOT_RUN. Reconcile same branch after documentation updates. |
 | #204 | `fix/ap01-defer-calendar-chain` → `prep/ap01-attachment-migration-028` | 63 | 0 | yes | Final AP-01 deferral stack; keep parked and Draft. |
 | #202 | `prep/ap01-attachment-migration-028` → `prep/ap01-calendar-migration-029` | 5 | 0 | yes | AP-01 stack dependency; keep parked and Draft. |
 | #201 | `prep/ap01-calendar-migration-029` → `feat/showing-feedback-runtime-http-ui` | 4 | 0 | yes | AP-01 stack dependency; keep parked and Draft. |
@@ -75,8 +75,8 @@ The 13 currently open PRs were fetched individually and compared against their d
 | #183 | `feat/calendar-showing-local-admin-bff` → `feat/calendar-showing-runtime-http` | 7 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
 | #182 | `feat/calendar-showing-runtime-http` → `feat/calendar-showing-migrations-028-032` | 10 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
 | #181 | `feat/calendar-showing-migrations-028-032` → `fix/sparse-migration-version-ledger` | 25 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
-| #192 | `fix/buyer-matching-shortlist-inventory-eligibility` → `main` | 5 | 212 | yes | Stale independent candidate; defer base refresh until Buyer Matching acceptance is active. |
-| #180 | `fix/sparse-migration-version-ledger` → `main` | 6 | 212 | yes | Stale migration-foundation candidate; defer until Gate 0 and migration inventory. |
+| #192 | `fix/buyer-matching-shortlist-inventory-eligibility` → `main` | 5 | 219 | no | Stale independent candidate; defer base refresh until Buyer Matching acceptance is active. |
+| #180 | `fix/sparse-migration-version-ledger` → `main` | 6 | 219 | no | Stale migration-foundation candidate; defer until Gate 0 and migration inventory. |
 | #196 | `integrate/showing-event-feedback-and-property-reactions` → `feat/showing-feedback-runtime-http-ui` | 12 | 64 | no | DIRTY and materially behind; preserve unique work, do not force-push or merge. |
 
 **Interpretation:** #181–#187 and #201–#204 form a dependency stack, not 10 independent merge candidates. #180 is the base dependency for #181 and cannot be retired while that open chain exists. #192 is independent but stale against main. #196 is a separate, dirty branch with conflict risk. #209 alone is the active RC-0.3 code candidate.
