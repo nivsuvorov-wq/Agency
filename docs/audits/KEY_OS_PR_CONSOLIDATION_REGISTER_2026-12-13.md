@@ -2,6 +2,8 @@
 
 **Purpose:** inventory every pull request currently visible in the repository so we can assemble a usable KEY OS for the first 10-person agency. This is a delivery register, not an architecture audit.
 
+> **CURRENT STATUS NOTICE (2026-12-14):** This file is a historical PR register, not the live status source. Its 158 numbered register entries cover PR #1–#168; PR #169 is documented separately in later appended checkpoints. Those PR #169 checkpoints still describe it as Draft, which is obsolete. Live PR #169 is **MERGED** (2026-12-13) at merge commit `3393409bfffff3ded4cf3df30be507fcc80d8b0a`, from head `52a8a8aac69925eec3ceba792bd2393b139b413c`, with 30 changed files. PR #176 subsequently extended the active migration manifest to 001–025. The PostgreSQL acceptance harness in main remains stale; its current correction is in open Draft PR #204, not merged. Use `REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §10 for current PR #169–#209 dispositions and §9 for the PR #151 tree reconciliation. Preserve the historical checkpoints below as provenance; do not treat their old Draft/mergeability claims as live status.
+
 ## Product-first rule
 
 The acceptance question is: can a 10-person agency use this to handle a buyer from first enquiry through developer catalogue/matching, showing, booking, signed contract and commission accounting?
