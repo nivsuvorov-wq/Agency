@@ -40,8 +40,8 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. #189/#190 are supporting documentation only; #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
 
 **Remaining**
-1. Refresh PR #188 against the latest documentation-only `main` commits and verify zero commits behind; then review its 19-file diff and the four exact duplicate removals as one cleanup package.
-2. Keep #188 Draft/unmerged until owner review. Do not merge by inference.
+1. PR #188 has been refreshed to the latest source snapshot and reviewed as a 19-file cleanup package: 58 commits ahead / 0 behind at the review point; all four removals are exact-blob duplicates, canonical copies remain, and entrypoint links pass. The subsequent Release Control-only main update is outside the PR diff; do not create a rebase loop for this non-overlapping control-file commit. Refresh only if a changed path overlaps or the source baseline changes.
+2. Keep #188 Draft/unmerged until owner review. The technical review is complete; merge only after the owner explicitly approves the four duplicate removals and documentation alignment.
 3. After #188 is accepted, refresh the stacked documentation PRs #189/#190 against their current bases. Reconcile the current mergeability conflict in #189.
 4. PR #192 currently has a mergeability conflict; reconcile against current `main` before any merge. PR #196 remains DIRTY and must be preserved until its base conflict is resolved.
 5. Branch refs have not been deleted. The available GitHub connection has no branch-delete operation; 124 merged-PR-head refs are only technical deletion candidates pending exact live-SHA review, a supported deletion path and owner authorization.
@@ -177,4 +177,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** finish the single coherent review of PR #188 against the criteria above. Do not merge it without owner approval. Do not start feature work or RC-0.3 until repository stabilization is accepted.
+**Immediate next action:** obtain owner review/approval for the completed PR #188 cleanup package. Do not merge by inference. After approval and merge, refresh #189/#190 against their current bases; keep feature work and RC-0.3 frozen until repository stabilization exit criteria are accepted.
