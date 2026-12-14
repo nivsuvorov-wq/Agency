@@ -325,6 +325,7 @@ A static scan of current `app.js` found 17 direct `crmRequest()` call sites (hel
 - Developer phone/email are returned to both roles and rendered to both. FIELD-05 needs an explicit owner decision.
 - Free-text fields requiring a consistent handling/retention decision include lead `interest`, task `description`, buyer requirement/shortlist `notes`, catalogue `description` and property `source_note`. Current API/UI visibility is recorded above; no sanitization or masking change is made here.
 - The current UI does not consume task descriptions, shortlist notes, or several internal IDs/timestamps returned by APIs. Consider a separate response-minimization change only after confirming there are no other supported consumers.
+- Buyer requirement read currently uses `SELECT *` and returns internal metadata (`created_by`, `updated_by`, timestamps) alongside business criteria; shortlist read also returns note/timestamps and suggestion query uses `ranked.*`. This is a schema-coupled response projection: future columns can be exposed without an explicit API contract change. Replace with explicit response allowlists in a separate bounded hardening change; this PR does not alter it.
 
 ### Active server composition — correction to historical unmounted statements
 
