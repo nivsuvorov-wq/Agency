@@ -10,7 +10,7 @@
 - PR records returned: **178** (9 open, 133 merged, 36 closed without merge).
 - Branches used as open PR heads: **9**.
 - Branches used as open PR bases: **7** (these are dependencies and must remain).
-- Branches used as merged PR heads: **127** (includes `main`, which is not a deletion candidate). Of these, **124** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10). Excluding `main`, 123 exact-match refs are technical deletion candidates, subject to explicit approval.
+- Branches used as merged PR heads: **127** (includes `main`, which is not a deletion candidate). Of these, **124** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10). Excluding `main`, 124 exact-match refs are technical deletion candidates, subject to explicit approval.
 - Branches used as closed-unmerged PR heads: **36**.
 - Backup refs: **22**.
 - Branches with no current PR head/base association and not in backup namespace: **19**.
@@ -45,25 +45,25 @@ The calendar stack is deliberately retained: #180 → #181 → #182 → #183 →
 
 | Branch | Ahead | Behind | Result / action |
 |---|---:|---:|---|
-| `chore/repair-event-core-server-lockfile` | 0 | — | diverged, ahead 1; unique lockfile commit; inspect before removal. |
-| `docs/reconcile-key-os-policy-implementation-2026-10-31` | 0 | 6301 | behind, ahead 0; tip reachable from main. |
-| `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | 0 | 6297 | diverged, ahead 4; preserve for semantic diff. |
-| `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | 0 | 6294 | diverged, ahead 6; preserve for semantic diff. |
-| `docs/record-http-acceptance-and-password-policy-review-2026-11-01` | 0 | 6228 | behind, ahead 0; tip reachable from main. |
-| `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | 0 | 6237 | diverged, ahead 5; preserve pending semantic review. |
-| `feature/key-os-developer-handoff-v1` | 0 | 3673 | diverged, ahead 6; preserve pending semantic review. |
-| `feature/key-os-phase2-won-milestone-ui` | 0 | 786 | behind, ahead 0; tip reachable from main. |
-| `feature/key-os-workflow-step-persistence-rebased` | 0 | 4457 | diverged, ahead 4; preserve pending semantic review. |
-| `finance/cfo-cockpit-ui-v5-2026-11-01` | 0 | 6223 | diverged, ahead 5; separate finance workstream; preserve. |
-| `finance/cfo-movement-evidence-gate-2026-11-01` | 0 | 6214 | diverged, ahead 1; separate finance workstream; preserve. |
-| `fix/contact-identity-warning-no-auto-merge-2026-10-31` | 0 | 6301 | diverged, ahead 8; preserve pending semantic review. |
-| `fix/interaction-command-lead-owner-scope-2026-10-31` | 0 | 6293 | diverged, ahead 2; preserve pending semantic review. |
-| `integration/pr145-phase-a-a1-catalogue-2026-12-13` | 0 | 6122 | diverged, ahead 3; preserve pending integration review. |
-| `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | 0 | 6111 | diverged, ahead 2; preserve pending integration review. |
-| `integration/pr-1-151-preservation-2026-12-13` | 0 | 6024 | behind, ahead 0; tip reachable from main. |
-| `ops/rebuild-normalized-archive-v1` | 0 | 6311 | diverged, ahead 31; 15 changed files; preserve. |
-| `spike/opaque-session-proof-v3` | 0 | 6311 | diverged, ahead 10; 9 changed files; preserve security proof pending review. |
-| `spike/postgres-trusted-session-resolver` | 0 | 6311 | diverged, ahead 9; 2 changed files; preserve security proof pending review. |
+| `chore/repair-event-core-server-lockfile` | 1 | 3664 | diverged; unique lockfile commit; inspect before removal. |
+| `docs/reconcile-key-os-policy-implementation-2026-10-31` | 0 | 6301 | behind; tip reachable from main. |
+| `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | 4 | 6297 | diverged; preserve for semantic diff. |
+| `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | 6 | 6294 | diverged; preserve for semantic diff. |
+| `docs/record-http-acceptance-and-password-policy-review-2026-11-01` | 0 | 6228 | behind; tip reachable from main. |
+| `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | 5 | 6237 | diverged; preserve pending semantic review. |
+| `feature/key-os-developer-handoff-v1` | 6 | 3673 | diverged; preserve pending semantic review. |
+| `feature/key-os-phase2-won-milestone-ui` | 0 | 786 | behind; tip reachable from main. |
+| `feature/key-os-workflow-step-persistence-rebased` | 4 | 4457 | diverged; preserve pending semantic review. |
+| `finance/cfo-cockpit-ui-v5-2026-11-01` | 5 | 6223 | diverged; separate finance workstream; preserve. |
+| `finance/cfo-movement-evidence-gate-2026-11-01` | 1 | 6214 | diverged; separate finance workstream; preserve. |
+| `fix/contact-identity-warning-no-auto-merge-2026-10-31` | 8 | 6301 | diverged; preserve pending semantic review. |
+| `fix/interaction-command-lead-owner-scope-2026-10-31` | 2 | 6293 | diverged; preserve pending semantic review. |
+| `integration/pr145-phase-a-a1-catalogue-2026-12-13` | 3 | 6122 | diverged; preserve pending integration review. |
+| `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | 2 | 6111 | diverged; preserve pending integration review. |
+| `integration/pr-1-151-preservation-2026-12-13` | 0 | 6024 | behind; tip reachable from main. |
+| `ops/rebuild-normalized-archive-v1` | 31 | 6311 | diverged; 15 changed files; preserve. |
+| `spike/opaque-session-proof-v3` | 10 | 6311 | diverged; 9 changed files; preserve security proof pending review. |
+| `spike/postgres-trusted-session-resolver` | 9 | 6311 | diverged; 2 changed files; preserve security proof pending review. |
 
 All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachable from main. Their full list and SHA values appear in the table below.
 
