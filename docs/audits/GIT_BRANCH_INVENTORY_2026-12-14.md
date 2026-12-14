@@ -55,9 +55,32 @@ The complete live GitHub listing returned 233 unique refs. The only two branch n
 | Branch | Current head SHA | PR | Current state | Comparison against live main | Disposition |
 |---|---|---:|---|---|---|
 | `fix/rc03-lead-read-action-enforcement-2026-12-14` | `9a62ad6f2f7e1b4287774ab88bfb586e9560d213` | #207 | CLOSED / UNMERGED | 24 ahead / 18 behind; diverged | Preserve until its unique commits are confirmed represented by #209. Do not start new work here. |
-| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `7156b9a436b9495c110a7bcbc79ec87fc9cc0975` | #209 | OPEN / DRAFT | 11 ahead / 0 behind at verification; mergeable | Rebuilt in place from current main; old pre-sync head is recorded in Release Control. No replacement branch/PR. |
+| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `7156b9a436b9495c110a7bcbc79ec87fc9cc0975` | #209 | OPEN / DRAFT | 11 ahead / 2 behind live main `5180c35591a9b17de28dbb607c21f9ec52344b11`; mergeable | Same PR/branch; main advanced after the last rebuild. Rebase in place before merge; keep Draft. |
 
 PR #208 merged at `2026-12-14T16:14:49Z` and reused the existing `chore/post-stabilization-control-refresh-2026-12-14` branch, so it added no third ref.
+
+### Live open-PR head/base comparison — 2026-12-14
+
+The 13 currently open PRs were fetched individually and compared against their declared base refs. Every PR remains Draft. Counts below are GitHub commit-ahead/behind values at the time of this check; `mergeable` is GitHub metadata, not acceptance evidence.
+
+| PR | Head → base | Ahead | Behind | GitHub mergeable | Current disposition |
+|---:|---|---:|---:|---|---|
+| #209 | `fix/rc03-lead-read-action-enforcement-v2` → `main` | 11 | 2 | yes | Active RC-0.3 candidate; rebase same branch onto latest main before merge; tests NOT_RUN. |
+| #204 | `fix/ap01-defer-calendar-chain` → `prep/ap01-attachment-migration-028` | 63 | 0 | yes | Final AP-01 deferral stack; keep parked and Draft. |
+| #202 | `prep/ap01-attachment-migration-028` → `prep/ap01-calendar-migration-029` | 5 | 0 | yes | AP-01 stack dependency; keep parked and Draft. |
+| #201 | `prep/ap01-calendar-migration-029` → `feat/showing-feedback-runtime-http-ui` | 4 | 0 | yes | AP-01 stack dependency; keep parked and Draft. |
+| #187 | `feat/showing-feedback-runtime-http-ui` → `feat/shortlist-to-showing-handoff` | 67 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
+| #186 | `feat/shortlist-to-showing-handoff` → `feat/calendar-showing-local-admin-ui` | 5 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
+| #184 | `feat/calendar-showing-local-admin-ui` → `feat/calendar-showing-local-admin-bff` | 32 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
+| #183 | `feat/calendar-showing-local-admin-bff` → `feat/calendar-showing-runtime-http` | 7 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
+| #182 | `feat/calendar-showing-runtime-http` → `feat/calendar-showing-migrations-028-032` | 10 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
+| #181 | `feat/calendar-showing-migrations-028-032` → `fix/sparse-migration-version-ledger` | 25 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
+| #192 | `fix/buyer-matching-shortlist-inventory-eligibility` → `main` | 5 | 212 | yes | Stale independent candidate; defer base refresh until Buyer Matching acceptance is active. |
+| #180 | `fix/sparse-migration-version-ledger` → `main` | 6 | 212 | yes | Stale migration-foundation candidate; defer until Gate 0 and migration inventory. |
+| #196 | `integrate/showing-event-feedback-and-property-reactions` → `feat/showing-feedback-runtime-http-ui` | 12 | 64 | no | DIRTY and materially behind; preserve unique work, do not force-push or merge. |
+
+**Interpretation:** #181–#187 and #201–#204 form a dependency stack, not 10 independent merge candidates. #180 is the base dependency for #181 and cannot be retired while that open chain exists. #192 is independent but stale against main. #196 is a separate, dirty branch with conflict risk. #209 alone is the active RC-0.3 code candidate.
+
 
 The 233-ref listing was fully paginated (four pages, no remaining cursor); all 231 prior inventory branch names remain present. The live PR state is 13 open (all Draft), 139 merged and 47 closed without merge, total 199.
 
@@ -328,6 +351,6 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 
 **No branch refs were deleted.** The current GitHub connection does not expose a branch-delete operation. Closed PRs retain their branch refs; deletion candidates remain documented pending a supported deletion path. Also, the divergent no-PR branches and closed-unmerged PR heads require semantic preservation checks before any destructive cleanup.
 
-Snapshot note: 18 branch refs were added since the earlier 213-ref inventory; all 18 were associated with PR heads. No new unassociated branch appeared at capture. This snapshot reflects 231 refs and 196 PR records (12 open, 138 merged, 46 closed-unmerged) at main `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`. PR #205's branch was at `6e4c5dc8d3a8` at capture and was later reused for post-snapshot PR #208. PR #206's branch is retained as a merged PR head. PR #207 created one new branch after capture; current branch count is 232. PR #208 reuses the existing #205 branch. No branch refs were deleted.
+Snapshot note: this file retains the historical 231-ref / 196-PR capture at main `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`. The live reconciliation supersedes those counts: 233 branch refs and 199 PR records (13 open, 139 merged, 47 closed-unmerged), fully paginated across four branch pages and two PR search pages. PR #207 and #209 account for the two post-snapshot branch refs; PR #208 reused the existing #205 branch. No branch refs were deleted.
 
 Deletion candidates are not an active task queue and are not authorized for removal. The 22 backup checkpoints, 4 behind-only unassociated refs, 15 divergent unassociated refs and merged-PR head refs remain preserved. Revisit only when a supported branch-delete operation is available and the owner authorizes the exact refs.
