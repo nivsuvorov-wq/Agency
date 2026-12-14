@@ -89,6 +89,6 @@ test('deal lifecycle never mutates developer-owned property inventory', async ()
   const source = await readFile(new URL('../src/deal-lifecycle-repository.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /\bUPDATE\s+key_properties\b/i);
   assert.doesNotMatch(source, /\bINSERT\s+INTO\s+key_property_history\b/i);
-  assert.doesNotMatch(source, /property\\.lifecycle_status_changed/);
+  assert.doesNotMatch(source, /property\.lifecycle_status_changed/);
   assert.doesNotMatch(source, /booked_property_not_reserved/);
 });
