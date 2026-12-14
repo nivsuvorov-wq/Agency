@@ -316,6 +316,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
               Date.parse(to) <= Date.parse(from) || Date.parse(to) - Date.parse(from) > 42 * 86400000) return fail(400, 'invalid_calendar_range');
           const assigneeId = url.searchParams.get('assigneeId') || null;
           if (assigneeId && !UUID.test(assigneeId)) return fail(400, 'invalid_assignee');
+          if (principal.role === 'agent' && assigneeId) return fail(403, 'forbidden');
           if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'calendar.read') !== true) return fail(403, 'forbidden');
           const items = await calendarEventRepository.list(principal, { from, to, assigneeId });
           return json(200, { items });
@@ -526,7 +527,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, calendarEventRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, calendarEventRepository, authorizeAction, verifyMutationRequest });
 }
