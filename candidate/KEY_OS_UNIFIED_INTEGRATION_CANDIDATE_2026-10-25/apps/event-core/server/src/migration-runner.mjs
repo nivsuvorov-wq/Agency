@@ -24,7 +24,7 @@ export function unwrapOuterTransaction(sql) {
 }
 
 export function migrationVersion(filename) {
-  const match = /^(\\d{3})_[a-z0-9_]+\\.sql$/.exec(filename);
+  const match = /^(\d{3})_[a-z0-9_]+\.sql$/.exec(filename);
   if (!match) throw new Error('Manifest contains an invalid migration filename or a preflight script.');
   return Number(match[1]);
 }
