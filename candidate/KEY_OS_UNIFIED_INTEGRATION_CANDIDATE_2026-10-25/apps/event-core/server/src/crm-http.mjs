@@ -50,6 +50,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       return fail(status, code);
     }
 
+    const authorizeReadAction = async (action) => {
+      if (typeof authorizeAction !== 'function') return false;
+      try {
+        return (await authorizeAction(principal, action)) === true;
+      } catch (error) {
+        if (error?.status === 503) throw error;
+        return false;
+      }
+    };
+
     try {
       if (path === '/api/crm/me') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
@@ -165,6 +175,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'lead');
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
+        const readAction = principal.role === 'manager'
+          ? 'lead.read.agency'
+          : principal.role === 'agent' ? 'lead.read.assigned' : null;
+        if (!readAction || !(await authorizeReadAction(readAction))) return fail(403, 'forbidden');
         const items = principal.role === 'manager'
           ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
           : await leadRepository.listAssignedLeads(principal, { limit, before });
@@ -377,6 +391,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
+        const readAction = principal.role === 'manager'
+          ? 'lead.read.agency'
+          : principal.role === 'agent' ? 'lead.read.assigned' : null;
+        if (!readAction || !(await authorizeReadAction(readAction))) return fail(403, 'forbidden');
         const item = principal.role === 'manager'
           ? await leadRepository.getLeadForManager(principal, leadMatch[1])
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
