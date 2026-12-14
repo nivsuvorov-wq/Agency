@@ -117,6 +117,7 @@ test('object replacement between HEAD and GET cannot be scanned or promoted', as
   );
   assert.equal(f.row.state, 'quarantined');
   assert.equal(f.calls.some(call => call[0] === 'promote'), false);
+  assert.ok(f.calls.some(call => call[1]?.includes("'quarantined'")), 'retryable scanner failures must be audited as quarantined');
 });
 
 
