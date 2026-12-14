@@ -1,11 +1,15 @@
 # KEY OS — donor implementation master roadmap (Twenty + Topnlab)
 
-**Status:** owner-review baseline; strategic sequencing proposal, not deployment approval.  
+**Status:** HISTORICAL STRATEGIC / DONOR-TRANSFER REFERENCE; not the active engineering roadmap, backlog or task-order authority.  
 **Product:** KEY OS only. Twenty is the primary platform/CRM architecture donor; Topnlab is the real-estate domain donor. Neither is embedded as a runtime or built as a parallel product.  
-**Current implementation branch:** `feature/key-os-phase2-won-milestone-ui` (source-only continuation; PR #151 is historical context, not the current branch head). All source-presence claims below are static-review claims unless an acceptance gate explicitly says otherwise.
-**Readiness control index:** see [`KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md`](KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md) for the consolidated audit status, required release scope, implementation work packages, dependencies and acceptance gates.
+**Historical implementation branch at preparation:** `feature/key-os-phase2-won-milestone-ui` (not current main; PR #151 is historical context). All source-presence claims below are static-review claims unless an acceptance gate explicitly says otherwise.
+**Current work control:** [KEY OS Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) is the sole active backlog, gate and work-selection authority. The old readiness-control document is historical. This roadmap is a strategic donor-transfer reference only.
 
-## 1. Executive decision
+
+
+> **REFERENCE ONLY / NOT THE ACTIVE ROADMAP (2026-12-14).** This document preserves the donor strategy and technical sequencing proposal from its preparation date. It does not set current program priorities, active phases, implementation order, acceptance gates or next actions. Follow [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) for all current work. Use the [Implementation Catalog](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) for current source/wiring state. Reconcile any donor proposal against owner decisions and current product scope before reuse.
+
+## 1. Historical strategic proposal
 
 The agreed development strategy is donor-first: use Twenty as the primary source of platform architecture and proven CRM behavior, use Topnlab for real-estate domain behavior, and make KEY OS the single integrated product. This is not a reference-only relationship. For every capability, inspect the donor's actual implementation, compare it with KEY OS migrations/API/repositories/UI, then retain, adapt or replace the corresponding KEY OS implementation. Existing good KEY OS code stays; missing or weaker mechanisms are transferred as compatible behavior and schema migrations rather than reinvented.
 
@@ -19,7 +23,7 @@ The next phase must not be another architecture rewrite or a feature-by-feature 
 4. **Improve management and team operations** — permission matrix, team structure and configurable reporting only after actual use and metrics are stable.
 5. **Keep speculative infrastructure frozen** — especially a generic workflow engine, AI document review, broad service-case model, telephony platform and app marketplace.
 
-This roadmap replaces the fragmented sequence of donor-specific task lists as the **program-level priority order**. Existing detailed design documents remain technical references; they do not override the phase gates below.
+This roadmap originally consolidated donor-specific task lists into a proposed strategic sequence. It is not the current program-level priority order; detailed technical proposals remain subordinate to current owner decisions and Release Control.
 
 ## 2. What the donor audits actually taught us
 
@@ -72,9 +76,9 @@ This roadmap replaces the fragmented sequence of donor-specific task lists as th
 **Goal:** one accurate view of what is already implemented, what is only designed, and what is missing.
 
 Work:
-- Keep this document as the program-level roadmap and maintain one row per capability in a status register.
+- Preserve this document as donor-strategy provenance. Do not use it as an active roadmap or status register.
 - Reconcile PR #151 source against the existing detailed audits; classify each item as `source-present`, `partial`, `design-only`, `not-found`, `runtime-verified` or `deferred`.
-- Stop appending speculative design sections to the old roadmap without changing the priority order here.
+- Do not use this historical proposal to authorize implementation or change task priority.
 - Record tests, Actions, PostgreSQL, browser and migration evidence separately; never infer runtime readiness from source files.
 
 Exit gate:
