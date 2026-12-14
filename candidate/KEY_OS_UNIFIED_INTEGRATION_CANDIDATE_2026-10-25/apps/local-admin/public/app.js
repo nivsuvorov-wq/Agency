@@ -260,14 +260,14 @@ async function loadCalendarEvents(){
 }
 function renderCalendarWorkspace(){
   const cal=crmState.calendar,manager=crmState.user?.role==='manager';
-  const leads=crmState.leads||[],agents=crmState.agents||[];
-  const leadOptions=leads.filter(lead=>lead.request_type==='purchase').map(lead=>'<option value="'+esc(lead.lead_id)+'">'+esc((lead.interest||'Запрос покупателя')+' · '+(lead.contact_name||lead.lead_id))+'</option>').join('');
+  const leads=crmState.leads||[],purchaseLeads=leads.filter(lead=>lead.request_type==='purchase'),agents=crmState.agents||[];
+  const leadOptions=purchaseLeads.map(lead=>'<option value="'+esc(lead.lead_id)+'">'+esc((lead.interest||'Запрос покупателя')+' · '+(lead.contact_name||lead.lead_id))+'</option>').join('');
   const propertyOptions=cal.properties.map(p=>'<option value="'+esc(p.id)+'">'+esc((p.project_name||'ЖК')+' · '+(p.unit_number||'Объект')+(p.building?' · '+p.building:''))+'</option>').join('');
   const agentOptions=agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.display_name||a.email||a.id)+'</option>').join('');
   const startDefault=new Date(Date.now()+86400000);startDefault.setMinutes(0,0,0);const endDefault=new Date(startDefault.getTime()+3600000);
   const form='<form id="crmCalendarCreateForm" class="crm-panel crm-catalog-form">'+
     '<h3>Новая встреча или показ</h3><div class="crm-catalog-fields">'+
-    '<label><span>Заявка покупателя</span><select name="leadId" required>'+leadOptions+'</select></label>'+
+    '<label><span>Заявка покупателя</span><select name="leadId" required>'+(leadOptions||'<option value="" selected disabled>Нет доступных заявок на покупку</option>')+'</select></label>'+
     '<label><span>Тип события</span><select name="eventPurpose"><option value="meeting">Встреча</option><option value="showing">Показ объекта</option></select></label>'+
     '<label><span>Название</span><input name="title" required maxlength="200" value="Встреча с покупателем"></label>'+
     '<label><span>Место / адрес</span><input name="location" maxlength="500"></label>'+
@@ -277,7 +277,7 @@ function renderCalendarWorkspace(){
     '<label class="crm-catalog-field"><span>Объекты показа · можно выбрать несколько</span><select name="propertyIds" multiple size="4">'+propertyOptions+'</select></label>'+
     '<label class="crm-catalog-field"><span>Описание</span><textarea name="description" rows="2" maxlength="4000"></textarea></label></div>'+
     (cal.propertiesError?'<p class="crm-hint">Не удалось загрузить каталог объектов: '+esc(cal.propertiesError)+'</p>':'')+
-    '<p class="crm-form-error" id="crmCalendarCreateError" role="alert"></p><button class="primary-button" type="submit" '+(!leads.length?'disabled':'')+'>Создать событие</button>'+
+    '<p class="crm-form-error" id="crmCalendarCreateError" role="alert"></p>'+(!purchaseLeads.length?'<p class="crm-hint">Для календарных событий нужна хотя бы одна заявка с типом «Покупка».</p>':'')+'<button class="primary-button" type="submit" '+(!purchaseLeads.length?'disabled':'')+'>Создать событие</button>'+
     '<p class="crm-hint">Для показа выберите хотя бы один доступный объект. Бронирование и резервирование инвентаря здесь не выполняются.</p></form>';
   const cards=cal.items.map(item=>{
     const properties=(item.properties||[]).map(p=>esc((p.project_name||'ЖК')+' · '+(p.unit_number||'Объект'))).join(', ');
