@@ -5,7 +5,7 @@
 **Inventory capture main:** `5942cbbdbd8544e19a1263db88944985de4cf303` (live reconciliation after PR #208; #207 and #209 are included in current PR totals)  
 **Scope:** all Git branch refs returned by GitHub REST API, all PR records returned across two pages.
 > **Live comparison refresh (2026-12-14):** branch refs remain 233. Current main baseline for this comparison is `8676b02ae6925f8e8464b519fc1be147ab430b29`. The 13 open PRs were re-compared against their current declared base/head refs: #180 6/292; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/292; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/58 (ahead/behind). All remain Draft. Main-based candidates #180, #192 and #209 are diverged; stacked calendar/AP-01 PRs remain internally ahead-only. This branch-inventory commit itself is documentation-only; no branch ref other than main is changed.
-> **Ref SHA and row-coverage revalidation (2026-12-15; immediately before this documentation update):** Re-fetched all 233 live branch refs across four API pages. The prior complete-reference table had 231 rows: all 231 names still exist, but the two post-snapshot refs for PR #207 and #209 were listed only in the delta section and were missing from the complete table. Their current heads are `9a62ad6f2f7e1b4287774ab88bfb586e9560d213` (#207, CLOSED / UNMERGED) and `39092d3fe46b01df102567e5f7e288f722eb6015` (#209, OPEN / DRAFT). All 232 non-main branch SHAs match live refs; `main` is `465548d5c9f72abbf729aa3808e3d2f153854b27` at this pre-update snapshot. The two missing rows are added below. This documentation commit will itself advance `main`; re-fetch the ref before any subsequent comparison. Open-PR ahead/behind figures elsewhere remain historical to their stated snapshots and must be refreshed before branch operations.
+> **Ref SHA and row-coverage revalidation (2026-12-15; immediately before this documentation update):** Re-fetched all 233 live branch refs across four API pages. The complete-reference table now has 233 unique rows, including PR #207 and #209. All 232 non-main branch SHAs match live refs; `main` is `8b8f3f15548c5601c7aecb8e1effd083b606de93` at this pre-update snapshot. Open-PR comparisons below were refreshed against live base/head branch SHAs at the same main snapshot. This documentation commit will itself advance `main`; re-fetch the ref before any subsequent comparison.
 
 ## Summary
 
@@ -61,13 +61,13 @@ The complete live GitHub listing returned 233 unique refs. The only two branch n
 
 PR #208 merged at `2026-12-14T16:14:49Z` and reused the existing `chore/post-stabilization-control-refresh-2026-12-14` branch, so it added no third ref.
 
-### Live open-PR head/base comparison — 2026-12-14
+### Live open-PR head/base comparison — 2026-12-15
 
-The 13 currently open PRs were fetched individually and compared against their declared base refs. Every PR remains Draft. Counts below are GitHub commit-ahead/behind values at the time of this check; `mergeable` is GitHub metadata, not acceptance evidence. The latest comparison used live `main` `8676b02ae6925f8e8464b519fc1be147ab430b29`.
+The 13 currently open PRs were fetched individually and compared against the exact live base/head branch SHAs. Every PR remains Draft. Counts below are GitHub commit-ahead/behind values at the time of this check; `mergeable` is GitHub metadata, not acceptance evidence. This refresh used live `main` `8b8f3f15548c5601c7aecb8e1effd083b606de93`.
 
 | PR | Head → base | Ahead | Behind | GitHub mergeable | Current disposition |
 |---:|---|---:|---:|---|---|
-| #209 | `fix/rc03-lead-read-action-enforcement-v2` → `main` | 9 | 58 | diverged | New v2 branch, distinct from closed #207 branch; named-action gates plus task, Buyer Matching and catalogue response minimization; Draft; tests NOT_RUN. |
+| #209 | `fix/rc03-lead-read-action-enforcement-v2` → `main` | 9 | 79 | diverged | New v2 branch, distinct from closed #207 branch; named-action gates plus task, Buyer Matching and catalogue response minimization; Draft; tests NOT_RUN. |
 | #204 | `fix/ap01-defer-calendar-chain` → `prep/ap01-attachment-migration-028` | 63 | 0 | yes | Final AP-01 deferral stack; keep parked and Draft. |
 | #202 | `prep/ap01-attachment-migration-028` → `prep/ap01-calendar-migration-029` | 5 | 0 | yes | AP-01 stack dependency; keep parked and Draft. |
 | #201 | `prep/ap01-calendar-migration-029` → `feat/showing-feedback-runtime-http-ui` | 4 | 0 | yes | AP-01 stack dependency; keep parked and Draft. |
@@ -77,8 +77,8 @@ The 13 currently open PRs were fetched individually and compared against their d
 | #183 | `feat/calendar-showing-local-admin-bff` → `feat/calendar-showing-runtime-http` | 7 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
 | #182 | `feat/calendar-showing-runtime-http` → `feat/calendar-showing-migrations-028-032` | 10 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
 | #181 | `feat/calendar-showing-migrations-028-032` → `fix/sparse-migration-version-ledger` | 25 | 0 | yes | Calendar/showing stack; keep parked and Draft. |
-| #192 | `fix/buyer-matching-shortlist-inventory-eligibility` → `main` | 5 | 292 | diverged | Stale independent candidate; defer base refresh until Buyer Matching acceptance is active. |
-| #180 | `fix/sparse-migration-version-ledger` → `main` | 6 | 292 | diverged | Stale migration-foundation candidate; defer until Gate 0 and migration inventory. |
+| #192 | `fix/buyer-matching-shortlist-inventory-eligibility` → `main` | 5 | 313 | diverged | Stale independent candidate; defer base refresh until Buyer Matching acceptance is active. |
+| #180 | `fix/sparse-migration-version-ledger` → `main` | 6 | 313 | diverged | Stale migration-foundation candidate; defer until Gate 0 and migration inventory. |
 | #196 | `integrate/showing-event-feedback-and-property-reactions` → `feat/showing-feedback-runtime-http-ui` | 12 | 64 | no | DIRTY and materially behind; preserve unique work, do not force-push or merge. |
 
 **Interpretation:** #181–#187 and #201–#204 form a dependency stack, not 10 independent merge candidates. #180 is the base dependency for #181 and cannot be retired while that open chain exists. #192 is independent but stale against main. #196 is a separate, dirty branch with conflict risk. #209 alone is the active RC-0.3 code candidate.
@@ -306,7 +306,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` | NO CURRENT PR — diverged, ahead 3; preserve pending integration review. | — |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` | NO CURRENT PR — diverged, ahead 2; preserve pending integration review. | — |
 | `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` | MERGED PR HEAD — delete candidate; verify SHA | #168 merged |
-| `main` | `465548d5c9f7` | MAIN — keep | live main at 2026-12-15 pre-update revalidation; this inventory commit advances main |
+| `main` | `8b8f3f15548c` | MAIN — keep | live main at 2026-12-15 pre-update revalidation; this inventory commit advances main |
 | `nivsuvorov-wq-patch-1` | `89f72b98709e` | MERGED PR HEAD — delete candidate; verify SHA | #18 merged |
 | `nivsuvorov-wq-patch-2` | `3858e7921438` | MERGED PR HEAD — delete candidate; verify SHA | #74 merged |
 | `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` | MERGED PR HEAD — delete candidate; verify SHA | #75 merged |
