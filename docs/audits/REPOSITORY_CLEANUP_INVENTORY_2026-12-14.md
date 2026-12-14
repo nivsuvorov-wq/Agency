@@ -137,6 +137,8 @@ GitHub возвращает 200 веток. В первой странице в�
 
 ## 9. Ограничения этого этапа
 
+Содержательный разбор 15 diverged no-PR веток завершён и зафиксирован в `docs/audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md`. Важная находка: ветка contact identity warning содержит уникальную manual-review модель, но её migration 010 конфликтует с существующей `010_task_assignment_version.sql`; переносить как есть нельзя. Две ветки catalogue review содержат один и тот же документ, причём документ ошибочно атрибутирует PR #145; сохранена только одна копия с предупреждением об источнике.
+
 - Проведён GitHub tree/branch/PR inventory и чтение ключевых entrypoint документов.
 - Содержимое ZIP архивов не распаковывалось, за исключением одного duplicate skills bundle, у которого проверена центральная директория (289 entries).
 - Все 213 branch refs и 178 PR records инвентаризированы. Составлена полная таблица связей и статусов в `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md`. Для 22 backup refs и 19 не связанных с PR refs проверена достижимость/расхождение относительно main; 124 merged-PR head refs SHA-сопоставлены, 3 refs moved после merge. Семантический review всех diverged refs не завершён.
