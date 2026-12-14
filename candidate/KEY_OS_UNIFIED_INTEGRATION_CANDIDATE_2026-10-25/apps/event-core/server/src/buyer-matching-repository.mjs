@@ -365,9 +365,8 @@ export function createBuyerMatchingRepository(pool){
        `SELECT e.id
         FROM key_calendar_events e
         JOIN key_calendar_event_properties ep ON ep.event_id=e.id
-        WHERE e.lead_id=$1::uuid AND e.event_purpose='showing'
-          AND e.status='completed' AND e.attendance_result='held'
-          AND ep.property_id=$2::uuid
+        WHERE e.lead_id=$1::uuid AND e.event_purpose='showing' AND e.status='completed'
+          AND e.attendance_result='held' AND ep.property_id=$2::uuid
         ORDER BY e.ends_at DESC,e.id
         LIMIT 1
         FOR SHARE OF e`,
