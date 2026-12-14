@@ -286,7 +286,7 @@ The active Event Core server still does not mount employee-auth or CRM handlers.
 
 **This section supersedes earlier callsite counts, source hashes and “CRM unmounted” statements in §§1–10.** Earlier sections remain historical evidence from their respective candidate snapshots.
 
-**Main:** `3d6d360215804f553adcf8559eb8f2dd3d80764e`
+**Current main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; **application-source snapshot inspected:** `3d6d360215804f553adcf8559eb8f2dd3d80764e` (intervening commits are documentation-only).
 
 | Component | Current blob SHA |
 |---|---|
