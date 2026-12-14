@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const migration = await readFile(new URL('sql/057_calendar_event_properties.sql', root), 'utf8');
+const migration = await readFile(new URL('sql/032_calendar_event_properties.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
 const http = await readFile(new URL('src/crm-http.mjs', root), 'utf8');
 const catalog = await readFile(new URL('src/real-estate-catalog-repository.mjs', root), 'utf8');
 const ui = await readFile(new URL('../../local-admin/public/app.js', root), 'utf8');
 
 test('showing property links are a junction over canonical calendar events and properties', () => {
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS key_calendar_event_properties/);
+  assert.match(migration, /CREATE TABLE key_calendar_event_properties/);
   assert.match(migration, /REFERENCES key_calendar_events\(id\)/);
   assert.match(migration, /REFERENCES key_properties\(id\)/);
   assert.match(migration, /calendar_event_properties_require_showing/);
