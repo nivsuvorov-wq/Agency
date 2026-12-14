@@ -59,3 +59,9 @@ test('per-property feedback is versioned, append-only and requires the responsib
   assert.match(feedbackMigration, /property_feedback_history_is_append_only/);
   assert.match(feedbackMigration, /BEFORE TRUNCATE/);
 });
+
+test('showing responsibility must remain aligned with the purchase lead owner', () => {
+  assert.match(repository, /responsibleAgentId!==lead\.rows\[0\]\.responsible_user_id/);
+  assert.match(repository, /l\.responsible_user_id AS lead_responsible_user_id/);
+  assert.match(repository, /responsibleAgentId!==old\.lead_responsible_user_id/);
+});
