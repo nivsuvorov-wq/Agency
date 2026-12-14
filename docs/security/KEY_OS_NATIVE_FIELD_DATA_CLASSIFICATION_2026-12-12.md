@@ -105,7 +105,7 @@ The initial table in §5 is a historical decision snapshot. The following supers
 | FIELD-01 attachment review feedback | **RESOLVED** | Agent projection keeps actionable `review_status`/`review_note` and omits reviewer/uploader/internal verification identifiers; manager projection remains extended. Regression test authored, NOT_RUN. |
 | FIELD-02 property attachment read scope | **OWNER APPROVED / SOURCE FIXED** | Agents may read property attachments only through a canonical booked deal linked to a currently assigned lead, or a non-cancelled scheduled/completed showing linked to the property where they are current lead owner, responsible agent or attendee. Managers retain agency-wide read; agent property writes remain denied. Tests authored, NOT_RUN. Release Control §24. |
 | FIELD-03 historical booking-agent deal access | **OWNER APPROVED / SOURCE FIXED** | Immutable booking agent retains read-only access to that deal, its lifecycle/document register and its own deal attachments after lead reassignment; no lead/contact/task/interactions access is implied and all writes remain current-owner/manager only. Tests authored, NOT_RUN. Release Control §31. |
-| FIELD-04 manager contact detail | **PARTIALLY RESOLVED / UX DECISION OPEN** | Manager can read the fixed contact projection through agency-scoped generic records/lead paths. No dedicated manager-only contact endpoint is required for authorization; whether a dedicated route is desirable remains a UX/API decision. |
+| FIELD-04 manager contact detail | **OPEN / CURRENT FIRST-SLICE AGENT-ONLY** | Current main lead manager projection omits contact PII; the only current contact detail handler is agent-only and assigned-lead scoped, and the Local Admin BFF does not allowlist it. Whether managers should receive contact detail is an owner policy/UX decision; do not infer agency-wide contact visibility from manager lead visibility. |
 | FIELD-05 developer phone/email | **OPEN OWNER DECISION** | Current catalogue and global-search projections expose developer business phone/email to agents and managers. Do not mask or further expose until the owner confirms the sharing policy. |
 | Attachment deletion by non-uploader | **OPEN OWNER DECISION** | Parent-scope authorization permits an in-scope agent to request deletion even when another employee uploaded the attachment. No change until owner decides uploader-only vs parent-scope policy. |
 | Free-text fields | **OPEN POLICY** | Task descriptions, interaction notes, lead notes and review notes can contain personal/confidential material. They remain internal CRM data, not public catalogue data; retention/content guidance and response projection policy still need owner confirmation. |
@@ -122,12 +122,14 @@ This section supersedes earlier source hashes and historical “CRM unmounted”
 | Event Core `real-estate-catalog-repository.mjs` | `c38551a3b3eca2f28321aec28105c1ce346ba8d3` |
 | Event Core `crm-http.mjs` | `78342539c6dfb989189b54251260a24f052ea433` |
 | Event Core `authz.mjs` | `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` |
+| Event Core `contact-scope-repository.mjs` | `f38cd2706bc135202a717a52a73814ac5be762f8` |
 | Local Admin BFF | `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` |
 
 Current source confirms:
 - Agent and manager can read the shared developer/project/property catalogue through `catalog.read`.
 - Manager-only create/update is owner-approved by D-05 §17; no delete or external reservation authority exists.
 - The developer projection includes `phone` and `email`; the UI generic detail renderer displays every non-null returned field to both roles.
+- **FIELD-04 correction:** manager lead list/detail projections omit contact ID/name/phone/email, and the current UI explicitly tells managers that contact details are available to the responsible agent. The only Event Core `GET /api/crm/contacts/{id}` route is agent-only and requires an assigned lead; the Local Admin BFF does not allowlist it. Contact collection/search is disabled. Manager contact visibility remains an owner decision, not a proven agency-wide read.
 - Project and property catalogue fields are likewise rendered from the returned projection. Availability remains a sourced observation and does not create an inventory lock or reservation.
 - Event Core's current `server.mjs` composes and injects the CRM handler. This is source mounting in the INTERNAL_ONLY candidate, not runtime or production acceptance.
 
