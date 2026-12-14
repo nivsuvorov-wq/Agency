@@ -767,7 +767,7 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
-  if(event.target.form?.matches('[data-showing-feedback-form]'))delete event.target.form.dataset.requestId;
+  if(event.target.form?.matches('[data-showing-feedback-form]')){delete event.target.form.dataset.requestId;delete event.target.form.dataset.occurredAt;}
 });
 document.addEventListener('click',async event=>{
   const refresh=event.target.closest('[data-cal-refresh]');
