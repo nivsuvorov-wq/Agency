@@ -55,14 +55,14 @@ The scanning recovery module also queries `state='scanning'`, returns stale clai
 ## Explicit blockers / not included
 
 1. The attachment migration remains deferred and unregistered. No manifest or active migration changed.
-2. PR #200's ordinal ledger contract conflicts with PR #187's filename-prefix numeric expectations. Resolve that contract before registering 028/029 or changing acceptance expectations.
+2. The ledger contract is resolved: numeric filename prefixes are stored as versions; PR #203 aligns the PostgreSQL acceptance harness. Keep 028/029 deferred until they can be activated together.
 3. Private S3-compatible storage, ClamAV provisioning, bucket policy, secrets, object reconciliation and staging acceptance remain deployment gates. This SQL does not enable uploads.
 4. Polymorphic parent integrity is enforced by Event Core authorization, not a database FK. A future normalized parent relation would be a separate schema decision, not added here.
 5. No SQL execution, PostgreSQL, Node tests, GitHub Actions, browser or runtime verification was performed.
 
 ## Additional test-harness finding
 
-The existing `tests/crm-attachment-scan-gate.test.mjs` reads `../sql/058_crm_attachment_scanning_state.sql`, but the inspected repository tree contains the 058 donor only under `sql/deferred/pr151/`; there is no active/top-level 058 file. The canonical 028 deliberately consolidates that state into `sql/deferred/ap01/028_crm_attachments.sql`. When this candidate is activated, update the source-contract test to read the canonical 028 path (or an explicitly documented fixture), rather than expecting the historical donor path. This is a statically identified test-path mismatch; the test was not executed.
+The source-contract test `crm-attachment-scan-gate.test.mjs` now reads the canonical deferred `sql/deferred/ap01/028_crm_attachments.sql` rather than the historical donor path. Static path alignment is prepared; the test has not been executed.
 
 ## Activation gate
 
