@@ -31,21 +31,21 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 
 **Completed**
 - Closed 10 explicitly superseded PRs after preserving their unique changes in surviving candidates: #185, #191, #193, #194, #195, #197, #198, #199, #200 and #203.
-- Consolidated Buyer Matching follow-ups #191, #193, #194 and #195 into #192. PR #178 remains the merged Buyer Matching implementation; do not reimplement it. PR #192 is an open Draft hardening candidate; source/tests are authored, not run.
-- Carried the developer-owned inventory boundary correction and attachment-first AP-01 sequence into #204. The final candidate keeps the active manifest at 001–025 and AP-01 migrations 028/029/030/032/033/035 deferred. #204 remains open/Draft and unaccepted.
-- PR #188 is the single repository-cleanup candidate. Its 17-file diff aligns README, AGENTS, docs index, Working Agreement, implementation catalog, source manifest and cleanup/branch inventories with this Release Control.
+- Consolidated Buyer Matching follow-ups #191, #193, #194 and #195 into #192. PR #178 remains the merged Buyer Matching implementation; do not reimplement it. PR #192 head `3cf3d645c3740c1e82610371075d03fb690b0284` is 5 ahead / 0 behind main `7fd569213a6e53dffcc2369b828a9823c81543dc`, 8 files; Draft. Source/tests are authored, not run.
+- Carried the developer-owned inventory boundary correction and attachment-first AP-01 sequence into #204. Head `76bc3589a416cfb9c65a6d80ff535481dadf2ec7` is 62 ahead / 0 behind #202; Draft. The final candidate keeps active manifest 001–025 and AP-01 migrations 028/029/030/032/033/035 deferred.
+- PR #188 is the single repository-cleanup candidate. Its 17-path diff aligns README, AGENTS, docs index, Working Agreement, archive index, implementation catalog, source manifest and cleanup/branch inventories: six supporting documents added, seven control/entrypoint files modified, four exact duplicate paths removed.
 - PR #188 removes four exact-blob duplicates: duplicate ZIP, root object-capability registry copy, deferred migration 024 copy and deferred migration 062 copy. Canonical copies remain. These removals are candidate-only until #188 is reviewed and merged.
 - The PR #188 candidate tree has 913 tracked files: 248 docs, 559 candidate, 465 Event Core, 74 Local Admin, 100 Event Core SQL, 29 archive and 13 ZIP files. This is distinct from the 911-file main source snapshot.
 - `docs/DEVELOPMENT_CONTROL.md` is absent from current `main` and the #188 candidate; Release Control remains the sole active control.
-- PR #189 and #190 are documentation-only descendants of #188. Their exact branch heads and base relationships are recorded in the branch inventory; both remain Draft and their architecture/Gate A content is reference-only and subordinate to Release Control.
+- PR #189 and #190 are documentation-only descendants of #188. #189 head `99a65796a0d026f7971766a8e1941c6f9cb63b7b` is 15 ahead / 7 behind the live #188 base and mergeable clean; refresh after #188 is accepted. #190 head `b4824469e398500cfa9aaf4a76d9808e8720a4e1` is 12 ahead / 0 behind #189 and mergeable clean. Both remain Draft; their architecture and Gate A content is reference-only and subordinate to Release Control.
 - All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. PR #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
 
 **Remaining**
-1. Owner review/approval of PR #188's 17-file cleanup package and four exact duplicate removals. It remains OPEN / DRAFT / UNMERGED; no merge is authorized by this checkpoint.
-2. After #188 is accepted and merged, review #189 then #190 in dependency order. Both remain Draft documentation evidence, not independent work plans or test authorization.
+1. Owner review/approval of PR #188's 17-path cleanup package and four exact duplicate removals. It remains OPEN / DRAFT / UNMERGED; no merge is authorized by this checkpoint.
+2. After #188 is accepted and merged, refresh #189 to the new base, then refresh/reconcile #190 in dependency order. Both remain Draft documentation evidence, not independent work plans or test authorization.
 3. PR #192 remains an open Draft hardening candidate. Its source/test changes are not executed; Node and disposable PostgreSQL acceptance remain NOT RUN.
 4. PR #196 remains DIRTY and must be preserved until its base conflict is resolved; do not force-push, merge or close it.
-5. PRs #180–#187 and #201–#204 remain one dependent calendar/showing/attachment candidate stack. Parent/child branch ancestry has been reconciled through merge commits. #204 is the final AP-01 candidate and keeps all AP-01 migrations deferred; do not merge intermediate migration states independently.
+5. PRs #180–#187 and #201–#204 remain one dependent calendar/showing/attachment candidate stack. #204 is the final AP-01 candidate and keeps all AP-01 migrations deferred; do not merge intermediate migration states independently.
 6. Branch refs have not been deleted. The available GitHub connection has no branch-delete operation; 124 merged-PR-head refs are only technical deletion candidates pending exact live-SHA review, a supported deletion path and owner authorization.
 
 **Repository stabilization exit criteria**
@@ -63,11 +63,11 @@ Gate 0 remains frozen until repository stabilization is accepted. After that, re
 |---|---|---|
 | RC-0.1 — source baseline | `RECORDED / REFRESH ON TRIGGER` | Historical baseline and source reconciliation are recorded. Do not repeat a repository-wide audit. Reopen only for a concrete main-source change, contradiction or failed acceptance. |
 | RC-0.2 — evidence register | `PARTIAL / MAINTENANCE REQUIRED` | Supporting evidence exists in the authorization inventory and specialist artifacts. It is not yet a concise, fully reconciled row-level release register. Keep evidence linked to exact source refs and do not recreate completed audits. |
-| **RC-0.3 — route, role and action contract** | **`ACTIVE / PARTIAL`** | Authorization matrix and multiple UI → BFF → Event Core traces exist. Full canonical route/caller/role/record/field/action reconciliation is not closed. See §4. |
+| **RC-0.3 — route, role and action contract** | **`BLOCKED BY REPOSITORY STABILIZATION`** | Authorization matrix and multiple UI → BFF → Event Core traces exist. Full canonical route/caller/role/record/field/action reconciliation is not closed. See §4. |
 | RC-0.4 — owner/product decisions | `BLOCKED BY RC-0.3` | Reconcile existing owner decisions into one canonical decision state. Do not ask the owner to decide something already explicitly decided. |
 | RC-0.5 — migration and runtime inventories | `NOT STARTED AS A GATE EXIT` | Read-only inventories only, after RC-0.3/0.4. No runner implementation or migration activation. |
 
-**Gate 0 is not complete. No new feature development is authorized before Gate 0 exit.**
+**Gate 0 is not complete. RC-0.3 is paused until repository stabilization is accepted. No new feature development is authorized before Gate 0 exit.**
 
 ### Product and acceptance truth
 
@@ -80,11 +80,11 @@ Gate 0 remains frozen until repository stabilization is accepted. After that, re
 
 ## 3. Single ordered backlog
 
-Only the first open item is active. Later items are not parallel work queues.
+Only the first eligible item becomes active. If its prerequisite is blocked, no development item is active; later items are not parallel work queues.
 
 | Order | Item | Status | Exit condition |
 |---:|---|---|---|
-| 1 | **RC-0.3 — complete canonical route/authorization evidence** | **ACTIVE** | Every in-scope UI caller is mapped through BFF to Event Core handler, named action/read policy, record scope and field projection; methods, query/body contracts and negative access cases are accounted for. No unexplained protected write surface. |
+| 1 | **RC-0.3 — complete canonical route/authorization evidence** | **BLOCKED — resume after repository stabilization** | Every in-scope UI caller is mapped through BFF to Event Core handler, named action/read policy, record scope and field projection; methods, query/body contracts and negative access cases are accounted for. No unexplained protected write surface. |
 | 2 | RC-0.4 — reconcile owner/product decisions | BLOCKED | One canonical decision record for role grants, lead lifecycle, task transitions/handoff, shortlist transitions, showing reaction/follow-up rule, booking evidence, attachment scope/retention and finance source of truth. Reuse existing owner decisions. |
 | 3 | RC-0.5 — migration and runtime inventories | BLOCKED | Read-only, ordered migration dependency inventory and runtime/deployment topology inventory with exact evidence and unresolved blockers. |
 | 4 | Gate 0 exit review | BLOCKED | Scope, evidence, decisions and operational blockers agree; no contradictory policy remains. Owner confirms Gate 0 exit. |
@@ -94,7 +94,7 @@ Only the first open item is active. Later items are not parallel work queues.
 | 8 | Gate 4 — management and finance | NOT AUTHORIZED | One reconciled financial source of truth and defined, scoped management metrics. |
 | 9 | Gate 5 — pilot and release | NOT AUTHORIZED | Agent/manager pilot, security, recovery, operational runbooks and owner release decision on one exact candidate. |
 
-## 4. Active work item — RC-0.3
+## 4. RC-0.3 scope — resume only after repository stabilization
 
 **Purpose:** establish one complete, evidence-backed authorization and integration map. This is a reconciliation task, not permission to redesign or expand functionality.
 
@@ -179,4 +179,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** obtain owner review/approval for the completed PR #188 cleanup package. Do not merge by inference. After approval and merge, refresh #189/#190 against their current bases; keep feature work and RC-0.3 frozen until repository stabilization exit criteria are accepted.
+**Immediate next action:** owner review/approval of the 17-path PR #188 cleanup package, including the four exact duplicate removals and documentation alignment. Do not merge by inference. After approval and merge, refresh #189/#190 against the new base; keep feature work and RC-0.3 frozen until repository stabilization exit criteria are accepted.
