@@ -1,54 +1,49 @@
-# Calendar / Showing migrations 028–032 — static review
+# AP-01 — calendar/showing migration chain: static preparation review
 
-Date: 2026-12-14  
-Branch: `feat/calendar-showing-migrations-028-032`  
-Dependency: PR #180 (`fix/sparse-migration-version-ledger`)
+Date: 2026-12-14
+Status: **DEFERRED / NOT REGISTERED / RUNTIME UNVERIFIED**
+Candidate branch: `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14`
 
-## Scope
+## Canonical owner-approved numbering
 
-Prepare canonical SQL migrations for the existing calendar/showing repositories without activating them in the production migration allowlist and without wiring the calendar into the application runtime.
+- 028 — attachment metadata and lifecycle (PR #202).
+- 029 — CRM calendar events and attendees (PR #201).
+- 030 — showing purpose, responsible agent and attendance integrity.
+- 031 — no-show recontact task; intentionally deferred.
+- 032 — calendar event ↔ canonical property links.
+- 033 — calendar command idempotency.
+- 034 — intentionally unused; Buyer Matching V2 metadata already exists as active main migration 025.
+- 035 — per-property showing feedback.
 
-- `028_crm_calendar_events.sql`: calendar events and attendees.
-- `030_crm_showing_integrity.sql`: meeting/showing purpose, responsible agent, attendance outcome, and interaction-to-event integrity.
-- `032_calendar_event_properties.sql`: many-to-many links from one showing to canonical catalogue properties.
-- `033_calendar_event_command_idempotency.sql`: immutable actor-scoped replay ledger for create/update/attendance/response commands.
+## Reconciled file layout
 
-These files are adapted from the Phase 2 donor migrations 035, 054 and 057. They are rewritten for the current main schema and the canonical migration runner's transaction ownership.
+All AP-01 migrations remain under `server/sql/deferred/ap01/`. The prior PR #187 calendar migration named 028 was moved to the canonical deferred 029 path. Its dependent migrations 030, 032, 033 and 035 were moved out of the active SQL directory as well. Attachment migration 028 remains deferred in PR #202.
 
-## Canonical dependency decisions
+The active `migrations.manifest.json` therefore remains exactly 001–025. This is intentional: registering 029 or any dependent migration before attachment migration 028 would make a later append-only insertion of 028 impossible. No AP-01 migration is active or applied.
 
-1. Migration 028 uses the composite foreign key `(lead_id, contact_id) -> key_leads(lead_id, contact_id)`. The referenced unique key is established by migration 009. This prevents a calendar event from combining a lead with a different contact.
-2. Migration 030 adds the unique event key `(id, lead_id, contact_id)` and the matching composite foreign key from `key_interactions(calendar_event_id, lead_id, contact_id)`. A showing reaction therefore cannot be attached to a different lead/contact.
-3. Migration 032 depends on calendar/showing migrations 028 and 030 and catalogue migration 023. It links canonical `key_properties`; it does not create a second property or showing aggregate.
-4. Existing events default to `event_purpose='meeting'`. No historical showing purpose, responsible agent or attendance is inferred.
-5. The canonical catalogue migration 023 defines `key_properties.external_availability`, not `key_properties.status`. Calendar, timeline, showing-feedback and Buyer Matching property projections/filters now use `external_availability` (with the existing response aliases retained where needed).
+## Dependency order
 
-## Repository changes
+- 029 requires the existing lead/contact composite key from 009.
+- 030 extends 029 calendar events and adds showing identity/attendance integrity.
+- 032 depends on 029, 030 and catalogue migration 023.
+- 033 depends on the calendar event table from 029.
+- 035 depends on 030 and 032.
+- 031 remains out of scope; no-show follow-up must not be inferred from held-showing feedback.
 
-- `createCrmCalendarEventRepository(pool, { scheduleReminders = false })` now disables reminder enqueue by default.
-- All four state-changing repository commands require a bounded `requestId`. An actor/request advisory transaction lock serializes retries; the SHA-256 payload hash rejects changed-payload reuse; the original JSON result is stored in the same transaction as the event mutation and audit.
-- Replayed attendee responses are resolved before checking current attendee membership, so an exact retry still returns the original result if a later event update removed that attendee. The actor identity and request key remain part of the replay lookup. Reminder delivery is not part of this MVP acceptance.
-- Calendar property projections now read `external_availability`; the previous `p.status` references did not match canonical migration 023.
-- Buyer Matching's inventory availability checks and property projection were corrected to use `external_availability` as well. This fixes a schema mismatch in source that would otherwise make those SQL paths fail against the canonical catalogue.
-- Showing-feedback and timeline property projections were aligned to the same canonical field.
-- Static source-contract tests were updated to assert the current migration/repository contract; stale assertions for calendar HTTP endpoints and UI controls were removed because those layers are not implemented yet.
-- Added `calendar-event-idempotency-postgres-assertions.mjs` and wired it into the disposable PostgreSQL acceptance harness. It covers concurrent create/update/attendance/response retries, changed-payload conflicts, actor isolation, immutable replay rows, and rollback atomicity. This is a prepared test harness, not a passing test result.
-- Showing property links now validate and lock the canonical inventory rows: property availability must be `available`, project status `active` or `completed`, and developer status `active`.
+## Runner and test contract
 
-## Deliberately not activated
+The ledger version is the numeric filename prefix, not manifest ordinal position. Sparse IDs are allowed, but the manifest remains strictly increasing. The 001–025 prefix is immutable. PR #200's ordinal-ledger implementation is superseded; PR #203 aligns PostgreSQL acceptance with filename-derived versions.
 
-The active `migrations.manifest.json` remains unchanged and ends at 025. Migrations 028/030/032/033 are not yet in the manifest and have not been applied to any database.
+The migration-runner fixture covers a future append sequence 028/029/030/032/033/035. This fixture is not an instruction to activate those migrations now. Source-contract tests read the deferred AP-01 paths and explicitly assert that the active manifest ends at 025.
 
-PR #180 supplies sparse migration-ledger semantics for these reserved IDs, but PR #180 remains a separate draft dependency and its Node tests have not run. This branch is stacked on that PR.
+## Acceptance gates
 
-## Remaining acceptance blockers
-
-- Run Node unit/source tests after GitHub Actions capacity is restored.
-- Run the new calendar replay acceptance helper and apply 001–025 then 028/030/032/033 to a disposable PostgreSQL 16 database; verify constraints, indexes, migration ledger versions 28/30/32/33, rollback on failure, and idempotent runner behavior.
-- Add focused PostgreSQL repository scenarios for assigned-agent/manager scope, create/update, property links, held-showing attendance and interaction identity. The replay/idempotency scenario is now prepared but unexecuted.
-- Reconcile the legacy reminder acceptance helper. It still references donor migration filenames and reminder migration 036. Reminders remain disabled by default until 036, worker registration and delivery are separately accepted.
-- Only after schema and repository acceptance, mount the existing calendar repositories through runtime → HTTP → Local Admin BFF → UI and run browser acceptance.
+1. Review attachment 028 against the current runtime, including scanning and manager-review columns; resolve the known attachment test-path mismatch.
+2. Review calendar 029 and dependent 030/032/033/035 against the exact current schema and source.
+3. Confirm migration checksums and actual deployed database history before any activation; that history is currently unknown.
+4. Run Node tests and PostgreSQL 16 acceptance on a disposable database only.
+5. Register the complete approved sequence in one manifest change, only after all preceding gates pass.
 
 ## Verification boundary
 
-Static GitHub source re-fetch and source assertions only. No Node tests, PostgreSQL, browser, CI workflow, migration execution, production database or production service was used. This branch is **prepared source**, not an operational calendar and not production-ready.
+Static GitHub source inspection and edits only. No Node tests, PostgreSQL, browser, CI/Actions, migration execution, shared/production database or runtime verification was performed. The branch is prepared source, not an operational or production-ready calendar.
