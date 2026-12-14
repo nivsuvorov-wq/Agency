@@ -272,11 +272,11 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    const client=await pool.connect();try{await client.query('BEGIN');
     const event=await client.query(`SELECT id,status FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE`,[eventId]);
     if(!event.rowCount)throw notFound();
-    const attendee=await client.query(`SELECT response FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND user_id=$2::uuid FOR UPDATE`,[eventId,principal.userId]);
-    if(!attendee.rowCount)throw denied();
     const prior=await findPriorCommand(client,principal,requestId,'response',payloadHash,eventId);
     if(prior){await client.query('COMMIT');return {...prior,duplicate:true};}
     if(event.rows[0].status!=='scheduled')throw Object.assign(new Error('calendar_event_not_respondable'),{status:409});
+    const attendee=await client.query(`SELECT response FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND user_id=$2::uuid FOR UPDATE`,[eventId,principal.userId]);
+    if(!attendee.rowCount)throw denied();
     const previous=attendee.rows[0].response;
     if(previous!==input.response){
      await client.query(`UPDATE key_calendar_event_attendees SET response=$3 WHERE event_id=$1::uuid AND user_id=$2::uuid`,[eventId,principal.userId,input.response]);
