@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+
+test('calendar is a separate CRM workspace view and does not block lead workspace loading', () => {
+  assert.match(app, /data-crm-view="calendar"/);
+  assert.match(app, /crmState\.view === 'calendar'/);
+  assert.match(app, /async function loadCalendarEvents\(\)/);
+  assert.match(app, /crmRequest\('\/api\/crm\/calendar\/events\?/);
+});
+
+test('calendar UI creates buyer meetings and multi-property showings through the calendar API', () => {
+  assert.match(app, /id="crmCalendarCreateForm"/);
+  assert.match(app, /name="eventPurpose"/);
+  assert.match(app, /name="propertyIds" multiple/);
+  assert.match(app, /purpose==='showing'&&!propertyIds\.length/);
+  assert.match(app, /crmRequest\('\/api\/crm\/calendar\/events',\{method:'POST',body\}\)/);
+  assert.match(app, /responsibleAgentId/);
+});
+
+test('calendar UI exposes cancellation, completion, attendance and attendee responses', () => {
+  assert.match(app, /data-cal-complete/);
+  assert.match(app, /data-cal-cancel/);
+  assert.match(app, /data-cal-attendance/);
+  assert.match(app, /data-cal-response/);
+  assert.match(app, /url\+='\/attendance'/);
+  assert.match(app, /url\+='\/response'/);
+});
+
+test('calendar create and actions retain request IDs across retries and do not claim inventory reservation', () => {
+  assert.match(app, /form\.dataset\.requestId\|\|\(form\.dataset\.requestId=crypto\.randomUUID\(\)\)/);
+  assert.match(app, /button\.dataset\.requestId\|\|\(button\.dataset\.requestId=crypto\.randomUUID\(\)\)/);
+  assert.match(app, /Бронирование и резервирование инвентаря здесь не выполняются/);
+  assert.match(app, /напоминания пока отключены/);
+});
