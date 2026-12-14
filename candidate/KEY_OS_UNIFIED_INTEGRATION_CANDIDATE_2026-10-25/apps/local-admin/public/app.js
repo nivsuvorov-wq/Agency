@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, view: 'leads', matching: { leadId: null, requirement: null, shortlist: [], suggestions: [], loading: false, error: '' }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -183,6 +183,109 @@ async function crmRequest(path, options = {}) {
   }
   return body;
 }
+
+async function loadBuyerMatching(leadId) {
+  const state = crmState.matching;
+  if (!leadId || (state.leadId === leadId && state.loading)) return;
+  state.leadId = leadId;
+  state.loading = true;
+  state.error = '';
+  renderCrmWorkspace();
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/buyer-matching?limit=20');
+    if (state.leadId !== leadId) return;
+    state.requirement = result.requirement || null;
+    state.shortlist = Array.isArray(result.shortlist) ? result.shortlist : [];
+    state.suggestions = Array.isArray(result.suggestions) ? result.suggestions : [];
+  } catch (error) {
+    if (state.leadId === leadId) state.error = error.message;
+  } finally {
+    if (state.leadId === leadId) {
+      state.loading = false;
+      renderCrmWorkspace();
+    }
+  }
+}
+
+function renderBuyerMatchingPanel(lead) {
+  if (!lead) return '';
+  const state = crmState.matching;
+  const sameLead = state.leadId === lead.lead_id;
+  const requirement = sameLead ? (state.requirement || {}) : {};
+  const importance = requirement.criterion_importance || {};
+  const value = (key, fallback = '') => esc(requirement[key] ?? fallback);
+  const checked = key => importance[key] === 'required' ? ' checked' : '';
+  const propertyTypes = [
+    ['apartment', 'Квартира'], ['house', 'Дом'], ['townhouse', 'Таунхаус'],
+    ['land', 'Участок'], ['commercial', 'Коммерческая недвижимость'], ['other', 'Другое']
+  ];
+  const typeOptions = propertyTypes.map(([key, label]) =>
+    '<option value="' + key + '"' + ((requirement.property_type || 'apartment') === key ? ' selected' : '') + '>' + label + '</option>'
+  ).join('');
+  const mortgage = requirement.mortgage_preferred == null ? '' : String(requirement.mortgage_preferred);
+  const mortgageOptions = [
+    ['', 'Не уточнено'], ['true', 'Ипотека нужна'], ['false', 'Ипотека не нужна']
+  ].map(([key, label]) => '<option value="' + key + '"' + (mortgage === key ? ' selected' : '') + '>' + label + '</option>').join('');
+  const form = '<form id="crmBuyerMatchingForm" data-lead-id="' + esc(lead.lead_id) + '">' +
+    '<div class="crm-panel-heading"><div><p class="eyebrow">ПОТРЕБНОСТИ ПОКУПАТЕЛЯ</p><h3>Критерии подбора</h3></div></div>' +
+    '<div class="crm-form-grid">' +
+    '<label>Город<input name="city" maxlength="160" value="' + value('city') + '" placeholder="Воронеж"></label>' +
+    '<label>Районы через запятую<input name="districts" value="' + esc(Array.isArray(requirement.districts) ? requirement.districts.join(', ') : '') + '" placeholder="Центральный, Коминтерновский"></label>' +
+    '<label>Бюджет от, ₽<input name="budgetMin" type="number" min="0" step="1" value="' + value('budget_min') + '"></label>' +
+    '<label>Бюджет до, ₽<input name="budgetMax" type="number" min="0" step="1" value="' + value('budget_max') + '"></label>' +
+    '<label>Комнат от<input name="roomsMin" type="number" min="0" step="0.5" value="' + value('rooms_min') + '"></label>' +
+    '<label>Комнат до<input name="roomsMax" type="number" min="0" step="0.5" value="' + value('rooms_max') + '"></label>' +
+    '<label>Площадь от, м²<input name="areaMinSqm" type="number" min="0" step="0.01" value="' + value('area_min_sqm') + '"></label>' +
+    '<label>Площадь до, м²<input name="areaMaxSqm" type="number" min="0" step="0.01" value="' + value('area_max_sqm') + '"></label>' +
+    '<label>Тип недвижимости<select name="propertyType">' + typeOptions + '</select></label>' +
+    '<label>Способы оплаты через запятую<input name="paymentMethods" value="' + esc(Array.isArray(requirement.payment_methods) ? requirement.payment_methods.join(', ') : '') + '" placeholder="Наличные, ипотека"></label>' +
+    '<label>Ипотека<select name="mortgagePreferred">' + mortgageOptions + '</select></label>' +
+    '<label>Желаемый срок переезда<input name="desiredMoveIn" type="date" value="' + value('desired_move_in') + '"></label>' +
+    '<label class="crm-wide">Дополнительные пожелания<textarea name="notes" rows="2" maxlength="3000">' + value('notes') + '</textarea></label>' +
+    '</div>' +
+    '<p class="crm-hint">Обязательные критерии влияют на классификацию. Неизвестные данные и неподдерживаемые условия не считаются подтверждённым совпадением.</p>' +
+    '<div class="crm-form-grid">' +
+    '<label><span><input type="checkbox" name="requiredCity"' + checked('city') + '> Город обязателен</span></label>' +
+    '<label><span><input type="checkbox" name="requiredBudget"' + checked('budget') + '> Бюджет обязателен</span></label>' +
+    '<label><span><input type="checkbox" name="requiredRooms"' + checked('rooms') + '> Комнаты обязательны</span></label>' +
+    '<label><span><input type="checkbox" name="requiredArea"' + checked('area') + '> Площадь обязательна</span></label>' +
+    '<label><span><input type="checkbox" name="propertyTypeExplicit"' + (requirement.property_type_explicit === true ? ' checked' : '') + '> Тип недвижимости явно подтверждён покупателем</span></label>' +
+    '</div>' +
+    '<p class="crm-form-error" role="alert">' + (sameLead ? esc(state.error) : '') + '</p>' +
+    '<button class="primary-button" type="submit"' + (state.loading ? ' disabled' : '') + '>Сохранить потребности</button></form>';
+  const shortlist = sameLead ? state.shortlist : [];
+  const shortlistHtml = shortlist.length ? shortlist.map(item =>
+    '<article class="crm-task" data-buyer-shortlist-row="' + esc(item.id) + '"><div><strong>' +
+    esc(item.unit_number || item.property_id || 'Объект') + '</strong><small>' +
+    esc([item.project_name, item.developer_name].filter(Boolean).join(' · ') || 'Объект каталога') +
+    '</small></div><div class="crm-task-actions"><select data-buyer-shortlist-status><option value="proposed"' + (item.status === 'proposed' ? ' selected' : '') + '>Предложен</option><option value="presented"' + (item.status === 'presented' ? ' selected' : '') + '>Показан</option><option value="interested"' + (item.status === 'interested' ? ' selected' : '') + '>Интересен</option><option value="rejected"' + (item.status === 'rejected' ? ' selected' : '') + '>Отказ</option><option value="removed"' + (item.status === 'removed' ? ' selected' : '') + '>Убрать</option></select><button type="button" class="outline-button" data-buyer-shortlist-save="' + esc(item.id) + '">Сохранить</button></div></article>'
+  ).join('') : '<p class="crm-empty">В коротком списке пока нет объектов.</p>';
+  const suggestions = sameLead ? state.suggestions : [];
+  const dispositionLabels = { qualified: 'Совпадает по проверяемым критериям', near_match: 'Не проходит обязательные критерии', needs_review: 'Нужна проверка данных' };
+  const suggestionHtml = suggestions.length ? suggestions.map(item => {
+    const match = item.matchingV2 || {};
+    const score = match.preferenceScore == null ? 'Оценка не рассчитана' : 'Предпочтения: ' + match.preferenceScore + '/100';
+    const coverage = 'Покрытие данных: ' + (match.coveragePercent ?? 0) + '%';
+    const reasons = (match.criteria || []).map(criterion =>
+      '<li><strong>' + esc(criterion.label || criterion.key) + ' · ' + esc(criterion.status) + '</strong><br>' +
+      esc(criterion.explanation || '') + '</li>'
+    ).join('');
+    const price = item.price == null ? 'Цена не указана' : Number(item.price).toLocaleString('ru-RU') + ' ' + esc(item.currency || 'RUB');
+    return '<article class="crm-task"><div><strong>' + esc(item.unit_number || 'Объект') + ' · ' + esc(item.project_name || 'ЖК') + '</strong><small>' +
+      esc(item.developer_name || 'Застройщик') + ' · ' + esc(item.city || 'Город не указан') + ' · ' + price + '</small><small>' +
+      esc(dispositionLabels[match.disposition] || 'Нужна проверка') + ' · ' + esc(score) + ' · ' + coverage + '</small>' +
+      '<details><summary>Почему система предлагает этот объект</summary><ul>' + reasons + '</ul></details></div>' +
+      '<button type="button" class="outline-button" data-buyer-matching-add="' + esc(item.id) + '" data-lead-id="' + esc(lead.lead_id) + '">В короткий список</button></article>';
+  }).join('') : '<p class="crm-empty">Сохраните критерии покупателя, чтобы получить варианты из каталога.</p>';
+  return '<section class="crm-panel crm-buyer-matching"><div class="crm-panel-heading"><div><p class="eyebrow">KEY OS / BUYER MATCHING V2</p><h3>Подбор недвижимости</h3></div>' +
+    (state.loading && sameLead ? '<span class="crm-muted">Загрузка…</span>' : '') + '</div>' +
+    (sameLead && state.error ? '<div class="crm-error" role="alert">' + esc(state.error) + '</div>' : '') +
+    form +
+    '<div class="crm-panel-heading"><h3>Короткий список</h3></div>' + shortlistHtml +
+    '<div class="crm-panel-heading"><h3>Подходящие объекты</h3></div>' + (state.loading && sameLead ? '<p class="crm-empty">Подбираем варианты…</p>' : suggestionHtml) +
+    '<p class="crm-hint">Оценка показывает соответствие доступным данным каталога. Это не вероятность покупки, одобрение ипотеки или подтверждение актуальности цены.</p></section>';
+}
+
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
