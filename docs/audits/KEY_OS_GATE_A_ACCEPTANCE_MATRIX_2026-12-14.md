@@ -1,8 +1,10 @@
-# KEY OS — Gate A acceptance matrix
+# KEY OS — Gate A acceptance matrix (reference only)
+
+> **REFERENCE MATRIX ONLY — PREPARED / NOT EXECUTED.** “Gate A” is a legacy label used by this acceptance matrix, not the current Release Control gate or task order. Do not run its commands, migrations, browser checks or CI until Release Control explicitly authorizes that exact work. The sole active work order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is unchanged in application source through current main/control snapshot `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. No PASS is claimed.
 
 **Date:** 2026-12-14  
 **Scope:** current `main` baseline only; Event Core auth/CRM, Local Admin, developer catalogue and Buyer Matching V2.  
-**Baseline SHA:** `f725d9b932b00126ba36fc9d2db1870830186aaf` (reconfirm immediately before execution).  
+**Code baseline SHA:** `f725d9b932b00126ba36fc9d2db1870830186aaf`; **current main/control snapshot:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`.  
 **Architecture reference:** `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md`.  
 **Status:** PREPARED / NOT EXECUTED. No test, database migration, browser flow or CI job is claimed as passed.
 
@@ -206,10 +208,10 @@ At the end, attach:
 - browser screenshots or trace IDs without personal data;
 - exact final tested SHA.
 
-## 8. Gate A decision
+## 8. Gate A decision template (reference only)
 
 Gate A may be marked PASS only if A-01 through A-49 are PASS or explicitly NOT APPLICABLE with a written reason approved by the owner. Any P0/P1 failure, unknown job, missing migration evidence or untested cross-agent isolation blocks PASS.
 
-A PASS authorizes proceeding to Gate B calendar integration review; it does not authorize production deployment, real customer data, live developer inventory writes, reminders, payment operations or public release.
+A PASS may be considered evidence in a later Release Control review only; it does not automatically authorize another gate or task. It never authorizes production deployment, real customer data, live developer inventory writes, reminders, payment operations or public release.
 
 **Current decision: PREPARED / NOT EXECUTED / RELEASE BLOCKED.**

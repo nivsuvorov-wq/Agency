@@ -3,10 +3,10 @@
   "snapshot_date": "2026-12-14",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
+  "audited_commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
   "release_status": "INTERNAL_ONLY",
   "inventory": {
-    "tracked_files": 910,
+    "tracked_files": 911,
     "tree_truncated": false,
     "candidate_files": 561,
     "event_core_files": 467,
@@ -14,7 +14,7 @@
     "event_core_server_source_modules": 130,
     "event_core_server_test_files": 147,
     "event_core_sql_files": 102,
-    "docs_files": 241,
+    "docs_files": 242,
     "archive_files": 30,
     "spike_files": 36,
     "internal_release_files": 12,
@@ -144,7 +144,10 @@
     "Advanced CRM search, saved views, metadata/record pages, widget aggregation and object capability registry have source modules but are not mounted into the current first-slice CRM runtime.",
     "Marketing, sales analytics, agent KPI, attachment and Tochka bank statement modules are source-level components only; no accepted end-to-end operational path.",
     "Buyer Matching SQL V2 ranking/metrics are source-wired and all reviewed static source assertions match: SQL expands criteria, independently projects matched/mismatched/unknown/unsupported counts, required pass, preference score, coverage and confidence, and applies canonical disposition/comparator order before LIMIT. Actual Node tests and SQL/JS parity on disposable PostgreSQL remain unverified. Migration 062 path reference is stale; its contents match active migration 025. Shortlist interested/presented revalidate active requirement and available canonical inventory; presented additionally requires completed showing with held attendance for the same lead/property. If deferred calendar-property schema is absent, presented fails closed as showing_evidence_unavailable. Positive showing-evidence acceptance and browser acceptance remain pending.",
-    "Buyer Matching is source-wired through main after PR #178; Node tests, disposable PostgreSQL SQL/JS parity, migrations 024–025 application on disposable DB, and browser acceptance remain unverified."
+    "Buyer Matching is source-wired through main after PR #178; Node tests, disposable PostgreSQL SQL/JS parity, migrations 024–025 application on disposable DB, and browser acceptance remain unverified.",
+    "Calendar/showing stack #180–#187 plus distinct PR #196 remains unmerged; AP-01 chain #201/#202/#204 remains deferred.",
+    "Buyer Matching hardening PR #192 is a consolidated unmerged candidate; source/test changes are authored but not run.",
+    "Developer inventory boundary correction and attachment-first AP-01 reconciliation are present in unmerged PR #204, not in main. KEY OS must not mutate developer-owned inventory."
   ],
   "verification": {
     "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence",
@@ -184,5 +187,52 @@
     "manager_scope": "agency_wide",
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
+  },
+  "cleanup_candidate": {
+    "base_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
+    "status": "PROPOSED_IN_PR_188_NOT_YET_MERGED",
+    "removed_exact_duplicates": [
+      {
+        "path": "archive/reference-materials/BUG_DIAGNOSTICS.zip",
+        "canonical_path": "archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip",
+        "blob_sha": "b6bd5cf51b380029144f033d9b6a176dc1a43acb",
+        "reason": "Exact duplicate ZIP; misleading filename removed."
+      },
+      {
+        "path": "src/object-capability-registry.mjs",
+        "canonical_path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/object-capability-registry.mjs",
+        "blob_sha": "ea0b5c77a172d3987ab3c5cfdbc6077037b3b36c",
+        "reason": "Exact duplicate source file; no root-path imports or tests found."
+      },
+      {
+        "path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr151/024_buyer_matching.sql",
+        "canonical_path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/024_buyer_matching.sql",
+        "blob_sha": "c6ac91a6ac0ca85110846e6faf9469545f0f96c5",
+        "reason": "Exact duplicate of active canonical migration; active manifest path retained."
+      },
+      {
+        "path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr154/062_buyer_matching_v2_requirement_metadata.sql",
+        "canonical_path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/025_buyer_matching_v2_requirement_metadata.sql",
+        "blob_sha": "4f374e1574bd84533d62a5744713ece39407598d",
+        "reason": "Exact duplicate donor alias of active canonical migration 025; active manifest path retained."
+      }
+    ],
+    "retained_duplicate_blobs": [
+      {
+        "path": "archive/ci-bootstrap/lockfiles/apps/event-core/package-lock.json",
+        "canonical_path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/package-lock.json",
+        "reason": "Retained as part of historical CI-bootstrap provenance; not an active dependency source."
+      }
+    ],
+    "verification": "Git tree and blob SHA comparisons only; no Node tests, PostgreSQL, browser, or Actions acceptance executed.",
+    "branch_inventory_after_cleanup": {
+      "tracked_files": 912,
+      "docs_files": 247,
+      "candidate_files": 559,
+      "event_core_files": 465,
+      "event_core_sql_files": 100,
+      "zip_files": 13
+    },
+    "count_method": "Full recursive Git tree of the cleanup branch, including six added documentation files and four removed duplicate files; main baseline inventory above remains pinned to f725d9b."
   }
 }

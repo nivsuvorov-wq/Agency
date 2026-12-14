@@ -1,17 +1,17 @@
 # Git branch inventory — 2026-12-14
 
 **Repository:** `nivsuvorov-wq/Agency`  
-**Main baseline:** `f725d9b932b00126ba36fc9d2db1870830186aaf` (inventory records current branch heads separately)  
+**Main baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` (inventory records current branch heads separately)  
 **Scope:** all Git branch refs returned by GitHub REST API, all PR records returned across two pages.
 
 ## Summary
 
-- Branch refs: **213**
-- PR records returned: **178** (9 open, 133 merged, 36 closed without merge).
-- Branches used as open PR heads: **9**.
-- Branches used as open PR bases: **7** (these are dependencies and must remain).
+- Branch refs: **229**
+- PR records returned: **194** (15 open, 133 merged, 46 closed without merge).
+- Branches used as open PR heads: **15**.
+- Branches used as open PR bases: **12** (these are dependencies and must remain).
 - Branches used as merged PR heads: **127** (includes `main`, which is not a deletion candidate). Of these, **124** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10). Excluding `main`, 124 exact-match refs are technical deletion candidates, subject to explicit approval.
-- Branches used as closed-unmerged PR heads: **36**.
+- Branches used as closed-unmerged PR heads: **46**.
 - Backup refs: **22**.
 - Branches with no current PR head/base association and not in backup namespace: **19**.
 
@@ -27,19 +27,25 @@ Counts overlap where a branch participates in more than one PR role. `main` is e
 
 ## Open PR dependency chain
 
-| PR | Head branch | Base branch |
-|---:|---|---|
-| #180 | `fix/sparse-migration-version-ledger` | `main` |
-| #181 | `feat/calendar-showing-migrations-028-032` | `fix/sparse-migration-version-ledger` |
-| #182 | `feat/calendar-showing-runtime-http` | `feat/calendar-showing-migrations-028-032` |
-| #183 | `feat/calendar-showing-local-admin-bff` | `feat/calendar-showing-runtime-http` |
-| #184 | `feat/calendar-showing-local-admin-ui` | `feat/calendar-showing-local-admin-bff` |
-| #185 | `feat/held-showing-feedback-command` | `feat/calendar-showing-local-admin-ui` |
-| #186 | `feat/shortlist-to-showing-handoff` | `feat/calendar-showing-local-admin-ui` |
-| #187 | `feat/showing-feedback-runtime-http-ui` | `feat/shortlist-to-showing-handoff` |
-| #188 | `chore/repository-cleanup-governance-2026-12-14` | `main` |
+| PR | Head branch | Base branch | Status |
+|---:|---|---|---|
+| #180 | `fix/sparse-migration-version-ledger` | `main` | OPEN / DRAFT |
+| #181 | `feat/calendar-showing-migrations-028-032` | `fix/sparse-migration-version-ledger` | OPEN / DRAFT |
+| #182 | `feat/calendar-showing-runtime-http` | `feat/calendar-showing-migrations-028-032` | OPEN / DRAFT |
+| #183 | `feat/calendar-showing-local-admin-bff` | `feat/calendar-showing-runtime-http` | OPEN / DRAFT |
+| #184 | `feat/calendar-showing-local-admin-ui` | `feat/calendar-showing-local-admin-bff` | OPEN / DRAFT |
+| #186 | `feat/shortlist-to-showing-handoff` | `feat/calendar-showing-local-admin-ui` | OPEN / DRAFT |
+| #187 | `feat/showing-feedback-runtime-http-ui` | `feat/shortlist-to-showing-handoff` | OPEN / DRAFT |
+| #196 | `integrate/showing-event-feedback-and-property-reactions-2026-12-14` | `feat/showing-feedback-runtime-http-ui` | OPEN / DRAFT / DIRTY |
+| #201 | `prep/ap01-calendar-migration-029-2026-12-14` | `feat/showing-feedback-runtime-http-ui` | OPEN / DRAFT |
+| #202 | `prep/ap01-attachment-migration-028-2026-12-14` | `prep/ap01-calendar-migration-029-2026-12-14` | OPEN / DRAFT |
+| #204 | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `prep/ap01-attachment-migration-028-2026-12-14` | OPEN / DRAFT |
+| #188 | `chore/repository-cleanup-governance-2026-12-14` | `main` | OPEN / DRAFT |
+| #189 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `chore/repository-cleanup-governance-2026-12-14` | OPEN / DRAFT |
+| #190 | `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `docs/key-os-end-to-end-architecture-audit-2026-12-14` | OPEN / DRAFT |
+| #192 | `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `main` | OPEN / DRAFT |
 
-The calendar stack is deliberately retained: #180 → #181 → #182 → #183 → #184 → #186 → #187; #185 is a complementary sibling on #184. PR #188 is the cleanup inventory branch.
+The calendar/showing stack is #180 → #181 → #182 → #183 → #184 → #186 → #187, with #196 as a distinct event-level feedback follow-up. AP-01 is #201 → #202 → #204. Do not merge intermediate migration states independently; the final #204 candidate keeps 028/029 and dependent AP-01 files deferred. #185, #191, #193–#195, #197–#200 and #203 are closed as superseded; their branch refs remain for provenance. #188 is the repository cleanup vehicle; #189/#190 are supporting documentation descendants. #192 is the consolidated Buyer Matching hardening PR.
 
 ## Unassociated branch compare results against main
 
@@ -69,7 +75,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 
 ## Complete branch reference list
 
-| Branch | Current SHA (12 chars) | Classification | Related PR(s) |
+| Branch | SHA at inventory capture (12 chars) | Classification | Related PR(s) |
 |---|---|---|---|
 | `architecture/align-single-agency-boundary-v1` | `0d90b037b39d` | MERGED PR HEAD — delete candidate; verify SHA | #27 merged |
 | `architecture/canonical-data-model-and-ci-2026-10-31` | `1f230d6d820d` | CLOSED UNMERGED PR HEAD — preserve/review | #3 closed-unmerged |
@@ -108,7 +114,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `chore/key-os-repository-organization-2026-10-31` | `d00b04e84eff` | MERGED PR HEAD — delete candidate; verify SHA | #2 merged |
 | `chore/node22-engine-support-2026-11-01` | `6616b6ba5137` | MERGED PR HEAD — delete candidate; verify SHA | #66 merged |
 | `chore/repair-event-core-server-lockfile` | `ae297d9cff4d` | NO CURRENT PR — diverged, ahead 1; unique lockfile commit; inspect before removal. | — |
-| `chore/repository-cleanup-governance-2026-12-14` | `04a657b3a425` | OPEN PR HEAD — keep | #188 open |
+| `chore/repository-cleanup-governance-2026-12-14` | `67bd41e27729` | OPEN PR HEAD — keep | #188 open |
 | `chore/repository-foundation-2026-10-31` | `b6617717f2a0` | MERGED PR HEAD — delete candidate; verify SHA | #1 merged |
 | `ci/key-os-postgres16-acceptance-2026-10-31` | `919a037c424d` | MERGED PR HEAD — delete candidate; verify SHA | #4 merged |
 | `ci/node-compatibility-matrix-2026-11-01` | `036b4d1085a5` | MERGED PR HEAD — delete candidate; verify SHA | #57 merged |
@@ -171,7 +177,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `feat/calendar-showing-local-admin-ui` | `05ff4f6edb69` | OPEN PR HEAD — keep | #184 open |
 | `feat/calendar-showing-migrations-028-032` | `dad2c33943b2` | OPEN PR HEAD — keep | #181 open |
 | `feat/calendar-showing-runtime-http` | `d21bfddb644a` | OPEN PR HEAD — keep | #182 open |
-| `feat/held-showing-feedback-command` | `1a36ca13a3d7` | OPEN PR HEAD — keep | #185 open |
+| `feat/held-showing-feedback-command` | `1a36ca13a3d7` | CLOSED UNMERGED PR HEAD — superseded; preserve | #185 closed |
 | `feat/key-os-contact-identity-preflight-2026-10-31` | `06989647cbec` | MERGED PR HEAD — delete candidate; verify SHA | #54 merged |
 | `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | `02350aee8e07` | NO CURRENT PR — diverged, ahead 5; preserve pending semantic review. | — |
 | `feat/key-os-contact-identity-review-spike-2026-10-31` | `9707d8924a1e` | CLOSED UNMERGED PR HEAD — preserve/review | #52 closed-unmerged |
@@ -187,7 +193,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `feat/key-os-unified-finance-domain-2026-11-01` | `9d5653393aa3` | MERGED PR HEAD — delete candidate; verify SHA | #116 merged |
 | `feat/manager-lead-read-scope-v1` | `5ba9a8e3bf57` | CLOSED UNMERGED PR HEAD — preserve/review | #29 closed-unmerged |
 | `feat/shortlist-to-showing-handoff` | `38ace3734a58` | OPEN PR HEAD — keep | #186 open |
-| `feat/showing-feedback-runtime-http-ui` | `5f0a11e79823` | OPEN PR HEAD — keep | #187 open |
+| `feat/showing-feedback-runtime-http-ui` | `0a3f16b7266a` | OPEN PR HEAD — keep | #187 open |
 | `feature/crm-interaction-http-vertical-slice` | `d511687dfaac` | MERGED PR HEAD — delete candidate; verify SHA | #158 merged, #137 merged |
 | `feature/employee-mfa-enrollment-login` | `3446d445ee81` | MERGED PR HEAD — delete candidate; verify SHA | #139 merged |
 | `feature/key-os-developer-handoff-v1` | `4e4e133f1e94` | NO CURRENT PR — diverged, ahead 6; preserve pending semantic review. | — |
@@ -258,7 +264,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` | NO CURRENT PR — diverged, ahead 3; preserve pending integration review. | — |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` | NO CURRENT PR — diverged, ahead 2; preserve pending integration review. | — |
 | `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` | MERGED PR HEAD — delete candidate; verify SHA | #168 merged |
-| `main` | `f725d9b932b0` | MAIN — keep | #162 merged, #161 merged, #159 merged, #157 merged, #156 merged |
+| `main` | `5d7f4682fa7c` | MAIN — keep | #162 merged, #161 merged, #159 merged, #157 merged, #156 merged |
 | `nivsuvorov-wq-patch-1` | `89f72b98709e` | MERGED PR HEAD — delete candidate; verify SHA | #18 merged |
 | `nivsuvorov-wq-patch-2` | `3858e7921438` | MERGED PR HEAD — delete candidate; verify SHA | #74 merged |
 | `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` | MERGED PR HEAD — delete candidate; verify SHA | #75 merged |
@@ -285,9 +291,28 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `test/tenant-isolation-acceptance-2026-10-31` | `887e1b3a155f` | CLOSED UNMERGED PR HEAD — preserve/review | #13 closed-unmerged |
 | `validation/rc-0.3-proxy-contract-2026-12-12` | `8afca3c6c69c` | CLOSED UNMERGED PR HEAD — preserve/review | #153 closed-unmerged |
 
+| `docs/ap01-migration-sequence-reconciliation-2026-12-14` | `2f4a33740c90` | CLOSED UNMERGED PR HEAD — superseded by #204; preserve provenance | #198 closed |
+| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `dd8f6d4413a9` | OPEN PR HEAD — supporting architecture evidence | #189 open |
+| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `10373bfc0551` | OPEN PR HEAD — supporting acceptance evidence | #190 open |
+| `feat/migration-runner-append-only-manifest-2026-12-14` | `ab41c6cdf37b` | CLOSED UNMERGED PR HEAD — superseded; preserve provenance | #200 closed |
+| `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `87506b71938c` | OPEN PR HEAD — final AP-01 deferred candidate | #204 open |
+| `fix/buyer-matching-held-showing-ui-feedback-2026-12-14` | `8e78576c6bce` | CLOSED UNMERGED PR HEAD — superseded by #192 | #193 closed |
+| `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `63bf9a0b07ab` | OPEN PR HEAD — consolidated Buyer Matching hardening | #192 open |
+| `fix/buyer-matching-v2-acceptance-migration-path-2026-12-14` | `556ebbcceb40` | CLOSED UNMERGED PR HEAD — superseded by #192 | #191 closed |
+| `fix/buyer-matching-v2-ui-evidence-display-2026-12-14` | `8c8c12c3b228` | CLOSED UNMERGED PR HEAD — superseded by #192 | #195 closed |
+| `fix/deal-lifecycle-developer-inventory-boundary-2026-12-14` | `5aecbe0d3249` | CLOSED UNMERGED PR HEAD — carried into #204 | #197 closed |
+| `fix/migration-ledger-filename-version-acceptance-2026-12-14` | `fa394c7fa5d5` | CLOSED UNMERGED PR HEAD — carried into #204 | #203 closed |
+| `fix/migration-postgres-acceptance-001-025-2026-12-14` | `33f4089900b0` | CLOSED UNMERGED PR HEAD — carried into #204 | #199 closed |
+| `integrate/showing-event-feedback-and-property-reactions-2026-12-14` | `22bb434f4048` | OPEN PR HEAD — DIRTY; rebase/reconcile before review | #196 open |
+| `prep/ap01-attachment-migration-028-2026-12-14` | `13657dee420d` | OPEN PR HEAD — deferred attachment migration 028 | #202 open |
+| `prep/ap01-calendar-migration-029-2026-12-14` | `4b9d90d002b6` | OPEN PR HEAD — deferred calendar migration 029 | #201 open |
+| `test/buyer-matching-cross-agent-scope-coverage-2026-12-14` | `1ca719d08801` | CLOSED UNMERGED PR HEAD — superseded by #192 | #194 closed |
+
 ## Cleanup decision
 
-**No branch refs were deleted.** The current GitHub connector exposes branch listing/search and branch creation, but no branch deletion operation. Also, the divergent no-PR branches and closed-unmerged PR heads require semantic preservation checks before any destructive cleanup.
+**No branch refs were deleted.** The current GitHub connection does not expose a branch-delete operation. Closed PRs retain their branch refs; deletion candidates remain documented pending a supported deletion path. Also, the divergent no-PR branches and closed-unmerged PR heads require semantic preservation checks before any destructive cleanup.
+
+Snapshot note: 16 branch refs were added since the earlier 213-ref inventory; all 16 are associated with PR heads (7 currently open, 9 closed-unmerged). No new unassociated branch appeared. The three moved refs were refreshed above. The cleanup branch SHA is the pre-refresh head captured for this inventory; the branch advances as this reconciliation commit is created.
 
 Immediate safe review queue:
 - Compare the 22 backup checkpoints; all tips are already reachable from main.
