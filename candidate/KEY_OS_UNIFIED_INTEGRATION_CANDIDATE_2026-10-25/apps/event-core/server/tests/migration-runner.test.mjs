@@ -52,7 +52,7 @@ test('manifest preserves the immutable 001–025 prefix and permits ordered spar
 });
 
 
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { readFile, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { runMigrations } from '../src/migration-runner.mjs';
