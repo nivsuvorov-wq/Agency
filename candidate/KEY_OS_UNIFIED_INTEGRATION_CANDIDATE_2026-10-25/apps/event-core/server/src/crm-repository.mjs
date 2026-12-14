@@ -68,6 +68,11 @@ export function createCrmRepository(pool) {
       const notes = optionalText(command.notes, 'notes', 5000);
       const taskDescription = optionalText(command.nextTask?.description, 'task_description', 2000);
       const leadId = requiredUuid(command.leadId, 'lead_id');
+      const calendarEventId = command.calendarEventId == null ? null : requiredUuid(command.calendarEventId, 'calendar_event_id');
+      const showingOutcomes = new Set(['interested','considering','not_interested','wants_another_showing']);
+      if (calendarEventId && (channel !== 'meeting' || !showingOutcomes.has(outcome))) {
+        throw badInput('invalid_showing_feedback_outcome');
+      }
 
       const client = await pool.connect();
       try {
@@ -92,11 +97,27 @@ export function createCrmRepository(pool) {
         if (lead.rows[0].responsible_user_id !== actorId) {
           throw forbidden('lead_not_assigned_to_actor');
         }
+        if (calendarEventId) {
+          const showing = await client.query(
+            `SELECT id,lead_id,contact_id,event_purpose,status,attendance_result,ends_at,responsible_agent_id
+             FROM key_calendar_events
+             WHERE id=$1::uuid AND lead_id=$2::uuid AND contact_id=$3::uuid
+             FOR UPDATE`,
+            [calendarEventId, leadId, contactId]
+          );
+          const clock = await client.query('SELECT clock_timestamp() AS now');
+          if (!showing.rowCount || showing.rows[0].event_purpose !== 'showing' ||
+              showing.rows[0].status !== 'completed' || showing.rows[0].attendance_result !== 'held' ||
+              showing.rows[0].responsible_agent_id !== actorId ||
+              new Date(showing.rows[0].ends_at).getTime() > new Date(clock.rows[0].now).getTime()) {
+            throw forbidden('held_showing_feedback_not_allowed');
+          }
+        }
 
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
                   i.contact_id, i.lead_id, i.channel, i.direction, i.outcome, i.notes,
-                  i.occurred_at, t.contact_id AS task_contact_id, t.lead_id AS task_lead_id,
+                  i.calendar_event_id, i.occurred_at, t.contact_id AS task_contact_id, t.lead_id AS task_lead_id,
                   t.created_by AS task_created_by, t.title AS task_title, t.description AS task_description,
                   t.assigned_to, t.due_at, t.priority,
                   audit.interaction_audit_count, audit.task_audit_count
@@ -133,6 +154,7 @@ export function createCrmRepository(pool) {
             existing.direction === direction &&
             existing.outcome === outcome &&
             existing.notes === notes &&
+            (existing.calendar_event_id ?? null) === calendarEventId &&
             sameTimestamp(existing.occurred_at, occurredAt) &&
             existing.task_contact_id === contactId &&
             (existing.task_lead_id ?? null) === leadId &&
@@ -171,10 +193,10 @@ export function createCrmRepository(pool) {
         const interaction = await client.query(
           `INSERT INTO key_interactions
              (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
-              outcome, notes, occurred_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+              outcome, notes, occurred_at, calendar_event_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
            RETURNING id`,
-          [contactId, leadId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
+          [contactId, leadId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt, calendarEventId]
         );
         const task = await client.query(
           `INSERT INTO key_tasks
@@ -195,7 +217,7 @@ export function createCrmRepository(pool) {
            VALUES ($1::uuid, 'interaction.recorded', 'interaction', $2::uuid,
                    '{}'::jsonb, $3::jsonb, $4)`,
           [actorId, interaction.rows[0].id, JSON.stringify({
-            contactId, leadId, channel, direction, taskId: task.rows[0].id
+            contactId, leadId, calendarEventId, channel, direction, taskId: task.rows[0].id
           }), idempotencyKey]
         );
         await client.query(
