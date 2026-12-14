@@ -114,7 +114,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `chore/key-os-repository-organization-2026-10-31` | `d00b04e84eff` | MERGED PR HEAD — delete candidate; verify SHA | #2 merged |
 | `chore/node22-engine-support-2026-11-01` | `6616b6ba5137` | MERGED PR HEAD — delete candidate; verify SHA | #66 merged |
 | `chore/repair-event-core-server-lockfile` | `ae297d9cff4d` | NO CURRENT PR — diverged, ahead 1; unique lockfile commit; inspect before removal. | — |
-| `chore/repository-cleanup-governance-2026-12-14` | `e39f2c6d8dce` | OPEN PR HEAD — keep | #188 open |
+| `chore/repository-cleanup-governance-2026-12-14` | see live PR #188 | OPEN PR HEAD — keep | #188 open |
 | `chore/repository-foundation-2026-10-31` | `b6617717f2a0` | MERGED PR HEAD — delete candidate; verify SHA | #1 merged |
 | `ci/key-os-postgres16-acceptance-2026-10-31` | `919a037c424d` | MERGED PR HEAD — delete candidate; verify SHA | #4 merged |
 | `ci/node-compatibility-matrix-2026-11-01` | `036b4d1085a5` | MERGED PR HEAD — delete candidate; verify SHA | #57 merged |
@@ -312,6 +312,6 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 
 **No branch refs were deleted.** The current GitHub connection does not expose a branch-delete operation. Closed PRs retain their branch refs; deletion candidates remain documented pending a supported deletion path. Also, the divergent no-PR branches and closed-unmerged PR heads require semantic preservation checks before any destructive cleanup.
 
-Snapshot note: 16 branch refs were added since the earlier 213-ref inventory; all 16 are associated with PR heads (7 currently open, 9 closed-unmerged). No new unassociated branch appeared. The three moved refs were refreshed above. The cleanup branch head at the time of this inventory was `e39f2c6d8dce52950c8daded00872dc2ac11ea36`; refresh this single row when the cleanup PR receives another commit.
+Snapshot note: 16 branch refs were added since the earlier 213-ref inventory; all 16 are associated with PR heads (7 currently open, 9 closed-unmerged). No new unassociated branch appeared. The three moved refs were refreshed above. The cleanup branch head is intentionally resolved from live PR #188 metadata rather than copied here, avoiding a stale self-referential SHA after every inventory edit.
 
 Deletion candidates are not an active task queue and are not authorized for removal. The 22 backup checkpoints, 4 behind-only unassociated refs, 15 divergent unassociated refs and merged-PR head refs remain preserved. Revisit only when a supported branch-delete operation is available and the owner authorizes the exact refs.
