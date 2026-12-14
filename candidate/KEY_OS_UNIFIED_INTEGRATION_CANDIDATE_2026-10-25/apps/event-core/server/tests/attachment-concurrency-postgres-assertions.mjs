@@ -260,6 +260,15 @@ export async function assertAttachmentConcurrency(client, pool) {
   );
   assert.equal(confirmed.rows[0].to_status, 'contract_signed');
   assert.equal(confirmed.rows[0].evidence_attachment_id, confirmFixture.attachmentId);
+  const reassignedOwner = await client.query(
+    'SELECT responsible_user_id FROM key_leads WHERE lead_id=$1::uuid', [confirmFixture.leadId]
+  );
+  assert.equal(reassignedOwner.rows[0].responsible_user_id, confirmFixture.newOwnerId);
+  const confirmedAttachment = await client.query(
+    'SELECT state,scan_result FROM key_crm_attachments WHERE id=$1::uuid', [confirmFixture.attachmentId]
+  );
+  assert.equal(confirmedAttachment.rows[0].state, 'available');
+  assert.equal(confirmedAttachment.rows[0].scan_result, 'clean');
 
   // Confirmation wins before deletion: while the manager authorization callback
   // is paused, the transition holds deal+lead locks. Delete must wait, then reject
@@ -285,13 +294,18 @@ export async function assertAttachmentConcurrency(client, pool) {
       signedAt: new Date(Date.now() - 60_000).toISOString(),
       evidenceAttachmentId: retentionFixture.attachmentId
     });
+    let confirmationTimeout;
     const confirmationState = await Promise.race([
       confirmationEntered.then(() => ({ status: 'entered' })),
       transitionPromise.then(
         value => ({ status: 'finished', value }),
         error => ({ status: 'failed', error })
-      )
+      ),
+      new Promise(resolve => {
+        confirmationTimeout = setTimeout(() => resolve({ status: 'timeout' }), 5_000);
+      })
     ]);
+    clearTimeout(confirmationTimeout);
     assert.equal(confirmationState.status, 'entered',
       confirmationState.error?.message || 'contract confirmation must reach its authorization gate');
     deletionPromise = retentionFixture.attachments.delete(
