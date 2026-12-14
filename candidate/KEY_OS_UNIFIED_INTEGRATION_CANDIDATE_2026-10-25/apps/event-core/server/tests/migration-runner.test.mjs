@@ -20,13 +20,30 @@ test('rejects unmatched outer transaction boundaries', () => {
   assert.throws(() => unwrapOuterTransaction('BEGIN; SELECT 1;'), /unmatched outer/);
 });
 
-test('manifest is a fixed contiguous 001–025 sequence', () => {
-  const names = ["001_init.sql","002_phone_key_normalization.sql","003_crm_interactions_tasks.sql","004_responsible_user_fk.sql","005_crm_audit_events.sql","006_audit_append_only.sql","007_phone_key_ru_normalization.sql","008_scope_list_order_indexes.sql","009_relational_integrity_constraints.sql","010_task_assignment_version.sql","011_crm_deals.sql","012_finance_core.sql","013_employee_sessions.sql","014_employee_credentials.sql","015_argon2_phc_parameter_order.sql","016_login_rate_limit_buckets.sql","017_lead_assignment.sql","018_employee_mfa_state.sql","019_employee_auth_challenges.sql","020_crm_history_integrity.sql","021_background_job_queue.sql","022_lead_request_type_purchase.sql","023_real_estate_catalog.sql","024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql"];
-  assert.equal(validateManifest({ version: 1, migrations: names }).length, 25);
-  assert.throws(() => validateManifest({ version: 1, migrations: names.slice(0, 22) }), /contiguous/);
-  assert.throws(() => validateManifest({ version: 1, migrations: [...names.slice(0, 3), '004_responsible_user_preflight.sql', ...names.slice(4)] }), /contiguous/);
+test('manifest preserves the immutable 001–025 prefix and permits ordered append-only extensions', () => {
+  const names = [
+    "001_init.sql","002_phone_key_normalization.sql","003_crm_interactions_tasks.sql",
+    "004_responsible_user_fk.sql","005_crm_audit_events.sql","006_audit_append_only.sql",
+    "007_phone_key_ru_normalization.sql","008_scope_list_order_indexes.sql",
+    "009_relational_integrity_constraints.sql","010_task_assignment_version.sql",
+    "011_crm_deals.sql","012_finance_core.sql","013_employee_sessions.sql",
+    "014_employee_credentials.sql","015_argon2_phc_parameter_order.sql",
+    "016_login_rate_limit_buckets.sql","017_lead_assignment.sql",
+    "018_employee_mfa_state.sql","019_employee_auth_challenges.sql",
+    "020_crm_history_integrity.sql","021_background_job_queue.sql",
+    "022_lead_request_type_purchase.sql","023_real_estate_catalog.sql",
+    "024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql"
+  ];
+  const appended = [...names, '026_deal_booking_references.sql', '029_calendar_events.sql', '035_showing_feedback.sql'];
+  assert.deepEqual(validateManifest({ version: 1, migrations: appended }), appended);
+  assert.throws(() => validateManifest({ version: 1, migrations: names.slice(0, 22) }), /immutable.*001–025/);
+  assert.throws(() => validateManifest({ version: 1, migrations: [...names.slice(0, 2), '003_changed.sql', ...names.slice(3)] }), /immutable.*001–025/);
+  assert.throws(() => validateManifest({ version: 1, migrations: [...names, '026_deal_booking_references.sql', '026_duplicate.sql'] }), /strictly increasing/);
+  assert.throws(() => validateManifest({ version: 1, migrations: [...names, '029_calendar_events.sql', '026_deal_booking_references.sql'] }), /strictly increasing/);
+  assert.throws(() => validateManifest({ version: 1, migrations: [...names, '026_deal_booking_preflight.sql'] }), /invalid migration filename or a preflight/);
+  assert.throws(() => validateManifest({ version: 1, migrations: [...names, '026_deal_booking_references.sql', '026_deal_booking_references.sql'] }), /duplicate filenames/);
+  assert.throws(() => validateManifest({ version: 2, migrations: names }), /malformed/);
 });
-
 
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -47,13 +64,13 @@ const MIGRATIONS = [
   "024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql"
 ];
 
-async function fixture(t, { failAt = null } = {}) {
+async function fixture(t, { failAt = null, migrations = MIGRATIONS } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'key-os-migrations-'));
   const sqlDir = path.join(root, 'sql');
   await mkdir(sqlDir);
   const manifestPath = path.join(sqlDir, 'migrations.manifest.json');
-  await writeFile(manifestPath, JSON.stringify({ version: 1, migrations: MIGRATIONS }));
-  for (const [index, filename] of MIGRATIONS.entries()) {
+  await writeFile(manifestPath, JSON.stringify({ version: 1, migrations }));
+  for (const [index, filename] of migrations.entries()) {
     const body = failAt === index + 1 ? 'SELECT KEY_OS_TEST_FAILURE;' : `CREATE TABLE migration_test_${index + 1}(id integer);\n`;
     await writeFile(path.join(sqlDir, filename), body);
   }
@@ -122,6 +139,22 @@ test('fresh install applies all 25 migrations and records each checksum', async 
   assert.equal(f.state.ledger.length, 25);
   assert.equal(f.state.commits, 25);
   assert.equal(f.state.rollbacks, 0);
+});
+
+test('appended non-contiguous migrations apply with ordinal ledger versions', async t => {
+  const migrations = [...MIGRATIONS, '026_deal_booking_references.sql', '029_calendar_events.sql', '035_showing_feedback.sql'];
+  const f = await fixture(t, { migrations });
+  const result = await runMigrations(f.args);
+  assert.equal(result.applied.length, migrations.length);
+  assert.equal(f.state.ledger.length, migrations.length);
+  assert.deepEqual(
+    f.state.ledger.slice(MIGRATIONS.length).map(row => ({ version: row.version, filename: row.filename })),
+    [
+      { version: 26, filename: '026_deal_booking_references.sql' },
+      { version: 27, filename: '029_calendar_events.sql' },
+      { version: 28, filename: '035_showing_feedback.sql' }
+    ]
+  );
 });
 
 test('second invocation is idempotent and applies nothing', async t => {
