@@ -46,3 +46,13 @@ test('shortlist statuses are displayed but not editable before transition policy
   assert.match(app, /Показан/);
   assert.doesNotMatch(app, /data-bm-shortlist-status/);
 });
+
+
+test('buyer shortlist can hand off the selected lead and property into a prefilled showing form', () => {
+  assert.match(app, /data-bm-showing=/);
+  assert.match(app, /crmState\.calendar\.draft=\{leadId:crmState\.selectedLeadId,propertyIds:\[scheduleBuyerShowing\.dataset\.bmShowing\]\}/);
+  assert.match(app, /cal\.draft\?\.leadId===lead\.lead_id\?'selected':''/);
+  assert.match(app, /cal\.draft\?\.propertyIds\?\.includes\(p\.id\)\?'selected':''/);
+  assert.match(app, /cal\.draft\?'selected'/);
+  assert.match(app, /crmState\.calendar\.draft=null/);
+});
