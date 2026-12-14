@@ -479,7 +479,7 @@ document.addEventListener('submit', async event => {
     const body = {
       city: data.get('city'), districts: String(data.get('districts')||'').split(',').map(x=>x.trim()).filter(Boolean),
       budgetMin:number('budgetMin'), budgetMax:number('budgetMax'), roomsMin:number('roomsMin'), roomsMax:number('roomsMax'),
-      areaMinSqm:number('areaMinSqm'), areaMaxSqm:number('areaMaxSqm'), propertyType:data.get('propertyType')||null,
+      areaMinSqm:number('areaMinSqm'), areaMaxSqm:number('areaMaxSqm'), propertyType:data.get('propertyType')||'apartment',
       propertyTypeExplicit:data.get('propertyTypeExplicit')==='on', paymentMethods:String(data.get('paymentMethods')||'').split(',').map(x=>x.trim()).filter(Boolean),
       mortgagePreferred:mortgage===''?null:mortgage==='true', desiredMoveIn:data.get('desiredMoveIn')||null,
       notes:data.get('notes')||'', status:'active', requestId:crypto.randomUUID()
