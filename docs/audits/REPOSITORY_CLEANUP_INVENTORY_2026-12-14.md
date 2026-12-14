@@ -212,3 +212,53 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 - The 86 paths that exist in both PR #151 and current main but have different blob SHAs still require path-by-path semantic mapping to the later integrating PR/commit and current source purpose.
 - The 25-document mapping above is a first semantic replacement pass, not proof that every paragraph or decision was carried forward. The unique portions of each historical document remain available in Git history.
 - The branch ref is not deleted. Although its head commit is already reachable from main, the branch remains a useful provenance pointer until the remaining 86 changed paths and all associated PR/commit relationships are reconciled.
+## 10. PR disposition register — PR #170–#209
+
+**Snapshot:** live GitHub PR metadata fetched at main baseline e330200fc682e02a87cba59dbb8083a0e8811c59. These 40 PR numbers are all present. PR #1–#169 are covered by the historical 158-record PR consolidation register; its current-status refresh remains a separate reconciliation item.
+
+| PR | Purpose | Live status | Disposition / relationship |
+|---:|---|---|---|
+| #170 | Local Admin task-status actions | MERGED | Integrated into main; current task action surface. |
+| #171 | Reconcile main source inventory and implementation status | MERGED | Integrated documentation baseline; superseded by the 2026-12-14 catalog/manifest and Release Control refreshes. |
+| #172 | Local Admin BFF developer-catalogue routing | CLOSED / UNMERGED | Superseded by #175, which changes the same Local Admin server/BFF route surface. Preserve history; do not merge. |
+| #173 | Buyer requirements to developer-catalogue matching | CLOSED / UNMERGED / DRAFT | Superseded by merged #178 Buyer Matching first-slice integration. |
+| #174 | Reproducible local KEY OS startup configuration | MERGED | Integrated developer setup documentation/configuration. |
+| #175 | Developer-catalogue UI through Local Admin BFF | MERGED | Integrated BFF route and UI connection. |
+| #176 | Buyer Matching schema migrations 024–025 | MERGED | Current main active manifest includes 001–025. Does not constitute PostgreSQL acceptance; current acceptance script has stale assertions. |
+| #177 | Buyer Matching V2 CRM runtime connection | CLOSED / UNMERGED | Superseded by merged #178; preserve as intermediate implementation history. |
+| #178 | Buyer Matching first-slice CRM wiring | MERGED | Current main Buyer Matching implementation baseline; later hardening is isolated in open #192/#209. |
+| #179 | Documentation sync after Buyer Matching merge | CLOSED / UNMERGED / DRAFT | Its docs are superseded by #188–#190 and the current main catalog/manifest. No separate implementation authority. |
+| #180 | Sparse canonical migration-ledger versions | OPEN / DRAFT | Foundation for calendar/AP-01 stack; 6 ahead / 284 behind main at snapshot e330. Stale against current main; keep parked. |
+| #181 | Calendar/showing migrations 028–032 | OPEN / DRAFT | Stacked on #180 (25 ahead / 0 behind); AP-01 candidate only, not active migration authorization. |
+| #182 | Calendar/showing HTTP API | OPEN / DRAFT | Stacked on #181 (10 ahead / 0 behind); not mounted in current main runtime. |
+| #183 | Calendar route allowlist in Local Admin BFF | OPEN / DRAFT | Stacked on #182 (7 ahead / 0 behind); not active in main. |
+| #184 | Local Admin calendar workspace | OPEN / DRAFT | Stacked on #183 (32 ahead / 0 behind); candidate UI, not accepted runtime. |
+| #185 | Buyer feedback after held showings | CLOSED / UNMERGED / SUPERSEDED | Intermediate command implementation; later #187/#196 contain the showing-feedback candidate line. Not in main. |
+| #186 | Buyer shortlist to calendar showing handoff | OPEN / DRAFT | Stacked on #184 (5 ahead / 0 behind); prerequisite for #187. |
+| #187 | Showing feedback, per-property reactions and next tasks | OPEN / DRAFT | Stacked on #186 (67 ahead / 0 behind); candidate work only, no merge or acceptance. |
+| #188 | Repository cleanup governance | MERGED | Integrated cleanup rules and repository-stabilization controls. |
+| #189 | Subordinate end-to-end KEY OS architecture evidence | MERGED | Audit evidence only; subordinate to the implementation catalog and Release Control. |
+| #190 | Subordinate KEY OS acceptance matrix | MERGED | Acceptance criteria only; not evidence that tests or release gates passed. |
+| #191 | Buyer Matching V2 PostgreSQL fixture/top-k acceptance | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
+| #192 | Buyer Matching V2 hardening and acceptance coverage | OPEN / DRAFT | Independent main-based candidate (5 ahead / 284 behind at e330); stale against current main; no test execution or merge. |
+| #193 | Explain held-showing requirements in Buyer Matching UI | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
+| #194 | Buyer Matching cross-agent authorization tests | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
+| #195 | Buyer Matching V2 evidence in CRM UI | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
+| #196 | Event-level showing feedback and next-task capture | OPEN / DRAFT / DIRTY | 12 ahead / 64 behind its declared base; preserve unique work, but do not merge, force-push or treat as accepted. |
+| #197 | Keep deal lifecycle changes outside developer inventory | CLOSED / UNMERGED / SUPERSEDED | Superseded by #204's AP-01 sequencing/deferral boundary. |
+| #198 | AP-01 migration sequence reconciliation | CLOSED / UNMERGED / SUPERSEDED | Superseded by #204. |
+| #199 | PostgreSQL migration acceptance for manifest 001–025 | CLOSED / UNMERGED / SUPERSEDED | Its manifest-aware acceptance correction is carried into #204; not present in main. |
+| #200 | Append-only migration manifest extensions | CLOSED / UNMERGED / SUPERSEDED | Superseded by #204; no new migration is authorized. |
+| #201 | Deferred AP-01 calendar migration 029 | OPEN / DRAFT | Stacked on #187 (4 ahead / 0 behind); deferred candidate, not active manifest. |
+| #202 | AP-01 attachment migration 028 | OPEN / DRAFT | Stacked on #201 (5 ahead / 0 behind); attachment-first prerequisite, deferred. |
+| #203 | Migration acceptance for sparse ledger IDs | CLOSED / UNMERGED / SUPERSEDED | Its manifest-aware correction is carried into #204; not present in main. |
+| #204 | Defer AP-01 calendar chain until attachment-first migrations are ready | OPEN / DRAFT | Stacked on #202 (63 ahead / 0 behind); current AP-01 control candidate. No migrations/tests run; no merge authorized. |
+| #205 | Finalize repository stabilization control and inventories | MERGED | Integrated governance baseline; later live refreshes are documented in the cleanup/branch inventories. |
+| #206 | RC-0.3 current-main route/authorization evidence | MERGED | Evidence-only documentation. Does not approve or activate RC-0.3. |
+| #207 | Named-action policy on lead reads | CLOSED / UNMERGED | Superseded by #209, which carries named-action gates plus read-model field projection changes. |
+| #208 | Reconcile repository inventories after RC-0.3 evidence merge | MERGED | Integrated inventory refresh using the existing post-stabilization branch. |
+| #209 | Named lead-read policy across CRM read routes | OPEN / DRAFT | 9 ahead / 50 behind main at snapshot e330; current candidate includes read-action gates, response-field projection, task-list projection and Buyer Matching read projection. Not merged or accepted. |
+
+**Open-PR snapshot at e330:** #180 6/284; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/284; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/50 (ahead/behind). All 13 are Draft. The main-based comparisons are now stale by subsequent documentation-only commits and must be refreshed before any branch operation.
+
+**PR #170–#209 overall disposition:** 10 merged implementation/documentation PRs (#170, #171, #174, #175, #176, #178, #188, #189, #190, #205, #206, #208 — 12 merged, not 10); 15 closed-unmerged PRs retained as superseded/intermediate history; 13 open Draft PRs retained as parked candidates. No PR was merged or closed during this inventory.
