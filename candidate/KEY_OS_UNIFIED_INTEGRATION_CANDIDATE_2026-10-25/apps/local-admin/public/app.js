@@ -231,7 +231,7 @@ function renderBuyerMatchingPanel(lead) {
     '<label class="crm-bm-field"><span>Тип недвижимости</span><select name="propertyType"><option value="">Не указан</option>'+[['apartment','Квартира'],['house','Дом'],['townhouse','Таунхаус'],['land','Участок'],['commercial','Коммерческая'],['other','Другое']].map(([v,l])=>'<option value="'+v+'" '+(val('property_type')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
     '<label class="crm-bm-field"><span>Ипотека</span><select name="mortgagePreferred"><option value="">Не важно</option><option value="true" '+(val('mortgage_preferred')===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(val('mortgage_preferred')===false?'selected':'')+'>Не нужна</option></select></label>'+
     field('paymentMethods','Способы оплаты (через запятую)',arrayVal('payment_methods'))+field('desiredMoveIn','Желаемый срок переезда',val('desired_move_in'),'date')+
-    '<label class="crm-bm-check"><input type="checkbox" name="propertyTypeExplicit" '+(val('property_type_explicit')===true?'checked':'')+'> Тип недвижимости — обязательное требование</label>'+
+    '<label class="crm-bm-check"><input type="checkbox" name="propertyTypeExplicit" '+(val('property_type_explicit')===true?'checked':'')+'> Тип недвижимости явно подтверждён покупателем</label>'+
     '<details class="crm-bm-importance"><summary>Важность критериев · обязательно / желательно / для информации</summary><div class="crm-bm-grid">'+
     importanceSelect('city','Город','preferred')+importanceSelect('districts','Район','informational')+
     importanceSelect('budget','Бюджет','preferred')+importanceSelect('rooms','Комнаты','preferred')+
@@ -493,7 +493,7 @@ document.addEventListener('submit', async event => {
       propertyTypeExplicit:data.get('propertyTypeExplicit')==='on', paymentMethods:String(data.get('paymentMethods')||'').split(',').map(x=>x.trim()).filter(Boolean),
       criterionImportance:Object.fromEntries(['city','districts','budget','rooms','area','propertyType','paymentMethods','mortgagePreferred','desiredMoveIn'].map(key=>[key,data.get('importance_'+key)])),
       mortgagePreferred:mortgage===''?null:mortgage==='true', desiredMoveIn:data.get('desiredMoveIn')||null,
-      notes:data.get('notes')||'', status:'active', requestId:crypto.randomUUID()
+      notes:data.get('notes')||'', requestId:crypto.randomUUID()
     };
     const button=requirementForm.querySelector('button[type="submit"]'); button.disabled=true;
     try {
