@@ -2,8 +2,8 @@
 
 Date: 2026-12-14
 Repository: `nivsuvorov-wq/Agency`
-Review branch: `feat/calendar-showing-local-admin-ui`
-PR chain: #180 → #181 → #182 → #183 → #184
+Review branch: `feat/shortlist-to-showing-handoff`
+PR chain: #180 → #181 → #182 → #183 → #184 → #185
 Status: SOURCE WIRED IN STACKED CANDIDATE / RUNTIME UNVERIFIED
 
 ## Product boundary
@@ -15,7 +15,7 @@ The first release remains purchase-only. A buyer lead is the workflow root; deve
 1. Buyer Matching repository is composed by `first-slice-crm-runtime.mjs`.
 2. `crm-http.mjs` exposes buyer requirement, matching, and shortlist routes, with named action checks and mutation verification.
 3. Local Admin BFF has exact route/method/query allowlists for buyer matching and calendar routes. Mutations require the session cookie and CSRF token.
-4. Local Admin buyer panel loads requirements, explainable suggestions, and shortlist; the calendar is a separate lazy-loaded view.
+4. Local Admin buyer panel loads requirements, explainable suggestions, and shortlist; each shortlist item can hand off its lead/property IDs to a prefilled showing form in the separate lazy-loaded calendar view.
 5. Calendar repository is composed in the same Event Core runtime with `scheduleReminders:false`.
 6. Calendar HTTP endpoints and Local Admin proxy/UI are present in this stacked candidate. Calendar list queries include events overlapping the selected time range.
 7. Calendar create locks and rechecks the lead, requires `request_type='purchase'`, and for showings validates active responsible agent and available canonical inventory rows.
@@ -52,9 +52,10 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 1. Restore Actions capacity and run Event Core + Local Admin Node tests.
 2. On disposable PostgreSQL only, apply active migrations 001–025 followed by 028/030/032/033 and verify ledger versions, constraints, indexes, rollback and idempotent rerun.
 3. Run repository/API tests for assigned-agent vs manager scopes, purchase-only lead creation, multi-property showings, overlapping calendar range, optimistic concurrency, replay conflicts, held attendance, and shortlist evidence.
-4. Run browser acceptance across buyer requirement → matching → shortlist read → calendar meeting/showing → held attendance.
-5. Verify the app does not imply inventory reservation, booking, commission, or reminder delivery.
-6. Keep production untouched until separate security and deployment approval.
+4. Verify shortlist-to-showing handoff preserves the selected buyer lead and catalogue property while still revalidating availability server-side.
+5. Run browser acceptance across buyer requirement → matching → shortlist read → prefilled showing → held attendance.
+6. Verify the app does not imply inventory reservation, booking, commission, or reminder delivery.
+7. Keep production untouched until separate security and deployment approval.
 
 ## Verification boundary
 
