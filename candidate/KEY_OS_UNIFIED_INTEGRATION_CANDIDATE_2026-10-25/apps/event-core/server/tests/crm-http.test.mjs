@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction ?? (async (p, action) => (p.role === 'agent' && action === 'lead.read.assigned') || (p.role === 'manager' && action === 'lead.read.agency')), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -62,6 +62,63 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
     assert.equal(calls.at(-1)[0], expected);
     assert.equal(calls.at(-1)[1], agentId);
   }
+});
+
+test('lead list and detail require role-specific named read actions before repository access', async () => {
+  const agentActions = [];
+  const agent = harness({
+    authorizeAction: async (p, action) => {
+      agentActions.push([p.role, action]);
+      return action === 'lead.read.assigned';
+    }
+  });
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads?limit=20' })).status, 200);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 200);
+  assert.deepEqual(agentActions, [
+    ['agent', 'lead.read.assigned'],
+    ['agent', 'lead.read.assigned']
+  ]);
+
+  const managerActions = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }),
+    authorizeAction: async (p, action) => {
+      managerActions.push([p.role, action]);
+      return action === 'lead.read.agency';
+    }
+  });
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads?limit=20' })).status, 200);
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + unassignedLeadId })).status, 200);
+  assert.deepEqual(managerActions, [
+    ['manager', 'lead.read.agency'],
+    ['manager', 'lead.read.agency']
+  ]);
+
+  let repositoryCalls = 0;
+  const noPolicy = createCrmHttpHandler({
+    resolvePrincipal: async () => principal,
+    leadRepository: {
+      async listAssignedLeads() { repositoryCalls++; return []; },
+      async getAssignedLead() { repositoryCalls++; return null; }
+    },
+    taskRepository: { async listAssignedTasks() { return []; } }
+  });
+  assert.equal((await noPolicy({ method: 'GET', url: '/api/crm/leads' })).status, 403);
+  assert.equal((await noPolicy({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 403);
+  assert.equal(repositoryCalls, 0, 'missing named read policy must fail before repository access');
+
+  const deniedPolicy = createCrmHttpHandler({
+    resolvePrincipal: async () => principal,
+    authorizeAction: async () => false,
+    leadRepository: {
+      async listAssignedLeads() { repositoryCalls++; return []; },
+      async getAssignedLead() { repositoryCalls++; return null; }
+    },
+    taskRepository: { async listAssignedTasks() { return []; } }
+  });
+  assert.equal((await deniedPolicy({ method: 'GET', url: '/api/crm/leads' })).status, 403);
+  assert.equal((await deniedPolicy({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 403);
+  assert.equal(repositoryCalls, 0, 'denied named read policy must not reach the repository');
 });
 
 test('contact detail is delegated to the contact-scoped repository; listing/search remains disabled', async () => {
