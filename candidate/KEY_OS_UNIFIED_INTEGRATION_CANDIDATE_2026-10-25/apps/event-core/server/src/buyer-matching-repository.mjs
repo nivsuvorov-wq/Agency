@@ -224,7 +224,51 @@ export function createBuyerMatchingRepository(pool){
       JOIN key_buyer_requirements r ON r.id=si.requirement_id
       WHERE r.lead_id=$1::uuid AND si.id=$2::uuid FOR UPDATE OF si`,[leadId,itemId]);
     if(!current.rowCount){await client.query('ROLLBACK');return null;}
-    const before=current.rows[0],keys=Object.keys(data),values=keys.map(k=>data[k]);
+    const before=current.rows[0];
+    if (['presented','interested'].includes(data.status)) {
+     const requirement = await client.query(
+      'SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',
+      [leadId]
+     );
+     if (!requirement.rowCount || requirement.rows[0].status !== 'active') {
+      throw invalid('buyer_requirement_not_active');
+     }
+     const property = await client.query(
+      `SELECT p.id
+       FROM key_properties p
+       JOIN key_projects pr ON pr.id=p.project_id
+       JOIN key_developers d ON d.id=pr.developer_id
+       WHERE p.id=$1::uuid AND p.status='available'
+         AND pr.status IN ('active','completed') AND d.status='active'
+       FOR SHARE OF p,pr,d`,
+      [before.property_id]
+     );
+     if (!property.rowCount) throw invalid('property_not_available');
+     if(data.status==='presented') {
+      const evidenceSchema = await client.query(
+       "SELECT to_regclass('key_calendar_event_properties') AS relation"
+      );
+      if (!evidenceSchema.rows[0]?.relation) {
+       throw invalid('showing_evidence_unavailable');
+      }
+      const evidence = await client.query(
+       `SELECT e.id
+        FROM key_calendar_events e
+        JOIN key_calendar_event_properties ep ON ep.event_id=e.id
+        WHERE e.lead_id=$1::uuid AND e.event_purpose='showing'
+          AND e.status='completed' AND e.attendance_result='held'
+          AND ep.property_id=$2::uuid
+        ORDER BY e.ends_at DESC,e.id
+        LIMIT 1
+        FOR SHARE OF e`,
+       [leadId,before.property_id]
+      );
+      if (!evidence.rowCount) {
+       throw invalid('shortlist_item_not_presented_at_held_showing');
+      }
+     }
+    }
+    const keys=Object.keys(data),values=keys.map(k=>data[k]);
     const sets=keys.map((k,i)=>k+'=$'+(i+1));values.push(principal.userId,itemId);
     const updated=await client.query('UPDATE key_buyer_shortlist_items SET '+sets.join(',')+',updated_by=$'+(values.length-1)+'::uuid,updated_at=now() WHERE id=$'+values.length+'::uuid RETURNING *',values);
     const after=updated.rows[0];
