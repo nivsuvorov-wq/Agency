@@ -1,5 +1,8 @@
 # KEY OS — состояние репозитория и техническая инвентаризация
 
+> **Статус на 2026-12-15:** этот файл сохранён как историческая техническая сводка с последовательными снимками. Его старые количества файлов, номера миграций, PR-статусы и отдельные source-baseline утверждения не являются текущей инвентаризацией. Для актуального состояния дерева, документов, PR, веток и истории используйте docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md и Release Control; для текущего наличия и wiring исходников — KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md и KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json. Исторические разделы ниже не удаляются и не должны использоваться как активный план работ.
+
+
 **Дата обновления:** 2026-12-14 (current main source reconciliation appended in §31)  
 **Текущая базовая ветка:** `main`  
 **Release status:** `INTERNAL_ONLY` — login and CRM handlers are source-mounted in the internal Event Core candidate under explicit owner authorization dated 2026-12-13; the reserved MFA route seam is mounted but returns `mfa_deferred`. Runtime/HTTP/PostgreSQL acceptance and production approval remain outstanding.
