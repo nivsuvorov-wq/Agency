@@ -175,3 +175,43 @@ test('developer catalogue routes are allowlisted with query and mutation boundar
   assert.deepEqual(JSON.parse(calls[1].options.body), body);
   assert.equal((await proxy({ method: 'DELETE', url: path, headers: { cookie: sessionCookie } })).status, 405);
 });
+
+
+test('buyer matching routes forward only approved methods with session and CSRF protections', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+  });
+  const base = '/api/crm/leads/' + leadId + '/buyer-matching';
+  const read = await proxy({ method: 'GET', url: base + '?limit=20', headers: { cookie: sessionCookie } });
+  assert.equal(read.status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + base + '?limit=20');
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+
+  const requirement = { requestId: 'matching-save-1', city: 'Воронеж', budgetMin: 5000000, budgetMax: 8000000 };
+  const saved = await proxy({ method: 'PUT', url: base, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: requirement });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(JSON.parse(calls[1].options.body), requirement);
+
+  const propertyId = '223e4567-e89b-42d3-a456-426614174000';
+  const addUrl = base + '/shortlist';
+  const addBody = { propertyId, requestId: 'matching-add-1', position: 0 };
+  assert.equal((await proxy({ method: 'POST', url: addUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: addBody })).status, 200);
+  assert.equal(calls[2].url, 'http://127.0.0.1:8787' + addUrl);
+
+  const itemId = '323e4567-e89b-42d3-a456-426614174000';
+  const updateUrl = addUrl + '/' + itemId;
+  const updateBody = { requestId: 'matching-update-1', status: 'presented' };
+  assert.equal((await proxy({ method: 'PATCH', url: updateUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: updateBody })).status, 200);
+  assert.equal(calls[3].url, 'http://127.0.0.1:8787' + updateUrl);
+  assert.equal(calls[3].options.headers['x-csrf-token'], csrfToken);
+
+  assert.equal((await proxy({ method: 'DELETE', url: updateUrl, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal((await proxy({ method: 'GET', url: base + '?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal(calls.length, 4);
+});
