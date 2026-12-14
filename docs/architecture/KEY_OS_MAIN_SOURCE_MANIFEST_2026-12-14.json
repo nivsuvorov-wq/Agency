@@ -95,7 +95,7 @@
           "A-49"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Exact-SHA runtime, DB migration, browser and security acceptance; CI is owner-locked.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -135,7 +135,7 @@
         "source_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/first-slice-crm-runtime.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-assignment-runtime.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-assignment-repository.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-scope-repository.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/task-scope-repository.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/contact-scope-repository.mjs"
@@ -155,7 +155,7 @@
           "A-47"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "HTTP/browser positive and negative acceptance; contact repository exists but GET /api/crm/contacts is explicitly 404; RC-0.3 action/field crosswalk remains deferred.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -196,7 +196,7 @@
           "A-45"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Provider/webhook ingress and duplicate-delivery E2E are not accepted; Gate A manual-intake checks remain NOT_RUN.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -245,7 +245,7 @@
           "A-34"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "PR #175 is merged and route/UI source is wired; runtime/browser and catalogue provenance/staleness acceptance remain NOT_RUN.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -316,7 +316,7 @@
           "A-48"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "PR #178 is merged; PR #192 and #209 are Draft; migrations 024–025 are registered but not applied; SQL/PostgreSQL parity and browser acceptance NOT_RUN; held-showing positive path depends on deferred calendar.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -414,7 +414,7 @@
           "A-43"
         ],
         "acceptance_boundary": "A-42/A-43 test only the fail-closed held-showing dependency; they do not accept calendar/showing functionality.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Not mounted in current CRM runtime/BFF; dependent PR stack remains Draft; migration chain deferred; no Gate A feature acceptance.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -455,7 +455,7 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Only partial schema/repositories; no mounted booking/deal/document workflow; signed-contract evidence and manager-confirmed won lifecycle not accepted.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -490,7 +490,7 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Not mounted in HTTP runtime; no operational ledger, commission evidence reconciliation or agent payout acceptance.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -522,11 +522,14 @@
         "source_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/021_background_job_queue.sql",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/migration-runner.mjs",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/ (worker/scheduler entrypoints; separate from server.mjs)"
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/background-job-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/background-worker.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/job-scheduler-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/job-scheduler.mjs"
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Worker/scheduler are separate entrypoints; no accepted worker registration, delivery/retry/dead-letter or duplicate-side-effect behavior.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -550,13 +553,18 @@
         ],
         "prs": [],
         "source_paths": [
-          "apps/cfo-cockpit/",
-          "src/finance/",
+          "apps/cfo-cockpit/src/CFOCockpit.jsx",
+          "apps/cfo-cockpit/src/CFORegisterStatusPanel.jsx",
+          "apps/cfo-cockpit/src/financeViewModel.mjs",
+          "src/finance/cfoCockpitAdapters.mjs",
+          "src/finance/cfoCockpitKernel.mjs",
+          "src/finance/cfoCockpitSnapshot.mjs",
+          "src/finance/rubMoney.mjs",
           "tests/finance/"
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Isolated UI/kernel is not connected to canonical finance ledger; no reconciled operational data acceptance.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -581,7 +589,7 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Handler is mounted, but provider credentials, privacy review and browser/device acceptance are not verified.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -611,7 +619,7 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Source only; no selected/mounted runtime route/UI or accepted user workflow.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -637,7 +645,7 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Multiple versions exist; no canonical version selected or wired into runtime/UI.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -663,7 +671,7 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Source only; no accepted campaign→lead→receipt/commission→ROMI loop.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -692,7 +700,7 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Source only; not mounted; metric definitions and reconciled data acceptance absent.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -741,11 +749,16 @@
         ],
         "source_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-attachment-repository.mjs",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/ (storage/scanner/ClamAV/S3 modules; exact operational route absent)"
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/attachment-content-validator.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/attachment-scan-recovery.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/attachment-scanner-runtime.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/attachment-storage-runtime.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/clamav-scanner.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/s3-compatible-attachment-storage.mjs"
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "User workflow not mounted; AP-01 schema is deferred; storage/retention/scanning security acceptance absent.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -771,7 +784,7 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "No live bank connection, credentials, operational import or reconciliation acceptance.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
@@ -798,7 +811,7 @@
           "A-34"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-14Tcurrent-main",
+        "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Current Local Admin server entrypoint uses LocalJson in demo mode; Event Core proxy mode disables demo API; adapter is not canonical runtime.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
