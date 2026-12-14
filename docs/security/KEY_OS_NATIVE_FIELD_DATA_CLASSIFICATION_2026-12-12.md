@@ -114,7 +114,7 @@ Property catalogue visibility does not grant property attachment access. Deal vi
 
 ## 9. Current-main source recheck — 2026-12-14
 
-This section supersedes earlier source hashes and historical “CRM unmounted” wording above. Current main is `3d6d360215804f553adcf8559eb8f2dd3d80764e`.
+This section supersedes earlier source hashes and historical “CRM unmounted” wording above. Current main is `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; application-source snapshot inspected is `3d6d360215804f553adcf8559eb8f2dd3d80764e` (intervening commits are documentation-only).
 
 | Component | Current blob SHA |
 |---|---|
