@@ -178,6 +178,10 @@ async function crmRequest(path, options = {}) {
     const messages = { unauthorized: 'Сессия истекла. Обновите страницу и войдите снова.',
       forbidden: 'У вашей учётной записи нет доступа к этому действию.',
       mutation_request_rejected: 'Проверка безопасности не пройдена. Войдите повторно.',
+      buyer_requirement_not_active: 'Профиль потребности покупателя не активен. Проверьте его статус и сохраните требования повторно.',
+      property_not_available: 'Объект, проект или застройщик больше не доступны для этого действия.',
+      showing_evidence_unavailable: 'Отметка «Показан» пока недоступна: календарная связь с объектом ещё не подключена.',
+      shortlist_item_not_presented_at_held_showing: 'Чтобы отметить объект как показанный, сначала завершите показ и зафиксируйте, что он состоялся, по этому же лиду и объекту.',
       crm_temporarily_unavailable: 'CRM временно недоступна.' };
     throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
   }
@@ -240,7 +244,7 @@ function renderBuyerMatchingPanel(lead) {
     importanceSelect('desiredMoveIn','Срок переезда','informational')+'</div></details>'+
     '<label class="crm-bm-field crm-bm-wide"><span>Заметки</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea></label></div>'+
     '<button class="primary-button" type="submit">Сохранить требования и пересчитать подбор</button></form>'+
-    '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
+    '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4><p class="crm-hint">Статус «Показан» подтверждается только после завершённого показа с отметкой «состоялся» по этому же лиду и объекту. Если календарная связь ещё не подключена, сервер отклонит этот переход.</p>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
     '<div class="crm-bm-section"><h4>Предложения каталога · '+state.suggestions.length+'</h4>'+(suggestions||'<p class="crm-empty">Нет кандидатов. Заполните требования или проверьте каталог застройщика.</p>')+'</div>'+
     '<p class="crm-hint">Подбор объяснимый: неизвестные и неподдерживаемые критерии не считаются совпадением. Это рекомендация, не подтверждение доступности квартиры.</p></section>';
 }
