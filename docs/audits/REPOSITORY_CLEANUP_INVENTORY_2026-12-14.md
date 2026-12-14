@@ -635,8 +635,8 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 
 ### 13.1 Reachable history and source-baseline delta
 
-- Current main: **6,657 reachable commits**. Application-source baseline 5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc: **6,342 reachable commits**.
-- GitHub compare reports **315 commits ahead / 0 behind** from the application-source baseline to the live checkpoint.
+- Current main at pre-update snapshot `5be29836163b054ae3604e795225dd395b39ffe5`: **6,666 reachable commits**. Application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`: **6,342 reachable commits**.
+- GitHub compare reports **324 commits ahead / 0 behind** from the application-source baseline to the pre-update main snapshot.
 - The 315-commit delta is structurally partitioned as follows:
 
 | Provenance group | Commits | Evidence / disposition |
@@ -648,10 +648,52 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 | PR #206 | 10 | Exact PR commit-list membership; RC-0.3 route/action evidence. |
 | PR #208 | 17 | Exact PR commit-list membership; post-stabilization inventory reconciliation. |
 | Merge commits for #188, #189, #190, #205, #206, #208 | 6 | Main merge commits; SHA values are in §5 and §10. |
-| Single-parent documentation commits outside those six PR commit lists | 121 | All commit subjects are documentation changes. Per-SHA PR-association and functional grouping remain to be finalized; do not treat the absence from these six PR lists alone as proof that no other PR association exists. |
-| **Total** | **315** | Every commit in the compared range is assigned to one of the groups above. |
+| Single-parent documentation commits outside those six PR commit lists | 130 | All commit subjects are documentation changes. Per-SHA PR-association and functional grouping remain to be finalized; do not treat the absence from these six PR lists alone as proof that no other PR association exists. The 35-commit tail from lifecycle checkpoint `97140f48a112b9a91e00cc552d626868ad1a5ce1` through the pre-update main above was individually checked: all are single-parent docs-only commits and GitHub reports no associated PR. The remaining 95 still require PR-association checks. |
+| **Total** | **324** | Every commit in the compared range is assigned to one of the groups above; SHA-level PR association is complete only for the 35-commit tail, not yet for all 130 documentation commits. |
 
-The 39 internal branch-sync merge commits are already included in the 188 commits attributed to the six PR commit lists; they are not additional direct-main commits. The six PR merge commits are counted separately from their PR commit lists. The 121 single-parent documentation commits are provisionally grouped by purpose: Release Control/gate sequencing 17; repository/branch/document inventory 16; PR/dependency/head status 54; RC-0.3 route/authorization evidence 13; SYNC-0/RC-0.2 capability crosswalk 11; other documentation/control 10. This is a bounded delta checkpoint, **not completion of the full 6,657-commit SHA inventory**. The 6,342-commit history prefix through the source baseline still requires PR/branch/direct-main attribution.
+The 39 internal branch-sync merge commits are already included in the 188 commits attributed to the six PR commit lists; they are not additional direct-main commits. The six PR merge commits are counted separately from their PR commit lists. The 130 single-parent documentation commits are provisionally grouped by purpose: Release Control/gate sequencing 18; repository/branch/document inventory 21; PR/dependency/head status 57; RC-0.3 route/authorization evidence 13; SYNC-0/RC-0.2 capability crosswalk 11; other documentation/control 10. The 35 individually verified commits are enumerated in §13.1A. This is a bounded delta checkpoint, **not completion of the full 6,666-commit SHA inventory**. The 6,342-commit history prefix through the application-source baseline still requires PR/branch/direct-main attribution.
+
+### 13.1A. SHA-level disposition — 35-commit documentation tail
+
+Range: `97140f48a112b9a91e00cc552d626868ad1a5ce1` → `5be29836163b054ae3604e795225dd395b39ffe5` (35 commits, 34 ahead of the checkpoint plus the checkpoint's current descendant set as measured by GitHub compare). Each commit was individually fetched. All 35 have one parent, change exactly one documentation file, and `GET /commits/{sha}/pulls` returned no associated PR. Disposition: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`; later edits may supersede content but do not erase commit provenance.
+
+| Commit SHA | Functional purpose | Origin | Disposition |
+|---|---|---|---|
+| `d5c11d9b708458cd868cb5726b0a1f915b2c5bac` | Activate owner-directed repository inventory / Release Control | Direct main; no PR association | KEEP_PROVENANCE |
+| `5a4a9af6b6df18d0db1ba2eb6ba45ca894c4efc9` | Reconcile migration-runner audit with manifest | Direct main; no PR association | KEEP_PROVENANCE |
+| `94b862b0256f1cca05249137a33d169a9fdf3640` | PR #151 history and document dispositions | Direct main; no PR association | KEEP_PROVENANCE |
+| `ef4c78a8ab57fbfa37d862c4faeff8d74f0795d8` | Refresh PR #151 provenance register | Direct main; no PR association | KEEP_PROVENANCE |
+| `e330200fc682e02a87cba59dbb8083a0e8811c59` | Refresh branch comparison baseline | Direct main; no PR association | KEEP_PROVENANCE |
+| `897c0fc8a59f013b811b58028fafb4a01de1a340` | Update unassociated-branch semantic-review count | Direct main; no PR association | KEEP_PROVENANCE |
+| `4f0e36a37198e2c9bc97ed5c90e6eafed0c6117c` | Correct deferred migration acceptance classification | Direct main; no PR association | KEEP_PROVENANCE |
+| `529b31e427e96c49e51160e3a95cf17f8f0745fd` | Classify PRs #170–#209 and dependencies | Direct main; no PR association | KEEP_PROVENANCE |
+| `17a6fb40ebaf50f4954e17dc2d1d5061bda2e2df` | Add merged PR #169 disposition | Direct main; no PR association | KEEP_PROVENANCE |
+| `bb9989695de6ddd4936357da13039a26457b5e20` | Correct PR #169 historical status | Direct main; no PR association | KEEP_PROVENANCE |
+| `c88d3c1e7d01b73f60e3f143c083a8235a3cb243` | Align documentation index with PR/migration state | Direct main; no PR association | KEEP_PROVENANCE |
+| `8676b02ae6925f8e8464b519fc1be147ab430b29` | Record live main and repository totals | Direct main; no PR association | KEEP_PROVENANCE |
+| `3091b256c100d226e20c007e7c0433e9b4fe345b` | Refresh open-PR branch comparisons | Direct main; no PR association | KEEP_PROVENANCE |
+| `a7e378cfb71f7b05a12240b9e06ec5c2735e583d` | Reconcile historical PR #1–#168 statuses | Direct main; no PR association | KEEP_PROVENANCE |
+| `696dac2d8f945dc2fc81e2e23e32a55b80bd7ebd` | Correct 15 stale PR status rows | Direct main; no PR association | KEEP_PROVENANCE |
+| `06226de9940a12e2fe755909158baa7f42c84870` | Normalize historical PR register table | Direct main; no PR association | KEEP_PROVENANCE |
+| `d297662e87fa5518af57d15bee17fca1a78ec0ab` | Clarify PR register authority | Direct main; no PR association | KEEP_PROVENANCE |
+| `c906519f4644229c89763523998a4ca303de030c` | Revalidate 233 branch refs | Direct main; no PR association | KEEP_PROVENANCE |
+| `26e3330f5065335834e14b1ec977a94c9c66a719` | Refresh open-PR comparisons | Direct main; no PR association | KEEP_PROVENANCE |
+| `75db6920453a6532f846ed7b4aca8ddeb33f8c84` | Refresh inventory counts and PR baselines | Direct main; no PR association | KEEP_PROVENANCE |
+| `d434aac697e565db803808e5bb7bed12134861f1` | Refresh main SHA in branch inventory | Direct main; no PR association | KEEP_PROVENANCE |
+| `c86ad0ccf9b8b452cb4e17847336cc670923615d` | Inventory and classify all 250 documents | Direct main; no PR association | KEEP_PROVENANCE |
+| `960023d16598d2d76062494156c5a54ad09b896a` | Classify PR #151 shared-path changes | Direct main; no PR association | KEEP_PROVENANCE |
+| `4077bfbee4ef5e08061bc941204a3ad57864e500` | Correct document authority and supersession statuses | Direct main; no PR association | KEEP_PROVENANCE |
+| `79d39619ef5a402331a886bbaee15c2931afad15` | Reconcile per-file disposition counts | Direct main; no PR association | KEEP_PROVENANCE |
+| `9710b3177aeaef07c1f98cb6344b7126ec12b45c` | Map PR #151 changed paths to later PR/direct changes | Direct main; no PR association | KEEP_PROVENANCE |
+| `3d9e6e67141478c7829a175774a99d3c831e23d7` | Record live commit and branch checkpoint | Direct main; no PR association | KEEP_PROVENANCE |
+| `1dfea09ec39e6f277020920f45ebc7704ddc9abe` | Correct PR #145 ancestry and source paths | Direct main; no PR association | KEEP_PROVENANCE |
+| `2aaa1cbfc943910b489e18b9fb4b22181028f09a` | Resolve PR #145 extraction-map disposition | Direct main; no PR association | KEEP_PROVENANCE |
+| `c397c915912c1ad9fd46ac3f1e51c8b28dba4a0d` | Reconcile PR #145/#151 live status | Direct main; no PR association | KEEP_PROVENANCE |
+| `75f622a445abb189537a2f59ed52517b9b43cd2e` | Mark repository status report as historical snapshot | Direct main; no PR association | KEEP_PROVENANCE |
+| `465548d5c9f72abbf729aa3808e3d2f153854b27` | Resolve remaining document disposition statuses | Direct main; no PR association | KEEP_PROVENANCE |
+| `8b8f3f15548c5601c7aecb8e1effd083b606de93` | Complete 233-row live branch inventory | Direct main; no PR association | KEEP_PROVENANCE |
+| `761724bbf88ef02bffd2a9f0f7aadacd8c0743d6` | Refresh live open-PR comparisons | Direct main; no PR association | KEEP_PROVENANCE |
+| `5be29836163b054ae3604e795225dd395b39ffe5` | Correct repository inventory baseline and checkpoint | Direct main; no PR association | KEEP_PROVENANCE |
 
 ### 13.2 Live open-PR refs and comparisons
 
