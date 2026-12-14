@@ -119,7 +119,7 @@ Only the first eligible item may become active. At most one item is ACTIVE; if e
 | Reconciliations | Application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` is distinct from repository inventory snapshot `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`. Superseded readiness control and donor/Twenty roadmaps are marked historical/reference-only. Owner-approved decisions are distinguished from open/partial decisions. RC-0.3 route matrix and authorization inventory are evidence-only while RC-0.3 is deferred. |
 | Changes | Catalog stable IDs commit `80353efe9504f5359f6ccf2b63b57666cbfe4d78`; Manifest capability linkage commit `356835d6699ecaeea534905b11d5db08a2819770`; Acceptance Matrix scope linkage commit `1f76cf0ca6f5a31b95518030017e12e08efc6d75`; historical controls and supporting evidence annotated in commits recorded in repository history. |
 | Verification | Manifest parsed as valid JSON; all 18 manifest capability IDs found in Catalog §6; no duplicate IDs; repository inventory counts agree; only one active backlog item. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment executed. |
-| Remaining work | RC-0.2 is a separate evidence-linkage task, not a repeat of SYNC-0 and not a new audit. |
+| Remaining work | SYNC-0 is closed. RC-0.2 was a separate evidence-linkage task and is now DONE_SOURCE; no additional synchronization audit is required. |
 
 ## 3B. Completed RC-0.2 checkpoint
 
@@ -139,7 +139,7 @@ Only the first eligible item may become active. At most one item is ACTIVE; if e
 
 ## 4. Deferred work item — RC-0.3
 
-**State: DEFERRED BY OWNER on 2026-12-14.** The detailed evidence below is retained as provenance and must not be treated as the active task until SYNC-0 closes or the owner explicitly reactivates RC-0.3.
+**State: DEFERRED BY OWNER on 2026-12-14.** The detailed evidence below is retained as provenance and must not be treated as the active task. SYNC-0 and RC-0.2 are closed; RC-0.3 remains deferred until the owner explicitly reactivates it.
 
 ## 4A. Deferred RC-0.3 evidence and checkpoint
 
