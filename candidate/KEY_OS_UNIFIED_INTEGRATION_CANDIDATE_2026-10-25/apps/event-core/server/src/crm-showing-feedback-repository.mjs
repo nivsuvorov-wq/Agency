@@ -35,7 +35,7 @@ export function createCrmShowingFeedbackRepository(pool){
    if(e.event_purpose!=='showing')throw invalid('event_not_showing');
    if(e.responsible_agent_id!==principal.userId)throw denied();
    const result=await pool.query(
-    `SELECT p.id AS property_id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.status AS property_status,
+    `SELECT p.id AS property_id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.external_availability AS property_status,
        latest.id AS feedback_id,latest.version,latest.reaction,latest.notes,latest.created_at,latest.actor_id,
        COALESCE(history.versions,'[]'::jsonb) AS feedback_history
      FROM key_calendar_event_properties ep
