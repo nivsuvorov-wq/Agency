@@ -186,7 +186,7 @@ async function crmRequest(path, options = {}) {
 async function loadBuyerMatching(leadId) {
   if (!leadId) return;
   const state = crmState.buyerMatching;
-  state.leadId = leadId; state.loading = true; state.error = '';
+  state.leadId = leadId; state.loading = true; state.error = ''; state.requirement = null; state.shortlist = []; state.suggestions = [];
   renderCrmWorkspace();
   try {
     const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/buyer-matching');
