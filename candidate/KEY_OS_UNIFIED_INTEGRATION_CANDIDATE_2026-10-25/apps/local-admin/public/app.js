@@ -344,7 +344,7 @@ function renderCrmWorkspace() {
         : '<div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div>') + '<div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Потребность покупателя</dt><dd>' +
       esc(selected.interest || 'Не указана') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
-      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
+      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + renderBuyerMatchingPanel(selected) + interaction + '</section>';
   }
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
@@ -490,7 +490,11 @@ async function loadCrmWorkspace() {
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
-  } finally { crmState.loading = false; renderCrmWorkspace(); }
+  } finally {
+    crmState.loading = false;
+    renderCrmWorkspace();
+    if (crmState.selectedLeadId && crmState.matching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
+  }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
@@ -564,7 +568,7 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); if (crmState.matching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
