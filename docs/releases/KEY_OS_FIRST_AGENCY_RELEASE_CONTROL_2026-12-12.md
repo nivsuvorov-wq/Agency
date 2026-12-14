@@ -97,6 +97,7 @@ Only the first eligible item becomes active. If its prerequisite is blocked, no 
 ### Existing evidence to reuse
 
 - `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md` — detailed authorization, route, negative-case and source evidence.
+- `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` — authoritative owner-approved action, role and resource-scope policy; draft filename is historical, current status is owner-approved first-slice policy.
 - This file's archived pre-consolidation history — dated findings and corrections; historical findings must be checked against later superseding entries before reuse.
 - Existing source and tests on `main`, plus clearly labelled unmerged PR diffs only where relevant.
 - `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` — current-main UI → BFF → Event Core trace, including exact route patterns and source SHAs; historical sections are superseded by its 2026-12-14 current-main refresh.
