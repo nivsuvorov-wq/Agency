@@ -18,7 +18,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 ## 2. Current state — source of truth
 
 **Current branch:** `main`  
-**Current `main` HEAD at this checkpoint:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
+**Main source-inventory baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` (later main commits in this stabilization pass are Release Control/documentation-only).  
 **Main snapshot before this control refresh:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
 **Current cleanup candidate:** PR #188, branch `chore/repository-cleanup-governance-2026-12-14` (head is tracked in live PR metadata).
 
@@ -26,8 +26,8 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 
 **Status:** `ACTIVE / PARTIAL`. This is repository hygiene and evidence reconciliation, not a new product roadmap.
 
-Verified current snapshot:
-- `main`: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`
+Verified source-inventory baseline:
+- `main` at `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`: 911 tracked blobs; 242 docs; canonical candidate tree 561; Event Core 467; Local Admin 74.
 - Tracked files: 911; `docs/`: 242; canonical candidate tree: 561; Event Core: 467; Local Admin: 74.
 - Branch refs: 229.
 - Pull requests: 194 total — 15 open (all Draft), 133 merged, 46 closed without merge.
