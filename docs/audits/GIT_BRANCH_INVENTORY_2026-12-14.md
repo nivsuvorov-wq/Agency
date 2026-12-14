@@ -243,7 +243,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `fix/event-core-relational-integrity-2026-10-31` | `f17755f363a7` | MERGED PR HEAD — delete candidate; verify SHA | #15 merged |
 | `fix/interaction-command-lead-owner-scope-2026-10-31` | `ca3fd055cdfd` | NO CURRENT PR — diverged, ahead 2; preserve pending semantic review. | — |
 | `fix/local-admin-catalog-bff-routing` | `d1870d5bb7ab` | CLOSED UNMERGED PR HEAD — preserve/review | #172 closed-unmerged |
-| `fix/sparse-migration-version-ledger` | `ab5e82d465bc` | OPEN PR HEAD — keep | #180 open |
+| `fix/sparse-migration-version-ledger` | `6663555eb02e` | OPEN PR HEAD — keep | #180 open |
 | `fix/task-visibility-owner-rule-2026-10-31` | `7c2b12239455` | MERGED PR HEAD — delete candidate; verify SHA | #35 merged |
 | `infra/infrastructure-design-v1` | `6d3dee3dceba` | MERGED PR HEAD — delete candidate; verify SHA | #127 merged |
 | `integrate/buyer-matching-schema-024-025` | `d9d5028c937a` | MERGED PR HEAD — delete candidate; verify SHA | #176 merged |
@@ -292,26 +292,26 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `validation/rc-0.3-proxy-contract-2026-12-12` | `8afca3c6c69c` | CLOSED UNMERGED PR HEAD — preserve/review | #153 closed-unmerged |
 
 | `docs/ap01-migration-sequence-reconciliation-2026-12-14` | `2f4a33740c90` | CLOSED UNMERGED PR HEAD — superseded by #204; preserve provenance | #198 closed |
-| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `dd8f6d4413a9` | OPEN PR HEAD — supporting architecture evidence | #189 open |
-| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `10373bfc0551` | OPEN PR HEAD — supporting acceptance evidence | #190 open |
+| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `c763bf84514b` | OPEN PR HEAD — supporting architecture evidence | #189 open |
+| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `ee3447b3cc72` | OPEN PR HEAD — supporting acceptance evidence | #190 open |
 | `feat/migration-runner-append-only-manifest-2026-12-14` | `ab41c6cdf37b` | CLOSED UNMERGED PR HEAD — superseded; preserve provenance | #200 closed |
-| `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `87506b71938c` | OPEN PR HEAD — final AP-01 deferred candidate | #204 open |
+| `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `76bc3589a416` | OPEN PR HEAD — final AP-01 deferred candidate | #204 open |
 | `fix/buyer-matching-held-showing-ui-feedback-2026-12-14` | `8e78576c6bce` | CLOSED UNMERGED PR HEAD — superseded by #192 | #193 closed |
-| `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `63bf9a0b07ab` | OPEN PR HEAD — consolidated Buyer Matching hardening | #192 open |
+| `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `3cf3d645c374` | OPEN PR HEAD — consolidated Buyer Matching hardening | #192 open |
 | `fix/buyer-matching-v2-acceptance-migration-path-2026-12-14` | `556ebbcceb40` | CLOSED UNMERGED PR HEAD — superseded by #192 | #191 closed |
 | `fix/buyer-matching-v2-ui-evidence-display-2026-12-14` | `8c8c12c3b228` | CLOSED UNMERGED PR HEAD — superseded by #192 | #195 closed |
 | `fix/deal-lifecycle-developer-inventory-boundary-2026-12-14` | `5aecbe0d3249` | CLOSED UNMERGED PR HEAD — carried into #204 | #197 closed |
 | `fix/migration-ledger-filename-version-acceptance-2026-12-14` | `fa394c7fa5d5` | CLOSED UNMERGED PR HEAD — carried into #204 | #203 closed |
 | `fix/migration-postgres-acceptance-001-025-2026-12-14` | `33f4089900b0` | CLOSED UNMERGED PR HEAD — carried into #204 | #199 closed |
 | `integrate/showing-event-feedback-and-property-reactions-2026-12-14` | `22bb434f4048` | OPEN PR HEAD — DIRTY; rebase/reconcile before review | #196 open |
-| `prep/ap01-attachment-migration-028-2026-12-14` | `13657dee420d` | OPEN PR HEAD — deferred attachment migration 028 | #202 open |
-| `prep/ap01-calendar-migration-029-2026-12-14` | `4b9d90d002b6` | OPEN PR HEAD — deferred calendar migration 029 | #201 open |
+| `prep/ap01-attachment-migration-028-2026-12-14` | `c6b5e37285a9` | OPEN PR HEAD — deferred attachment migration 028 | #202 open |
+| `prep/ap01-calendar-migration-029-2026-12-14` | `d9393691d186` | OPEN PR HEAD — deferred calendar migration 029 | #201 open |
 | `test/buyer-matching-cross-agent-scope-coverage-2026-12-14` | `1ca719d08801` | CLOSED UNMERGED PR HEAD — superseded by #192 | #194 closed |
 
 ## Cleanup decision
 
 **No branch refs were deleted.** The current GitHub connection does not expose a branch-delete operation. Closed PRs retain their branch refs; deletion candidates remain documented pending a supported deletion path. Also, the divergent no-PR branches and closed-unmerged PR heads require semantic preservation checks before any destructive cleanup.
 
-Snapshot note: 16 branch refs were added since the earlier 213-ref inventory; all 16 are associated with PR heads (7 currently open, 9 closed-unmerged). No new unassociated branch appeared. The three moved refs were refreshed above. The cleanup branch head is intentionally resolved from live PR #188 metadata rather than copied here, avoiding a stale self-referential SHA after every inventory edit.
+Snapshot note: 16 branch refs were added since the earlier 213-ref inventory; all 16 are associated with PR heads (7 currently open, 9 closed-unmerged). No new unassociated branch appeared. Live open PR heads were refreshed from GitHub on 2026-12-14; see Repository Stabilization Inventory for the current base/head SHA relationships. Five moved refs were refreshed above: #180, #192, #201, #202 and #204. Their exact current heads are recorded in the table. The cleanup branch head is intentionally resolved from live PR #188 metadata rather than copied here, avoiding a stale self-referential SHA after every inventory edit.
 
 Deletion candidates are not an active task queue and are not authorized for removal. The 22 backup checkpoints, 4 behind-only unassociated refs, 15 divergent unassociated refs and merged-PR head refs remain preserved. Revisit only when a supported branch-delete operation is available and the owner authorizes the exact refs.

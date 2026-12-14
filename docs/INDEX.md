@@ -29,8 +29,6 @@
 
 ## Current PR supporting evidence
 
-- [Gate A acceptance matrix](audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md) — prepared checks only; execution requires explicit Release Control authorization.
-
 - [End-to-end architecture audit](audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md) — supporting architecture evidence; subordinate to Release Control.
 
 ## Repository stabilization evidence

@@ -34,7 +34,7 @@ Counts are path-based Git tree counts. They do not imply that every file is acti
 
 - `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` is the only active control.
 - `README.md`, `AGENTS.md` and `docs/INDEX.md` point to it first.
-- The competing `docs/DEVELOPMENT_CONTROL.md` is removed from this cleanup candidate and must not be reintroduced.
+- `docs/DEVELOPMENT_CONTROL.md` is absent from both current main and this candidate; no deletion was made. Release Control is the sole active control.
 - The implementation catalog describes source presence/wiring only. The PR consolidation register dated 2026-12-13 is historical, not current.
 
 ## 3. Canonical files and safe retention
@@ -49,9 +49,9 @@ Counts are path-based Git tree counts. They do not imply that every file is acti
 | Tests and workflows | KEEP | Test presence is not a pass; workflows may be needed for later CI recovery. |
 | Skills and archived source packages | KEEP unless exact duplicate is proven | Historical provenance and reusable source material. |
 
-## 4. Four exact duplicate paths — proposed removal in PR #188
+## 4. Four exact duplicate paths — removed in PR #188 candidate
 
-All four were verified by exact Git blob SHA against a retained canonical path. The removals are in the current cleanup PR #188 branch, not yet in main.
+All four were verified by exact Git blob SHA against a retained canonical path. All four paths are now removed from the PR #188 branch and remain present in current main until the PR is accepted and merged.
 
 | Removed candidate path | Retained canonical path | Exact blob SHA |
 |---|---|---|
@@ -81,14 +81,14 @@ All 15 open PRs are Draft. Open means candidate work, not accepted functionality
 | #184 | #183 → `feat/calendar-showing-local-admin-ui` | Dependent Local Admin calendar UI. |
 | #186 | #184 → `feat/shortlist-to-showing-handoff` | Shortlist-to-showing handoff; base for #187. |
 | #187 | #186 → `feat/showing-feedback-runtime-http-ui` | Per-property showing feedback; parked source-only candidate. |
-| #196 | #187 → `integrate/showing-event-feedback-and-property-reactions-2026-12-14` | Distinct event-level feedback + next-task slice. DIRTY; 12 commits ahead / 42 behind its base. Preserve; rebase/reconcile before review. |
-| #188 | `main` → `chore/repository-cleanup-governance-2026-12-14` | Repository cleanup and documentation alignment; current cleanup vehicle. |
-| #189 | #188 → `docs/key-os-end-to-end-architecture-audit-2026-12-14` | Supporting architecture evidence only; subordinate to Release Control. |
-| #190 | #189 → `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | Supporting acceptance matrix only; not an independent task queue or authorization to run tests. |
-| #192 | `main` → `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | Consolidated Buyer Matching hardening from #191, #193, #194 and #195; source/test authored, not run. |
-| #201 | #187 → `prep/ap01-calendar-migration-029-2026-12-14` | Deferred calendar 029 candidate; base for #202. |
-| #202 | #201 → `prep/ap01-attachment-migration-028-2026-12-14` | Deferred attachment 028 candidate; base for #204. |
-| #204 | #202 → `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | Final AP-01 reconciliation candidate; includes #197 inventory-boundary fix and #198 sequence update. Keep all AP-01 files deferred. |
+| #196 | `feat/showing-feedback-runtime-http-ui` (`5f0a11e79823`) → `integrate/showing-event-feedback-and-property-reactions-2026-12-14` (`22bb434f4048`) | Distinct event-level feedback + next-task slice. DIRTY; 12 ahead / 42 behind. Preserve; reconcile conflicts before review. |
+| #188 | `main` (`bc3a40db8b45`) → `chore/repository-cleanup-governance-2026-12-14` (live PR head) | Repository cleanup; 16 changed paths: 6 docs added, 6 docs modified, 4 exact duplicates removed. Draft; mergeable clean at last check. |
+| #189 | `chore/repository-cleanup-governance-2026-12-14` (`b6fffdcb2657`) → `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`99a65796a0d0`) | Supporting architecture evidence only. 15 ahead / 7 behind the live #188 base; mergeable clean, but refresh after #188 is accepted. |
+| #190 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`99a65796a0d0`) → `docs/key-os-gate-a-acceptance-matrix-2026-12-14` (`b4824469e398`) | Supporting acceptance matrix only; 12 ahead / 0 behind #189. Not an independent task queue or authorization to run tests. |
+| #192 | `main` (`bc3a40db8b45`) → `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` (`3cf3d645c374`) | Consolidated Buyer Matching hardening from #191, #193, #194 and #195; 5 ahead / 0 behind; source/test authored, not run. |
+| #201 | `feat/showing-feedback-runtime-http-ui` (`0a3f16b7266a`) → `prep/ap01-calendar-migration-029-2026-12-14` (`d9393691d186`) | Deferred calendar 029 candidate; base for #202. |
+| #202 | `prep/ap01-calendar-migration-029-2026-12-14` (`d9393691d186`) → `prep/ap01-attachment-migration-028-2026-12-14` (`c6b5e37285a9`) | Deferred attachment 028 candidate; base for #204. |
+| #204 | `prep/ap01-attachment-migration-028-2026-12-14` (`c6b5e37285a9`) → `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` (`76bc3589a416`) | Final AP-01 reconciliation candidate; 62 ahead / 0 behind; includes #197 inventory-boundary fix and #198 sequence update. Keep all AP-01 files deferred. |
 
 ### Dependency rules
 
