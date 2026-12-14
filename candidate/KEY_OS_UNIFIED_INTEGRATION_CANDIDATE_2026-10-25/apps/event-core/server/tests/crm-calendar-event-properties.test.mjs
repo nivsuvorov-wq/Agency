@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
+const baseMigration = await readFile(new URL('sql/028_crm_calendar_events.sql', root), 'utf8');
+const showingMigration = await readFile(new URL('sql/030_crm_showing_integrity.sql', root), 'utf8');
 const migration = await readFile(new URL('sql/032_calendar_event_properties.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
 const http = await readFile(new URL('src/crm-http.mjs', root), 'utf8');
@@ -29,6 +31,21 @@ test('calendar repository reads, writes and audits multiple property targets tra
 test('HTTP create contract accepts propertyIds and catalog list exposes project labels', () => {
   assert.match(http, /'responsibleAgentId','propertyIds'/);
   assert.match(catalog, /AS project_name/);
+});
+
+
+test('calendar migrations preserve lead/contact identity and explicit showing evidence', () => {
+  assert.match(baseMigration, /FOREIGN KEY \(lead_id, contact_id\)[\s\S]*REFERENCES key_leads\(lead_id, contact_id\)/);
+  assert.match(showingMigration, /UNIQUE \(id, lead_id, contact_id\)/);
+  assert.match(showingMigration, /FOREIGN KEY \(calendar_event_id, lead_id, contact_id\)/);
+  assert.match(showingMigration, /attendance_result='held'/i);
+});
+
+test('calendar property projection matches the canonical catalogue and reminders stay disabled by default', () => {
+  assert.match(repository, /external_availability AS status/);
+  assert.doesNotMatch(repository, /p\.status/);
+  assert.match(repository, /scheduleReminders=false/);
+  assert.match(repository, /if\(!scheduleReminders\|\|event\.status!=='scheduled'\)return 0/);
 });
 
 test('calendar UI supports multi-select property targets and does not block calendar loading on catalog failure', () => {
