@@ -105,10 +105,11 @@ export function createCrmRepository(pool) {
              FOR UPDATE`,
             [calendarEventId, leadId, contactId]
           );
+          const clock = await client.query('SELECT clock_timestamp() AS now');
           if (!showing.rowCount || showing.rows[0].event_purpose !== 'showing' ||
               showing.rows[0].status !== 'completed' || showing.rows[0].attendance_result !== 'held' ||
               showing.rows[0].responsible_agent_id !== actorId ||
-              new Date(showing.rows[0].ends_at).getTime() > Date.now()) {
+              new Date(showing.rows[0].ends_at).getTime() > new Date(clock.rows[0].now).getTime()) {
             throw forbidden('held_showing_feedback_not_allowed');
           }
         }
