@@ -735,7 +735,7 @@ No roles, grants, credentials, SQL or runtime source changed. No database or Pos
 
 ## 31. Current main source reconciliation — 2026-12-14
 
-**Audited ref:** `main` at `b58277e42836f669461fa6c50ea3736522f10b89`. The recursive Git tree returned 903 tracked blobs without truncation. The machine-readable inventory is `KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json`; the authoritative capability/source/wiring map is `KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md`.
+**Audited ref:** `main` at `b58277e42836f669461fa6c50ea3736522f10b89`. The recursive Git tree returned 905 tracked blobs without truncation. The machine-readable inventory is `KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json`; the authoritative capability/source/wiring map is `KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md`.
 
 This update supersedes earlier main/donor classifications written before the recent integration commits. The preserved `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` folder is not merely an external donor: its source is present in main. It contains 464 Event Core files and 72 Local Admin files. Event Core currently has 130 server source modules, 146 server test files and 100 SQL files (including deferred/preflight); the active migration manifest contains 001–023 only.
 
@@ -755,4 +755,17 @@ Event Core now has `src/migration-runner.mjs` and an explicit `server/sql/migrat
 
 ### Verification boundary
 
-This was a static Git tree and source inspection. No GitHub Actions were triggered, no current Node suite was run, no PostgreSQL database was connected, no browser E2E was executed, and no deployment or production database was accessed. Product status remains `INTERNAL_ONLY`.
+This was a static Git tree and source inspection. The automatic push trigger created 15 GitHub check jobs; all failed after approximately three seconds with empty step arrays and no assigned runner (`runner_name` empty). One job-log request returned `BlobNotFound` 404. This is not evidence that application tests ran and failed; no test step started. No manual CI rerun, current Node suite, PostgreSQL connection, browser E2E, deployment or production database access occurred. Product status remains `INTERNAL_ONLY`.
+
+
+## 32. Correction to main inventory and automated checks — 2026-12-14
+
+The documentation-only reconciliation commit added two tracked documentation files to the previously audited source baseline. The current repository inventory at the reconciliation point is **905 tracked files**, including **241 docs files**, 556 candidate files, 464 Event Core files, 72 Local Admin files, 130 Event Core server source modules, 146 Event Core server test files, 100 SQL files (including preflight/deferred), 7 workflow definitions plus the pull-request template. The active migration manifest remains 001–023.
+
+The runtime source baseline remains commit `b58277e42836f669461fa6c50ea3736522f10b89`; the following commits in this documentation reconciliation did not change application source. The detailed file inventory and capability map are in `KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` and `KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md`.
+
+The documentation push automatically triggered 15 GitHub check jobs. All 15 were marked failed within approximately three seconds; each job reported no steps and no runner name. A job-log request returned `BlobNotFound` 404. Therefore this is classified as **CI infrastructure / runner-start failure with no application test evidence**, not as a code-test failure and not as a pass. No manual rerun was performed because the monthly Actions quota had previously been exhausted.
+
+Static source inspection confirms the current catalog BFF gap: Local Admin `src/server.mjs` forwards only `/api/crm/me`, agents, leads and tasks; it omits `/api/crm/catalog/*`, although the BFF proxy allowlist and browser UI include catalog endpoints. The Event Core handler also explicitly returns 404 for `GET /api/crm/contacts`. These are concrete implementation gaps; no runtime behavior was tested.
+
+No application source, SQL migration, database, secret, credential, deployment or production resource was changed or accessed by this documentation reconciliation.
