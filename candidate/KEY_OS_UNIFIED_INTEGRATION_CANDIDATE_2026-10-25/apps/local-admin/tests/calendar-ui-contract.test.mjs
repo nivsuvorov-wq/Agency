@@ -14,6 +14,7 @@ test('calendar is a separate CRM workspace view and does not block lead workspac
 test('calendar UI creates buyer meetings and multi-property showings through the calendar API', () => {
   assert.match(app, /id="crmCalendarCreateForm"/);
   assert.match(app, /name="eventPurpose"/);
+  assert.match(app, /leads\.filter\(lead=>lead\.request_type==='purchase'\)/);
   assert.match(app, /name="propertyIds" multiple/);
   assert.match(app, /purpose==='showing'&&!propertyIds\.length/);
   assert.match(app, /crmRequest\('\/api\/crm\/calendar\/events',\{method:'POST',body\}\)/);
