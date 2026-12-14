@@ -44,7 +44,7 @@ test('manifest preserves the immutable 001–025 prefix and permits ordered spar
   const names = ["001_init.sql","002_phone_key_normalization.sql","003_crm_interactions_tasks.sql","004_responsible_user_fk.sql","005_crm_audit_events.sql","006_audit_append_only.sql","007_phone_key_ru_normalization.sql","008_scope_list_order_indexes.sql","009_relational_integrity_constraints.sql","010_task_assignment_version.sql","011_crm_deals.sql","012_finance_core.sql","013_employee_sessions.sql","014_employee_credentials.sql","015_argon2_phc_parameter_order.sql","016_login_rate_limit_buckets.sql","017_lead_assignment.sql","018_employee_mfa_state.sql","019_employee_auth_challenges.sql","020_crm_history_integrity.sql","021_background_job_queue.sql","022_lead_request_type_purchase.sql","023_real_estate_catalog.sql","024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql"];
   assert.equal(validateManifest({ version: 1, migrations: names }).length, 25);
   const sparse = [...names, '028_crm_attachments.sql', '029_crm_calendar_events.sql', '030_crm_showing_integrity.sql', '032_calendar_event_properties.sql', '033_calendar_event_command_idempotency.sql', '035_calendar_event_property_feedback.sql'];
-  assert.equal(validateManifest({ version: 1, migrations: sparse }).length, 28);
+  assert.equal(validateManifest({ version: 1, migrations: sparse }).length, 31);
   assert.deepEqual(sparse.slice(-6).map(migrationVersion), [28, 29, 30, 32, 33, 35]);
   assert.throws(() => validateManifest({ version: 1, migrations: names.slice(0, 22) }), /preserve.*prefix/);
   assert.throws(() => validateManifest({ version: 1, migrations: [...names, '027_out_of_order.sql', '026_out_of_order.sql'] }), /strictly increasing/);
