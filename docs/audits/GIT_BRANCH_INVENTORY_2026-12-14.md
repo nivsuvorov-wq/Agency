@@ -2,17 +2,17 @@
 
 **Repository:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
-**Inventory capture main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` (snapshot after PR #206 RC-0.3 evidence reconciliation; PR #207 is excluded from PR totals)  
+**Inventory capture main:** `5942cbbdbd8544e19a1263db88944985de4cf303` (live reconciliation after PR #208; #207 and #209 are included in current PR totals)  
 **Scope:** all Git branch refs returned by GitHub REST API, all PR records returned across two pages.
 
 ## Summary
 
-- Branch refs: **231**
-- PR records returned: **196** (12 open, 138 merged, 46 closed without merge).
-- Branches used as open PR heads: **12**.
+- Branch refs: **233** (complete live listing across four pages; 233 unique names).
+- PR records: **199** (13 open, 139 merged, 47 closed without merge).
+- Branches used as open PR heads: **13**.
 - Branches used as open PR bases: **10** (these are dependencies and must remain).
 - Branches used as merged PR heads: **132** (includes `main`, which is not a deletion candidate). Of these, **128** current branch SHAs exactly match a merged PR head SHA; **4** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), `security/voice-proxy-boundary-2026-10-31` (PR #10), and `chore/post-stabilization-control-refresh-2026-12-14` (PR #205). Excluding `main`, 128 exact-match refs are technical deletion candidates, subject to explicit approval.
-- Branches used as closed-unmerged PR heads: **46**.
+- Branches used as closed-unmerged PR heads: **47**.
 - Backup refs: **22**.
 - Branches with no current PR head/base association and not in backup namespace: **19**.
 
@@ -47,6 +47,19 @@ Counts overlap where a branch participates in more than one PR role. `main` is e
 | #192 | `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `main` | OPEN / DRAFT |
 
 The calendar/showing stack is #180 → #181 → #182 → #183 → #184 → #186 → #187, with #196 as a distinct event-level feedback follow-up. AP-01 is #201 → #202 → #204. Do not merge intermediate migration states independently; the final #204 candidate keeps 028/029 and dependent AP-01 files deferred. #185, #191, #193–#195, #197–#200 and #203 are closed as superseded; their branch refs remain for provenance. PRs #188, #189 and #190 are merged documentation/stabilization changes; their branch refs remain as provenance. #192 is the consolidated Buyer Matching hardening PR.
+
+## Live delta after the 231-ref inventory capture
+
+The complete live GitHub listing returned 233 unique refs. The only two branch names absent from the previous 231-ref table are:
+
+| Branch | Current head SHA | PR | Current state | Comparison against live main | Disposition |
+|---|---|---:|---|---|---|
+| `fix/rc03-lead-read-action-enforcement-2026-12-14` | `9a62ad6f2f7e1b4287774ab88bfb586e9560d213` | #207 | CLOSED / UNMERGED | 24 ahead / 18 behind; diverged | Preserve until its unique commits are confirmed represented by #209. Do not start new work here. |
+| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `143c9edf7ab00faf646cba4df0cc058c22814753` | #209 | OPEN / DRAFT | 17 ahead / 0 behind | Keep as the only active RC-0.3 security candidate. |
+
+PR #208 merged at `2026-12-14T16:14:49Z` and reused the existing `chore/post-stabilization-control-refresh-2026-12-14` branch, so it added no third ref.
+
+The 233-ref listing was fully paginated (four pages, no remaining cursor); all 231 prior inventory branch names remain present. The live PR state is 13 open (all Draft), 139 merged and 47 closed without merge, total 199.
 
 ## Unassociated branch compare results against main
 
