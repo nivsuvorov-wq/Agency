@@ -1,8 +1,26 @@
+import { createHash } from 'node:crypto';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code||'invalid_calendar_event'),{status:400});
 const notFound=()=>Object.assign(new Error('not_found'),{status:404});
+const idempotencyConflict=()=>Object.assign(new Error('calendar_event_idempotency_conflict'),{status:409});
+function commandHash(value){return createHash('sha256').update(JSON.stringify(value)).digest('hex');}
+async function findPriorCommand(client,principal,requestId,commandType,payloadHash,resourceId=null){
+ await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',['calendar-event-command:'+principal.userId+':'+requestId]);
+ const prior=await client.query(`SELECT command_type,resource_id,payload_hash,result
+  FROM key_calendar_event_command_idempotency WHERE actor_id=$1::uuid AND request_id=$2 FOR UPDATE`,[principal.userId,requestId]);
+ if(!prior.rowCount)return null;
+ const row=prior.rows[0];
+ if(row.command_type!==commandType||row.payload_hash!==payloadHash||(resourceId&&row.resource_id!==resourceId))throw idempotencyConflict();
+ if(!row.result||typeof row.result!=='object'||Array.isArray(row.result))throw new Error('calendar_event_idempotency_result_incomplete');
+ return row.result;
+}
+async function storeCommandResult(client,principal,requestId,commandType,resourceId,payloadHash,result){
+ await client.query(`INSERT INTO key_calendar_event_command_idempotency(actor_id,request_id,command_type,resource_id,payload_hash,result)
+  VALUES($1::uuid,$2,$3,$4::uuid,$5,$6::jsonb)`,
+  [principal.userId,requestId,commandType,resourceId,payloadHash,JSON.stringify(result)]);
+}
 function principalOk(p){if(!p||p.active!==true||!['agent','manager'].includes(p.role)||!UUID.test(p.userId||''))throw denied();}
 function iso(v,key){const d=new Date(v);if(!v||Number.isNaN(d.getTime()))throw invalid('invalid_'+key);return d.toISOString();}
 function text(v,key,max,required=false){if(typeof v!=='string'||v.trim().length>max||(required&&!v.trim()))throw invalid('invalid_'+key);return v.trim();}
@@ -69,6 +87,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    principalOk(principal);
    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['leadId','startsAt','endsAt','title','description','location','attendeeIds','requestId','eventPurpose','responsibleAgentId','propertyIds'].includes(k)))throw invalid('invalid_event_fields');
    if(typeof input.requestId!=='string'||!input.requestId.trim()||input.requestId.length>200)throw invalid('invalid_request_id');
+   const requestId=input.requestId.trim();
    const leadId=input?.leadId,startsAt=iso(input?.startsAt,'starts_at'),endsAt=iso(input?.endsAt,'ends_at');
    if(!UUID.test(leadId||'')||Date.parse(endsAt)<=Date.parse(startsAt)||Date.parse(endsAt)-Date.parse(startsAt)>86400000)throw invalid('invalid_event_time');
    const purpose=input.eventPurpose??'meeting';
@@ -77,10 +96,14 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    if(purpose==='showing'&&principal.role!=='agent'&&input.responsibleAgentId!=null&&!UUID.test(input.responsibleAgentId))throw invalid('invalid_responsible_agent');
    if(principal.role==='agent'&&input.responsibleAgentId!=null&&input.responsibleAgentId!==principal.userId)throw denied();
    const title=text(input.title,'title',200,true),description=text(input.description??'','description',4000),location=text(input.location??'','location',500),users=attendees(input.attendeeIds),selectedPropertyIds=propertyIds(input.propertyIds);
+   if(purpose==='showing'&&!selectedPropertyIds.length)throw invalid('showing_requires_property');
    if(purpose!=='showing'&&selectedPropertyIds.length)throw invalid('properties_only_for_showings');
+   const payloadHash=commandHash({leadId,startsAt,endsAt,title,description,location,attendeeIds:[...users].sort(),eventPurpose:purpose,responsibleAgentId:input.responsibleAgentId??null,propertyIds:[...selectedPropertyIds].sort()});
    const client=await pool.connect();try{await client.query('BEGIN');
     const lead=await client.query(`SELECT lead_id,contact_id,responsible_user_id FROM key_leads WHERE lead_id=$1::uuid FOR UPDATE`,[leadId]);
     if(!lead.rowCount||(principal.role==='agent'&&lead.rows[0].responsible_user_id!==principal.userId))throw notFound();
+    const prior=await findPriorCommand(client,principal,requestId,'create',payloadHash);
+    if(prior){await client.query('COMMIT');return {...prior,duplicate:true};}
     let responsibleAgentId=null;
     if(purpose==='showing'){
      responsibleAgentId=principal.role==='agent'?principal.userId:(input.responsibleAgentId||lead.rows[0].responsible_user_id);
@@ -99,22 +122,41 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
     if(selectedPropertyIds.length)await syncEventProperties(client,created.rows[0].id,selectedPropertyIds,principal.userId);
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
       VALUES($1::uuid,'calendar_event.created','calendar_event',$2::uuid,'{}'::jsonb,$3::jsonb,$4)`,
-      [principal.userId,created.rows[0].id,JSON.stringify({leadId,startsAt,endsAt,eventPurpose:purpose,responsibleAgentId,attendeeIds:ids,propertyIds:selectedPropertyIds}),input.requestId]);
+      [principal.userId,created.rows[0].id,JSON.stringify({leadId,startsAt,endsAt,eventPurpose:purpose,responsibleAgentId,attendeeIds:ids,propertyIds:selectedPropertyIds}),requestId]);
     await enqueueMeetingReminders(client,created.rows[0],ids);
     const linkedProperties=await readEventProperties(client,created.rows[0].id);
-    await client.query('COMMIT');return {...created.rows[0],properties:linkedProperties};
+    const result={...created.rows[0],properties:linkedProperties};
+    await storeCommandResult(client,principal,requestId,'create',created.rows[0].id,payloadHash,result);
+    await client.query('COMMIT');return result;
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
   },
   async update(principal,eventId,input){
    principalOk(principal);if(!UUID.test(eventId||'')||!input||!Number.isSafeInteger(input.expectedVersion)||input.expectedVersion<1)throw invalid('invalid_event_update');
+   if(typeof input.requestId!=='string'||!input.requestId.trim()||input.requestId.length>200)throw invalid('invalid_request_id');
+   const requestId=input.requestId.trim();
    const allowed=['title','description','startsAt','endsAt','location','status','attendeeIds','responsibleAgentId','propertyIds'];
    if(Object.keys(input).some(k=>!['expectedVersion','requestId',...allowed].includes(k))||!allowed.some(k=>k in input))throw invalid('invalid_event_fields');
+   const normalizedChanges={};
+   for(const key of allowed.filter(key=>key in input).sort()){
+    const value=input[key];
+    if(key==='title')normalizedChanges[key]=text(value,'title',200,true);
+    else if(key==='description')normalizedChanges[key]=text(value,'description',4000);
+    else if(key==='startsAt'||key==='endsAt')normalizedChanges[key]=iso(value,key==='startsAt'?'starts_at':'ends_at');
+    else if(key==='location')normalizedChanges[key]=text(value,'location',500);
+    else if(key==='attendeeIds')normalizedChanges[key]=[...attendees(value)].sort();
+    else if(key==='propertyIds')normalizedChanges[key]=[...propertyIds(value)].sort();
+    else normalizedChanges[key]=value;
+   }
+   const payloadHash=commandHash({eventId,expectedVersion:input.expectedVersion,changes:normalizedChanges});
    const client=await pool.connect();try{await client.query('BEGIN');
     const q=await client.query(`SELECT e.* FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
       WHERE e.id=$1::uuid AND ($2::text='manager' OR l.responsible_user_id=$3::uuid OR e.responsible_agent_id=$3::uuid OR
        (e.event_purpose='meeting' AND (e.created_by=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid))))
       FOR UPDATE OF e`,[eventId,principal.role,principal.userId]);
-    if(!q.rowCount)throw notFound();const old=q.rows[0];if(old.version!==input.expectedVersion)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
+    if(!q.rowCount)throw notFound();const old=q.rows[0];
+    const prior=await findPriorCommand(client,principal,requestId,'update',payloadHash,eventId);
+    if(prior){await client.query('COMMIT');return {...prior,duplicate:true};}
+    if(old.version!==input.expectedVersion)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
     const showing=old.event_purpose==='showing';
     const selectedPropertyIds='propertyIds'in input?propertyIds(input.propertyIds):null;
     if(selectedPropertyIds?.length&&!showing)throw invalid('properties_only_for_showings');
@@ -143,6 +185,8 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
     }
     const previousAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id FOR UPDATE',[eventId]);
     const previousProperties=await readEventProperties(client,eventId);
+    const propertiesToValidate=selectedPropertyIds??previousProperties.map(row=>row.id);
+    if(showing&&!propertiesToValidate.length)throw invalid('showing_requires_property');
     const upd=await client.query(`UPDATE key_calendar_events SET title=$2,description=$3,starts_at=$4::timestamptz,ends_at=$5::timestamptz,location=$6,status=$7,
       responsible_agent_id=$8::uuid,updated_by=$9::uuid,version=version+1,updated_at=now() WHERE id=$1::uuid AND version=$10 RETURNING *`,
       [eventId,next.title,next.description,next.startsAt,next.endsAt,next.location,next.status,responsibleAgentId,principal.userId,input.expectedVersion]);
@@ -160,9 +204,11 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
       VALUES($1::uuid,'calendar_event.updated','calendar_event',$2::uuid,$3::jsonb,$4::jsonb,$5)`,
       [principal.userId,eventId,JSON.stringify({version:old.version,status:old.status,eventPurpose:old.event_purpose,responsibleAgentId:old.responsible_agent_id,attendanceResult:old.attendance_result,startsAt:old.starts_at,endsAt:old.ends_at,attendeeIds:previousAttendees.rows.map(row=>row.user_id),propertyIds:previousProperties.map(row=>row.id)}),
-       JSON.stringify({version:upd.rows[0].version,status:upd.rows[0].status,eventPurpose:upd.rows[0].event_purpose,responsibleAgentId:upd.rows[0].responsible_agent_id,attendanceResult:upd.rows[0].attendance_result,startsAt:upd.rows[0].starts_at,endsAt:upd.rows[0].ends_at,attendeeIds:currentAttendees.rows.map(row=>row.user_id),propertyIds:currentProperties.map(row=>row.id)}),input.requestId||'']);
+       JSON.stringify({version:upd.rows[0].version,status:upd.rows[0].status,eventPurpose:upd.rows[0].event_purpose,responsibleAgentId:upd.rows[0].responsible_agent_id,attendanceResult:upd.rows[0].attendance_result,startsAt:upd.rows[0].starts_at,endsAt:upd.rows[0].ends_at,attendeeIds:currentAttendees.rows.map(row=>row.user_id),propertyIds:currentProperties.map(row=>row.id)}),requestId]);
     await enqueueMeetingReminders(client,upd.rows[0],currentAttendees.rows.map(row=>row.user_id));
-    await client.query('COMMIT');return {...upd.rows[0],properties:currentProperties};
+    const result={...upd.rows[0],properties:currentProperties};
+    await storeCommandResult(client,principal,requestId,'update',eventId,payloadHash,result);
+    await client.query('COMMIT');return result;
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
   },
   async recordAttendance(principal,eventId,input){
@@ -173,9 +219,14 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
       !['held','buyer_no_show','other_not_held'].includes(input.attendanceResult)||
       typeof input.requestId!=='string'||!input.requestId.trim()||input.requestId.length>200||
       (input.correctionReason!=null&&(typeof input.correctionReason!=='string'||input.correctionReason.trim().length>1000)))throw invalid('invalid_attendance_payload');
+   const requestId=input.requestId.trim();
+   const payloadHash=commandHash({eventId,expectedVersion:input.expectedVersion,attendanceResult:input.attendanceResult,correctionReason:input.correctionReason?.trim()||null});
    const client=await pool.connect();try{await client.query('BEGIN');
     const q=await client.query('SELECT * FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE',[eventId]);
     if(!q.rowCount)throw notFound();const old=q.rows[0];
+    if(principal.role==='agent'&&old.responsible_agent_id!==principal.userId)throw denied();
+    const prior=await findPriorCommand(client,principal,requestId,'attendance',payloadHash,eventId);
+    if(prior){await client.query('COMMIT');return {...prior,duplicate:true};}
     if(old.event_purpose!=='showing'||old.status!=='completed')throw Object.assign(new Error('showing_not_completed'),{status:409});
     const clock=await client.query('SELECT clock_timestamp() AS now');
     if(clock.rows[0].now<old.ends_at)throw Object.assign(new Error('showing_window_not_ended'),{status:409});
@@ -191,9 +242,12 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      if(downstream.rows[0].has_linked_interaction||downstream.rows[0].has_active_event_task){
       throw Object.assign(new Error('showing_outcome_already_used'),{status:409});
      }
-    }else if(principal.role==='agent'&&old.responsible_agent_id!==principal.userId)throw denied();
-    else if(principal.role!=='manager'&&principal.role!=='agent')throw denied();
-    if(old.attendance_result===input.attendanceResult){await client.query('COMMIT');return {...old,duplicate:true};}
+    }else if(principal.role!=='manager'&&principal.role!=='agent')throw denied();
+    if(old.attendance_result===input.attendanceResult){
+     const result={...old,duplicate:true};
+     await storeCommandResult(client,principal,requestId,'attendance',eventId,payloadHash,result);
+     await client.query('COMMIT');return result;
+    }
     if(old.version!==input.expectedVersion)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
     const upd=await client.query(`UPDATE key_calendar_events SET attendance_result=$2,updated_by=$3::uuid,version=version+1,updated_at=now()
       WHERE id=$1::uuid AND version=$4 RETURNING *`,[eventId,input.attendanceResult,principal.userId,input.expectedVersion]);
@@ -202,7 +256,8 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
       VALUES($1::uuid,$2,'calendar_event',$3::uuid,$4::jsonb,$5::jsonb,$6)`,
       [principal.userId,correction?'calendar_event.attendance_corrected':'calendar_event.attendance_recorded',eventId,
        JSON.stringify({version:old.version,attendanceResult:old.attendance_result}),
-       JSON.stringify({version:upd.rows[0].version,attendanceResult:upd.rows[0].attendance_result,correctionReason:correction?input.correctionReason.trim():undefined}),input.requestId]);
+       JSON.stringify({version:upd.rows[0].version,attendanceResult:upd.rows[0].attendance_result,correctionReason:correction?input.correctionReason.trim():undefined}),requestId]);
+    await storeCommandResult(client,principal,requestId,'attendance',eventId,payloadHash,upd.rows[0]);
     await client.query('COMMIT');return upd.rows[0];
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
   },
@@ -212,21 +267,27 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
       Object.keys(input).some(k=>!['response','requestId'].includes(k))||
       !['accepted','declined'].includes(input.response)||
       typeof input.requestId!=='string'||!input.requestId.trim()||input.requestId.length>200)throw invalid('invalid_calendar_event_response');
+   const requestId=input.requestId.trim();
+   const payloadHash=commandHash({eventId,response:input.response});
    const client=await pool.connect();try{await client.query('BEGIN');
     const event=await client.query(`SELECT id,status FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE`,[eventId]);
     if(!event.rowCount)throw notFound();
-    if(event.rows[0].status!=='scheduled')throw Object.assign(new Error('calendar_event_not_respondable'),{status:409});
     const attendee=await client.query(`SELECT response FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND user_id=$2::uuid FOR UPDATE`,[eventId,principal.userId]);
     if(!attendee.rowCount)throw denied();
+    const prior=await findPriorCommand(client,principal,requestId,'response',payloadHash,eventId);
+    if(prior){await client.query('COMMIT');return {...prior,duplicate:true};}
+    if(event.rows[0].status!=='scheduled')throw Object.assign(new Error('calendar_event_not_respondable'),{status:409});
     const previous=attendee.rows[0].response;
     if(previous!==input.response){
      await client.query(`UPDATE key_calendar_event_attendees SET response=$3 WHERE event_id=$1::uuid AND user_id=$2::uuid`,[eventId,principal.userId,input.response]);
      await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
        VALUES($1::uuid,'calendar_event.responded','calendar_event',$2::uuid,$3::jsonb,$4::jsonb,$5)`,
-       [principal.userId,eventId,JSON.stringify({response:previous}),JSON.stringify({response:input.response}),input.requestId]);
+       [principal.userId,eventId,JSON.stringify({response:previous}),JSON.stringify({response:input.response}),requestId]);
     }
+    const result={eventId,userId:principal.userId,response:input.response,changed:previous!==input.response};
+    await storeCommandResult(client,principal,requestId,'response',eventId,payloadHash,result);
     await client.query('COMMIT');
-    return {eventId,userId:principal.userId,response:input.response,changed:previous!==input.response};
+    return result;
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
   },
 
