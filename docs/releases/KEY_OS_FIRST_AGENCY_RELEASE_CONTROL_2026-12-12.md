@@ -27,8 +27,8 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - Source baseline: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`; the application-source baseline remains unchanged through the documentation/cleanup merges recorded below.
 - Baseline inventory: 911 tracked files, 242 docs, 561 candidate files, 467 Event Core files, 74 Local Admin files and 102 Event Core SQL files. The source catalog/manifest retain this baseline as historical source evidence.
 
-**Current main after repository stabilization**
-**Current main documentation checkpoint:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`.
+**Repository-stabilization inventory snapshot**
+**Inventory snapshot main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; PR #207 is excluded from these snapshot counts.
 - 915 tracked files: 250 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive Git tree was complete (`truncated=false`).
 - 231 branch refs.
 - 196 PR records: 12 open (all Draft), 138 merged and 46 closed without merge.
