@@ -124,7 +124,7 @@ The source gap is confirmed. The owner has since **partially approved D-INT-06**
 A further reconciliation found incompatible drafts:
 - the proposal starts with `open / paused / won / lost`, then separates commercial outcome and work state;
 - the buyer CRM lifecycle contract uses `unassigned / active / paused / inactive_exchange / closed / completed`;
-- the owner-confirmed operating process allows eligible agents to claim exchange leads, while a later architecture proposal describes manager-directed assignment only;
+- older buyer CRM lifecycle/process drafts allowed eligible agents to claim exchange leads; this was superseded by the later explicit owner-approved manager-only routing decision recorded in the 2026-12-13 manager dispatch design;
 - the exact canonical stage dictionary, permissions, exchange preview and reopen policy are not fully approved.
 
 Existing business rules remain valid: `won` after signed contract; booking is not won; three qualifying unanswered outbound phone calls on three distinct calendar days move a lead to inactive exchange; do-not-contact never routes to exchange; assignment/reassignment preserves history and open tasks require explicit individual handoff.

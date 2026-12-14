@@ -29,8 +29,8 @@ The following rules were explicitly confirmed in project discussion:
 | Lead ownership | Each lead has one current responsible agent. A single contact may have multiple leads/deals served by different agents. |
 | Reassignment | Manager-controlled; previous activity and history must remain intact; reason is mandatory. Manager chooses the recipient of each open task individually. |
 | First response | Agent makes the first contact attempt within 5 minutes after the request is registered in CRM during working hours. |
-| No-answer rule | Three unanswered calls on three different calendar days; after the third unsuccessful day, close the lead from active handling and move it to the inactive-lead exchange. |
-| Inactive-lead exchange | Any eligible agent may claim an exchange lead; the preview field set remains separately gated. |
+| No-answer rule | Three unanswered outbound phone calls on three distinct local calendar days end active handling and move the lead into the non-terminal inactive exchange; the commercial outcome remains open. |
+| Inactive-lead exchange | Manager-only queue. The manager manually assigns each exchange lead to a selected active agent. Agents cannot browse or self-claim exchange leads. |
 | History | Do not delete the contact or its history when closing active handling or moving it to the exchange. |
 | Out-of-hours requests | Process at the beginning of the next working period. Exact working hours are not yet defined. |
 
@@ -107,8 +107,8 @@ After the third unsuccessful attempt:
 - Lead is removed from the agent's active-work queue.
 - Lead enters the **Биржа неактивных лидов**.
 - Contact, source, requirements, assignment history, activities and tasks remain stored.
-- Any available agent can claim the lead.
-- Claiming creates a new assignment-history entry and assigns the lead to exactly one agent. A lead cannot be claimed by two agents concurrently.
+- The manager reviews the manager-only exchange and manually assigns the lead to a selected active agent through the canonical assignment command.
+- The assignment creates a new immutable assignment-history entry; prior ownership, calls, activities, tasks and contact history remain intact. Agents have no exchange browse or self-claim action.
 
 If the buyer responds later, the lead returns to active handling with its history intact. The new owner records the renewed contact and next step.
 
@@ -155,8 +155,8 @@ These are requirements for the future canonical CRM contract, not a statement th
 | Activities | Record call/message/meeting with direction, time, outcome and actor |
 | Follow-up | Every open lead has a next action or an explicit no-next-action reason |
 | No-answer counter | Count distinct calendar days with unanswered call attempts; do not count multiple calls on one day as separate days |
-| Inactive exchange | Eligible agents can see and claim available leads |
-| Atomic claim | First successful claim wins; no double ownership |
+| Inactive exchange | Manager-only queue; agents cannot browse or self-claim |
+| Exchange routing | Manager manually assigns a selected active agent through the canonical assignment command; no first-agent-claim-wins behavior |
 | Reactivation | Buyer response can reactivate a lead without losing prior history |
 | Audit | Assignment, reassignment, stage/status changes and exchange claims are auditable |
 | History | Contact, lead, activities and assignment history survive status changes and reassignment |
@@ -233,8 +233,8 @@ Do not add these fields to one overloaded JSON metadata object. Keep operational
 - Exact work calendar, weekends and holidays for the 5-minute target.
 - Whether the buyer receives a text message after an unanswered call, and its approved wording.
 - Exact stage/status enum names and allowed transitions in the canonical API.
-- Whether inactive-exchange visibility is limited to all active agents or only agents marked available in a future capacity model. For v0.1, “any free/available agent may claim” follows the owner's instruction; no capacity algorithm is assumed.
-- Which fields an agent may see before claiming an exchange lead. Security recommendation (not approved): minimum queue preview only; do not expose contact details, private notes or full history until a successful claim and assignment.
+- Inactive-exchange visibility and routing are no longer open: the queue is manager-only; agents cannot browse or self-claim; the manager manually assigns a selected active agent. No capacity algorithm or automatic distributor is implied.
+- The manager's exchange preview remains bounded by manager read scope and named actions. Do not expose contact data, private notes or full history beyond that authorized scope. There is no agent pre-claim preview.
 - Provider-specific webhook/API contracts and manual fallback procedures.
 - Legal review of consent, personal-data processing, retention and communication restrictions before real client data is used.
 

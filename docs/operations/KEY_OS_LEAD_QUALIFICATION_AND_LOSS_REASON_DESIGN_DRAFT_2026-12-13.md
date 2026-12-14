@@ -98,7 +98,7 @@ Do NOT use these as disqualification reasons:
 - `not_relevant` / `buyer_declined` after qualified work — existing close outcomes, not proof the lead was never qualified;
 - no response to one or more calls, no budget disclosure, lack of mortgage approval, or no immediate purchase date — not sufficient evidence to disqualify.
 
-Reason key and explanation must be stored separately in a future schema/API contract. Until the owner approves canonical keys and the existing text-field compatibility strategy, do not write new values or migrate historical strings.
+Qualification/disqualification reason keys and the existing text-field compatibility strategy remain owner-review items; do not write new values or migrate historical strings. This open qualification taxonomy is separate from the owner-approved nine-key lead commercial lost-reason design baseline recorded in the 2026-12-12 lifecycle proposal and carried into `KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`. The separate deal-level loss-reason taxonomy in §6 below also remains proposed, not approved. Do not merge these three reason domains into one enum or field.
 
 ## 6. Close reasons vs disqualification vs deal loss
 

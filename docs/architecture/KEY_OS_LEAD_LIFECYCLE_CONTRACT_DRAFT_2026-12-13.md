@@ -79,7 +79,7 @@ Keep booking, signed contract and later transaction completion distinct. The own
 - registration and operational completion remain later milestones;
 - do not add `won` to the lead operational status enum or infer it from booking creation.
 
-The separation of `won`/`lost` from `closed` and `disqualified` is approved. The detailed loss/no-sale reasons, evidence requirements and correction rules still need definition; `lost` must not be inferred merely from `closed` or `disqualified`.
+The separation of `won`/`lost` from `closed` and `disqualified` is approved. The nine-key controlled commercial lost-reason vocabulary recorded in the 2026-12-12 owner-approved design baseline is: `buyer_declined`, `request_no_longer_relevant`, `chose_alternative`, `budget_or_financing_unavailable`, `no_matching_inventory`, `service_scope_mismatch`, `duplicate_request`, `invalid_contact`, and `do_not_contact`. This vocabulary is distinct from the operational reason for setting lead work status to `closed`, and from the separate deal-level loss-reason proposal in `KEY_OS_LEAD_QUALIFICATION_AND_LOSS_REASON_DESIGN_DRAFT_2026-12-13.md`. `do_not_contact` is a hard contact restriction and never an exchange route; `duplicate_request` is an administrative disposition. Evidence, correction, authorization and storage/API mapping remain gated; this design baseline does not authorize implementation. `lost` must not be inferred merely from `closed` or `disqualified`.
 
 ### 3.4 Archive state
 
@@ -166,7 +166,7 @@ new ── start work ──> in_progress ── finish agency work ──> clos
 
 Rules proposed:
 - `new → in_progress`: assigned active agent may start work; manager may do so for an unassigned lead or operational correction.
-- `in_progress → closed`: assigned agent or manager may finish agency work; a structured close reason is required. The close reason is operational (for example, client withdrew, no response after the approved contact policy, duplicate resolved, or work transferred outside the agency) and is not a commercial `lost` outcome.
+- `in_progress → closed`: assigned agent or manager may finish agency work; a structured operational close reason is required. It is not the commercial `lost` outcome and must not silently reuse the nine-key commercial lost-reason vocabulary. The three-distinct-days inactive-exchange threshold and manager-only routing are governed by [Manager Lead Dispatch and Capacity Design](../operations/KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md): the manager owns the exchange queue and manually assigns a selected active agent; agents cannot browse or self-claim exchange leads.
 - `closed → in_progress`: manager-only reopen with mandatory reason. Reopening does not restore a prior deal state, reassign the lead, recreate tasks or change qualification automatically.
 - Direct `new → closed`, arbitrary backward transitions and agent reopening are rejected in the minimal model.
 - Repeating the same committed command with the same idempotency key returns its original result. Reusing the key with a different payload conflicts.

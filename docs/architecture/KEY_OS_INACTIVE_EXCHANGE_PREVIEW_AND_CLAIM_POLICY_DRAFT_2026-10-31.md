@@ -5,6 +5,8 @@
 **Decision tracker:** [Issue #50](https://github.com/nivsuvorov-wq/Agency/issues/50)  
 **Related:** D-05, D-07, Issues #34, #46, #49
 
+> **HISTORICAL CLAIMANT-POLICY DRAFT / SUPERSEDED (2026-12-14).** The older agent-claim model in this document is no longer current. The owner-approved rule is manager-only exchange visibility and manager-directed assignment; agents do not browse or self-claim. Use `docs/operations/KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md` for current routing. Retain this file only for historical pre-claim privacy analysis; it does not authorize an agent preview or claim route.
+
 ## 1. Boundary
 
 This document covers three separate operations:

@@ -5,6 +5,8 @@
 **Scope:** one agency, one legal entity; Event Core is the sole CRM backend/API/persistence owner (D-01 approved); Local Admin is client-only.  
 **Purpose:** prevent a technically plausible repository change from being mistaken for an approved business rule or a releasable CRM workflow.
 
+> **HISTORICAL GATE SNAPSHOT / NOT CURRENT CONTROL (2026-12-14).** This 2026-10-31 register predates the current Event Core/Local Admin integration and current Release Control. Do not use its open gates or exchange claimant language as current instructions. Current work order is `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`; current lifecycle and manager-only exchange rules are in the 2026-12-13 lifecycle and manager-dispatch contracts. Retain this register for historical decision provenance.
+
 This register consolidates the current decision boundary across Issues #33, #34, #45–#50 and the buyer lifecycle/permission drafts. It is a planning and review artifact, not authorization to implement, migrate, mount routes, deploy, or use production personal data.
 
 ## 1. Executive assessment
