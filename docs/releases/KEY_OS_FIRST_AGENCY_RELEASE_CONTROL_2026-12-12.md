@@ -37,7 +37,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - PR #188 removes four exact-blob duplicates: the duplicate ZIP, root object-capability registry copy, deferred migration 024 copy and deferred migration 062 copy. Canonical copies remain. These removals are candidate-only until #188 is reviewed and merged.
 - The PR #188 tree has 913 tracked files: 248 docs, 559 candidate, 465 Event Core, 74 Local Admin, 100 Event Core SQL, 29 archive and 13 ZIP files. This is distinct from the 911-file main source snapshot.
 - `docs/DEVELOPMENT_CONTROL.md` is absent from both current `main` and the #188 branch; no competing control document exists in the current tree.
-- All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. #189/#190 are supporting documentation only; #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
+- All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. #189/#190 are supporting documentation only and are now refreshed in sequence; #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
 
 **Remaining**
 1. PR #188 is a reviewed 19-file cleanup package at head `1ecace2c330619984bbc9b6f9df42d444e2e6ec7`: 58 commits ahead / 0 behind at the review point. All four removals are exact-blob duplicates, canonical copies remain, and README/AGENTS/INDEX/Working Agreement links pass. Two later main commits changed only Release Control and do not overlap the PR diff; do not create a rebase loop for control-only commits. Refresh only if a changed path overlaps or the source baseline changes.
