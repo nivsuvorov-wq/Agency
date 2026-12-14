@@ -2,10 +2,56 @@
 
 **Date:** 2026-12-12  
 **Repository:** `nivsuvorov-wq/Agency`  
-**Active branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Historical branch at document creation:** `feature/key-os-phase2-won-milestone-ui` (not a current active-branch declaration).  
 **Branch HEAD at creation:** `3f6c9fb0eded7228942010150c4ce58ee62fa149`  
 **Product status:** `INTERNAL_ONLY / NOT_RELEASE_READY`  
 **Control status:** initial consolidated release plan; static evidence only.
+
+## 0. Operating checkpoint — 2026-12-14 (controlling instructions)
+
+**This section takes precedence over stale branch labels, dated appendices, individual PR descriptions and conversational task suggestions below.** It does not replace the detailed capability register or domain contracts.
+
+### Authority and product objective
+- This file is the single ordered release backlog and execution control for the first operational KEY OS release. Do not create another master roadmap, parallel readiness tracker or competing task sequence.
+- Product objective: one integrated agency workflow from first buyer inquiry through qualification, shortlist, showing, developer-confirmed booking, signed contract and reconciled management/finance visibility.
+- Current implementation truth is the exact source on `main` plus explicitly identified, unmerged candidate diffs. A draft PR is not an accepted capability. The current `main` HEAD at this checkpoint is `f725d9b932b00126ba36fc9d2db1870830186aaf`.
+- Product status remains `INTERNAL_ONLY / NOT_RELEASE_READY`. Source presence, static inspection, authored tests and mergeability are not runtime acceptance.
+
+### Current gate and approved order
+- `RC-0.1`: historical source/PR reconciliation — recorded as completed; refresh only when a concrete source mismatch is found.
+- `RC-0.2`: evidence register — created; keep it synchronized with confirmed changes, do not repeat a repository-wide audit by default.
+- **`RC-0.3`: ACTIVE PRIORITY.** Complete the route × role × record × field × action/read-policy matrix and exact Local Admin UI → BFF → Event Core route/method/query/payload map, including positive and negative scope cases.
+- `RC-0.4`: close owner/product decisions only after the RC-0.3 evidence is coherent.
+- `RC-0.5`: then finish read-only migration dependency and runtime/deployment topology inventories. Do not implement a migration runner or activate deferred migrations as a shortcut.
+- Gate 0 must exit before new feature development is authorized. The next implementation phase is not selected by whichever PR was most recently discussed.
+
+### Work freeze and anti-duplication rules
+1. Until Gate 0 exits, do not start new product features, add adjacent enhancements, create speculative infrastructure, or open another PR just to continue activity.
+2. Do not repeat a completed audit. Re-open a finding only when a specific current-source diff, failing acceptance, owner decision or contradictory evidence triggers it.
+3. Before touching a capability, check this control, the current `main` source, the evidence register and all existing open PRs for the same behavior. Reuse the existing canonical implementation; no second source of truth.
+4. An existing draft PR is parked work, not permission to continue that feature. No merge, branch deletion, PR closure or migration activation without an explicit disposition decision.
+5. A test file is `AUTHORED_NOT_RUN` until executed. GitHub Actions are unavailable for the current work window: do not dispatch them, do not claim tests passed, and do not create commits solely to provoke CI. A substantive approved source change may still trigger push workflows; report that honestly.
+6. No runtime, PostgreSQL, browser or production acceptance may be claimed unless it was actually run on the exact candidate SHA in an approved isolated environment.
+7. Every work session begins by naming the single RC item, the exact output and its boundary. It ends by updating this document with evidence and exact SHA. If the proposed work does not advance the active RC item, do not do it.
+
+### PR parking state at this checkpoint
+- PR `#178` Buyer Matching was merged to `main` on 2026-12-14. Buyer Matching is therefore not to be reimplemented as a separate feature; remaining work is only the explicitly recorded acceptance/evidence gap.
+- Open draft PRs `#180–#204` are not merged product capabilities and are not individually authorized work queues. Reconcile each against RC-0.3 and the existing capability register before any further action.
+- PR `#187` is an unmerged showing-feedback stack. Its latest branch head at this checkpoint is `0a3f16b7266a18d26210c417904f5f60a8b25c63`. Recent manager-view/follow-up additions on that branch are source-only, untested and must be parked; do not continue adding showing features or treat them as release acceptance.
+- PR `#204` is an unmerged AP-01 migration-preparation draft at `4716c39100bf94d96e2540f46dc1b2d2cad0c0bf`. Deferred migration ordering remains a release dependency, not authorization to activate migrations.
+- Superseded PRs remain non-authoritative. Do not revive or merge them merely because their code or tests exist. Resolve duplicate stacks only after the RC-0.3 evidence map establishes which exact source is canonical.
+
+### Required execution format
+For each approved work item, record only:
+- RC item and narrowly scoped gap;
+- canonical source path(s) and before/after SHA;
+- exact behavior changed or evidence added;
+- checks actually executed and exact SHA, or `NOT_RUN`;
+- remaining dependency and the next item from this control.
+
+**Immediate next action:** continue RC-0.3 evidence reconciliation only. No new showing, task-overdue, finance, analytics, calendar or other feature work until Gate 0 exit and an owner-approved next phase.
+
+---
 
 ## 1. Purpose and authority
 
