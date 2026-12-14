@@ -27,7 +27,7 @@ async function readBody(request) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-test('Local Admin BFF forwards only allowlisted developer catalogue GET and POST routes', async t => {
+test('Local Admin BFF forwards allowlisted catalogue and buyer matching routes', async t => {
   const upstreamRequests = [];
   const upstream = http.createServer(async (req, res) => {
     const rawBody = await readBody(req);
@@ -46,6 +46,14 @@ test('Local Admin BFF forwards only allowlisted developer catalogue GET and POST
     if (req.url === '/api/crm/catalog/developers' && req.method === 'POST') {
       res.writeHead(201, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ item: { id: 'developer-2', name: 'Created Developer' } }));
+    }
+    if (req.url === '/api/crm/leads/b8b0d1e2-1234-4234-9234-123456789abc/buyer-matching?limit=20' && req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ requirement: null, shortlist: [], suggestions: [] }));
+    }
+    if (req.url === '/api/crm/leads/b8b0d1e2-1234-4234-9234-123456789abc/buyer-matching' && req.method === 'PUT') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ requirement: { city: 'Воронеж' }, shortlist: [] }));
     }
     res.writeHead(404, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ error: 'not_found' }));
@@ -112,12 +120,29 @@ test('Local Admin BFF forwards only allowlisted developer catalogue GET and POST
     item: { id: 'developer-2', name: 'Created Developer' }
   });
 
+  const leadId = 'b8b0d1e2-1234-4234-9234-123456789abc';
+  const matchingUrl = base + '/api/crm/leads/' + leadId + '/buyer-matching';
+  const matchingRead = await fetch(matchingUrl + '?limit=20', { headers: { origin, cookie } });
+  assert.equal(matchingRead.status, 200);
+  assert.deepEqual(await matchingRead.json(), { requirement: null, shortlist: [], suggestions: [] });
+
+  const matchingPayload = { requestId: 'matching-save-1', city: 'Воронеж', budgetMin: 5000000, budgetMax: 8000000 };
+  const matchingSave = await fetch(matchingUrl, {
+    method: 'PUT',
+    headers: { origin, cookie, 'x-csrf-token': csrf, 'content-type': 'application/json' },
+    body: JSON.stringify(matchingPayload)
+  });
+  assert.equal(matchingSave.status, 200);
+  assert.deepEqual(await matchingSave.json(), { requirement: { city: 'Воронеж' }, shortlist: [] });
+
   const unknown = await fetch(base + '/api/crm/catalog/unsupported', { headers: { origin, cookie } });
   assert.equal(unknown.status, 404);
-  assert.equal(upstreamRequests.length, 2);
+  assert.equal(upstreamRequests.length, 4);
   assert.deepEqual(upstreamRequests.map(item => item.url), [
     '/api/crm/catalog/developers?limit=20',
-    '/api/crm/catalog/developers'
+    '/api/crm/catalog/developers',
+    '/api/crm/leads/' + leadId + '/buyer-matching?limit=20',
+    '/api/crm/leads/' + leadId + '/buyer-matching'
   ]);
   assert.equal(upstreamRequests[0].method, 'GET');
   assert.equal(upstreamRequests[0].cookie, cookie);
@@ -127,4 +152,12 @@ test('Local Admin BFF forwards only allowlisted developer catalogue GET and POST
   assert.equal(upstreamRequests[1].csrf, csrf);
   assert.equal(upstreamRequests[1].origin, 'https://crm.local');
   assert.deepEqual(upstreamRequests[1].body, payload);
+  assert.equal(upstreamRequests[2].method, 'GET');
+  assert.equal(upstreamRequests[2].cookie, cookie);
+  assert.equal(upstreamRequests[2].origin, 'https://crm.local');
+  assert.equal(upstreamRequests[3].method, 'PUT');
+  assert.equal(upstreamRequests[3].cookie, cookie);
+  assert.equal(upstreamRequests[3].csrf, csrf);
+  assert.equal(upstreamRequests[3].origin, 'https://crm.local');
+  assert.deepEqual(upstreamRequests[3].body, matchingPayload);
 });
