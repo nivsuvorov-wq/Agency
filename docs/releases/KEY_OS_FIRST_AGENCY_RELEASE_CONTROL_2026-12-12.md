@@ -33,7 +33,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - Closed 10 explicitly superseded PRs after preserving their unique changes in surviving candidates: #185, #191, #193, #194, #195, #197, #198, #199, #200 and #203.
 - Consolidated Buyer Matching follow-ups #191, #193, #194 and #195 into #192. PR #178 remains the merged Buyer Matching implementation; do not reimplement it. PR #192 is an open Draft hardening candidate; source/tests are authored, not run.
 - Carried the developer-owned inventory boundary correction and attachment-first AP-01 sequence into #204. The final candidate keeps the active manifest at 001–025 and AP-01 migrations 028/029/030/032/033/035 deferred. #204 remains open/Draft and unaccepted.
-- PR #188 is the single repository-cleanup candidate. Its 19-file diff aligns README, AGENTS, docs index, Working Agreement, implementation catalog, source manifest and cleanup/branch inventories with this Release Control.
+- PR #188 is the single repository-cleanup candidate. Its 17-file diff aligns README, AGENTS, docs index, Working Agreement, implementation catalog, source manifest and cleanup/branch inventories with this Release Control.
 - PR #188 removes four exact-blob duplicates: duplicate ZIP, root object-capability registry copy, deferred migration 024 copy and deferred migration 062 copy. Canonical copies remain. These removals are candidate-only until #188 is reviewed and merged.
 - The PR #188 candidate tree has 913 tracked files: 248 docs, 559 candidate, 465 Event Core, 74 Local Admin, 100 Event Core SQL, 29 archive and 13 ZIP files. This is distinct from the 911-file main source snapshot.
 - `docs/DEVELOPMENT_CONTROL.md` is absent from current `main` and the #188 candidate; Release Control remains the sole active control.
@@ -41,7 +41,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. PR #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
 
 **Remaining**
-1. Owner review/approval of PR #188's 19-file cleanup package and four exact duplicate removals. It remains OPEN / DRAFT / UNMERGED; no merge is authorized by this checkpoint.
+1. Owner review/approval of PR #188's 17-file cleanup package and four exact duplicate removals. It remains OPEN / DRAFT / UNMERGED; no merge is authorized by this checkpoint.
 2. After #188 is accepted and merged, review #189 then #190 in dependency order. Both remain Draft documentation evidence, not independent work plans or test authorization.
 3. PR #192 remains an open Draft hardening candidate. Its source/test changes are not executed; Node and disposable PostgreSQL acceptance remain NOT RUN.
 4. PR #196 remains DIRTY and must be preserved until its base conflict is resolved; do not force-push, merge or close it.
