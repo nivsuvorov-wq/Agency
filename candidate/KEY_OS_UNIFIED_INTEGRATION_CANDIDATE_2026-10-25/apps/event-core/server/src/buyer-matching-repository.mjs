@@ -1,8 +1,9 @@
+import { compareBuyerMatchingV2, evaluateBuyerPropertyMatchV2 } from './buyer-matching-v2-evaluator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
 const REQUIREMENT_FIELDS=Object.freeze({
- propertyType:'property_type',city:'city',districts:'districts',budgetMin:'budget_min',budgetMax:'budget_max',
+ propertyType:'property_type',propertyTypeExplicit:'property_type_explicit',criterionImportance:'criterion_importance',city:'city',districts:'districts',budgetMin:'budget_min',budgetMax:'budget_max',
  roomsMin:'rooms_min',roomsMax:'rooms_max',areaMinSqm:'area_min_sqm',areaMaxSqm:'area_max_sqm',
  paymentMethods:'payment_methods',mortgagePreferred:'mortgage_preferred',desiredMoveIn:'desired_move_in',
  notes:'notes',status:'status'
@@ -35,7 +36,16 @@ function normalizeRequirement(input){
   if(!(key in input))continue;
   if(['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'].includes(key))out[column]=amount(input[key],key);
   else if(['districts','paymentMethods'].includes(key))out[column]=stringArray(input[key],key);
-  else if(key==='mortgagePreferred'){
+  else if(key==='propertyTypeExplicit'){
+   if(typeof input[key]!=='boolean')throw invalid('invalid_propertyTypeExplicit');
+   out[column]=input[key];
+  }else if(key==='criterionImportance'){
+   const policy=input[key];
+   const allowedCriteria=new Set(['city','districts','budget','rooms','area','propertyType','paymentMethods','mortgagePreferred','desiredMoveIn']);
+   const allowedValues=new Set(['required','preferred','informational']);
+   if(!policy||typeof policy!=='object'||Array.isArray(policy)||Object.entries(policy).some(([k,v])=>!allowedCriteria.has(k)||!allowedValues.has(v)))throw invalid('invalid_criterionImportance');
+   out[column]=policy;
+  }else if(key==='mortgagePreferred'){
    if(input[key]!==null&&typeof input[key]!=='boolean')throw invalid('invalid_mortgagePreferred');
    out[column]=input[key];
   }else if(key==='desiredMoveIn'){
@@ -172,7 +182,7 @@ export function createBuyerMatchingRepository(pool){
     const requirement=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',[leadId]);
     if(!requirement.rowCount||requirement.rows[0].status!=='active'){await client.query('COMMIT');return {requirement:requirement.rows[0]||null,items:[]};}
     const r=requirement.rows[0];
-    const hasCriteria=Boolean(r.city||r.districts?.length||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null);
+    const hasCriteria=Boolean(r.city||r.districts?.length||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null||r.property_type_explicit||r.payment_methods?.length||r.mortgage_preferred!=null||r.desired_move_in);
     if(!hasCriteria){await client.query('COMMIT');return {requirement:r,items:[]};}
     const result=await client.query(
      `WITH candidates AS (
@@ -194,8 +204,10 @@ export function createBuyerMatchingRepository(pool){
       )
       SELECT *,CASE WHEN total_criteria=0 THEN 0 ELSE round(100.0*matched_criteria/total_criteria)::int END AS match_score
       FROM candidates ORDER BY match_score DESC,matched_criteria DESC,price ASC NULLS LAST,updated_at DESC,id LIMIT $10`,
-     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,limit]);
-    await client.query('COMMIT');return {requirement:r,items:result.rows};
+     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,50]);
+    await client.query('COMMIT');
+    const items=result.rows.map(item=>({...item,matchingV2:evaluateBuyerPropertyMatchV2(r,item)})).sort(compareBuyerMatchingV2).slice(0,limit);
+    return {requirement:r,items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async updateItem(principal,leadId,itemId,input){
