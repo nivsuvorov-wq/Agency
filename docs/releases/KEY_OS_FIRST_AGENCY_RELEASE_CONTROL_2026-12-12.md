@@ -165,6 +165,20 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 - Do not modify application code merely to make the matrix look complete. If a real defect is found, record it as a bounded finding and stop for prioritization under this control.
 - RC-0.3 closes only when the complete matrix is internally consistent and every unresolved item is explicitly carried into RC-0.4 or a later gate.
 
+### Current RC-0.3 session checkpoint
+
+| Field | Current record |
+|---|---|
+| Active gate / item | Gate 0 / RC-0.3 — route, role, action and field-projection evidence |
+| State | ACTIVE / PARTIAL |
+| Last completed step | Source-level positive/negative acceptance crosswalk for all 17 authenticated-workspace callers recorded in the existing route matrix. File-level #209/#192 overlap inspected; scopes distinguished and both candidates preserved. |
+| Evidence examined | Release Control; current-main implementation catalog and source manifest; end-to-end architecture audit; route contract matrix; authorization negative-test inventory; D-05 policy; PR #153, #192, #209 current metadata and changed-file patches. Main source baseline remains `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. |
+| Changes made | Route matrix updated in commit `b14428d699e064a76d1c262661198d135718051b` (blob `3232cf8dd7bcfbd952abbb1b907a88985fb4f6cd`); this Release Control update records the checkpoint and live PR comparisons. No application code changed. |
+| Verification | Both documentation updates re-fetched and crosswalk/live-PR status verified. Node tests, Actions, PostgreSQL, runtime, browser, migration and deployment checks: NOT RUN. |
+| Blockers / decisions | PR #209 and #192 remain Draft; their three shared files require common-base reconciliation. FIELD-04/05 and free-text content/retention remain owner-policy items for RC-0.4. BFF raw-path canonicalization remains an unproven static hardening gap associated with closed-unmerged #153. |
+| Next action | Review the current-main BFF raw-path canonicalization gap against the closed-unmerged #153 proposal and record the smallest evidence-backed disposition in the existing route matrix / Release Control. |
+| Explicitly not authorized | No tests or GitHub Actions; no merge/close/delete/ref update; no runtime, browser, database, migration, deployment or production access; no application-code change without a separately bounded defect decision. |
+
 ## 5. Product boundaries and decisions
 
 These rules are fixed unless the owner explicitly changes them:
