@@ -1,9 +1,12 @@
-# PR #145 — A1 catalogue static review
+# A1 real-estate catalogue — unverified historical static review
+
+> **КРИТИЧЕСКОЕ УТОЧНЕНИЕ ИСТОЧНИКА (2026-12-14):** исходный документ ошибочно ссылается на PR #145 как на PR с каталогом недвижимости. Проверка GitHub показывает, что PR #145 — это `feat(crm-ui): add Twenty-inspired workspace views foundation`, он объединён и не является PR каталога. Поэтому привязка документа к PR #145 неверна. Содержимое ниже сохранено как неподтверждённая историческая заметка из ветки `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13`; выводы о миграциях, репозитории и UI нельзя считать проверенным аудитом, пока не установлены точные исходные commits/файлы и не проведён повторный review. Не использовать этот документ как основание для переноса или применения миграций.
+
 
 **Дата:** 2026-12-13  
 **Статус:** статический review; исправления ещё не внесены; acceptance не выполнялся.  
 **Рабочая ветка:** `integration/pr145-phase-a-a1-catalogue-2026-12-13`, создана от `main` SHA `db1aa7c67419fb7bf368bbb5929e1b59faf2c385`.  
-**Источник:** Draft PR [#145](https://github.com/nivsuvorov-wq/Agency/pull/145), каталог `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25`.
+**Ошибочная исходная атрибуция:** PR [#145](https://github.com/nivsuvorov-wq/Agency/pull/145) (это UI foundation, не каталог). Упоминание PR #145 ниже не подтверждает происхождение каталожного кода. Источник документа — историческая ветка `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13`, точные исходные commits требуют восстановления. Каталог `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25`.
 
 ## 1. Решение
 
