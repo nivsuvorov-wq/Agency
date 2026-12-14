@@ -440,7 +440,7 @@ async function loadCrmWorkspace() {
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
-  } finally { crmState.loading = false; renderCrmWorkspace(); }
+  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
