@@ -162,8 +162,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if (keys.some(key => key !== 'limit') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
           const limit = parseLimit(url.searchParams.get('limit'));
           if (!Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_query');
-          if (typeof authorizeAction !== 'function' ||
-              await authorizeAction(principal, 'buyer.matching.read', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+          let readAllowed = false;
+          try { readAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'buyer.matching.read', { resourceType: 'lead', resourceId: leadId }) === true; } catch { readAllowed = false; }
+          if (!readAllowed) return fail(403, 'forbidden');
           const [profile, suggestions] = await Promise.all([
             buyerMatchingRepository.get(principal, leadId),
             buyerMatchingRepository.suggest(principal, leadId, { limit })
@@ -183,8 +184,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch (error) { if (error?.status === 503) throw error; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        if (typeof authorizeAction !== 'function' ||
-            await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+        let manageAllowed = false;
+        try { manageAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) === true; } catch { manageAllowed = false; }
+        if (!manageAllowed) return fail(403, 'forbidden');
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200) {
@@ -207,8 +209,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch (error) { if (error?.status === 503) throw error; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        if (typeof authorizeAction !== 'function' ||
-            await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+        let manageAllowed = false;
+        try { manageAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) === true; } catch { manageAllowed = false; }
+        if (!manageAllowed) return fail(403, 'forbidden');
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             typeof body.propertyId !== 'string' || !UUID.test(body.propertyId) ||
@@ -232,8 +235,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch (error) { if (error?.status === 503) throw error; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        if (typeof authorizeAction !== 'function' ||
-            await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+        let manageAllowed = false;
+        try { manageAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) === true; } catch { manageAllowed = false; }
+        if (!manageAllowed) return fail(403, 'forbidden');
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200) {
