@@ -6,7 +6,7 @@
   "audited_commit": "b58277e42836f669461fa6c50ea3736522f10b89",
   "release_status": "INTERNAL_ONLY",
   "inventory": {
-    "tracked_files": 903,
+    "tracked_files": 905,
     "tree_truncated": false,
     "candidate_files": 556,
     "event_core_files": 464,
@@ -14,14 +14,17 @@
     "event_core_server_source_modules": 130,
     "event_core_server_test_files": 146,
     "event_core_sql_files": 100,
-    "docs_files": 239,
+    "docs_files": 241,
     "archive_files": 30,
     "spike_files": 36,
     "internal_release_files": 12,
     "root_cfo_ui_files": 4,
     "root_finance_source_files": 5,
     "root_finance_test_files": 5,
-    "active_event_core_migrations": 23
+    "active_event_core_migrations": 23,
+    "github_directory_files": 8,
+    "github_workflow_files": 7,
+    "root_files": 8
   },
   "canonical_paths": {
     "event_core": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
@@ -108,12 +111,17 @@
     "Buyer matching repositories/evaluator are not wired into first-slice CRM runtime or HTTP routes.",
     "Calendar/showing repositories are not wired into current CRM runtime or BFF.",
     "Deal lifecycle/document modules and Finance Core repository/read model are not mounted into HTTP runtime.",
+    "Contact repository is composed but GET /api/crm/contacts explicitly returns 404; no full contacts workspace/API.",
     "Full runtime, PostgreSQL 16, browser, security and deployment acceptance not verified."
   ],
   "verification": {
-    "github_actions": "NOT_RUN_IN_THIS_AUDIT; previous monthly quota constraint",
+    "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence",
     "postgresql": "NOT_RUN",
     "browser": "NOT_RUN",
-    "production": "NOT_ACCESSED"
-  }
+    "production": "NOT_ACCESSED",
+    "static_source_review": "COMPLETED_FOR_ACTIVE_ENTRYPOINTS_COMPOSITION_BFF_UI_CALLS_REPOSITORIES_AND_MIGRATION_MANIFEST",
+    "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED"
+  },
+  "source_audited_commit": "b58277e42836f669461fa6c50ea3736522f10b89",
+  "documentation_inventory_baseline_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
 }
