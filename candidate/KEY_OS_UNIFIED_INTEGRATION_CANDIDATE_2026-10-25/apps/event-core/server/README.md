@@ -177,3 +177,37 @@ Manual lead creation uses the `manual` provider namespace and the caller's opaqu
 Phone keys use the same Russian 10-digit normalization as migration `007_phone_key_ru_normalization.sql`. Advisory locks serialize matching phone/email identity keys, and the canonical unique indexes remain the final integrity boundary. If either identity already exists, creation returns `409 contact_identity_conflict`; it does not merge contacts or attach a new lead to an existing contact. A dedicated manager contact-search/review workflow is required before safe reuse can be offered.
 
 The first Local Admin UI only supports initial assignment of unassigned leads. It obtains the current assignment version from the existing manager preview route and invokes the existing atomic assignment command. Reassignment and per-task handoff are intentionally not exposed by this UI yet. This remains `INTERNAL_ONLY`; run the disposable PostgreSQL acceptance suite before treating the command as validated.
+
+## Local environment setup (synthetic data only)
+
+Requirements: Node.js 22+ and PostgreSQL 16+ for Event Core. This candidate is
+`INTERNAL_ONLY`; do not connect it to production or enter real customer data.
+
+1. Copy `.env.example` to `.env` in this server directory. Replace the sample
+   HMAC secret and all `replace_*` values with fresh local-only secrets. The
+   sample values are not production credentials.
+2. Create a dedicated runtime database role and a separate migration role.
+   Their connection URLs must identify different PostgreSQL roles. The migration
+   role must not be a superuser and must not have CREATEDB/CREATEROLE; it needs
+   CREATE on the confirmed non-production database and public schema.
+3. Confirm the database name explicitly identifies development/test/staging.
+   The migration runner refuses production-like names, unknown migration history,
+   checksum drift, and non-empty untracked schemas.
+4. Install dependencies in this directory with `npm install`.
+5. Apply schema explicitly with `node --env-file=.env src/migration-runner.mjs`.
+   Review the target database and migration role before running. Never run this
+   command against production.
+6. Start Event Core with `node --env-file=.env src/server.mjs`.
+7. In the Local Admin directory, copy `.env.example` to `.env`, run
+   `npm install`, then `node --env-file=.env src/server.mjs`. Open
+   `http://127.0.0.1:4173`. Event Core auth mode is enabled only when both
+   `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set.
+8. Bootstrap the first manager only after migrations and Event Core are ready:
+   `node --env-file=.env scripts/bootstrap-first-manager.mjs`.
+   This is local-only, interactive, and requires typing `CREATE FIRST MANAGER`.
+   The command refuses to proceed if a manager/admin already exists.
+
+The checked-in `.env.example` files are templates, not automatically loaded by
+npm scripts. Use Node's `--env-file` flag as shown. Keep real `.env` files out
+of version control.
+
