@@ -15,6 +15,8 @@ test('calendar UI creates buyer meetings and multi-property showings through the
   assert.match(app, /id="crmCalendarCreateForm"/);
   assert.match(app, /name="eventPurpose"/);
   assert.match(app, /leads\.filter\(lead=>lead\.request_type==='purchase'\)/);
+  assert.match(app, /!purchaseLeads\.length\?'disabled':''/);
+  assert.match(app, /Нет доступных заявок на покупку/);
   assert.match(app, /name="propertyIds" multiple/);
   assert.match(app, /purpose==='showing'&&!propertyIds\.length/);
   assert.match(app, /crmRequest\('\/api\/crm\/calendar\/events',\{method:'POST',body\}\)/);
