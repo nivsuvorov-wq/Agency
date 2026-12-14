@@ -48,7 +48,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 
 The complete live branch listing returned **233 unique refs over four pages**. The two refs added after the 231-ref inventory are:
 - `fix/rc03-lead-read-action-enforcement-2026-12-14` — closed-unmerged PR #207; 24 commits ahead / 18 behind main; preserve until its unique commits are confirmed represented by #209.
-- `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` — existing PR #209 was rebuilt in place from current `main` at `01ea8c9be190da94b650911ce52b551e69f0a70c`; current candidate head at verification `7156b9a436b9495c110a7bcbc79ec87fc9cc0975` is 11 commits ahead / 0 behind and GitHub reports mergeable. Pre-sync head `4fde20505a3b763a520dc8e7acd64f4538d21825` remains recorded as lineage evidence. Same branch and PR retained; no replacement branch or PR.
+- `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` — PR #209 head `7156b9a436b9495c110a7bcbc79ec87fc9cc0975`; 11 commits ahead / 2 behind the live `main` at `5180c35591a9b17de28dbb607c21f9ec52344b11`. GitHub currently reports mergeable, but the base has advanced since the last in-place rebuild. Reconcile this same branch onto current main before any merge; keep Draft and do not create a replacement PR. Pre-sync lineage: `4fde20505a3b763a520dc8e7acd64f4538d21825`.
 
 The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/history refs retain their existing semantic classifications in `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` and `docs/audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md`. These are provenance evidence, not work queues.
 
@@ -58,9 +58,11 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 
 **Remaining candidate work — not part of repository cleanup**
 - PR #207 is closed unmerged and superseded by PR #209; its branch remains preserved pending final unique-commit check. PR #209 is the current Draft RC-0.3 security candidate: named-action enforcement for lead list/detail, Buyer Matching read and Event Core-only contact detail. Tests are authored, NOT_RUN; keep Draft until exact-head acceptance can run after Actions recovery.
-- PR #192 is the single Buyer Matching hardening candidate. Its source/tests are authored but not executed; refresh its base against current `main` before review.
-- PR #196 is a distinct event-level feedback/next-task candidate and remains DIRTY (12 ahead / 42 behind #187). Preserve it until its base conflict is reconciled; do not force-push or close it.
-- PRs #180–#187 and #201–#204 remain dependent calendar/showing/attachment candidates. Do not merge intermediate states independently; #204 keeps all AP-01 migrations deferred and the active manifest at 001–025.
+- PR #192 is the single Buyer Matching hardening candidate. Live compare: 5 ahead / 212 behind `main`; GitHub currently reports mergeable, but the branch is materially stale. Keep Draft; reconcile its base only when Buyer Matching acceptance becomes the active work item. No merge.
+- PR #180 is the sparse migration-ledger foundation candidate. Live compare: 6 ahead / 212 behind `main`; keep Draft and parked behind Gate 0. Do not merge until the migration inventory/acceptance gate authorizes it.
+- PR #196 is a distinct event-level feedback/next-task candidate and remains DIRTY (12 ahead / 64 behind its current base #187). Preserve its unique work; do not force-push, close or merge. It is not part of the active calendar stack.
+- PRs #181–#187 and #201–#204 form one dependent calendar/showing/attachment stack. Live base/head compares are exact (0 behind each immediate base): #181 25 ahead, #182 10, #183 7, #184 32, #186 5, #187 67, #201 4, #202 5, #204 63. Keep all Draft; do not merge intermediate states independently. #204 keeps all AP-01 migrations deferred and the active manifest at 001–025.
+- The current open set is 13 PRs, all Draft: #180–#184, #186–#187, #192, #196, #201–#202, #204 and #209. Exact live head/base refs and comparison results are maintained in the branch inventory; this is a status snapshot, not authorization to merge.
 
 **Repository stabilization exit criteria — satisfied**
 1. Every open PR has an explicit disposition, dependency and live base/head relationship; superseded PRs are closed and unique work is preserved.
