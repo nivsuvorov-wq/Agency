@@ -121,6 +121,8 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 ### 4.6 Calendar / showings / feedback / reminders
 
+Implementation contract: `docs/architecture/CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md` defines the 10-person calendar/showing MVP boundary, agent/manager scope, proposed API contract, schema gate, wiring order and acceptance criteria. This is a plan only; no runtime source or migrations were changed.
+
 **SOURCE ONLY / PARTIAL / NOT MOUNTED**
 
 В main присутствуют `crm-calendar-repository.mjs` (агрегация задач/interactions/deals), `crm-calendar-event-repository.mjs` (события, attendees, meeting/showing, property links, attendance, responses, optimistic versioning и reminder enqueue) и `crm-showing-feedback-repository.mjs` (append-only buyer feedback по каждой квартире после held showing, audit и workflow outbox). Это существующая доменная модель поверх leads, contacts, users и developer properties — новый календарь не нужен.
