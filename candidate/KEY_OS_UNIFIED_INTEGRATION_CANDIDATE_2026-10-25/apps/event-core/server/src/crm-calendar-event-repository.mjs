@@ -77,7 +77,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
     ? '($4::uuid IS NULL OR l.responsible_user_id=$4::uuid OR e.responsible_agent_id=$4::uuid OR e.created_by=$4::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$4::uuid))'
     : '(l.responsible_user_id=$3::uuid OR e.responsible_agent_id=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid))';
    const r=await pool.query(`SELECT 'calendar_event'::text AS event_type,e.id,e.lead_id,e.contact_id,e.title,e.description,e.starts_at,e.ends_at,e.status,e.location,
-      e.event_purpose,e.responsible_agent_id,e.attendance_result,e.created_by,e.version,
+      e.event_purpose,e.responsible_agent_id,e.attendance_result,e.created_by,e.version,l.responsible_user_id AS lead_responsible_user_id,
       COALESCE(c.name,'') AS contact_name,COALESCE(u.display_name,'') AS creator_name,
       COALESCE(ru.display_name,'') AS responsible_agent_name,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('user_id',au.id,'name',au.display_name,'response',x.response) ORDER BY au.display_name)
