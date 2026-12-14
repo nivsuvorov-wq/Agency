@@ -110,3 +110,30 @@
 .crm-catalog-field:has(textarea){grid-column:1/-1}
 .crm-catalog-form button{margin-top:8px}
 @media(max-width:850px){.crm-catalog-layout{grid-template-columns:1fr}.crm-catalog-toolbar{grid-template-columns:1fr}.crm-catalog-fields,.crm-catalog-details{grid-template-columns:1fr}}
+
+
+/* Buyer requirements, explainable matching and shortlist */
+.crm-buyer-matching{margin-top:18px;display:grid;gap:16px}
+.crm-buyer-matching h3,.crm-bm-section h4{margin:0}
+.crm-bm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.crm-bm-field{display:grid;gap:5px;font-size:12px;color:var(--muted,#667085)}
+.crm-bm-field input,.crm-bm-field select,.crm-bm-field textarea,.crm-bm-item select{width:100%;min-width:0;border:1px solid var(--line,#d9dee7);border-radius:8px;padding:9px;background:var(--surface,#fff);color:var(--text,#182230);font:inherit}
+.crm-bm-wide{grid-column:1/-1}
+.crm-bm-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text,#182230)}
+.crm-bm-check input{width:auto}
+.crm-bm-section{display:grid;gap:9px}
+.crm-bm-item,.crm-bm-suggestion{border:1px solid var(--line,#e1e5eb);border-radius:10px;padding:12px;display:grid;gap:9px}
+.crm-bm-item{grid-template-columns:minmax(0,1fr) 150px;align-items:center}
+.crm-bm-item strong,.crm-bm-suggestion strong{display:block;font-size:13px}
+.crm-bm-item small,.crm-bm-suggestion small{display:block;color:var(--muted,#667085);font-size:11px;margin-top:4px}
+.crm-bm-suggestion-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.crm-bm-disposition{font-size:11px;font-weight:650;padding:4px 7px;border-radius:20px;background:var(--soft,#f2f4f7);white-space:nowrap}
+.crm-bm-suggestion details{font-size:12px}
+.crm-bm-suggestion summary{cursor:pointer;font-weight:600}
+.crm-bm-suggestion ul{padding-left:18px;display:grid;gap:7px}
+.crm-bm-suggestion li span,.crm-bm-suggestion li strong,.crm-bm-suggestion li small{display:block}
+.crm-bm-suggestion li strong{font-size:11px;margin-top:2px}
+.crm-bm-suggestion li small{line-height:1.45}
+@media(max-width:720px){.crm-bm-grid{grid-template-columns:1fr}.crm-bm-wide{grid-column:auto}.crm-bm-item{grid-template-columns:1fr}.crm-bm-suggestion-head{display:block}}
+
+.crm-bm-importance{border:1px solid var(--line,#e1e5eb);border-radius:9px;padding:10px}.crm-bm-importance summary{cursor:pointer;font-size:12px;font-weight:650}.crm-bm-importance .crm-bm-grid{margin-bottom:2px}

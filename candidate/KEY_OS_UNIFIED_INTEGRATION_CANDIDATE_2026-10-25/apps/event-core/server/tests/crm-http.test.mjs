@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -579,4 +579,66 @@ test('buyer intake rejects non-purchase request types and legacy seller/rental f
   assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: { ...base, requestType: 'purchase', interestType: 'sale' } })).status, 400);
   assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: base })).status, 400);
   assert.equal(writes, 0);
+});
+
+
+test('buyer matching read route passes trusted principal and returns requirement, shortlist and v2 suggestions', async () => {
+  const calls = [];
+  const buyerMatchingRepository = {
+    async get(p, id) { calls.push(['get', p.userId, p.role, id]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'shortlist-1' }] }; },
+    async suggest(p, id, options) { calls.push(['suggest', p.userId, p.role, id, options.limit]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'property-1', matchingV2: { disposition: 'qualified' } }] }; },
+    async save() {}, async addProperty() {}, async updateItem() {}
+  };
+  const agent = harness({ buyerMatchingRepository });
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.requirement.city, 'Воронеж');
+  assert.equal(response.body.shortlist[0].id, 'shortlist-1');
+  assert.equal(response.body.suggestions[0].matchingV2.disposition, 'qualified');
+  assert.deepEqual(calls, [['get', agentId, 'agent', leadId], ['suggest', agentId, 'agent', leadId, 20]]);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching?limit=500' })).status, 400);
+});
+
+test('buyer matching writes require CSRF verification and named capabilities', async () => {
+  const calls = [];
+  const buyerMatchingRepository = {
+    async get() { return null; }, async suggest() { return { requirement: null, items: [] }; },
+    async save(p, id, body) { calls.push(['save', p.role, id, body.requestId]); return { requirement: { city: body.city }, items: [] }; },
+    async addProperty(p, id, propertyId) { calls.push(['add', p.role, id, propertyId]); return { duplicate: false, item: { id: 'item-1' } }; },
+    async updateItem(p, id, itemId, body) { calls.push(['update', p.role, id, itemId, body.status]); return { id: itemId, status: body.status }; }
+  };
+  const authorizeAction = async (_p, action) => ['buyer_requirement.update', 'buyer_shortlist.add', 'buyer_shortlist.update'].includes(action);
+  const agent = harness({ buyerMatchingRepository, authorizeAction });
+  const save = await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/buyer-requirement', body: { city: 'Воронеж', requestId: 'req-1' } });
+  assert.equal(save.status, 200);
+  const add = await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist', body: { propertyId: otherId, requestId: 'req-2' } });
+  assert.equal(add.status, 201);
+  const update = await agent.handler({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist/' + taskId, body: { status: 'presented' } });
+  assert.equal(update.status, 200);
+  assert.deepEqual(calls, [['save', 'agent', leadId, 'req-1'], ['add', 'agent', leadId, otherId], ['update', 'agent', leadId, taskId, 'presented']]);
+  const noCsrf = harness({ buyerMatchingRepository, authorizeAction, verifyMutationRequest: async () => false });
+  assert.equal((await noCsrf.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/buyer-requirement', body: { city: 'Воронеж' } })).status, 403);
+  const denied = harness({ buyerMatchingRepository, authorizeAction: async () => false });
+  assert.equal((await denied.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist', body: { propertyId: otherId } })).status, 403);
+});
+
+test('buyer matching rejects unsupported roles even when a repository is injected', async () => {
+  const buyerMatchingRepository = {
+    async get() { throw new Error('must_not_be_called'); }, async suggest() { throw new Error('must_not_be_called'); }
+  };
+  const admin = harness({ buyerMatchingRepository, resolvePrincipal: async () => ({ userId: otherId, role: 'admin', active: true }) });
+  const response = await admin.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
+  assert.equal(response.status, 403);
+});
+
+
+test('buyer matching returns not found for a lead outside the repository scope', async () => {
+  const buyerMatchingRepository = {
+    async get() { return null; },
+    async suggest() { return null; }
+  };
+  const agent = harness({ buyerMatchingRepository });
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
+  assert.equal(response.status, 404);
+  assert.equal(response.body.error, 'not_found');
 });

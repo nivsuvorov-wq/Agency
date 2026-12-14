@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -182,6 +182,67 @@ async function crmRequest(path, options = {}) {
     throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
   }
   return body;
+}
+async function loadBuyerMatching(leadId) {
+  if (!leadId) return;
+  const state = crmState.buyerMatching;
+  state.leadId = leadId; state.loading = true; state.error = ''; state.requirement = null; state.shortlist = []; state.suggestions = [];
+  renderCrmWorkspace();
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/buyer-matching');
+    if (crmState.selectedLeadId !== leadId) return;
+    state.requirement = result.requirement || null;
+    state.shortlist = Array.isArray(result.shortlist) ? result.shortlist : [];
+    state.suggestions = Array.isArray(result.suggestions) ? result.suggestions : [];
+  } catch (error) {
+    if (crmState.selectedLeadId === leadId) state.error = error.message;
+  } finally {
+    if (crmState.selectedLeadId === leadId) { state.loading = false; renderCrmWorkspace(); }
+  }
+}
+function renderBuyerMatchingPanel(lead) {
+  const state = crmState.buyerMatching, req = state.leadId === lead.lead_id ? state.requirement : null;
+  const busy = state.loading && state.leadId === lead.lead_id;
+  const val = key => req?.[key] ?? '';
+  const arrayVal = key => Array.isArray(req?.[key]) ? req[key].join(', ') : '';
+  const importance = req?.criterion_importance || {};
+  const importanceSelect = (key,label,fallback) => '<label class="crm-bm-field"><span>'+label+'</span><select name="importance_'+key+'">'+
+    [['required','Обязательно'],['preferred','Желательно'],['informational','Для информации']].map(([value,title])=>'<option value="'+value+'" '+((importance[key]||fallback)===value?'selected':'')+'>'+title+'</option>').join('')+'</select></label>';
+  const field = (name,label,value,type='text',attrs='') => '<label class="crm-bm-field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
+  const shortlist = state.shortlist.map(item =>
+    '<article class="crm-bm-item"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div>'+
+    '<select data-bm-shortlist-status="'+esc(item.id)+'"><option value="proposed" '+(item.status==='proposed'?'selected':'')+'>Предложен</option><option value="presented" '+(item.status==='presented'?'selected':'')+'>Показан</option><option value="interested" '+(item.status==='interested'?'selected':'')+'>Интересен</option><option value="rejected" '+(item.status==='rejected'?'selected':'')+'>Отказ</option><option value="removed" '+(item.status==='removed'?'selected':'')+'>Убрать</option></select></article>'
+  ).join('');
+  const suggestions = state.suggestions.map(item => {
+    const m=item.matchingV2||{}, disposition={qualified:'Подходит',needs_review:'Нужна проверка',near_match:'Есть расхождение'}[m.disposition]||'Нет оценки';
+    const criteria=(m.criteria||[]).map(c=>'<li><span>'+esc(c.label)+'</span><strong>'+esc(c.status==='match'?'Совпадает':c.status==='mismatch'?'Не совпадает':c.status==='unsupported'?'Нет данных в каталоге':'Не проверено')+'</strong><small>'+esc(c.explanation)+'</small></li>').join('');
+    return '<article class="crm-bm-suggestion"><div class="crm-bm-suggestion-head"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div><span class="crm-bm-disposition">'+esc(disposition)+'</span></div>'+
+    '<p class="crm-hint">Покрытие критериев: '+esc(m.coveragePercent??0)+'% · Предпочтения: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(m.dataConfidence||'недостаточно')+'</p>'+
+    '<details><summary>Почему объект в подборе</summary><ul>'+criteria+'</ul></details><button type="button" class="outline-button" data-bm-add="'+esc(item.id)+'">Добавить в shortlist</button></article>';
+  }).join('');
+  if (state.leadId !== lead.lead_id || busy) return '<section class="crm-panel crm-buyer-matching"><h3>Требования и подбор</h3><p class="crm-empty">Загружаем требования, shortlist и предложения каталога…</p></section>';
+  return '<section class="crm-panel crm-buyer-matching"><div class="crm-panel-heading"><div><p class="eyebrow">ПОТРЕБНОСТЬ ПОКУПАТЕЛЯ</p><h3>Требования и подбор</h3></div><button type="button" class="outline-button" data-bm-refresh>Обновить</button></div>'+
+    (state.error?'<p class="crm-error" role="alert">'+esc(state.error)+'</p>':'')+
+    '<form id="buyerRequirementForm" data-lead-id="'+esc(lead.lead_id)+'"><div class="crm-bm-grid">'+
+    field('city','Город',val('city'))+field('districts','Районы (через запятую)',arrayVal('districts'))+
+    field('budgetMin','Бюджет от, ₽',val('budget_min'),'number','min="0" step="1"')+field('budgetMax','Бюджет до, ₽',val('budget_max'),'number','min="0" step="1"')+
+    field('roomsMin','Комнат от',val('rooms_min'),'number','min="0" step="1"')+field('roomsMax','Комнат до',val('rooms_max'),'number','min="0" step="1"')+
+    field('areaMinSqm','Площадь от, м²',val('area_min_sqm'),'number','min="0" step="0.01"')+field('areaMaxSqm','Площадь до, м²',val('area_max_sqm'),'number','min="0" step="0.01"')+
+    '<label class="crm-bm-field"><span>Тип недвижимости</span><select name="propertyType"><option value="">Не указан</option>'+[['apartment','Квартира'],['house','Дом'],['townhouse','Таунхаус'],['land','Участок'],['commercial','Коммерческая'],['other','Другое']].map(([v,l])=>'<option value="'+v+'" '+(val('property_type')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+    '<label class="crm-bm-field"><span>Ипотека</span><select name="mortgagePreferred"><option value="">Не важно</option><option value="true" '+(val('mortgage_preferred')===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(val('mortgage_preferred')===false?'selected':'')+'>Не нужна</option></select></label>'+
+    field('paymentMethods','Способы оплаты (через запятую)',arrayVal('payment_methods'))+field('desiredMoveIn','Желаемый срок переезда',val('desired_move_in'),'date')+
+    '<label class="crm-bm-check"><input type="checkbox" name="propertyTypeExplicit" '+(val('property_type_explicit')===true?'checked':'')+'> Тип недвижимости явно подтверждён покупателем</label>'+
+    '<details class="crm-bm-importance"><summary>Важность критериев · обязательно / желательно / для информации</summary><div class="crm-bm-grid">'+
+    importanceSelect('city','Город','preferred')+importanceSelect('districts','Район','informational')+
+    importanceSelect('budget','Бюджет','preferred')+importanceSelect('rooms','Комнаты','preferred')+
+    importanceSelect('area','Площадь','preferred')+importanceSelect('propertyType','Тип недвижимости','informational')+
+    importanceSelect('paymentMethods','Способ оплаты','informational')+importanceSelect('mortgagePreferred','Ипотека','informational')+
+    importanceSelect('desiredMoveIn','Срок переезда','informational')+'</div></details>'+
+    '<label class="crm-bm-field crm-bm-wide"><span>Заметки</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea></label></div>'+
+    '<button class="primary-button" type="submit">Сохранить требования и пересчитать подбор</button></form>'+
+    '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
+    '<div class="crm-bm-section"><h4>Предложения каталога · '+state.suggestions.length+'</h4>'+(suggestions||'<p class="crm-empty">Нет кандидатов. Заполните требования или проверьте каталог застройщика.</p>')+'</div>'+
+    '<p class="crm-hint">Подбор объяснимый: неизвестные и неподдерживаемые критерии не считаются совпадением. Это рекомендация, не подтверждение доступности квартиры.</p></section>';
 }
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
@@ -243,6 +304,8 @@ function renderCrmWorkspace() {
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
   }
+  if (selected?.request_type === 'purchase') detail += renderBuyerMatchingPanel(selected);
+  else if (selected) detail += '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
       const open = task.status === 'open';
@@ -387,7 +450,7 @@ async function loadCrmWorkspace() {
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
-  } finally { crmState.loading = false; renderCrmWorkspace(); }
+  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
@@ -417,6 +480,30 @@ document.addEventListener('change', event => {
   if(event.target.matches('[data-catalog-availability]')){crmState.catalog.externalAvailability=event.target.value;loadRealEstateCatalog();}
 });
 document.addEventListener('submit', async event => {
+  const requirementForm = event.target.closest('#buyerRequirementForm');
+  if (requirementForm) {
+    event.preventDefault();
+    const data = new FormData(requirementForm);
+    const number = key => data.get(key)==='' ? null : Number(data.get(key));
+    const mortgage = data.get('mortgagePreferred');
+    const body = {
+      city: data.get('city'), districts: String(data.get('districts')||'').split(',').map(x=>x.trim()).filter(Boolean),
+      budgetMin:number('budgetMin'), budgetMax:number('budgetMax'), roomsMin:number('roomsMin'), roomsMax:number('roomsMax'),
+      areaMinSqm:number('areaMinSqm'), areaMaxSqm:number('areaMaxSqm'), propertyType:data.get('propertyType')||'apartment',
+      propertyTypeExplicit:data.get('propertyTypeExplicit')==='on', paymentMethods:String(data.get('paymentMethods')||'').split(',').map(x=>x.trim()).filter(Boolean),
+      criterionImportance:Object.fromEntries(['city','districts','budget','rooms','area','propertyType','paymentMethods','mortgagePreferred','desiredMoveIn'].map(key=>[key,data.get('importance_'+key)])),
+      mortgagePreferred:mortgage===''?null:mortgage==='true', desiredMoveIn:data.get('desiredMoveIn')||null,
+      notes:data.get('notes')||'', requestId:crypto.randomUUID()
+    };
+    const button=requirementForm.querySelector('button[type="submit"]'); button.disabled=true;
+    try {
+      await crmRequest('/api/crm/leads/'+encodeURIComponent(requirementForm.dataset.leadId)+'/buyer-requirement',{method:'POST',body});
+      toast('Требования сохранены. Подбор пересчитан.');
+      await loadBuyerMatching(requirementForm.dataset.leadId);
+    } catch(error) { crmState.buyerMatching.error=error.message; renderCrmWorkspace(); }
+    finally { if(button.isConnected)button.disabled=false; }
+    return;
+  }
   const createForm=event.target.closest('form[data-catalog-create]');
   const updateForm=event.target.closest('form[data-catalog-update]');
   if(!createForm&&!updateForm)return;
@@ -442,6 +529,17 @@ document.addEventListener('submit', async event => {
 
 
 document.addEventListener('click', async event => {
+  const addBuyerProperty=event.target.closest('[data-bm-add]');
+  if(addBuyerProperty){
+    const button=addBuyerProperty,propertyId=button.dataset.bmAdd,leadId=crmState.selectedLeadId;
+    button.disabled=true;
+    try{
+      await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist',{method:'POST',body:{propertyId,requestId:crypto.randomUUID()}});
+      toast('Объект добавлен в shortlist.');
+      await loadBuyerMatching(leadId);
+    }catch(error){crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
+    return;
+  }
   const taskAction = event.target.closest('[data-crm-task-status]');
   if (taskAction) {
     const taskId = taskAction.dataset.taskId;
@@ -461,7 +559,8 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); loadBuyerMatching(crmState.selectedLeadId); return; }
+  if (event.target.closest('[data-bm-refresh]')) { loadBuyerMatching(crmState.selectedLeadId); return; }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
@@ -472,6 +571,17 @@ document.addEventListener('input', event => {
   document.querySelectorAll('.crm-lead-entry').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(query); });
 });
 document.addEventListener('change', async event => {
+  const shortlistStatus=event.target.closest('[data-bm-shortlist-status]');
+  if(shortlistStatus){
+    const select=shortlistStatus,leadId=crmState.selectedLeadId;
+    select.disabled=true;
+    try{
+      await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist/'+encodeURIComponent(select.dataset.bmShortlistStatus),{method:'PATCH',body:{status:select.value,requestId:crypto.randomUUID()}});
+      toast('Статус объекта в shortlist обновлён.');
+      await loadBuyerMatching(leadId);
+    }catch(error){crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
+    return;
+  }
   const select = event.target.closest('[data-crm-assign]');
   if (!select || !select.value) return;
   const leadId = select.dataset.crmAssign, targetAgentId = select.value;
