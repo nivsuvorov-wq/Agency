@@ -3,7 +3,7 @@
 **Срез:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
 **База аудита:** `main` = `f725d9b932b00126ba36fc9d2db1870830186aaf`  
-**Статус:** read-only inventory; удаление файлов, веток и PR на этом этапе не выполнялось.
+**Статус:** inventory + controlled cleanup in branch `chore/repository-cleanup-governance-2026-12-14`; one exact duplicate ZIP removed, PR #173/#177 closed as superseded, PR #179 preserved by copying/updating its unique calendar documents. No branch refs deleted and no `main` files changed.
 
 ## 1. Вывод
 
@@ -31,7 +31,7 @@
 | ZIP-файлы на исходном main | 14; в этой ветке после удаления подтверждённого дубликата | 13 |
 | Ветки | 200 (две страницы по 100) |
 | Pull requests | 200 (две страницы по 100) |
-| Открытые PR в первой странице актуальных PR | 11 |
+| Открытые PR до cleanup actions | 11 |
 | Активные workflows в `.github/workflows/` | 7 |
 
 Машиночитаемый manifest и каталог реализации от 2026-12-14 всё ещё указывают baseline commit `3760587e15ca8db8cb98ff754ed4184f6995c0c5`, тогда как текущий `main` — `f725d9b932b00126ba36fc9d2db1870830186aaf`. Manifest указывает 905 файлов и 556 файлов в candidate, тогда как текущий tree показывает 910 и 561 соответственно.
@@ -84,7 +84,7 @@
 | #177 | Buyer Matching V2 CRM workflow | SUPERSESSION_REVIEW — ветка diverged from main (22 ahead / 3 behind); содержит уникальные тесты и изменения runtime/UI поверх общих файлов. Не удалять до сохранения нужных отличий от merged #178 |
 | #173 | Buyer requirements/catalogue matching first slice | SUPERSESSION_REVIEW — ветка diverged from main (21 commits ahead / 7 behind); меняет те же Buyer Matching files, но имеет уникальные изменения. Не удалять до сравнения с merged #178 |
 
-PR #178 уже merged и его Buyer Matching source wiring находится в main. PR #172 закрыт без merge и заменён #175. PR #176, #175 и #174 merged. Закрытые merged PR не требуют повторного аудита исходного кода только ради уборки.
+PR #178 уже merged и его Buyer Matching source wiring находится в main. PR #173 и #177 закрыты как superseded после проверки исходников/тестов в main; их ветки пока сохранены. PR #179 закрыт после переноса уникальных календарных документов и обновления main-каталога в cleanup branch. PR #172 закрыт без merge и заменён #175. PR #176, #175 и #174 merged. Закрытые merged PR не требуют повторного аудита исходного кода только ради уборки.
 
 Фактическая зависимость веток по GitHub: #180 → #181 → #182 → #183 → #184; от #184 ответвляются #185 и #186; #187 построен поверх #186. #185 и #186 — sibling branches. Сравнение #185 и #187 показывает diverged histories (28 commits ahead / 15 behind относительно друг друга) и пересекающиеся правки HTTP/UI/BFF/tests, поэтому нельзя просто закрыть #185 как дубликат: требуется семантический diff и перенос уникальных сценариев. Аналогично #173/#177 diverged from main и содержат уникальные изменения, несмотря на уже merged #178.
 
@@ -139,7 +139,7 @@ GitHub возвращает 200 веток. В первой странице в�
 - Содержимое ZIP архивов не распаковывалось, за исключением одного duplicate skills bundle, у которого проверена центральная директория (289 entries).
 - Полный diff всех 200 PR и всех 200 веток не исследован.
 - Тесты, PostgreSQL и browser acceptance не запускались.
-- Файлы, ветки и PR не удалялись и не закрывались.
+- В cleanup-ветке удалён один подтверждённый дубликат ZIP; PR #173/#177/#179 закрыты как superseded с комментариями. Ветки не удалялись; `main` не менялся.
 - Production и базы данных не затрагивались.
 
 **Критерий успеха очистки:** разработчик начинает работу с README → актуальный implementation catalog → manifest → только релевантные specialist docs. Архивы и исторические ветки не требуют повторного аудита без конкретной причины. Новая задача проверяет только затронутые модули и зависимости, а не весь репозиторий.
