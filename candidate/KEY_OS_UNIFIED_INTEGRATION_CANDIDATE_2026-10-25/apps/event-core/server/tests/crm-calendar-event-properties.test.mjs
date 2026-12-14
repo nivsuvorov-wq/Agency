@@ -33,6 +33,9 @@ test('repository reads canonical availability and exposes transactional property
   assert.match(repository, /function propertyIds\(/);
   assert.match(repository, /syncEventProperties\(/);
   assert.match(repository, /readEventProperties\(/);
+  assert.match(repository, /p\.external_availability='available'/);
+  assert.match(repository, /pr\.status IN \('active','completed'\) AND d\.status='active'/);
+  assert.match(repository, /FOR SHARE OF p,pr,d/);
   assert.match(repository, /external_availability AS status/);
   assert.doesNotMatch(repository, /p\.status/);
 });
