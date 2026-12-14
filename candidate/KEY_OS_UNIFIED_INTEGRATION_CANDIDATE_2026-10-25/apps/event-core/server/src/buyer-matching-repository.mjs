@@ -1,3 +1,4 @@
+import { evaluateBuyerPropertyMatchV2, compareBuyerMatchingV2 } from './buyer-matching-v2-evaluator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
@@ -195,7 +196,11 @@ export function createBuyerMatchingRepository(pool){
       SELECT *,CASE WHEN total_criteria=0 THEN 0 ELSE round(100.0*matched_criteria/total_criteria)::int END AS match_score
       FROM candidates ORDER BY match_score DESC,matched_criteria DESC,price ASC NULLS LAST,updated_at DESC,id LIMIT $10`,
      [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,limit]);
-    await client.query('COMMIT');return {requirement:r,items:result.rows};
+    const items=result.rows.map(item=>({
+     ...item,
+     matchingV2:evaluateBuyerPropertyMatchV2(r,item)
+    })).sort(compareBuyerMatchingV2);
+    await client.query('COMMIT');return {requirement:r,items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async updateItem(principal,leadId,itemId,input){
