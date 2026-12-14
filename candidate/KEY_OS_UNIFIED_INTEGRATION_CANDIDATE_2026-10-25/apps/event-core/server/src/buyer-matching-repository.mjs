@@ -36,7 +36,9 @@ function normalizeRequirement(input){
   if(!(key in input))continue;
   if(['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'].includes(key))out[column]=amount(input[key],key);
   else if(['districts','paymentMethods'].includes(key))out[column]=stringArray(input[key],key);
-  else if(key==='propertyTypeExplicit'){
+  else if(key==='propertyType'){
+   out[column]=input[key]==null||input[key]===''?'apartment':boundedText(input[key],key,160);
+  }else if(key==='propertyTypeExplicit'){
    if(typeof input[key]!=='boolean')throw invalid('invalid_propertyTypeExplicit');
    out[column]=input[key];
   }else if(key==='criterionImportance'){
@@ -181,7 +183,7 @@ export function createBuyerMatchingRepository(pool){
     const requirement=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',[leadId]);
     if(!requirement.rowCount||requirement.rows[0].status!=='active'){await client.query('COMMIT');return {requirement:requirement.rows[0]||null,items:[]};}
     const r=requirement.rows[0];
-    const hasCriteria=Boolean(r.city||r.districts?.length||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null);
+    const hasCriteria=Boolean(r.city||r.districts?.length||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null||r.property_type_explicit||r.payment_methods?.length||r.mortgage_preferred!=null||r.desired_move_in);
     if(!hasCriteria){await client.query('COMMIT');return {requirement:r,items:[]};}
     const result=await client.query(
      `WITH candidates AS (
