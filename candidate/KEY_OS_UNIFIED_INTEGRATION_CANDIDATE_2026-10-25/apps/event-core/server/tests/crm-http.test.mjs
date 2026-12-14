@@ -580,3 +580,42 @@ test('buyer intake rejects non-purchase request types and legacy seller/rental f
   assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: base })).status, 400);
   assert.equal(writes, 0);
 });
+
+
+test('buyer requirement and matching routes delegate to the lead-scoped repository', async () => {
+  const calls = [];
+  const buyerMatchingRepository = {
+    async get(p, id) { calls.push(['get', p.userId, id]); return { requirement: { lead_id: id }, items: [] }; },
+    async save(p, id, body) { calls.push(['save', p.userId, id, body]); return { requirement: { lead_id: id }, items: [] }; },
+    async suggest(p, id, options) { calls.push(['suggest', p.userId, id, options]); return { requirement: { lead_id: id }, items: [] }; },
+    async addProperty(p, id, propertyId, body) { calls.push(['add', p.userId, id, propertyId, body]); return { item: { id: 'shortlist-item' }, duplicate: false }; },
+    async updateItem(p, id, itemId, body) { calls.push(['update', p.userId, id, itemId, body]); return { id: itemId }; }
+  };
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => principal, leadRepository: {}, taskRepository: {},
+    buyerMatchingRepository, verifyMutationRequest: async () => true
+  });
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-requirement' })).status, 200);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/matching-suggestions?limit=12' })).status, 200);
+  assert.equal((await handler({ method: 'PUT', url: '/api/crm/leads/' + leadId + '/buyer-requirement', body: { city: 'Воронеж' } })).status, 200);
+  const added = await handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist/' + taskId, body: { note: 'Для обсуждения' } });
+  assert.equal(added.status, 201);
+  assert.equal((await handler({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist-items/' + taskId, body: { status: 'presented' } })).status, 200);
+  assert.deepEqual(calls.map(x => x[0]), ['get', 'suggest', 'save', 'add', 'update']);
+  assert.deepEqual(calls[1][3], { limit: 12 });
+  assert.equal(calls.every(x => x[1] === agentId), true);
+});
+
+test('buyer requirement writes fail closed without verified mutation integrity', async () => {
+  let writes = 0;
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => principal, leadRepository: {}, taskRepository: {},
+    buyerMatchingRepository: { async save() { writes++; return {}; } }
+  });
+  const result = await handler({
+    method: 'PUT', url: '/api/crm/leads/' + leadId + '/buyer-requirement',
+    body: { city: 'Воронеж' }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(writes, 0);
+});
