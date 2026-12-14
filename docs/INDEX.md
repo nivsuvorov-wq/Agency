@@ -27,6 +27,10 @@
 - [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — статические находки по calendar migration candidate.
 - [Buyer flow/calendar integration review](audits/BUYER_FLOW_CALENDAR_INTEGRATION_STATIC_REVIEW_2026-12-14.md) — source-level evidence, не runtime acceptance.
 
+## Current PR supporting evidence
+
+- [End-to-end architecture audit](audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md) — supporting architecture evidence; subordinate to Release Control.
+
 ## Repository stabilization evidence
 
 - [Repository cleanup inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — классификация файлов, PR и подтверждённых дубликатов.
