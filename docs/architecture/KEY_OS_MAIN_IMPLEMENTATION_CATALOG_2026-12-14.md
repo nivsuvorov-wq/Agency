@@ -2,7 +2,7 @@
 
 **Срез:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Кодовый baseline:** `b58277e42836f669461fa6c50ea3736522f10b89`. Последующие коммиты в рамках аудита изменяли только документацию и package metadata; сверка `b58277e...` с актуальным `main` показала 25 изменённых файлов и **0 изменений в `.mjs`, `.js`, `.jsx` и `.sql`**. Поэтому описанный runtime source baseline остаётся применимым.  
+**Кодовый baseline:** `3760587e15ca8db8cb98ff754ed4184f6995c0c5` (main на 2026-12-14). После предыдущего аудита в main вошли изменения Local Admin BFF (#175) и активация миграций Buyer Matching 024–025. Этот документ обновлён по текущим файлам; тесты и runtime acceptance по-прежнему не выполнены.  
 **Статус продукта:** `INTERNAL_ONLY` — не production-ready и не разрешён для реальных клиентских данных.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
@@ -39,7 +39,7 @@ GitHub recursive tree на указанном commit вернул **905 tracked 
 | root `tests/` | 5 | Тесты root finance/CFO слоёв |
 | `.github/` | 8 (7 workflows + PR template) | Определения GitHub Actions |
 
-В Event Core дополнительно обнаружено: **130 server source modules**, **146 файлов в server/tests**, **100 SQL-файлов**. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist — только 23 файла из `server/sql/migrations.manifest.json`.
+В Event Core дополнительно обнаружено: **130 server source modules**, **146 файлов в server/tests** (инвентаризация до последних точечных добавлений), **100 SQL-файлов** в предыдущем полном аудите. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist сейчас — 25 файлов из `server/sql/migrations.manifest.json`.
 
 ### Канонические пути
 
@@ -105,19 +105,19 @@ SQL migration `022_lead_request_type_purchase.sql` добавляет discrimina
 
 ### 4.4 Developer catalogue
 
-**SOURCE + MOUNTED IN EVENT CORE / UI PRESENT, BFF GAP**
+**SOURCE + MOUNTED IN EVENT CORE / BFF ROUTE WIRED / NOT ACCEPTED**
 
 Есть `real-estate-catalog-repository.mjs`, HTTP endpoints и SQL migration `023_real_estate_catalog.sql`. Модель: developer → project/residential complex → property/unit. Каталог хранит происхождение данных, отметки проверки цены/доступности, версию записи и историю. Внешняя доступность — наблюдение из источника, не команда бронирования и не гарантия наличия.
 
-Local Admin `app.js` уже содержит UI списка/форм застройщиков, ЖК и объектов. Но в `apps/local-admin/src/server.mjs` условие `crmRoute` пропускает только `/api/crm/me`, agents, leads и tasks; `/api/crm/catalog/*` не проходит через BFF, хотя `event-core-auth-proxy.mjs` содержит соответствующий allowlist. Следовательно, каталог нельзя объявлять сквозным UI-сценарием до исправления этого конкретного routing gap.
+Local Admin содержит UI каталога. PR #175 добавил `/api/crm/catalog/*` в точный CRM route gate Local Admin и отдельный real-HTTP integration test: чтение каталога, защищённый POST и отказ неизвестному маршруту. Proxy сохраняет более узкий allowlist методов и query keys. Тест добавлен, но не запускался; каталог теперь source-wired через BFF, но не принят runtime/browser проверкой.
 
 ### 4.5 Buyer requirements / matching
 
-**SOURCE ONLY / NOT MOUNTED / NOT VERIFIED**
+**SCHEMA ACTIVE / DOMAIN SOURCE PRESENT / NOT RUNTIME-WIRED / NOT VERIFIED**
 
-Есть `buyer-matching-repository.mjs`, `buyer-matching-v2-evaluator.mjs` и explainability source. Они содержат модель требований покупателя и объяснимую оценку совпадения. Однако эти модули не импортируются в текущий `first-slice-crm-runtime.mjs`, их нет в `server.mjs` composition, а matching endpoints отсутствуют в проверенном CRM HTTP route surface.
+Есть `buyer-matching-repository.mjs`, `buyer-matching-v2-evaluator.mjs` и explainability source. Миграции `024_buyer_matching.sql` и `025_buyer_matching_v2_requirement_metadata.sql` теперь включены в канонический manifest и allowlist migration runner. Они создают профиль требований покупателя, shortlist и metadata для v2 explicitness/importance.
 
-Не создавать matching заново. Следующий шаг — сверить schema/dependencies и подключить существующие модули к уже имеющемуся каталогу, затем добавить UI и acceptance.
+При этом текущий `first-slice-crm-runtime.mjs` не создаёт `createBuyerMatchingRepository`, `crm-http.mjs` не содержит matching endpoints, а проверенные BFF/UI файлы не дают сквозного matching-пути. Не создавать matching заново. Следующий шаг — согласовать права на изменение требований и shortlist, затем подключить существующий repository/evaluator и UI.
 
 ### 4.6 Calendar / showings / feedback / reminders
 
@@ -182,10 +182,12 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 5. База данных и миграции
 
-Канонический список Event Core находится в `server/sql/migrations.manifest.json`: 001–023. Важные последние миграции:
+Канонический список Event Core находится в `server/sql/migrations.manifest.json`: 001–025. Важные последние миграции:
 - 021 — durable background job queue;
 - 022 — buyer purchase request discriminator;
-- 023 — developer/project/property catalogue.
+- 023 — developer/project/property catalogue;
+- 024 — buyer requirements и shortlist;
+- 025 — Buyer Matching v2 metadata (`property_type_explicit`, `criterion_importance`).
 
 `migration-runner.mjs`:
 - требует отдельный `DATABASE_MIGRATION_URL`, не использует fallback на runtime `DATABASE_URL`;
@@ -205,8 +207,8 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 | Employee login/session | Source mounted; runtime acceptance отсутствует | Auth/session modules |
 | CRM leads/tasks/assignment/interactions | Source mounted; acceptance отсутствует | CRM repositories и handlers |
 | Buyer purchase manual intake | Source mounted; provider E2E не принят | Manual lead repository и purchase discriminator |
-| Developer catalogue | Event Core source mounted; BFF route gap | Catalogue repository, SQL 023, UI |
-| Buyer matching | Repositories/evaluator source only | Matching domain/evaluator |
+| Developer catalogue | Event Core + Local Admin BFF route wired; acceptance pending | Catalogue repository, SQL 023, UI |
+| Buyer matching | SQL 024–025 active in manifest; repository/evaluator source present but runtime/HTTP/UI path not wired | Matching domain/evaluator |
 | Calendar/showings | Repositories source only | Calendar/showing modules |
 | Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
 | Finance | Schema/repository/read-model primitives, not mounted | Finance schema/repository and CFO calculation core |
@@ -217,8 +219,8 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 ## 7. P0/P1 следующий порядок — без нового большого аудита
 
 1. **Сначала принять уже mounted CRM/Auth:** запустить доступные unit tests локально или в разрешённом CI, затем PostgreSQL 16 и browser acceptance с manager + двумя agents. Не переписывать CRM.
-2. **Закрыть конкретный BFF gap каталога:** Local Admin server должен пропускать только точный catalog route allowlist; проверить GET/POST/PATCH, role checks, Origin/CSRF, negative paths. Существующий proxy allowlist уже есть.
-3. **Подключить buyer requirements/matching из имеющихся modules:** проверить миграционные зависимости и contracts; не создавать второй evaluator.
+2. **Принять каталог через BFF:** PR #175 уже добавил точный route gate и real-HTTP test. Осталось выполнить тест и проверить сценарий на реальном Event Core с PostgreSQL.
+3. **Подключить buyer requirements/matching из имеющихся modules:** миграции 024–025 уже активны в manifest. До включения write routes согласовать named capabilities `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update` и actor/resource scope; затем подключить существующие repository/evaluator. Не создавать второй evaluator.
 4. **Подключить существующий calendar/showing path:** использовать одну календарную сущность и связи с canonical units; не создавать второй календарь.
 5. **Завершить booking → deal → signed contract:** использовать существующие deal/lifecycle/document repositories; только manager-confirmed signed contract даёт `won`.
 6. **После этого подключить Finance Core:** документальное основание комиссии → фактические поступления → сверка → начисление → выплата; использовать существующий ledger source и CFO core.
@@ -240,12 +242,12 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 - Tree inventory полный: 905 tracked blobs, GitHub tree не truncated.
 - Проведена статическая инвентаризация/чтение исходников всех **130 Event Core server modules**, **8 Local Admin source modules** и **5 root finance/object-capability modules**; отдельно проверены entrypoints, runtime composition, CRM HTTP handler, BFF router/proxy, UI callsites и ключевые repositories.
-- Прочитаны все **100 SQL-файлов** Event Core: 23 активных миграции сверены с manifest, остальные — preflight/deferred/draft; ни одна миграция не исполнялась.
+- Прочитаны все **100 SQL-файлов** Event Core в предыдущем полном аудите; актуальный manifest теперь содержит 25 активных миграций (001–025), включая 024–025. Ни одна миграция не исполнялась.
 - Проинвентаризированы все **146 Event Core server test files**, **19 Local Admin test files** и **5 root finance test files**; тесты не запускались. В них есть unit/contract и PostgreSQL assertion harnesses, но наличие теста не является результатом прохождения.
 - Все **905 tracked paths** перечислены через полный Git tree. Из 241 документов прочитаны ключевые актуальные документы; `archive/` (30), `releases/internal/` (12) и `spikes/` (36) проинвентаризированы, но не проходили построчную функциональную проверку и не включены в current runtime.
 - Автоматический push-trigger после документационного коммита `ecc23b9` создал 15 GitHub check jobs; все завершились `failure` примерно за 3 секунды, при этом у всех `steps=[]` и `runner_name` пустой. Логи одного проверочного job недоступны (`BlobNotFound` 404). Это не доказывает провал тестов приложения: ни один шаг тестирования не стартовал. Повторный запуск CI не выполнялся из-за ранее исчерпанного месячного лимита.
 - PostgreSQL, browser, staging, deployment и production acceptance не выполнялись.
-- Кодовый baseline: `b58277e42836f669461fa6c50ea3736522f10b89`. Сверка всех последующих изменений main на момент завершения аудита показала только документацию и package metadata, без изменений runtime source/SQL. Любой последующий кодовый merge требует сверки дельты по этому каталогу.
+- Текущий кодовый baseline этого обновления: `3760587e15ca8db8cb98ff754ed4184f6995c0c5`. PR #175 объединён; BFF route gap каталога закрыт на уровне source. Миграции 024–025 добавлены в manifest/runner, но не применялись к базе.
 
 **Итог:** KEY OS не нужно начинать заново. В main уже лежит значительный объём Auth, CRM, buyer intake, developer catalogue, matching, calendar, deal, finance, jobs и CFO Cockpit кода. Главный незакрытый объём — не повторная разработка этих модулей, а правильное подключение существующих частей, устранение конкретных route/schema gaps и доказательная приёмка сквозного процесса.
 
