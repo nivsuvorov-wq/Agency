@@ -65,5 +65,9 @@
     "status": "INTERNAL_ONLY",
     "reason": "Cloud transcription endpoint and optional client path added, but production session authentication/reverse-proxy wiring, provider credentials, deployment, privacy review and real browser/device QA remain required."
   },
-  "description": "Cloud voice transcription integration candidate based on V46.7; internal-only, not deployed."
+  "description": "Cloud voice transcription integration candidate based on V46.7; internal-only, not deployed.",
+  "manifest_scope": "HISTORICAL_V46_8_BROWSER_LOCALSTORAGE_UI_ARTIFACT; this manifest describes the preserved JSX assembly, not the active Event Core backend/server package.",
+  "current_backend_manifest": "../server/sql/migrations.manifest.json",
+  "current_main_implementation_catalog": "../../../../docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+  "note": "The active backend entrypoint is server/src/server.mjs. This V46.8 manifest is retained for provenance and must not be used as the current backend/runtime inventory."
 }
