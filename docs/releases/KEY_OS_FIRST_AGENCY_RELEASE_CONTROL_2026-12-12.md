@@ -111,6 +111,20 @@ Only the first eligible item becomes active. If its prerequisite is blocked, no 
 | 8 | Gate 4 — management and finance | NOT AUTHORIZED | One reconciled financial source of truth and defined, scoped management metrics. |
 | 9 | Gate 5 — pilot and release | NOT AUTHORIZED | Agent/manager pilot, security, recovery, operational runbooks and owner release decision on one exact candidate. |
 
+## 3A. Current SYNC-0 session checkpoint
+
+| Field | Current record |
+|---|---|
+| Active gate / item | SYNC-0 — project-wide source-of-truth synchronization |
+| State | ACTIVE / PARTIAL |
+| Last completed step | Reconciled the authority model and updated the existing canonical artifacts in place. RC-0.3 is formally deferred. The catalog is the capability/source/wiring map; the manifest mirrors it; architecture audit is flow evidence; acceptance matrix is execution evidence; repository inventory is provenance; INDEX is curated navigation. |
+| Evidence examined | This Release Control; Implementation Catalog; Source Manifest; End-to-end Architecture Audit; Gate A Acceptance Matrix; Repository Cleanup Inventory; docs/INDEX; Project Context Passport; Product Guardrails; Architecture Decision Register; authorization negative-test inventory. |
+| Changes made | Release Control 594ede95b4df0313641e1ae24993a8e6764dcdd8; Implementation Catalog a9d1faabb9b30d86c697ffad0b80137da88652e0; Source Manifest 6f87d3aa802c52b2e5cdb2f479f25cf82a1bee29; Architecture Audit 5b58a9f6778e0b5741b0602678124eb56a6f104a and follow-up 6cbbee2f10c60da5b794d26ed89be91d795065ce; Acceptance Matrix 2d100b352df26a5470878355efeb22613d0287f8; docs/INDEX 03ee928cd987f1063301acccef3edb78c68f2965; Decision Register caa52295036c7fdb193671e87dd7af978b88d753. Documentation only; no application code changed. |
+| Verification | Updated files re-fetched from main. Source Manifest parsed as valid JSON. Snapshot counts aligned to repository inventory d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19; application-source baseline remains 5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment executed. |
+| Blockers / decisions | SYNC-0 still requires final cross-document contradiction scan and reconciliation of any remaining stale authority/status statements. Product remains INTERNAL_ONLY / NOT_RELEASE_READY. No owner decision is to be inferred from an open/draft document. |
+| Next action | Complete a bounded consistency pass across the updated canonical documents and specialist decision/security evidence; fix only concrete contradictions, then record SYNC-0 exit and the single next eligible item. |
+| Explicitly not authorized | No Actions or tests until separate explicit owner authorization; no application-code changes; no runtime, browser, database, migrations or deployment; no merge/close/delete PR, no branch/ref update or deletion, no new tracker/roadmap/audit. |
+
 ## 4. Deferred work item — RC-0.3
 
 **State: DEFERRED BY OWNER on 2026-12-14.** The detailed evidence below is retained as provenance and must not be treated as the active task until SYNC-0 closes or the owner explicitly reactivates RC-0.3.
@@ -172,7 +186,7 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 - Do not modify application code merely to make the matrix look complete. If a real defect is found, record it as a bounded finding and stop for prioritization under this control.
 - RC-0.3 closes only when the complete matrix is internally consistent and every unresolved item is explicitly carried into RC-0.4 or a later gate.
 
-### Current RC-0.3 session checkpoint
+### Deferred RC-0.3 session checkpoint
 
 | Field | Current record |
 |---|---|
@@ -207,7 +221,7 @@ Open decisions must be reconciled against existing owner comments and canonical 
 3. **No activity for activity's sake.** No speculative feature, adjacent refactor, repeated audit, new PR or new tracker unless a concrete gap in the active item requires it.
 4. **Draft is not done.** An open or Draft PR is parked candidate work, not a shipped capability. Do not merge, close, delete branches or activate migrations without explicit owner authorization.
 5. **Truthful verification.** Record exactly what was run, on which SHA, and its result. Otherwise state `NOT_RUN` or `AUTHORED_NOT_RUN`.
-6. **Current CI constraint.** Do not manually dispatch GitHub Actions or create commits just to trigger CI. A substantive approved push may trigger workflows; report the observed result without assuming a pass.
+6. **Actions and tests are owner-locked.** Do not dispatch, trigger, rerun or check GitHub Actions; do not run local tests or acceptance commands. This prohibition remains in force even if quota availability changes. Only a separate explicit owner instruction may change it. Documentation commits are not permission to execute or inspect CI.
 7. **No unsafe environments.** No production/shared database, real client data, unapproved migration, deployment or runtime operation.
 8. **Minimal change.** One bounded change at a time. No parallel implementation stacks.
 9. **No silent policy decisions.** Unresolved product/permission decisions stay blocked until their existing owner decision is reconciled or a focused owner decision is obtained.
@@ -305,4 +319,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action — SYNC-0:** reconcile the existing canonical knowledge artifacts in place: (1) Release Control authority and work order; (2) Implementation Catalog capability-by-capability current state; (3) Source Manifest as the machine-readable mirror of that catalog; (4) End-to-end Architecture Audit as business-flow/integration evidence; (5) Acceptance Matrix as execution/evidence status; (6) Repository Cleanup Inventory as repository/PR/branch provenance; (7) docs/INDEX as curated navigation. Reuse all prior audits and source evidence; inspect only concrete contradictions and missing links. Do not create a new master document, tracker, roadmap or audit. No application-code changes, tests, GitHub Actions, runtime, browser, database, migrations, deployment, merges, PR closures, branch/ref changes or deletions. Actions and tests remain prohibited until the owner gives a separate explicit instruction, regardless of quota availability.
+**Immediate next action — SYNC-0:** finish the bounded consistency pass across the existing canonical knowledge artifacts in place: (1) Release Control authority and work order; (2) Implementation Catalog capability-by-capability current state; (3) Source Manifest as the machine-readable mirror of that catalog; (4) End-to-end Architecture Audit as business-flow/integration evidence; (5) Acceptance Matrix as execution/evidence status; (6) Repository Cleanup Inventory as repository/PR/branch provenance; (7) docs/INDEX as curated navigation. Reuse all prior audits and source evidence; inspect only concrete contradictions and missing links. Do not create a new master document, tracker, roadmap or audit. No application-code changes, tests, GitHub Actions, runtime, browser, database, migrations, deployment, merges, PR closures, branch/ref changes or deletions. Actions and tests remain prohibited until the owner gives a separate explicit instruction, regardless of quota availability.
