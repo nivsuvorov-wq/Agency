@@ -251,7 +251,7 @@ These are authored PostgreSQL acceptance specifications. They have not been exec
 | Event Core `server/src/crm-http.mjs` | `78342539c6dfb989189b54251260a24f052ea433` |
 | Event Core `server/src/authz.mjs` | `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` |
 | Event Core `server/src/first-slice-crm-runtime.mjs` | `c86e4663618bb48519ed4fb0397c5236093d2d3e` |
-| Buyer Matching repository | `(see current source manifest / implementation catalog)` |
+| Buyer Matching repository | `63d9734e6426b49d8131ddfd9b7d17aa407f9376` |
 | Catalogue repository | `c38551a3b3eca2f28321aec28105c1ce346ba8d3` |
 
 ### Current authenticated-workspace callers
@@ -277,7 +277,7 @@ A static scan of current `app.js` found 17 direct `crmRequest()` call sites (hel
 | Manual purchase lead | POST `/api/crm/leads` | Collection POST | Manager + CSRF + `lead.create`; strict purchase-only payload and idempotent repository command |
 | Interaction + follow-up | POST `/api/crm/leads/{leadId}/interactions` | Exact POST | Agent + CSRF + `interaction.record_and_followup`; assigned-lead scope and atomic interaction/task/audit command |
 
-**Count note:** the 15 call sites include a small number of route expressions resolved through fixed UI values (catalogue kind and selected IDs). The BFF contains 15 explicit route patterns; each observed authenticated-workspace request above resolves to one of them. This is not a claim that every route in the wider historical candidate UI is still present.
+**Count note:** the 17 call sites include a small number of route expressions resolved through fixed UI values (catalogue kind and selected IDs). The BFF contains 15 explicit route patterns; each observed authenticated-workspace request above resolves to one of them. This is not a claim that every route in the wider historical candidate UI is still present.
 
 ### Current BFF contract
 
