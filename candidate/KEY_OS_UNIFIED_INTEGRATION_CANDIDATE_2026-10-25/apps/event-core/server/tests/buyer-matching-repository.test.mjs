@@ -173,3 +173,14 @@ test('shortlist active status and inventory are revalidated before interested/pr
     error => error.message === 'property_not_available'
   );
 });
+
+
+test('shortlist status changes are blocked until the owner approves a transition graph', async () => {
+  const pool = shortlistPool();
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'rejected' }),
+    error => error.message === 'shortlist_status_transition_policy_not_approved'
+  );
+  assert.equal(pool.calls.some(call => call.sql.startsWith('UPDATE key_buyer_shortlist_items')), false);
+});
