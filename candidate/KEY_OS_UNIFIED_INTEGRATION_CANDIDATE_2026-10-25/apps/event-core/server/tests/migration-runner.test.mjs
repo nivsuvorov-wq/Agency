@@ -21,29 +21,31 @@ test('rejects unmatched outer transaction boundaries', () => {
 });
 
 
-test('active calendar and showing migrations are registered in canonical order and exist on disk', async () => {
+test('AP-01 migrations remain deferred until the complete attachment-first sequence is ready', async () => {
   const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
   const names = validateManifest(manifest);
-  const expected = [
-    '028_crm_calendar_events.sql',
+  assert.equal(names.length, 25);
+  assert.equal(names.at(-1), '025_buyer_matching_v2_requirement_metadata.sql');
+  const deferred = [
+    '028_crm_attachments.sql',
+    '029_crm_calendar_events.sql',
     '030_crm_showing_integrity.sql',
     '032_calendar_event_properties.sql',
     '033_calendar_event_command_idempotency.sql',
     '035_calendar_event_property_feedback.sql'
   ];
-  assert.deepEqual(names.slice(-expected.length), expected);
-  for (const filename of expected) {
-    const sql = await readFile(new URL('../sql/' + filename, import.meta.url), 'utf8');
-    assert.ok(sql.trim().length > 0, filename + ' must not be empty');
+  for (const filename of deferred) {
+    const sql = await readFile(new URL('../sql/deferred/ap01/' + filename, import.meta.url), 'utf8');
+    assert.ok(sql.trim().length > 0, filename + ' must be prepared under deferred/ap01');
+    assert.ok(!names.includes(filename), filename + ' must not be active before AP-01 registration');
   }
 });
-
 test('manifest preserves the immutable 001–025 prefix and permits ordered sparse future IDs', () => {
   const names = ["001_init.sql","002_phone_key_normalization.sql","003_crm_interactions_tasks.sql","004_responsible_user_fk.sql","005_crm_audit_events.sql","006_audit_append_only.sql","007_phone_key_ru_normalization.sql","008_scope_list_order_indexes.sql","009_relational_integrity_constraints.sql","010_task_assignment_version.sql","011_crm_deals.sql","012_finance_core.sql","013_employee_sessions.sql","014_employee_credentials.sql","015_argon2_phc_parameter_order.sql","016_login_rate_limit_buckets.sql","017_lead_assignment.sql","018_employee_mfa_state.sql","019_employee_auth_challenges.sql","020_crm_history_integrity.sql","021_background_job_queue.sql","022_lead_request_type_purchase.sql","023_real_estate_catalog.sql","024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql"];
   assert.equal(validateManifest({ version: 1, migrations: names }).length, 25);
-  const sparse = [...names, '028_crm_calendar_events.sql', '030_crm_showing_integrity.sql', '032_calendar_event_properties.sql'];
+  const sparse = [...names, '028_crm_attachments.sql', '029_crm_calendar_events.sql', '030_crm_showing_integrity.sql', '032_calendar_event_properties.sql', '033_calendar_event_command_idempotency.sql', '035_calendar_event_property_feedback.sql'];
   assert.equal(validateManifest({ version: 1, migrations: sparse }).length, 28);
-  assert.deepEqual(sparse.slice(-3).map(migrationVersion), [28, 30, 32]);
+  assert.deepEqual(sparse.slice(-6).map(migrationVersion), [28, 29, 30, 32, 33, 35]);
   assert.throws(() => validateManifest({ version: 1, migrations: names.slice(0, 22) }), /preserve.*prefix/);
   assert.throws(() => validateManifest({ version: 1, migrations: [...names, '027_out_of_order.sql', '026_out_of_order.sql'] }), /strictly increasing/);
   assert.throws(() => validateManifest({ version: 1, migrations: [...names, '025_duplicate.sql'] }), /strictly increasing/);
@@ -149,11 +151,11 @@ test('fresh install applies all 25 legacy migrations with unchanged ledger versi
 });
 
 
-test('upgrade from an existing 001–025 ledger appends sparse 028/030/032/033/035 without renumbering history', async t => {
+test('upgrade from an existing 001–025 ledger appends AP-01 sparse 028/029/030/032/033/035 without renumbering history', async t => {
   const f = await fixture(t);
   const legacy = await runMigrations(f.args);
   assert.equal(legacy.applied.length, 25);
-  const migrations = [...MIGRATIONS, '028_crm_calendar_events.sql', '030_crm_showing_integrity.sql', '032_calendar_event_properties.sql', '033_calendar_event_command_idempotency.sql', '035_calendar_event_property_feedback.sql'];
+  const migrations = [...MIGRATIONS, '028_crm_attachments.sql', '029_crm_calendar_events.sql', '030_crm_showing_integrity.sql', '032_calendar_event_properties.sql', '033_calendar_event_command_idempotency.sql', '035_calendar_event_property_feedback.sql'];
   for (const filename of migrations.slice(25)) {
     await writeFile(path.join(f.sqlDir, filename), `CREATE TABLE migration_test_${migrationVersion(filename)}(id integer);\n`);
   }
@@ -161,12 +163,12 @@ test('upgrade from an existing 001–025 ledger appends sparse 028/030/032/033/0
   const result = await runMigrations(f.args);
   assert.deepEqual(result.applied, migrations.slice(25));
   assert.deepEqual(f.state.ledger.slice(0, 25).map(row => row.version), Array.from({ length: 25 }, (_, i) => i + 1));
-  assert.deepEqual(f.state.ledger.slice(25).map(row => row.version), [28, 30, 32, 33, 35]);
+  assert.deepEqual(f.state.ledger.slice(25).map(row => row.version), [28, 29, 30, 32, 33, 35]);
   assert.deepEqual(f.state.ledger.slice(25).map(row => row.filename), migrations.slice(25));
   const commits = f.state.commits;
   const second = await runMigrations(f.args);
   assert.equal(second.applied.length, 0);
-  assert.equal(second.alreadyApplied, 30);
+  assert.equal(second.alreadyApplied, 31);
   assert.equal(f.state.commits, commits);
 });
 
