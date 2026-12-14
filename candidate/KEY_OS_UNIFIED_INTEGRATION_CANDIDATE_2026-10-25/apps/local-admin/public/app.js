@@ -187,6 +187,11 @@ async function crmRequest(path, options = {}) {
 async function loadBuyerMatching(leadId) {
   const state = crmState.matching;
   if (!leadId || (state.leadId === leadId && state.loading)) return;
+  if (state.leadId !== leadId) {
+    state.requirement = null;
+    state.shortlist = [];
+    state.suggestions = [];
+  }
   state.leadId = leadId;
   state.loading = true;
   state.error = '';
