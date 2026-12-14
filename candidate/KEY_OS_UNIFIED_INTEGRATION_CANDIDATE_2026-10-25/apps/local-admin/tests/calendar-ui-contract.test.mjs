@@ -20,7 +20,9 @@ test('calendar UI creates buyer meetings and multi-property showings through the
   assert.match(app, /name="propertyIds" multiple/);
   assert.match(app, /purpose==='showing'&&!propertyIds\.length/);
   assert.match(app, /crmRequest\('\/api\/crm\/calendar\/events',\{method:'POST',body\}\)/);
-  assert.match(app, /responsibleAgentId/);
+  assert.match(app, /Ответственный агент показа — текущий ответственный по заявке/);
+  assert.match(app, /сначала переназначьте лид/);
+  assert.doesNotMatch(app, /body\.responsibleAgentId/);
 });
 
 test('calendar UI exposes cancellation, completion, attendance and attendee responses', () => {
