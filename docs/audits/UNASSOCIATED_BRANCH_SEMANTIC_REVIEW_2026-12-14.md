@@ -6,10 +6,10 @@
 
 ## Executive result
 
-The 15 branches are not all disposable. They divide into:
-- **Already superseded by newer main source:** 7 branches.
+The 15 branches are not all disposable. After the archive and identity-spike checks, they divide into:
+- **Superseded by newer main source or a newer isolated spike:** 8 branches.
 - **Historical/duplicate documentation:** 4 branches (two policy-draft refs and two identical catalogue-review refs).
-- **Preserve for explicit follow-up:** 4 branches because they contain isolated features, security/CI work, or an archive artifact not safe to discard.
+- **Preserve for explicit follow-up:** 3 branches because they contain separate finance work or maintenance/security workflow decisions.
 
 No branch was deleted, no code was merged, and no tests were run as part of this review.
 
@@ -29,7 +29,7 @@ No branch was deleted, no code was merged, and no tests were run as part of this
 | `fix/interaction-command-lead-owner-scope-2026-10-31` | Adds assigned-lead row locking and prevents agent interaction/task creation outside the actor's current lead assignment. Current main has the same ownership recheck under a lead row lock and trusted actor boundary; main implementation is newer. | **SUPERSEDED BY MAIN.** Do not replace current repository with branch code. |
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | Contains a static catalogue review document. | **PRESERVE AS UNVERIFIED HISTORY.** The review's source attribution is incorrect; see corrected copy below. |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | Contains the exact same catalogue-review blob as the v1 branch (same Git SHA). | **DUPLICATE OF V1.** Keep one canonical historical copy; no second copy needed. |
-| `ops/rebuild-normalized-archive-v1` | 31 commits ahead; 15 changed files including normalized release ZIP/checksum, older authz/CRM HTTP versions, CI changes, and a PostgreSQL session resolver spike. Main authz and session proof are newer. Binary ZIP inventory: 196 entries in each archive, identical path sets, no branch-only/main-only entries, and only four entries with different CRC/size (`authz.mjs`, `crm-http.mjs`, `authz.test.mjs`, `crm-http.test.mjs`). Branch lockfile checksum manifest agrees for the Event Core root lockfile but differs for server and Local Admin lockfiles from main. | **ARCHIVE REVIEW COMPLETE — NO UNIQUE FILE PATHS.** Branch archive is not a source superset and its lockfile checksum manifest is stale relative to main. Do not replace main archive or source. Preserve branch until owner-approved cleanup; no content needs porting based on this inventory. |
+| `ops/rebuild-normalized-archive-v1` | 31 commits ahead; 15 changed files including normalized release ZIP/checksum, older authz/CRM HTTP versions, CI changes, and a PostgreSQL session resolver spike. Main authz and session proof are newer. Binary ZIP inventory: 196 entries in each archive, identical path sets, no branch-only/main-only entries, and only four entries with different CRC/size (`authz.mjs`, `crm-http.mjs`, `authz.test.mjs`, `crm-http.test.mjs`). Branch lockfile checksum manifest agrees for the Event Core root lockfile but differs for server and Local Admin lockfiles from main. | **SUPERSEDED / TECHNICAL BRANCH-RETIREMENT CANDIDATE.** The branch archive adds no paths and the differing entries are older source/test snapshots; its lockfile checksum manifest is stale relative to main. Do not replace main archive or source. No content needs porting; retire the branch only after owner approval. |
 | `spike/opaque-session-proof-v3` | Contains an older opaque-session proof and a dedicated spike workflow. Main's resolver has since gained idle-expiry enforcement and CSRF token-hash loading; the branch resolver lacks these. | **IMPLEMENTATION SUPERSEDED; WORKFLOW REVIEW.** Do not replace main's stronger proof. The branch-only workflow may be reviewed separately if CI capacity and need justify it. It is absent from main; it is a test-only workflow for the isolated spike, not production authentication wiring. |
 | `spike/postgres-trusted-session-resolver` | Adds an older candidate-path PostgreSQL cookie resolver. Main has a newer standalone session proof and authz composition; main's proof includes idle timeout and CSRF hash loading. | **SUPERSEDED SECURITY SPIKE.** Preserve history; no direct port. |
 
@@ -66,7 +66,7 @@ The copy prominently warns that its PR attribution is wrong and its technical fi
 
 - The lockfile repair workflow is restricted by an `if` guard to its own branch and pushes only to that branch, but requests repository `contents: write`; it should remain a one-off maintenance option, not be enabled broadly without review.
 - The contact-identity warning migration removes unique phone/email indexes and creates `key_contact_identity_warnings`; this changes duplicate-contact policy. The branch repository inserts warnings transactionally and returns warning counts/types. The migration filename `010_*` collides with main's existing `010_task_assignment_version.sql`, and its assumptions predate the current migration ledger.
-- The `ops/rebuild-normalized-archive-v1` ZIP is not byte-identical to main's release snapshot: branch blob SHA `82b291ae48967f53a4b2b934c050b07624432d22` (1,271,805 bytes), main blob SHA `b30f099ea1cc85fca99f00eaf9a4a97658b95201` (1,271,169 bytes). Both the ZIP contents and SHA manifests must be compared before any branch retirement.
+- The `ops/rebuild-normalized-archive-v1` ZIP is not byte-identical to main's release snapshot: branch blob SHA `82b291ae48967f53a4b2b934c050b07624432d22` (1,271,805 bytes), main blob SHA `b30f099ea1cc85fca99f00eaf9a4a97658b95201` (1,271,169 bytes). Its central directory was inspected: identical 196 paths and four older/different file entries; the branch lockfile checksum manifest is stale.
 
 ## Verification boundary
 
