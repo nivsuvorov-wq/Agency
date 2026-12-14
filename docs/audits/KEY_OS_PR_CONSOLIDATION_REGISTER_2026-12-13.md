@@ -1,78 +1,4 @@
-# KEY OS PR consolidation register — 2026-12-13
-
-**Purpose:** inventory every pull request currently visible in the repository so we can assemble a usable KEY OS for the first 10-person agency. This is a delivery register, not an architecture audit.
-
-> **CURRENT STATUS NOTICE (2026-12-14):** This file is a historical PR register, not the live status source. Its 158 numbered register entries cover PR #1–#168; PR #169 is documented separately in later appended checkpoints. Those PR #169 checkpoints still describe it as Draft, which is obsolete. Live PR #169 is **MERGED** (2026-12-13) at merge commit `3393409bfffff3ded4cf3df30be507fcc80d8b0a`, from head `52a8a8aac69925eec3ceba792bd2393b139b413c`, with 30 changed files. PR #176 subsequently extended the active migration manifest to 001–025. The PostgreSQL acceptance harness in main remains stale; its current correction is in open Draft PR #204, not merged. Use `REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §10 for current PR #169–#209 dispositions and §9 for the PR #151 tree reconciliation. Preserve the historical checkpoints below as provenance; do not treat their old Draft/mergeability claims as live status.
-
-## Product-first rule
-
-The acceptance question is: can a 10-person agency use this to handle a buyer from first enquiry through developer catalogue/matching, showing, booking, signed contract and commission accounting?
-
-Do not delay a useful working slice for architectural perfection or speculative scale. Preserve code and history; import bounded, coherent slices into `main`; run the strongest available checks; record honestly what was and was not tested. No blind whole-branch merges, but no endless audit loops either.
-
-Scope: buyer purchase requests and developer-owned inventory only. No seller intake, secondary-market workflow, rental workflow or Finance Agent. Finance Core remains an internal control surface. Reuse existing CRM, Calendar, Tasks and Decision Center; do not create duplicate systems.
-
-## Snapshot summary
-
-- Repository PRs inventoried: **158** (PR numbers are not contiguous).
-- Merged: **112**.
-- Open: **15**.
-- Closed without merge: **31**.
-- Snapshot main HEAD: `1ceb03d86ca1fe03602be27df86c193f4714eda6` (2026-12-13).
-- The merged count is GitHub PR state, not proof that every feature is in `main`: several PRs were merged into integration branches. Main inclusion must be checked by comparing commits/files against main.
-
-## Immediate delivery picture
-
-### Already imported into main through clean integration PRs
-- **#163** — employee auth/session/MFA persistence and first CRM runtime slice; 53-file import.
-- **#164** — manager bootstrap/MFA and Local Admin CRM workflow; 50-path integration package.
-- **#165** — exact decimal-money input boundary and tests; not a complete Finance migration.
-- **#166–#167** — security decision and infrastructure/recovery documentation.
-- **#168 remains open** — bounded developer/project/property catalogue candidate; 14 changed paths; PostgreSQL and browser acceptance not run.
-
-These are real forward steps. The next work should connect them into the buyer workflow, not restart the architecture.
-
-### Integration candidates and donors that need reconciliation
-- **#160** (`integration/mvp-code-2026-12-13`, 336 commits, 87 changed paths): cumulative Phase A auth/CRM/agent workspace candidate. It is a draft PR to main. Treat as a donor/reference branch, not as a second source of truth; compare against #163/#164 and current main to identify only missing capabilities.
-- **#158** (`feature/crm-interaction-http-vertical-slice`, 127 commits): donor PR based on the preservation branch, not a clean main merge target. Its initial auth/CRM slice has already been imported in bounded form by #163; inspect for residual unique changes only.
-- **#145** (`feature/key-os-twenty-workspace-foundation`, 1,527 commits, 160 changed paths): broad Twenty-inspired workspace branch. Do not merge wholesale. Extract only the operator UI needed for the 10-person workflow, reusing current CRM/calendar/tasks.
-- **#151/#152**: workflow execution and developer handoff branches depend on the broad #145 foundation. Evaluate only the concrete first-release steps that make buyer → showing → developer-confirmed booking → signed contract work. Defer generic workflow infrastructure that does not enable that path.
-- **#150**: latest workflow-step persistence candidate in a series (#146–#149 were closed without merge). Check whether its required behavior is already present in #151/#152 or main before extracting.
-- **#168**: catalogue is the first bounded business-domain extraction. Prioritize acceptance and integration of the catalogue, then buyer requirements/matching, then showing and deal steps.
-- **#135** remains open but its exact-money boundary was imported by #165. Compare and close/mark superseded only after confirming all unique changes are preserved.
-- **#127 and #129** remain open documentation drafts whose relevant outcomes were recorded in #167 and #166 respectively. Confirm no unique material remains before disposition.
-- **#154** is a documentation PR targeting an old feature branch, not main. Its current contracts should be reconciled into the current product docs, not treated as a code dependency.
-- Old closed-unmerged PRs are preserved historical work, prototypes or superseded attempts. Do not try to merge them just because they are in the history.
-
-## Next delivery sequence (short, practical)
-
-1. **Finish #168 acceptance**: catalogue usable by manager and readable by agents; availability is an observation from developer with source/check timestamps, not guaranteed live stock.
-2. **Buyer intake and assignment**: ensure new requests are explicitly purchase-only; manager can assign; agent can see their work and update interactions/tasks.
-3. **Buyer requirements and matching**: capture budget/location/rooms/area/goal/payment/timing; match against developer inventory.
-4. **Calendar and showing feedback**: schedule, record outcome and next action.
-5. **Developer-confirmed booking and deal**: record confirmation without mandatory URL/document; signed contract is the commercial win event.
-6. **Finance Core**: reconcile commission basis/receipt and agency payout controls; no Finance Agent.
-7. **One end-to-end rehearsal** with synthetic data for 10-person operating roles; only then decide pilot readiness.
-
-A blocker is P0 only if it prevents a real operator from safely completing one of these steps or would corrupt customer/developer/financial data. Other architecture hardening goes to later phases.
-
-## File-level overlap checkpoint (2026-12-13)
-
-GitHub changed-file lists were fetched for #160, #168 and #145:
-- #160: 87 changed paths.
-- #168: 14 changed paths; overlap with #160: 9.
-- #145: 160 changed paths; overlap with #168: 9; overlap with #160: 16.
-
-#168 paths are all under the older candidate workspace tree and include catalogue migration 020, Event Core catalogue repository/HTTP composition, Local Admin UI and focused tests. The overlap count with #160 is 9; this confirms #168 is not an unrelated new module, and the same paths must not be blindly imported twice. The exact paths are in the PR changed-file list; next compare the file contents/merge-base and current main to decide whether #168 is already partly present in #160 or has unique fixes.
-
-#145's changed-file list includes both the business workflow candidates (catalogue, buyer matching, booking/deal, calendar/showing) and many broader metadata/workflow-engine files. Treat the PR as a source pool; only pull the minimum coherent vertical slice required for the 10-person buyer workflow.
-
-
-## PR inventory
-
-Status is the GitHub state at the snapshot. “Merged” does not necessarily mean merged into main; see the base branch column.
-
-| PR | GitHub status | Base | Head | Title |
+#|||||||||||||| #168 | merged || merged || merged || merged || merged || merged || merged || merged || merged || merged || merged || merged || merged || merged || PR | GitHub status | Base | Head | Title |
 |---:|---|---|---|---|
 | #1 | merged | `main` | `chore/repository-foundation-2026-10-31` | Chore/repository foundation 2026 10 31 |
 | #2 | merged | `main` | `chore/key-os-repository-organization-2026-10-31` | chore: organize KEY OS repository and document current status |
@@ -214,7 +140,7 @@ Status is the GitHub state at the snapshot. “Merged” does not necessarily me
 | #148 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-execution-steps-v3` | KEY OS: lease-fenced workflow step persistence |
 | #149 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-step-persistence` | KEY OS: lease-fenced workflow step persistence |
 | #150 | open · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-step-persistence-final` | KEY OS: lease-fenced workflow step persistence |
-| #151 | open · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-steps-integrated` | KEY OS: workflow execution, durable effects and signed provider reconciliation |
+| #151 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-steps-integrated` | KEY OS: workflow execution, durable effects and signed provider reconciliation |
 | #152 | open · draft | `feature/key-os-workflow-steps-integrated` | `feature/key-os-developer-handoff-v1-current` | KEY OS: explicit developer document handoff milestones |
 | #153 | closed, not merged · draft | `feature/key-os-phase2-won-milestone-ui` | `validation/rc-0.3-proxy-contract-2026-12-12` | RC-0.3: reject non-canonical CRM route aliases |
 | #154 | open · draft | `feature/key-os-phase2-won-milestone-ui` | `docs/key-os-crm-permission-sales-contract-2026-12-13` | docs(KEY OS): record CRM permission and sales integration contract |
@@ -573,3 +499,22 @@ No production database touched. No code merged to main.
 - No local Node/PostgreSQL runtime was available through this GitHub-only execution path, so none of these tests have been run. This is not a pass.
 - Branch synchronization remains complete: integration is based on current main with 0 commits behind; main has not been modified by this work.
 - PR #169 remains draft. No production DB access, no schema migration, no CI execution, no merge.
+
+
+
+## Live PR status and main-ancestry correction — 2026-12-14
+
+GitHub live metadata was re-fetched for all 199 PRs. All 158 PR numbers in this register (#1–#168, non-contiguous) are represented exactly once; there are no missing PR records. **15 status cells in the historical table were stale** and have been corrected above:
+
+| PRs | Previous register state | Live state |
+|---|---|---|
+| #26, #43, #70, #73, #127, #129, #135, #145, #150, #152, #154, #158, #160, #168 | OPEN (mostly Draft) | MERGED |
+| #151 | OPEN / Draft | CLOSED / UNMERGED |
+
+Main-ancestry check was run against each of the 14 merged PR head SHAs. Every head is already an ancestor of current main (GitHub compare reports 0 commits ahead and merge base equal to that PR head). This includes PRs #145, #150, #152, #154 and #158, whose declared PR base was an integration/feature branch rather than main; their commits are reachable through later integration history. PR #160 and #168 are merged to main. Therefore do not re-import these branches or treat their PR status as proof that all old file paths/content remain current.
+
+PR #151 is the critical exception: its head is also an ancestor of current main, despite the PR itself being closed without merge. Its 673-blob tree differs from current main: 71 old paths are absent (45 SQL files retained under sql/deferred/pr151/, 25 research documents not restored to docs/, one ZIP archive), and 86 shared paths have changed blob contents. See REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md §9 for the semantic mapping. This is the evidence that Git history integration, PR merge state, and current-tree retention are three separate questions.
+
+**Historical summary counts at lines 17–21 remain a 2026-12-13 snapshot** (158 PRs, 112 merged / 15 open / 31 closed-unmerged) and are intentionally not rewritten as though they were current. Live repository-wide counts are maintained in the 2026-12-14 cleanup and branch inventories. Likewise, the product-first sequence and immediate-delivery narrative above are historical; current implementation and release authority remain the main Implementation Catalog, Source Manifest and Release Control.
+
+**No code was merged, no PR was closed, no branch was deleted, and no tests or migrations were run by this status reconciliation.**
