@@ -397,8 +397,8 @@ The Local Admin BFF parses the upstream Event Core response as JSON and returns 
 
 ### Disposition
 
-1. **Confirmed safe minimization candidate:** task list response should be narrowed to the five fields consumed by the current UI, unless a documented in-scope caller is found. PR #209 currently removes only `description`; do not mark the task projection fully minimized yet.
-2. **Confirmed safe minimization candidate:** Buyer Matching GET should stop returning unused shortlist note/audit metadata and internal SQL metric fields; requirement notes must remain because the UI consumes them. Add exact repository and HTTP projection assertions before treating this as complete.
-3. **Confirmed safe minimization candidate:** catalogue reads need not transfer `created_by`/`updated_by` because no current UI caller reads them. Developer contact fields and displayed catalogue descriptions remain subject to FIELD-05 / free-text policy; do not alter them silently.
+1. **PR #209 candidate:** the active task-list query is narrowed to the five fields consumed by the current UI (`id,title,due_at,priority,status`); task detail separately omits `description`. Scope and composite pagination are unchanged. Assertions are authored, NOT_RUN.
+2. **PR #209 candidate:** Buyer Matching requirement/shortlist reads select only fields consumed by the UI. The HTTP handler now allowlists suggestion fields (`id,project_name,unit_number,developer_name,city,price,currency,matchingV2`), keeping raw SQL metrics available to repository parity tests but not exposing them to the browser. Tests are authored, NOT_RUN.
+3. **Remaining candidate:** catalogue reads need not transfer `created_by`/`updated_by` because no current UI caller reads them. Developer contact fields and displayed catalogue descriptions remain subject to FIELD-05 / free-text policy; do not alter them silently.
 4. Mutation response bodies that are discarded by the current UI may be narrowed after the response contract is explicitly fixed; this is lower priority than read-path field minimization.
 5. All findings above are source-confirmed only. Tests remain `AUTHORED_NOT_RUN`; no runtime/BFF/browser/PostgreSQL acceptance is claimed.
