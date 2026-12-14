@@ -23,45 +23,54 @@ export function unwrapOuterTransaction(sql) {
   return sql.replace(leading, '$1').replace(trailing, '\n');
 }
 
+const IMMUTABLE_MIGRATION_PREFIX = [
+  '001_init.sql',
+  '002_phone_key_normalization.sql',
+  '003_crm_interactions_tasks.sql',
+  '004_responsible_user_fk.sql',
+  '005_crm_audit_events.sql',
+  '006_audit_append_only.sql',
+  '007_phone_key_ru_normalization.sql',
+  '008_scope_list_order_indexes.sql',
+  '009_relational_integrity_constraints.sql',
+  '010_task_assignment_version.sql',
+  '011_crm_deals.sql',
+  '012_finance_core.sql',
+  '013_employee_sessions.sql',
+  '014_employee_credentials.sql',
+  '015_argon2_phc_parameter_order.sql',
+  '016_login_rate_limit_buckets.sql',
+  '017_lead_assignment.sql',
+  '018_employee_mfa_state.sql',
+  '019_employee_auth_challenges.sql',
+  '020_crm_history_integrity.sql',
+  '021_background_job_queue.sql',
+  '022_lead_request_type_purchase.sql',
+  '023_real_estate_catalog.sql',
+  '024_buyer_matching.sql',
+  '025_buyer_matching_v2_requirement_metadata.sql'
+];
+
 export function validateManifest(manifest) {
   if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.migrations)) {
     throw new Error('Unsupported or malformed migration manifest.');
   }
-  const expected = [
-    "001_init.sql",
-    "002_phone_key_normalization.sql",
-    "003_crm_interactions_tasks.sql",
-    "004_responsible_user_fk.sql",
-    "005_crm_audit_events.sql",
-    "006_audit_append_only.sql",
-    "007_phone_key_ru_normalization.sql",
-    "008_scope_list_order_indexes.sql",
-    "009_relational_integrity_constraints.sql",
-    "010_task_assignment_version.sql",
-    "011_crm_deals.sql",
-    "012_finance_core.sql",
-    "013_employee_sessions.sql",
-    "014_employee_credentials.sql",
-    "015_argon2_phc_parameter_order.sql",
-    "016_login_rate_limit_buckets.sql",
-    "017_lead_assignment.sql",
-    "018_employee_mfa_state.sql",
-    "019_employee_auth_challenges.sql",
-    "020_crm_history_integrity.sql",
-    "021_background_job_queue.sql",
-    "022_lead_request_type_purchase.sql",
-    "023_real_estate_catalog.sql",
-    "024_buyer_matching.sql",
-    "025_buyer_matching_v2_requirement_metadata.sql"
-  ];
-  if (manifest.migrations.length !== expected.length ||
-      manifest.migrations.some((name, index) => name !== expected[index])) {
-    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–025.');
+  const names = manifest.migrations;
+  if (names.length < IMMUTABLE_MIGRATION_PREFIX.length ||
+      IMMUTABLE_MIGRATION_PREFIX.some((name, index) => names[index] !== name)) {
+    throw new Error('Migration manifest must preserve the immutable, ordered migration prefix 001–025.');
   }
-  if (manifest.migrations.some(name => !/^\d{3}_[a-z0-9_]+\.sql$/.test(name) || /preflight/i.test(name))) {
+  if (names.some(name => typeof name !== 'string' || !/^\\d{3}_[a-z0-9_]+\\.sql$/.test(name) || /preflight/i.test(name))) {
     throw new Error('Manifest contains an invalid migration filename or a preflight script.');
   }
-  return manifest.migrations;
+  if (new Set(names).size !== names.length) {
+    throw new Error('Migration manifest contains duplicate filenames.');
+  }
+  const numericPrefixes = names.map(name => Number(name.slice(0, 3)));
+  if (numericPrefixes.some((prefix, index) => index > 0 && prefix <= numericPrefixes[index - 1])) {
+    throw new Error('Migration filename prefixes must be strictly increasing; append new migrations without renumbering history.');
+  }
+  return names;
 }
 
 export async function runMigrations({ client, migrationsDir, manifestPath, environment, confirmedDatabase, expectedMigrationRole, runtimeDatabaseUrl }) {
