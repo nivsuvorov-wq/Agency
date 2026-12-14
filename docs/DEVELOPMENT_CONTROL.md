@@ -75,10 +75,12 @@ Do not add calendar, deal lifecycle, finance, CFO, marketing automation, generic
 
 **A-01 remains `SOURCE_MOUNTED / ACCEPTANCE_PENDING`.** Do not downgrade this status based on source presence or unclassified CI failures. Resume with the existing suites when Actions capacity is available; run PostgreSQL only on a verified disposable database; then perform the synthetic browser walkthrough.
 
-## Next queue (not active until A-01 is accepted)
+## Verification backlog and development queue
 
-1. **A-02 — Buyer Matching acceptance:** verify the existing requirement → matching → shortlist path against its approved role scope, migrations 024–025, SQL/JS parity and held-showing guard. Reuse the existing evaluator and repositories; no second matching engine.
-2. **A-03 — Calendar/showing integration:** wire existing repositories and contracts into the accepted runtime only after A-02 dependencies are clear.
+A-01 remains an open acceptance gate, but its deferred test execution does not freeze all implementation work. Development may continue on the next bounded task while A-01's evidence is pending, provided the new work does not silently depend on unverified A-01 behavior.
+
+1. **A-02 — Buyer Matching implementation review and acceptance preparation:** work only on the existing requirement → matching → shortlist path. Verify the approved role scope, migrations 024–025, SQL/JS parity and held-showing guard by targeted source inspection; fix only concrete defects found. Reuse the existing evaluator and repositories; no second matching engine. Runtime, PostgreSQL and browser acceptance remain pending until the relevant test capacity is available.
+2. **A-03 — Calendar/showing integration:** wire existing repositories and contracts into the runtime after A-02 dependencies and contracts are clear.
 3. **A-04 — Booking → signed contract → documents:** connect existing deal/lifecycle/document modules; `won` remains manager-confirmed signed contract only.
 4. **A-05 — Finance Core:** connect documentary commission basis and actual receipts to the existing finance source; keep commission, receipt, accrual and payout distinct.
 
@@ -86,9 +88,14 @@ This queue is deliberately short. Reprioritize only when acceptance evidence or 
 
 ## Current change policy
 
-- One active task: A-01 only.
-- No new architecture audit, broad refactor, repository cleanup, or parallel feature work during A-01.
-- Reuse the existing code and tests; do not duplicate modules.
-- Non-blocking findings go to the relevant existing backlog and do not interrupt A-01.
+- One active implementation task at a time. A-01 remains `ACCEPTANCE_PENDING`; it is not represented as passed or production-ready while tests are deferred.
+- While Actions quota is unavailable, continue bounded implementation work and prepare PRs; do not trigger Actions or use shared/production databases.
+- Do not start a second implementation task until the current task's scope is delivered as a reviewable PR or explicitly blocked.
+- No new architecture audit, broad refactor, repository cleanup, or unrelated parallel feature work.
+- Reuse existing code, contracts, migrations and tests; do not duplicate modules or create competing sources of truth.
+- Every PR must state its scope, changed behavior, files/components, checks actually performed, exact commit SHA, and checks deferred until Actions capacity returns.
+- Keep a deferred verification ledger by PR/commit: unit/contract, integration/PostgreSQL, HTTP/BFF, browser and relevant acceptance checks. Do not mark any level passed without evidence.
+- When Actions capacity returns, run the applicable checks against the exact PR head/candidate SHAs, then rerun the required integrated acceptance on the final candidate SHA. Fix observed failures with narrow follow-up changes.
+- Non-blocking findings go to the relevant existing backlog and do not interrupt the active task.
 - Do not claim runtime, PostgreSQL, browser, security, or production readiness without corresponding evidence.
-- After A-01, record only the tested SHA, checks passed/failed, unverified layers, blockers, and the one next task.
+- After each task, report: task, changed files/behavior, checks and results with SHA, unverified layers, blockers/risks, and one next task.
