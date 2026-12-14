@@ -1,7 +1,7 @@
 # KEY OS — showing feedback and next-action contract
 
 **Date:** 2026-12-11  
-**Status:** implementation contract / source reuse; INTERNAL_ONLY  
+**Status:** source implementation added in stacked candidate PR #185; NOT_RUNTIME_VERIFIED / INTERNAL_ONLY  
 **Scope:** completed held showing → buyer reaction → next task  
 **Canonical owner:** Event Core. Local Admin is a client/BFF only.
 
@@ -11,7 +11,7 @@ Reuse the existing `key_interactions` + `key_tasks` command path for the first s
 
 The existing command already supports a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency, one transaction, audit events and workflow-outbox occurrences.
 
-The missing piece is the authenticated user workflow: the calendar currently records attendance and can create a no-show recontact task, but it does not offer a dedicated feedback action for a held showing. The generic lead interaction form does not send `calendarEventId`, so it cannot currently create the event-linked showing feedback record.
+The generic lead interaction form remains unchanged and does not send `calendarEventId`. The stacked candidate adds a separate held-showing feedback form in the calendar view and extends the existing interaction command to accept an optional `calendarEventId`. This is source-wired in PR #185, not yet accepted in runtime.
 
 ## 2. Command contract
 
@@ -78,4 +78,4 @@ The action is hidden for other agents and managers. The form must retain its ide
 
 ## 7. Verification boundary
 
-Source-only implementation. Do not run local tests, GitHub Actions, PostgreSQL, browser automation, workers or deployment during the current verification freeze. Record tests as authored/not-run only if they are actually added. Runtime and production acceptance remain open.
+Source implementation and contract tests are authored in stacked PR #185. They have not been executed. Do not claim runtime acceptance. GitHub Actions capacity is unavailable; disposable PostgreSQL, browser automation, workers and deployment have not been run. Runtime and production acceptance remain open.
