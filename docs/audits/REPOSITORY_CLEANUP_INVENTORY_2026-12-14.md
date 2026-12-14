@@ -2,7 +2,8 @@
 
 **Snapshot date:** 2026-12-14  
 **Repository:** `nivsuvorov-wq/Agency`  
-**Main snapshot:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
+**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
+**Current main:** `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`  
 **Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
 
@@ -10,8 +11,8 @@
 
 | Item | Verified value |
 |---|---:|
-| Tracked files on main | 913 |
-| `docs/` files | 248 |
+| Tracked files on main | 915 |
+| `docs/` files | 250 |
 | Canonical `candidate/` tree | 559 |
 | Event Core subtree | 465 |
 | Local Admin subtree | 74 |
@@ -24,8 +25,8 @@
 | Internal release artifacts | 12 |
 | Branch refs | 229 |
 | PR records | 194 |
-| Open PRs | 14 (all Draft) |
-| Merged PRs | 134 |
+| Open PRs | 12 (all Draft) |
+| Merged PRs | 136 |
 | Closed without merge | 46 |
 
 Counts are path-based Git tree counts. They do not imply that every file is active runtime code or that tests have passed.
@@ -66,29 +67,29 @@ The canonical 024 and 025 paths remain in the active migration manifest. The arc
 
 ## 4A. Cleanup candidate tree after reconciliation
 
-The merged `main` tree contains 913 tracked files: 248 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. The cleanup adds six supporting documents and removes four exact duplicate paths.
+The merged `main` tree contains 915 tracked files: 250 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive tree response was complete (`truncated=false`). The cleanup adds six supporting documents and removes four exact duplicate paths.
 
-## 5. Current open PR reconciliation
+## 5. PR reconciliation — current open candidates and recent stabilization merges
 
-All 14 open PRs are Draft. Open means candidate work, not accepted functionality.
+All 12 open PRs are Draft. Open means candidate work, not accepted functionality. Base/head values below are live GitHub refs captured after the documentation merges.
 
-| PR | Base → head | Disposition |
-|---:|---|---|
-| #180 | `main` → `fix/sparse-migration-version-ledger` | Base of calendar/showing stack; keep. |
-| #181 | #180 → `feat/calendar-showing-migrations-028-032` | Dependent migration/repository layer; do not merge independently. |
-| #182 | #181 → `feat/calendar-showing-runtime-http` | Dependent Event Core HTTP layer. |
-| #183 | #182 → `feat/calendar-showing-local-admin-bff` | Dependent BFF route layer. |
-| #184 | #183 → `feat/calendar-showing-local-admin-ui` | Dependent Local Admin calendar UI. |
-| #186 | #184 → `feat/shortlist-to-showing-handoff` | Shortlist-to-showing handoff; base for #187. |
-| #187 | #186 → `feat/showing-feedback-runtime-http-ui` | Per-property showing feedback; parked source-only candidate. |
-| #196 | `feat/showing-feedback-runtime-http-ui` (`5f0a11e79823`) → `integrate/showing-event-feedback-and-property-reactions-2026-12-14` (`22bb434f4048`) | Distinct event-level feedback + next-task slice. DIRTY; 12 ahead / 42 behind. Preserve; reconcile conflicts before review. |
-| #188 | `main` → `chore/repository-cleanup-governance-2026-12-14` | MERGED at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`; 17 changed paths, six documents added, seven modified, four exact-blob duplicates removed. Branch retained as merge provenance. |
-| #189 | `main` → `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`279d522111b7`) | Supporting architecture evidence only; open Draft, documentation-only, 32 commits ahead / 0 behind. |
-| #190 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`279d522111b7`) → `docs/key-os-gate-a-acceptance-matrix-2026-12-14` (`eb1e8b937759`) | Supporting acceptance matrix only; its base must be refreshed after #189 is merged. Not an independent task queue or authorization to run tests. |
-| #192 | `main` → `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` (`3cf3d645c374`) | Consolidated Buyer Matching hardening from #191, #193, #194 and #195; source/test authored, not run. Refresh its base before review. |
-| #201 | `feat/showing-feedback-runtime-http-ui` (`0a3f16b7266a`) → `prep/ap01-calendar-migration-029-2026-12-14` (`d9393691d186`) | Deferred calendar 029 candidate; base for #202. |
-| #202 | `prep/ap01-calendar-migration-029-2026-12-14` (`d9393691d186`) → `prep/ap01-attachment-migration-028-2026-12-14` (`c6b5e37285a9`) | Deferred attachment 028 candidate; base for #204. |
-| #204 | `prep/ap01-attachment-migration-028-2026-12-14` (`1a9a4b2ff7e6`) → `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` (`c7ff22afe283`) | Final AP-01 reconciliation candidate; includes #197 inventory-boundary fix and #198 sequence update. Keep all AP-01 files deferred. |
+| PR | Base branch (SHA) | Head branch (SHA) | Status / disposition |
+|---:|---|---|---|
+| #180 | `main` (`5faf0c6eaf1a`) | `fix/sparse-migration-version-ledger` (`6663555eb02e`) | OPEN / DRAFT; base refresh required before review; base of calendar/showing stack. |
+| #181 | #180 (`6663555eb02e`) | `feat/calendar-showing-migrations-028-032` (`aafa7f2de07f`) | OPEN / DRAFT; dependent migration/repository layer; do not merge independently. |
+| #182 | #181 (`aafa7f2de07f`) | `feat/calendar-showing-runtime-http` (`937e85d625ec`) | OPEN / DRAFT; dependent Event Core HTTP layer. |
+| #183 | #182 (`937e85d625ec`) | `feat/calendar-showing-local-admin-bff` (`f1615e1fb336`) | OPEN / DRAFT; dependent BFF route layer. |
+| #184 | #183 (`f1615e1fb336`) | `feat/calendar-showing-local-admin-ui` (`d8064c432c20`) | OPEN / DRAFT; dependent Local Admin calendar UI. |
+| #186 | #184 (`d8064c432c20`) | `feat/shortlist-to-showing-handoff` (`9301f89eef35`) | OPEN / DRAFT; shortlist-to-showing handoff; base for #187. |
+| #187 | #186 (`9301f89eef35`) | `feat/showing-feedback-runtime-http-ui` (`46ac0477d9e0`) | OPEN / DRAFT; per-property showing feedback; parked source-only candidate. |
+| #192 | `main` (`5faf0c6eaf1a`) | `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` (`3cf3d645c374`) | OPEN / DRAFT; Buyer Matching hardening; refresh base before review; source/tests authored, not run. |
+| #196 | `feat/showing-feedback-runtime-http-ui` (base `5f0a11e79823`) | `integrate/showing-event-feedback-and-property-reactions-2026-12-14` (`22bb434f4048`) | OPEN / DRAFT / DIRTY; 12 ahead / 42 behind; distinct event-level feedback + next-task slice. Preserve and reconcile conflicts before review. |
+| #201 | #187 (`46ac0477d9e0`) | `prep/ap01-calendar-migration-029-2026-12-14` (`ccc5b8038841`) | OPEN / DRAFT; deferred calendar 029 candidate; base for #202. |
+| #202 | #201 (`ccc5b8038841`) | `prep/ap01-attachment-migration-028-2026-12-14` (`1a9a4b2ff7e6`) | OPEN / DRAFT; deferred attachment 028 candidate; base for #204. |
+| #204 | #202 (`1a9a4b2ff7e6`) | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` (`c7ff22afe283`) | OPEN / DRAFT; final AP-01 reconciliation candidate. Keep all AP-01 files deferred and active manifest 001–025. |
+| #188 | `main` | `chore/repository-cleanup-governance-2026-12-14` (`82be8cb3da1f`) | MERGED at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`; 17 paths, four exact-blob duplicates removed. |
+| #189 | `main` | `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`51d06c8e6475`) | MERGED at `374fd99797cc529fe2400143d2f97049061972bf`; architecture evidence and inventory reconciliation. |
+| #190 | `main` | `docs/key-os-gate-a-acceptance-matrix-2026-12-14` (`7a9021eb9922`) | MERGED at `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`; 49-check matrix remains PREPARED / NOT EXECUTED. |
 
 ### Dependency rules
 
