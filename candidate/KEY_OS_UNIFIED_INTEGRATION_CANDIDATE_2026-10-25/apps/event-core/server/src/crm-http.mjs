@@ -313,6 +313,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           buyerMatchingRepository.get(principal, leadId),
           buyerMatchingRepository.suggest(principal, leadId, { limit: 20 })
         ]);
+        if (!current && !suggestions) return fail(404, 'not_found');
         return json(200, {
           requirement: current?.requirement || suggestions.requirement || null,
           shortlist: current?.items || [],
