@@ -822,6 +822,25 @@ Disposition for all rows: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`. The no-op
 
 **Result:** 95/95 individually checked; 0 associated PRs; 94 documentation-changing commits; 1 empty/no-op commit; 0 application-source changes. The 95 are now fully classified by purpose and changed path. Combined with the 46 previously checked direct-main commits in §§13.1A–13.1B, all 141 single-parent direct-main commits in the 335-commit delta have SHA-level PR-association checks complete.
 
+### 13.1D Historical-prefix SHA inventory — batch 01 (10 commits)
+
+This batch covers the next ten commits inspected in the pre-application-source-baseline history walk. For every SHA, the GitHub commit record, parent list, changed-file list and `GET /commits/{sha}/pulls` association were checked. PR association was then corroborated against the PR's commit list for exact SHA membership.
+
+| SHA | Parent count | Changed path / observed tree effect | PR association | Classification / disposition |
+|---|---:|---|---|---|
+| `28a09e643eb818ca91f9e8b9671bc758664d5ee5` | 1 | `docs/architecture/KEY_OS_LEAD_ASSIGNMENT_COMMAND_CONTRACT_DRAFT_v0.1.md` (+1/-1) | #43; exact PR commit-list membership | Historical documentation: specify lead-scoped manager handoff preview endpoint. Retain as merged-PR provenance. |
+| `73570ad8695b1e1e84612ebccdbd63cd321f8034` | 1 | Empty changed-file list | #43; exact PR commit-list membership | Empty/no-op historical commit inside merged PR #43. Retain as provenance; no tree change. |
+| `1657f091c97c5be100753d5a46605f0e46ceeed6` | 1 | `docs/architecture/KEY_OS_LEAD_ASSIGNMENT_COMMAND_CONTRACT_DRAFT_v0.1.md` (+1) | #43; exact PR commit-list membership | Historical documentation: link task lifecycle policy gate. Retain as merged-PR provenance. |
+| `8d80bd6e3aa4d88c23f94b392d0ab7b2ab643bc4` | 1 | `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md` (+2/-1) | #43; exact PR commit-list membership | Historical documentation: link task lifecycle policy gate in decision register. Retain. |
+| `510e7be8e5920ee456e464c7c9c4f9aa627cb10d` | 1 | `docs/audits/KEY_OS_IDENTITY_AUTHORIZATION_WIRING_AUDIT_2026-10-31.md` (+1/-1) | #43; exact PR commit-list membership | Historical documentation: link task lifecycle policy gate in identity/authorization audit. Retain. |
+| `715893b94529e00e9ae5b37d23c12393bfe26fb3` | 1 | `docs/architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DRAFT_2026-10-31.md` (+5/-1) | #43; exact PR commit-list membership | Historical documentation: separate task recipient and status mutation policy. Retain. |
+| `16a6cf82095d1e717cd45bd59ce37d39a1d522ae` | 1 | Added `docs/operations/MINIMUM_OPERATING_MEASUREMENT_BASELINE_2026-10-31.md` (+180) | #26; exact PR commit-list membership | Historical operating-model document: minimum operating measurement baseline. Retain as merged-PR provenance. |
+| `15a07883a479bed790d62ebebabedd9953832c63` | 1 | `docs/strategy/HIGH_PERFORMANCE_REAL_ESTATE_AGENCY.md` (+5) | #26; exact PR commit-list membership | Historical documentation: link minimum operating measurement baseline from agency strategy. Retain. |
+| `5d85e46131265826f8adb8685198459563e772de` | 1 | Added `docs/strategy/AGENCY_PROJECT_DIAGNOSTIC_REGISTER_2026-10-31.md` (+141) | #26; exact PR commit-list membership | Historical project diagnostic register. Retain as merged-PR provenance. |
+| `65a6ce2afca2193fea56120c4fe61d3a2ab2470a` | 1 | `docs/strategy/HIGH_PERFORMANCE_REAL_ESTATE_AGENCY.md` (+4) | #26; exact PR commit-list membership | Historical documentation: link diagnostic register from strategy. Retain. |
+
+**Batch result:** 10/10 SHAs checked; all have exactly one parent; 9 have documentation-tree changes and 1 is empty/no-op; 6 are exact members of merged PR #43 and 4 are exact members of merged PR #26; 0 application-source changes. PR #43 is titled “docs: reconcile CRM architecture, permissions and identity evaluation”; PR #26 is titled “docs: high-performance real estate agency operating model”. Both PRs are closed as merged and report merge commit `ea09a46df4c1984426d6d4fdcd8368dd6509b4b8`. These commits are historical PR-owned commits, not direct-main unassociated commits. No deletion or history rewrite is proposed.
+
 ### 13.2 Live open-PR refs and comparisons
 
 All 233 branch refs and all 199 PR records were re-read from GitHub. The 13 open PRs remain Draft. The comparison rows below are the last verified snapshot against main `9710b3177aea`; current main has since advanced documentation-only to `c83e113ce1c2`. Refresh all 13 comparisons before any branch operation. Comparisons must use live branch ref SHAs for both base and head, not stale base.sha values cached in PR metadata.
