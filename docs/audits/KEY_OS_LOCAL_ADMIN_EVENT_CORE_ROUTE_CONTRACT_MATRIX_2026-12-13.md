@@ -293,6 +293,7 @@ Source blobs checked:
 - Buyer Matching repository: `63d9734e6426b49d8131ddfd9b7d17aa407f9376`
 - Interaction repository: `39028217b20dcda1c09f322b386bb96c74c72fc1`
 - Manual lead repository: `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596`
+- PR #209 Buyer Matching response-minimization candidate: repository `4c32a4237db4d78f03c8202004a0782e58b72bca`; tests `1ff55c16549eea0f7d12b02eccd2a0f798d65c56`.
 
 | UI caller | Request contract | Response envelope / projection |
 |---|---|---|
@@ -300,7 +301,7 @@ Source blobs checked:
 | Lead workspace | GET; `limit` (1–100), optional `before` lead cursor | `{ items }`; agent projection includes contact ID/name/phone/email under assigned-lead scope; manager projection omits all four contact fields and returns agency-wide lead fields only. |
 | Assignable agents | GET; `limit` (1–100); manager + `lead.assign` | `{ items }`; each row is `id, display_name, email`. |
 | Agent task workspace | GET; `limit` (1–100), optional `before` task cursor; agent-only | `{ items }`; projection is `id, contact_id, lead_id, interaction_id, title, description, assigned_to, created_by, due_at, priority, status, created_at, updated_at`. `description` is currently returned by main although the UI does not render it; PR #209 proposes removing it (AUTHORED_NOT_RUN). |
-| Buyer Matching panel | GET; no query/body; purchase-lead scope | `{ requirement, shortlist, suggestions }`; requirement currently comes from `SELECT *`; shortlist rows include item status/position/note/timestamps plus property, project and developer display fields. |
+| Buyer Matching panel | GET; no query/body; purchase-lead scope | `{ requirement, shortlist, suggestions }`. Main currently returns the full requirement row via `SELECT *` and shortlist metadata/property fields beyond the UI's use. PR #209 candidate narrows requirement to the 15 form fields consumed by `renderBuyerMatchingPanel` (retains `id` internally only for the shortlist join) and shortlist to `id,status,unit_number,price,currency,project_name,city,developer_name`. Candidate source blob `4c32a4237db4d78f03c8202004a0782e58b72bca`; regression test blob `1ff55c16549eea0f7d12b02eccd2a0f798d65c56`; tests NOT_RUN. |
 | Buyer requirement save | POST; only `propertyType, city, districts, budgetMin, budgetMax, roomsMin, roomsMax, areaMinSqm, areaMaxSqm, paymentMethods, mortgagePreferred, desiredMoveIn, notes, status, propertyTypeExplicit, criterionImportance, requestId` | `{ requirement, shortlist }`; repository owns normalization/range/enum validation. `notes` is free text. |
 | Catalogue dependent developer read | GET; `limit=100` | `{ items, limit, offset }`; developer projection: `id, name, legal_name, website, phone, email, description, status, created_by, updated_by, created_at, updated_at, version`. |
 | Catalogue dependent project read | GET; `limit=100` | `{ items, limit, offset }`; project projection: `id, developer_id, name, city, address, description, website, status, created_by, updated_by, created_at, updated_at, version`. |
@@ -316,7 +317,7 @@ Source blobs checked:
 
 **Reconciliation boundary / open items**
 - The UI caller, BFF allowlist, Event Core route validator and response envelope are now cross-referenced for all 17 call sites. The table does not yet claim every nested response field is consumed safely by the UI.
-- `buyer_requirement` currently returns the full requirement row from `SELECT *`; review the exact native/free-text projection before treating that read as field-minimized.
+- On main, `buyer_requirement` returns the full requirement row from `SELECT *` and shortlist rows include fields the UI does not consume. PR #209 now contains a candidate allowlist projection matching the exact fields consumed by the UI; it retains notes because the form reads/writes them, and keeps the requirement ID internal for the shortlist join. Tests are authored, NOT_RUN.
 - Catalogue detail uses the generic record renderer; developer `phone/email` are returned to both roles and remain FIELD-05 owner decision.
 - Active task list/detail returns `description`; PR #209 proposes removing it. Main remains unchanged until that candidate is accepted.
 - The BFF rejects unknown/duplicate query keys and disallowed methods before forwarding. Event Core also validates route-specific bodies; do not infer direct-server exposure from the UI route map.
