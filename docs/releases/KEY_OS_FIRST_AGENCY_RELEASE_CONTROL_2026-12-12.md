@@ -80,7 +80,7 @@ Gate 0 remains frozen until repository stabilization is accepted. After that, re
 
 ## 3. Single ordered backlog
 
-Only the first open item is active. Later items are not parallel work queues.
+Only the first eligible item becomes active. If its prerequisite is blocked, no development item is active; later items are not parallel work queues.
 
 | Order | Item | Status | Exit condition |
 |---:|---|---|---|
