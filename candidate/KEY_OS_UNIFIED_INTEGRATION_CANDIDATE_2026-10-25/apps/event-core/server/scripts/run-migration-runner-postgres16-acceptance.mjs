@@ -4,7 +4,7 @@ import os from 'node:os';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
-import { runMigrations } from '../src/migration-runner.mjs';
+import { migrationVersion, runMigrations } from '../src/migration-runner.mjs';
 
 function sameTarget(leftValue, rightValue) {
   const left = new URL(leftValue);
@@ -199,7 +199,7 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      historyRefused = /versions unknown to this manifest/.test(error.message);
+      historyRefused = /unknown, missing, or out-of-order|versions unknown to this manifest/.test(error.message);
     }
     if (!historyRefused) throw new Error('Runner did not refuse an unknown migration-history entry.');
   } finally {
