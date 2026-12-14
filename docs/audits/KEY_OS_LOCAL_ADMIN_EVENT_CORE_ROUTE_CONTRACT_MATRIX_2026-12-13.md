@@ -240,7 +240,7 @@ These are authored PostgreSQL acceptance specifications. They have not been exec
 
 **This section is the current bounded source snapshot and supersedes the older nine-caller summary in §§1–3.** Historical rows above remain provenance for earlier source versions; they are not current-main evidence.
 
-**Main:** `3d6d360215804f553adcf8559eb8f2dd3d80764e`
+**Current main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; **application-source snapshot inspected:** `3d6d360215804f553adcf8559eb8f2dd3d80764e` (intervening commits are documentation-only).
 
 | Component | Current main blob SHA |
 |---|---|
