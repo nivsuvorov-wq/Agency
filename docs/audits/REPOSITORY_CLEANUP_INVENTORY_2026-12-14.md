@@ -240,7 +240,7 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 | #189 | Subordinate end-to-end KEY OS architecture evidence | MERGED | Audit evidence only; subordinate to the implementation catalog and Release Control. |
 | #190 | Subordinate KEY OS acceptance matrix | MERGED | Acceptance criteria only; not evidence that tests or release gates passed. |
 | #191 | Buyer Matching V2 PostgreSQL fixture/top-k acceptance | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
-| #192 | Buyer Matching V2 hardening and acceptance coverage | OPEN / DRAFT | Independent main-based candidate (5 ahead / 298 behind at baseline bc3a40); stale against current main; no test execution or merge. |
+| #192 | Buyer Matching V2 hardening and acceptance coverage | OPEN / DRAFT | Independent main-based candidate (5 ahead / 299 behind at baseline 26e3330); stale against current main; no test execution or merge. |
 | #193 | Explain held-showing requirements in Buyer Matching UI | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
 | #194 | Buyer Matching cross-agent authorization tests | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
 | #195 | Buyer Matching V2 evidence in CRM UI | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
@@ -257,17 +257,17 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 | #206 | RC-0.3 current-main route/authorization evidence | MERGED | Evidence-only documentation. Does not approve or activate RC-0.3. |
 | #207 | Named-action policy on lead reads | CLOSED / UNMERGED | Superseded by #209, which carries named-action gates plus read-model field projection changes. |
 | #208 | Reconcile repository inventories after RC-0.3 evidence merge | MERGED | Integrated inventory refresh using the existing post-stabilization branch. |
-| #209 | Named lead-read policy across CRM read routes | OPEN / DRAFT | 9 ahead / 64 behind main at baseline bc3a40; current candidate includes read-action gates, response-field projection, task-list projection and Buyer Matching read projection. Not merged or accepted. |
+| #209 | Named lead-read policy across CRM read routes | OPEN / DRAFT | 9 ahead / 65 behind main at baseline 26e3330; current candidate includes read-action gates, response-field projection, task-list projection and Buyer Matching read projection. Not merged or accepted. |
 
-**Open-PR snapshot at baseline `bc3a40db8b45` (2026-12-14):** #180 6/298; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/298; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/64 (ahead/behind). All 13 are Draft. The comparisons use each PR's live declared base/head refs. Main-based PRs #180, #192 and #209 are diverged; the other open PRs form stacked chains. Refresh comparisons again before any branch operation.
+**Open-PR snapshot at baseline `26e3330f5065` (2026-12-14):** #180 6/299; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/299; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/65 (ahead/behind). All 13 are Draft. The comparisons use each PR's live declared base/head refs. Main-based PRs #180, #192 and #209 are diverged; the other open PRs form stacked chains. Refresh comparisons again before any branch operation.
 
 **PR #169–#209 overall disposition:** 13 merged PRs (#169, #170, #171, #174, #175, #176, #178, #188, #189, #190, #205, #206, #208); 15 closed-unmerged PRs retained as superseded/intermediate history; 13 open Draft PRs retained as parked candidates. No PR was merged or closed during this inventory.
 ## 11. Live main refresh after documentation-only reconciliation
 
-- Live main at this refresh: `c88d3c1e7d01b73f60e3f143c083a8235a3cb243`.
-- Reachable commit count at this refresh: **6,642** (66 full pages of 100 plus 42 on page 67).
+- Live main immediately before this refresh: `26e3330f5065335834e14b1ec977a94c9c66a719`.
+- Reachable commit count immediately before this refresh: **6,650** (66 full pages of 100 plus 50 on page 67).
 - Tree remains **915 tracked blobs** and **250 docs/** files; the document blob uniqueness check remains 250/250.
 - Live refs remain **233**; live PR records remain **199** (139 merged, 47 closed-unmerged, 13 open).
 - Application-source baseline remains `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. All commits after the 5a4a9af documentation baseline listed in this inventory are documentation-only reconciliation updates; no application source, workflow path, SQL migration or test file was changed.
-- The current open-PR ahead/behind figures in §10 were captured at e330200fc682e02a87cba59dbb8083a0e8811c59 and are explicitly historical comparison values. Refresh them from live base/head refs before any branch operation.
+- The current open-PR ahead/behind figures in §10 were refreshed against live base/head refs at main baseline `26e3330f5065335834e14b1ec977a94c9c66a719`; they are still a snapshot and must be refreshed before any branch operation.
 - No PR was merged or closed, no branch was deleted, no test or migration was executed, and no CI workflow was dispatched during this refresh.
