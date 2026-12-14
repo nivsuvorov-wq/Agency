@@ -4,6 +4,10 @@
 **Branch:** `feature/key-os-phase2-won-milestone-ui`  
 **Status:** TEST INVENTORY — existing test source inspected; no test command or CI was run.
 
+
+
+> **Authority / execution boundary (2026-12-14):** This is a specialist inventory of authored positive/negative test sources and policy evidence. It is not a current task list or proof of execution. Current source/wiring state is in the Implementation Catalog; current authorization task order is only in Release Control. RC-0.3 is DEFERRED BY OWNER while SYNC-0 is active. All listed tests remain AUTHORED_NOT_RUN unless an exact-SHA execution record is added after separate explicit owner authorization.
+
 ## 1. Purpose
 
 Define which authorization boundaries already have test source and which negative cases remain unproven. “Test exists” means source contains a test; it does not mean the test has passed on the current commit. This document must not be interpreted as runtime acceptance.
