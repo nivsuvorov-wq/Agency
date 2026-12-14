@@ -50,7 +50,7 @@
 - [Repository cleanup inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — классификация файлов, PR и подтверждённых дубликатов.
 - [Git branch inventory](audits/GIT_BRANCH_INVENTORY_2026-12-14.md) — branch refs, связи с PR и SHA snapshot.
 - [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — ветки без текущей связи с открытыми PR; уникальные изменения и решения по сохранению.
-- [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — исторический register PR #1–#168 plus separate PR #169 checkpoints; live status and dispositions #169–#209 are in Repository Cleanup Inventory §10.
+- [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — PR #1–#168 inventory; 15 stale status rows were reconciled against live GitHub on 2026-12-14, while its original summary counts remain a historical snapshot. PR #169–#209 live dispositions are in Repository Cleanup Inventory §10; PR #151 tree reconciliation is in §9.
 
 ## Устаревшие управляющие документы и исторические snapshots
 
