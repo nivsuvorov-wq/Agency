@@ -659,3 +659,103 @@ document.addEventListener('submit', async event => {
   } catch (error) { errorNode.textContent = error.message; }
   finally { if (button.isConnected) button.disabled = false; }
 });
+
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'crmBuyerMatchingForm') return;
+  event.preventDefault();
+  const data = new FormData(form);
+  const button = form.querySelector('button[type="submit"]');
+  const errorNode = form.querySelector('.crm-form-error');
+  const numberOrNull = name => {
+    const raw = String(data.get(name) ?? '').trim();
+    return raw === '' ? null : Number(raw);
+  };
+  const splitList = name => String(data.get(name) || '').split(',').map(value => value.trim()).filter(Boolean);
+  const criterionImportance = {};
+  for (const [field, key] of [['requiredCity', 'city'], ['requiredBudget', 'budget'], ['requiredRooms', 'rooms'], ['requiredArea', 'area']]) {
+    if (data.get(field) === 'on') criterionImportance[key] = 'required';
+  }
+  const mortgageValue = data.get('mortgagePreferred');
+  const body = {
+    requestId: crypto.randomUUID(),
+    city: String(data.get('city') || '').trim(),
+    districts: splitList('districts'),
+    budgetMin: numberOrNull('budgetMin'),
+    budgetMax: numberOrNull('budgetMax'),
+    roomsMin: numberOrNull('roomsMin'),
+    roomsMax: numberOrNull('roomsMax'),
+    areaMinSqm: numberOrNull('areaMinSqm'),
+    areaMaxSqm: numberOrNull('areaMaxSqm'),
+    propertyType: String(data.get('propertyType') || 'apartment'),
+    propertyTypeExplicit: data.get('propertyTypeExplicit') === 'on',
+    criterionImportance,
+    paymentMethods: splitList('paymentMethods'),
+    mortgagePreferred: mortgageValue === '' ? null : mortgageValue === 'true',
+    desiredMoveIn: data.get('desiredMoveIn') || null,
+    notes: String(data.get('notes') || ''),
+    status: 'active'
+  };
+  if (Object.entries(body).some(([key, value]) => ['budgetMin', 'budgetMax', 'roomsMin', 'roomsMax', 'areaMinSqm', 'areaMaxSqm'].includes(key) && value !== null && !Number.isFinite(value))) {
+    errorNode.textContent = 'Проверьте числовые диапазоны.';
+    return;
+  }
+  button.disabled = true;
+  errorNode.textContent = '';
+  try {
+    await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/buyer-matching', {
+      method: 'PUT',
+      body
+    });
+    toast('Потребности покупателя сохранены.');
+    await loadBuyerMatching(form.dataset.leadId);
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
+document.addEventListener('click', async event => {
+  const addButton = event.target.closest('[data-buyer-matching-add]');
+  if (addButton) {
+    const leadId = addButton.dataset.leadId;
+    const propertyId = addButton.dataset.buyerMatchingAdd;
+    if (!leadId || !propertyId) return;
+    addButton.disabled = true;
+    try {
+      await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/buyer-matching/shortlist', {
+        method: 'POST',
+        body: { propertyId, requestId: crypto.randomUUID(), position: crmState.matching.shortlist.length }
+      });
+      toast('Объект добавлен в короткий список.');
+      await loadBuyerMatching(leadId);
+    } catch (error) {
+      toast(error.message, 'error');
+      addButton.disabled = false;
+    }
+    return;
+  }
+
+  const saveStatus = event.target.closest('[data-buyer-shortlist-save]');
+  if (saveStatus) {
+    const itemId = saveStatus.dataset.buyerShortlistSave;
+    const row = saveStatus.closest('[data-buyer-shortlist-row]');
+    const select = row?.querySelector('[data-buyer-shortlist-status]');
+    const leadId = crmState.matching.leadId;
+    if (!itemId || !select || !leadId) return;
+    saveStatus.disabled = true;
+    try {
+      await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/buyer-matching/shortlist/' + encodeURIComponent(itemId), {
+        method: 'PATCH',
+        body: { requestId: crypto.randomUUID(), status: select.value }
+      });
+      toast('Статус объекта обновлён.');
+      await loadBuyerMatching(leadId);
+    } catch (error) {
+      toast(error.message, 'error');
+      saveStatus.disabled = false;
+    }
+  }
+});
