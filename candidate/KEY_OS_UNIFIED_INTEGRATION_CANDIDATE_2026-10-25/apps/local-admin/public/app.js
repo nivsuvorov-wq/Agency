@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', calendar: { from: new Date().toISOString().slice(0,10), to: new Date(Date.now()+13*86400000).toISOString().slice(0,10), items: [], properties: [], loading: false, error: '', propertiesError: '' }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', calendar: { from: new Date().toISOString().slice(0,10), to: new Date(Date.now()+13*86400000).toISOString().slice(0,10), items: [], properties: [], draft: null, loading: false, error: '', propertiesError: '' }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -211,7 +211,7 @@ function renderBuyerMatchingPanel(lead) {
   const field = (name,label,value,type='text',attrs='') => '<label class="crm-bm-field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
   const shortlist = state.shortlist.map(item =>
     '<article class="crm-bm-item"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div>'+
-    '<span class="crm-bm-disposition">'+esc(({proposed:'Предложен',presented:'Показан',interested:'Интересен',rejected:'Отказ',removed:'Убран'}[item.status]||item.status))+'</span></article>'
+    '<span class="crm-bm-disposition">'+esc(({proposed:'Предложен',presented:'Показан',interested:'Интересен',rejected:'Отказ',removed:'Убран'}[item.status]||item.status))+'</span><button type="button" class="outline-button" data-bm-showing="'+esc(item.property_id)+'">Запланировать показ</button></article>'
   ).join('');
   const suggestions = state.suggestions.map(item => {
     const m=item.matchingV2||{}, disposition={qualified:'Подходит',needs_review:'Нужна проверка',near_match:'Есть расхождение'}[m.disposition]||'Нет оценки';
@@ -261,14 +261,14 @@ async function loadCalendarEvents(){
 function renderCalendarWorkspace(){
   const cal=crmState.calendar,manager=crmState.user?.role==='manager';
   const leads=crmState.leads||[],purchaseLeads=leads.filter(lead=>lead.request_type==='purchase'),agents=crmState.agents||[];
-  const leadOptions=purchaseLeads.map(lead=>'<option value="'+esc(lead.lead_id)+'">'+esc((lead.interest||'Запрос покупателя')+' · '+(lead.contact_name||lead.lead_id))+'</option>').join('');
-  const propertyOptions=cal.properties.map(p=>'<option value="'+esc(p.id)+'">'+esc((p.project_name||'ЖК')+' · '+(p.unit_number||'Объект')+(p.building?' · '+p.building:''))+'</option>').join('');
+  const leadOptions=purchaseLeads.map(lead=>'<option value="'+esc(lead.lead_id)+'" '+(cal.draft?.leadId===lead.lead_id?'selected':'')+'>'+esc((lead.interest||'Запрос покупателя')+' · '+(lead.contact_name||lead.lead_id))+'</option>').join('');
+  const propertyOptions=cal.properties.map(p=>'<option value="'+esc(p.id)+'" '+(cal.draft?.propertyIds?.includes(p.id)?'selected':'')+'>'+esc((p.project_name||'ЖК')+' · '+(p.unit_number||'Объект')+(p.building?' · '+p.building:''))+'</option>').join('');
   const agentOptions=agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.display_name||a.email||a.id)+'</option>').join('');
   const startDefault=new Date(Date.now()+86400000);startDefault.setMinutes(0,0,0);const endDefault=new Date(startDefault.getTime()+3600000);
   const form='<form id="crmCalendarCreateForm" class="crm-panel crm-catalog-form">'+
     '<h3>Новая встреча или показ</h3><div class="crm-catalog-fields">'+
     '<label><span>Заявка покупателя</span><select name="leadId" required>'+(leadOptions||'<option value="" selected disabled>Нет доступных заявок на покупку</option>')+'</select></label>'+
-    '<label><span>Тип события</span><select name="eventPurpose"><option value="meeting">Встреча</option><option value="showing">Показ объекта</option></select></label>'+
+    '<label><span>Тип события</span><select name="eventPurpose"><option value="meeting" '+(!cal.draft?'selected':'')+'>Встреча</option><option value="showing" '+(cal.draft?'selected':'')+'>Показ объекта</option></select></label>'+
     '<label><span>Название</span><input name="title" required maxlength="200" value="Встреча с покупателем"></label>'+
     '<label><span>Место / адрес</span><input name="location" maxlength="500"></label>'+
     '<label><span>Начало</span><input name="startsAt" type="datetime-local" required value="'+esc(calendarDateTimeValue(startDefault))+'"></label>'+
@@ -586,6 +586,13 @@ document.addEventListener('submit', async event => {
 
 
 document.addEventListener('click', async event => {
+  const scheduleBuyerShowing=event.target.closest('[data-bm-showing]');
+  if(scheduleBuyerShowing){
+    crmState.calendar.draft={leadId:crmState.selectedLeadId,propertyIds:[scheduleBuyerShowing.dataset.bmShowing]};
+    crmState.view='calendar';
+    await loadCalendarEvents();
+    return;
+  }
   const addBuyerProperty=event.target.closest('[data-bm-add]');
   if(addBuyerProperty){
     const button=addBuyerProperty,propertyId=button.dataset.bmAdd,leadId=crmState.selectedLeadId;
@@ -733,7 +740,7 @@ document.addEventListener('submit', async event => {
   button.disabled=true;errorNode.textContent='';
   try{
     await crmRequest('/api/crm/calendar/events',{method:'POST',body});
-    delete form.dataset.requestId;form.reset();toast('Событие календаря создано.');await loadCalendarEvents();
+    delete form.dataset.requestId;form.reset();crmState.calendar.draft=null;toast('Событие календаря создано.');await loadCalendarEvents();
   }catch(error){errorNode.textContent=error.message;}
   finally{if(button.isConnected)button.disabled=false;}
 });
