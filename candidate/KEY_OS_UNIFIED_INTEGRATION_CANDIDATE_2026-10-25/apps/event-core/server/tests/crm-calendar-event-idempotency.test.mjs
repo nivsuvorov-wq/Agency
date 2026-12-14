@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const migration = await readFile(new URL('sql/033_calendar_event_command_idempotency.sql', root), 'utf8');
+const migration = await readFile(new URL('sql/deferred/ap01/033_calendar_event_command_idempotency.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
 
 test('calendar command ledger is actor-scoped, immutable and stores the original result', () => {
