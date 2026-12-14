@@ -1,4 +1,4 @@
--- Canonical KEY OS migration 035: append-only, versioned reactions per property in a held showing.
+-- Deferred AP-01 migration 035: append-only, versioned reactions per property in a held showing.
 -- Depends on 029 calendar events, 030 showing integrity, and 032 event/property links.
 
 CREATE TABLE IF NOT EXISTS key_calendar_event_property_feedback (
