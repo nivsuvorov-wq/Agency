@@ -50,7 +50,7 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 - A complete shortlist status transition graph requires owner approval before any status-changing UI is re-enabled.
 - No-show recontact migration 031 remains intentionally deferred; no-show recontact task creation is not included in this stack. The held-showing feedback path must reject no-show and other-not-held outcomes.
 - Event-level feedback creates the existing interaction + next task atomically and appends audit events. Per-property feedback creates append-only version history and audit events. Workflow-trigger publication/outbox for per-property feedback is deliberately deferred; no new automation is enabled.
-- The inherited `crm-showing-feedback-source.test.mjs` still references absent migrations 063/064/065 and later projection contracts. It is unchanged from `main` and is a pre-existing test-suite reconciliation blocker; this stack does not claim that suite is green.
+- `crm-showing-feedback-source.test.mjs` has been reconciled in this PR: it now asserts the active migration 035, repository, HTTP/runtime, Local Admin BFF/UI and separation of event-level vs per-property feedback contracts. It no longer asserts absent migrations 063–065 or deferred buyer-shortlist projections. The Event Core test command still loads the full `tests/*.test.mjs` suite; execution remains pending, so this source reconciliation does not establish a green suite.
 - Reminder delivery and booking/commission workflows remain separate downstream work; held attendance and buyer reaction are evidence, not a booking or commission basis.
 
 ## Required acceptance sequence
