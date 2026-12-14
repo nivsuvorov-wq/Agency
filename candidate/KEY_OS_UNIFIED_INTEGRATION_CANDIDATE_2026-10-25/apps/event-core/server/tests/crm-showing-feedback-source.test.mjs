@@ -5,16 +5,17 @@ import { readFile } from 'node:fs/promises';
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
 
-test('active per-property feedback contract matches migration 035 and repository implementation',async()=>{
+test('deferred per-property feedback contract matches migration 035 and repository implementation',async()=>{
  const [manifest,migration,repository,repoTests,postgresAssertions]=await Promise.all([
   read('sql/migrations.manifest.json'),
-  read('sql/035_calendar_event_property_feedback.sql'),
+  read('sql/deferred/ap01/035_calendar_event_property_feedback.sql'),
   read('src/crm-showing-feedback-repository.mjs'),
   read('tests/crm-showing-feedback-repository.test.mjs'),
   read('tests/crm-showing-feedback-postgres-assertions.mjs')
  ]);
  const names=JSON.parse(manifest).migrations;
- assert.ok(names.includes('035_calendar_event_property_feedback.sql'));
+ assert.ok(!names.includes('035_calendar_event_property_feedback.sql'));
+ assert.equal(names.at(-1),'025_buyer_matching_v2_requirement_metadata.sql');
  assert.match(migration,/CREATE TABLE IF NOT EXISTS key_calendar_event_property_feedback/);
  assert.match(migration,/FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
  assert.match(migration,/BEFORE UPDATE OR DELETE[\s\S]*append_only/);
