@@ -241,3 +241,25 @@ test('calendar routes are explicitly allowlisted with strict query and mutation 
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/calendar/events/' + eventId + '?x=1', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: updateBody })).status, 400);
   assert.equal(calls.length, 5);
 });
+
+
+test('showing feedback routes are allowlisted with GET read and CSRF-protected POST', async () => {
+  const calls = [];
+  const eventId = '223e4567-e89b-42d3-a456-426614174000';
+  const propertyId = '323e4567-e89b-42d3-a456-426614174000';
+  const feedbackUrl = '/api/crm/leads/' + leadId + '/calendar-events/' + eventId + '/properties/' + propertyId + '/feedback';
+  const listUrl = '/api/crm/calendar/events/' + eventId + '/property-feedback';
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({url:String(url),options});
+    return new Response(JSON.stringify({items:[],item:{version:1}}),{status:200});
+  }});
+  assert.equal((await proxy({method:'GET',url:listUrl,headers:{cookie:sessionCookie}})).status,200);
+  assert.equal((await proxy({method:'GET',url:listUrl+'?role=manager',headers:{cookie:sessionCookie}})).status,400);
+  const body={reaction:'interested',notes:'Подходит',idempotencyKey:'feedback-001'};
+  assert.equal((await proxy({method:'POST',url:feedbackUrl,headers:{cookie:sessionCookie},body})).status,403);
+  assert.equal((await proxy({method:'POST',url:feedbackUrl,headers:{cookie:sessionCookie,'x-csrf-token':csrfToken},body})).status,200);
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].url,'http://127.0.0.1:8787'+feedbackUrl);
+  assert.equal(calls[1].options.method,'POST');
+  assert.deepEqual(JSON.parse(calls[1].options.body),body);
+});
