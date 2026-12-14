@@ -175,3 +175,22 @@ test('developer catalogue routes are allowlisted with query and mutation boundar
   assert.deepEqual(JSON.parse(calls[1].options.body), body);
   assert.equal((await proxy({ method: 'DELETE', url: path, headers: { cookie: sessionCookie } })).status, 405);
 });
+
+
+test('buyer matching routes are forwarded only through the authenticated CRM allowlist', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }});
+  const requirement = '/api/crm/leads/' + leadId + '/buyer-requirement';
+  const suggestions = '/api/crm/leads/' + leadId + '/matching-suggestions?limit=12';
+  assert.equal((await proxy({ method: 'GET', url: requirement, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal((await proxy({ method: 'GET', url: suggestions, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal((await proxy({ method: 'PUT', url: requirement, headers: { cookie: sessionCookie }, body: { city: 'Воронеж' } })).status, 403);
+  assert.equal((await proxy({ method: 'PUT', url: requirement, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { city: 'Воронеж' } })).status, 200);
+  assert.equal((await proxy({ method: 'GET', url: suggestions.replace('limit=12','role=manager'), headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal(calls.length, 3);
+  assert.equal(calls[2].options.method, 'PUT');
+  assert.equal(calls[2].options.headers['x-csrf-token'], csrfToken);
+});
