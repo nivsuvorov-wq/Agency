@@ -340,7 +340,7 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 
 **Snapshot:** main `d434aac697e565db803808e5bb7bed12134861f1`; 6652 reachable commits; 250 tracked docs/ blobs. This register lists every current docs/ path exactly once. Purpose is normalized from each document title and type; status is the operational disposition after header/index/source review. A reference designation does not authorize implementation.
 
-**Disposition counts:** HISTORICAL / SUPERSEDED: 1; DESIGN REFERENCE / NOT AUTHORITY: 60; TRAINING / PROFESSIONAL REFERENCE: 3; ARCHIVE REFERENCE: 1; ARCHITECTURE REFERENCE / VERIFY AGAINST CATALOG: 38; HISTORICAL REFERENCE: 46; CANONICAL / CURRENT: 26; UPDATE REQUIRED: 4; AUDIT EVIDENCE / SUBORDINATE: 20; SOURCE ASSET / PRESERVE: 3; FINANCE DESIGN / POLICY REFERENCE: 7; INFRASTRUCTURE / INTEGRATION REFERENCE: 4; OPERATING PROCESS / DESIGN REFERENCE: 1; RESEARCH REFERENCE / NOT IMPLEMENTATION: 23; SECURITY EVIDENCE / POLICY REFERENCE: 10; STRATEGY / RESEARCH REFERENCE: 3.
+**Disposition counts:** HISTORICAL / SUPERSEDED: 5; DESIGN REFERENCE / NOT AUTHORITY: 60; TRAINING / PROFESSIONAL REFERENCE: 3; ARCHIVE REFERENCE: 1; ARCHITECTURE REFERENCE / VERIFY AGAINST CATALOG: 31; HISTORICAL REFERENCE: 50; CANONICAL / CURRENT: 29; UPDATE REQUIRED: 4; AUDIT EVIDENCE / SUBORDINATE: 14; HISTORICAL / SNAPSHOT: 2; SOURCE ASSET / PRESERVE: 3; FINANCE DESIGN / POLICY REFERENCE: 7; INFRASTRUCTURE / INTEGRATION REFERENCE: 4; OPERATING PROCESS / DESIGN REFERENCE: 1; RESEARCH REFERENCE / NOT IMPLEMENTATION: 23; SECURITY EVIDENCE / POLICY REFERENCE: 10; STRATEGY / RESEARCH REFERENCE: 3.
 
 | File | Purpose / role | Disposition | Authority / replacement |
 |---|---|---|---|
@@ -594,5 +594,9 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 | docs/strategy/VORONEZH_PROPERTY_SUPPLY_INITIAL_SNAPSHOT_2026-10-31.md | VORONEZH PROPERTY SUPPLY INITIAL SNAPSHOT 2026-10-31 — reference / source material | HISTORICAL REFERENCE | No exact successor asserted; retain as reference and do not treat as active authority. |
 | docs/strategy/VORONEZH_REAL_ESTATE_COMPETITOR_LANDSCAPE_PRELIMINARY_2026-10-31.md | VORONEZH REAL ESTATE COMPETITOR LANDSCAPE PRELIMINARY 2026-10-31 — reference / source material | HISTORICAL REFERENCE | No exact successor asserted; retain as reference and do not treat as active authority. |
 | docs/WORKING_AGREEMENT.md | WORKING AGREEMENT — operating rules | CANONICAL / CURRENT | No exact successor asserted; retain as reference and do not treat as active authority. |
+
+
+
+**Manual authority corrections:** The CRM Deal Entity contract and Unified Finance Domain decision are owner-approved canonical models despite their older filename dates. The Real Estate Request/Property matrix is the corrected owner scope baseline. Donor roadmaps, prior readiness/capability snapshots, the older buyer-journey matrix and PR preservation registers are historical or superseded; their successor relationships are stated in the per-file rows. These overrides supersede filename/date-only heuristics.
 
 **Deletion decision:** zero DELETE_CANDIDATE entries. All 250 docs/ files have unique blob SHAs. Historical or superseded documents remain in main as provenance unless a separate owner-approved archive/removal decision is made. The 25 PR #151 documents absent from current docs/ are separately mapped in §9.4.
