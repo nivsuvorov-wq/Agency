@@ -809,3 +809,28 @@ The owner-approved booking boundary remains unchanged: a developer-confirmed boo
 | Authorization to edit or execute SQL / merge PRs | **NOT GRANTED** |
 
 **AP-01 remains PREPARATION IN PROGRESS.** This update is documentation-only. No SQL, application source, runtime route, migration manifest or existing PR was changed. No test or database command was run. PR #187 and PR #197 remain untouched.
+
+
+### 17.7 Migration-runner and PostgreSQL acceptance harness parity gate
+
+Static source inspection at the same main baseline found that the runner and its two acceptance layers are not all synchronized:
+
+| Component | Main blob SHA | Current contract |
+|---|---|---|
+| `src/migration-runner.mjs` | `5047cf5c413094a6c487e6f6573d59c265fee8e5` | `validateManifest()` hardcodes the exact ordered filename list 001–025; each ledger `version` is the 1-based manifest position, while `filename` is stored and checksum-verified separately |
+| `tests/migration-runner.test.mjs` | `a78fab78cc223c568b2441669886c9fe62ebfc3b` | Unit fixture and fresh-install assertions already use 25 migrations |
+| `scripts/run-migration-runner-postgres16-acceptance.mjs` | `7008e139ec9501ae31223f42e5f2155f83085a25` | Rollback recovery and final-ledger assertions still expect the old 001–023 sequence |
+| `docs/audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md` | `17090ed662622309d29f51ad53672b64acf6688d` | Several descriptions and examples still state 001–023 |
+
+**Concrete acceptance-harness mismatch:** the PostgreSQL script injects a deliberate failure into migration 023 after 001–022, which remains a valid rollback checkpoint. But after restoring the original SQL it expects only migration 023 to apply and expects a final 23-row ledger. The current manifest contains 025, so recovery will apply 023, 024 and 025; the expected applied count is three, and the final ledger count is 25. The script also inserts its synthetic unknown-history row at version 24, which now collides with the real migration 024 ledger row after a complete run. Its unknown-version probe must use a free version after the current manifest (or another explicitly impossible history shape), then remove that row in cleanup.
+
+**Required parity work before PostgreSQL acceptance:**
+1. Update the acceptance harness recovery expectation to the exact pending suffix 023–025, with 22 previously applied entries and 25 final entries.
+2. Move the synthetic unknown-history probe away from occupied version 24 and assert the expected refusal without leaving test residue.
+3. Update the runner audit/status documentation from 001–023 to the actual 001–025 manifest, including the current expected PostgreSQL schema checks.
+4. When AP-01 adds migrations, update `validateManifest()`, its unit fixture and counts, the PostgreSQL harness rollback/recovery/ledger assertions, and the migration-runner documentation in the same bounded change.
+5. Decide the meaning of numeric prefixes versus ledger versions. The runner assigns ledger version by manifest position and verifies the exact filename; it does not currently parse the filename prefix into the ledger version. If the canonical manifest preserves gaps such as 031 or 034, document and test that ordinal-ledger rule. Alternatively, choose a contiguous canonical filename sequence before freezing the manifest. Do not silently assume filename prefix and ledger version are interchangeable.
+
+The runner itself verifies PostgreSQL 16+, separate migration/runtime roles, explicit non-production environment/database confirmation, advisory serialization, checksum identity, unknown/out-of-order history refusal, and transactional DDL plus ledger insertion. Those are useful implemented source safeguards, but the test harness mismatch above means the full PostgreSQL acceptance script is not currently reliable against the 001–025 manifest.
+
+**Status:** static source mismatch confirmed; no code or harness was modified and no unit/PostgreSQL test was executed.
