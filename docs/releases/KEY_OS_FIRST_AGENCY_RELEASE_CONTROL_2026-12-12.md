@@ -108,7 +108,7 @@ Only the first eligible item becomes active. If its prerequisite is blocked, no 
 **Bounded source trace completed:** current authenticated Local Admin workspace has 17 direct `crmRequest()` call sites; the current BFF has 15 explicit CRM route patterns. Every observed call resolves to an allowlisted path/method/query contract. Exact component SHAs and the route crosswalk are recorded in the current-main refresh of `KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md`.
 
 Current source refs:
-- Main: `3d6d360215804f553adcf8559eb8f2dd3d80764e`
+- Current main after documentation reconciliation: `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` (application-source snapshot inspected: `3d6d360215804f553adcf8559eb8f2dd3d80764e`; intervening changes are documentation only).
 - Local Admin UI: `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0`
 - Local Admin BFF: `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`
 - Event Core HTTP: `78342539c6dfb989189b54251260a24f052ea433`
@@ -121,17 +121,21 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 **Policy reconciliation completed in source documentation:**
 - D-05 §17 confirms agent/manager catalogue read and manager-only create/update, with no delete.
 - Buyer Matching capabilities `buyer_requirement.update`, `buyer_shortlist.add` and `buyer_shortlist.update` are recorded as owner-accepted through PR #178, with agent current-assigned purchase-lead scope and manager agency-wide purchase-lead scope. PR #178 remains merged but runtime-unverified.
+- FIELD-04 remains OPEN: current manager lead projections omit contact PII; the only current contact detail handler is agent-only and assigned-lead scoped, and is not exposed by the Local Admin BFF. Whether managers should receive contact detail is an owner policy/UX decision.
 - FIELD-05 remains OPEN: developer phone/email are returned and rendered to both roles. No projection change is authorized by this source trace.
+- Free-text policy remains OPEN for lead interest, task descriptions, buyer requirement/shortlist notes and catalogue descriptions/source notes. The field-level response map records what is returned and rendered; no masking, retention or content-policy change is inferred.
 
-**Not closed:** complete route × role × record × field projection; free-text policy; exhaustive request/response schema assertions; wrong-record/parent and field-level negative acceptance. Existing tests remain AUTHORED_NOT_RUN.
+**Completed source mapping:** role-specific lead projections, task/agent-directory/catalogue/buyer-matching/assignment response fields and current UI consumption are now recorded in the route contract matrix. This is static source evidence only.
+
+**Not closed:** owner decisions FIELD-04/FIELD-05; free-text content/retention policy; minimization decision for returned-but-unused fields; exhaustive request/response schema assertions; wrong-record/parent and field-level negative acceptance. Existing tests remain AUTHORED_NOT_RUN.
 
 **Focused source correction candidate:** PR #207 adds the missing `lead.read.assigned` / `lead.read.agency` named-action checks to lead list and detail HTTP handlers before repository access. The existing repository assignment/agency predicates remain independent. Positive/negative HTTP tests are authored, NOT_RUN; keep #207 Draft until the agreed Actions reset and exact-head test evidence. No merge or runtime acceptance is claimed.
 
 ### Remaining output
 
-1. Complete role × record × field projection for the 17 current authenticated-workspace callers, starting with catalogue developer contact fields (FIELD-05) and free-text/native-field exposure. Do not mask fields or widen access without an owner decision.
-2. Reconcile every caller's request/response schema against Event Core validation and repository projections; record exact path/ref and status.
-3. Finish positive/negative case mapping for wrong role, wrong record/parent, wrong owner/assignee, unsupported action, forbidden field and invalid state.
+1. Resolve owner policy decisions FIELD-04 (manager contact detail), FIELD-05 (developer phone/email visibility) and free-text content/retention/visibility. Do not mask or widen fields until decisions are explicit.
+2. Decide whether to minimize returned-but-unused fields (notably task description, shortlist note, assignment-preview task metadata and mutation response bodies) after confirming supported consumers.
+3. Finish exhaustive request/response schema assertions and positive/negative case mapping for wrong role, wrong record/parent, wrong owner/assignee, unsupported action, forbidden field and invalid state.
 4. Keep BFF allowlists, Event Core validators and UI controls aligned. A visible UI control is not permission; BFF blocking is not proof of complete product wiring.
 5. Label each row as source-confirmed, authored-not-run or runtime-accepted. Runtime-accepted requires actual execution on the exact candidate SHA.
 
@@ -202,4 +206,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** continue RC-0.3 with exact role × record × field projection for the 17 current authenticated-workspace callers, beginning with FIELD-05 and free-text/native-field exposure. Keep PR #207 Draft until its tests can run on the exact head after Actions quota resets. Reuse the current route trace; do not repeat a repository-wide audit or expand feature scope.
+**Immediate next action:** continue RC-0.3 by closing the remaining policy/contract gaps (FIELD-04, FIELD-05, free-text and response minimization) using the now-complete first-pass field map. Keep PR #207 Draft until its tests can run on the exact head after Actions quota resets. Reuse the current route trace; do not repeat a repository-wide audit or expand feature scope.
