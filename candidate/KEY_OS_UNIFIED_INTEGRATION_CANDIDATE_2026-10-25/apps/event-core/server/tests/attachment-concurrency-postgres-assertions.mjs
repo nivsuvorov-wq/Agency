@@ -46,7 +46,7 @@ async function createFixture(client, pool, label) {
   const newOwnerId = user('new-');
   const bookingAgentId = user('booking-');
   const managerId = user('manager-');
-  const phone = '+7 999 ' + suffix.replaceAll('-', '').slice(0, 7);
+  const phone = '+7 999 ' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
   const contact = await client.query(
     'INSERT INTO key_contacts (name,phone,email) VALUES ($1,$2,$3) RETURNING id',
     [`Attachment Race ${label}`, phone, `attachment-race-${suffix}@example.test`]
@@ -123,7 +123,9 @@ async function runAssignmentRace(client, pool, fixture, operation, operationWait
   let barrierHeld = false;
   let triggerInstalled = false;
   let assignmentPromise;
+  let assignmentOutcome;
   let operationPromise;
+  let operationOutcome;
   const assignmentRepository = createLeadAssignmentRepository(pool, {
     authorize: async ({ actor, action }) => actor.active === true &&
       actor.role === 'manager' && action === 'lead.reassign',
@@ -157,23 +159,34 @@ async function runAssignmentRace(client, pool, fixture, operation, operationWait
       reason: 'Coverage change',
       taskHandoffs: []
     });
+    assignmentOutcome = assignmentPromise.then(
+      value => ({ status: 'fulfilled', value }),
+      reason => ({ status: 'rejected', reason })
+    );
     await waitForLock(client, "query ILIKE '%UPDATE key_leads%'",
       'assignment must hold the lead row and pause before committing the new owner');
 
     operationPromise = operation();
+    operationOutcome = Promise.resolve(operationPromise).then(
+      value => ({ status: 'fulfilled', value }),
+      reason => ({ status: 'rejected', reason })
+    );
     await waitForLock(client, operationWaitPredicate,
       'the protected repository operation must wait on the assignment-held parent lock');
 
     await barrier.query('SELECT pg_advisory_unlock($1::bigint)', [barrierKey]);
     barrierHeld = false;
-    const assignment = await assignmentPromise;
-    const operationResult = await Promise.allSettled([operationPromise]);
-    assert.equal(assignment.assigneeId, fixture.newOwnerId);
-    return { assignment, operation: operationResult[0] };
+    const assignmentResult = await assignmentOutcome;
+    if (assignmentResult.status === 'rejected') throw assignmentResult.reason;
+    const operationResult = await operationOutcome;
+    assert.equal(assignmentResult.value.assigneeId, fixture.newOwnerId);
+    return { assignment: assignmentResult.value, operation: operationResult };
   } finally {
     if (barrierHeld) await barrier.query('SELECT pg_advisory_unlock($1::bigint)').catch(() => {});
-    if (assignmentPromise) await Promise.allSettled([assignmentPromise]);
-    if (operationPromise) await Promise.allSettled([operationPromise]);
+    if (assignmentOutcome) await assignmentOutcome;
+    else if (assignmentPromise) await Promise.allSettled([assignmentPromise]);
+    if (operationOutcome) await operationOutcome;
+    else if (operationPromise) await Promise.allSettled([operationPromise]);
     if (triggerInstalled) {
       await client.query('DROP TRIGGER key_test_pause_attachment_reassignment ON key_leads').catch(() => {});
       await client.query('DROP FUNCTION key_test_pause_attachment_reassignment()').catch(() => {});
@@ -272,7 +285,15 @@ export async function assertAttachmentConcurrency(client, pool) {
       signedAt: new Date(Date.now() - 60_000).toISOString(),
       evidenceAttachmentId: retentionFixture.attachmentId
     });
-    await confirmationEntered;
+    const confirmationState = await Promise.race([
+      confirmationEntered.then(() => ({ status: 'entered' })),
+      transitionPromise.then(
+        value => ({ status: 'finished', value }),
+        error => ({ status: 'failed', error })
+      )
+    ]);
+    assert.equal(confirmationState.status, 'entered',
+      confirmationState.error?.message || 'contract confirmation must reach its authorization gate');
     deletionPromise = retentionFixture.attachments.delete(
       retentionFixture.manager, retentionFixture.attachmentId
     );
