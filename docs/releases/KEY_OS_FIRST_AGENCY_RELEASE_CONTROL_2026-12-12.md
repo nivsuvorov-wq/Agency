@@ -17,44 +17,43 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 
 ## 2. Current state — source of truth
 
-**Current branch:** `main`  
-**Base `main` HEAD before consolidation:** `1b9e4449c586a6a424eef891296955c9bd2c3046`  
-**Control consolidation commit:** `52bbb7675072b879931cdb96142700e160c497d6`  
-**Historical snapshot commit:** `148bd524bac7d453be4946289b7c41671adbcd4f`  
-**Control file blob before this consolidation:** `d6da9ea88307aaeb0df258903d453a9c008937a1`
+**Source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — last complete application-source/tree inventory. Subsequent `main` commits in this reconciliation stream update control/documentation only; check the live `main` ref before any code change.
 
 ### Repository stabilization — mandatory prerequisite before Gate 0
 
 **Status:** `ACTIVE / PARTIAL`. This is repository hygiene and evidence reconciliation, not a new product roadmap.
 
-Verified snapshot before this control update:
-- `main`: `3e841d8e1f5ff2882e004feeabec87f53cbec455`
-- Tracked files: 911; `docs/`: 242; canonical candidate tree: 561; Event Core: 467; Local Admin: 74.
+**Verified source snapshot**
+- Tracked files: 911; `docs/`: 242; canonical `candidate/`: 561; Event Core: 467; Local Admin: 74.
+- Event Core: 130 server source modules, 147 test files, 102 SQL files; active manifest contains 001–025.
 - Branch refs: 229.
-- Pull requests: 194 total — 15 open (all Draft), 133 merged, 46 closed without merge.
+- PR records: 194 total — 15 open (all Draft), 133 merged, 46 closed without merge.
 
-Completed reconciliation actions:
-- Closed 10 PRs whose changes were explicitly superseded and preserved in a surviving candidate: #185, #191, #193, #194, #195, #197, #198, #199, #200 and #203.
-- Consolidated Buyer Matching follow-ups #191–#195 into PR #192. Current head: `63bf9a0b07aba356d937ba1e5a439efe5de625f4`. The consolidated source/tests are authored, not run.
-- Carried the developer-owned inventory boundary correction from #197 into PR #204. Its current source no longer updates `key_properties`, `key_property_history` or property lifecycle audit records. Current #204 head: `87506b71938c937755855afff6ecc8d790c0f8f4`.
-- Carried the current AP-01 migration sequence reconciliation from #198 into #204. Active manifest remains 001–025; 028/029/030/032/033/035 remain deferred and unregistered.
-- Confirmed four exact duplicate paths proposed for removal by cleanup PR #188: duplicate ZIP, duplicate root object-capability registry source, duplicate deferred migration 024 and duplicate deferred migration 062. They are identical by Git blob SHA to retained canonical files. The removals are still on the cleanup PR branch, not in `main`.
+**Completed**
+- Closed 10 explicitly superseded PRs after preserving their unique changes in surviving candidates: #185, #191, #193, #194, #195, #197, #198, #199, #200 and #203.
+- Consolidated Buyer Matching follow-ups #191, #193, #194 and #195 into #192. Source/tests are authored, not run. PR #178 remains the merged Buyer Matching implementation; do not reimplement it.
+- Carried the developer-owned inventory boundary correction and attachment-first AP-01 sequence into #204. The final candidate keeps the active manifest at 001–025 and AP-01 migrations 028/029/030/032/033/035 deferred.
+- PR #188 is the single repository-cleanup candidate. It refreshes README, AGENTS, docs index, Working Agreement, implementation catalog, source manifest and cleanup/branch inventories to the same Release Control and source baseline.
+- PR #188 removes four exact-blob duplicates: the duplicate ZIP, root object-capability registry copy, deferred migration 024 copy and deferred migration 062 copy. Canonical copies remain. These removals are candidate-only until #188 is reviewed and merged.
+- The PR #188 tree has 913 tracked files: 248 docs, 559 candidate, 465 Event Core, 74 Local Admin, 100 Event Core SQL, 29 archive and 13 ZIP files. This is distinct from the 911-file main source snapshot.
+- `docs/DEVELOPMENT_CONTROL.md` is absent from both current `main` and the #188 branch; no competing control document exists in the current tree.
+- All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. #189/#190 are supporting documentation only; #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
 
-Remaining stabilization work:
-- PR #188 is the cleanup vehicle, but its current head `67bd41e27729ef33cda77babba7b9ad98779e984` is based on the older `f725d9b` snapshot and is five commits behind current `main`. Its proposed `docs/DEVELOPMENT_CONTROL.md` conflicts with this Release Control and must not survive. Refresh README, AGENTS, docs index, implementation catalog, source manifest and cleanup/branch inventories to the current control and current GitHub state.
-- PRs #189 and #190 are documentation-only descendants of #188. Their architecture/acceptance material may be retained as supporting evidence, but must be labelled subordinate to this Release Control; their `Gate A` wording is not an independent task sequence or authorization to run acceptance.
-- PR #196 contains distinct event-level held-showing feedback + next-task changes, but is `DIRTY` and 42 commits behind its #187 base. Preserve it; do not merge or discard it until the conflict is reconciled.
-- PRs #180–#187, #201, #202 and #204 form one dependent calendar/showing/attachment candidate stack. Do not merge intermediate migration states independently. The final #204 tree keeps AP-01 migrations deferred. All remain Draft and unaccepted.
-- Branch refs are not being deleted in this pass. The connected GitHub operations currently available do not expose a branch-delete action; safe deletion candidates must remain documented until a supported deletion path is available. Closed PRs do not imply their branches were deleted.
+**Remaining**
+1. Refresh PR #188 against the latest documentation-only `main` commits and verify zero commits behind; then review its 19-file diff and the four exact duplicate removals as one cleanup package.
+2. Keep #188 Draft/unmerged until owner review. Do not merge by inference.
+3. After #188 is accepted, refresh the stacked documentation PRs #189/#190 against their current bases. Reconcile the current mergeability conflict in #189.
+4. PR #192 currently has a mergeability conflict; reconcile against current `main` before any merge. PR #196 remains DIRTY and must be preserved until its base conflict is resolved.
+5. Branch refs have not been deleted. The available GitHub connection has no branch-delete operation; 124 merged-PR-head refs are only technical deletion candidates pending exact live-SHA review, a supported deletion path and owner authorization.
 
-Repository stabilization exit criteria:
-1. Every open PR has one explicit disposition, dependency and current base/head SHA; superseded PRs are closed, and no duplicate candidate remains open.
-2. README, AGENTS, docs index, implementation catalog and source manifest point to this Release Control and describe the same `main` snapshot.
-3. Cleanup/branch inventories reflect all 229 refs and all 194 PR records; every retained unmerged branch has a reason.
-4. Confirmed duplicate files are removed only through the reviewed cleanup candidate; archives, tests, spikes, workflows and canonical `candidate/` source remain unless a separate evidence-backed disposition exists.
-5. No tests, CI, database, migration or runtime acceptance is claimed unless actually executed on the exact candidate SHA.
+**Repository stabilization exit criteria**
+1. Every open PR has one explicit disposition, dependency and live base/head relationship; superseded PRs are closed and no duplicate candidate remains open.
+2. README, AGENTS, docs index, Working Agreement, implementation catalog and source manifest all point to this Release Control and the same source baseline.
+3. Cleanup and branch inventories reflect all 229 refs and 194 PR records; every retained unmerged branch has a reason.
+4. Four exact duplicate removals are present only in the reviewed cleanup candidate; canonical source, nonduplicate archives, tests, spikes and workflows are preserved.
+5. No tests, CI, database, migration, runtime or browser acceptance is claimed unless executed on the exact candidate SHA.
 
-Gate 0 work remains frozen until these criteria are met. After stabilization, resume RC-0.3; do not restart a full repository audit.
+Gate 0 remains frozen until repository stabilization is accepted. After that, resume RC-0.3; do not restart a full repository audit.
 
 ### Gate 0
 
@@ -178,4 +177,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** complete repository stabilization through the existing cleanup PR #188: remove the competing Development Control, refresh repository entrypoints and source inventory to current `main`, update the PR/branch reconciliation evidence, then re-read this Release Control. Do not start feature work or RC-0.3 until stabilization exit criteria are met.
+**Immediate next action:** finish the single coherent review of PR #188 against the criteria above. Do not merge it without owner approval. Do not start feature work or RC-0.3 until repository stabilization is accepted.
