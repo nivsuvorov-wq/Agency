@@ -164,3 +164,10 @@ Execution status: NOT_RUN. GitHub Actions were not manually launched. These scen
 Latest preparation note: static review confirmed the acceptance harness invokes the race suite after the existing Event Core/Finance/HTTP assertions, uses the actual assignment command as the competing transaction, and leaves the active manifest at exactly 001–025. The manifest is present in PR #204's diff because this PR restores that canonical list relative to its stacked base; no deferred 026/028/029/030/032/033/035/071/072/073 migration is registered.
 
 For head `840f6d4e7227604c836ef3f40ae10ad8a1a11ce3`, GitHub automatically created pull-request workflows `49305398112` and `49305398162`. All 16 jobs show `runner_id=0` and zero steps, so none of the unit or PostgreSQL tests executed. These are runner-allocation failures, not code test outcomes. Subsequent source-only commits were not manually dispatched to Actions.
+
+
+Latest branch verification (`13759e1d123d3a3a1b317edfcae7b6f0a6f2904b`):
+- `migrations.manifest.json` contains exactly 25 entries and ends at `025_buyer_matching_v2_requirement_metadata.sql`; no deferred migration is registered.
+- The new acceptance suite contains all four race outcomes and uses the actual `createLeadAssignmentRepository.assignLead()` command for the competing reassignment.
+- The race suite runs last in the fresh-schema acceptance sequence, after the pre-existing Event Core, Finance, Calendar and HTTP assertions.
+- Latest automatic workflows `49305701393` (15 jobs) and `49305701511` (1 job) again failed before runner allocation: every job has `runner_id=0` and `steps=0`. No tests executed. Neither workflow was manually dispatched.
