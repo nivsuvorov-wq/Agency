@@ -239,8 +239,10 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 ## 9. Проверки и ограничения аудита
 
 - Tree inventory полный: 905 tracked blobs, GitHub tree не truncated.
-- Содержательно проверены ключевые active source entrypoints, runtime composition, HTTP handler, BFF router/proxy, UI callsites, repositories, migration runner, active migrations и основные текущие project status documents.
-- `archive/`, `releases/internal/` и `spikes/` проинвентаризированы как отдельные зоны; они не проходили построчную функциональную проверку и не включены в current runtime.
+- Проведена статическая инвентаризация/чтение исходников всех **130 Event Core server modules**, **8 Local Admin source modules** и **5 root finance/object-capability modules**; отдельно проверены entrypoints, runtime composition, CRM HTTP handler, BFF router/proxy, UI callsites и ключевые repositories.
+- Прочитаны все **100 SQL-файлов** Event Core: 23 активных миграции сверены с manifest, остальные — preflight/deferred/draft; ни одна миграция не исполнялась.
+- Проинвентаризированы все **146 Event Core server test files**, **19 Local Admin test files** и **5 root finance test files**; тесты не запускались. В них есть unit/contract и PostgreSQL assertion harnesses, но наличие теста не является результатом прохождения.
+- Все **905 tracked paths** перечислены через полный Git tree. Из 241 документов прочитаны ключевые актуальные документы; `archive/` (30), `releases/internal/` (12) и `spikes/` (36) проинвентаризированы, но не проходили построчную функциональную проверку и не включены в current runtime.
 - Автоматический push-trigger после документационного коммита `ecc23b9` создал 15 GitHub check jobs; все завершились `failure` примерно за 3 секунды, при этом у всех `steps=[]` и `runner_name` пустой. Логи одного проверочного job недоступны (`BlobNotFound` 404). Это не доказывает провал тестов приложения: ни один шаг тестирования не стартовал. Повторный запуск CI не выполнялся из-за ранее исчерпанного месячного лимита.
 - PostgreSQL, browser, staging, deployment и production acceptance не выполнялись.
 - Кодовый baseline: `b58277e42836f669461fa6c50ea3736522f10b89`. Сверка всех последующих изменений main на момент завершения аудита показала только документацию и package metadata, без изменений runtime source/SQL. Любой последующий кодовый merge требует сверки дельты по этому каталогу.
