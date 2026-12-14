@@ -43,20 +43,20 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 
 ## Remaining integration/acceptance gaps
 
-- Calendar migrations 028/030/032/033 and per-property feedback migration 035 are registered in the candidate branch manifest, but not yet in `main` and have not been applied.
+- AP-01 migrations 028/029/030/032/033/035 are prepared only under `sql/deferred/ap01/`; the active manifest remains 001–025. They are not applied.
 - PR #180 sparse migration runner is still a draft dependency; PRs #181–#184 are stacked drafts and must not be merged out of order.
 - No Node.js tests, disposable PostgreSQL, browser/E2E, CI, or production acceptance has been run for this review branch.
 - Buyer Matching's full matching SQL/JS parity and shortlist scenarios still require disposable PostgreSQL and Node acceptance.
 - A complete shortlist status transition graph requires owner approval before any status-changing UI is re-enabled.
 - No-show recontact migration 031 remains intentionally deferred; no-show recontact task creation is not included in this stack. The held-showing feedback path must reject no-show and other-not-held outcomes.
 - Event-level feedback creates the existing interaction + next task atomically and appends audit events. Per-property feedback creates append-only version history and audit events. Workflow-trigger publication/outbox for per-property feedback is deliberately deferred; no new automation is enabled.
-- `crm-showing-feedback-source.test.mjs` has been reconciled in this PR: it now asserts the active migration 035, repository, HTTP/runtime, Local Admin BFF/UI and separation of event-level vs per-property feedback contracts. It no longer asserts absent migrations 063–065 or deferred buyer-shortlist projections. The Event Core test command still loads the full `tests/*.test.mjs` suite; execution remains pending, so this source reconciliation does not establish a green suite.
+- `crm-showing-feedback-source.test.mjs` has been reconciled in this PR: it now asserts deferred migration 035 and its absence from the active manifest, repository, HTTP/runtime, Local Admin BFF/UI and separation of event-level vs per-property feedback contracts. It no longer asserts absent migrations 063–065 or deferred buyer-shortlist projections. The Event Core test command still loads the full `tests/*.test.mjs` suite; execution remains pending, so this source reconciliation does not establish a green suite.
 - Reminder delivery and booking/commission workflows remain separate downstream work; held attendance and buyer reaction are evidence, not a booking or commission basis.
 
 ## Required acceptance sequence
 
 1. Restore Actions capacity and run Event Core + Local Admin Node tests.
-2. On disposable PostgreSQL only, apply active migrations 001–025 followed by 028/030/032/033/035 and verify ledger versions, constraints, indexes, rollback and idempotent rerun.
+2. On disposable PostgreSQL only, apply active migrations 001–025 followed by the complete approved AP-01 sequence 028/029/030/032/033/035 and verify ledger versions, constraints, indexes, rollback and idempotent rerun.
 3. Run repository/API tests for assigned-agent vs manager scopes, purchase-only lead creation, multi-property showings, overlapping calendar range, optimistic concurrency, replay conflicts, held attendance, per-property feedback create/correction/replay, and shortlist evidence.
 4. Verify shortlist-to-showing handoff preserves the selected buyer lead and catalogue property while still revalidating availability server-side.
 5. Run browser acceptance across buyer requirement → matching → shortlist read → prefilled showing → held attendance → overall buyer reaction + next task → per-property reaction and correction history.
