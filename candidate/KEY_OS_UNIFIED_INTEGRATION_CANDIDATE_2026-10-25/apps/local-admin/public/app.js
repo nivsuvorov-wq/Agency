@@ -261,7 +261,7 @@ async function loadCalendarEvents(){
 function renderCalendarWorkspace(){
   const cal=crmState.calendar,manager=crmState.user?.role==='manager';
   const leads=crmState.leads||[],agents=crmState.agents||[];
-  const leadOptions=leads.map(lead=>'<option value="'+esc(lead.lead_id)+'">'+esc((lead.interest||'Запрос покупателя')+' · '+(lead.contact_name||lead.lead_id))+'</option>').join('');
+  const leadOptions=leads.filter(lead=>lead.request_type==='purchase').map(lead=>'<option value="'+esc(lead.lead_id)+'">'+esc((lead.interest||'Запрос покупателя')+' · '+(lead.contact_name||lead.lead_id))+'</option>').join('');
   const propertyOptions=cal.properties.map(p=>'<option value="'+esc(p.id)+'">'+esc((p.project_name||'ЖК')+' · '+(p.unit_number||'Объект')+(p.building?' · '+p.building:''))+'</option>').join('');
   const agentOptions=agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.display_name||a.email||a.id)+'</option>').join('');
   const startDefault=new Date(Date.now()+86400000);startDefault.setMinutes(0,0,0);const endDefault=new Date(startDefault.getTime()+3600000);
