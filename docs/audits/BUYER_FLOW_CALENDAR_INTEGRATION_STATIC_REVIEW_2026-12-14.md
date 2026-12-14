@@ -2,8 +2,8 @@
 
 Date: 2026-12-14
 Repository: `nivsuvorov-wq/Agency`
-Review branch: `feat/shortlist-to-showing-handoff`
-PR chain: #180 → #181 → #182 → #183 → #184 → #186
+Review branch: `feat/showing-feedback-runtime-http-ui`
+PR chain: #180 → #181 → #182 → #183 → #184 → #186 → #187
 Status: SOURCE WIRED IN STACKED CANDIDATE / RUNTIME UNVERIFIED
 
 ## Product boundary
@@ -20,6 +20,7 @@ The first release remains purchase-only. A buyer lead is the workflow root; deve
 6. Calendar HTTP endpoints and Local Admin proxy/UI are present in this stacked candidate. Calendar list queries include events overlapping the selected time range.
 7. Calendar create locks and rechecks the lead, requires `request_type='purchase'`, and for showings validates active responsible agent and available canonical inventory rows.
 8. A shortlist item can only satisfy the existing `presented` evidence check when the same lead/property has a completed showing with `attendance_result='held'`.
+9. Showing feedback repository is composed in Event Core runtime. Agent-only HTTP routes read per-property feedback history and record versioned reactions after the responsible agent has a completed, held showing. The UI already exposes per-property reaction forms, correction reasons and history.
 
 ## Conservative workflow guard
 
@@ -45,15 +46,17 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 - No Node.js tests, disposable PostgreSQL, browser/E2E, CI, or production acceptance has been run for this review branch.
 - Buyer Matching's full matching SQL/JS parity and shortlist scenarios still require disposable PostgreSQL and Node acceptance.
 - A complete shortlist status transition graph requires owner approval before any status-changing UI is re-enabled.
-- Showing feedback, follow-up automation, reminder delivery, and booking/commission workflows remain separate downstream work; held attendance is evidence, not a booking or commission basis.
+- Showing feedback migration 035 is prepared but not active in `migrations.manifest.json`; it depends on 028/030/032. No database has received it.
+- Feedback writes create append-only audit events only. Workflow-trigger publication/outbox is deliberately deferred until the owner-approved trigger registry includes these event types; no automation is enabled.
+- Reminder delivery and booking/commission workflows remain separate downstream work; held attendance and buyer reaction are evidence, not a booking or commission basis.
 
 ## Required acceptance sequence
 
 1. Restore Actions capacity and run Event Core + Local Admin Node tests.
-2. On disposable PostgreSQL only, apply active migrations 001–025 followed by 028/030/032/033 and verify ledger versions, constraints, indexes, rollback and idempotent rerun.
-3. Run repository/API tests for assigned-agent vs manager scopes, purchase-only lead creation, multi-property showings, overlapping calendar range, optimistic concurrency, replay conflicts, held attendance, and shortlist evidence.
+2. On disposable PostgreSQL only, apply active migrations 001–025 followed by 028/030/032/035 (and 033 only if separately approved) and verify ledger versions, constraints, indexes, rollback and idempotent rerun.
+3. Run repository/API tests for assigned-agent vs manager scopes, purchase-only lead creation, multi-property showings, overlapping calendar range, optimistic concurrency, replay conflicts, held attendance, per-property feedback create/correction/replay, and shortlist evidence.
 4. Verify shortlist-to-showing handoff preserves the selected buyer lead and catalogue property while still revalidating availability server-side.
-5. Run browser acceptance across buyer requirement → matching → shortlist read → prefilled showing → held attendance.
+5. Run browser acceptance across buyer requirement → matching → shortlist read → prefilled showing → held attendance → per-property buyer reaction and correction history.
 6. Verify the app does not imply inventory reservation, booking, commission, or reminder delivery.
 7. Keep production untouched until separate security and deployment approval.
 
