@@ -144,3 +144,18 @@ Added source-contract tests for parent-before-attachment order in list, download
 - A signed URL issued before a later reassignment or deletion remains valid until its short TTL expires; this is not revocable with the current storage adapter.
 - Upload PUT URLs already issued cannot be revoked on reassignment; completion still rechecks authorization and objects remain private until scanning.
 - The locking behavior is source-reviewed only; real PostgreSQL concurrency/deadlock acceptance remains pending. No test command or Actions workflow was run.
+
+
+## PostgreSQL concurrency acceptance prepared
+
+Added `tests/attachment-concurrency-postgres-assertions.mjs` and wired it into the existing disposable PostgreSQL 16 acceptance harness. The scenarios use the actual lead-assignment, attachment and deal-lifecycle repositories; database triggers/advisory locks create deterministic overlap windows rather than relying on timing-only races.
+
+Acceptance cases:
+1. Reassignment owns the lead row first; a download started by the previous responsible agent waits, rechecks authorization after commit, receives 404, and never requests a signed URL.
+2. Reassignment owns the lead row first; a delete started by the previous responsible agent waits, is denied after commit, and neither tombstones the attachment nor calls object-storage deletion.
+3. Reassignment owns the lead row first; manager `contract_signed` confirmation waits for the same deal/lead locks, then commits the lifecycle event with the clean evidence attachment.
+4. Manager contract confirmation owns the deal/lead locks first; a concurrent delete waits, then is rejected because the attachment is now retained signed-contract evidence.
+
+The PostgreSQL acceptance harness now applies the deferred booking-inventory, lifecycle, AP-01 attachment/calendar and signed-evidence migrations only inside its freshly created disposable schema, then drops that schema during cleanup. This does not register or activate any migration in `migrations.manifest.json`; production migration state remains 001–025. The harness refuses to connect unless an explicit disposable test URL and destructive-test consent are provided.
+
+Execution status: NOT_RUN. GitHub Actions were not manually launched. These scenarios are prepared as executable acceptance coverage, not claimed as passed.
