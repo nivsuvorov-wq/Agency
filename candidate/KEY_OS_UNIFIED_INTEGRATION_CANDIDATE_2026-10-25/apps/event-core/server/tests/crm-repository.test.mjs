@@ -455,3 +455,34 @@ test('showing feedback accepts only the constrained buyer reaction vocabulary', 
     error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && error.message === 'invalid_showing_feedback_outcome'
   );
 });
+
+
+test('held showing feedback exact replay includes the same calendar event identity', async () => {
+  const calendarEventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const feedbackCommand = { ...command, channel: 'meeting', outcome: 'interested', calendarEventId };
+  const priorInteraction = {
+    interaction_id: 'interaction-existing', task_id: 'task-existing',
+    contact_id: command.contactId, lead_id: command.leadId, channel: 'meeting',
+    direction: command.direction, outcome: 'interested', notes: command.notes,
+    calendar_event_id: calendarEventId, occurred_at: new Date(command.occurredAt),
+    task_contact_id: command.contactId, task_lead_id: command.leadId,
+    task_created_by: command.actorId, task_title: command.nextTask.title,
+    task_description: command.nextTask.description, assigned_to: command.nextTask.assignedTo,
+    due_at: new Date(command.nextTask.dueAt), priority: command.nextTask.priority,
+    interaction_audit_count: 1, task_audit_count: 1
+  };
+  const pool = mockPool({
+    calendarEvent: {
+      id: calendarEventId, lead_id: command.leadId, contact_id: command.contactId,
+      event_purpose: 'showing', status: 'completed', attendance_result: 'held',
+      ends_at: new Date('2026-12-14T11:00:00.000Z'), responsible_agent_id: command.actorId
+    },
+    priorInteraction
+  });
+  const result = await createCrmRepository(pool).recordInteractionAndCreateTask(feedbackCommand);
+  assert.equal(result.duplicate, true);
+  assert.equal(result.interactionId, 'interaction-existing');
+  assert.equal(result.taskId, 'task-existing');
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_tasks')), false);
+});
