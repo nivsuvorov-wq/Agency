@@ -25,6 +25,7 @@ test('calendar UI exposes cancellation, completion, attendance and attendee resp
   assert.match(app, /data-cal-cancel/);
   assert.match(app, /data-cal-attendance/);
   assert.match(app, /data-cal-response/);
+  assert.match(app, /canCancel=isScheduled&&\(!isShowing\|\|manager\|\|Date\.now\(\)<new Date\(item\.starts_at\)\.getTime\(\)\)/);
   assert.match(app, /url\+='\/attendance'/);
   assert.match(app, /url\+='\/response'/);
 });
