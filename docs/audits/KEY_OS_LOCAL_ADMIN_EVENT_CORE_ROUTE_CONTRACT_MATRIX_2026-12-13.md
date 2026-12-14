@@ -439,3 +439,42 @@ The Local Admin BFF parses the upstream Event Core response as JSON and returns 
 3. **PR #209 candidate:** catalogue collection GET responses omit `created_by`/`updated_by` at the HTTP boundary; regression coverage preserves developer `phone/email` and `version`. The catalogue POST/PATCH response bodies remain full items but are ignored by current UI callers; this is lower priority. Developer contact fields and displayed descriptions remain subject to FIELD-05 / free-text policy; do not alter them silently.
 4. Mutation response bodies that are discarded by the current UI may be narrowed after the response contract is explicitly fixed; this is lower priority than read-path field minimization.
 5. All findings above are source-confirmed only. Tests remain `AUTHORED_NOT_RUN`; no runtime/BFF/browser/PostgreSQL acceptance is claimed.
+
+
+## Mutation request contract reconciliation — current source snapshot 2026-12-14
+
+This pass compares the current UI request bodies with the Event Core route allowlists and repository normalizers. It is source-confirmed only; it does not claim that the routes have been exercised end to end.
+
+### Request boundary
+
+The Local Admin BFF requires a non-array JSON object for every mutating request, serializes it, and enforces the configured request-byte limit. It does not implement route-specific field allowlists. Event Core is authoritative for allowed keys, types, enums, IDs, ownership and state transitions.
+
+### UI body → Event Core contract
+
+| Mutation caller | Body emitted by current UI | Event Core / repository contract | Result |
+|---|---|---|---|
+| `POST /api/crm/leads` | `requestId`, `requestType:'purchase'`, `contact:{name,phone,email}`, `source`, `channel`, `interest` | Top-level allowlist is exactly those keys; contact allowlist is exactly `name,phone,email`. Manager/server-session only; name required; phone or email required; identity collision returns 409 and is not auto-merged. | UI and route schema align. |
+| `POST /api/crm/leads/{id}/interactions` | `idempotencyKey`, `channel`, `direction`, `occurredAt`, `outcome`, `notes`, `nextTask:{title,dueAt,priority}` | Top-level allowlist additionally permits optional `nextTask.description`; nested allowlist is `title,description,dueAt,priority`. Repository validates channel/direction enums, timestamps, text limits and agent-only task assignment. Contact and actor IDs are derived from trusted lead/principal state, never request JSON. | UI uses a strict subset. Lead scope is checked before command and rechecked under repository row lock. Response returns IDs only. |
+| `POST /api/crm/leads/{id}/assignment` | `targetAgentId`, `expectedCurrentAssigneeId:null`, `expectedLeadVersion`, `requestId` | Route also permits optional `reason` and `taskHandoffs[]`; nested handoff keys are `taskId,expectedAssigneeId,expectedVersion,newAssigneeId`. Runtime validates UUIDs, positive versions, manager session, named assignment action and active-agent recipient policy. | UI uses the initial-assignment subset only. It refuses to proceed if the preview already has an assignee or open tasks; reassignment/handoff is not exposed by this UI. |
+| `PATCH /api/crm/tasks/{id}/status` | `{status:'completed'|'cancelled'}` | Route accepts only the `status` key. Repository supports `open,completed,cancelled`, but HTTP explicitly rejects `open`; owner-approved transition graph permits only open → completed/cancelled by the assignee. | Exact UI/HTTP contract match; extra keys and reopen attempts are rejected. |
+| `POST /api/crm/leads/{id}/buyer-requirement` | `city,districts,budgetMin,budgetMax,roomsMin,roomsMax,areaMinSqm,areaMaxSqm,propertyType,propertyTypeExplicit,paymentMethods,criterionImportance,mortgagePreferred,desiredMoveIn,notes,requestId` | Repository allowlist is these requirement fields plus `status` and `requestId`. Numeric values are finite/nonnegative; min/max pairs are ordered; arrays are bounded strings; `criterionImportance` permits only nine known criteria with `required|preferred|informational`; mortgage is boolean/null; move-in is ISO date; notes max 3000 chars. | UI fields align. Empty property type is intentionally submitted as `apartment` with `propertyTypeExplicit:false`; do not reinterpret this as explicit buyer confirmation. |
+| `POST /api/crm/leads/{id}/shortlist` | `propertyId,requestId` | Route allowlist additionally permits `position,note`; repository validates property UUID, position range and note length, and requires an active buyer requirement plus available property. | UI uses a strict subset. |
+| `PATCH /api/crm/leads/{id}/shortlist/{itemId}` | `status,requestId` | Route allowlist additionally permits `position,note`; status enum is `proposed,presented,interested,rejected,removed`. Presented/interested transitions require an active requirement and eligible available property. | UI uses a strict subset; no unsupported status is exposed. |
+| `POST /api/crm/catalog/developers` and `PATCH /api/crm/catalog/developers/{id}` | `requestId` plus `name,legalName,website,phone,email,description,status`; update adds `expectedVersion` | Repository kind-specific allowlist is exact. Name required; website/email formats checked; text bounds enforced; update requires positive integer expected version. | UI form field set aligns. |
+| `POST /api/crm/catalog/projects` and `PATCH /api/crm/catalog/projects/{id}` | `requestId` plus `developerId,name,city,address,website,description,status`; update adds `expectedVersion` | Repository kind-specific allowlist is exact; developer ID must be UUID and reference an active developer; update uses optimistic version check. | UI form field set aligns. |
+| `POST /api/crm/catalog/properties` and `PATCH /api/crm/catalog/properties/{id}` | `requestId` plus `projectId,building,section,unitNumber,rooms,areaSqm,floor,floorsTotal,price,currency,finishing,layoutUrl,description,externalAvailability,sourceKind,sourceLabel,sourceNote,availabilityCheckedAt,priceCheckedAt`; update adds `expectedVersion` | Repository kind-specific allowlist is exact. Numeric inputs are normalized; price must be an exact decimal string; timestamps must parse; availability/source enums are constrained; price/availability changes require fresh checked-at timestamps. | UI converts numeric blanks to null, keeps price as string and timestamps as ISO; fields align. |
+ 
+### Negative and ordering evidence
+
+- Unknown keys are rejected at the Event Core boundary for manual lead, assignment, interaction, shortlist and catalogue mutations; Buyer Matching repository normalizers reject unknown fields; task status rejects any key other than `status`.
+- Invalid resource UUIDs, invalid cursor/query parameters, invalid enums, malformed numeric/date values, stale catalogue versions, unsupported task transitions and duplicate contact identities have explicit rejection paths.
+- Mutations require the BFF CSRF token and Event Core request-integrity verification. Named action checks are performed before protected repository work; PR #209 adds the missing role-specific gates on lead list/detail, Buyer Matching read and contact detail.
+- Interaction actor/contact IDs are not accepted from the browser. The server resolves them from the authenticated principal and currently assigned lead; the repository repeats ownership under lock.
+- Assignment initial-create UI sends `expectedCurrentAssigneeId:null`; the runtime derives initial assignment versus reassignment from this concurrency token. The UI does not claim to support task handoff.
+- Catalogue write responses and Buyer Matching write responses are discarded by the current UI and followed by a collection/workspace reload; response minimization for these mutation bodies is lower priority than read projections.
+
+### Remaining request-contract questions
+
+1. The generic interaction notes and task description are free-text fields; route validation limits size but does not define content/retention classification. Preserve the current POST-only interaction boundary and keep notes out of read responses.
+2. Catalogue `description` and property `sourceNote` are displayed by the generic catalogue renderer; FIELD-05 developer contact visibility and free-text content rules require owner policy before any masking or removal.
+3. These request contracts are source-confirmed; negative acceptance tests remain `AUTHORED_NOT_RUN` until the agreed Actions recovery window.
