@@ -1,5 +1,17 @@
 # Карта документации KEY / Agency
 
+**Тип документа:** curated navigation, не полный список всех файлов в `docs/`. Состав репозитория и snapshot counts см. в [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md). Статус функций — в Implementation Catalog; порядок работы — только в Release Control.
+
+## Единая модель источников истины
+
+- **Release Control** — единственная очередь, активная задача, gates, блокировки и полномочия на действия.
+- **Implementation Catalog** — каноническая capability/source/wiring карта.
+- **Source Manifest** — машиночитаемое зеркало Catalog, без собственной очереди.
+- **End-to-end Architecture Audit** — сквозные архитектурные связи и provenance, reference only.
+- **Acceptance Matrix** — критерии и фактический статус проверок; подготовлено не значит выполнено.
+- **Repository Cleanup Inventory** — состав репозитория, PR/ветки и provenance snapshot.
+- **Project Context Passport / Product Guardrails / Decision Register** — бизнес-контекст, продуктовые ограничения и owner decisions; применять с учётом дат и статусов конкретных решений.
+
 ## Единственная точка управления
 
 - [**KEY OS Release Control**](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) — единственный активный план работ, backlog, состояние gates, блокировки и критерии закрытия. Начинать любую сессию с него.
