@@ -834,3 +834,45 @@ Static source inspection at the same main baseline found that the runner and its
 The runner itself verifies PostgreSQL 16+, separate migration/runtime roles, explicit non-production environment/database confirmation, advisory serialization, checksum identity, unknown/out-of-order history refusal, and transactional DDL plus ledger insertion. Those are useful implemented source safeguards, but the test harness mismatch above means the full PostgreSQL acceptance script is not currently reliable against the 001–025 manifest.
 
 **Status:** static source mismatch confirmed; no code or harness was modified and no unit/PostgreSQL test was executed.
+
+
+### 17.8 Append-only manifest compatibility check against PR #187 (2026-12-14)
+
+A focused static check was performed against the exact PR #187 manifest and SQL files, using the append-only filename contract prepared in PR #200. This is a compatibility review only; no migration SQL or manifest was changed.
+
+**Exact PR #187 manifest:** blob `b90bb7a76868123586f122c01fc96b0a55e9627b`. It preserves main 001–025 and appends source filenames 028, 030, 032, 033 and 035. The proposed append-only runner rule accepts strictly increasing prefixes with gaps; the ledger version remains the 1-based manifest position, not the numeric filename prefix.
+
+**Collision result:** the candidate map in §17.3 is internally ordered and compatible with that rule, but there are two mutually exclusive calendar/attachment layouts. Do not combine them:
+
+| Layout | Appended filenames after 025 | Decision / constraint |
+|---|---|---|
+| Attachments included | 026 booking references; 027 deal lifecycle; 028 attachment metadata; 029 calendar events; 030 showing integrity; 032 event/property links; 033 command idempotency; 035 property feedback | Collision-free candidate. PR #187 source migration `028_crm_calendar_events.sql` must be canonically renamed/re-written as `029_crm_calendar_events.sql`, and its manifest entry and any filename references must change together. |
+| Attachments excluded | 026 booking references; 027 deal lifecycle; 028 calendar events; 030 showing integrity; 032 event/property links; 033 command idempotency; 035 property feedback | Calendar keeps PR #187's 028 ID. Do not add attachment metadata at 028. |
+
+In both layouts:
+- 031 remains deferred (no-show recontact task migration is not in PR #187's manifest).
+- 034 remains unused; Buyer Matching V2 metadata is already active as main 025 and must not be duplicated.
+- 030, 032, 033 and 035 retain their proposed IDs. Gaps are valid under the ordinal-ledger contract, but filenames must remain strictly increasing.
+- No outbox migration is required by the inspected PR #187 calendar and feedback repositories: neither repository calls the workflow-trigger outbox. Do not add 029/036 outbox migrations to this slice absent a concrete consumer and approved scope.
+
+**SQL dependency spot-check at PR #187 head:**
+
+| Source migration | Blob SHA | Static dependency confirmed |
+|---|---|---|
+| `028_crm_calendar_events.sql` | `c22eb05abc69d1b18f11c434be3dd8bab26d8d0a` | Creates calendar events/attendees; composite `(lead_id, contact_id)` FK to main `key_leads` contract from 009; actor FKs to main users. |
+| `030_crm_showing_integrity.sql` | `68f1661e961741e0d24c5f29e6f87ae51a5e5425` | Alters calendar events and adds interaction/event relationship constraints; depends on 028 and main CRM interaction schema. |
+| `032_calendar_event_properties.sql` | `6aa4b2564a6744d26ecf2c46eeec0d6e6f4df4b3` | Links calendar events to catalogue properties; depends on 028 and main 023 property catalogue. |
+| `033_calendar_event_command_idempotency.sql` | `d71591bb89096fb669eb82ad1ab68a5281d649b8` | Command replay ledger references users and calendar events; depends on 028. UPDATE/DELETE and TRUNCATE protections are present in this source file. |
+| `035_calendar_event_property_feedback.sql` | `9b734fd516a047b3b95f3ed817cde926b1cd9d22` | Feedback references event/property links and held-showing fields; depends on 028, 030 and 032. UPDATE/DELETE and TRUNCATE protections are present in this source file. |
+
+**Concrete rewrite blocker found:** PR #187 migration 035 currently contains its own `BEGIN;` and `COMMIT;` wrappers. The canonical runner owns one transaction per migration, including ledger/checksum insertion. Therefore 035 cannot be copied unchanged into the canonical migration set: remove the wrappers in the canonical rewrite and verify the complete migration plus ledger write remains atomic under the runner. This is a source-level finding, not a test result.
+
+**Other acceptance gates remain:** verify 030's historical-row defaults and all FK/unique constraints on a disposable PostgreSQL 16 database; test append-only UPDATE/DELETE/TRUNCATE denials for 033 and 035; verify event/property feedback trigger behavior and actor/time-window conditions; perform catalogue availability-field reconciliation for any repository query that projects property status; and validate the exact composite FK target from main 009. The SQL spot-check does not establish upgrade safety against an existing database.
+
+**Disposition:**
+- Filename ordering and append-only compatibility: **STATICALLY COMPATIBLE**, provided one of the two layouts above is selected.
+- Attachment inclusion: **OWNER SCOPE DECISION REQUIRED** before choosing 028/029.
+- PR #187 035 transaction wrapper: **CANONICAL REWRITE REQUIRED**.
+- SQL execution, unit tests, PostgreSQL 16 acceptance, applied-history preflight and merge authorization: **PENDING / NOT PERFORMED**.
+
+No SQL, application source or manifest was modified in this check. No tests or database commands were run.
