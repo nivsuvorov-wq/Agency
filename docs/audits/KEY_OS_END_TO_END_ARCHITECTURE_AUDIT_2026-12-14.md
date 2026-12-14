@@ -10,6 +10,10 @@
 **Метод:** GitHub tree, точные файлы main, runtime composition, HTTP handler, Local Admin BFF/UI, migration manifest, PR #178 и candidate PR stack #180–#204.  
 **Ограничение:** статический source audit. Node, PostgreSQL, browser/E2E, CI и deployment acceptance в рамках этого аудита не запускались.
 
+
+
+> **Authority reconciliation (2026-12-14):** this audit is a bounded architecture-evidence snapshot, not the current capability register and not a work plan. For current per-capability source/wiring state, use [Implementation Catalog](../architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) and its machine mirror [Source Manifest](../architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json). For task order and current blockers, use [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). For acceptance, use [Gate A Acceptance Matrix](KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md). The audit's code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical evidence; the catalog's application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` supersedes it for the current source map. Do not copy the audit's old PR counts or baseline claims as current status.
+
 ## 1. Краткий вывод
 
 KEY OS не требуется переписывать. В main уже присутствует и частично подключена основа buyer workflow:
