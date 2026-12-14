@@ -9,6 +9,7 @@ const requirementId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 
 function scopedPool({ assigned = true, requirement = null } = {}) {
   const calls = [];
+  let storedRequirement = requirement;
   const pool = {
     calls,
     async query(sql, values = []) {
@@ -28,16 +29,17 @@ function scopedPool({ assigned = true, requirement = null } = {}) {
             return { rowCount: 0, rows: [] };
           }
           if (sql.startsWith('INSERT INTO key_buyer_requirements')) {
-            return { rowCount: 1, rows: [{
+            storedRequirement = {
               id: requirementId, lead_id: leadId, property_type: 'apartment', property_type_explicit: false,
               city: 'Воронеж', districts: [], budget_min: null, budget_max: null, rooms_min: null,
               rooms_max: null, area_min_sqm: null, area_max_sqm: null, payment_methods: [],
               mortgage_preferred: null, desired_move_in: null, notes: '', status: 'active'
-            }] };
+            };
+            return { rowCount: 1, rows: [storedRequirement] };
           }
           if (sql.includes('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid')) {
-            return requirement
-              ? { rowCount: 1, rows: [requirement] }
+            return storedRequirement
+              ? { rowCount: 1, rows: [storedRequirement] }
               : { rowCount: 0, rows: [] };
           }
           if (sql.includes('SELECT si.id,si.property_id')) return { rowCount: 0, rows: [] };
