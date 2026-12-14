@@ -7,9 +7,9 @@
 ## Executive result
 
 The 15 branches are not all disposable. They divide into:
-- **Already superseded by newer main source:** 5 branches.
-- **Historical/duplicate documentation:** 3 branches (including two identical catalogue-review refs).
-- **Preserve for explicit follow-up:** 7 branches because they contain isolated features, security/CI work, or an archive artifact not safe to discard.
+- **Already superseded by newer main source:** 7 branches.
+- **Historical/duplicate documentation:** 4 branches (two policy-draft refs and two identical catalogue-review refs).
+- **Preserve for explicit follow-up:** 4 branches because they contain isolated features, security/CI work, or an archive artifact not safe to discard.
 
 No branch was deleted, no code was merged, and no tests were run as part of this review.
 
