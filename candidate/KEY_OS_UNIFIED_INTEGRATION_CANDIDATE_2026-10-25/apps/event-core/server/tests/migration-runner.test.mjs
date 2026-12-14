@@ -20,7 +20,7 @@ test('rejects unmatched outer transaction boundaries', () => {
   assert.throws(() => unwrapOuterTransaction('BEGIN; SELECT 1;'), /unmatched outer/);
 });
 
-test('manifest is a fixed contiguous 001–023 sequence', () => {
+test('manifest is a fixed contiguous 001–024 sequence', () => {
   const names = ["001_init.sql","002_phone_key_normalization.sql","003_crm_interactions_tasks.sql","004_responsible_user_fk.sql","005_crm_audit_events.sql","006_audit_append_only.sql","007_phone_key_ru_normalization.sql","008_scope_list_order_indexes.sql","009_relational_integrity_constraints.sql","010_task_assignment_version.sql","011_crm_deals.sql","012_finance_core.sql","013_employee_sessions.sql","014_employee_credentials.sql","015_argon2_phc_parameter_order.sql","016_login_rate_limit_buckets.sql","017_lead_assignment.sql","018_employee_mfa_state.sql","019_employee_auth_challenges.sql","020_crm_history_integrity.sql","021_background_job_queue.sql","022_lead_request_type_purchase.sql","023_real_estate_catalog.sql"];
   assert.equal(validateManifest({ version: 1, migrations: names }).length, 23);
   assert.throws(() => validateManifest({ version: 1, migrations: names.slice(0, 22) }), /contiguous/);
@@ -114,12 +114,12 @@ async function fixture(t, { failAt = null } = {}) {
   return { args, state, sqlDir };
 }
 
-test('fresh install applies all 23 migrations and records each checksum', async t => {
+test('fresh install applies all 24 migrations and records each checksum', async t => {
   const f = await fixture(t);
   const result = await runMigrations(f.args);
-  assert.equal(result.applied.length, 23);
-  assert.equal(f.state.ledger.length, 23);
-  assert.equal(f.state.commits, 23);
+  assert.equal(result.applied.length, 24);
+  assert.equal(f.state.ledger.length, 24);
+  assert.equal(f.state.commits, 24);
   assert.equal(f.state.rollbacks, 0);
 });
 
@@ -129,7 +129,7 @@ test('second invocation is idempotent and applies nothing', async t => {
   const firstCommitCount = f.state.commits;
   const second = await runMigrations(f.args);
   assert.equal(second.applied.length, 0);
-  assert.equal(second.alreadyApplied, 23);
+  assert.equal(second.alreadyApplied, 24);
   assert.equal(f.state.commits, firstCommitCount);
 });
 
@@ -139,7 +139,7 @@ test('checksum drift is rejected before any new migration executes', async t => 
   await writeFile(path.join(f.sqlDir, MIGRATIONS[0]), 'CREATE TABLE changed(id integer);\n');
   await assert.rejects(runMigrations(f.args), /Checksum mismatch/);
   assert.equal(f.state.commits, 23);
-  assert.equal(f.state.migrationSql.length, 23);
+  assert.equal(f.state.migrationSql.length, 24);
 });
 
 test('unknown migration history is rejected', async t => {
