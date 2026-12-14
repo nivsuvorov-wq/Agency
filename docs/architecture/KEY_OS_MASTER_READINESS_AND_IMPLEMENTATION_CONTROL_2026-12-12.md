@@ -2,13 +2,17 @@
 
 **Date:** 2026-12-12  
 **Repository:** `nivsuvorov-wq/Agency`  
-**Active branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Historical audited branch:** `feature/key-os-phase2-won-milestone-ui` (not current main)  
 **Product status:** `INTERNAL_ONLY` — no production approval  
-**Document status:** PROGRAM CONTROL BASELINE — consolidation started; deep audit and runtime acceptance remain open.
+**Document status:** HISTORICAL CONSOLIDATION SNAPSHOT — superseded as a control document on 2026-12-14.
 
-## 1. Purpose and authority
 
-This document connects the existing repository inventory, donor audits, current implementation baseline, specialist audits and master roadmap into one execution control system.
+
+> **SUPERSEDED / REFERENCE ONLY (2026-12-14).** This document is retained for provenance. It is not the active readiness control, backlog, navigation authority or work-selection source. The only active control and task order is [KEY OS Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Current capability/source/wiring truth is in [Implementation Catalog](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) and its [Source Manifest](KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json); acceptance evidence is in the current acceptance matrix. Historical branch, roadmap priority, phase and status statements below must not be used as current instructions.
+
+## 1. Historical purpose and authority
+
+This document originally connected repository inventory, donor audits, implementation baseline and specialist audits into a consolidation snapshot. That role has been superseded by the current Release Control and Implementation Catalog.
 
 It answers four questions:
 1. What must a usable first-agency CRM do?
@@ -17,8 +21,8 @@ It answers four questions:
 4. What evidence is required before a capability or release gate can be called complete?
 
 **Authority rules**
-- This is the single navigation and execution-control index for readiness work.
-- `KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md` remains the program priority and phase-order authority.
+- This was a historical navigation/execution-control index; it is superseded. Current navigation is docs/INDEX.md and current execution control is Release Control.
+- The donor roadmap is a strategic/technical reference only; it does not set current priority, phase order or task selection.
 - `KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md` remains the detailed source-level map of current implementation.
 - `KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md` remains the evidence/gap register and deep-audit queue.
 - Specialist contracts and audits remain authoritative for their narrow technical semantics.
@@ -228,7 +232,7 @@ Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 - [Workflow runtime end-to-end audit](KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md)
 - [Buyer Matching v2 contract](KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md)
 
-**Control rule:** when a specialist audit changes a capability status, update the current baseline, this control document's immediate backlog/register, and the master roadmap phase status in the same work package. Preserve historical audit snapshots and add dated corrections rather than silently rewriting their original findings.
+**Historical maintenance note:** this file is frozen as provenance. Current capability changes belong in the Implementation Catalog and Source Manifest; execution status and next action belong only in Release Control. Do not update this historical document as a parallel control.
 
 
 ## 11. Active branch / stacked PR reconciliation — 2026-12-12
