@@ -1,5 +1,5 @@
 -- KEY OS canonical migration 032: canonical property targets for client showings.
--- Adapted from the Phase 2 donor migration 057; this is a junction table, not a new aggregate.
+-- Depends on deferred AP-01 migrations 029 and 030; adapted from donor 057. This is a junction table, not a new aggregate.
 
 CREATE TABLE key_calendar_event_properties (
   event_id uuid NOT NULL REFERENCES key_calendar_events(id) ON DELETE CASCADE,
