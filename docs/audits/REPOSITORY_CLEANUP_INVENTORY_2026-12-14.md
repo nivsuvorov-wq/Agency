@@ -3,29 +3,29 @@
 **Snapshot date:** 2026-12-14  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Main snapshot:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
-**Cleanup PR #188:** see live head SHA in GitHub (Draft; not merged)  
+**Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
 
 ## 1. Current repository snapshot
 
 | Item | Verified value |
 |---|---:|
-| Tracked files on main | 911 |
-| `docs/` files | 242 |
-| Canonical `candidate/` tree | 561 |
-| Event Core subtree | 467 |
+| Tracked files on main | 913 |
+| `docs/` files | 248 |
+| Canonical `candidate/` tree | 559 |
+| Event Core subtree | 465 |
 | Local Admin subtree | 74 |
 | Event Core server source modules | 130 |
 | Event Core server test files | 147 |
-| Event Core SQL files | 102 |
+| Event Core SQL files | 100 |
 | Local Admin test files | 20 |
-| Archive files | 30 |
+| Archive files | 29 |
 | Spike files | 36 |
 | Internal release artifacts | 12 |
 | Branch refs | 229 |
 | PR records | 194 |
-| Open PRs | 15 (all Draft) |
-| Merged PRs | 133 |
+| Open PRs | 14 (all Draft) |
+| Merged PRs | 134 |
 | Closed without merge | 46 |
 
 Counts are path-based Git tree counts. They do not imply that every file is active runtime code or that tests have passed.
@@ -49,9 +49,9 @@ Counts are path-based Git tree counts. They do not imply that every file is acti
 | Tests and workflows | KEEP | Test presence is not a pass; workflows may be needed for later CI recovery. |
 | Skills and archived source packages | KEEP unless exact duplicate is proven | Historical provenance and reusable source material. |
 
-## 4. Four exact duplicate paths — removed in PR #188 candidate
+## 4. Four exact duplicate paths — removed by merged PR #188
 
-All four were verified by exact Git blob SHA against a retained canonical path. All four paths are now removed from the PR #188 branch and remain present in current main until the PR is accepted and merged.
+All four were verified by exact Git blob SHA against a retained canonical path. All four removals are now present in `main` after merge commit `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`; each canonical path remains.
 
 | Removed candidate path | Retained canonical path | Exact blob SHA |
 |---|---|---|
@@ -66,11 +66,11 @@ The canonical 024 and 025 paths remain in the active migration manifest. The arc
 
 ## 4A. Cleanup candidate tree after reconciliation
 
-The refreshed PR #188 branch tree (not yet merged into main) contains 913 tracked files: 248 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Compared with current main (911 files), the candidate adds six supporting documents and removes four exact duplicate paths. These counts describe the PR branch, not main.
+The merged `main` tree contains 913 tracked files: 248 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. The cleanup adds six supporting documents and removes four exact duplicate paths.
 
 ## 5. Current open PR reconciliation
 
-All 15 open PRs are Draft. Open means candidate work, not accepted functionality.
+All 14 open PRs are Draft. Open means candidate work, not accepted functionality.
 
 | PR | Base → head | Disposition |
 |---:|---|---|
@@ -82,13 +82,13 @@ All 15 open PRs are Draft. Open means candidate work, not accepted functionality
 | #186 | #184 → `feat/shortlist-to-showing-handoff` | Shortlist-to-showing handoff; base for #187. |
 | #187 | #186 → `feat/showing-feedback-runtime-http-ui` | Per-property showing feedback; parked source-only candidate. |
 | #196 | `feat/showing-feedback-runtime-http-ui` (`5f0a11e79823`) → `integrate/showing-event-feedback-and-property-reactions-2026-12-14` (`22bb434f4048`) | Distinct event-level feedback + next-task slice. DIRTY; 12 ahead / 42 behind. Preserve; reconcile conflicts before review. |
-| #188 | `main` (`bc3a40db8b45`) → `chore/repository-cleanup-governance-2026-12-14` (live PR head) | Repository cleanup; 18 changed paths: 6 docs added, 8 docs modified (including Release Control and archive index), 4 exact duplicates removed. Draft; mergeable clean at last check. |
-| #189 | `chore/repository-cleanup-governance-2026-12-14` (`b6fffdcb2657`) → `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`99a65796a0d0`) | Supporting architecture evidence only. 15 ahead / 7 behind the live #188 base; mergeable clean, but refresh after #188 is accepted. |
-| #190 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`99a65796a0d0`) → `docs/key-os-gate-a-acceptance-matrix-2026-12-14` (`b4824469e398`) | Supporting acceptance matrix only; 12 ahead / 0 behind #189. Not an independent task queue or authorization to run tests. |
-| #192 | `main` (`bc3a40db8b45`) → `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` (`3cf3d645c374`) | Consolidated Buyer Matching hardening from #191, #193, #194 and #195; 5 ahead / 0 behind; source/test authored, not run. |
+| #188 | `main` → `chore/repository-cleanup-governance-2026-12-14` | MERGED at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`; 17 changed paths, six documents added, seven modified, four exact-blob duplicates removed. Branch retained as merge provenance. |
+| #189 | `main` → `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`a118ed4bdc16`) | Supporting architecture evidence only; open Draft, documentation-only, mergeable clean. |
+| #190 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`a118ed4bdc16`) → `docs/key-os-gate-a-acceptance-matrix-2026-12-14` (`eb1e8b937759`) | Supporting acceptance matrix only; stacked on #189. Not an independent task queue or authorization to run tests. |
+| #192 | `main` → `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` (`3cf3d645c374`) | Consolidated Buyer Matching hardening from #191, #193, #194 and #195; source/test authored, not run. Refresh its base before review. |
 | #201 | `feat/showing-feedback-runtime-http-ui` (`0a3f16b7266a`) → `prep/ap01-calendar-migration-029-2026-12-14` (`d9393691d186`) | Deferred calendar 029 candidate; base for #202. |
 | #202 | `prep/ap01-calendar-migration-029-2026-12-14` (`d9393691d186`) → `prep/ap01-attachment-migration-028-2026-12-14` (`c6b5e37285a9`) | Deferred attachment 028 candidate; base for #204. |
-| #204 | `prep/ap01-attachment-migration-028-2026-12-14` (`c6b5e37285a9`) → `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` (`76bc3589a416`) | Final AP-01 reconciliation candidate; 62 ahead / 0 behind; includes #197 inventory-boundary fix and #198 sequence update. Keep all AP-01 files deferred. |
+| #204 | `prep/ap01-attachment-migration-028-2026-12-14` (`1a9a4b2ff7e6`) → `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` (`c7ff22afe283`) | Final AP-01 reconciliation candidate; includes #197 inventory-boundary fix and #198 sequence update. Keep all AP-01 files deferred. |
 
 ### Dependency rules
 
