@@ -1,11 +1,11 @@
 # KEY OS — Twenty technology implementation roadmap
 
 **Дата:** 2026-12-10  
-**Статус:** WORKING IMPLEMENTATION ROADMAP  
+**Статус:** HISTORICAL TECHNICAL REFERENCE / SUPERSEDED WORKING ROADMAP  
 **Рабочая ветка:** `feature/key-os-workflow-steps-integrated` (интеграционный follow-on к `feature/key-os-twenty-workspace-foundation`)  
 **Источник:** `nivsuvorov-wq/Agency-twenty`, branch `c--fix-relation-table-widget-filtering`, audited snapshot `1ca276b12198f7c5c00dfce471c5391eb543cf88`.
 
-> **Program-level roadmap notice (2026-12-12):** This file has grown into a chronological implementation/design log and is no longer the authoritative priority sequence. The controlling program roadmap is [KEY OS Donor Implementation Master Roadmap](KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md). Use it to decide what to implement next and which workstreams are frozen/deferred. This file remains a detailed historical/technical reference; older proposed sequences and speculative workflow-runtime sections must not override the master roadmap or later owner decisions.
+> **Current authority notice (2026-12-14):** This file is a historical technical/design reference only. Neither this document nor the Donor Implementation Master Roadmap is the active task-order authority. Use [KEY OS Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) for the sole active backlog, gates and next action; use [Implementation Catalog](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) for current main source/wiring state. All older branch/status/sequence claims are historical and subordinate to current owner decisions. Actions/tests remain prohibited until explicitly authorized in Release Control by the owner.
 
 ## 1. Стратегия владельца
 
