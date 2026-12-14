@@ -19,10 +19,8 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 
 **Current branch:** `main`  
 **Current `main` HEAD at this checkpoint:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
-**Base `main` HEAD before consolidation:** `1b9e4449c586a6a424eef891296955c9bd2c3046`  
-**Control consolidation commit:** `52bbb7675072b879931cdb96142700e160c497d6`  
-**Historical snapshot commit:** `148bd524bac7d453be4946289b7c41671adbcd4f`  
-**Control file blob before this consolidation:** `d6da9ea88307aaeb0df258903d453a9c008937a1`
+**Main snapshot before this control refresh:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
+**Current cleanup candidate:** PR #188, branch `chore/repository-cleanup-governance-2026-12-14` (head is tracked in live PR metadata).
 
 ### Repository stabilization — mandatory prerequisite before Gate 0
 
@@ -60,10 +58,10 @@ Remaining stabilization work:
 - Do not run tests/Actions as part of this documentation cleanup. Record all application acceptance as NOT_RUN/AUTHORED_NOT_RUN.
 
 Repository stabilization exit criteria:
-1. Every open PR has one explicit disposition, dependency and current base/head SHA; superseded PRs are closed, and no duplicate candidate remains open.
+1. Every open PR has one explicit disposition and dependency in the cleanup inventory; current base/head SHAs are checked live before action. Ten explicitly superseded PRs are closed; no duplicate candidate remains open.
 2. README, AGENTS, docs index, implementation catalog and source manifest point to this Release Control; source counts are separately pinned to `main` and the cleanup candidate.
 3. Cleanup/branch inventories reflect all 229 refs and all 194 PR records; every retained unmerged branch has a reason and current relationship.
-4. Confirmed duplicate files are removed only through the reviewed cleanup candidate; archives, tests, spikes, workflows and canonical `candidate/` source remain unless a separate evidence-backed disposition exists.
+4. Four confirmed duplicate paths are removed only in the reviewed cleanup candidate; archives, tests, spikes, workflows and canonical `candidate/` source remain. Pending owner review and merge.
 5. No tests, CI, database, migration or runtime acceptance is claimed unless actually executed on the exact candidate SHA.
 
 Gate 0 work remains frozen until these criteria are met. After stabilization, resume RC-0.3; do not restart a full repository audit.
