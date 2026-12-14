@@ -329,6 +329,25 @@ The same catalogue GET projection feeds both the list and selected-record detail
 
 Source refs: UI `app.js` blob `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0`; repository `real-estate-catalog-repository.mjs` blob `c38551a3b3eca2f28321aec28105c1ce346ba8d3`.
 
+### Mutation response consumption — 2026-12-14
+
+The UI callsites were checked after each write to distinguish fields actually consumed from fields merely returned:
+
+| Mutation caller | Current response use in UI | Source-level conclusion |
+|---|---|---|
+| Buyer requirement save | Ignores response; reloads Buyer Matching | Returned requirement/shortlist envelope is not consumed by this caller. |
+| Catalogue create/update | Ignores response; reloads catalogue | Returned item is not consumed by this caller. |
+| Shortlist add | Ignores response; reloads Buyer Matching | Returned item/duplicate is not consumed by this caller. |
+| Task status update | Ignores response; reloads CRM workspace | Returned item is not consumed by this caller. |
+| Shortlist status update | Ignores response; reloads Buyer Matching | Returned item is not consumed by this caller. |
+| Lead assignment commit | Ignores response; reloads CRM workspace | Returned assignment result is not consumed by this caller. |
+| Manual lead create | Consumes only `result.item.duplicate` | `leadId` and `contactId` are not consumed by the current UI caller. |
+| Interaction + follow-up | Ignores response; reloads CRM workspace | Current repository already returns only `duplicate,interactionId,taskId`; none are consumed by this caller. |
+
+**Do not turn this table into automatic response deletion.** These are candidate envelope minimizations, not confirmed defects: first-party UI is the observed consumer, but the owner may intend these routes as future integration contracts. Any narrowing should be a deliberate API-contract change with explicit tests and a version/consumer check.
+
+**Assignment preview exception:** the current UI consumes `currentAssigneeId`, `leadVersion` and only the presence of open tasks. The repository returns allowlisted task snapshots (`taskId,assignedTo,dueAt,priority,taskVersion`) that support a future explicit handoff flow; an existing repository test calls this an allowlisted preview. Preserve this contract unless the reassignment UI is intentionally redesigned. This is not a FIELD-05 decision.
+
 **Reconciliation boundary / open items**
 - The UI caller, BFF allowlist, Event Core route validator and response envelope are now cross-referenced for all 17 call sites. The table does not yet claim every nested response field is consumed safely by the UI.
 - On main, `buyer_requirement` returns the full requirement row from `SELECT *` and shortlist rows include fields the UI does not consume. PR #209 now contains a candidate allowlist projection matching the exact fields consumed by the UI; it retains notes because the form reads/writes them, and keeps the requirement ID internal for the shortlist join. Tests are authored, NOT_RUN.
