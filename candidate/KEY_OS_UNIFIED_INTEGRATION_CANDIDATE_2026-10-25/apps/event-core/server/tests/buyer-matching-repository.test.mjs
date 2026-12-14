@@ -107,7 +107,8 @@ test('save accepts explicit property type and criterion importance metadata with
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
           if (sql.includes('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE')) return { rowCount: 0, rows: [] };
           if (sql.startsWith('INSERT INTO key_buyer_requirements(')) {
-            const columns = sql.match(/^INSERT INTO key_buyer_requirements\\(([^)]+)\\)/)[1].split(',');
+            const columnStart = 'INSERT INTO key_buyer_requirements('.length;
+            const columns = sql.slice(columnStart, sql.indexOf(')', columnStart)).split(',');
             savedRow = { id: 'd8b0d1e2-1234-4234-9234-123456789abc' };
             columns.forEach((column, index) => { savedRow[column] = values[index]; });
             return { rowCount: 1, rows: [savedRow] };
