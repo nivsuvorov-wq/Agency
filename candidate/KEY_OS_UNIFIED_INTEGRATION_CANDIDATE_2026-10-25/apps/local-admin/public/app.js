@@ -472,7 +472,12 @@ async function loadCrmWorkspace() {
   crmState.loading = true; crmState.error = '';
   try {
     const identity = await crmRequest('/api/crm/me');
+    const previousIdentity = crmState.user;
     crmState.user = identity.user;
+    if (previousIdentity && (previousIdentity.id !== identity.user?.id || previousIdentity.role !== identity.user?.role)) {
+      crmState.selectedLeadId = null;
+      Object.assign(crmState.matching, { leadId: null, requirement: null, shortlist: [], suggestions: [], loading: false, error: '' });
+    }
     if (!['agent', 'manager'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
     } else {
@@ -487,6 +492,9 @@ async function loadCrmWorkspace() {
         crmState.tasks = Array.isArray(tasks.items) ? tasks.items : [];
       } else crmState.tasks = [];
       if (!crmState.leads.some(item => item.lead_id === crmState.selectedLeadId)) crmState.selectedLeadId = crmState.leads[0]?.lead_id || null;
+      if (crmState.matching.leadId !== crmState.selectedLeadId) {
+        Object.assign(crmState.matching, { leadId: null, requirement: null, shortlist: [], suggestions: [], loading: false, error: '' });
+      }
     }
   } catch (error) {
     crmState.error = error.message;
