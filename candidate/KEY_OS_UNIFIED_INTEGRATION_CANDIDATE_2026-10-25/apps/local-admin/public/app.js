@@ -211,7 +211,7 @@ function renderBuyerMatchingPanel(lead) {
   const field = (name,label,value,type='text',attrs='') => '<label class="crm-bm-field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
   const shortlist = state.shortlist.map(item =>
     '<article class="crm-bm-item"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div>'+
-    '<select data-bm-shortlist-status="'+esc(item.id)+'"><option value="proposed" '+(item.status==='proposed'?'selected':'')+'>Предложен</option><option value="presented" '+(item.status==='presented'?'selected':'')+'>Показан</option><option value="interested" '+(item.status==='interested'?'selected':'')+'>Интересен</option><option value="rejected" '+(item.status==='rejected'?'selected':'')+'>Отказ</option><option value="removed" '+(item.status==='removed'?'selected':'')+'>Убрать</option></select></article>'
+    '<span class="crm-bm-disposition">'+esc(({proposed:'Предложен',presented:'Показан',interested:'Интересен',rejected:'Отказ',removed:'Убран'}[item.status]||item.status))+'</span></article>'
   ).join('');
   const suggestions = state.suggestions.map(item => {
     const m=item.matchingV2||{}, disposition={qualified:'Подходит',needs_review:'Нужна проверка',near_match:'Есть расхождение'}[m.disposition]||'Нет оценки';
@@ -628,17 +628,6 @@ document.addEventListener('input', event => {
   document.querySelectorAll('.crm-lead-entry').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(query); });
 });
 document.addEventListener('change', async event => {
-  const shortlistStatus=event.target.closest('[data-bm-shortlist-status]');
-  if(shortlistStatus){
-    const select=shortlistStatus,leadId=crmState.selectedLeadId;
-    select.disabled=true;
-    try{
-      await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist/'+encodeURIComponent(select.dataset.bmShortlistStatus),{method:'PATCH',body:{status:select.value,requestId:crypto.randomUUID()}});
-      toast('Статус объекта в shortlist обновлён.');
-      await loadBuyerMatching(leadId);
-    }catch(error){crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
-    return;
-  }
   const select = event.target.closest('[data-crm-assign]');
   if (!select || !select.value) return;
   const leadId = select.dataset.crmAssign, targetAgentId = select.value;
