@@ -3,7 +3,7 @@
   "version": "0.1.0-internal",
   "private": true,
   "type": "module",
-  "description": "Local-only KEY OS admin and backend sandbox with synthetic demo data",
+  "description": "KEY OS browser UI and loopback-only BFF for Event Core; Local JSON mode is synthetic demo only.",
   "scripts": {
     "start": "node src/server.mjs",
     "dev": "node --watch src/server.mjs",
