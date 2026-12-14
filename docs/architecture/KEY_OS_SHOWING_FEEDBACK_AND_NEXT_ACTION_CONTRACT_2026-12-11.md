@@ -13,7 +13,7 @@ Use two distinct, complementary records at their correct grains:
 
 Do not create a second calendar/showing subsystem or collapse per-property feedback into one event-level outcome.
 
-The existing command already supports a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency, one transaction, audit events and workflow-outbox occurrences.
+The existing command supports a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency, one transaction and audit events. Workflow-trigger publication remains deferred.
 
 The generic lead interaction form remains unchanged. The calendar workspace adds a dedicated held-showing summary form that sends the exact `calendarEventId` and creates the next task through the existing atomic interaction command. A separate per-property form records versioned reactions for each object linked to that showing. Both are source-wired in stacked PR #187; neither has runtime acceptance.
 
@@ -49,7 +49,7 @@ The command is available only to the active agent responsible for the showing. E
 
 A manager may correct attendance under the separate correction policy but must not impersonate the responsible agent to submit buyer feedback.
 
-No-show remains a separate event-linked recontact task. Never create a fabricated held-showing interaction for `buyer_no_show` or `other_not_held`.
+No-show cannot use the held-showing feedback command. An event-linked no-show recontact task is a separate deferred slice (reserved migration 031) and is not part of this PR stack. Never create a fabricated held-showing interaction for `buyer_no_show` or `other_not_held`.
 
 ## 4. Transaction and data guarantees
 
@@ -72,7 +72,7 @@ For a completed held showing, the responsible agent can:
 - correct a previous per-property reaction only with a reason; the previous version remains in history;
 - submit with idempotent retry behavior and receive a clear result.
 
-The action is hidden for other agents and managers. The form must retain its idempotency key on retry, prevent double submission, and refresh the calendar after success. No-show continues to expose only the existing recontact action.
+The action is hidden for other agents and managers. The form must retain its idempotency key on retry, prevent double submission, and refresh the calendar after success. No-show recontact is not implemented by this stack.
 
 ## 6. Deliberate limitations
 
