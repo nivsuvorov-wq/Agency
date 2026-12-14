@@ -53,11 +53,12 @@ GitHub recursive tree на кодовом baseline: 911 tracked files, `truncate
 | Assignment and activity | SOURCE + MOUNTED / PARTIAL | Manager assignment, agent scope, task and interaction repositories, audit | Full multi-role HTTP/browser acceptance, operational SLA and exception review |
 | Developer catalogue | EVENT CORE + BFF + UI SOURCE WIRED / NOT ACCEPTED | Migration 023 in manifest; developer → project → property model; source provenance and availability observations | Disposable PostgreSQL, route/UI acceptance, data freshness/price verification process |
 | Buyer requirements and matching | MAIN SOURCE WIRED after PR #178 / NOT ACCEPTED | Buyer Matching repository, V2 evaluator, SQL ranking/metrics before LIMIT, BFF allowlist, UI, shortlist | Node tests, SQL/JS parity on disposable PostgreSQL, migrations 024–025 application in disposable DB, browser acceptance |
-| Calendar and showings | SOURCE ONLY in main; integration in open PR stack | Calendar/event repositories, showing semantics, multi-property schema proposals, feedback repositories | Migrations 028/030/032/033/035, runtime/HTTP/BFF/UI wiring, tests and browser acceptance |
-| Booking and deal lifecycle | PARTIAL SOURCE / NOT MOUNTED in current first-slice composition | Base deal migration 011, deal repository, lifecycle/document repositories | Current runtime composition, HTTP/BFF/UI routes, full migration chain, policy and acceptance |
-| Finance / commission | SCHEMA + SOURCE / NOT MOUNTED | Finance schema 012, finance repository/read model, decimal money guards, CFO kernel/UI | Runtime/API/BFF/UI, link to accepted signed contract and evidence, reconciliation and payout acceptance |
+| Calendar and showings | SOURCE ONLY / NOT MOUNTED in current first-slice runtime; PR stack remains Draft | Calendar/showing repositories, event/property relationships, feedback source and dependent PR candidates #180–#187, #201–#204 | Common-base/dependency reconciliation, owner/product scope, deferred migration chain, runtime/HTTP/BFF/UI wiring and later acceptance. No PR is accepted or merged into main. |
+| Developer-confirmed booking record | PARTIAL SOURCE / NOT MOUNTED | Base deal schema/repository primitives; product rule permits recording external developer confirmation without mandatory link/attachment | No accepted booking workflow, route/UI lifecycle, or evidence policy acceptance. KEY OS does not reserve inventory. |
+| Signed contract → won | PARTIAL SOURCE / NOT MOUNTED | Deal lifecycle/document repository primitives | No accepted signed-contract workflow; `won` remains manager-confirmed signed contract only. |
+| Commission basis / agent payout | SCHEMA + SOURCE / NOT MOUNTED | Finance schema/repository/read model, decimal money guards, CFO kernel/UI | No operational finance API/workflow; commission basis requires documentary evidence; no reconciled payout acceptance. |
 | Background jobs | SOURCE + SEPARATE WORKER ENTRYPOINTS | Queue migration 021, worker/scheduler primitives | Worker deployment/registration, delivery/idempotency/retry acceptance; reminders remain disabled |
-| CFO Cockpit | ISOLATED SOURCE | UI, calculation core, adapters and snapshot parser | Canonical ledger connection and reconciled real/synthetic data acceptance |
+| Management reporting / CFO Cockpit | ISOLATED SOURCE; NOT LEDGER-CONNECTED | UI, calculation core, adapters and snapshot parser; sales analytics/KPI modules exist as isolated source | Canonical finance ledger connection, definitions of metrics, reconciled source data and acceptance |
 
 ### 3.1 Employee auth, CRM and buyer intake
 
@@ -144,7 +145,7 @@ Buyer Matching and catalogue are source-wired through main; calendar is not. Dea
 
 ### P1 — docs have multiple generations
 
-The main catalog/source manifest in the cleanup branch has been refreshed to main/control snapshot 5d7f4682 and tree counts 911/242 docs/561 candidate/467 Event Core/74 Local Admin. Several older route/wiring audits from Dec 11–12 contain claims that do not match the current first-slice runtime. Prefer exact current source and the refreshed main catalog; mark old route maps historical or reconcile them before using them as implementation instructions.
+The current application-source baseline is `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. The later repository-stabilization inventory snapshot `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` contains 915 tracked files / 250 docs / 559 candidate / 465 Event Core / 74 Local Admin; the older source-baseline inventory was 911 / 242 / 561 / 467 / 74 respectively. These are different dated snapshots, not competing current counts. The canonical current per-capability source/wiring state is in the Implementation Catalog and machine-readable Source Manifest. Older route/wiring audits from Dec 11–12 are provenance only unless explicitly refreshed.
 
 ### P1 — shortlist cannot complete its intended lifecycle
 
