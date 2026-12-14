@@ -79,3 +79,12 @@ Do not copy example credentials into a real environment. Never point either comm
 The guarded acceptance harness now exercises the runner's transaction boundary on PostgreSQL itself. It copies the migration directory to a temporary OS directory, appends deliberately invalid SQL to the temporary copy of migration 023, and runs the actual runner against the verified empty `keyos_test` database. Expected result: migrations 001–022 remain recorded, all DDL from 023 is rolled back, and the runner reports the migration failure. The harness then removes the temporary fixture and applies the unmodified 023 from the repository, proving recovery from the retained ledger.
 
 This is authored test logic only. It has not been executed. Keep acceptance status pending until the guarded harness completes on a disposable PostgreSQL 16 instance.
+
+
+### Sparse migration ledger version contract — reconciled 2026-12-14
+
+The ledger `version` is the numeric three-digit prefix in the canonical migration filename, not the migration's ordinal position in the manifest. Therefore sparse filenames such as `028_...`, `030_...`, `032_...`, `033_...`, and `035_...` are recorded as versions 28, 30, 32, 33, and 35. The immutable 001–025 prefix retains its existing values.
+
+The runner validates that appended filenames have unique, strictly increasing numeric prefixes; gaps are intentional and no no-op migrations are created to fill them. The PostgreSQL acceptance harness derives expected ledger versions from `migrationVersion(filename)`, selects its unknown-history probe above the maximum registered filename version, and compares every ledger row against the manifest. Manifest ordinal position remains relevant only for ordered application/recovery counts, never as the stored ledger version.
+
+This contract matches the sparse migration IDs already asserted by the showing/calendar candidate tests. It supersedes the ordinal-ledger proposal in PR #200; do not combine the two runner implementations unchanged. No live database history was inspected, and no database was migrated as part of this reconciliation.
