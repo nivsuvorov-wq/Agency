@@ -135,6 +135,16 @@ test('contact detail requires assigned-lead read action and remains agent-scoped
   assert.deepEqual(calls.at(-1), ['contact-get', agentId, leadId]);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts' })).status, 404);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts/not-a-uuid' })).status, 400);
+
+  let unprotectedReads = 0;
+  const noPolicy = createCrmHttpHandler({
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads() { return []; } },
+    taskRepository: { async listAssignedTasks() { return []; } },
+    contactRepository: { async getContactForAssignedLead() { unprotectedReads++; return { id: contactId }; } }
+  });
+  assert.equal((await noPolicy({ method: 'GET', url: '/api/crm/contacts/' + contactId })).status, 403);
+  assert.equal(unprotectedReads, 0, 'contact data must not be read without lead.read.assigned');
 });
 
 test('status mutation fails closed when host CSRF/Origin guard is not configured or rejects the request', async () => {
@@ -669,6 +679,19 @@ test('buyer matching read route passes trusted principal and returns requirement
   assert.deepEqual(agentActions, ['lead.read.assigned']);
   assert.deepEqual(calls, [['get', agentId, 'agent', leadId], ['suggest', agentId, 'agent', leadId, 20]]);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching?limit=500' })).status, 400);
+
+  let unprotectedReads = 0;
+  const noPolicy = createCrmHttpHandler({
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads() { return []; } },
+    taskRepository: { async listAssignedTasks() { return []; } },
+    buyerMatchingRepository: {
+      async get() { unprotectedReads++; return null; },
+      async suggest() { unprotectedReads++; return null; }
+    }
+  });
+  assert.equal((await noPolicy({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' })).status, 403);
+  assert.equal(unprotectedReads, 0, 'Buyer Matching data must not be read without lead.read.assigned');
 
   const managerActions = [];
   const manager = harness({
