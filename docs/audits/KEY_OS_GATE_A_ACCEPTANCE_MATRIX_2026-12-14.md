@@ -8,6 +8,10 @@
 **Architecture reference:** `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md`.  
 **Status:** PREPARED / NOT EXECUTED. No test, database migration, browser flow or CI job is claimed as passed.
 
+
+
+> **Authority reconciliation (2026-12-14):** this is a prepared test/acceptance specification only. It is not the capability catalog, active backlog or permission to execute. The active task order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md); current source/wiring status is in [Implementation Catalog](../architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md), mirrored by [Source Manifest](../architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json). The matrix's older code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical preparation provenance; use the catalog's `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` as the application-source baseline. All rows remain NOT RUN unless a later exact-SHA execution record says otherwise. No Actions/tests may be run until separate explicit owner authorization.
+
 ## 1. Purpose and exit criteria
 
 Gate A answers one question: can the already-integrated main baseline safely support a manager and two agents through employee login, purchase-lead intake, assignment, activity/task handling, developer catalogue and Buyer Matching, using the canonical Event Core backend?
