@@ -150,7 +150,7 @@
     "postgresql": "NOT_RUN",
     "browser": "NOT_RUN",
     "production": "NOT_ACCESSED",
-    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_5987bf405c7b604be1f6c532fda27e75416fe39c: buyer matching repository/evaluator, CRM runtime/HTTP, BFF allowlist, Local Admin UI, repository/HTTP/BFF tests and SQL 024–025 reviewed; tests not executed, PostgreSQL/browser acceptance not run.",
+    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_2434f7f476f5148dc59dcc7a731534cf86c3cd42: buyer matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, repository/HTTP/BFF tests and SQL 024–025 reviewed; tests not executed, PostgreSQL/browser acceptance not run.",
     "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED",
     "test_inventory": {
       "event_core_server_test_files": 146,
