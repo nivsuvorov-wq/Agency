@@ -52,6 +52,14 @@
 - [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — ветки без текущей связи с открытыми PR; уникальные изменения и решения по сохранению.
 - [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — исторический снимок PR #1–#169; не использовать для текущего статуса PR.
 
+## Устаревшие управляющие документы и исторические snapshots
+
+- [Master readiness and implementation control, 2026-12-12](architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md) — superseded historical consolidation; не использовать как backlog или control.
+- [Donor implementation master roadmap, 2026-12-12](architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md) — стратегическая donor-reference, не задаёт текущую очередь и фазы.
+- [Master capability register, 2026-12-12](architecture/KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md) — исторический snapshot старой ветки; current main смотреть в Implementation Catalog.
+- [Current implementation baseline, 2026-12-11](architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md) — historical source snapshot, superseded by current-main Catalog/Manifest.
+- [Twenty implementation roadmap, 2026-12-10](architecture/KEY_OS_TWENTY_IMPLEMENTATION_ROADMAP_2026-12-10.md) — историческая техническая детализация, не активный план работ.
+
 ## Технические планы и исторические аудиты
 
 - [Calendar & Showing MVP implementation reference](architecture/CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md) — технический scope reference. Не определяет активную задачу или последовательность реализации.
