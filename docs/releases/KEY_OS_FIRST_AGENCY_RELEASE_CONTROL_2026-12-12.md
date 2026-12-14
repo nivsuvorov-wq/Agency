@@ -38,20 +38,19 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - After #188, `main` contains the reconciled 913-file tree: 248 docs, 559 candidate, 465 Event Core, 74 Local Admin, 100 Event Core SQL, 29 archive and 13 ZIP files. The 911-file source baseline remains the pre-cleanup reference snapshot.
 - `docs/DEVELOPMENT_CONTROL.md` is absent from current `main` and the #188 candidate; Release Control remains the sole active control.
 - PR #189 is a documentation-only architecture evidence PR, now based on `main`; PR #190 is a supporting acceptance matrix stacked on #189. Both remain Draft and subordinate to this Release Control. Their material is reference-only and does not authorize tests, migrations or feature work.
-- All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. PR #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
+- All 14 open PRs have an explicit disposition and dependency in the cleanup inventory. PR #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
 
 **Remaining**
-1. Complete documentation reconciliation in #189 and #190 in dependency order. #188 is already merged; do not reopen or recreate its cleanup package.
-2. Keep #192 as the single Buyer Matching hardening candidate and #196 as a distinct DIRTY event-level candidate; do not merge either without its required source review and acceptance.
-3. PRs #180–#187 and #201–#204 remain one dependent calendar/showing/attachment stack. #204 keeps all AP-01 migrations deferred; do not merge intermediate migration states independently.
-4. PR #196 remains DIRTY and must be preserved until its base conflict is resolved; do not force-push, merge or close it.
-5. Branch refs remain preserved. Delete only after exact ancestry/content review and an available safe deletion operation; no deletion is authorized by this inventory.
-6. Branch refs have not been deleted. The available GitHub connection has no branch-delete operation; 124 merged-PR-head refs are only technical deletion candidates pending exact live-SHA review, a supported deletion path and owner authorization.
+1. Complete documentation reconciliation in #189 and #190 in dependency order. #188 is merged; do not recreate its cleanup package.
+2. PR #192 remains the single Buyer Matching hardening candidate. Its source/tests are authored but not executed; refresh its base against current `main` before review.
+3. PR #196 remains DIRTY and must be preserved until its base conflict is resolved. Do not force-push, merge or close it.
+4. PRs #180–#187 and #201–#204 remain dependent calendar/showing/attachment candidates. Do not merge intermediate states independently; #204 keeps all AP-01 migrations deferred.
+5. Branch refs remain preserved. No branch deletion is authorized; require exact ancestry/content review and a supported safe deletion operation.
 
 **Repository stabilization exit criteria**
 1. Every open PR has one explicit disposition, dependency and live base/head relationship; superseded PRs are closed and no duplicate candidate remains open.
 2. README, AGENTS, docs index, Working Agreement, implementation catalog and source manifest all point to this Release Control and the same source baseline.
-3. Cleanup and branch inventories reflect all 229 refs and 194 PR records; every retained unmerged branch has a reason.
+3. Cleanup and branch inventories reflect all 229 refs and 194 PR records (14 open, 134 merged, 46 closed-unmerged); every retained unmerged branch has a reason.
 4. Four exact duplicate removals are present in `main`; canonical source, nonduplicate archives, tests, spikes and workflows are preserved.
 5. No tests, CI, database, migration, runtime or browser acceptance is claimed unless executed on the exact candidate SHA.
 
