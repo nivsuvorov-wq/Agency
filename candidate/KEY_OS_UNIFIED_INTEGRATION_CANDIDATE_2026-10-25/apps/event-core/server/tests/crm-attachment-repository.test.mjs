@@ -38,6 +38,9 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
    if(sql.includes('FROM key_deals d')&&sql.includes('FOR SHARE OF d,l')){
     return {rowCount:1,rows:[{id:dealId}]};
    }
+   if(sql.includes('FROM key_calendar_event_properties ep')&&sql.includes('FOR SHARE OF e,l')){
+    return propertyWork==='showing'?{rowCount:1,rows:[{id:'calendar-event'}]}:{rowCount:0,rows:[]};
+   }
    if(sql.includes('FROM key_deals d')&&sql.includes('WHERE d.id=$1::uuid')){
     const allowed=role==='manager'||(sql.includes('responsible_user_id=$2::uuid')&&values[1]===currentAssigneeId)||(sql.includes('booking_agent_id=$2::uuid')&&values[1]===bookingAgentId);
     return allowed?{rowCount:1,rows:[{id:dealId}]}:{rowCount:0,rows:[]};
