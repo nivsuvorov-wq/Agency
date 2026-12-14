@@ -205,6 +205,9 @@ function renderBuyerMatchingPanel(lead) {
   const busy = state.loading && state.leadId === lead.lead_id;
   const val = key => req?.[key] ?? '';
   const arrayVal = key => Array.isArray(req?.[key]) ? req[key].join(', ') : '';
+  const importance = req?.criterion_importance || {};
+  const importanceSelect = (key,label,fallback) => '<label class="crm-bm-field"><span>'+label+'</span><select name="importance_'+key+'">'+
+    [['required','Обязательно'],['preferred','Желательно'],['informational','Для информации']].map(([value,title])=>'<option value="'+value+'" '+((importance[key]||fallback)===value?'selected':'')+'>'+title+'</option>').join('')+'</select></label>';
   const field = (name,label,value,type='text',attrs='') => '<label class="crm-bm-field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
   const shortlist = state.shortlist.map(item =>
     '<article class="crm-bm-item"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div>'+
@@ -229,6 +232,12 @@ function renderBuyerMatchingPanel(lead) {
     '<label class="crm-bm-field"><span>Ипотека</span><select name="mortgagePreferred"><option value="">Не важно</option><option value="true" '+(val('mortgage_preferred')===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(val('mortgage_preferred')===false?'selected':'')+'>Не нужна</option></select></label>'+
     field('paymentMethods','Способы оплаты (через запятую)',arrayVal('payment_methods'))+field('desiredMoveIn','Желаемый срок переезда',val('desired_move_in'),'date')+
     '<label class="crm-bm-check"><input type="checkbox" name="propertyTypeExplicit" '+(val('property_type_explicit')===true?'checked':'')+'> Тип недвижимости — обязательное требование</label>'+
+    '<details class="crm-bm-importance"><summary>Важность критериев · обязательно / желательно / для информации</summary><div class="crm-bm-grid">'+
+    importanceSelect('city','Город','preferred')+importanceSelect('districts','Район','informational')+
+    importanceSelect('budget','Бюджет','preferred')+importanceSelect('rooms','Комнаты','preferred')+
+    importanceSelect('area','Площадь','preferred')+importanceSelect('propertyType','Тип недвижимости','informational')+
+    importanceSelect('paymentMethods','Способ оплаты','informational')+importanceSelect('mortgagePreferred','Ипотека','informational')+
+    importanceSelect('desiredMoveIn','Срок переезда','informational')+'</div></details>'+
     '<label class="crm-bm-field crm-bm-wide"><span>Заметки</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea></label></div>'+
     '<button class="primary-button" type="submit">Сохранить требования и пересчитать подбор</button></form>'+
     '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
@@ -481,6 +490,7 @@ document.addEventListener('submit', async event => {
       budgetMin:number('budgetMin'), budgetMax:number('budgetMax'), roomsMin:number('roomsMin'), roomsMax:number('roomsMax'),
       areaMinSqm:number('areaMinSqm'), areaMaxSqm:number('areaMaxSqm'), propertyType:data.get('propertyType')||'apartment',
       propertyTypeExplicit:data.get('propertyTypeExplicit')==='on', paymentMethods:String(data.get('paymentMethods')||'').split(',').map(x=>x.trim()).filter(Boolean),
+      criterionImportance:Object.fromEntries(['city','districts','budget','rooms','area','propertyType','paymentMethods','mortgagePreferred','desiredMoveIn'].map(key=>[key,data.get('importance_'+key)])),
       mortgagePreferred:mortgage===''?null:mortgage==='true', desiredMoveIn:data.get('desiredMoveIn')||null,
       notes:data.get('notes')||'', status:'active', requestId:crypto.randomUUID()
     };
