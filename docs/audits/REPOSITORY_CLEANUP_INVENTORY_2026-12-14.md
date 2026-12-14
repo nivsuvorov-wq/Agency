@@ -61,6 +61,12 @@ All four were verified by exact Git blob SHA against a retained canonical path. 
 
 The canonical 024 and 025 paths remain in the active migration manifest. The archive CI-bootstrap lockfile copy is retained as historical provenance. No other ZIP/archive/test/skill/workflow deletion is justified by current evidence.
 
+
+
+## 4A. Cleanup candidate tree after reconciliation
+
+The refreshed PR #188 branch tree (not yet merged into main) contains 913 tracked files: 248 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Compared with current main (911 files), the candidate adds six supporting documents and removes four exact duplicate paths. These counts describe the PR branch, not main.
+
 ## 5. Current open PR reconciliation
 
 All 15 open PRs are Draft. Open means candidate work, not accepted functionality.

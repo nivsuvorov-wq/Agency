@@ -25,7 +25,6 @@
 - [AP-01 migration registry proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — историческая provenance; текущая attachment-first последовательность и deferred status указаны в Release Control и PR #204 candidate.
 - [Migration runner contract](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — safety contract; не означает применение миграций.
 - [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — статические находки по calendar migration candidate.
-- [Buyer flow/calendar integration review](audits/BUYER_FLOW_CALENDAR_INTEGRATION_STATIC_REVIEW_2026-12-14.md) — source-level evidence; не runtime acceptance.
 
 ## Repository stabilization evidence
 

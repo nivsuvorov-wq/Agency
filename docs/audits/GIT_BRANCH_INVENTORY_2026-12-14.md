@@ -75,7 +75,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 
 ## Complete branch reference list
 
-| Branch | Current SHA (12 chars) | Classification | Related PR(s) |
+| Branch | SHA at inventory capture (12 chars) | Classification | Related PR(s) |
 |---|---|---|---|
 | `architecture/align-single-agency-boundary-v1` | `0d90b037b39d` | MERGED PR HEAD — delete candidate; verify SHA | #27 merged |
 | `architecture/canonical-data-model-and-ci-2026-10-31` | `1f230d6d820d` | CLOSED UNMERGED PR HEAD — preserve/review | #3 closed-unmerged |
@@ -177,7 +177,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `feat/calendar-showing-local-admin-ui` | `05ff4f6edb69` | OPEN PR HEAD — keep | #184 open |
 | `feat/calendar-showing-migrations-028-032` | `dad2c33943b2` | OPEN PR HEAD — keep | #181 open |
 | `feat/calendar-showing-runtime-http` | `d21bfddb644a` | OPEN PR HEAD — keep | #182 open |
-| `feat/held-showing-feedback-command` | `1a36ca13a3d7` | CLOSED UNMERGED PR HEAD — superseded; preserve — keep | #185 closed |
+| `feat/held-showing-feedback-command` | `1a36ca13a3d7` | CLOSED UNMERGED PR HEAD — superseded; preserve | #185 closed |
 | `feat/key-os-contact-identity-preflight-2026-10-31` | `06989647cbec` | MERGED PR HEAD — delete candidate; verify SHA | #54 merged |
 | `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | `02350aee8e07` | NO CURRENT PR — diverged, ahead 5; preserve pending semantic review. | — |
 | `feat/key-os-contact-identity-review-spike-2026-10-31` | `9707d8924a1e` | CLOSED UNMERGED PR HEAD — preserve/review | #52 closed-unmerged |

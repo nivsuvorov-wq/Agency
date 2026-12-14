@@ -5,7 +5,7 @@
 **Срез main:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` (2026-12-14; последующие коммиты меняли только управляющую документацию). PR #178 с Buyer Matching уже объединён в main: runtime/HTTP/BFF/UI source wiring присутствует. Тесты, disposable PostgreSQL parity и browser/runtime acceptance не выполнены.  
 **Статус продукта:** `INTERNAL_ONLY` — не production-ready и не разрешён для реальных клиентских данных.
 
-> **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
+ > **Это source map, а не план работ.** Документ описывает наличие исходников и их wiring; очередность задач всегда определяется Release Control. Source presence не подменяет runtime, PostgreSQL, browser, security или production acceptance.
 
 ## 1. Как читать этот аудит
 
@@ -246,7 +246,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 - Подтверждение бронирования застройщиком можно зафиксировать без обязательной ссылки/вложения; документальное основание комиссии остаётся обязательным.
 - Не создавать seller intake, secondary market, owner listings, rental workflow или Finance Agent в Phase A.
 
-## 10. Проверки и ограничения аудита
+## 9. Проверки и ограничения аудита
 
 - Tree inventory полный: 911 tracked blobs, GitHub tree не truncated.
 - Проведена статическая инвентаризация/чтение исходников всех **130 Event Core server modules**, **8 Local Admin source modules** и **5 root finance/object-capability modules**; отдельно проверены entrypoints, runtime composition, CRM HTTP handler, BFF router/proxy, UI callsites и ключевые repositories.
@@ -260,7 +260,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 **Итог:** KEY OS не нужно начинать заново. В main уже лежит значительный объём Auth, CRM, buyer intake, developer catalogue, matching, calendar, deal, finance, jobs и CFO Cockpit кода. Главный незакрытый объём — не повторная разработка этих модулей, а правильное подключение существующих частей, устранение конкретных route/schema gaps и доказательная приёмка сквозного процесса.
 
 
-## 9. Карта тестового покрытия в исходниках (инвентаризация 147 файлов)
+## 10. Карта тестового покрытия в исходниках (инвентаризация 147 файлов)
 
 В дереве `apps/event-core/server/tests/` обнаружено и пофайлово просмотрено **147 test/acceptance/assertion файлов**. Это карта написанных проверок, а не утверждение, что они выполняются или проходят.
 
