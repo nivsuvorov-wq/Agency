@@ -38,6 +38,8 @@
 
 **Вывод:** сначала обновить baseline и машинный inventory; не считать старые числа и статусы автоматически актуальными.
 
+Дополнительная детализация текущего tree: Event Core — 467 файлов (130 server source modules, 147 server test files, 102 SQL files); Local Admin — 74 файла (8 source modules, 20 test files). Внутри этих счётчиков учитываются все соответствующие файлы по путям, не только файлы, подтверждённые как исполняемые.
+
 ## 3. Что сохраняем как каноническое
 
 | Путь | Классификация | Решение |
@@ -75,16 +77,16 @@
 | #182 | Calendar runtime + HTTP | ACTIVE_DEPENDENCY — stacked на #181 |
 | #183 | Calendar BFF allowlist | ACTIVE_DEPENDENCY — stacked на #182 |
 | #184 | Calendar Local Admin UI | ACTIVE_DEPENDENCY — stacked на #183 |
-| #186 | Shortlist → showing handoff | ACTIVE_DEPENDENCY — stacked на #184 |
-| #187 | Per-property showing feedback | ACTIVE_DEPENDENCY — stacked на #186 |
-| #185 | Buyer feedback after held showing | REVIEW_REQUIRED — альтернативная/пересекающаяся реализация обратной связи, не часть текущей цепочки #186→#187 |
+| #186 | Shortlist → showing handoff | ACTIVE_DEPENDENCY — sibling к #185, базируется на #184; является базой #187 |
+| #187 | Per-property showing feedback | ACTIVE_DEPENDENCY — stacked на #186; пересекается с #185, требуется интеграционное сравнение перед консолидацией |
+| #185 | Held-showing feedback / next action | SIBLING_BRANCH_REVIEW — базируется на #184, пересекается с #186→#187 по `crm-http.mjs`, `crm-calendar-event-repository.mjs`, `app.js` и calendar tests; не закрывать до сравнения уникальной логики и сохранения полезных изменений |
 | #179 | Sync implementation map after Buyer Matching merge | DOC_REVIEW — проверить, не устарели ли его документы относительно текущего main |
 | #177 | Buyer Matching V2 CRM workflow | SUPERSESSION_REVIEW — проверить отличия от уже объединённого #178 |
 | #173 | Buyer requirements/catalogue matching first slice | SUPERSESSION_REVIEW — проверить отличия от #176/#178 |
 
-PR #178 уже merged. PR #172 закрыт без merge и заменён #175. PR #176, #175 и #174 merged. Закрытые merged PR не требуют повторного аудита исходного кода только ради уборки.
+PR #178 уже merged и его Buyer Matching source wiring находится в main. PR #172 закрыт без merge и заменён #175. PR #176, #175 и #174 merged. Закрытые merged PR не требуют повторного аудита исходного кода только ради уборки.
 
-Особое замечание: PR #185 существует в GitHub и не должен теряться из-за ошибочного прежнего утверждения, что такого PR нет. Его нужно сравнить с #187 и сохранить уникальные бизнес-сценарии, прежде чем закрывать один из вариантов.
+Фактическая зависимость веток по GitHub: #180 → #181 → #182 → #183 → #184; от #184 ответвляются #185 и #186; #187 построен поверх #186. #185 и #186 — не последовательные PR, а sibling branches. Их пересекающиеся изменения нужно сравнить на уровне diff/поведения, затем выбрать одну интегрированную линию и сохранить уникальные сценарии второй. Не закрывать #185 до этого сравнения.
 
 ## 6. Ветки
 
