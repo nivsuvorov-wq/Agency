@@ -26,7 +26,7 @@ function parseCursor(value, kind) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -152,6 +152,97 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
+      const buyerMatchingMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/buyer-matching$/);
+      if (buyerMatchingMatch) {
+        const leadId = buyerMatchingMatch[1];
+        if (!UUID.test(leadId)) return fail(400, 'invalid_resource_id');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (method === 'GET') {
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => key !== 'limit') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          const limit = parseLimit(url.searchParams.get('limit'));
+          if (!Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_query');
+          if (typeof authorizeAction !== 'function' ||
+              await authorizeAction(principal, 'buyer.matching.read', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+          const [profile, suggestions] = await Promise.all([
+            buyerMatchingRepository.get(principal, leadId),
+            buyerMatchingRepository.suggest(principal, leadId, { limit })
+          ]);
+          if (suggestions === null) return fail(404, 'not_found');
+          return json(200, {
+            requirement: profile?.requirement || null,
+            shortlist: profile?.items || [],
+            suggestions: suggestions.items,
+            limit
+          });
+        }
+        if (method !== 'PUT') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        if (typeof authorizeAction !== 'function' ||
+            await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200) {
+          return fail(400, 'invalid_buyer_requirement_payload');
+        }
+        const result = await buyerMatchingRepository.save(principal, leadId, body);
+        if (!result) return fail(404, 'not_found');
+        return json(200, { requirement: result.requirement, shortlist: result.items });
+      }
+
+      const buyerShortlistAddMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/buyer-matching\\/shortlist$/);
+      if (buyerShortlistAddMatch) {
+        const leadId = buyerShortlistAddMatch[1];
+        if (!UUID.test(leadId)) return fail(400, 'invalid_resource_id');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        if (typeof authorizeAction !== 'function' ||
+            await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            typeof body.propertyId !== 'string' || !UUID.test(body.propertyId) ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200) {
+          return fail(400, 'invalid_buyer_shortlist_payload');
+        }
+        const result = await buyerMatchingRepository.addProperty(principal, leadId, body.propertyId, body);
+        if (!result) return fail(404, 'not_found');
+        return json(result.duplicate ? 200 : 201, { item: result.item, duplicate: result.duplicate });
+      }
+
+      const buyerShortlistItemMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/buyer-matching\\/shortlist\\/([^/]+)$/);
+      if (buyerShortlistItemMatch) {
+        const [, leadId, itemId] = buyerShortlistItemMatch;
+        if (!UUID.test(leadId) || !UUID.test(itemId)) return fail(400, 'invalid_resource_id');
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        if (typeof authorizeAction !== 'function' ||
+            await authorizeAction(principal, 'buyer.matching.manage', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200) {
+          return fail(400, 'invalid_buyer_shortlist_payload');
+        }
+        const item = await buyerMatchingRepository.updateItem(principal, leadId, itemId, body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
@@ -376,7 +467,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, authorizeAction, verifyMutationRequest });
 }
