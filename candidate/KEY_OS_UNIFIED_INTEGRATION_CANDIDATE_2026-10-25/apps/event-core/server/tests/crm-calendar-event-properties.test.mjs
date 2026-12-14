@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const baseMigration = await readFile(new URL('sql/028_crm_calendar_events.sql', root), 'utf8');
-const showingMigration = await readFile(new URL('sql/030_crm_showing_integrity.sql', root), 'utf8');
-const migration = await readFile(new URL('sql/032_calendar_event_properties.sql', root), 'utf8');
-const feedbackMigration = await readFile(new URL('sql/035_calendar_event_property_feedback.sql', root), 'utf8');
+const baseMigration = await readFile(new URL('sql/deferred/ap01/029_crm_calendar_events.sql', root), 'utf8');
+const showingMigration = await readFile(new URL('sql/deferred/ap01/030_crm_showing_integrity.sql', root), 'utf8');
+const migration = await readFile(new URL('sql/deferred/ap01/032_calendar_event_properties.sql', root), 'utf8');
+const feedbackMigration = await readFile(new URL('sql/deferred/ap01/035_calendar_event_property_feedback.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
 
 test('calendar event identity is bound to the canonical lead/contact pair', () => {
