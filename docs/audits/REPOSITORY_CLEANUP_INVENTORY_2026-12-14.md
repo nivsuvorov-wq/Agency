@@ -80,13 +80,13 @@
 | #186 | Shortlist → showing handoff | ACTIVE_DEPENDENCY — sibling к #185, базируется на #184; является базой #187 |
 | #187 | Per-property showing feedback | ACTIVE_DEPENDENCY — stacked на #186; пересекается с #185, требуется интеграционное сравнение перед консолидацией |
 | #185 | Held-showing feedback / next action | SIBLING_BRANCH_REVIEW — базируется на #184, пересекается с #186→#187 по `crm-http.mjs`, `crm-calendar-event-repository.mjs`, `app.js` и calendar tests; не закрывать до сравнения уникальной логики и сохранения полезных изменений |
-| #179 | Sync implementation map after Buyer Matching merge | DOC_REVIEW — проверить, не устарели ли его документы относительно текущего main |
-| #177 | Buyer Matching V2 CRM workflow | SUPERSESSION_REVIEW — проверить отличия от уже объединённого #178 |
-| #173 | Buyer requirements/catalogue matching first slice | SUPERSESSION_REVIEW — проверить отличия от #176/#178 |
+| #179 | Sync implementation map after Buyer Matching merge | DOC_REVIEW — 16 commits ahead of main; помимо обновлений manifest/catalog добавляет отдельные calendar plan и migration review документы. После переноса полезных документов в актуальную структуру PR можно признать superseded |
+| #177 | Buyer Matching V2 CRM workflow | SUPERSESSION_REVIEW — ветка diverged from main (22 ahead / 3 behind); содержит уникальные тесты и изменения runtime/UI поверх общих файлов. Не удалять до сохранения нужных отличий от merged #178 |
+| #173 | Buyer requirements/catalogue matching first slice | SUPERSESSION_REVIEW — ветка diverged from main (21 commits ahead / 7 behind); меняет те же Buyer Matching files, но имеет уникальные изменения. Не удалять до сравнения с merged #178 |
 
 PR #178 уже merged и его Buyer Matching source wiring находится в main. PR #172 закрыт без merge и заменён #175. PR #176, #175 и #174 merged. Закрытые merged PR не требуют повторного аудита исходного кода только ради уборки.
 
-Фактическая зависимость веток по GitHub: #180 → #181 → #182 → #183 → #184; от #184 ответвляются #185 и #186; #187 построен поверх #186. #185 и #186 — не последовательные PR, а sibling branches. Их пересекающиеся изменения нужно сравнить на уровне diff/поведения, затем выбрать одну интегрированную линию и сохранить уникальные сценарии второй. Не закрывать #185 до этого сравнения.
+Фактическая зависимость веток по GitHub: #180 → #181 → #182 → #183 → #184; от #184 ответвляются #185 и #186; #187 построен поверх #186. #185 и #186 — sibling branches. Сравнение #185 и #187 показывает diverged histories (28 commits ahead / 15 behind относительно друг друга) и пересекающиеся правки HTTP/UI/BFF/tests, поэтому нельзя просто закрыть #185 как дубликат: требуется семантический diff и перенос уникальных сценариев. Аналогично #173/#177 diverged from main и содержат уникальные изменения, несмотря на уже merged #178.
 
 ## 6. Ветки
 
