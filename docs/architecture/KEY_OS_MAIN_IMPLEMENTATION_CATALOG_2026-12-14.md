@@ -123,9 +123,23 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 **SOURCE ONLY / PARTIAL / NOT MOUNTED**
 
-В source есть `crm-calendar-repository.mjs`, `crm-calendar-event-repository.mjs`, `crm-showing-feedback-repository.mjs`, `meeting-reminder-handler.mjs` и фоновые job primitives. Эти модули не включены в текущую CRM runtime composition и не представлены в проверенном BFF route allowlist. Полный сценарий календарь → показ → feedback → next action не подтверждён.
+В main присутствуют `crm-calendar-repository.mjs` (агрегация задач/interactions/deals), `crm-calendar-event-repository.mjs` (события, attendees, meeting/showing, property links, attendance, responses, optimistic versioning и reminder enqueue) и `crm-showing-feedback-repository.mjs` (append-only buyer feedback по каждой квартире после held showing, audit и workflow outbox). Это существующая доменная модель поверх leads, contacts, users и developer properties — новый календарь не нужен.
 
-Не создавать календарь заново. Сначала проверить существующие repositories, SQL dependencies и контракт связки события с несколькими canonical properties.
+Однако `first-slice-crm-runtime.mjs` не импортирует эти repositories; `crm-http.mjs` не содержит calendar/showing endpoints; Local Admin `app.js` и `event-core-auth-proxy.mjs` не содержат calendar/showing UI или route allowlist. Поэтому наличие repository source и отдельных тестов не даёт сотрудникам рабочего календаря.
+
+Schema dependencies остаются в deferred SQL, не в активном manifest: `035_crm_calendar_events.sql` (events/attendees), `054_crm_showing_integrity.sql` (purpose, responsible agent, attendance), `057_calendar_event_properties.sql` (multi-property links), `036_calendar_reminder_notifications.sql` (notification table), `063_calendar_event_property_feedback.sql` (per-property feedback), `064_workflow_outbox_property_feedback_events.sql` (outbox event types), `040_workflow_trigger_outbox.sql` (base outbox), `055_crm_showing_recontact_tasks.sql` (no-show follow-up) и `074_calendar_event_command_idempotency.sql` (command replay ledger). Все эти миграции deferred; не применялись.
+
+**Command idempotency gap:** event repository проверяет `requestId` и записывает его в audit, но статическая проверка не обнаружила использования `key_calendar_event_command_idempotency`. Миграция 074 пока не связана с кодом; повторный create/update/attendance/response не доказан как replay-safe.
+
+**Reminder gap:** event repository enqueue-ит `calendar.meeting_reminder.v1` через background-job repository, а `meeting-reminder-handler.mjs` существует. Но notification migration 036 deferred; worker handler registration/runtime не подтверждён.
+
+**Feedback automation gap:** feedback repository зависит от base outbox 040 и расширения event constraints 064; migration 063 зависит от 057 и 054. Отдельно 055 меняет task schema для no-show follow-up. Это карта зависимостей по исходникам, не утверждённый migration order.
+
+**Source/test drift:** `crm-calendar-event-properties.test.mjs` ожидает HTTP/UI markers (`propertyIds`, multi-select), отсутствующие в текущих `crm-http.mjs` и Local Admin `app.js` при статической сверке main. Тест не запускался; его контракт требуется согласовать с фактическим source.
+
+Для первой версии на 10 сотрудников разделить календарный MVP и автоматизацию. MVP: event CRUD/list, lead association, agent/manager visibility, showing purpose/responsible agent, property links, attendance и audit. Напоминания, per-property feedback/outbox и no-show follow-up включать отдельными этапами после проверки worker/outbox и replay guarantees.
+
+Не создавать календарь заново. Сначала согласовать минимальный migration bundle и API/UI contract, затем подключить существующие repositories через runtime → CRM HTTP → BFF → UI.
 
 ### 4.7 Booking / deal lifecycle / documents
 
@@ -221,7 +235,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 1. **Сначала принять уже mounted CRM/Auth:** запустить доступные unit tests локально или в разрешённом CI, затем PostgreSQL 16 и browser acceptance с manager + двумя agents. Не переписывать CRM.
 2. **Принять каталог через BFF:** PR #175 уже добавил точный route gate и real-HTTP test. Осталось выполнить тест и проверить сценарий на реальном Event Core с PostgreSQL.
 3. **Принять Buyer Matching в main (PR #178 уже merged):** source wiring уже сделан с owner-approved capabilities и scope agent-assigned / manager-agency-wide. Проверить тесты на disposable PostgreSQL, применить миграции 024–025 только в тестовой среде, пройти browser acceptance требований → V2 matching → shortlist. До acceptance не считать функцию рабочей в эксплуатации. Не создавать второй evaluator.
-4. **Подключить существующий calendar/showing path:** использовать одну календарную сущность и связи с canonical units; не создавать второй календарь.
+4. **Подключить существующий calendar/showing path:** согласовать schema bundle, устранить idempotency/worker/test-contract gaps и подключить существующие repositories через runtime → HTTP → BFF → UI. Не создавать второй календарь.
 5. **Завершить booking → deal → signed contract:** использовать существующие deal/lifecycle/document repositories; только manager-confirmed signed contract даёт `won`.
 6. **После этого подключить Finance Core:** документальное основание комиссии → фактические поступления → сверка → начисление → выплата; использовать существующий ledger source и CFO core.
 7. Полный browser journey и операционная репетиция на synthetic data. Затем отдельное решение о внутреннем пилоте.
