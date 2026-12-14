@@ -1,5 +1,7 @@
 # KEY OS Event Core migration runner — 2026-12-14
 
+> **Current-main reconciliation (2026-12-14; supersedes the sequence and PR status below):** The original audit describes manifest 001–023. Current candidate Event Core manifest contains 001–025. PR #169 was merged at `3393409bfffff3ded4cf3df30be507fcc80d8b0a`; PR #176 was merged at `3760587e15ca8db8cb98ff754ed4184f6995c0c5` and extended the runner manifest and unit-test fixtures for migrations 024–025. The unit test now expects 25 migrations. **The PostgreSQL acceptance script remains stale:** it corrupts migration 023 as if it were final, expects only one migration to apply after rollback, expects a 23-row ledger, and inserts version 24 as an unknown history row even though version 024 is now valid. Therefore its current acceptance assertions are inconsistent with the active 25-entry manifest. Do not run or cite that harness as valid acceptance until the script is reconciled under separate authorization. No migration, test, database operation or CI run was performed here. The old 001–023 text below is retained as historical audit evidence, not current instructions.
+
 ## Purpose
 
 Provide one controlled path for applying the Event Core schema sequence 001–023. The runner is a safety boundary for the 10-person KEY OS first release; it is not permission to migrate a live or existing business database.
