@@ -6,7 +6,7 @@ const REQUIREMENT_FIELDS=Object.freeze({
  propertyType:'property_type',city:'city',districts:'districts',budgetMin:'budget_min',budgetMax:'budget_max',
  roomsMin:'rooms_min',roomsMax:'rooms_max',areaMinSqm:'area_min_sqm',areaMaxSqm:'area_max_sqm',
  paymentMethods:'payment_methods',mortgagePreferred:'mortgage_preferred',desiredMoveIn:'desired_move_in',
- notes:'notes',status:'status'
+ notes:'notes',status:'status',propertyTypeExplicit:'property_type_explicit',criterionImportance:'criterion_importance'
 });
 function validate(principal){
  if(!principal||principal.active!==true||!['agent','manager'].includes(principal.role)||!UUID.test(principal.userId||''))throw denied();
@@ -36,7 +36,15 @@ function normalizeRequirement(input){
   if(!(key in input))continue;
   if(['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'].includes(key))out[column]=amount(input[key],key);
   else if(['districts','paymentMethods'].includes(key))out[column]=stringArray(input[key],key);
-  else if(key==='mortgagePreferred'){
+  else if(key==='propertyTypeExplicit'){
+   if(typeof input[key]!=='boolean')throw invalid('invalid_propertyTypeExplicit');
+   out[column]=input[key];
+  }else if(key==='criterionImportance'){
+   const value=input[key],allowedKeys=['city','districts','budget','rooms','area','propertyType','paymentMethods','mortgagePreferred','desiredMoveIn'];
+   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!allowedKeys.includes(k))||
+      Object.values(value).some(v=>!['required','preferred','informational'].includes(v)))throw invalid('invalid_criterionImportance');
+   out[column]=value;
+  }else if(key==='mortgagePreferred'){
    if(input[key]!==null&&typeof input[key]!=='boolean')throw invalid('invalid_mortgagePreferred');
    out[column]=input[key];
   }else if(key==='desiredMoveIn'){
