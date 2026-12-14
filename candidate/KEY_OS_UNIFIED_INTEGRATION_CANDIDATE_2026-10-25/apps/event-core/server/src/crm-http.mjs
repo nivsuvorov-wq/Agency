@@ -303,7 +303,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
 
       const calendarCollection = path === '/api/crm/calendar/events';
-      const calendarEventMatch = path.match(/^\\/api\\/crm\\/calendar\\/events\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:\\/(attendance|response))?$/i);
+      const calendarEventMatch = path.match(new RegExp('^/api/crm/calendar/events/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:/(attendance|response))?$', 'i'));
       if (calendarCollection || calendarEventMatch) {
         if (!calendarEventRepository) return fail(404, 'not_found');
         if (!['agent', 'manager'].includes(principal.role)) return fail(403, 'forbidden');
@@ -345,7 +345,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
             if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'calendar.event.update', { resourceType: 'calendar_event', resourceId: eventId }) !== true) return fail(403, 'forbidden');
             const item = await calendarEventRepository.update(principal, eventId, request.body);
-            return item ? json(item.duplicate ? 200 : 200, { item }) : fail(404, 'not_found');
+            return item ? json(200, { item }) : fail(404, 'not_found');
           }
           if (command === 'attendance' && method === 'POST') {
             if (url.search) return fail(400, 'invalid_query');
@@ -504,7 +504,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (method !== 'GET' && !(method === 'PATCH' && path.endsWith('/status'))) return fail(405, 'method_not_allowed');
       return fail(404, 'not_found');
     } catch (error) {
-      if (error?.status === 400 && String(error?.message || '').startsWith('invalid_')) return fail(400, error.message);
+      if (error?.status === 400) return fail(400, error.message || 'invalid_request');
       if (error?.status === 404) return fail(404, 'not_found');
       if (error?.status === 409 && String(error?.message || '').startsWith('calendar_event_')) return fail(409, error.message);
       if (error?.status === 409 && String(error?.message || '').startsWith('showing_')) return fail(409, error.message);
