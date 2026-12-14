@@ -3,7 +3,7 @@
 Date: 2026-12-14
 Repository: `nivsuvorov-wq/Agency`
 Review branch: `feat/shortlist-to-showing-handoff`
-PR chain: #180 → #181 → #182 → #183 → #184 → #185
+PR chain: #180 → #181 → #182 → #183 → #184 → #186
 Status: SOURCE WIRED IN STACKED CANDIDATE / RUNTIME UNVERIFIED
 
 ## Product boundary
