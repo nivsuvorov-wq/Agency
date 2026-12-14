@@ -30,8 +30,8 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 **Repository-stabilization inventory snapshot**
 **Inventory snapshot main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; PR #207 is excluded from these snapshot counts.
 - 915 tracked files: 250 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive Git tree was complete (`truncated=false`).
-- 231 branch refs.
-- 196 PR records: 12 open (all Draft), 138 merged and 46 closed without merge.
+- 233 branch refs at the live 2026-12-14 reconciliation; all refs were enumerated across four pages, with no pagination remainder.
+- 199 PR records: 13 open (all Draft), 139 merged and 47 closed without merge. The 3 post-snapshot PRs are #207 (closed unmerged), #208 (merged) and #209 (open Draft).
 
 **Completed**
 - PR #188 — repository cleanup merged at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`. README, AGENTS, docs index, Working Agreement, archive index, implementation catalog, source manifest and inventories now follow one control structure.
@@ -41,11 +41,23 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - PR #205 — final repository-control and inventory reconciliation merged at `3d6d360215804f553adcf8559eb8f2dd3d80764e`.
 - PR #206 — current-main RC-0.3 route/action evidence reconciliation merged at `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; this is static source evidence only, not runtime acceptance.
 - The architecture audit and acceptance matrix are explicitly REFERENCE ONLY / NOT EXECUTED. They do not create a second work plan or authorize tests, migrations, deployment or feature work.
-- Cleanup and branch inventories record the 231 refs and 196 PR records at the post-#206 snapshot. The 12 open PRs at that capture have a disposition and dependency; post-snapshot PRs #207 and #208 are tracked separately and are excluded from those counts. Closed-unmerged and unassociated branches retain provenance/review classifications.
-- No branch refs were deleted. Merged-PR branches, backups and unmerged work remain preserved; branch retirement requires exact ancestry/content review and a supported safe deletion operation.
+- The supporting branch/cleanup inventories retain the original 231-ref / 196-PR snapshot and now have a live delta: +2 refs (#207 and #209; #208 reused an existing branch), +3 PR records. Current totals are 233 refs and 199 PRs. All 13 open PRs have a disposition in this control. Closed-unmerged and unassociated branches retain provenance/review classifications.
+- No branch refs were deleted. The current GitHub connection exposes branch listing and ref updates but no branch-delete operation. Branch retirement is therefore an explicit BLOCKED cleanup subtask, not a completed action. The existing inventory identifies 128 exact merged-PR-head refs as technical deletion candidates, 22 backup refs whose tips are reachable from main, and additional behind-only refs; do not bulk-delete closed-unmerged or divergent work.
+
+**Live branch-retirement control — 2026-12-14**
+
+The complete live branch listing returned **233 unique refs over four pages**. The two refs added after the 231-ref inventory are:
+- `fix/rc03-lead-read-action-enforcement-2026-12-14` — closed-unmerged PR #207; 24 commits ahead / 18 behind main; preserve until its unique commits are confirmed represented by #209.
+- `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` — open PR #209 head; 17 commits ahead / 0 behind main; active candidate.
+
+The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/history refs retain their existing semantic classifications in `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` and `docs/audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md`. These are provenance evidence, not work queues.
+
+**Working rule from now on:** only `main` and branches named as heads/bases of currently open PRs are active development refs. Every other branch is read-only provenance; do not start work from it or create a replacement branch from it. Before creating any branch/PR, search the current Release Control, open PR map and existing branch inventory for the same scope. If an old branch contains unique code, recover that exact commit/change into the one canonical candidate; do not recreate it from memory.
+
+**Retirement blocker:** the connected GitHub toolset currently has no branch-delete operation. No branch deletion can be executed from this session. This does not justify leaving branch state ambiguous: candidates are classified above, but physical retirement remains BLOCKED until a safe deletion capability is available. Do not use force ref updates as a substitute for deletion.
 
 **Remaining candidate work — not part of repository cleanup**
-- PR #207 is a post-snapshot Draft RC-0.3 security candidate: named-action enforcement for lead list/detail, Buyer Matching read and Event Core-only contact detail. Tests are authored, NOT_RUN; keep Draft until the agreed Actions reset.
+- PR #207 is closed unmerged and superseded by PR #209; its branch remains preserved pending final unique-commit check. PR #209 is the current Draft RC-0.3 security candidate: named-action enforcement for lead list/detail, Buyer Matching read and Event Core-only contact detail. Tests are authored, NOT_RUN; keep Draft until the agreed Actions reset.
 - PR #192 is the single Buyer Matching hardening candidate. Its source/tests are authored but not executed; refresh its base against current `main` before review.
 - PR #196 is a distinct event-level feedback/next-task candidate and remains DIRTY (12 ahead / 42 behind #187). Preserve it until its base conflict is reconciled; do not force-push or close it.
 - PRs #180–#187 and #201–#204 remain dependent calendar/showing/attachment candidates. Do not merge intermediate states independently; #204 keeps all AP-01 migrations deferred and the active manifest at 001–025.
@@ -53,7 +65,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 **Repository stabilization exit criteria — satisfied**
 1. Every open PR has an explicit disposition, dependency and live base/head relationship; superseded PRs are closed and unique work is preserved.
 2. README, AGENTS, docs index, Working Agreement, implementation catalog and source manifest point to this Release Control and retain a clearly identified source baseline.
-3. Cleanup and branch inventories reconcile all 231 refs and 196 PR records; retained unmerged branches have a documented reason.
+3. The supporting inventory reconciles all 233 live refs and 199 PR records; every retained unmerged/divergent branch has a documented preserve/review reason. Safe branch-ref retirement remains BLOCKED until a delete operation is available and exact candidate SHAs are reconfirmed.
 4. Four exact duplicate removals are present in `main`; canonical source, nonduplicate archives, tests, spikes and workflows are preserved.
 5. No tests, CI, database, migration, runtime or browser acceptance is claimed unless actually executed on the exact candidate SHA.
 
