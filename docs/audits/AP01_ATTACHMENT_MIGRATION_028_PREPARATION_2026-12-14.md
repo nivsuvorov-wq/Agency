@@ -60,6 +60,10 @@ The scanning recovery module also queries `state='scanning'`, returns stale clai
 4. Polymorphic parent integrity is enforced by Event Core authorization, not a database FK. A future normalized parent relation would be a separate schema decision, not added here.
 5. No SQL execution, PostgreSQL, Node tests, GitHub Actions, browser or runtime verification was performed.
 
+## Additional test-harness finding
+
+The existing `tests/crm-attachment-scan-gate.test.mjs` reads `../sql/058_crm_attachment_scanning_state.sql`, but the inspected repository tree contains the 058 donor only under `sql/deferred/pr151/`; there is no active/top-level 058 file. The canonical 028 deliberately consolidates that state into `sql/deferred/ap01/028_crm_attachments.sql`. When this candidate is activated, update the source-contract test to read the canonical 028 path (or an explicitly documented fixture), rather than expecting the historical donor path. This is a statically identified test-path mismatch; the test was not executed.
+
 ## Activation gate
 
 Before activation, reconcile the runner/ledger semantics; review the canonical migration against the exact deployed schema history; then register 028 and 029 in one ordered manifest change with the updated runner fixture and PostgreSQL acceptance harness. Keep production storage and scanner disabled until the separate security and operational gates pass.
