@@ -5,6 +5,10 @@
 **Scope:** Current default-branch source for Local Admin authenticated workspace, BFF proxy allowlist and Event Core CRM HTTP handler.  
 **Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
 
+
+
+> **Authority / status update (2026-12-14):** This file is specialist source evidence for the deferred RC-0.3 work item, not an active task or execution authorization. RC-0.3 is DEFERRED BY OWNER while SYNC-0 is active; do not continue the PR #209/#192 review or raw-path proposal from this file until Release Control reactivates it. The later current-main refresh in this document supersedes the initial nine-caller snapshot: Release Control records 17 authenticated-workspace callers and 15 BFF route patterns. All test evidence remains AUTHORED_NOT_RUN / NOT_RUN.
+
 ## 1. Executive result
 
 The nine direct authenticated-workspace `crmRequest()` call sites found in `apps/local-admin/public/app.js` currently map to routes and methods admitted by the BFF proxy. The core first-slice calls are:
