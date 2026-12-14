@@ -188,13 +188,6 @@
   "cleanup_candidate": {
     "base_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
     "status": "PROPOSED_IN_PR_188_NOT_YET_MERGED",
-    "projected_inventory_after_cleanup": {
-      "tracked_files": 906,
-      "candidate_files": 559,
-      "event_core_files": 465,
-      "event_core_sql_files": 100,
-      "zip_files": 13
-    },
     "removed_exact_duplicates": [
       {
         "path": "archive/reference-materials/BUG_DIAGNOSTICS.zip",
@@ -228,6 +221,15 @@
         "reason": "Retained as part of historical CI-bootstrap provenance; not an active dependency source."
       }
     ],
-    "verification": "Git tree and blob SHA comparisons only; no Node tests, PostgreSQL, browser, or Actions acceptance executed."
+    "verification": "Git tree and blob SHA comparisons only; no Node tests, PostgreSQL, browser, or Actions acceptance executed.",
+    "branch_inventory_after_cleanup": {
+      "tracked_files": 912,
+      "docs_files": 247,
+      "candidate_files": 559,
+      "event_core_files": 465,
+      "event_core_sql_files": 100,
+      "zip_files": 13
+    },
+    "count_method": "Full recursive Git tree of the cleanup branch, including six added documentation files and four removed duplicate files; main baseline inventory above remains pinned to f725d9b."
   }
 }
