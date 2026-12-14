@@ -38,7 +38,7 @@ test('calendar migrations preserve lead/contact identity and explicit showing ev
   assert.match(baseMigration, /FOREIGN KEY \(lead_id, contact_id\)[\s\S]*REFERENCES key_leads\(lead_id, contact_id\)/);
   assert.match(showingMigration, /UNIQUE \(id, lead_id, contact_id\)/);
   assert.match(showingMigration, /FOREIGN KEY \(calendar_event_id, lead_id, contact_id\)/);
-  assert.match(showingMigration, /attendance_result='held'/i);
+  assert.match(showingMigration, /attendance_result IN \('held','buyer_no_show','other_not_held'\)/);
 });
 
 test('calendar property projection matches the canonical catalogue and reminders stay disabled by default', () => {
