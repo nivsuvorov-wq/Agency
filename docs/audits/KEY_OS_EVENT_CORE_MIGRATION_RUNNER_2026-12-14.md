@@ -2,15 +2,15 @@
 
 ## Purpose
 
-Provide one controlled path for applying the Event Core schema sequence 001–023. The runner is a safety boundary for the 10-person KEY OS first release; it is not permission to migrate a live or existing business database.
+Provide one controlled path for applying the Event Core schema sequence 001–025. The runner is a safety boundary for the 10-person KEY OS first release; it is not permission to migrate a live or existing business database.
 
 ## Added implementation
 
 - `apps/event-core/server/src/migration-runner.mjs`: explicit CLI and injectable runner.
-- `apps/event-core/server/sql/migrations.manifest.json`: fixed, ordered allowlist of migrations 001–023. Preflight SQL files are deliberately excluded.
+- `apps/event-core/server/sql/migrations.manifest.json`: fixed, ordered allowlist of migrations 001–025. Preflight SQL files are deliberately excluded.
 - `apps/event-core/server/tests/migration-runner.test.mjs`: unit coverage for SHA-256, manifest validation, outer transaction normalization, fresh install, idempotent rerun, checksum drift refusal, unknown history refusal, and rollback behavior using an isolated PostgreSQL-client test double.
 - `npm run migrate`: explicit command. Server startup does not invoke migrations.
-- `npm run test:migrations:postgres`: guarded PostgreSQL 16 acceptance harness. It first verifies the exact local disposable `keyos_test` database is empty using the test guard account, then applies 001–023 through the separate migration role, verifies a second idempotent invocation, first runs 001–022 and injects invalid SQL into a temporary copy of migration 023 to prove PostgreSQL rolls back both its DDL and ledger insert, then recovers by applying the real 023; verifies idempotent rerun; temporarily tampers with and restores a ledger checksum to prove refusal; temporarily inserts and removes an unknown history row to prove refusal; checks the final ledger and buyer/catalogue/queue schema objects, and verifies the runtime role is distinct and has no database/schema CREATE rights.
+- `npm run test:migrations:postgres`: guarded PostgreSQL 16 acceptance harness. It first verifies the exact local disposable `keyos_test` database is empty using the test guard account, then applies 001–025 through the separate migration role, verifies a second idempotent invocation, first runs 001–022 and injects invalid SQL into a temporary copy of migration 023 to prove PostgreSQL rolls back both its DDL and ledger insert, then recovers by applying the pending suffix 023–025; verifies idempotent rerun; temporarily tampers with and restores a ledger checksum to prove refusal; temporarily inserts and removes an unknown history row at version 026 (after the 25 real entries) to prove refusal; verifies every final ledger version and filename against the manifest, checks the buyer/catalogue/queue schema objects, and verifies the runtime role is distinct and has no database/schema CREATE rights.
 - `.env.example`: documents separate runtime and migration database credentials.
 
 ## Safety behavior
@@ -20,7 +20,7 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 3. Requires exact `KEY_OS_MIGRATION_ROLE`, `KEY_OS_MIGRATION_ENV` (`development`, `test`, or `staging`) and `KEY_OS_MIGRATION_CONFIRM_DATABASE`. The database name must explicitly contain the matching environment marker (`dev`, `test`, or `staging`/`stage`).
 4. Refuses production-like database names, PostgreSQL versions below 16, superuser/CREATEDB/CREATEROLE migration roles, and roles without CREATE on the confirmed database and `public` schema. The database-level CREATE grant supports the initial `pgcrypto` extension install without granting the role-level CREATEDB attribute.
 5. Takes a PostgreSQL advisory lock before inspecting or applying migration history.
-6. Uses a fixed 001–023 manifest. Preflight files are not migration entries.
+6. Uses a fixed 001–025 manifest. Preflight files are not migration entries.
 7. Stores the SHA-256 of each exact source file in `public.key_schema_migrations`. Rechecks every applied file before applying anything new; checksum drift, gaps, unknown versions, and out-of-order history stop execution.
 8. On a database with no ledger, refuses adoption if public-schema relations, routines, or custom types already exist. An empty ledger with pre-existing objects is also refused. Existing databases require a separate reviewed reconciliation; no automatic baseline adoption is implemented.
 9. Each migration and its ledger insert run in one transaction. Donor migrations with a matched outer `BEGIN;` / `COMMIT;` pair are normalized at execution time; procedural PL/pgSQL `BEGIN` blocks are preserved. The checksum remains over the exact original file bytes.
@@ -39,7 +39,7 @@ Provide one controlled path for applying the Event Core schema sequence 001–02
 1. Install the pinned server dependencies under Node 22+.
 2. Run `node --test tests/migration-runner.test.mjs` and the full server unit suite when local execution is available.
 3. Create a disposable PostgreSQL 16 database named `keyos_test`. The guard account is used only to prove the local disposable target is empty; create a dedicated migration role with database-level CREATE and `public` schema CREATE (but no superuser/CREATEDB/CREATEROLE), plus a runtime role with no database/schema CREATE rights.
-4. Verify fresh install of 001–023, idempotent second invocation, rollback on a deliberately failing migration in a disposable copy, checksum mismatch refusal, unknown-ledger refusal, and existing-schema/no-ledger refusal.
+4. Verify fresh install of 001–025, idempotent second invocation, rollback on a deliberately failing migration in a disposable copy of migration 023, recovery through 023–025, checksum mismatch refusal, unknown-ledger refusal at version 026, and existing-schema/no-ledger refusal.
 5. Review and execute the relevant data preflights against a disposable upgrade fixture before attempting any upgrade path.
 6. Keep PR #169 draft until unit and PostgreSQL acceptance evidence exists.
 
@@ -76,6 +76,6 @@ Do not copy example credentials into a real environment. Never point either comm
 
 ### Real PostgreSQL rollback scenario added (2026-12-14)
 
-The guarded acceptance harness now exercises the runner's transaction boundary on PostgreSQL itself. It copies the migration directory to a temporary OS directory, appends deliberately invalid SQL to the temporary copy of migration 023, and runs the actual runner against the verified empty `keyos_test` database. Expected result: migrations 001–022 remain recorded, all DDL from 023 is rolled back, and the runner reports the migration failure. The harness then removes the temporary fixture and applies the unmodified 023 from the repository, proving recovery from the retained ledger.
+The guarded acceptance harness exercises the runner's transaction boundary on PostgreSQL itself. It copies the migration directory to a temporary OS directory, appends deliberately invalid SQL to the temporary copy of migration 023, and runs the actual runner against the verified empty `keyos_test` database. Expected result: migrations 001–022 remain recorded, all DDL from 023 is rolled back, and the runner reports the migration failure. The harness then removes the temporary fixture and applies the unmodified pending suffix 023–025 from the repository, proving recovery from the retained ledger. It then verifies a second run is a no-op, performs checksum-drift refusal, inserts an unknown ledger row at version 026 (never 024, which is an actual migration version), removes the probe row, and checks the complete ordered 25-entry ledger against the manifest.
 
 This is authored test logic only. It has not been executed. Keep acceptance status pending until the guarded harness completes on a disposable PostgreSQL 16 instance.
