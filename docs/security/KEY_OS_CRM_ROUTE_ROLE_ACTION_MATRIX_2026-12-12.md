@@ -198,7 +198,7 @@ The current CRM HTTP handler independently resolves a trusted principal and hand
 ### Current action and role policy
 
 - `lead.create`: manager only; purchase-only lead creation.
-- `lead.read.assigned` / `lead.read.agency`: defined in the action policy for agent-assigned and manager-agency reads. Current-main lead list/detail handlers did not yet invoke these checks; PR #207 adds the named-action gate before repository access. Repository scope remains independently enforced; tests are authored, NOT_RUN.
+- `lead.read.assigned` / `lead.read.agency`: defined in the action policy for agent-assigned and manager-agency reads. Current-main lead list/detail, Buyer Matching read and agent contact-detail handlers did not yet invoke these checks; PR #207 adds the named-action gate before repository access. Repository scope remains independently enforced; tests are authored, NOT_RUN.
 - `lead.assign` / `lead.reassign`: manager only; assignment runtime and transactional recipient/version checks.
 - `interaction.record_and_followup`: agent only; current assigned lead and actor-assigned follow-up task.
 - `task.status.complete` / `task.status.cancel`: current task assignee only; open-to-terminal transition.
