@@ -637,7 +637,7 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 
 - Current main at pre-update snapshot `5be29836163b054ae3604e795225dd395b39ffe5`: **6,666 reachable commits**. Application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`: **6,342 reachable commits**.
 - GitHub compare reports **324 commits ahead / 0 behind** from the application-source baseline to the pre-update main snapshot.
-- The 315-commit delta is structurally partitioned as follows:
+- The 324-commit delta is structurally partitioned as follows:
 
 | Provenance group | Commits | Evidence / disposition |
 |---|---:|---|
@@ -655,7 +655,7 @@ The 39 internal branch-sync merge commits are already included in the 188 commit
 
 ### 13.1A. SHA-level disposition — 35-commit documentation tail
 
-Range: `97140f48a112b9a91e00cc552d626868ad1a5ce1` → `5be29836163b054ae3604e795225dd395b39ffe5` (35 commits, 34 ahead of the checkpoint plus the checkpoint's current descendant set as measured by GitHub compare). Each commit was individually fetched. All 35 have one parent, change exactly one documentation file, and `GET /commits/{sha}/pulls` returned no associated PR. Disposition: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`; later edits may supersede content but do not erase commit provenance.
+Range: `97140f48a112b9a91e00cc552d626868ad1a5ce1` → `5be29836163b054ae3604e795225dd395b39ffe5` (35 commits after the checkpoint, as returned by GitHub compare). Each commit was individually fetched. All 35 have one parent, change exactly one documentation file, and `GET /commits/{sha}/pulls` returned no associated PR. Disposition: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`; later edits may supersede content but do not erase commit provenance.
 
 | Commit SHA | Functional purpose | Origin | Disposition |
 |---|---|---|---|
