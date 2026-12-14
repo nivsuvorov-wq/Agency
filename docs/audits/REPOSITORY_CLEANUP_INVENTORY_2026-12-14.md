@@ -214,7 +214,7 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 - The branch ref is not deleted. Although its head commit is already reachable from main, the branch remains a useful provenance pointer until the remaining 86 changed paths and all associated PR/commit relationships are reconciled.
 ## 10. PR disposition register — PR #170–#209
 
-**Snapshot:** live GitHub PR metadata fetched at main baseline e330200fc682e02a87cba59dbb8083a0e8811c59. These 40 PR numbers are all present. PR #1–#169 are covered by the historical 158-record PR consolidation register; its current-status refresh remains a separate reconciliation item.
+**Snapshot:** live GitHub PR metadata fetched at main baseline e330200fc682e02a87cba59dbb8083a0e8811c59. PR #169–#209 comprise 41 consecutive PR numbers. PR #1–#168 are represented by 158 records in the historical PR consolidation register; PR #169 has a separate section in that register but its old Draft status is stale.
 
 | PR | Purpose | Live status | Disposition / relationship |
 |---:|---|---|---|
@@ -261,4 +261,4 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 
 **Open-PR snapshot at e330:** #180 6/284; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/284; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/50 (ahead/behind). All 13 are Draft. The main-based comparisons are now stale by subsequent documentation-only commits and must be refreshed before any branch operation.
 
-**PR #170–#209 overall disposition:** 10 merged implementation/documentation PRs (#170, #171, #174, #175, #176, #178, #188, #189, #190, #205, #206, #208 — 12 merged, not 10); 15 closed-unmerged PRs retained as superseded/intermediate history; 13 open Draft PRs retained as parked candidates. No PR was merged or closed during this inventory.
+**PR #169–#209 overall disposition:** 13 merged PRs (#169, #170, #171, #174, #175, #176, #178, #188, #189, #190, #205, #206, #208); 15 closed-unmerged PRs retained as superseded/intermediate history; 13 open Draft PRs retained as parked candidates. No PR was merged or closed during this inventory.
