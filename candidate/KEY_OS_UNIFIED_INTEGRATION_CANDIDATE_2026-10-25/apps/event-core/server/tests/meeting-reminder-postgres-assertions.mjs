@@ -26,12 +26,13 @@ export async function assertMeetingReminderEngine(client,pool){
   )).rows[0].id;
   const leadId=randomUUID();
   await client.query(
-    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
-     VALUES($1,$2,'meeting-reminder-test',$3,now())`,
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type)
+     VALUES($1,$2,'meeting-reminder-test',$3,now(),'purchase')`,
     [leadId,contact,'meeting-reminder-'+suffix]
   );
 
-  const repository=createCrmCalendarEventRepository(pool);
+  // This deferred reminder acceptance opts in explicitly; normal MVP runtime keeps reminders disabled.
+  const repository=createCrmCalendarEventRepository(pool,{scheduleReminders:true});
   const principal={userId:manager,role:'manager',active:true};
   const attendeePrincipal={userId:agent,role:'agent',active:true};
   const startsAt=new Date(Date.now()+26*3600000);
