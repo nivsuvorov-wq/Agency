@@ -1,9 +1,9 @@
 # KEY OS — architecture decision register
 
 **Date:** 2026-10-31  
-**Status:** OPEN / DRAFT / INTERNAL_ONLY  
+**Status:** MIXED — owner-approved, partially decided and open items coexist; see the state of each decision row. INTERNAL_ONLY.  
 **Purpose:** keep architectural proposals separate from owner-approved decisions.  
-**Rule:** no item below is considered approved until the owner explicitly approves it. This register does not authorize production migrations or deployment.
+**Rule:** approval is recorded per decision ID and may be superseded only by a later explicit owner decision. The document-level MIXED status must not downgrade an individually OWNER-DECIDED / OWNER-APPROVED item or upgrade an OPEN item. This register does not authorize tests, Actions, production migrations or deployment.
 
 ## 1. Decision summary
 
@@ -173,20 +173,20 @@ Provider credentials and provider IDs must resolve server-side to this agency an
 
 Before implementing the first shared backend vertical slice, close D-01 and D-03 through D-06, and define the implementation details of the owner-decided D-07 and D-08 rules. D-09 and D-10 must be specified enough to make transaction and audit semantics testable. D-11 through D-13 can remain separate modules, but their ownership boundaries must be clear before those features are enabled.
 
-## 4. Safe work that can continue without architecture approval
+## 4. Work boundaries
 
-- Expand synthetic PostgreSQL acceptance to two-agent resource isolation within the single agency.
-- Create source-to-canonical mapping and collision reports; do not migrate real data.
-- Define API contracts, error codes and test fixtures without wiring protected routes.
-- Add static checks for secrets, migrations and runtime configuration.
-- Keep the current candidates and releases immutable; changes stay on feature branches.
+- Source-to-canonical mapping and documentation reconciliation may proceed only when selected by the active Release Control item.
+- API contracts, error codes and synthetic test fixtures may be documented without activating protected routes.
+- Test execution, PostgreSQL acceptance, static checks that execute code, CI/Actions, runtime, browser, migration and deployment work are prohibited until separately and explicitly authorized by the owner and selected in Release Control.
+- Keep unmerged candidates immutable unless a bounded review/rebase/merge action is explicitly authorized.
 
-## 5. Explicitly not approved
+## 5. Explicitly not approved / still open
 
-- Canonical backend selection.
 - Any future multi-agency/SaaS model (excluded from current scope).
-- Identity provider and credential policy.
-- Full role/permission matrix.
-- Independent task assignment.
-- Contact merge policy.
+- Remaining identity/login identifier and credential-lifecycle details not covered by the owner-decided native employee-account model.
+- The broader role/permission matrix beyond the owner-approved first-slice D-05 policy.
+- Contact merge policy and remaining contact visibility/projection decisions (including FIELD-04 where not explicitly resolved elsewhere).
+- Open decisions D-09 through D-13 and any other row explicitly marked OPEN or PARTIALLY OWNER-DECIDED.
 - Production migration, deployment, real PII or public exposure.
+
+**Already owner-decided and must not be re-proposed as open:** D-01 canonical Event Core backend / Local Admin client boundary; D-02 single-agency boundary; D-03 native employee accounts and Event Core-owned sessions (with listed details still open); D-04 trusted principal contract (runtime acceptance pending); D-05 first-slice action policy (broader matrix remains open); D-07 independent task assignee and visibility/handoff model. Newer owner-approved details in Release Control and specialist policy evidence supersede stale wording in older rows.
