@@ -162,3 +162,35 @@ GitHub возвращает 200 веток. В первой странице в�
 - Production и базы данных не затрагивались.
 
 **Критерий успеха очистки:** разработчик начинает работу с README → актуальный implementation catalog → manifest → только релевантные specialist docs. Архивы и исторические ветки не требуют повторного аудита без конкретной причины. Новая задача проверяет только затронутые модули и зависимости, а не весь репозиторий.
+
+
+## 6. Второй проход: архивы, релизы, spikes и workflows
+
+Повторная проверка выполнена по полному recursive tree cleanup branch (912 blobs, tree не truncated), manifest кандидата, archive README, workflow definitions, spike READMEs и GitHub code search. Результат — **дополнительных high-confidence deletions не найдено**. Ниже зафиксированы причины сохранения, чтобы повторные аудиты не предлагали их удалять без нового факта.
+
+| Область | Проверенные кандидаты | Решение | Основание |
+|---|---|---|---|
+| Event Core release snapshots | v45.7, v45.8, v45.9, v46.0 Minimal, v46.7 Voice Candidate, v46.8 Cloud Voice Candidate | KEEP | Имена версий прямо встречаются в candidate branch manifest и аудитах/отчётах. Это исторические release snapshots и provenance, не disposable build cache. |
+| Event Core audit reports | V45.7–V46.8 audits, agent-command audit/fix reports, red-team reproduction script | KEEP | Документы и воспроизводящий скрипт подтверждают историю решений и известных ограничений. Удаление лишило бы оснований для старых release/architecture claims. |
+| Spikes | lead-assignment, contact-identity-review, first-crm-cycle-integration, postgres-session-resolver | KEEP | Их README явно маркируют isolated/internal-only proofs и фиксируют не закрытые production gates. Активные workflows ссылаются на spike paths; интеграционный workflow запускает их проверки. Не подключать к runtime, но сохранять до явной миграции доказательств и CI. |
+| GitHub Actions | key-os-lead-assignment-spike.yml, key-os-first-crm-cycle-integration.yml, cfo-cockpit-finance-kernel.yml, finance-repository-contract.yml и остальные активные workflows | KEEP | Workflow paths и jobs ссылаются на реальные пакеты, тесты, PostgreSQL acceptance и finance contracts. Удаление ослабит проверяемость. Никаких workflow не удалено или отключено. |
+| Legacy CFO / finance materials | CFO Cockpit JSX snapshots, audits, financial plans | KEEP | Архив содержит историю продукта и финансовой модели; активные CFO/finance source и tests также существуют отдельно. Архивная версия не является дублем активного runtime автоматически. |
+| Legacy skills | Скилл_для_обучения.html и .md | KEEP | Это пара HTML/Markdown-представлений бизнес-материала, не доказанный byte-identical duplicate. Наличие двух форматов само по себе не доказывает ненужность; содержимое и provenance не удалялись. |
+| Candidate test output artifacts | TEST_OUTPUT_ROOT_NPM_TEST_FINAL, TIMEOUT, TIMEOUT_RETRY и TESTS_INDIVIDUAL_FINAL | KEEP | Файлы являются диагностическими свидетельствами разных запусков, а не исполняемыми тестами или runtime artifacts. Не удалять без проверки ссылок из manifest и необходимости сохранить failure history. |
+| Archived CI bootstrap | historical workflow, patches, scripts, lockfiles | KEEP | archive/README явно определяет каталог как provenance набора исторического CI bootstrap. Точная копия package-lock оставлена отдельно от active dependency tree. |
+| Temporary/cache patterns | tracked .log/.tmp/.bak, node_modules, __pycache__, .DS_Store candidates | NONE FOUND | В полном tracked tree не обнаружены подходящие disposable tracked artifacts для безопасного удаления в этом проходе. |
+
+### Workflow dependency check
+
+- `.github/workflows/key-os-lead-assignment-spike.yml` запускает unit и PostgreSQL acceptance для `spikes/lead-assignment`.
+- `.github/workflows/key-os-first-crm-cycle-integration.yml` запускает assignment, contact identity и first-cycle integration proofs; его path filters привязаны к spike и canonical Event Core source/SQL.
+- CFO Cockpit и finance repository workflows привязаны к текущим source/test paths и не являются осиротевшими workflow.
+- Никакой workflow не удалялся, не переименовывался и не отключался.
+
+### Итог второго прохода
+
+- Дополнительных файлов не удалено: все оставшиеся кандидаты имеют историческую, тестовую, manifest или workflow-связь либо требуют проверки содержимого/лицензий.
+- Не удалять spikes до переноса их доказательств в canonical acceptance suite и изменения соответствующих workflow.
+- Не удалять release snapshots и audit reports до явного решения о политике хранения provenance.
+- Не удалять архивные навыки/книги по одному только названию или формату.
+- Следующий допустимый этап — отдельный content-level archive review с проверкой ZIP contents, лицензий, актуальности и canonical ownership. Это не является основанием для автоматического удаления.
