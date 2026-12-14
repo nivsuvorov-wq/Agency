@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -579,4 +579,78 @@ test('buyer intake rejects non-purchase request types and legacy seller/rental f
   assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: { ...base, requestType: 'purchase', interestType: 'sale' } })).status, 400);
   assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: base })).status, 400);
   assert.equal(writes, 0);
+});
+
+
+test('buyer matching routes expose scoped requirement, v2 suggestions and shortlist mutations', async () => {
+  const calls = [];
+  const buyerMatchingRepository = {
+    async get(p, id) { calls.push(['get', p.userId, id]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'shortlist-1' }] }; },
+    async suggest(p, id, options) { calls.push(['suggest', p.userId, id, options]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'property-1', matchingV2: { disposition: 'qualified' } }] }; },
+    async save(p, id, body) { calls.push(['save', p.userId, id, body]); return { requirement: { city: body.city }, items: [] }; },
+    async addProperty(p, id, propertyId, body) { calls.push(['add', p.userId, id, propertyId, body]); return { item: { id: 'shortlist-2' }, duplicate: false }; },
+    async updateItem(p, id, itemId, body) { calls.push(['update', p.userId, id, itemId, body]); return { id: itemId, status: body.status }; }
+  };
+  const { handler } = harness({
+    buyerMatchingRepository,
+    authorizeAction: async (_principal, action, resource) => {
+      assert.ok(['buyer.matching.read', 'buyer.matching.manage'].includes(action));
+      assert.deepEqual(resource, { resourceType: 'lead', resourceId: leadId });
+      return true;
+    }
+  });
+
+  const read = await handler({ method: 'GET', url: `/api/crm/leads/${leadId}/buyer-matching?limit=10` });
+  assert.equal(read.status, 200);
+  assert.deepEqual(read.body.requirement, { city: 'Воронеж' });
+  assert.deepEqual(read.body.shortlist, [{ id: 'shortlist-1' }]);
+  assert.deepEqual(read.body.suggestions, [{ id: 'property-1', matchingV2: { disposition: 'qualified' } }]);
+  assert.deepEqual(calls.slice(0, 2).map(item => item[0]), ['get', 'suggest']);
+
+  const requirement = { requestId: 'buyer-req-1', city: 'Воронеж', budgetMin: 5000000, budgetMax: 8000000 };
+  const saved = await handler({ method: 'PUT', url: `/api/crm/leads/${leadId}/buyer-matching`, body: requirement });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(calls[2], ['save', agentId, leadId, requirement]);
+
+  const propertyId = 'e8b0d1e2-1234-4234-9234-123456789abc';
+  const addBody = { propertyId, requestId: 'buyer-shortlist-1', position: 0, note: 'Initial option' };
+  const added = await handler({ method: 'POST', url: `/api/crm/leads/${leadId}/buyer-matching/shortlist`, body: addBody });
+  assert.equal(added.status, 201);
+  assert.deepEqual(calls[3], ['add', agentId, leadId, propertyId, addBody]);
+
+  const itemId = 'f8b0d1e2-1234-4234-9234-123456789abc';
+  const updateBody = { requestId: 'buyer-shortlist-2', status: 'presented' };
+  const updated = await handler({ method: 'PATCH', url: `/api/crm/leads/${leadId}/buyer-matching/shortlist/${itemId}`, body: updateBody });
+  assert.equal(updated.status, 200);
+  assert.deepEqual(calls[4], ['update', agentId, leadId, itemId, updateBody]);
+});
+
+test('buyer matching mutations fail closed before action checks and repository writes when CSRF is rejected', async () => {
+  let actionChecks = 0, writes = 0;
+  const buyerMatchingRepository = {
+    async get() { return null; }, async suggest() { return { items: [] }; },
+    async save() { writes++; return {}; }, async addProperty() { writes++; return {}; }, async updateItem() { writes++; return {}; }
+  };
+  const { handler } = harness({
+    buyerMatchingRepository,
+    verifyMutationRequest: async () => false,
+    authorizeAction: async () => { actionChecks++; return true; }
+  });
+  const response = await handler({
+    method: 'PUT',
+    url: `/api/crm/leads/${leadId}/buyer-matching`,
+    body: { requestId: 'buyer-req-denied', city: 'Воронеж' }
+  });
+  assert.equal(response.status, 403);
+  assert.equal(actionChecks, 0);
+  assert.equal(writes, 0);
+});
+
+test('buyer matching read rejects unknown query parameters and unsupported methods', async () => {
+  const { handler } = harness({
+    buyerMatchingRepository: { async get() { return null; }, async suggest() { return { items: [] }; } },
+    authorizeAction: async () => true
+  });
+  assert.equal((await handler({ method: 'GET', url: `/api/crm/leads/${leadId}/buyer-matching?role=manager` })).status, 400);
+  assert.equal((await handler({ method: 'DELETE', url: `/api/crm/leads/${leadId}/buyer-matching` })).status, 405);
 });
