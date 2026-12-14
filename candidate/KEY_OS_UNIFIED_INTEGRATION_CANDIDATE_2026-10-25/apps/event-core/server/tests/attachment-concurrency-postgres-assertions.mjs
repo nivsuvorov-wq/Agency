@@ -169,8 +169,7 @@ async function runAssignmentRace(client, pool, fixture, operation, operationWait
     const assignment = await assignmentPromise;
     const operationResult = await Promise.allSettled([operationPromise]);
     assert.equal(assignment.assigneeId, fixture.newOwnerId);
-    assert.equal(operationResult[0].status, 'rejected');
-    return operationResult[0].reason;
+    return { assignment, operation: operationResult[0] };
   } finally {
     if (barrierHeld) await barrier.query('SELECT pg_advisory_unlock($1::bigint)').catch(() => {});
     if (assignmentPromise) await Promise.allSettled([assignmentPromise]);
@@ -187,7 +186,7 @@ export async function assertAttachmentConcurrency(client, pool) {
   // Reassignment wins first: the previous responsible agent must not receive a
   // signed URL after the assignment commits, even if the request began beforehand.
   const downloadFixture = await createFixture(client, pool, 'download');
-  const downloadError = await runAssignmentRace(
+  const downloadRace = await runAssignmentRace(
     client, pool, downloadFixture,
     () => downloadFixture.attachments.createDownload(
       { userId: downloadFixture.formerOwnerId, role: 'agent', active: true },
@@ -196,7 +195,8 @@ export async function assertAttachmentConcurrency(client, pool) {
     "query ILIKE '%FOR SHARE OF d,l%'",
     843101
   );
-  assert.equal(downloadError?.status, 404);
+  assert.equal(downloadRace.operation.status, 'rejected');
+  assert.equal(downloadRace.operation.reason?.status, 404);
   assert.equal(downloadFixture.metrics.downloadUrl, 0,
     'reassigned former owner must not receive a signed download URL');
   const downloadState = await client.query(
@@ -207,7 +207,7 @@ export async function assertAttachmentConcurrency(client, pool) {
   // The same serialization must protect deletion: reassignment wins, then the
   // former owner is denied before the tombstone or object-storage delete.
   const deleteFixture = await createFixture(client, pool, 'delete');
-  const deleteError = await runAssignmentRace(
+  const deleteRace = await runAssignmentRace(
     client, pool, deleteFixture,
     () => deleteFixture.attachments.delete(
       { userId: deleteFixture.formerOwnerId, role: 'agent', active: true },
@@ -216,7 +216,8 @@ export async function assertAttachmentConcurrency(client, pool) {
     "query ILIKE '%FOR SHARE OF d,l%'",
     843102
   );
-  assert.equal(deleteError?.status, 404);
+  assert.equal(deleteRace.operation.status, 'rejected');
+  assert.equal(deleteRace.operation.reason?.status, 404);
   assert.equal(deleteFixture.metrics.deleteObject, 0,
     'reassigned former owner must not trigger storage deletion');
   const deleteState = await client.query(
@@ -227,7 +228,7 @@ export async function assertAttachmentConcurrency(client, pool) {
   // Assignment wins before manager contract confirmation: the confirmation waits
   // for the same deal/lead lock, then records evidence against the still-available file.
   const confirmFixture = await createFixture(client, pool, 'confirm-after-assignment');
-  const confirmPromiseError = await runAssignmentRace(
+  const confirmRace = await runAssignmentRace(
     client, pool, confirmFixture,
     () => confirmFixture.lifecycle.transition(confirmFixture.manager, confirmFixture.dealId, {
       idempotencyKey: 'attachment-race-contract-signed-' + randomUUID(),
@@ -238,7 +239,7 @@ export async function assertAttachmentConcurrency(client, pool) {
     "query ILIKE '%FOR UPDATE OF d,l%'",
     843103
   );
-  assert.equal(confirmPromiseError, undefined,
+  assert.equal(confirmRace.operation.status, 'fulfilled',
     'manager contract confirmation must proceed after reassignment commits');
   const confirmed = await client.query(
     'SELECT to_status,evidence_attachment_id FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no DESC LIMIT 1',
