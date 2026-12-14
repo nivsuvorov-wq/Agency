@@ -235,3 +235,69 @@ The existing acceptance specification also retains checks for incomplete/corrupt
 ### Evidence boundary
 
 These are authored PostgreSQL acceptance specifications. They have not been executed. No test runner, PostgreSQL instance, HTTP server, browser or CI was run. CI quota remains exhausted. No database or production data was contacted or changed. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+## Current main source revalidation — 2026-12-14
+
+**This section is the current bounded source snapshot and supersedes the older nine-caller summary in §§1–3.** Historical rows above remain provenance for earlier source versions; they are not current-main evidence.
+
+**Main:** `3d6d360215804f553adcf8559eb8f2dd3d80764e`
+
+| Component | Current main blob SHA |
+|---|---|
+| Local Admin `public/app.js` | `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0` |
+| Local Admin `src/event-core-auth-proxy.mjs` | `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` |
+| Local Admin `src/server.mjs` | `c8ed169b618a1cb29562671b5e221e1fff5419f5` |
+| Event Core `server/src/server.mjs` | `cf93816b3fa7d04fc5318f3be9e39fa65852f463` |
+| Event Core `server/src/crm-http.mjs` | `78342539c6dfb989189b54251260a24f052ea433` |
+| Event Core `server/src/authz.mjs` | `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` |
+| Event Core `server/src/first-slice-crm-runtime.mjs` | `c86e4663618bb48519ed4fb0397c5236093d2d3e` |
+| Buyer Matching repository | `(see current source manifest / implementation catalog)` |
+| Catalogue repository | `c38551a3b3eca2f28321aec28105c1ce346ba8d3` |
+
+### Current authenticated-workspace callers
+
+A static scan of current `app.js` found 15 direct `crmRequest()` call sites (helper declaration excluded). Their resolved route families are:
+
+| UI caller / operation | Method + route | BFF | Event Core / policy boundary |
+|---|---|---|---|
+| Workspace identity | GET `/api/crm/me` | Exact GET | Trusted session principal; returns own ID and role |
+| Lead workspace | GET `/api/crm/leads?limit=50` | GET; `limit,before` | Agent current-assignment list; manager agency list |
+| Assignable agents | GET `/api/crm/agents?limit=100` | Exact GET; `limit` | Manager + `lead.assign`; active-agent directory |
+| Agent task workspace | GET `/api/crm/tasks?limit=50` | GET; `limit,before` | Agent-only task visibility; assignee OR current linked-lead owner predicate |
+| Buyer Matching panel | GET `/api/crm/leads/{leadId}/buyer-matching` | Exact GET | Agent/manager; purchase-lead scope; repository read and suggestion calculation |
+| Buyer requirement save | POST `/api/crm/leads/{leadId}/buyer-requirement` | Exact POST | CSRF + `buyer_requirement.update`; agent assigned lead / manager agency purchase lead |
+| Shortlist add | POST `/api/crm/leads/{leadId}/shortlist` | Exact POST | CSRF + `buyer_shortlist.add`; repository rechecks canonical property eligibility |
+| Shortlist status update | PATCH `/api/crm/leads/{leadId}/shortlist/{itemId}` | Exact PATCH | CSRF + `buyer_shortlist.update`; item must belong to scoped lead; transition invariants apply |
+| Catalogue dependent reads | GET `/api/crm/catalog/developers?limit=100`, GET `/api/crm/catalog/projects?limit=100` | Collection GET | `catalog.read`; agent/manager; query allowlist and bounded page |
+| Catalogue list | GET `/api/crm/catalog/{developers\|projects\|properties}` | Collection GET | `catalog.read`; agent/manager; UI uses `limit,q,status,externalAvailability` as applicable |
+| Catalogue create | POST `/api/crm/catalog/{kind}` | Collection POST | Manager + `catalog.manage` + CSRF; owner-approved D-05 §17 |
+| Catalogue update | PATCH `/api/crm/catalog/{kind}/{id}` | Item PATCH | Manager + `catalog.manage` + CSRF; no delete route |
+| Task status | PATCH `/api/crm/tasks/{taskId}/status` | Exact PATCH | Agent task assignee + CSRF + `task.status.complete` or `task.status.cancel`; no ordinary reopen |
+| Lead assignment preview/commit | GET/POST `/api/crm/leads/{leadId}/assignment` | Exact GET/POST | Manager assignment runtime; commit requires CSRF and approved assignment/reassignment action plus transactional lead/task version checks |
+| Manual purchase lead | POST `/api/crm/leads` | Collection POST | Manager + CSRF + `lead.create`; strict purchase-only payload and idempotent repository command |
+| Interaction + follow-up | POST `/api/crm/leads/{leadId}/interactions` | Exact POST | Agent + CSRF + `interaction.record_and_followup`; assigned-lead scope and atomic interaction/task/audit command |
+
+**Count note:** the 15 call sites include a small number of route expressions resolved through fixed UI values (catalogue kind and selected IDs). The BFF contains 15 explicit route patterns; each observed authenticated-workspace request above resolves to one of them. This is not a claim that every route in the wider historical candidate UI is still present.
+
+### Current BFF contract
+
+- CRM allowlist is a single explicit `CRM_ROUTES` array with 15 patterns.
+- Collection catalogue GET permits `limit,offset,q,projectId,developerId,status,externalAvailability`; Event Core independently validates the same current set and bounds.
+- CRM requests require a bounded session cookie. Every non-GET CRM request requires a syntactically valid CSRF token; Event Core independently verifies the session-bound request-integrity token.
+- Unknown paths return 404; known paths with disallowed methods return 405; unknown/duplicate query keys return 400.
+- Mutations require object JSON bodies and are bounded by the BFF request-size limit. The BFF forwards the exact configured Event Core origin, uses manual redirects, bounds response size and does not persist credentials or CRM payloads.
+- Local Admin uses `EVENT_CORE_AUTH` when the Event Core proxy is configured; the legacy demo API fails closed in that mode. Without proxy configuration, it remains `LOCAL_DEMO_ONLY`.
+
+### Active server composition — correction to historical unmounted statements
+
+Current Event Core `server.mjs` imports and composes `createEmployeeLoginRuntime()` and `createFirstSliceCrmRuntime()`, then injects employee login/MFA and `crmRuntime.handleCrmRequest` into `createKeyHttpServer()`. The current source therefore **mounts** the CRM handler in the INTERNAL_ONLY candidate. Older statements in this document and related historical audits that say the active server leaves CRM/auth unmounted are superseded by this source snapshot.
+
+Source mounting is not runtime acceptance. No server was started; no session, cookie, CSRF, BFF, PostgreSQL, browser, migration, CI or production operation was executed in this revalidation.
+
+### Remaining policy and acceptance gaps
+
+- FIELD-05 remains OPEN: developer phone/email are returned by the catalogue repository and rendered by the generic detail renderer to both agents and managers. Do not mask or further expose those fields until the owner decision is recorded.
+- Buyer Matching capabilities are present in `authz.mjs` and the merged PR #178/source manifest records them as owner-approved. D-05 policy text and the older authorization inventory previously conflicted; D-05 has now been reconciled with the owner-accepted PR #178 action/role/scope contract. Runtime acceptance remains pending.
+- The current route/action map does not close native-field projection, free-text handling, or every response contract. Route match is not proof of correct field projection.
+- Tests remain AUTHORED_NOT_RUN unless a separate exact-SHA execution record says otherwise. GitHub Actions, Node, PostgreSQL, browser/E2E, migration and production checks were not run here.
+
