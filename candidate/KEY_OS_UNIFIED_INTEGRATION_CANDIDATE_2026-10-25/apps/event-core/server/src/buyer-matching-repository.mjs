@@ -87,20 +87,23 @@ export function createBuyerMatchingRepository(pool){
   return result.rowCount>0;
  }
  async function read(client,leadId){
-  const req=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid',[leadId]);
+  const req=await client.query(
+   `SELECT id,property_type,property_type_explicit,criterion_importance,city,districts,
+           budget_min,budget_max,rooms_min,rooms_max,area_min_sqm,area_max_sqm,
+           payment_methods,mortgage_preferred,desired_move_in,notes
+    FROM key_buyer_requirements WHERE lead_id=$1::uuid`,[leadId]);
   if(!req.rowCount)return null;
+  const { id: requirementId, ...requirement } = req.rows[0];
   const items=await client.query(
-   `SELECT si.id,si.property_id,si.status,si.position,si.note,si.created_at,si.updated_at,
-           p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status AS property_status,
-           pr.id AS project_id,pr.name AS project_name,pr.city,pr.address,
-           d.id AS developer_id,d.name AS developer_name
+   `SELECT si.id,si.status,p.unit_number,p.price,p.currency,
+           pr.name AS project_name,pr.city,d.name AS developer_name
     FROM key_buyer_shortlist_items si
     JOIN key_properties p ON p.id=si.property_id
     JOIN key_projects pr ON pr.id=p.project_id
     JOIN key_developers d ON d.id=pr.developer_id
     WHERE si.requirement_id=$1::uuid
-    ORDER BY si.position,si.created_at,si.id`,[req.rows[0].id]);
-  return {requirement:req.rows[0],items:items.rows};
+    ORDER BY si.position,si.created_at,si.id`,[requirementId]);
+  return {requirement,items:items.rows};
  }
  return Object.freeze({
   async get(principal,leadId){
