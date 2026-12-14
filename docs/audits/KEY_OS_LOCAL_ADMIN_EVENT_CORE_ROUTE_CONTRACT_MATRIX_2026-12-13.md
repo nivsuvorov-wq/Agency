@@ -253,6 +253,12 @@ These are authored PostgreSQL acceptance specifications. They have not been exec
 | Event Core `server/src/first-slice-crm-runtime.mjs` | `c86e4663618bb48519ed4fb0397c5236093d2d3e` |
 | Buyer Matching repository | `63d9734e6426b49d8131ddfd9b7d17aa407f9376` |
 | Catalogue repository | `c38551a3b3eca2f28321aec28105c1ce346ba8d3` |
+| Lead scope repository | `3e0a04ee8895fc141017c0f616c7e9b1f84f9a73` |
+| Task scope repository | `3f636b3876635db22982fa0a597e3a2db3e7e253` |
+| Employee directory repository | `303e55ab8b61b20105f445311fbae78fc2a9d358` |
+| Manual lead repository | `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596` |
+| Lead assignment repository/runtime | `cacab263dd9ba89d8081f885ced565c4d26e40ba` |
+| Interaction repository | `39028217b20dcda1c09f322b386bb96c74c72fc1` |
 
 ### Current authenticated-workspace callers
 
@@ -287,6 +293,37 @@ A static scan of current `app.js` found 17 direct `crmRequest()` call sites (hel
 - Unknown paths return 404; known paths with disallowed methods return 405; unknown/duplicate query keys return 400.
 - Mutations require object JSON bodies and are bounded by the BFF request-size limit. The BFF forwards the exact configured Event Core origin, uses manual redirects, bounds response size and does not persist credentials or CRM payloads.
 - Local Admin uses `EVENT_CORE_AUTH` when the Event Core proxy is configured; the legacy demo API fails closed in that mode. Without proxy configuration, it remains `LOCAL_DEMO_ONLY`.
+
+
+
+### Role × response-field projection — current source snapshot
+
+| Route family | Role / repository projection | Fields returned by source | Current UI consumption / open exposure |
+|---|---|---|---|
+| `GET /api/crm/me` | Any authenticated active principal; first-slice UI then accepts agent/manager | `user.id, user.role` | Both roles use ID/role only. Unsupported roles receive no workspace. |
+| `GET /api/crm/leads` | Agent: assigned-lead query; Manager: agency-wide query | Agent: `lead_id, contact_id, request_type, received_at, source, channel, property, interest_type, interest, status, qualification_status, next_action, next_action_at, responsible_user_id, contact_name, contact_phone, contact_email`. Manager: same lead fields except `contact_id` and contact name/phone/email. | Agent UI renders contact name and phone/email; manager UI explicitly says contact details are available to the responsible agent and displays no client PII. Manager uses responsible agent ID to map to directory display name/email. |
+| `GET /api/crm/agents` | Manager only; active agent directory | `id, display_name, email` | UI uses display name, with staff email as fallback in assignment dropdown/label. |
+| `GET /api/crm/tasks` and detail | Agent only; SQL scope is task assignee OR current owner of linked lead | `id, contact_id, lead_id, interaction_id, title, description, assigned_to, created_by, due_at, priority, status, created_at, updated_at` | UI renders only title, status, priority and due date. `description` is free text and is returned but not rendered by the current UI; identifiers and audit timestamps are also not consumed. This is a minimization/policy review item, not evidence of cross-record access. |
+| `GET /api/crm/catalog/developers` | Agent and manager; `catalog.read` | `id, name, legal_name, website, phone, email, description, status, created_by, updated_by, created_at, updated_at, version` | Generic detail renderer displays all non-null fields except `id, created_by, updated_by, version`; both roles see phone/email. FIELD-05 remains OPEN. |
+| `GET /api/crm/catalog/projects` | Agent and manager; `catalog.read` | `id, developer_id, name, city, address, description, website, status, created_by, updated_by, created_at, updated_at, version` | Generic detail renderer displays all non-null fields except IDs/audit actor IDs/version. Description is free text and is visible to both roles. |
+| `GET /api/crm/catalog/properties` | Agent and manager; `catalog.read` | `id, project_id, building, section, unit_number, rooms, area_sqm, floor, floors_total, price, currency, finishing, layout_url, description, external_availability, source_kind, source_label, source_note, availability_checked_at, price_checked_at, created_by, updated_by, created_at, updated_at, version` | Generic detail renderer displays all non-null fields except `id, created_by, updated_by, version`. `description` and `source_note` are free text visible to both roles. Availability is an observation, not an inventory lock. |
+| `GET /api/crm/leads/{id}/buyer-matching` | Agent: current assigned purchase lead; Manager: agency purchase lead; repository locks and rechecks scope | Requirement is read with `SELECT *`; shortlist rows include IDs/status/position/note/timestamps, property unit/building/section/rooms/area/floor/price/currency/finishing/layout/status, project ID/name/city/address, developer ID/name. Suggestions return ranked property projection plus `matchingV2` and SQL metrics. | UI renders requirement criteria and notes; shortlist displays project/unit/developer/city/price/currency/status; suggestions display project/unit/developer/city/price, disposition, coverage/preference/confidence and criterion label/status/explanation. Requirement and shortlist notes are free text; several returned IDs/timestamps/fields are not currently rendered. |
+| Assignment preview | Manager only; `lead.reassign` action | `leadId, currentAssigneeId, leadVersion, tasks[{taskId, assignedTo, dueAt, priority, taskVersion}]` | Current UI uses current assignee, whether open tasks exist, and lead version. It blocks the simple assignment path when a current assignee or open tasks exist. |
+| Task status mutation | Agent current task assignee; `task.status.complete/cancel` | Updated item: `id, contact_id, lead_id, title, status, assignment_version, updated_at` | UI ignores response body and reloads the task list. |
+| Manual lead creation | Manager; `lead.create` | `duplicate, leadId, contactId` | UI consumes only `duplicate`; identifiers are returned but not rendered. |
+| Interaction + follow-up | Agent on assigned lead; `interaction.record_and_followup` | `duplicate, interactionId, taskId` | UI ignores response body and reloads workspace. Interaction notes are stored but omitted from audit payload and not returned in this response. |
+| Catalogue create/update | Manager; `catalog.manage` | Full item projection from the corresponding catalogue `SPECS` row | UI ignores mutation response and reloads the selected catalogue. Manager-only form contains developer phone/email and catalogue free-text fields. |
+| Buyer requirement / shortlist mutations | Agent/manager within purchase-lead scope; named actions | Requirement save returns requirement + shortlist; shortlist add/update returns mutation item | UI ignores mutation response and reloads Buyer Matching. Free-text notes remain within scoped buyer requirement/shortlist. |
+
+**Non-BFF Event Core route:** `GET /api/crm/contacts/{id}` exists in the Event Core handler and delegates to an assigned-lead contact-scope repository, but it is not one of the 15 Local Admin BFF allowlist patterns and has no current direct UI call site. Contact collection/search is disabled. Do not count this as an exposed Local Admin route.
+
+**Current-main read-action gap:** lead list/detail handlers still rely on repository role/record predicates without invoking `lead.read.assigned` / `lead.read.agency`; PR #207 adds that named-action gate before repository access. This candidate remains Draft and its tests are NOT_RUN.
+
+**Field-level conclusions:**
+- Lead contact PII is intentionally present only in the agent-assigned projection; manager lead list/detail projections omit it.
+- Developer phone/email are returned to both roles and rendered to both. FIELD-05 needs an explicit owner decision.
+- Free-text fields requiring a consistent handling/retention decision include lead `interest`, task `description`, buyer requirement/shortlist `notes`, catalogue `description` and property `source_note`. Current API/UI visibility is recorded above; no sanitization or masking change is made here.
+- The current UI does not consume task descriptions, shortlist notes, or several internal IDs/timestamps returned by APIs. Consider a separate response-minimization change only after confirming there are no other supported consumers.
 
 ### Active server composition — correction to historical unmounted statements
 
