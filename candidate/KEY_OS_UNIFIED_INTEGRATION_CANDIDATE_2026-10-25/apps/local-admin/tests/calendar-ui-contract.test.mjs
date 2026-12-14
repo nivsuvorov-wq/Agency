@@ -56,3 +56,15 @@ test('buyer shortlist can hand off the selected lead and property into a prefill
   assert.match(app, /cal\.draft\?'selected'/);
   assert.match(app, /crmState\.calendar\.draft=null/);
 });
+
+
+test('held showing exposes responsible-agent per-property feedback with version history and correction reason', () => {
+  assert.match(app, /data-cal-feedback-open/);
+  assert.match(app, /data-property-feedback-form/);
+  assert.match(app, /attendance_result==='held'/);
+  assert.match(app, /responsible_agent_id===crmState\.user\?\.id/);
+  assert.match(app, /feedback_history/);
+  assert.match(app, /Причина исправления/);
+  assert.match(app, /idempotencyKey:requestId/);
+  assert.match(app, /calendar\/events\/'.*\/property-feedback/);
+});
