@@ -1,17 +1,21 @@
 # KEY OS — showing feedback and next-action contract
 
 **Date:** 2026-12-11  
-**Status:** source implementation added in stacked candidate PR #185; NOT_RUNTIME_VERIFIED / INTERNAL_ONLY  
+**Status:** event-level feedback + next-task and per-property feedback source-wired in stacked candidate PR #187; NOT_RUNTIME_VERIFIED / INTERNAL_ONLY  
 **Scope:** completed held showing → buyer reaction → next task  
 **Canonical owner:** Event Core. Local Admin is a client/BFF only.
 
 ## 1. Decision
 
-Reuse the existing `key_interactions` + `key_tasks` command path for the first showing-feedback increment. Do not add a table, migration, generic feedback subsystem or second timeline.
+Use two distinct, complementary records at their correct grains:
+- Overall buyer reaction and next action reuse the existing `key_interactions` + `key_tasks` command path.
+- Reaction to each exact property uses the append-only `key_calendar_event_property_feedback` history.
+
+Do not create a second calendar/showing subsystem or collapse per-property feedback into one event-level outcome.
 
 The existing command already supports a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency, one transaction, audit events and workflow-outbox occurrences.
 
-The generic lead interaction form remains unchanged and does not send `calendarEventId`. The stacked candidate adds a separate held-showing feedback form in the calendar view and extends the existing interaction command to accept an optional `calendarEventId`. This is source-wired in PR #185, not yet accepted in runtime.
+The generic lead interaction form remains unchanged. The calendar workspace adds a dedicated held-showing summary form that sends the exact `calendarEventId` and creates the next task through the existing atomic interaction command. A separate per-property form records versioned reactions for each object linked to that showing. Both are source-wired in stacked PR #187; neither has runtime acceptance.
 
 ## 2. Command contract
 
@@ -54,7 +58,7 @@ Reuse `createCrmRepository.recordInteractionAndCreateTask`:
 2. Lock lead, then showing; recheck identity, attendance, responsible agent and elapsed window.
 3. Insert `key_interactions` with `calendar_event_id`.
 4. Insert the next `key_tasks` row linked to the interaction and showing.
-5. Append interaction/task audit events and workflow outbox occurrences.
+5. Append interaction/task audit events.
 6. Commit atomically; any failure rolls back the full command.
 
 Do not write feedback into attendance fields, overwrite the showing, or mutate the shortlist status as a substitute for an interaction. Timeline and immutable audit remain separate concepts.
@@ -62,20 +66,20 @@ Do not write feedback into attendance fields, overwrite the showing, or mutate t
 ## 5. UI acceptance
 
 For a completed held showing, the responsible agent can:
-- open “Зафиксировать впечатление и следующее действие” from the calendar event;
-- select the buyer reaction;
-- record what the buyer liked, objections and comments on the linked properties;
-- set the next task and due date;
-- submit once and receive a clear success/error result.
+- open the overall “Впечатление покупателя и следующий шаг” form;
+- select the overall reaction, direction, notes, next task and due date;
+- separately open per-property feedback and record a reaction/comment for each linked property;
+- correct a previous per-property reaction only with a reason; the previous version remains in history;
+- submit with idempotent retry behavior and receive a clear result.
 
 The action is hidden for other agents and managers. The form must retain its idempotency key on retry, prevent double submission, and refresh the calendar after success. No-show continues to expose only the existing recontact action.
 
 ## 6. Deliberate limitations
 
-- The first increment stores property-specific remarks in the interaction notes, with the canonical property set derived from the showing. It does not create per-property structured ratings.
-- Structured objection taxonomy, per-property preference records, and feedback analytics are deferred until the agency has agreed on the fields and reporting questions.
-- Do not add a migration unless later acceptance proves the existing interaction aggregate cannot support the required reporting grain.
+- The event-level interaction notes remain a summary; they are not copied to every property.
+- Per-property reactions are stored separately in append-only versions and require the exact property/showing link, held attendance, elapsed showing window and responsible agent.
+- This is not a reservation, booking, commission event or automated workflow trigger. Reminder delivery, no-show automation and downstream deal lifecycle remain separate.
 
 ## 7. Verification boundary
 
-Source implementation and contract tests are authored in stacked PR #185. They have not been executed. Do not claim runtime acceptance. GitHub Actions capacity is unavailable; disposable PostgreSQL, browser automation, workers and deployment have not been run. Runtime and production acceptance remain open.
+Source implementation and contract tests are authored in stacked PR #187 (including the event-level interaction/next-task work previously isolated in #185). They have not been executed. Do not claim runtime acceptance. GitHub Actions capacity is unavailable; disposable PostgreSQL, browser automation, workers and deployment have not been run. Runtime and production acceptance remain open.
