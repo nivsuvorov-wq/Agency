@@ -292,8 +292,8 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `validation/rc-0.3-proxy-contract-2026-12-12` | `8afca3c6c69c` | CLOSED UNMERGED PR HEAD — preserve/review | #153 closed-unmerged |
 
 | `docs/ap01-migration-sequence-reconciliation-2026-12-14` | `2f4a33740c90` | CLOSED UNMERGED PR HEAD — superseded by #204; preserve provenance | #198 closed |
-| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `86ceb06cdb8e` | OPEN PR HEAD — supporting architecture evidence | #189 open |
-| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `118d3d93e0fc` | OPEN PR HEAD — supporting acceptance evidence | #190 open |
+| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | see live PR #189 | OPEN PR HEAD — supporting architecture evidence | #189 open |
+| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | see live PR #190 | OPEN PR HEAD — supporting acceptance evidence | #190 open |
 | `feat/migration-runner-append-only-manifest-2026-12-14` | `ab41c6cdf37b` | CLOSED UNMERGED PR HEAD — superseded; preserve provenance | #200 closed |
 | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `c7ff22afe283` | OPEN PR HEAD — final AP-01 deferred candidate | #204 open |
 | `fix/buyer-matching-held-showing-ui-feedback-2026-12-14` | `8e78576c6bce` | CLOSED UNMERGED PR HEAD — superseded by #192 | #193 closed |
