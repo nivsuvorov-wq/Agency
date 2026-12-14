@@ -152,7 +152,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
-      const buyerMatchingMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/buyer-matching$/);
+      const buyerMatchingMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-matching$/);
       if (buyerMatchingMatch) {
         const leadId = buyerMatchingMatch[1];
         if (!UUID.test(leadId)) return fail(400, 'invalid_resource_id');
@@ -195,7 +195,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, { requirement: result.requirement, shortlist: result.items });
       }
 
-      const buyerShortlistAddMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/buyer-matching\\/shortlist$/);
+      const buyerShortlistAddMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-matching\/shortlist$/);
       if (buyerShortlistAddMatch) {
         const leadId = buyerShortlistAddMatch[1];
         if (!UUID.test(leadId)) return fail(400, 'invalid_resource_id');
@@ -220,7 +220,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: result.item, duplicate: result.duplicate });
       }
 
-      const buyerShortlistItemMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/buyer-matching\\/shortlist\\/([^/]+)$/);
+      const buyerShortlistItemMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-matching\/shortlist\/([^/]+)$/);
       if (buyerShortlistItemMatch) {
         const [, leadId, itemId] = buyerShortlistItemMatch;
         if (!UUID.test(leadId) || !UUID.test(itemId)) return fail(400, 'invalid_resource_id');
