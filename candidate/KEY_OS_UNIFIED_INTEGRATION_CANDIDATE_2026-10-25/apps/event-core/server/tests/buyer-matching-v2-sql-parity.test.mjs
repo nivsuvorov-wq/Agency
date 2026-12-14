@@ -124,3 +124,9 @@ test('shortlist presented status requires a linked completed showing with held a
   assert.ok(repositorySource.includes('shortlist_item_not_presented_at_held_showing'));
   assert.ok(repositorySource.includes('FOR SHARE OF e'));
 });
+
+test('PostgreSQL fixture loads the active Buyer Matching V2 migration path', async () => {
+  const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
+  assert.ok(postgresAssertions.includes("sql('../sql/025_buyer_matching_v2_requirement_metadata.sql')"));
+  assert.ok(!postgresAssertions.includes("sql('../sql/062_buyer_matching_v2_requirement_metadata.sql')"), '062 is a deferred duplicate path, not the active migration path');
+});
