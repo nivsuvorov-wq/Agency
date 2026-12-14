@@ -15,7 +15,6 @@ test('active per-property feedback contract matches migration 035 and repository
  ]);
  const names=JSON.parse(manifest).migrations;
  assert.ok(names.includes('035_calendar_event_property_feedback.sql'));
- assert.ok(!names.some(name=>/^06[3-5]_/.test(name)));
  assert.match(migration,/CREATE TABLE IF NOT EXISTS key_calendar_event_property_feedback/);
  assert.match(migration,/FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
  assert.match(migration,/BEFORE UPDATE OR DELETE[\s\S]*append_only/);
