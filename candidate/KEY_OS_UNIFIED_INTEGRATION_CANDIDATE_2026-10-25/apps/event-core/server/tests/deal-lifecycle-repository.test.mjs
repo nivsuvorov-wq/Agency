@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createDealLifecycleRepository, DEAL_LIFECYCLE_STATUSES, DEAL_LIFECYCLE_TRANSITIONS } from '../src/deal-lifecycle-repository.mjs';
 
@@ -136,4 +137,13 @@ test('former booking agent can read lifecycle history but cannot transition the 
   );
   assert.ok(calls.some(sql => sql.includes('booking_agent_id')));
   assert.ok(calls.some(sql => sql.includes('FOR UPDATE OF d,l')));
+});
+
+
+test('deal lifecycle never mutates developer-owned property inventory', async () => {
+  const source = await readFile(new URL('../src/deal-lifecycle-repository.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /\bUPDATE\s+key_properties\b/i);
+  assert.doesNotMatch(source, /\bINSERT\s+INTO\s+key_property_history\b/i);
+  assert.doesNotMatch(source, /property\.lifecycle_status_changed/);
+  assert.doesNotMatch(source, /booked_property_not_reserved/);
 });
