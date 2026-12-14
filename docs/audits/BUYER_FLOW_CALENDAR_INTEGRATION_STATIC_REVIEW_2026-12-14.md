@@ -20,7 +20,9 @@ The first release remains purchase-only. A buyer lead is the workflow root; deve
 6. Calendar HTTP endpoints and Local Admin proxy/UI are present in this stacked candidate. Calendar list queries include events overlapping the selected time range.
 7. Calendar create locks and rechecks the lead, requires `request_type='purchase'`, and for showings validates active responsible agent and available canonical inventory rows.
 8. A shortlist item can only satisfy the existing `presented` evidence check when the same lead/property has a completed showing with `attendance_result='held'`.
-9. Showing feedback repository is composed in Event Core runtime. Agent-only HTTP routes read per-property feedback history and record versioned reactions after the responsible agent has a completed, held showing. The UI already exposes per-property reaction forms, correction reasons and history.
+9. Showing feedback repository is composed in Event Core runtime. Agent-only HTTP routes read per-property feedback history and record versioned reactions after the responsible agent has a completed, held showing. The UI exposes per-property reaction forms, correction reasons and history.
+10. The calendar also exposes an overall held-showing summary form. It reuses the existing interaction + next-task transaction and stores the exact `calendar_event_id`; only the current lead owner who is also the showing's responsible agent can submit it.
+11. The showing responsible agent is now required to match the purchase lead owner at creation or reassignment. Managers must reassign the lead first instead of creating a showing with a different owner.
 
 ## Conservative workflow guard
 
@@ -41,22 +43,23 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 
 ## Remaining integration/acceptance gaps
 
-- Calendar migrations 028/030/032/033 are not active in the main manifest and have not been applied.
+- Calendar migrations 028/030/032/033 and per-property feedback migration 035 are registered in the candidate branch manifest, but not yet in `main` and have not been applied.
 - PR #180 sparse migration runner is still a draft dependency; PRs #181–#184 are stacked drafts and must not be merged out of order.
 - No Node.js tests, disposable PostgreSQL, browser/E2E, CI, or production acceptance has been run for this review branch.
 - Buyer Matching's full matching SQL/JS parity and shortlist scenarios still require disposable PostgreSQL and Node acceptance.
 - A complete shortlist status transition graph requires owner approval before any status-changing UI is re-enabled.
-- Showing feedback migration 035 is prepared but not active in `migrations.manifest.json`; it depends on 028/030/032. No database has received it.
-- Feedback writes create append-only audit events only. Workflow-trigger publication/outbox is deliberately deferred until the owner-approved trigger registry includes these event types; no automation is enabled.
+- No-show recontact migration 031 remains intentionally deferred; no-show recontact task creation is not included in this stack. The held-showing feedback path must reject no-show and other-not-held outcomes.
+- Event-level feedback creates the existing interaction + next task atomically and appends audit events. Per-property feedback creates append-only version history and audit events. Workflow-trigger publication/outbox for per-property feedback is deliberately deferred; no new automation is enabled.
+- The inherited `crm-showing-feedback-source.test.mjs` still references absent migrations 063/064/065 and later projection contracts. It is unchanged from `main` and is a pre-existing test-suite reconciliation blocker; this stack does not claim that suite is green.
 - Reminder delivery and booking/commission workflows remain separate downstream work; held attendance and buyer reaction are evidence, not a booking or commission basis.
 
 ## Required acceptance sequence
 
 1. Restore Actions capacity and run Event Core + Local Admin Node tests.
-2. On disposable PostgreSQL only, apply active migrations 001–025 followed by 028/030/032/035 (and 033 only if separately approved) and verify ledger versions, constraints, indexes, rollback and idempotent rerun.
+2. On disposable PostgreSQL only, apply active migrations 001–025 followed by 028/030/032/033/035 and verify ledger versions, constraints, indexes, rollback and idempotent rerun.
 3. Run repository/API tests for assigned-agent vs manager scopes, purchase-only lead creation, multi-property showings, overlapping calendar range, optimistic concurrency, replay conflicts, held attendance, per-property feedback create/correction/replay, and shortlist evidence.
 4. Verify shortlist-to-showing handoff preserves the selected buyer lead and catalogue property while still revalidating availability server-side.
-5. Run browser acceptance across buyer requirement → matching → shortlist read → prefilled showing → held attendance → per-property buyer reaction and correction history.
+5. Run browser acceptance across buyer requirement → matching → shortlist read → prefilled showing → held attendance → overall buyer reaction + next task → per-property reaction and correction history.
 6. Verify the app does not imply inventory reservation, booking, commission, or reminder delivery.
 7. Keep production untouched until separate security and deployment approval.
 
