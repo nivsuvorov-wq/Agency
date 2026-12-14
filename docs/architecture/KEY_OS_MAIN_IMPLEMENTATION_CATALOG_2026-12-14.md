@@ -219,27 +219,27 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 6. Что реально готово, а что ещё нет
 
-| Рабочий участок | Текущее состояние | Не начинать заново |
+| Capability ID | Рабочий участок | Текущее состояние | Не начинать заново |
 |---|---|---|
-| Employee login/session | Source mounted; runtime acceptance отсутствует | Auth/session modules |
-| CRM leads/tasks/assignment/interactions | Source mounted; acceptance отсутствует | CRM repositories и handlers |
-| Buyer purchase manual intake | Source mounted; provider E2E не принят | Manual lead repository и purchase discriminator |
-| Developer catalogue | Event Core + Local Admin BFF route wired; acceptance pending | Catalogue repository, SQL 023, UI |
-| Buyer matching | PR #178 merged: runtime/HTTP/BFF/UI source wired; tests authored but not run; migrations 024–025 registered but not applied; acceptance pending. PR #192 contains additional hardening, still Draft. | Existing matching domain/evaluator |
-| Calendar/showings | Repositories source only | Calendar/showing modules |
-| Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
-| Finance Core / commission | Schema/repository/read-model primitives exist but are not mounted; commission basis requires documentary evidence; no accepted payout workflow | Existing finance schema, repositories and CFO calculation core |
-| Background queue | SQL/repository/worker/scheduler source exists; separate entrypoints, not automatically started with HTTP server | Queue primitives |
-| CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; not ledger-connected; tests not executed | Existing cockpit and finance kernel |
-| Voice transcription | HTTP handler mounted; provider credentials, privacy and browser acceptance not verified | Existing transcription handler |
-| Advanced CRM search / saved views / metadata / record pages | Source only; not mounted in current first-slice runtime | Existing search, saved-view, metadata and record-page modules |
-| Object capability registry | Multiple source versions exist; no canonical version selected or mounted | Existing registry implementations; do not create another |
-| Marketing campaign / spend / attribution | Source only; no complete campaign → lead → receipt/ROMI loop | Existing marketing modules and read models |
-| CRM sales analytics / agent KPI | Source only; not mounted in current first-slice runtime | Existing analytics and KPI modules |
-| Attachments / storage / scanning | Source only; schema deferred; no accepted user workflow | Existing attachment/storage/scanner modules |
-| Tochka bank statement import | Source only; no live bank integration | Existing import/parser modules |
-| Local Admin PostgreSQL adapter | Source present but not used by current server entrypoint; Event Core remains canonical backend | Existing adapter; Local JSON remains synthetic demo only |
-| Full end-to-end buyer → commission | Not accepted; core buyer-to-matching is partially wired, downstream showing/deal/finance stages are not operational | Use existing components; close wiring and acceptance gaps |
+| auth_sessions | Employee login/session | Source mounted; runtime acceptance отсутствует | Auth/session modules |
+| crm_leads_tasks_assignment_interactions | CRM leads/tasks/assignment/interactions | Source mounted; acceptance отсутствует | CRM repositories и handlers |
+| buyer_purchase_manual_intake | Buyer purchase manual intake | Source mounted; provider E2E не принят | Manual lead repository и purchase discriminator |
+| developer_project_property_catalogue | Developer catalogue | Event Core + Local Admin BFF route wired; acceptance pending | Catalogue repository, SQL 023, UI |
+| buyer_requirements_matching | Buyer matching | PR #178 merged: runtime/HTTP/BFF/UI source wired; tests authored but not run; migrations 024–025 registered but not applied; acceptance pending. PR #192 contains additional hardening, still Draft. | Existing matching domain/evaluator |
+| calendar_showings_feedback | Calendar/showings | Repositories source only | Calendar/showing modules |
+| booking_deal_lifecycle_documents | Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
+| finance_core | Finance Core / commission | Schema/repository/read-model primitives exist but are not mounted; commission basis requires documentary evidence; no accepted payout workflow | Existing finance schema, repositories and CFO calculation core |
+| background_jobs | Background queue | SQL/repository/worker/scheduler source exists; separate entrypoints, not automatically started with HTTP server | Queue primitives |
+| cfo_cockpit | CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; not ledger-connected; tests not executed | Existing cockpit and finance kernel |
+| voice_transcription | Voice transcription | HTTP handler mounted; provider credentials, privacy and browser acceptance not verified | Existing transcription handler |
+| advanced_crm_search_saved_views_metadata_record_pages | Advanced CRM search / saved views / metadata / record pages | Source only; not mounted in current first-slice runtime | Existing search, saved-view, metadata and record-page modules |
+| object_capability_registry | Object capability registry | Multiple source versions exist; no canonical version selected or mounted | Existing registry implementations; do not create another |
+| marketing_campaign_spend_attribution_analytics | Marketing campaign / spend / attribution | Source only; no complete campaign → lead → receipt/ROMI loop | Existing marketing modules and read models |
+| crm_sales_analytics_agent_kpi | CRM sales analytics / agent KPI | Source only; not mounted in current first-slice runtime | Existing analytics and KPI modules |
+| attachments_storage_scanning | Attachments / storage / scanning | Source only; schema deferred; no accepted user workflow | Existing attachment/storage/scanner modules |
+| tochka_bank_statement_import | Tochka bank statement import | Source only; no live bank integration | Existing import/parser modules |
+| local_admin_postgres_repository_adapter | Local Admin PostgreSQL adapter | Source present but not used by current server entrypoint; Event Core remains canonical backend | Existing adapter; Local JSON remains synthetic demo only |
+| — | Full end-to-end buyer → commission | Not accepted; core buyer-to-matching is partially wired, downstream showing/deal/finance stages are not operational | Use existing components; close wiring and acceptance gaps |
 
 ## 7. Очередность разработки
 
