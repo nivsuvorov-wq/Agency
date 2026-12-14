@@ -635,8 +635,8 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 
 ### 13.1 Reachable history and source-baseline delta
 
-- Current main at pre-update snapshot `5be29836163b054ae3604e795225dd395b39ffe5`: **6,666 reachable commits**. Application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`: **6,342 reachable commits**.
-- GitHub compare reports **324 commits ahead / 0 behind** from the application-source baseline to the pre-update main snapshot.
+- Current main at pre-update snapshot `5be29836163b054ae3604e795225dd395b39ffe5`: **6,669 reachable commits**. Application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`: **6,342 reachable commits**.
+- GitHub compare reports **327 commits ahead / 0 behind** from the application-source baseline to the pre-update main snapshot.
 - The 324-commit delta is structurally partitioned as follows:
 
 | Provenance group | Commits | Evidence / disposition |
@@ -648,14 +648,14 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 | PR #206 | 10 | Exact PR commit-list membership; RC-0.3 route/action evidence. |
 | PR #208 | 17 | Exact PR commit-list membership; post-stabilization inventory reconciliation. |
 | Merge commits for #188, #189, #190, #205, #206, #208 | 6 | Main merge commits; SHA values are in §5 and §10. |
-| Single-parent documentation commits outside those six PR commit lists | 130 | All commit subjects are documentation changes. Per-SHA PR-association and functional grouping remain to be finalized; do not treat the absence from these six PR lists alone as proof that no other PR association exists. The 35-commit tail from lifecycle checkpoint `97140f48a112b9a91e00cc552d626868ad1a5ce1` through the pre-update main above was individually checked: all are single-parent docs-only commits and GitHub reports no associated PR. The remaining 95 still require PR-association checks. |
-| **Total** | **324** | Every commit in the compared range is assigned to one of the groups above; SHA-level PR association is complete only for the 35-commit tail, not yet for all 130 documentation commits. |
+| Single-parent documentation commits outside those six PR commit lists | 133 | All commit subjects are documentation changes. Per-SHA PR-association and functional grouping remain to be finalized; do not treat the absence from these six PR lists alone as proof that no other PR association exists. The 38-commit tail from lifecycle checkpoint `97140f48a112b9a91e00cc552d626868ad1a5ce1` through the pre-update main above was individually checked: all are single-parent docs-only commits and GitHub reports no associated PR. The remaining 95 still require PR-association checks. |
+| **Total** | **327** | Every commit in the compared range is assigned to one of the groups above; SHA-level PR association is complete only for the 35-commit tail, not yet for all 130 documentation commits. |
 
-The 39 internal branch-sync merge commits are already included in the 188 commits attributed to the six PR commit lists; they are not additional direct-main commits. The six PR merge commits are counted separately from their PR commit lists. The 130 single-parent documentation commits are provisionally grouped by purpose: Release Control/gate sequencing 18; repository/branch/document inventory 21; PR/dependency/head status 57; RC-0.3 route/authorization evidence 13; SYNC-0/RC-0.2 capability crosswalk 11; other documentation/control 10. The 35 individually verified commits are enumerated in §13.1A. This is a bounded delta checkpoint, **not completion of the full 6,666-commit SHA inventory**. The 6,342-commit history prefix through the application-source baseline still requires PR/branch/direct-main attribution.
+The 39 internal branch-sync merge commits are already included in the 188 commits attributed to the six PR commit lists; they are not additional direct-main commits. The six PR merge commits are counted separately from their PR commit lists. The 133 single-parent documentation commits are provisionally grouped by purpose: Release Control/gate sequencing 18; repository/branch/document inventory 23; PR/dependency/head status 58; RC-0.3 route/authorization evidence 13; SYNC-0/RC-0.2 capability crosswalk 11; other documentation/control 10. The 38 individually verified commits are enumerated in §13.1A. This is a bounded delta checkpoint, **not completion of the full 6,666-commit SHA inventory**. The 6,342-commit history prefix through the application-source baseline still requires PR/branch/direct-main attribution.
 
-### 13.1A. SHA-level disposition — 35-commit documentation tail
+### 13.1A. SHA-level disposition — 38-commit documentation tail
 
-Range: `97140f48a112b9a91e00cc552d626868ad1a5ce1` → `5be29836163b054ae3604e795225dd395b39ffe5` (35 commits after the checkpoint, as returned by GitHub compare). Each commit was individually fetched. All 35 have one parent, change exactly one documentation file, and `GET /commits/{sha}/pulls` returned no associated PR. Disposition: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`; later edits may supersede content but do not erase commit provenance.
+Range: `97140f48a112b9a91e00cc552d626868ad1a5ce1` → `648643c2bcfde793fff9f6ec0ef727d59330d7c7` (38 commits after the checkpoint, as returned by GitHub compare). Each commit was individually fetched. All 35 have one parent, change exactly one documentation file, and `GET /commits/{sha}/pulls` returned no associated PR. Disposition: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`; later edits may supersede content but do not erase commit provenance.
 
 | Commit SHA | Functional purpose | Origin | Disposition |
 |---|---|---|---|
@@ -694,6 +694,9 @@ Range: `97140f48a112b9a91e00cc552d626868ad1a5ce1` → `5be29836163b054ae3604e795
 | `8b8f3f15548c5601c7aecb8e1effd083b606de93` | Complete 233-row live branch inventory | Direct main; no PR association | KEEP_PROVENANCE |
 | `761724bbf88ef02bffd2a9f0f7aadacd8c0743d6` | Refresh live open-PR comparisons | Direct main; no PR association | KEEP_PROVENANCE |
 | `5be29836163b054ae3604e795225dd395b39ffe5` | Correct repository inventory baseline and checkpoint | Direct main; no PR association | KEEP_PROVENANCE |
+| `eb4ba8ebc10b19296e4b6832148fcbb50a4ad8d1` | Add SHA-level documentation provenance register | Direct main; no PR association | KEEP_PROVENANCE |
+| `b7d78df2212d1d89823ae5b67bae68825b7259fb` | Correct commit-delta arithmetic and checkpoint wording | Direct main; no PR association | KEEP_PROVENANCE |
+| `648643c2bcfde793fff9f6ec0ef727d59330d7c7` | Reconcile closed PR #207 and open PR #209 branch dispositions | Direct main; no PR association | KEEP_PROVENANCE |
 
 ### 13.2 Live open-PR refs and comparisons
 
