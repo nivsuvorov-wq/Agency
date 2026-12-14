@@ -33,3 +33,22 @@ CREATE TRIGGER key_calendar_event_property_showing_guard
 
 COMMENT ON TABLE key_calendar_event_properties IS
   'Canonical property targets for a single showing event; multiple properties and projects may be covered by one client visit.';
+
+-- A linked property cannot outlive the event's showing purpose. The repository
+-- never changes event purpose, but keep the invariant at the database boundary too.
+CREATE FUNCTION key_calendar_event_purpose_preserve_properties()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.event_purpose <> 'showing' AND EXISTS (
+    SELECT 1 FROM key_calendar_event_properties WHERE event_id = NEW.id
+  ) THEN
+    RAISE EXCEPTION 'calendar_event_with_properties_must_remain_showing'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER key_calendar_event_purpose_property_guard
+  BEFORE UPDATE OF event_purpose ON key_calendar_events
+  FOR EACH ROW EXECUTE FUNCTION key_calendar_event_purpose_preserve_properties();
