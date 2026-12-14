@@ -200,7 +200,59 @@ No new owner decision is created by this audit. Existing business constraints re
 
 Any unresolved role/field visibility, commission formula, contractual promise, retention period, production data access or external integration requires the relevant owner decision. Technical autonomy does not authorize changing these policies.
 
-## 8. Evidence reviewed
+## 8. Test execution map and CI routing
+
+The repository already has executable test entrypoints; no new test framework is required for Gate A.
+
+### Local commands (run from the stated package directory)
+
+**Event Core legacy regression/build package** — `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/`:
+
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+npm run build
+```
+
+**Canonical Event Core server** — `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/`:
+
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+```
+
+Guarded PostgreSQL 16 acceptance is a separate step and must target only a disposable database:
+
+```bash
+KEY_OS_TEST_DATABASE_URL='postgres://<disposable-user>:<password>@127.0.0.1:5432/<disposable-db>' \
+KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 PGSSL=disable npm run test:postgres:safe
+```
+
+Migration-runner PostgreSQL acceptance is a separate script: `npm run test:migrations:postgres`. Do not substitute it for the full Event Core acceptance harness.
+
+**Local Admin** — `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/`:
+
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+```
+
+Local Admin PostgreSQL acceptance is separate and uses its own guarded script/environment. Do not point it at a shared or production database.
+
+### GitHub Actions routing
+
+- `.github/workflows/key-os-source-tree-ci.yml` is the broad PR/push workflow for changes under `candidate/**`. It runs a 3-version Node matrix (22.23.4, 24, 26) across source/build, Local Admin, Event Core PostgreSQL, session-resolver and Argon2id jobs. The matrix expands to 15 jobs before considering other workflows.
+- `.github/workflows/local-admin-auth-ui.yml` separately runs Local Admin syntax and Node tests for Local Admin PR changes.
+- `.github/workflows/event-core-unit-tests.yml` is not a general pull_request workflow: it is configured for pushes to the legacy feature branch `feature/key-os-phase2-won-milestone-ui` and manual dispatch. Do not assume it automatically runs for every PR.
+- The broad source-tree workflow includes a PostgreSQL 16 disposable target and a separate Local Admin PostgreSQL acceptance path. It does not replace explicit review of the calendar PR stack's additional migrations and showing/feedback acceptance cases.
+
+### Capacity-aware execution order
+
+When Actions capacity is available, do not trigger repeated full matrices for each stacked calendar PR. First run the relevant local package tests and static diff review, then run one controlled acceptance cycle against the consolidated candidate. The final CI run must target the exact consolidated head SHA and all required jobs must actually execute. A job that fails before runner assignment, has no steps, or has no usable logs is `NOT RUN / UNKNOWN`, never PASS.
+
+No command above was executed during this audit. The commands are a prepared runbook, not test evidence.
+
+## 9. Evidence reviewed
 
 - Current main commit and recursive Git tree: `f725d9b932b00126ba36fc9d2db1870830186aaf`.
 - `server.mjs`, `first-slice-crm-runtime.mjs`, `crm-http.mjs`, `authz.mjs`.
@@ -211,7 +263,7 @@ Any unresolved role/field visibility, commission formula, contractual promise, r
 - Refreshed catalog and source manifest in cleanup branch `chore/repository-cleanup-governance-2026-12-14`.
 - `docs/WORKING_AGREEMENT.md`, `docs/product/KEY_OS_PRODUCT_GUARDRAILS.md`, buyer-to-commission contract and acceptance plan.
 
-## 9. Final status
+## 10. Final status
 
 **Architecture:** coherent single-Event-Core target; incomplete vertical integration.  
 **Source:** substantial existing implementation; no need to rebuild CRM, catalogue or Buyer Matching.  
