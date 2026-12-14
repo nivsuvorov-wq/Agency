@@ -152,7 +152,7 @@ Local Admin `app.js` уже содержит UI списка/форм застр
 - **Voice:** Event Core HTTP server подключает `/api/voice/transcribe`; это optional server-side transcription path. Provider credentials, privacy review и browser/device acceptance не подтверждены.
 
 
-### 4.11 Дополнительные CRM-платформенные модули — уже есть, но не включены в первый runtime
+### 4.10 Дополнительные CRM-платформенные модули — уже есть, но не включены в первый runtime
 
 **SOURCE ONLY / NOT MOUNTED / NOT ACCEPTED**
 
@@ -174,7 +174,7 @@ Local Admin `app.js` уже содержит UI списка/форм застр
 
 Правило для следующих этапов: прежде чем создавать «глобальный поиск», «сохранённые представления», «карточку объекта», «дашборд», «маркетинг», «банковскую загрузку», «вложения» или «workflow automation», сначала проверить перечисленные модули, их SQL в `deferred/`, UI callers и route wiring. Текущий первый релиз не должен ждать включения всех этих платформенных функций.
 
-### 4.10 CFO Cockpit
+### 4.11 CFO Cockpit
 
 **SOURCE PRESENT / ISOLATED**
 
