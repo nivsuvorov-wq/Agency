@@ -159,3 +159,8 @@ Acceptance cases:
 The PostgreSQL acceptance harness now applies the deferred booking-inventory, lifecycle, AP-01 attachment/calendar and signed-evidence migrations only inside its freshly created disposable schema, then drops that schema during cleanup. This does not register or activate any migration in `migrations.manifest.json`; production migration state remains 001–025. The harness refuses to connect unless an explicit disposable test URL and destructive-test consent are provided.
 
 Execution status: NOT_RUN. GitHub Actions were not manually launched. These scenarios are prepared as executable acceptance coverage, not claimed as passed.
+
+
+Latest preparation note: static review confirmed the acceptance harness invokes the race suite after the existing Event Core/Finance/HTTP assertions, uses the actual assignment command as the competing transaction, and leaves the active manifest at exactly 001–025. The manifest is present in PR #204's diff because this PR restores that canonical list relative to its stacked base; no deferred 026/028/029/030/032/033/035/071/072/073 migration is registered.
+
+For head `840f6d4e7227604c836ef3f40ae10ad8a1a11ce3`, GitHub automatically created pull-request workflows `49305398112` and `49305398162`. All 16 jobs show `runner_id=0` and zero steps, so none of the unit or PostgreSQL tests executed. These are runner-allocation failures, not code test outcomes. Subsequent source-only commits were not manually dispatched to Actions.
