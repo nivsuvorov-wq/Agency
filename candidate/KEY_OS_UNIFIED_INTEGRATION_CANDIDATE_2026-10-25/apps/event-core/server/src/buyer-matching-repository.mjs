@@ -209,6 +209,7 @@ export function createBuyerMatchingRepository(pool){
          ('city'::text,COALESCE(NULLIF($10::jsonb->>'city',''),'preferred'),
           NULLIF(btrim(regexp_replace($2::text,'[[:space:]]+',' ','g')),'') IS NOT NULL,
           CASE
+           WHEN NULLIF(btrim(regexp_replace($2::text,'[[:space:]]+',' ','g')),'') IS NULL THEN 'unknown'
            WHEN NULLIF(btrim(regexp_replace(c.city,'[[:space:]]+',' ','g')),'') IS NULL THEN 'unknown'
            WHEN replace(lower(btrim(regexp_replace(c.city,'[[:space:]]+',' ','g'))),'ё','е') =
                 replace(lower(btrim(regexp_replace($2::text,'[[:space:]]+',' ','g'))),'ё','е') THEN 'match'
@@ -303,8 +304,7 @@ export function createBuyerMatchingRepository(pool){
         'dataConfidence',data_confidence
        ) AS matching_v2_sql_metrics
       FROM ranked
-      ORDER BY
-       CASE disposition WHEN 'qualified' THEN 0 WHEN 'needs_review' THEN 1 WHEN 'near_match' THEN 2 ELSE 3 END,
+      ORDER BY CASE disposition WHEN 'qualified' THEN 0 WHEN 'needs_review' THEN 1 WHEN 'near_match' THEN 2 ELSE 3 END,
        required_criteria_passed IS TRUE DESC,
        preference_score DESC NULLS LAST,
        coverage_percent DESC,
