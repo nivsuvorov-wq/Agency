@@ -2,7 +2,7 @@
 
 **Срез:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Кодовый baseline:** `3760587e15ca8db8cb98ff754ed4184f6995c0c5` (main на 2026-12-14). В feature branch `feat/buyer-matching-crm-vertical-slice` добавлена сквозная source-интеграция Buyer Matching; изменения ещё не в main. Тесты и runtime acceptance по-прежнему не выполнены.  
+**Кодовый baseline:** `f725d9b932b00126ba36fc9d2db1870830186aaf` (текущий main на 2026-12-14). PR #178 с Buyer Matching уже объединён в main: runtime/HTTP/BFF/UI source wiring присутствует. Тесты, disposable PostgreSQL parity и browser/runtime acceptance не выполнены.  
 **Статус продукта:** `INTERNAL_ONLY` — не production-ready и не разрешён для реальных клиентских данных.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
@@ -23,13 +23,13 @@
 
 ## 2. Что находится в main
 
-GitHub recursive tree на указанном commit вернул **905 tracked files**, `truncated=false`.
+GitHub recursive tree на baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` вернул **910 tracked files**, `truncated=false`.
 
 | Зона | Файлов | Как трактовать |
 |---|---:|---|
-| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | 556 | Основной внутренний исходный кандидат; несмотря на историческое имя папки, это код, находящийся в main |
-| └ Event Core | 464 | Сервер, UI-артефакты, SQL, тесты и документы |
-| └ Local Admin | 72 | Интерфейс, BFF, локальный demo adapter, тесты и документы |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | 561 | Основной внутренний исходный кандидат; несмотря на историческое имя папки, это код, находящийся в main |
+| └ Event Core | 467 | Сервер, UI-артефакты, SQL, тесты и документы |
+| └ Local Admin | 74 | Интерфейс, BFF, локальный demo adapter, тесты и документы |
 | `docs/` | 241 | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
 | `archive/` | 30 | Исторические материалы; не активный runtime |
 | `spikes/` | 36 | Изолированные эксперименты; не считать автоматически частью продукта |
@@ -39,7 +39,7 @@ GitHub recursive tree на указанном commit вернул **905 tracked 
 | root `tests/` | 5 | Тесты root finance/CFO слоёв |
 | `.github/` | 8 (7 workflows + PR template) | Определения GitHub Actions |
 
-В Event Core дополнительно обнаружено: **130 server source modules**, **146 файлов в server/tests** (инвентаризация до последних точечных добавлений), **100 SQL-файлов** в предыдущем полном аудите. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist сейчас — 25 файлов из `server/sql/migrations.manifest.json`.
+В Event Core дополнительно обнаружено: **130 server source modules**, **147 файлов в server/tests**, **102 SQL-файла** в предыдущем полном аудите. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist сейчас — 25 файлов из `server/sql/migrations.manifest.json`.
 
 ### Канонические пути
 
@@ -113,12 +113,24 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 ### 4.5 Buyer requirements / matching
 
-**SCHEMA ACTIVE / DOMAIN SOURCE PRESENT / NOT RUNTIME-WIRED / NOT VERIFIED**
+**SCHEMA ACTIVE / DOMAIN + RUNTIME + HTTP + BFF + UI SOURCE-WIRED / ACCEPTANCE NOT VERIFIED**
 
-Есть `buyer-matching-repository.mjs`, `buyer-matching-v2-evaluator.mjs` и explainability source. Миграции `024_buyer_matching.sql` и `025_buyer_matching_v2_requirement_metadata.sql` теперь включены в канонический manifest и allowlist migration runner. Они создают профиль требований покупателя, shortlist и metadata для v2 explicitness/importance.
+PR #178 уже объединён в main. В текущем main присутствуют:
+- `buyer-matching-repository.mjs` и `buyer-matching-v2-evaluator.mjs`;
+- композиция `createBuyerMatchingRepository` в `first-slice-crm-runtime.mjs`;
+- buyer-matching read/write handlers в `crm-http.mjs`;
+- точный BFF route allowlist и CSRF-защита мутаций;
+- Local Admin UI для buyer requirements, importance criteria, explainable V2 suggestions и shortlist;
+- миграции `024_buyer_matching.sql` и `025_buyer_matching_v2_requirement_metadata.sql` в активном migration manifest и runner allowlist.
 
-В feature branch `feat/buyer-matching-crm-vertical-slice` существующий `createBuyerMatchingRepository` подключён к `first-slice-crm-runtime`; `crm-http.mjs` получил read/write endpoints; Local Admin BFF получил точный allowlist, а UI — форму buyer requirements, выбор важности критериев, explainable V2 suggestions и shortlist. Существующий V2 evaluator используется без второго движка. Owner-approved capabilities: `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`. Репозиторий повторно проверяет scope в транзакции: agent — только `responsible_user_id`, manager — agency-wide; остальные роли отклоняются. Добавлены repository scope/default tests и BFF route/CSRF tests, а также использованы существующие CRM HTTP tests. Тесты не запускались; PostgreSQL и browser acceptance не выполнены, миграции 024–025 не применялись. При статической приёмке обнаружен pre-existing baseline drift: `buyer-matching-v2-sql-parity.test.mjs` требует SQL V2 ranking/metrics (`ORDER BY CASE disposition`, `matchingV2SqlMetrics`) и миграцию `062` по старому пути `sql/deferred/pr154/`; её содержимое имеет тот же blob SHA, что и активная миграция `025`, поэтому это stale path reference, а не различие схемы. SQL V2 ranking/metrics теперь source-wired: критерии разворачиваются в SQL, независимо агрегируются matched/mismatched/unknown/unsupported, required pass, preference score, coverage и confidence; disposition и полный comparator применяются в SQL до `LIMIT`. JS evaluator остаётся источником explainability criteria, но больше не пересортировывает ограниченную страницу. Все проверенные source-level assertions из `buyer-matching-v2-sql-parity.test.mjs` и `buyer-matching-v2-postgres-assertions.mjs` совпадают с текущим source: SQL ordering до LIMIT, полный metric projection, normalization/currency semantics, отсутствие JS re-sort и held-showing guard. Это ручная статическая сверка исходников, не запуск Node tests и не PostgreSQL parity. Для shortlist добавлены повторные проверки active requirement и актуального inventory при переходах в `interested`/`presented`; переход в `presented` требует completed showing с `attendance_result='held'` для того же lead/property. Если deferred calendar-property schema ещё не установлена, команда явно отклоняется (`showing_evidence_unavailable`). Успешный сценарий всё ещё требует disposable PostgreSQL/browser acceptance. Ошибка fixture `firstShortlist` исправлена: результат первого `addProperty` теперь сохраняется и используется в проверке paused requirement. Остающиеся acceptance gaps: SQL/JS parity ещё не подтверждена реальным PostgreSQL тестом; positive held-showing acceptance зависит от deferred calendar migrations; тесты и browser acceptance не запускались. Это source-wired feature branch, не принятая runtime-функция.
+Owner-approved capabilities: `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`. Agent может изменять требования и shortlist только на закреплённых лидах; manager — в пределах агентства; остальные роли отклоняются. Repository повторно проверяет lead scope транзакционно. Buyer Matching применяется только к заявкам `request_type = purchase`.
 
+SQL V2 ranking/metrics реализованы в repository source: SQL разворачивает критерии, считает matched/mismatched/unknown/unsupported, required pass, preference score, coverage и confidence, применяет canonical disposition/comparator order до `LIMIT`. JS evaluator сохраняет explainability, но не пересортировывает ограниченную SQL-страницу.
+
+**Граница доказательств:** PR #178 был объединён без runtime acceptance из-за исчерпанного GitHub Actions лимита. Node tests не запускались; SQL/JS parity на disposable PostgreSQL не выполнена; миграции 024–025 не применялись; browser/E2E acceptance не выполнен. Поэтому это source-wired main capability, но не подтверждённая рабочая эксплуатационная функция.
+
+Следующая проверка — Node tests, SQL/JS parity и assigned-agent/manager scope на disposable PostgreSQL, затем browser flow requirements → matching → shortlist. Production не использовать.
+ 
 ### 4.6 Calendar / showings / feedback / reminders
 
 **SOURCE ONLY / PARTIAL / NOT MOUNTED**
