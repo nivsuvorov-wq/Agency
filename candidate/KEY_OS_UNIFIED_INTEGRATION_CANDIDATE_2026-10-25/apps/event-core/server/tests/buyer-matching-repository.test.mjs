@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createBuyerMatchingRepository } from '../src/buyer-matching-repository.mjs';
+
+const agentId = 'a8b0d1e2-1234-4234-9234-123456789abc';
+const managerId = 'b8b0d1e2-1234-4234-9234-123456789abc';
+const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+const requirementId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+
+function scopedPool({ assigned = true, requirement = null } = {}) {
+  const calls = [];
+  const pool = {
+    calls,
+    async query(sql, values = []) {
+      calls.push({ kind: 'pool', sql, values });
+      throw new Error('unexpected_pool_query');
+    },
+    async connect() {
+      return {
+        async query(sql, values = []) {
+          calls.push({ kind: 'client', sql, values });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('SELECT l.lead_id FROM key_leads l')) {
+            const allowed = values[1] === 'manager' || (values[1] === 'agent' && assigned);
+            return { rowCount: allowed ? 1 : 0, rows: allowed ? [{ lead_id: leadId }] : [] };
+          }
+          if (sql.includes('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE')) {
+            return { rowCount: 0, rows: [] };
+          }
+          if (sql.startsWith('INSERT INTO key_buyer_requirements')) {
+            return { rowCount: 1, rows: [{
+              id: requirementId, lead_id: leadId, property_type: 'apartment', property_type_explicit: false,
+              city: 'Воронеж', districts: [], budget_min: null, budget_max: null, rooms_min: null,
+              rooms_max: null, area_min_sqm: null, area_max_sqm: null, payment_methods: [],
+              mortgage_preferred: null, desired_move_in: null, notes: '', status: 'active'
+            }] };
+          }
+          if (sql.includes('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid')) {
+            return requirement
+              ? { rowCount: 1, rows: [requirement] }
+              : { rowCount: 0, rows: [] };
+          }
+          if (sql.includes('SELECT si.id,si.property_id')) return { rowCount: 0, rows: [] };
+          if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
+          throw new Error('unexpected_transaction_query: ' + sql);
+        },
+        release() { calls.push({ kind: 'release' }); }
+      };
+    }
+  };
+  return pool;
+}
+
+const principal = (role, userId) => ({ userId, role, active: true });
+
+test('agent repository scope is restricted to assigned leads before reading buyer data', async () => {
+  const pool = scopedPool({ assigned: false, requirement: { id: requirementId, lead_id: leadId, status: 'active' } });
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.get(principal('agent', agentId), leadId);
+  assert.equal(result, null);
+  const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
+  assert.deepEqual(scope.values, [leadId, 'agent', agentId]);
+  assert.equal(pool.calls.some(call => call.sql?.includes('key_buyer_requirements')), false);
+});
+
+test('manager repository scope can read agency-wide lead buyer requirements', async () => {
+  const requirement = { id: requirementId, lead_id: leadId, status: 'active', property_type: 'apartment', city: 'Воронеж' };
+  const pool = scopedPool({ requirement });
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.get(principal('manager', managerId), leadId);
+  assert.equal(result.requirement.city, 'Воронеж');
+  assert.deepEqual(result.items, []);
+  const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
+  assert.deepEqual(scope.values, [leadId, 'manager', managerId]);
+});
+
+test('saving an empty property type preserves the non-null legacy apartment default', async () => {
+  const pool = scopedPool();
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.save(principal('agent', agentId), leadId, {
+    city: 'Воронеж', propertyType: null, propertyTypeExplicit: false, requestId: 'buyer-req-1'
+  });
+  assert.equal(result.requirement.property_type, 'apartment');
+  const insert = pool.calls.find(call => call.sql?.startsWith('INSERT INTO key_buyer_requirements'));
+  assert.ok(insert);
+  const typeIndex = insert.sql.slice(insert.sql.indexOf('(') + 1, insert.sql.indexOf(')')).split(',').indexOf('property_type');
+  assert.ok(typeIndex >= 0);
+  assert.equal(insert.values[typeIndex], 'apartment');
+});
+
+test('unsupported roles are rejected before database access', async () => {
+  const pool = scopedPool();
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.get(principal('admin', managerId), leadId),
+    error => error.status === 403
+  );
+  assert.equal(pool.calls.length, 0);
+});
