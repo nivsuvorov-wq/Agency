@@ -27,18 +27,19 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - Source baseline: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`; the application-source baseline remains unchanged through the documentation/cleanup merges recorded below.
 - Baseline inventory: 911 tracked files, 242 docs, 561 candidate files, 467 Event Core files, 74 Local Admin files and 102 Event Core SQL files. The source catalog/manifest retain this baseline as historical source evidence.
 
-**Main snapshot at stabilization completion**  
-**Snapshot commit:** `3d6d360215804f553adcf8559eb8f2dd3d80764e`
-- 915 tracked files: 250 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive Git tree was complete (`truncated=false`).
+**Main snapshot after owner-approved D-05 policy refresh**  
+**Snapshot commit:** `b07e6456cf6056bd5b36f47812314dc33ca3535e`  
+**Snapshot boundary:** includes the owner-approved D-05 policy document; excludes the follow-up inventory-refresh PR #206.
+- 916 tracked files: 251 docs, 559 candidate files, 465 Event Core files, 74 Local Admin files, 100 Event Core SQL files, 4 root `src/` files, 29 archive files and 13 ZIP files. Recursive Git tree was complete (`truncated=false`). Recursive Git tree was complete (`truncated=false`).
 - 230 branch refs.
-- 195 PR records: 12 open (all Draft), 137 merged and 46 closed without merge. This is the inventory snapshot at `3d6d360215804f553adcf8559eb8f2dd3d80764e`, before the follow-up inventory-refresh PR.
+- 195 PR records: 12 open (all Draft), 137 merged and 46 closed without merge. This is the inventory snapshot at `b07e6456cf6056bd5b36f47812314dc33ca3535e`, before the follow-up inventory-refresh PR #206.
 
 **Completed**
 - PR #188 — repository cleanup merged at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`. README, AGENTS, docs index, Working Agreement, archive index, implementation catalog, source manifest and inventories now follow one control structure.
 - PR #188 removed four exact-blob duplicates; each canonical copy remains. No nonduplicate archive, spike, workflow, test or candidate source was removed.
 - PR #189 — architecture evidence and post-cleanup inventory reconciliation merged at `374fd99797cc529fe2400143d2f97049061972bf`.
 - PR #190 — 49-check acceptance matrix and its documentation-index entry merged at `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`.
-- PR #205 — final control/inventory reconciliation merged at `3d6d360215804f553adcf8559eb8f2dd3d80764e`; its branch ref is retained and now points to the merge commit.
+- PR #205 — final control/inventory reconciliation merged at `3d6d360215804f553adcf8559eb8f2dd3d80764e`; its branch ref is retained and was advanced to the follow-up inventory refresh commit `f6c7d459c8f548537cc2db823e6626cb1c9f6074`.
 - The architecture audit and acceptance matrix are explicitly REFERENCE ONLY / NOT EXECUTED. They do not create a second work plan or authorize tests, migrations, deployment or feature work.
 - Cleanup and branch inventories record all 230 refs and 195 PR records at the stated snapshot. All 12 open PRs have a disposition and dependency; closed-unmerged and unassociated branches retain provenance/review classifications.
 - No branch refs were deleted. Merged-PR branches, backups and unmerged work remain preserved; branch retirement requires exact ancestry/content review and a supported safe deletion operation.
@@ -99,6 +100,7 @@ Only the first eligible item becomes active. If its prerequisite is blocked, no 
 ### Existing evidence to reuse
 
 - `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md` — detailed authorization, route, negative-case and source evidence.
+- `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` — owner-approved first-slice capability/action policy; source-mounted INTERNAL_ONLY, runtime acceptance pending.
 - This file's archived pre-consolidation history — dated findings and corrections; historical findings must be checked against later superseding entries before reuse.
 - Existing source and tests on `main`, plus clearly labelled unmerged PR diffs only where relevant.
 
