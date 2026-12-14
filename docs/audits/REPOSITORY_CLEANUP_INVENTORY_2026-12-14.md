@@ -262,3 +262,12 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 **Open-PR snapshot at e330:** #180 6/284; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/284; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/50 (ahead/behind). All 13 are Draft. The main-based comparisons are now stale by subsequent documentation-only commits and must be refreshed before any branch operation.
 
 **PR #169–#209 overall disposition:** 13 merged PRs (#169, #170, #171, #174, #175, #176, #178, #188, #189, #190, #205, #206, #208); 15 closed-unmerged PRs retained as superseded/intermediate history; 13 open Draft PRs retained as parked candidates. No PR was merged or closed during this inventory.
+## 11. Live main refresh after documentation-only reconciliation
+
+- Live main at this refresh: `c88d3c1e7d01b73f60e3f143c083a8235a3cb243`.
+- Reachable commit count at this refresh: **6,642** (66 full pages of 100 plus 42 on page 67).
+- Tree remains **915 tracked blobs** and **250 docs/** files; the document blob uniqueness check remains 250/250.
+- Live refs remain **233**; live PR records remain **199** (139 merged, 47 closed-unmerged, 13 open).
+- Application-source baseline remains `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. All commits after the 5a4a9af documentation baseline listed in this inventory are documentation-only reconciliation updates; no application source, workflow path, SQL migration or test file was changed.
+- The current open-PR ahead/behind figures in §10 were captured at e330200fc682e02a87cba59dbb8083a0e8811c59 and are explicitly historical comparison values. Refresh them from live base/head refs before any branch operation.
+- No PR was merged or closed, no branch was deleted, no test or migration was executed, and no CI workflow was dispatched during this refresh.
