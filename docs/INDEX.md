@@ -19,7 +19,6 @@
 
 ## Текущие технические evidence-материалы
 
-- [End-to-end architecture audit](audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md) — static source architecture evidence; subordinate to Release Control, not a task queue.
 - [CRM route × role × action matrix](security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md) — статическая карта методов, ролей и named actions.
 - [Authorization negative-test inventory](security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md) — существующие положительные/отрицательные проверки; тесты без запуска не считаются пройденными.
 - [Local Admin ↔ Event Core route contract matrix](audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md) — UI caller, BFF allowlist и Event Core handler.

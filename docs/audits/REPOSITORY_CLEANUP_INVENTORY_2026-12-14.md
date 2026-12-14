@@ -85,7 +85,7 @@ All 15 open PRs are Draft. Open means candidate work, not accepted functionality
 | #188 | `main` → `chore/repository-cleanup-governance-2026-12-14` | Repository cleanup and documentation alignment; current cleanup vehicle. |
 | #189 | #188 → `docs/key-os-end-to-end-architecture-audit-2026-12-14` | Supporting architecture evidence only; subordinate to Release Control. |
 | #190 | #189 → `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | Supporting acceptance matrix only; not an independent task queue or authorization to run tests. |
-| #192 | `main` → `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | Consolidated Buyer Matching hardening from #191–#195; source/test authored, not run. |
+| #192 | `main` → `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | Consolidated Buyer Matching hardening from #191, #193, #194 and #195; source/test authored, not run. |
 | #201 | #187 → `prep/ap01-calendar-migration-029-2026-12-14` | Deferred calendar 029 candidate; base for #202. |
 | #202 | #201 → `prep/ap01-attachment-migration-028-2026-12-14` | Deferred attachment 028 candidate; base for #204. |
 | #204 | #202 → `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | Final AP-01 reconciliation candidate; includes #197 inventory-boundary fix and #198 sequence update. Keep all AP-01 files deferred. |
