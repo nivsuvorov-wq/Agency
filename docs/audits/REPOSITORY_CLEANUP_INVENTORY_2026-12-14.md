@@ -139,8 +139,9 @@ GitHub возвращает 200 веток. В первой странице в�
 
 - Проведён GitHub tree/branch/PR inventory и чтение ключевых entrypoint документов.
 - Содержимое ZIP архивов не распаковывалось, за исключением одного duplicate skills bundle, у которого проверена центральная директория (289 entries).
-- Полный diff всех 200 PR и всех 200 веток не исследован. Для #173/#177/#179 и #185/#187 проведена адресная проверка зависимостей/изменённых файлов.
+- Все 213 branch refs и 178 PR records инвентаризированы. Составлена полная таблица связей и статусов в `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md`. Для 22 backup refs и 19 не связанных с PR refs проверена достижимость/расхождение относительно main; 124 merged-PR head refs SHA-сопоставлены, 3 refs moved после merge. Семантический review всех diverged refs не завершён.
 - Инвентаризированы 147 Event Core test files и 20 Local Admin test files; точных duplicate blobs нет. Полный semantic review каждого теста не выполнялся.
+- 123 merged-PR branch refs имеют точное совпадение текущего SHA с merged PR head SHA и не являются базами открытых PR; это технические кандидаты на удаление, но refs не удалялись. 22 backup refs и 4 no-PR refs имеют ahead_by=0 относительно main; 15 no-PR refs diverged и сохранены.
 - Тесты, PostgreSQL и browser acceptance не запускались.
 - В cleanup-ветке удалён один подтверждённый дубликат ZIP; PR #173/#177/#179 закрыты как superseded с комментариями. Ветки не удалялись; `main` не менялся.
 - Production и базы данных не затрагивались.
