@@ -125,6 +125,8 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 
 **Not closed:** complete route × role × record × field projection; free-text policy; exhaustive request/response schema assertions; wrong-record/parent and field-level negative acceptance. Existing tests remain AUTHORED_NOT_RUN.
 
+**Focused source correction candidate:** PR #207 adds the missing `lead.read.assigned` / `lead.read.agency` named-action checks to lead list and detail HTTP handlers before repository access. The existing repository assignment/agency predicates remain independent. Positive/negative HTTP tests are authored, NOT_RUN; keep #207 Draft until the agreed Actions reset and exact-head test evidence. No merge or runtime acceptance is claimed.
+
 ### Remaining output
 
 1. Complete role × record × field projection for the 17 current authenticated-workspace callers, starting with catalogue developer contact fields (FIELD-05) and free-text/native-field exposure. Do not mask fields or widen access without an owner decision.
@@ -200,4 +202,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** continue RC-0.3 with exact role × record × field projection for the 17 current authenticated-workspace callers, beginning with FIELD-05 and free-text/native-field exposure. Reuse the current route trace; do not repeat a repository-wide audit or expand feature scope.
+**Immediate next action:** continue RC-0.3 with exact role × record × field projection for the 17 current authenticated-workspace callers, beginning with FIELD-05 and free-text/native-field exposure. Keep PR #207 Draft until its tests can run on the exact head after Actions quota resets. Reuse the current route trace; do not repeat a repository-wide audit or expand feature scope.
