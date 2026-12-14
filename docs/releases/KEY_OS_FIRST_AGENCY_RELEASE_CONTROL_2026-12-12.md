@@ -77,11 +77,11 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 |---|---|---|
 | RC-0.1 — source baseline | `RECORDED / REFRESH ON TRIGGER` | Historical baseline and source reconciliation are recorded. Do not repeat a repository-wide audit. Reopen only for a concrete main-source change, contradiction or failed acceptance. |
 | RC-0.2 — evidence register | `PARTIAL / MAINTENANCE REQUIRED` | Supporting evidence exists in the authorization inventory and specialist artifacts. It is not yet a concise, fully reconciled row-level release register. Keep evidence linked to exact source refs and do not recreate completed audits. |
-| **RC-0.3 — route, role and action contract** | **`ACTIVE / PARTIAL`** | Authorization matrix and multiple UI → BFF → Event Core traces exist. Full canonical route/caller/role/record/field/action reconciliation is not closed. See §4. |
-| RC-0.4 — owner/product decisions | `BLOCKED BY RC-0.3` | Reconcile existing owner decisions into one canonical decision state. Do not ask the owner to decide something already explicitly decided. |
-| RC-0.5 — migration and runtime inventories | `NOT STARTED AS A GATE EXIT` | Read-only inventories only, after RC-0.3/0.4. No runner implementation or migration activation. |
+| **RC-0.3 — route, role and action contract** | **`DEFERRED BY OWNER`** | Authorization matrix and multiple UI → BFF → Event Core traces exist. Full canonical route/caller/role/record/field/action reconciliation is not closed. See §4. |
+| RC-0.4 — owner/product decisions | `DEFERRED; reconcile only after project-wide source-of-truth synchronization` | Reconcile existing owner decisions into one canonical decision state. Do not ask the owner to decide something already explicitly decided. |
+| RC-0.5 — migration and runtime inventories | `DEFERRED; no execution or inventory expansion during synchronization` | Read-only inventories only, after RC-0.3/0.4. No runner implementation or migration activation. |
 
-**Repository stabilization is DONE_SOURCE. RC-0.3 is active. Gate 0 remains incomplete; no new feature development is authorized before Gate 0 exit.**
+**Repository stabilization is DONE_SOURCE. RC-0.3 is DEFERRED BY OWNER. Gate 0 remains incomplete; the sole active workstream is project-wide source-of-truth synchronization. No feature development is authorized.**
 
 ### Product and acceptance truth
 
@@ -98,7 +98,10 @@ Only the first eligible item becomes active. If its prerequisite is blocked, no 
 
 | Order | Item | Status | Exit condition |
 |---:|---|---|---|
-| 1 | **RC-0.3 — complete canonical route/authorization evidence** | **ACTIVE** | Every in-scope UI caller is mapped through BFF to Event Core handler, named action/read policy, record scope and field projection; methods, query/body contracts and negative access cases are accounted for. No unexplained protected write surface. |
+| 1 | **SYNC-0 — reconcile the existing project knowledge model** | **ACTIVE** | Existing canonical documents agree on authority, baseline, capability state, integration, acceptance, PR/branch disposition and unresolved decisions; no competing task order or contradictory current-state claims remain. Update existing artifacts only. |
+| 2 | RC-0.3 — route, role and action contract | DEFERRED | Resume only after SYNC-0 closes or a specific owner instruction reactivates it. |
+| 3 | RC-0.4 — reconcile owner/product decisions | DEFERRED | Resume only after SYNC-0 and reuse existing owner decisions. |
+| 4 | RC-0.5 — migration and runtime inventories | DEFERRED | No execution; resume only when explicitly selected after preceding gates. |
 | 2 | RC-0.4 — reconcile owner/product decisions | BLOCKED | One canonical decision record for role grants, lead lifecycle, task transitions/handoff, shortlist transitions, showing reaction/follow-up rule, booking evidence, attachment scope/retention and finance source of truth. Reuse existing owner decisions. |
 | 3 | RC-0.5 — migration and runtime inventories | BLOCKED | Read-only, ordered migration dependency inventory and runtime/deployment topology inventory with exact evidence and unresolved blockers. |
 | 4 | Gate 0 exit review | BLOCKED | Scope, evidence, decisions and operational blockers agree; no contradictory policy remains. Owner confirms Gate 0 exit. |
@@ -108,7 +111,11 @@ Only the first eligible item becomes active. If its prerequisite is blocked, no 
 | 8 | Gate 4 — management and finance | NOT AUTHORIZED | One reconciled financial source of truth and defined, scoped management metrics. |
 | 9 | Gate 5 — pilot and release | NOT AUTHORIZED | Agent/manager pilot, security, recovery, operational runbooks and owner release decision on one exact candidate. |
 
-## 4. Active work item — RC-0.3
+## 4. Deferred work item — RC-0.3
+
+**State: DEFERRED BY OWNER on 2026-12-14.** The detailed evidence below is retained as provenance and must not be treated as the active task until SYNC-0 closes or the owner explicitly reactivates RC-0.3.
+
+## 4A. Deferred RC-0.3 evidence and checkpoint
 
 **Purpose:** establish one complete, evidence-backed authorization and integration map. This is a reconciliation task, not permission to redesign or expand functionality.
 
@@ -169,14 +176,14 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 
 | Field | Current record |
 |---|---|
-| Active gate / item | Gate 0 / RC-0.3 — route, role, action and field-projection evidence |
-| State | ACTIVE / PARTIAL |
+| Active gate / item | Deferred: Gate 0 / RC-0.3 — route, role, action and field-projection evidence |
+| State | DEFERRED BY OWNER; evidence remains PARTIAL |
 | Last completed step | Source-level positive/negative acceptance crosswalk for all 17 authenticated-workspace callers recorded in the existing route matrix. File-level #209/#192 overlap inspected; scopes distinguished and both candidates preserved. |
 | Evidence examined | Release Control; current-main implementation catalog and source manifest; end-to-end architecture audit; route contract matrix; authorization negative-test inventory; D-05 policy; PR #153, #192, #209 current metadata and changed-file patches. Main source baseline remains `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. |
 | Changes made | Route matrix updated in commit `b14428d699e064a76d1c262661198d135718051b` (blob `3232cf8dd7bcfbd952abbb1b907a88985fb4f6cd`); this Release Control update records the checkpoint and live PR comparisons. No application code changed. |
 | Verification | Both documentation updates re-fetched and crosswalk/live-PR status verified. Node tests, Actions, PostgreSQL, runtime, browser, migration and deployment checks: NOT RUN. |
 | Blockers / decisions | PR #209 and #192 remain Draft; their three shared files require common-base reconciliation. FIELD-04/05 and free-text content/retention remain owner-policy items for RC-0.4. BFF raw-path canonicalization is a defense-in-depth contract gap associated with closed-unmerged #153; its old test vectors do not demonstrate an authorization bypass. |
-| Next action | Review PR #209 against the completed 17-caller crosswalk: verify each candidate action/projection change against current-main callers and record any residual mismatch. Preserve #192 as a distinct overlapping Draft candidate; do not merge or rebase either branch until a common-base reconciliation is explicitly bounded. |
+| Next action | Do not resume RC-0.3 during SYNC-0. Preserve #209 and #192 as Draft candidates; no merge/rebase. |
 | Explicitly not authorized | No tests or GitHub Actions; no merge/close/delete/ref update; no runtime, browser, database, migration, deployment or production access; no application-code change without a separately bounded defect decision. |
 
 ## 5. Product boundaries and decisions
@@ -298,4 +305,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** review PR #209 against the completed 17-caller crosswalk: verify each candidate action/projection change against current-main callers and record any residual mismatch. Preserve #192 as a distinct overlapping Draft candidate; do not merge or rebase either branch until a common-base reconciliation is explicitly bounded. All tests remain NOT_RUN. No Actions or tests are to be run.
+**Immediate next action — SYNC-0:** reconcile the existing canonical knowledge artifacts in place: (1) Release Control authority and work order; (2) Implementation Catalog capability-by-capability current state; (3) Source Manifest as the machine-readable mirror of that catalog; (4) End-to-end Architecture Audit as business-flow/integration evidence; (5) Acceptance Matrix as execution/evidence status; (6) Repository Cleanup Inventory as repository/PR/branch provenance; (7) docs/INDEX as curated navigation. Reuse all prior audits and source evidence; inspect only concrete contradictions and missing links. Do not create a new master document, tracker, roadmap or audit. No application-code changes, tests, GitHub Actions, runtime, browser, database, migrations, deployment, merges, PR closures, branch/ref changes or deletions. Actions and tests remain prohibited until the owner gives a separate explicit instruction, regardless of quota availability.
