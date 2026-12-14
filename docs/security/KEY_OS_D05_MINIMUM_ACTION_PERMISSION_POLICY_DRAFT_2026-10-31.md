@@ -41,6 +41,9 @@ The principal must not contain a client-supplied `permissions` array. Keep only 
 | `task.status.cancel` | Agent | Current task assignee only; `open → cancelled` only | OWNER-APPROVED in section 9; repository graph and handler action check source-mounted in INTERNAL candidate; runtime acceptance pending | No reopen/cross-transition; requires session-bound request integrity and named action |
 | `catalog.read` | Agent, Manager | Shared developer/project/property catalogue; no buyer PII or write access | OWNER-APPROVED for first release (2026-12-14) | Read-only access to developer-owned supply; availability remains a sourced observation |
 | `catalog.manage` | Manager | Create/update developers, projects and properties; no delete or external reservation authority | OWNER-APPROVED for first release (2026-12-14) | Writes require CSRF verification, version/idempotency checks and audit history |
+| `buyer_requirement.update` | Agent, Manager | Purchase lead only; agent must be current lead owner, manager agency-wide | OWNER-ACCEPTED with merged PR #178 (2026-12-14) | Repository rechecks purchase-lead scope transactionally; paused/closed requirements are not silently reactivated |
+| `buyer_shortlist.add` | Agent, Manager | Same purchase-lead scope; property must be canonical and currently eligible | OWNER-ACCEPTED with merged PR #178 (2026-12-14) | Requires mutation integrity and action authorization; duplicate/replay behavior is source-present, runtime acceptance pending |
+| `buyer_shortlist.update` | Agent, Manager | Shortlist item must belong to the scoped purchase lead | OWNER-ACCEPTED with merged PR #178 (2026-12-14) | Rechecks active requirement and current property eligibility; `presented` requires completed held showing for same lead/property; deferred calendar evidence remains a blocker |
 | `task.status.reopen` / `task.status.restore` | None by default | Exact task; mandatory reason if ever approved | DENY BY DEFAULT | Separate correction action only; never via generic status PATCH |
 | `lead.stage.change` | None by default | Assigned lead only if later approved | OPEN / DENY BY DEFAULT | Requires a defined stage graph, role, evidence and audit |
 | `contact.merge` | None by default | Explicitly reviewed contact pair | OPEN / DENY BY DEFAULT | Issue #33; manual review, merge/reversal and PII controls unresolved |
@@ -163,6 +166,9 @@ This section supersedes conflicting proposed/open labels in the earlier draft. I
 - `interaction.record_and_followup`: agent only, on a lead currently assigned to the trusted actor; follow-up task assigned to that actor only. Repository must lock/revalidate current lead ownership in the same transaction before contact access or any interaction/task/audit write.
 - `task.status.complete`: current task assignee only, from `open` to `completed`.
 - `task.status.cancel`: current task assignee only, from `open` to `cancelled`.
+- `buyer_requirement.update`: agent and manager may update requirements only for a purchase lead in their repository scope (agent: current assigned lead; manager: agency-wide purchase lead). The requirement state is preserved; editing does not reactivate paused/closed profiles.
+- `buyer_shortlist.add`: agent and manager may add a canonical property to a shortlist for a purchase lead in the same scope. Repository rechecks lead scope and current property/project/developer eligibility.
+- `buyer_shortlist.update`: agent and manager may update a shortlist item belonging to a scoped purchase lead. Active requirement and current property eligibility are rechecked; `presented` requires a completed showing with held attendance for that exact lead/property. Calendar schema and positive PostgreSQL/browser acceptance remain deferred.
 - `completed` and `cancelled` are terminal in the ordinary status command. Same-state requests are no-op. No generic PATCH may reopen, restore or cross-transition a terminal task. Any correction requires a separate named action, mandatory reason, append-only audit and a new owner decision.
 - Lead assignment/reassignment remains manager-only under the already-approved business contract. Every open-task recipient is selected explicitly and atomically with the lead owner change. This section records active agents only as the approved recipient set. Issue #48's 2026-12-12 owner reconciliation and D-07 decision-register entry agree; the policy choice is closed. The repository still requires an explicit injected policy, and the active runtime supplies the approved active-agent-only rule. Issue #48 remains open for implementation/acceptance, not policy selection.
 
@@ -188,3 +194,12 @@ The owner confirmed the first-release role split:
 - External availability is a sourced observation, not a reservation or stock guarantee.
 
 This decision approves the business permission split only. Runtime enablement remains gated on tests, migration reconciliation, record-scope enforcement and end-to-end acceptance.
+
+## 18. Owner acceptance — Buyer Matching actions (2026-12-14)
+
+The owner accepted PR #178 for merge before automated tests were available. The merged PR body records the exact action contract and actor/resource scope now reflected in `authz.mjs`, the Buyer Matching repository and the source manifest:
+- `buyer_requirement.update`, `buyer_shortlist.add` and `buyer_shortlist.update` are available to agent and manager.
+- Agent scope is limited to currently assigned purchase leads; manager scope is agency-wide purchase leads; all other roles are denied.
+- Repository transactions independently recheck lead ownership/scope. Shortlist writes additionally validate canonical property eligibility; transitions to `presented` require a completed held showing for the same lead/property.
+
+This owner acceptance authorizes the source-level capability contract only. PR #178 is merged at `f725d9b932b00126ba36fc9d2db1870830186aaf`; Node tests, SQL/JS parity, disposable PostgreSQL and browser/E2E acceptance were explicitly deferred. No migration application or runtime acceptance is implied.
