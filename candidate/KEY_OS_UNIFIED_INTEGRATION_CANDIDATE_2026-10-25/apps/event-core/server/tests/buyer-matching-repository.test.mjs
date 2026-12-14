@@ -173,3 +173,44 @@ test('shortlist active status and inventory are revalidated before interested/pr
     error => error.message === 'property_not_available'
   );
 });
+
+test('agent assignment scope blocks every Buyer Matching repository operation before buyer data access', async () => {
+  const operations = [
+    ['get', repository => repository.get(principal('agent', agentId), leadId)],
+    ['save', repository => repository.save(principal('agent', agentId), leadId, { city: 'Воронеж' })],
+    ['addProperty', repository => repository.addProperty(principal('agent', agentId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc')],
+    ['suggest', repository => repository.suggest(principal('agent', agentId), leadId)],
+    ['updateItem', repository => repository.updateItem(principal('agent', agentId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'removed' })]
+  ];
+
+  for (const [name, invoke] of operations) {
+    const pool = scopedPool({ assigned: false, requirement: { id: requirementId, lead_id: leadId, status: 'active' } });
+    const repository = createBuyerMatchingRepository(pool);
+    assert.equal(await invoke(repository), null, name + ' must hide an unassigned lead');
+    const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
+    assert.ok(scope, name + ' must perform the lead scope check');
+    assert.deepEqual(scope.values, [leadId, 'agent', agentId], name + ' must bind the trusted agent identity');
+    assert.equal(
+      pool.calls.some(call => call.sql?.includes('key_buyer_requirements') || call.sql?.includes('key_buyer_shortlist_items') || call.sql?.includes('key_properties')),
+      false,
+      name + ' must not read or mutate buyer/shortlist/inventory data after scope denial'
+    );
+    assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'), name + ' must roll back the denied transaction');
+  }
+});
+
+test('unsupported roles are rejected before database access for every Buyer Matching operation', async () => {
+  const operations = [
+    repository => repository.get(principal('operations', managerId), leadId),
+    repository => repository.save(principal('admin', managerId), leadId, { city: 'Воронеж' }),
+    repository => repository.addProperty(principal('admin', managerId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc'),
+    repository => repository.suggest(principal('admin', managerId), leadId),
+    repository => repository.updateItem(principal('admin', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'removed' })
+  ];
+  for (const invoke of operations) {
+    const pool = scopedPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(invoke(repository), error => error.status === 403);
+    assert.equal(pool.calls.length, 0, 'unsupported role must be rejected before acquiring a database connection');
+  }
+});
