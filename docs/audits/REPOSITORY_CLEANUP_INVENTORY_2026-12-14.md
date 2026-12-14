@@ -3,7 +3,7 @@
 **Срез:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
 **База аудита:** `main` = `f725d9b932b00126ba36fc9d2db1870830186aaf`  
-**Статус:** inventory + controlled cleanup in branch `chore/repository-cleanup-governance-2026-12-14`; one exact duplicate ZIP removed, PR #173/#177 closed as superseded, PR #179 preserved by copying/updating its unique calendar documents. No branch refs deleted and no `main` files changed.
+**Статус:** inventory + controlled cleanup in branch `chore/repository-cleanup-governance-2026-12-14`; one exact duplicate ZIP and three exact duplicate source/migration copies removed in this branch. PR #173/#177 closed as superseded, PR #179 preserved by copying/updating its unique calendar documents. No branch refs deleted and no `main` files changed; cleanup is pending PR review/merge.
 
 ## 1. Вывод
 
@@ -28,7 +28,7 @@
 | Tracked files в текущем дереве | 910 |
 | Файлы в `candidate/` | 561 |
 | Файлы в `docs/` | 241 |
-| ZIP-файлы на исходном main | 14; в этой ветке после удаления подтверждённого дубликата | 13 |
+| ZIP-файлы на исходном main | 14; в cleanup branch после удаления подтверждённого дубликата | 13 |
 | Ветки | 200 (две страницы по 100) |
 | Pull requests | 200 (две страницы по 100) |
 | Открытые PR после закрытия #173/#177/#179 | 9 |
@@ -52,6 +52,7 @@
 | `Манифест.md` | PRODUCT_VISION | Сохранить как стратегическое видение, не использовать как реестр готовности функций. |
 | `apps/cfo-cockpit/`, `src/finance/`, `tests/finance/` | SEPARATE_UNMOUNTED_WORK | Не удалять: код существует, хотя CFO/Finance не является текущим основным buyer-to-commission runtime. |
 | `spikes/` | RESEARCH_OR_SPIKE | Не включать в runtime; каждый spike классифицировать отдельно перед возможным удалением. |
+| `src/object-capability-registry.mjs` | DUPLICATE_UNMOUNTED_COPY | Удалён из cleanup branch: точный blob-дубликат канонического Event Core модуля; поиск импортов и тестов не выявил потребителей root-копии. Канонический файл и его тесты сохранены в `candidate/.../apps/event-core/server/`. |
 
 ## 4. Архивы и ZIP
 
@@ -64,7 +65,19 @@
 
 Важная находка и выполненное действие: `archive/reference-materials/BUG_DIAGNOSTICS.zip` и `archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip` имели одинаковый Git blob SHA `b6bd5cf51b380029144f033d9b6a176dc1a43acb` и одинаковый размер 361277 байт. ZIP central directory проверен: 289 entries в `skills-main/`, включая engineering/productivity skills, README, LICENSE и package metadata. Канонический путь — `archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip`; вводящий в заблуждение duplicate `archive/reference-materials/BUG_DIAGNOSTICS.zip` удалён в этой cleanup-ветке. Git history сохраняет исходный blob. ZIP count в ветке теперь 13. Это точный бинарный дубликат под двумя именами.
 
-Три audit ZIP и пять release snapshots сохраняются: они несут историческую provenance. Учебные библиотеки — материалы, а не исполняемый код; их удаление не даст пользы runtime. Один точный duplicate ZIP уже удалён в cleanup-ветке после проверки содержимого и ссылок; остальные ZIP пока не трогались.
+Три audit ZIP и пять release snapshots сохраняются: они несут историческую provenance. Учебные библиотеки — материалы, а не исполняемый код; их удаление не даст пользы runtime. Один точный duplicate ZIP удалён в cleanup-ветке после проверки содержимого и ссылок; остальные ZIP сохранены.
+
+### 4.1. Дубликаты исходников и миграций
+
+В cleanup branch дополнительно удалены три файла, каждый из которых имел точный Git blob SHA-дубликат с каноническим файлом:
+
+| Удалённый путь | Канонический файл, сохранённый в дереве | Причина |
+|---|---|---|
+| `src/object-capability-registry.mjs` | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/object-capability-registry.mjs` | Один и тот же blob `ea0b5c77...`; root-копия не импортируется, тесты используют Event Core path. |
+| `candidate/.../server/sql/deferred/pr151/024_buyer_matching.sql` | `candidate/.../server/sql/024_buyer_matching.sql` | Один и тот же blob `c6ac91a6...`; активный путь включён в migration manifest, deferred-копия не является отдельной схемой. |
+| `candidate/.../server/sql/deferred/pr154/062_buyer_matching_v2_requirement_metadata.sql` | `candidate/.../server/sql/025_buyer_matching_v2_requirement_metadata.sql` | Один и тот же blob `4f374e15...`; canonical migration 025 остаётся активной, donor-name alias не нужен для выполнения. |
+
+Удаления не затрагивают manifest, активные миграции, runtime imports или тестовые файлы. Содержимое исходных blobs сохраняется в Git history. В `archive/ci-bootstrap/` оставлена точная копия package-lock: это часть исторического CI-bootstrap набора и не смешивается с активной dependency tree.
 
 ## 5. Открытые PR и текущая очередь
 
@@ -145,7 +158,7 @@ GitHub возвращает 200 веток. В первой странице в�
 - Инвентаризированы 147 Event Core test files и 20 Local Admin test files; точных duplicate blobs нет. Полный semantic review каждого теста не выполнялся.
 - 124 merged-PR branch refs имеют точное совпадение текущего SHA с merged PR head SHA и не являются базами открытых PR; это технические кандидаты на удаление, но refs не удалялись. 22 backup refs и 4 no-PR refs имеют ahead_by=0 относительно main; 15 no-PR refs diverged и сохранены.
 - Тесты, PostgreSQL и browser acceptance не запускались.
-- В cleanup-ветке удалён один подтверждённый дубликат ZIP; PR #173/#177/#179 закрыты как superseded с комментариями. Ветки не удалялись; `main` не менялся.
+- В cleanup-ветке удалён один подтверждённый дубликат ZIP и три точных дубликата исходника/миграций; PR #173/#177/#179 закрыты как superseded с комментариями. Ветки не удалялись; `main` не менялся. Из 910 tracked files в исходном main cleanup branch содержит 906; candidate уменьшается с 561 до 559, Event Core — с 467 до 465, SQL files — со 102 до 100. Это состояние ветки до merge, а не текущий размер main.
 - Production и базы данных не затрагивались.
 
 **Критерий успеха очистки:** разработчик начинает работу с README → актуальный implementation catalog → manifest → только релевантные specialist docs. Архивы и исторические ветки не требуют повторного аудита без конкретной причины. Новая задача проверяет только затронутые модули и зависимости, а не весь репозиторий.
