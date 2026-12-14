@@ -86,7 +86,7 @@ test('manager can inspect held-showing property feedback in read-only mode', () 
   assert.match(app, /if\(manager\)return '<article class="crm-panel crm-showing-property-feedback crm-showing-property-feedback-readonly">/);
   assert.match(app, /manager\?'Просмотреть обратную связь':'Зафиксировать реакцию по объектам'/);
   assert.match(app, /data-property-feedback-form/);
-  assert.match(app, /canRecordFeedback\?'<form class="crm-panel crm-showing-feedback-form"/);
+  assert.match(app, /const feedbackForm=crmState\\.user\\?\\.role==='agent'&&item\\.responsible_agent_id===crmState\\.user\\.id&&item\\.lead_responsible_user_id===crmState\\.user\\.id/);
 });
 
 test('calendar read model and UI expose the showing-linked follow-up task', () => {
