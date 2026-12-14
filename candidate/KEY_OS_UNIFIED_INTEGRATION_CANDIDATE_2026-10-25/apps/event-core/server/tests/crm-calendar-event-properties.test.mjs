@@ -65,3 +65,8 @@ test('showing responsibility must remain aligned with the purchase lead owner', 
   assert.match(repository, /l\.responsible_user_id AS lead_responsible_user_id/);
   assert.match(repository, /responsibleAgentId!==old\.lead_responsible_user_id/);
 });
+
+test('attendance correction checks follow-up through the existing interaction link, not deferred task column', () => {
+  assert.match(repository, /JOIN key_tasks t ON t\.interaction_id=i\.id WHERE i\.calendar_event_id=\$1::uuid/);
+  assert.doesNotMatch(repository, /key_tasks WHERE calendar_event_id/);
+});
