@@ -669,3 +669,20 @@ test('showing editor does not focus a detached modal after a newer modal replace
   const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
   assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
 });
+
+test('buyer matching UI explains held-showing prerequisites and maps server rejection codes', () => {
+  const requestStart = appSource.indexOf('async function crmRequest(path, options = {})');
+  const requestEnd = appSource.indexOf('async function loadBuyerMatching', requestStart);
+  assert.ok(requestStart >= 0 && requestEnd > requestStart);
+  const request = appSource.slice(requestStart, requestEnd);
+  assert.match(request, /showing_evidence_unavailable: 'Отметка «Показан» пока недоступна/);
+  assert.match(request, /shortlist_item_not_presented_at_held_showing: 'Чтобы отметить объект как показанный/);
+  assert.match(request, /property_not_available: 'Объект, проект или застройщик/);
+
+  const renderStart = appSource.indexOf('function renderBuyerMatchingPanel(lead)');
+  const renderEnd = appSource.indexOf('function renderCrmWorkspace()', renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart);
+  const panel = appSource.slice(renderStart, renderEnd);
+  assert.match(panel, /Статус «Показан» подтверждается только после завершённого показа/);
+  assert.match(panel, /сервер отклонит этот переход/);
+});
