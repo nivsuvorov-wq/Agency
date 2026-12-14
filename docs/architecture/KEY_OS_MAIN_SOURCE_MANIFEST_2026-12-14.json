@@ -3,30 +3,30 @@
   "snapshot_date": "2026-12-14",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
+  "audited_commit": "3760587e15ca8db8cb98ff754ed4184f6995c0c5",
   "release_status": "INTERNAL_ONLY",
   "inventory": {
-    "tracked_files": 911,
+    "tracked_files": 905,
     "tree_truncated": false,
-    "candidate_files": 561,
-    "event_core_files": 467,
-    "local_admin_files": 74,
+    "candidate_files": 556,
+    "event_core_files": 464,
+    "local_admin_files": 72,
     "event_core_server_source_modules": 130,
-    "event_core_server_test_files": 147,
-    "event_core_sql_files": 102,
-    "docs_files": 242,
+    "event_core_server_test_files": 146,
+    "event_core_sql_files": 100,
+    "docs_files": 241,
     "archive_files": 30,
     "spike_files": 36,
     "internal_release_files": 12,
     "root_cfo_ui_files": 4,
-    "root_finance_source_files": 4,
+    "root_finance_source_files": 5,
     "root_finance_test_files": 5,
     "active_event_core_migrations": 25,
     "github_directory_files": 8,
     "github_workflow_files": 7,
     "root_files": 8,
     "local_admin_source_modules": 8,
-    "local_admin_test_files": 20
+    "local_admin_test_files": 19
   },
   "canonical_paths": {
     "event_core": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
@@ -67,11 +67,11 @@
     },
     {
       "id": "buyer_requirements_matching",
-      "status": "MAIN_SOURCE_WIRED_RUNTIME_HTTP_BFF_UI_TESTS_ADDED_NOT_RUN_ACCEPTANCE_PENDING"
+      "status": "FEATURE_BRANCH_RUNTIME_HTTP_BFF_UI_SOURCE_WIRED_TESTS_ADDED_NOT_RUN_ACCEPTANCE_PENDING"
     },
     {
       "id": "calendar_showings_feedback",
-      "status": "REPOSITORY_SOURCE_PRESENT_NOT_MOUNTED_IN_MAIN_RUNTIME_HTTP_BFF_UI"
+      "status": "SOURCE_ONLY_NOT_MOUNTED"
     },
     {
       "id": "booking_deal_lifecycle_documents",
@@ -137,17 +137,13 @@
     "booking_confirmation": "developer confirmation can be recorded without mandatory link or attachment; commission basis still requires documentary evidence"
   },
   "known_blockers": [
-    "Calendar/showing repositories and feedback are not wired into current CRM runtime or BFF/UI on main; stacked PRs #180–#187 remain unmerged.",
+    "Calendar/showing repositories are not wired into current CRM runtime or BFF.",
     "Deal lifecycle/document modules and Finance Core repository/read model are not mounted into HTTP runtime.",
     "Contact repository is composed but GET /api/crm/contacts explicitly returns 404; no full contacts workspace/API.",
     "Full runtime, PostgreSQL 16, browser, security and deployment acceptance not verified.",
     "Advanced CRM search, saved views, metadata/record pages, widget aggregation and object capability registry have source modules but are not mounted into the current first-slice CRM runtime.",
     "Marketing, sales analytics, agent KPI, attachment and Tochka bank statement modules are source-level components only; no accepted end-to-end operational path.",
-    "Buyer Matching SQL V2 ranking/metrics are source-wired and all reviewed static source assertions match: SQL expands criteria, independently projects matched/mismatched/unknown/unsupported counts, required pass, preference score, coverage and confidence, and applies canonical disposition/comparator order before LIMIT. Actual Node tests and SQL/JS parity on disposable PostgreSQL remain unverified. Migration 062 path reference is stale; its contents match active migration 025. Shortlist interested/presented revalidate active requirement and available canonical inventory; presented additionally requires completed showing with held attendance for the same lead/property. If deferred calendar-property schema is absent, presented fails closed as showing_evidence_unavailable. Positive showing-evidence acceptance and browser acceptance remain pending.",
-    "Buyer Matching is source-wired through main after PR #178; Node tests, disposable PostgreSQL SQL/JS parity, migrations 024–025 application on disposable DB, and browser acceptance remain unverified.",
-    "Calendar/showing stack #180–#187 plus distinct PR #196 remains unmerged; AP-01 chain #201/#202/#204 remains deferred.",
-    "Buyer Matching hardening PR #192 is a consolidated unmerged candidate; source/test changes are authored but not run.",
-    "Developer inventory boundary correction and attachment-first AP-01 reconciliation are present in unmerged PR #204, not in main. KEY OS must not mutate developer-owned inventory."
+    "Buyer Matching SQL V2 ranking/metrics are source-wired and all reviewed static source assertions match: SQL expands criteria, independently projects matched/mismatched/unknown/unsupported counts, required pass, preference score, coverage and confidence, and applies canonical disposition/comparator order before LIMIT. Actual Node tests and SQL/JS parity on disposable PostgreSQL remain unverified. Migration 062 path reference is stale; its contents match active migration 025. Shortlist interested/presented revalidate active requirement and available canonical inventory; presented additionally requires completed showing with held attendance for the same lead/property. If deferred calendar-property schema is absent, presented fails closed as showing_evidence_unavailable. Positive showing-evidence acceptance and browser acceptance remain pending."
   ],
   "verification": {
     "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence",
@@ -157,16 +153,24 @@
     "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_1e9ef2c2aceb4447e54081a50267ee93f761feaa: Buyer Matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, SQL V2 metric projection/ranking before LIMIT, normalization/currency semantics, no-JS-resort guard, shortlist active-requirement/inventory/held-showing guards, PostgreSQL fixture correction and all corresponding static source assertions reviewed; static assertions matched, but Node tests not executed, PostgreSQL/browser acceptance not run.",
     "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED",
     "test_inventory": {
-      "event_core_server_test_files": 147,
-      "content_review": "Previous full review recorded 146 files; one additional file exists in current main tree. New/changed tests from PR #178 were source-reviewed, not executed.",
+      "event_core_server_test_files": 146,
+      "content_review": "ALL_146_FILES_OPENED_AND_CLASSIFIED_BY_TEST_AREA",
       "execution": "NOT_EXECUTED_IN_THIS_AUDIT",
       "interpretation": "Authored unit/contract/PostgreSQL assertion files are not proof of passing runtime acceptance."
     },
-    "documents": "Main snapshot 5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc: 911 tracked blobs; 242 docs. The cleanup candidate is separately inventoried at its current head in PR #188. Supporting documents were sampled and cross-linked; this is not a line-by-line audit of every document.",
+    "documents": "ALL_241_DOC_PATHS_INVENTORIED; KEY_CURRENT_DOCUMENTS_READ; ARCHIVE_SPIKES_INTERNAL_RELEASES_INVENTORIED_ONLY",
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
-  "source_audited_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
-  "documentation_inventory_baseline_commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
+  "source_audited_commit": "3760587e15ca8db8cb98ff754ed4184f6995c0c5",
+  "documentation_inventory_baseline_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e",
+  "next_work_order": [
+    "Complete employee login and manager/agent first-slice CRM startup in a disposable local environment.",
+    "Reconcile Buyer Matching V2 baseline contract first: decide whether SQL V2 parity migration 062 is activated or the stale SQL parity tests are replaced with a current approved contract; implement held-showing validation before status=presented if that policy remains authoritative; repair firstShortlist fixture. Then run Node tests, migrations 024–025 (and any separately approved migration) only on disposable PostgreSQL, verify agent assigned-only/manager agency-wide scope, and browser-test requirements → matching → shortlist. Keep production untouched.",
+    "Wire calendar/showing repositories into current CRM runtime and Local Admin BFF/UI.",
+    "Expose booking and signed-contract lifecycle in manager/agent UI using existing deal/document repositories.",
+    "Connect Finance Core commission basis to confirmed signed contract and documentary evidence; keep agent payout rules explicit.",
+    "Run existing Node unit tests and PostgreSQL 16 acceptance harness on disposable local database when environment and CI capacity are available."
+  ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
     "capabilities": [
@@ -178,6 +182,5 @@
     "manager_scope": "agency_wide",
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
-  },
-  "work_control": "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md"
+  }
 }

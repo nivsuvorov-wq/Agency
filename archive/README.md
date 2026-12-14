@@ -23,8 +23,8 @@
 
 ## Справочные ZIP и дубликаты
 
-- `skills/OPERATIONS_IMPROVEMENT_SKILL.zip` — единственная сохранённая копия Git blob `b6bd5cf51b380029144f033d9b6a176dc1a43acb`. Проверка ZIP central directory: 289 entries; корневая папка `skills-main/`, присутствуют engineering/productivity skills, README, LICENSE и package metadata. Это общий набор навыков, а не отдельный BUG_DIAGNOSTICS пакет.
-- `reference-materials/BUG_DIAGNOSTICS.zip` удалён как точный дубликат предыдущего blob с вводящим в заблуждение именем; Git history сохраняет исходный blob и commit.
+- `reference-materials/BUG_DIAGNOSTICS.zip` — Git blob `b6bd5cf51b380029144f033d9b6a176dc1a43acb`.
+- `skills/OPERATIONS_IMPROVEMENT_SKILL.zip` — тот же точный Git blob SHA; два имени указывают на одинаковое содержимое.
 - `reference-materials/MOBILE_APP_DEVELOPMENT.zip` — Git blob `a0f00afe8f770f0c37eca136bb8b6e6d1deac0cd`.
 - Корневые aliases `Диагностика багов.zip` и `Разработка моб приложений.zip` удалены из текущего дерева как точные дубликаты уже архивированных blobs; история Git остаётся.
 - `reference-materials/library/` содержит перенесённые `Книги по маркетингу.zip`, `Книги по обучению.zip` и `Навыки.zip`. Внутреннее содержимое и права/лицензии материалов отдельно не проверялись.

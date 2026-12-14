@@ -37,13 +37,13 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - PR #188 removes four exact-blob duplicates: the duplicate ZIP, root object-capability registry copy, deferred migration 024 copy and deferred migration 062 copy. Canonical copies remain. These removals are candidate-only until #188 is reviewed and merged.
 - The PR #188 tree has 913 tracked files: 248 docs, 559 candidate, 465 Event Core, 74 Local Admin, 100 Event Core SQL, 29 archive and 13 ZIP files. This is distinct from the 911-file main source snapshot.
 - `docs/DEVELOPMENT_CONTROL.md` is absent from both current `main` and the #188 branch; no competing control document exists in the current tree.
-- All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. #189/#190 are supporting documentation only; #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
+- All 15 open PRs have an explicit disposition and dependency in the cleanup inventory. #189/#190 are supporting documentation only and are now refreshed in sequence; #196 is a distinct event-level feedback candidate and remains DIRTY (12 ahead / 42 behind #187).
 
 **Remaining**
-1. Refresh PR #188 against the latest documentation-only `main` commits and verify zero commits behind; then review its 19-file diff and the four exact duplicate removals as one cleanup package.
-2. Keep #188 Draft/unmerged until owner review. Do not merge by inference.
-3. After #188 is accepted, refresh the stacked documentation PRs #189/#190 against their current bases. Reconcile the current mergeability conflict in #189.
-4. PR #192 currently has a mergeability conflict; reconcile against current `main` before any merge. PR #196 remains DIRTY and must be preserved until its base conflict is resolved.
+1. PR #188 is a reviewed 19-file cleanup package at head `1ecace2c330619984bbc9b6f9df42d444e2e6ec7`: 58 commits ahead / 0 behind at the review point. All four removals are exact-blob duplicates, canonical copies remain, and README/AGENTS/INDEX/Working Agreement links pass. Two later main commits changed only Release Control and do not overlap the PR diff; do not create a rebase loop for control-only commits. Refresh only if a changed path overlaps or the source baseline changes.
+2. Keep #188 Draft/unmerged until owner review. Technical review is complete; merge only after the owner explicitly approves the four duplicate removals and documentation alignment.
+3. #189/#190 remain stacked documentation PRs. #189 is 5 commits ahead / 7 behind its #188 base, but GitHub currently reports mergeable=true / clean; #190 is 4 ahead / 0 behind #189 and also clean. They remain subordinate evidence and are not to be merged before #188 is accepted.
+4. #192 is 3 commits ahead / 11 behind current main (merge base `f725d9b932b00126ba36fc9d2db1870830186aaf`); mergeability is not yet confirmed. Preserve it as the single Buyer Matching hardening candidate and refresh/review it against current main before any merge. #196 remains DIRTY (12 ahead / 42 behind #187); preserve it until its base conflict is resolved.
 5. Branch refs have not been deleted. The available GitHub connection has no branch-delete operation; 124 merged-PR-head refs are only technical deletion candidates pending exact live-SHA review, a supported deletion path and owner authorization.
 
 **Repository stabilization exit criteria**
@@ -177,4 +177,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** finish the single coherent review of PR #188 against the criteria above. Do not merge it without owner approval. Do not start feature work or RC-0.3 until repository stabilization is accepted.
+**Immediate next action:** obtain owner review/approval for the completed PR #188 cleanup package. Do not merge by inference. After approval and merge, refresh #189/#190 against their current bases; keep feature work and RC-0.3 frozen until repository stabilization exit criteria are accepted.
