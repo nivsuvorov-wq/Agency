@@ -1,5 +1,5 @@
 -- KEY OS canonical migration 030: explicit showing purpose, accountability and attendance.
--- Adapted from the Phase 2 donor migration 054. Historical meetings remain meetings;
+-- Depends on deferred AP-01 migration 029; adapted from donor migration 054. Historical meetings remain meetings;
 -- no attendance or responsible-agent attribution is inferred for historical rows.
 
 ALTER TABLE key_calendar_events
