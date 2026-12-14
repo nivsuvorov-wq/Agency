@@ -121,10 +121,17 @@ test('lead list and detail require role-specific named read actions before repos
   assert.equal(repositoryCalls, 0, 'denied named read policy must not reach the repository');
 });
 
-test('contact detail is delegated to the contact-scoped repository; listing/search remains disabled', async () => {
-  const { handler, calls } = harness();
+test('contact detail requires assigned-lead read action and remains agent-scoped; listing/search stays disabled', async () => {
+  const actions = [];
+  const { handler, calls } = harness({
+    authorizeAction: async (_principal, action) => {
+      actions.push(action);
+      return action === 'lead.read.assigned';
+    }
+  });
   const response = await handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` });
   assert.equal(response.status, 200);
+  assert.deepEqual(actions, ['lead.read.assigned']);
   assert.deepEqual(calls.at(-1), ['contact-get', agentId, leadId]);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts' })).status, 404);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts/not-a-uuid' })).status, 400);
@@ -646,14 +653,34 @@ test('buyer matching read route passes trusted principal and returns requirement
     async suggest(p, id, options) { calls.push(['suggest', p.userId, p.role, id, options.limit]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'property-1', matchingV2: { disposition: 'qualified' } }] }; },
     async save() {}, async addProperty() {}, async updateItem() {}
   };
-  const agent = harness({ buyerMatchingRepository });
+  const agentActions = [];
+  const agent = harness({
+    buyerMatchingRepository,
+    authorizeAction: async (_principal, action) => {
+      agentActions.push(action);
+      return action === 'lead.read.assigned';
+    }
+  });
   const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
   assert.equal(response.status, 200);
   assert.equal(response.body.requirement.city, 'Воронеж');
   assert.equal(response.body.shortlist[0].id, 'shortlist-1');
   assert.equal(response.body.suggestions[0].matchingV2.disposition, 'qualified');
+  assert.deepEqual(agentActions, ['lead.read.assigned']);
   assert.deepEqual(calls, [['get', agentId, 'agent', leadId], ['suggest', agentId, 'agent', leadId, 20]]);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching?limit=500' })).status, 400);
+
+  const managerActions = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }),
+    buyerMatchingRepository,
+    authorizeAction: async (_principal, action) => {
+      managerActions.push(action);
+      return action === 'lead.read.agency';
+    }
+  });
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' })).status, 200);
+  assert.deepEqual(managerActions, ['lead.read.agency']);
 });
 
 test('buyer matching writes require CSRF verification and named capabilities', async () => {
