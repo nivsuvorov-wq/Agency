@@ -92,3 +92,63 @@ test('unsupported explicit buyer criteria still produce disclosed needs-review c
   assert.equal(result.items[0].matchingV2.criteria[0].status, 'unsupported');
   assert.equal(result.items[0].matchingV2.requiredCriteriaPassed, false);
 });
+
+
+test('save accepts explicit property type and criterion importance metadata with audit-safe fields', async () => {
+  const calls = [];
+  let savedRow;
+  const pool = {
+    async query() { throw new Error('pool_query_not_expected'); },
+    async connect() {
+      return {
+        async query(sql, values = []) {
+          calls.push({ sql, values });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
+          if (sql.includes('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE')) return { rowCount: 0, rows: [] };
+          if (sql.startsWith('INSERT INTO key_buyer_requirements(')) {
+            const columns = sql.match(/^INSERT INTO key_buyer_requirements\\(([^)]+)\\)/)[1].split(',');
+            savedRow = { id: 'd8b0d1e2-1234-4234-9234-123456789abc' };
+            columns.forEach((column, index) => { savedRow[column] = values[index]; });
+            return { rowCount: 1, rows: [savedRow] };
+          }
+          if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
+          if (sql === 'SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid') return { rowCount: 1, rows: [savedRow] };
+          if (sql.includes('FROM key_buyer_shortlist_items si')) return { rowCount: 0, rows: [] };
+          throw new Error('unexpected_query: ' + sql.slice(0, 100));
+        },
+        release() {}
+      };
+    }
+  };
+  const repository = createBuyerMatchingRepository(pool);
+  const policy = { propertyType: 'required', city: 'preferred' };
+  const result = await repository.save(principal, leadId, {
+    requestId: 'buyer-requirement-metadata-1',
+    propertyType: 'apartment',
+    propertyTypeExplicit: true,
+    criterionImportance: policy,
+    city: 'Воронеж'
+  });
+  assert.equal(result.requirement.property_type_explicit, true);
+  assert.deepEqual(result.requirement.criterion_importance, policy);
+  const insert = calls.find(call => call.sql.startsWith('INSERT INTO key_buyer_requirements('));
+  assert.ok(insert.sql.includes('property_type_explicit'));
+  assert.ok(insert.sql.includes('criterion_importance'));
+  assert.equal(insert.values[1], true);
+  assert.deepEqual(insert.values[2], policy);
+});
+
+test('save rejects an empty explicit property type before acquiring a database connection', async () => {
+  let connected = false;
+  const pool = {
+    async query() { throw new Error('pool_query_not_expected'); },
+    async connect() { connected = true; throw new Error('must_not_connect'); }
+  };
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.save(principal, leadId, { requestId: 'bad-type', propertyType: '', city: 'Воронеж' }),
+    error => error.status === 422 && error.message === 'invalid_propertyType'
+  );
+  assert.equal(connected, false);
+});
