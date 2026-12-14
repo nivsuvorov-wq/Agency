@@ -152,7 +152,7 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 
 ### 9.1 Verified repository totals
 
-- Current main history: **6,633 reachable commits** (GitHub commits API pagination: 66 full pages × 100 plus 33 on page 67).
+- Current main history at the 2026-12-14 live checkpoint 9710b3177aeaef07c1f98cb6344b7126ec12b45c: **6,657 reachable commits** (66 full pages × 100 plus 57 on page 67).
 - Current main tree: **915 tracked blobs**, including **250 docs/** files: 244 Markdown, 3 JSON and 3 other assets.
 - All 250 docs/ files have unique Git blob SHAs: **0 exact duplicate document blobs**.
 - Current branch refs: **233**; current PR records: **199** (139 merged, 47 closed-unmerged, 13 open).
@@ -628,3 +628,53 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 
 - The direct commits above are already reachable from main and have no PR association; they must be classified by their own purpose, not forced into a PR number.
 - Combined with the later merged-PR intersections and earlier PR associations, the 86 shared-path changes have a provenance family assigned. Exact per-line commit blame for paths touched by several PRs remains a finer-grained follow-up; no PR #151 version should be restored over the current main version.
+
+## 13. Live commit and branch reconciliation — 2026-12-14
+
+**Live checkpoint:** 9710b3177aeaef07c1f98cb6344b7126ec12b45c (docs: map PR151 changed paths to later PR and direct commits). This section supersedes earlier live-count and open-PR comparison snapshots where they conflict.
+
+### 13.1 Reachable history and source-baseline delta
+
+- Current main: **6,657 reachable commits**. Application-source baseline 5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc: **6,342 reachable commits**.
+- GitHub compare reports **315 commits ahead / 0 behind** from the application-source baseline to the live checkpoint.
+- The 315-commit delta is structurally partitioned as follows:
+
+| Provenance group | Commits | Evidence / disposition |
+|---|---:|---|
+| PR #188 | 98 | Exact PR commit-list membership; repository cleanup governance. Includes internal branch-sync merge commits. |
+| PR #189 | 33 | Exact PR commit-list membership; subordinate architecture audit evidence. |
+| PR #190 | 26 | Exact PR commit-list membership; subordinate Gate A acceptance matrix, not execution evidence. |
+| PR #205 | 4 | Exact PR commit-list membership; repository stabilization control and inventory. |
+| PR #206 | 10 | Exact PR commit-list membership; RC-0.3 route/action evidence. |
+| PR #208 | 17 | Exact PR commit-list membership; post-stabilization inventory reconciliation. |
+| Merge commits for #188, #189, #190, #205, #206, #208 | 6 | Main merge commits; SHA values are in §5 and §10. |
+| Single-parent documentation commits outside those six PR commit lists | 121 | All commit subjects are documentation changes. Per-SHA PR-association and functional grouping remain to be finalized; do not treat the absence from these six PR lists alone as proof that no other PR association exists. |
+| **Total** | **315** | Every commit in the compared range is assigned to one of the groups above. |
+
+The 39 internal branch-sync merge commits are already included in the 188 commits attributed to the six PR commit lists; they are not additional direct-main commits. The six PR merge commits are counted separately from their PR commit lists. The 121 single-parent documentation commits are provisionally grouped by purpose: Release Control/gate sequencing 17; repository/branch/document inventory 16; PR/dependency/head status 54; RC-0.3 route/authorization evidence 13; SYNC-0/RC-0.2 capability crosswalk 11; other documentation/control 10. This is a bounded delta checkpoint, **not completion of the full 6,657-commit SHA inventory**. The 6,342-commit history prefix through the source baseline still requires PR/branch/direct-main attribution.
+
+### 13.2 Live open-PR refs and comparisons
+
+All 233 branch refs and all 199 PR records were re-read from GitHub. The 13 open PRs remain Draft. Comparisons below use the current live branch ref SHA for both base and head, not stale base.sha values cached in PR metadata.
+
+| PR | Current base ref (SHA) | Current head ref (SHA) | Ahead / behind | Disposition |
+|---:|---|---|---:|---|
+| #180 | main (9710b3177aea) | fix/sparse-migration-version-ledger (6663555eb02e) | 6 / 306 | Diverged; keep parked. |
+| #181 | fix/sparse-migration-version-ledger (6663555eb02e) | feat/calendar-showing-migrations-028-032 (aafa7f2de07f) | 25 / 0 | Stacked candidate; deferred. |
+| #182 | feat/calendar-showing-migrations-028-032 (aafa7f2de07f) | feat/calendar-showing-runtime-http (937e85d625ec) | 10 / 0 | Stacked candidate; deferred. |
+| #183 | feat/calendar-showing-runtime-http (937e85d625ec) | feat/calendar-showing-local-admin-bff (f1615e1fb336) | 7 / 0 | Stacked candidate; deferred. |
+| #184 | feat/calendar-showing-local-admin-bff (f1615e1fb336) | feat/calendar-showing-local-admin-ui (d8064c432c20) | 32 / 0 | Stacked candidate; deferred. |
+| #186 | feat/calendar-showing-local-admin-ui (d8064c432c20) | feat/shortlist-to-showing-handoff (9301f89eef35) | 5 / 0 | Stacked candidate; deferred. |
+| #187 | feat/shortlist-to-showing-handoff (9301f89eef35) | feat/showing-feedback-runtime-http-ui (46ac0477d9e0) | 67 / 0 | Stacked candidate; deferred. |
+| #192 | main (9710b3177aea) | fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14 (3cf3d645c374) | 5 / 306 | Diverged; keep parked. |
+| #196 | feat/showing-feedback-runtime-http-ui (46ac0477d9e0) | integrate/showing-event-feedback-and-property-reactions-2026-12-14 (22bb434f4048) | 12 / 64 | Diverged/dirty; preserve and reconcile before review. |
+| #201 | feat/showing-feedback-runtime-http-ui (46ac0477d9e0) | prep/ap01-calendar-migration-029-2026-12-14 (ccc5b8038841) | 4 / 0 | Stacked candidate; deferred. |
+| #202 | prep/ap01-calendar-migration-029-2026-12-14 (ccc5b8038841) | prep/ap01-attachment-migration-028-2026-12-14 (1a9a4b2ff7e6) | 5 / 0 | Stacked candidate; deferred. |
+| #204 | prep/ap01-attachment-migration-028-2026-12-14 (1a9a4b2ff7e6) | fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14 (c7ff22afe283) | 63 / 0 | Stacked candidate; deferred. |
+| #209 | main (9710b3177aea) | fix/rc03-lead-read-action-enforcement-v2-2026-12-14 (39092d3fe46b) | 9 / 72 | Diverged; keep parked. |
+
+Four PR base SHAs in GitHub PR metadata are stale relative to their current base refs: #180, #192 and #209 still record older main SHAs; #196 records 5f0a11e79823 while its base branch is now 46ac0477d9e0. All 13 head refs match their current PR head SHAs. No base/head ref was modified.
+
+### 13.3 Safety boundary
+
+No application source, workflow, SQL migration or test file was changed in this reconciliation. No PR was merged or closed, no branch was deleted or rewritten, and no tests, CI workflows, database operations, migrations or deployment were run. The product remains INTERNAL_ONLY / NOT_RELEASE_READY.
