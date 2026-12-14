@@ -151,6 +151,29 @@ Local Admin `app.js` уже содержит UI списка/форм застр
 - **Attachments:** storage/scanning/ClamAV/S3 modules и contracts есть; полный user workflow, retention, route/role acceptance и operational storage не подтверждены.
 - **Voice:** Event Core HTTP server подключает `/api/voice/transcribe`; это optional server-side transcription path. Provider credentials, privacy review и browser/device acceptance не подтверждены.
 
+
+### 4.11 Дополнительные CRM-платформенные модули — уже есть, но не включены в первый runtime
+
+**SOURCE ONLY / NOT MOUNTED / NOT ACCEPTED**
+
+В Event Core source tree уже находятся следующие семейства. Они не подключены к текущему `first-slice-crm-runtime.mjs` и не должны разрабатываться заново без проверки конкретного gap:
+
+- **Поиск и представления:** `crm-global-search-repository.mjs`, `crm-saved-view-repository.mjs`, `crm-filter-group.mjs`, `crm-filter-group-sql.mjs`.
+- **Страницы записей и связи:** `record-page-layout-repository.mjs`, `record-page-widget-config-repository.mjs`, `record-page-widget-registry.mjs`, `record-relation-repository.mjs`, `object-field-metadata-repository.mjs`, `object-relation-metadata-repository.mjs`.
+- **Object capability registry:** `object-capability-registry.mjs`, `object-capability-registry-v2.mjs`, `object-capability-client-metadata-v2.mjs`; отдельный root `src/object-capability-registry.mjs` также сохранён. Наличие нескольких версий не означает, что одна из них уже выбрана и включена в UI/runtime.
+- **Панели и операции:** `crm-widget-aggregation-repository.mjs`, `crm-operations-repository.mjs`, `crm-notification-repository.mjs`.
+- **Продажи и KPI:** `crm-sales-analytics-repository.mjs`, `agent-kpi-repository.mjs`.
+
+Существуют также **marketing** модули: `crm-marketing-campaign-repository.mjs`, `crm-marketing-spend-repository.mjs`, `crm-marketing-analytics-repository.mjs`. Они не образуют принятую сквозную систему расходов → атрибуция → лид → поступившая комиссия → ROMI.
+
+**Банковский импорт:** `tochka-bank-statement-adapter.mjs`, `tochka-statement-archive-storage.mjs`, `tochka-statement-import-pipeline.mjs` и registry contracts присутствуют в исходниках. Подключение к реальному банку, credentials, operational import, reconciliation и acceptance не подтверждены. Не считать это работающей банковской интеграцией.
+
+**Вложения:** `crm-attachment-repository.mjs`, storage/scanner/ClamAV/S3 modules присутствуют; user-facing route, полноценный BFF workflow, storage deployment, retention и security acceptance не подтверждены. Их SQL находится среди deferred migration packages, а не в активном manifest 001–023.
+
+**Local Admin:** `src/repositories/postgres-repository.mjs` присутствует, но текущий `src/server.mjs` в demo mode создаёт `LocalJsonRepository`, а в Event Core proxy mode отключает demo API. Не превращать Local Admin в параллельный canonical backend.
+
+Правило для следующих этапов: прежде чем создавать «глобальный поиск», «сохранённые представления», «карточку объекта», «дашборд», «маркетинг», «банковскую загрузку», «вложения» или «workflow automation», сначала проверить перечисленные модули, их SQL в `deferred/`, UI callers и route wiring. Текущий первый релиз не должен ждать включения всех этих платформенных функций.
+
 ### 4.10 CFO Cockpit
 
 **SOURCE PRESENT / ISOLATED**
@@ -188,7 +211,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 | Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
 | Finance | Schema/repository/read-model primitives, not mounted | Finance schema/repository and CFO calculation core |
 | Background queue | SQL/repository/worker/scheduler source | Queue primitives |
-| CFO Cockpit | Isolated UI and tested calculation layers | Existing cockpit and finance kernel |
+| CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; test files exist, current execution not verified | Existing cockpit and finance kernel |
 | Full end-to-end buyer → commission | Not accepted | Use existing components; close wiring and acceptance gaps |
 
 ## 7. P0/P1 следующий порядок — без нового большого аудита
