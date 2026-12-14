@@ -37,7 +37,7 @@ export async function assertBuyerMatchingV2Migration(client) {
     [leadId, actorId]
   )).rows[0].id;
 
-  await client.query(await sql('../sql/062_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
   const legacy = await client.query(
     `SELECT property_type,property_type_explicit,criterion_importance
      FROM key_buyer_requirements WHERE id=$1`,
