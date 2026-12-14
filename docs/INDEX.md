@@ -2,7 +2,7 @@
 
 ## Актуальная точка входа для разработки KEY OS
 
-- [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — инвентаризация веток, PR, ZIP, архивов и безопасный порядок очистки. Удаления не выполнялись.
+- [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — инвентаризация веток, PR, ZIP, архивов и ход безопасной очистки.
 
 - **[Актуальный каталог реализации main (2026-12-14)](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md)** — что есть в коде, что подключено, что частично, что ещё не принято; основной источник против повторной разработки.
 - [Машиночитаемый manifest main](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — SHA среза, количество файлов, canonical paths и capability statuses.
@@ -14,6 +14,8 @@
 ## Рекомендуемый порядок чтения
 
 - [Канонический мигратор Event Core 001–023](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — контракт запуска, manifest/checksum ledger, защита от неизвестной истории и обязательные acceptance gates; не означает, что миграции применены.
+- [Calendar & Showing MVP implementation plan](architecture/CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md) — целевой календарный workflow для 10 сотрудников, роли, API-контракт, schema gates и текущий статус PR #180–#187.
+- [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — исторический baseline review и статус исправлений, подготовленных в unmerged PR stack.
 
 
 - [KEY OS PR Consolidation Register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — полный GitHub inventory PR и практическая последовательность сборки работающего релиза для 10 сотрудников; это delivery register, не архитектурный аудит.
