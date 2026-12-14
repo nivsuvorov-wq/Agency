@@ -68,3 +68,13 @@ test('held showing exposes responsible-agent per-property feedback with version 
   assert.match(app, /idempotencyKey:requestId/);
   assert.match(app, /calendar\/events\/'.*\/property-feedback/);
 });
+
+test('held showing summary and next task are available only to the current responsible agent', () => {
+  assert.match(app, /lead_responsible_user_id===crmState\.user\.id/);
+  assert.match(app, /data-showing-feedback-form/);
+  assert.match(app, /calendarEventId:feedbackForm\.dataset\.calendarEventId/);
+  assert.match(app, /nextTask:\{title:data\.get\('taskTitle'\),dueAt:dueAt\.toISOString\(\),priority:'normal'\}/);
+  assert.match(app, /\/api\/crm\/leads\/\+encodeURIComponent\(feedbackForm\.dataset\.leadId\)\+'\/interactions'/);
+  assert.match(app, /feedbackForm\.dataset\.requestId\|\|\(feedbackForm\.dataset\.requestId=crypto\.randomUUID\(\)\)/);
+  assert.match(app, /occurredAt:feedbackForm\.dataset\.occurredAt\|\|\(feedbackForm\.dataset\.occurredAt=new Date\(\)\.toISOString\(\)\)/);
+});
