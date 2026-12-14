@@ -11,6 +11,7 @@ Prepare canonical SQL migrations for the existing calendar/showing repositories 
 - `028_crm_calendar_events.sql`: calendar events and attendees.
 - `030_crm_showing_integrity.sql`: meeting/showing purpose, responsible agent, attendance outcome, and interaction-to-event integrity.
 - `032_calendar_event_properties.sql`: many-to-many links from one showing to canonical catalogue properties.
+- `033_calendar_event_command_idempotency.sql`: immutable actor-scoped replay ledger for create/update/attendance/response commands.
 
 These files are adapted from the Phase 2 donor migrations 035, 054 and 057. They are rewritten for the current main schema and the canonical migration runner's transaction ownership.
 
@@ -24,23 +25,27 @@ These files are adapted from the Phase 2 donor migrations 035, 054 and 057. They
 
 ## Repository changes
 
-- `createCrmCalendarEventRepository(pool, { scheduleReminders = false })` now disables reminder enqueue by default. Reminder delivery is not part of this MVP acceptance.
+- `createCrmCalendarEventRepository(pool, { scheduleReminders = false })` now disables reminder enqueue by default.
+- All four state-changing repository commands require a bounded `requestId`. An actor/request advisory transaction lock serializes retries; the SHA-256 payload hash rejects changed-payload reuse; the original JSON result is stored in the same transaction as the event mutation and audit.
+- Replayed attendee responses are resolved before checking current attendee membership, so an exact retry still returns the original result if a later event update removed that attendee. The actor identity and request key remain part of the replay lookup. Reminder delivery is not part of this MVP acceptance.
 - Calendar property projections now read `external_availability`; the previous `p.status` references did not match canonical migration 023.
 - Buyer Matching's inventory availability checks and property projection were corrected to use `external_availability` as well. This fixes a schema mismatch in source that would otherwise make those SQL paths fail against the canonical catalogue.
 - Showing-feedback and timeline property projections were aligned to the same canonical field.
-- Static source-contract tests were updated to point at canonical migration 032 and assert the composite identity constraints and availability mapping.
+- Static source-contract tests were updated to assert the current migration/repository contract; stale assertions for calendar HTTP endpoints and UI controls were removed because those layers are not implemented yet.
+- Added `calendar-event-idempotency-postgres-assertions.mjs` and wired it into the disposable PostgreSQL acceptance harness. It covers concurrent create/update/attendance/response retries, changed-payload conflicts, actor isolation, immutable replay rows, and rollback atomicity. This is a prepared test harness, not a passing test result.
+- Showing property links now validate and lock the canonical inventory rows: property availability must be `available`, project status `active` or `completed`, and developer status `active`.
 
 ## Deliberately not activated
 
-The active `migrations.manifest.json` remains unchanged and ends at 025. Migrations 028/030/032 are not yet in the manifest and have not been applied to any database.
+The active `migrations.manifest.json` remains unchanged and ends at 025. Migrations 028/030/032/033 are not yet in the manifest and have not been applied to any database.
 
 PR #180 supplies sparse migration-ledger semantics for these reserved IDs, but PR #180 remains a separate draft dependency and its Node tests have not run. This branch is stacked on that PR.
 
 ## Remaining acceptance blockers
 
 - Run Node unit/source tests after GitHub Actions capacity is restored.
-- Apply 001–025 and then 028/030/032 to a disposable PostgreSQL 16 database; verify constraints, indexes, migration ledger versions 28/30/32, rollback on failure, and idempotent runner behavior.
-- Add focused PostgreSQL repository scenarios for assigned-agent/manager scope, create/update, property links, held-showing attendance and interaction identity.
+- Run the new calendar replay acceptance helper and apply 001–025 then 028/030/032/033 to a disposable PostgreSQL 16 database; verify constraints, indexes, migration ledger versions 28/30/32/33, rollback on failure, and idempotent runner behavior.
+- Add focused PostgreSQL repository scenarios for assigned-agent/manager scope, create/update, property links, held-showing attendance and interaction identity. The replay/idempotency scenario is now prepared but unexecuted.
 - Reconcile the legacy reminder acceptance helper. It still references donor migration filenames and reminder migration 036. Reminders remain disabled by default until 036, worker registration and delivery are separately accepted.
 - Only after schema and repository acceptance, mount the existing calendar repositories through runtime → HTTP → Local Admin BFF → UI and run browser acceptance.
 
