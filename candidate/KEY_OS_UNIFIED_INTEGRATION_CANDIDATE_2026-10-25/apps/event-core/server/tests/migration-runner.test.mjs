@@ -153,7 +153,7 @@ test('upgrade from an existing 001–025 ledger appends sparse 028/030/032 witho
   const f = await fixture(t);
   const legacy = await runMigrations(f.args);
   assert.equal(legacy.applied.length, 25);
-  const migrations = [...MIGRATIONS, '028_crm_calendar_events.sql', '030_crm_showing_integrity.sql', '032_calendar_event_properties.sql'];
+  const migrations = [...MIGRATIONS, '028_crm_calendar_events.sql', '030_crm_showing_integrity.sql', '032_calendar_event_properties.sql', '033_calendar_event_command_idempotency.sql', '035_calendar_event_property_feedback.sql'];
   for (const filename of migrations.slice(25)) {
     await writeFile(path.join(f.sqlDir, filename), `CREATE TABLE migration_test_${migrationVersion(filename)}(id integer);\n`);
   }
@@ -161,7 +161,7 @@ test('upgrade from an existing 001–025 ledger appends sparse 028/030/032 witho
   const result = await runMigrations(f.args);
   assert.deepEqual(result.applied, migrations.slice(25));
   assert.deepEqual(f.state.ledger.slice(0, 25).map(row => row.version), Array.from({ length: 25 }, (_, i) => i + 1));
-  assert.deepEqual(f.state.ledger.slice(25).map(row => row.version), [28, 30, 32]);
+  assert.deepEqual(f.state.ledger.slice(25).map(row => row.version), [28, 30, 32, 33, 35]);
   assert.deepEqual(f.state.ledger.slice(25).map(row => row.filename), migrations.slice(25));
   const commits = f.state.commits;
   const second = await runMigrations(f.args);
