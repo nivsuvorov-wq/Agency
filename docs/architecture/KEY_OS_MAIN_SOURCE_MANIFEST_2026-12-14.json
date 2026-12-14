@@ -139,7 +139,7 @@
   "known_blockers": [
     "Calendar/showing repositories are not wired into current CRM runtime or BFF.",
     "Deal lifecycle/document modules and Finance Core repository/read model are not mounted into HTTP runtime.",
-    "Contact repository is composed but GET /api/crm/contacts explicitly returns 404; no full contacts workspace/API.",
+    "Contact repository is composed; GET /api/crm/contacts collection/search returns 404, while GET /api/crm/contacts/{id} is an Event Core-only agent-assigned-lead detail route not exposed by the Local Admin BFF; no full contacts workspace/API.",
     "Full runtime, PostgreSQL 16, browser, security and deployment acceptance not verified.",
     "Advanced CRM search, saved views, metadata/record pages, widget aggregation and object capability registry have source modules but are not mounted into the current first-slice CRM runtime.",
     "Marketing, sales analytics, agent KPI, attachment and Tochka bank statement modules are source-level components only; no accepted end-to-end operational path.",
