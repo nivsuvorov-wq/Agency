@@ -90,6 +90,34 @@
     {
       "id": "voice_transcription",
       "status": "HTTP_HANDLER_MOUNTED_PROVIDER_AND_BROWSER_ACCEPTANCE_NOT_VERIFIED"
+    },
+    {
+      "id": "advanced_crm_search_saved_views_metadata_record_pages",
+      "status": "SOURCE_ONLY_NOT_MOUNTED"
+    },
+    {
+      "id": "object_capability_registry",
+      "status": "MULTIPLE_SOURCE_VERSIONS_NOT_SELECTED_OR_MOUNTED"
+    },
+    {
+      "id": "marketing_campaign_spend_attribution_analytics",
+      "status": "SOURCE_ONLY_NOT_END_TO_END"
+    },
+    {
+      "id": "crm_sales_analytics_agent_kpi",
+      "status": "SOURCE_ONLY_NOT_MOUNTED"
+    },
+    {
+      "id": "attachments_storage_scanning",
+      "status": "SOURCE_ONLY_DEFERRED_SCHEMA_NO_ACCEPTED_USER_FLOW"
+    },
+    {
+      "id": "tochka_bank_statement_import",
+      "status": "SOURCE_ONLY_NO_LIVE_BANK_INTEGRATION"
+    },
+    {
+      "id": "local_admin_postgres_repository_adapter",
+      "status": "SOURCE_PRESENT_NOT_USED_BY_CURRENT_SERVER_ENTRYPOINT"
     }
   ],
   "business_scope": {
@@ -112,7 +140,9 @@
     "Calendar/showing repositories are not wired into current CRM runtime or BFF.",
     "Deal lifecycle/document modules and Finance Core repository/read model are not mounted into HTTP runtime.",
     "Contact repository is composed but GET /api/crm/contacts explicitly returns 404; no full contacts workspace/API.",
-    "Full runtime, PostgreSQL 16, browser, security and deployment acceptance not verified."
+    "Full runtime, PostgreSQL 16, browser, security and deployment acceptance not verified.",
+    "Advanced CRM search, saved views, metadata/record pages, widget aggregation and object capability registry have source modules but are not mounted into the current first-slice CRM runtime.",
+    "Marketing, sales analytics, agent KPI, attachment and Tochka bank statement modules are source-level components only; no accepted end-to-end operational path."
   ],
   "verification": {
     "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence",
