@@ -36,12 +36,28 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   else if(parentType==='contact')sql=principal.role==='manager'
    ? "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id)"
    : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid)";
-  else if(parentType==='deal')sql=principal.role==='manager'
-   ? "SELECT d.id FROM key_deals d WHERE d.id=$1::uuid"
-   : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid";
+  else if(parentType==='deal'){
+   if(principal.role==='manager')sql="SELECT d.id FROM key_deals d WHERE d.id=$1::uuid";
+   else sql=write
+    ? "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid"
+    : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND (l.responsible_user_id=$2::uuid OR d.booking_agent_id=$2::uuid)";
+  }
   else {
    if(write&&principal.role!=='manager')throw denied();
-   sql="SELECT p.id FROM key_properties p WHERE p.id=$1::uuid";
+   sql=principal.role==='manager'
+    ? "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid"
+    : `SELECT p.id FROM key_properties p WHERE p.id=$1::uuid AND (
+       EXISTS(SELECT 1 FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id
+         WHERE d.property_id=p.id AND l.responsible_user_id=$2::uuid)
+       OR EXISTS(SELECT 1 FROM key_calendar_event_properties ep
+         JOIN key_calendar_events e ON e.id=ep.event_id
+         JOIN key_leads l ON l.lead_id=e.lead_id
+         WHERE ep.property_id=p.id AND e.event_purpose='showing'
+           AND e.status IN ('scheduled','completed')
+           AND (l.responsible_user_id=$2::uuid OR e.responsible_agent_id=$2::uuid
+             OR EXISTS(SELECT 1 FROM key_calendar_event_attendees a
+               WHERE a.event_id=e.id AND a.user_id=$2::uuid)))
+     )`;
   }
   const result=await client.query(sql,values);
   if(!result.rowCount)throw notFound();
@@ -52,7 +68,10 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
    return withTransaction(pool,async client=>{
     await authorizeParent(client,principal,parentType,parentId,false);
-    const r=await client.query(`SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at
+    const projection=principal.role==='manager'
+     ? 'id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at'
+     : 'id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,review_note,created_at,scanned_at';
+    const r=await client.query(`SELECT ${projection}
       FROM key_crm_attachments WHERE parent_type=$1 AND parent_id=$2::uuid AND state<>'deleted'
       ORDER BY created_at DESC,id DESC LIMIT $3`,[parentType,parentId,limit]);
     return r.rows;
