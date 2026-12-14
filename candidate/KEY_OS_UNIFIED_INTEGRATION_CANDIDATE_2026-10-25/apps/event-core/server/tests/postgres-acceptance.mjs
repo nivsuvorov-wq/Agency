@@ -2147,7 +2147,6 @@ try {
   await assertTaskStatusAuditAtomicity();
   await assertAuditLedgerAppendOnly();
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
-  await assertAttachmentConcurrency(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
   await assertCalendarEventCommandIdempotency(client, scopedPool(freshSchema));
   await assertCrmShowingFeedback(client, scopedPool(freshSchema));
@@ -2157,6 +2156,7 @@ try {
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
   await assertEventCoreHttpPostgresAcceptance({ pool: scopedPool(freshSchema) });
+  await assertAttachmentConcurrency(client, scopedPool(freshSchema));
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
 
   await createSchema(bootstrapSchema);
