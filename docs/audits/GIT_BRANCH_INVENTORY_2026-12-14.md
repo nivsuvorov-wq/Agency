@@ -55,7 +55,7 @@ The complete live GitHub listing returned 233 unique refs. The only two branch n
 | Branch | Current head SHA | PR | Current state | Comparison against live main | Disposition |
 |---|---|---:|---|---|---|
 | `fix/rc03-lead-read-action-enforcement-2026-12-14` | `9a62ad6f2f7e1b4287774ab88bfb586e9560d213` | #207 | CLOSED / UNMERGED | 24 ahead / 18 behind; diverged | Preserve until its unique commits are confirmed represented by #209. Do not start new work here. |
-| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `d9edf0247d05f1f79822bf0a12ea4eb234321858` | #209 | OPEN / DRAFT | 5 ahead / 2 behind live main `cde8aa3d3bb31762f179c630f85fc27cc3fee91a`; GitHub mergeable | Same PR/branch reopened after temporary base resets; includes named-action gates, five-field task-list projection, Buyer Matching read projection and suggestion response allowlist. No replacement branch/PR. Tests NOT_RUN. |
+| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | See live PR #209 head | #209 | OPEN / DRAFT | Live base/head comparison is dynamic; consult PR metadata | Same PR/branch reopened after temporary base resets; includes named-action gates, five-field task-list projection, Buyer Matching read projection and suggestion response allowlist. No replacement branch/PR. Tests NOT_RUN. |
 
 PR #208 merged at `2026-12-14T16:14:49Z` and reused the existing `chore/post-stabilization-control-refresh-2026-12-14` branch, so it added no third ref.
 
