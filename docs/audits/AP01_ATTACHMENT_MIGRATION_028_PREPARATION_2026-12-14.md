@@ -118,3 +118,6 @@ The attachment repository and its tests previously diverged from the approved po
 ### Verification boundary
 
 Static source and test-contract review only. The updated repository/test files were committed to the PR branch, but Node tests, PostgreSQL, route/BFF integration, concurrency tests, browser acceptance and GitHub Actions were not run. No SQL was activated and no database was accessed.
+
+
+Additional reassignment reconciliation: the deal lifecycle repository previously denied the immutable former booking agent access to lifecycle history even though the approved FIELD-03 policy grants read-only history access. Its read scope now includes booking_agent_id; both transition paths explicitly request write scope and continue to deny the former agent. A regression test covers history read and transition denial. The deal-document register already follows the same current-owner/former-booking-agent read split.
