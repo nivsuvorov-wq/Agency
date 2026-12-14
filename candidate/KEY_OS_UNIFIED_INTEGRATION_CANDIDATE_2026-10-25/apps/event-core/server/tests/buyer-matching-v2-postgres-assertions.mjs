@@ -143,6 +143,15 @@ export async function assertBuyerMatchingV2Migration(client) {
     [100, 0, null, 100]
   );
 
+  // A bounded page must be the prefix of the full canonical SQL ranking.
+  // This catches accidental pre-ranking LIMIT or post-limit JS-only sorting.
+  const topTwo = await repository.suggest(principal, leadId, { limit: 2 });
+  assert.deepEqual(
+    topTwo.items.map(item => item.id),
+    [fixture[0].id, fixture[1].id],
+    'limited suggestions must preserve the first two entries of the canonical full ranking'
+  );
+
   // Compare every SQL-derived ranking metric with an independent JS evaluation.
   for (const item of result.items) {
     const expected = evaluateBuyerPropertyMatchV2(result.requirement, item);
