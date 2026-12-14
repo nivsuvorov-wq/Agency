@@ -2,10 +2,27 @@
 
 **Срез:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Source snapshot:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — последний полный source/tree inventory на 2026-12-14. Более поздние изменения main в этом потоке — управляющая документация. Buyer Matching PR #178 уже merged в main; hardening PR #192 остаётся отдельным Draft-кандидатом. Тесты и runtime acceptance не считаются выполненными.  
+**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — baseline реализации, зафиксированный Release Control. **Repository inventory snapshot:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` (915 tracked files / 250 docs); это более поздний срез дерева после repository stabilization. Последующие commits `594ede95b4df0313641e1ae24993a8e6764dcdd8` и текущие documentation-only updates не меняют application-source baseline. Buyer Matching PR #178 merged; hardening PR #192 — Draft candidate. Тесты и runtime acceptance не считаются выполненными.  
 **Статус продукта:** `INTERNAL_ONLY` — не production-ready и не разрешён для реальных клиентских данных.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
+
+## 0. Место каталога в единой модели проекта
+
+Этот документ — **каноническая карта возможностей и реализации**: по каждой бизнес-функции он отвечает, какие исходники существуют, где они находятся, как подключены и чего не хватает до рабочего пути. Он не определяет очередь задач и не является доказательством приёмки.
+
+| Вопрос | Единственный источник истины |
+|---|---|
+| Что делаем следующим, какие gates активны, что заблокировано | [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) |
+| Что задумано и какие бизнес-ограничения утверждены | [Project Context Passport](../PROJECT_CONTEXT_PASSPORT.md), [Product Guardrails](../product/KEY_OS_PRODUCT_GUARDRAILS.md), актуальные owner-approved записи в Decision Register |
+| Какие функции/компоненты существуют и как связаны | Этот Implementation Catalog |
+| Машиночитаемые статусы и canonical paths | [Source Manifest](KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json); он зеркалит каталог, не вводит отдельную модель |
+| Сквозные бизнес-потоки и архитектурные зависимости | [End-to-end Architecture Audit](../audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md), только как reference evidence |
+| Какие проверки нужны, что реально запускалось и принято | [Gate A Acceptance Matrix](../audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md) и specialist acceptance evidence; отсутствие запуска = NOT RUN |
+| PR, ветки, сохранность и provenance | [Repository Cleanup Inventory](../audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) и связанные branch inventories |
+| Где найти документы | [docs/INDEX.md](../INDEX.md), curated navigation only |
+
+**Обязательное разделение статусов:** product/owner decision ≠ source existence ≠ runtime wiring ≠ test authorship ≠ executed acceptance ≠ release approval. SOURCE или MOUNTED не означает ACCEPTED; AUTHORED_NOT_RUN не означает PASS; Draft PR не означает main implementation. Устаревший snapshot не переопределяет более поздний источник с тем же предметом.
 
 ## 1. Как читать этот аудит
 
@@ -23,15 +40,15 @@
 
 ## 2. Что находится в main
 
-GitHub recursive tree на указанном commit вернул **911 tracked files**, `truncated=false`.
+**Два разных среза, не противоречие:** application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` содержал 911 tracked files (`truncated=false`). Более поздний repository-stabilization snapshot `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` содержит 915 tracked files и 250 docs; этот прирост/сокращение относится к последующей repository cleanup/documentation reconciliation, а не к новому application feature baseline.
 
 | Зона | Файлов | Как трактовать |
 |---|---:|---|
-| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | 561 | Основной внутренний исходный кандидат; несмотря на историческое имя папки, это код, находящийся в main |
-| └ Event Core | 467 | Сервер, UI-артефакты, SQL, тесты и документы |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | 559 (current inventory; 561 at source baseline) | Основной внутренний исходный кандидат; несмотря на историческое имя папки, это код, находящийся в main |
+| └ Event Core | 465 (current inventory; 467 at source baseline) | Сервер, UI-артефакты, SQL, тесты и документы |
 | └ Local Admin | 74 | Интерфейс, BFF, локальный demo adapter, тесты и документы |
-| `docs/` | 242 | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
-| `archive/` | 30 | Исторические материалы; не активный runtime |
+| `docs/` | 250 (current inventory; 242 at source baseline) | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
+| `archive/` | 29 (current inventory; 30 at source baseline) | Исторические материалы; не активный runtime |
 | `spikes/` | 36 | Изолированные эксперименты; не считать автоматически частью продукта |
 | `releases/internal/` | 12 | Внутренние архивы/контрольные суммы, не production release |
 | root `apps/` | 4 | Отдельный CFO Cockpit UI |
@@ -39,7 +56,7 @@ GitHub recursive tree на указанном commit вернул **911 tracked 
 | root `tests/` | 5 | Тесты root finance/CFO слоёв |
 | `.github/` | 8 (7 workflows + PR template) | Определения GitHub Actions |
 
-В Event Core дополнительно обнаружено: **130 server source modules**, **146 файлов в server/tests** (инвентаризация до последних точечных добавлений), **100 SQL-файлов** в предыдущем полном аудите. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist сейчас — 25 файлов из `server/sql/migrations.manifest.json`.
+В Event Core дополнительно обнаружено: **130 server source modules**, **147 файлов в server/tests** (current repository inventory), **100 SQL-файлов** в current repository inventory. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist сейчас — 25 файлов из `server/sql/migrations.manifest.json`.
 
 ### Канонические пути
 
