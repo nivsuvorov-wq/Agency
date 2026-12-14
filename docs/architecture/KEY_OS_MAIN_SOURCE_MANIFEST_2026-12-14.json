@@ -143,14 +143,14 @@
     "Full runtime, PostgreSQL 16, browser, security and deployment acceptance not verified.",
     "Advanced CRM search, saved views, metadata/record pages, widget aggregation and object capability registry have source modules but are not mounted into the current first-slice CRM runtime.",
     "Marketing, sales analytics, agent KPI, attachment and Tochka bank statement modules are source-level components only; no accepted end-to-end operational path.",
-    "Buyer Matching feature branch is not yet merged or runtime-accepted; SQL migrations 024–025 remain unapplied. Shortlist status enum exists, but an explicit transition graph is not yet implemented or owner-approved."
+    "Buyer Matching acceptance is blocked by pre-existing baseline drift: buyer-matching-v2-sql-parity.test.mjs expects SQL V2 ranking/metrics and migration 062, while only migration 025 is active and the repository has no SQL V2 projection; migration 062 is deferred under sql/deferred/pr154. buyer-matching-v2-postgres-assertions.mjs expects held-showing validation for status=presented and references undeclared firstShortlist. Reconcile this test/schema contract before claiming V2 parity or accepting the feature."
   ],
   "verification": {
     "github_actions": "AUTOMATIC_PUSH_TRIGGERED_15_CHECK_JOBS_ALL_FAILED_BEFORE_ANY_STEP; steps empty, runner_name empty; job log unavailable BlobNotFound 404; no test execution evidence",
     "postgresql": "NOT_RUN",
     "browser": "NOT_RUN",
     "production": "NOT_ACCESSED",
-    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_2434f7f476f5148dc59dcc7a731534cf86c3cd42: buyer matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, repository/HTTP/BFF tests and SQL 024–025 reviewed; tests not executed, PostgreSQL/browser acceptance not run.",
+    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_e5bbf3f7e2bb6a9670fcab5dd1b7ea90a3610c3f: buyer matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, repository/HTTP/BFF tests, active SQL 024–025, deferred SQL 062 and existing V2 SQL parity expectations reviewed; tests not executed, PostgreSQL/browser acceptance not run.",
     "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED",
     "test_inventory": {
       "event_core_server_test_files": 146,
@@ -165,7 +165,7 @@
   "documentation_inventory_baseline_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e",
   "next_work_order": [
     "Complete employee login and manager/agent first-slice CRM startup in a disposable local environment.",
-    "Accept Buyer Matching feature branch: run repository/HTTP/BFF/evaluator tests, apply migrations 024–025 only on disposable PostgreSQL, verify agent assigned-only and manager agency-wide access, then browser-test buyer requirements → V2 matching → shortlist. Keep production untouched.",
+    "Reconcile Buyer Matching V2 baseline contract first: decide whether SQL V2 parity migration 062 is activated or the stale SQL parity tests are replaced with a current approved contract; implement held-showing validation before status=presented if that policy remains authoritative; repair firstShortlist fixture. Then run Node tests, migrations 024–025 (and any separately approved migration) only on disposable PostgreSQL, verify agent assigned-only/manager agency-wide scope, and browser-test requirements → matching → shortlist. Keep production untouched.",
     "Wire calendar/showing repositories into current CRM runtime and Local Admin BFF/UI.",
     "Expose booking and signed-contract lifecycle in manager/agent UI using existing deal/document repositories.",
     "Connect Finance Core commission basis to confirmed signed contract and documentary evidence; keep agent payout rules explicit.",
