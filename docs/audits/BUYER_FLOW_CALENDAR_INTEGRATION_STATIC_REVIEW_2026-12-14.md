@@ -66,3 +66,12 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 ## Verification boundary
 
 This document records static source inspection only. It is not evidence that tests passed or that the calendar is operational. No production service or database was accessed.
+
+### Calendar test-suite reconciliation (2026-12-14)
+
+- Reviewed the adjacent calendar/showing tests: availability, event idempotency, property links, timeline projection, showing-feedback HTTP and repository contracts. The active tests reference migrations 028/030/032/033/035; no test references to deferred migrations 063–065 remain.
+- Found and fixed a test-loader defect in `tests/migration-runner.test.mjs`: the suite called `readFile()` while the `node:fs/promises` import omitted it. Added the missing named import. This was a source-level correction only; the suite was not executed.
+- `timeline-calendar-event-projection.test.mjs` remains a static source/UI contract test, not an HTTP or runtime integration test. No expansion of scope was made.
+- `crm-calendar-event-availability.test.mjs` and `crm-showing-feedback-http.test.mjs` use local query/handler doubles; their passing status is not established until execution.
+- Deferred no-show recontact migration 055 remains outside the active manifest and outside this PR. References to `key_tasks.calendar_event_id` in deferred documentation/SQL do not describe the active A-03 schema.
+- Full Event Core test command remains `node --test --test-concurrency=1 tests/*.test.mjs`; runtime execution, PostgreSQL 16 acceptance, HTTP/BFF/browser walkthrough and Actions remain pending.
