@@ -81,7 +81,7 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 | RC-0.4 — owner/product decisions | `DEFERRED; reconcile only after project-wide source-of-truth synchronization` | Reconcile existing owner decisions into one canonical decision state. Do not ask the owner to decide something already explicitly decided. |
 | RC-0.5 — migration and runtime inventories | `DEFERRED; no execution or inventory expansion during synchronization` | Read-only inventories only, after RC-0.3/0.4. No runner implementation or migration activation. |
 
-**Repository stabilization is DONE_SOURCE. SYNC-0 is DONE_SOURCE. RC-0.2 is DONE_SOURCE. RC-0.3 remains DEFERRED BY OWNER. No eligible work item is ACTIVE while RC-0.3 remains owner-deferred; RC-0.4/0.5 cannot be advanced out of dependency order. Gate 0 remains incomplete; no feature development or acceptance execution is authorized.**
+**Repository stabilization is DONE_SOURCE for its original bounded checkpoint; it did not complete per-document, per-commit, per-PR or per-branch semantic disposition. SYNC-0 is DONE_SOURCE. RC-0.2 is DONE_SOURCE. RC-0.3 remains DEFERRED BY OWNER. The owner-directed repository-wide inventory completion workstream is ACTIVE outside the RC gate sequence; it is documentation/provenance-only and does not reactivate RC-0.3 or advance RC-0.4/0.5. Gate 0 remains incomplete; no feature development or acceptance execution is authorized.**
 
 ### Product and acceptance truth
 
@@ -94,11 +94,12 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 
 ## 3. Single ordered backlog
 
-Only the first eligible item may become active. At most one item is ACTIVE; if every remaining item is owner-deferred or dependency-blocked, there is no active workstream. Do not activate downstream work or treat a deferred item as a parallel queue.
+Only the first eligible item in the RC gate sequence may become active. At most one workstream is ACTIVE. The owner-directed repository-wide inventory completion in §3C is the current documentation/provenance workstream outside that gate sequence; it does not activate a deferred RC item or create a parallel feature queue.
 
 | Order | Item | Status | Exit condition |
 |---:|---|---|---|
 | 0 | SYNC-0 — project-wide source-of-truth synchronization | DONE_SOURCE | Canonical document roles, source baseline vs inventory snapshot, all 18 capability IDs, architecture flow, acceptance boundary, PR provenance and owner-decision status are reconciled in existing artifacts. |
+| 0A | **Owner-directed repository-wide inventory completion** | **ACTIVE** | Assign explicit purpose/disposition to every current document, all main-history commits, all 199 PRs and all 233 branch refs; reconcile current tree with historical PR/branch content. Documentation/provenance only; no RC gate activation. |
 | 1 | **RC-0.2 — reconcile release evidence register** | **DONE_SOURCE** | All 18 capability IDs have traceable source/wiring evidence, relevant PR disposition or explicit no-PR mapping, acceptance scope/status, exact source paths and explicit blockers in existing Catalog/Manifest/Matrix. |
 | 2 | RC-0.3 — route, role and action contract | DEFERRED BY OWNER | RC-0.2 is closed. Resume only on a separate explicit owner instruction; existing 17-caller crosswalk and PR candidates are preserved. |
 | 3 | RC-0.4 — reconcile owner/product decisions | DEFERRED | Reconcile existing owner decisions; do not ask duplicate questions. |
@@ -134,8 +135,36 @@ Only the first eligible item may become active. At most one item is ACTIVE; if e
 | Verification | Manifest parses as valid JSON; 18 unique IDs; all 18 IDs present in Catalog §6; all listed exact source paths present in current-main tree; no source path missing. All 49 acceptance rows remain NOT RUN. |
 | Remaining blockers | Gate 0 remains incomplete. RC-0.3 route/role/action reconciliation remains DEFERRED BY OWNER. RC-0.4/0.5 remain downstream and cannot be advanced out of order. Product remains INTERNAL_ONLY / NOT_RELEASE_READY. |
 | Execution boundary | No tests, Actions, runtime, browser, PostgreSQL, migrations, deployment, code changes, PR merges/closures, branch/ref changes or deletions. |
-| Next action | No active workstream until the owner explicitly reactivates RC-0.3 or selects another authorized task consistent with Gate 0 dependency order. |
+| Next action | Continue the owner-directed repository-wide inventory completion workstream in §3C. RC-0.3 remains deferred and is not the active task. |
 
+
+## 3C. Owner-directed repository-wide inventory completion
+
+**State: ACTIVE by explicit owner instruction on 2026-12-14.** This workstream is a documentation/provenance reconciliation outside the RC-0.3 gate. It does not reactivate RC-0.3, advance RC-0.4/0.5, authorize feature development or change Gate 0 status.
+
+### Required coverage and disposition
+
+- **Current repository tree:** account for every tracked file in the complete recursive main tree. The baseline at 4b8bdcccff2ce5920987be8086f268a6e08d404 contained 915 blobs; docs/ contained 250 files (244 Markdown, 3 JSON and 3 other assets). The seven-file lifecycle reconciliation checkpoint changed contents only, not the file count.
+- **Documents:** assign every current document a purpose, authority level, status, canonical/replacement relationship, references and disposition: KEEP_CURRENT, UPDATE, HISTORICAL_REFERENCE, ARCHIVE_CANDIDATE or DELETE_CANDIDATE. Historical documents absent from main but present in reachable PR/branch history also require a purpose and replacement mapping.
+- **Commits:** enumerate every commit reachable from main and assign its SHA to a functional change, originating PR/branch or direct-main change, and current disposition. Distinguish commit ancestry from surviving tree content. Do not rewrite or delete commit history; a superseded commit remains provenance.
+- **Pull requests:** classify all 199 PRs by current GitHub state, base/head, merge/head SHA, actual inclusion in main, unique surviving file changes, supersession and branch disposition. GitHub MERGED/CLOSED status alone is not an inclusion test.
+- **Branches:** classify all 233 refs by exact head SHA, relation to main, associated PR/change set, unique content and KEEP / PRESERVE_FOR_PROVENANCE / DELETE_CANDIDATE disposition. No ref deletion without separate owner authorization.
+
+### Verified starting evidence
+
+- The application-source baseline remains 5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc; repository/documentation commits after that baseline do not change the application-source baseline.
+- At 4b8bdcccff2ce5920987be8086f268a6e08d404, the reachable main history contained 6,630 commits. The subsequent lifecycle documentation checkpoint is 97140f48a112b9a91e00cc552d626868ad1a5ce1; refresh the exact reachable-commit count against the current head before finalizing the commit register.
+- Live PR inventory: 199 records — 139 MERGED, 47 CLOSED without merge, 13 OPEN. All 139 merged PR results have a demonstrable content path into main: 138 merge commits are ancestors of main; PR #5's merge commit is not an ancestor, but its complete tree SHA is identical to PR #4's main merge tree. Among closed-unmerged PRs, #151 and #42 have head commits reachable from main; do not classify by PR state alone.
+- PR #145 and #151 are part of the later integration ancestry through #170. Their old “not in main” conclusions in earlier snapshots are superseded. From the #151 tree, 45 SQL files are preserved as exact blob copies under the deferred migration area; 25 research documents have no exact copy in current main and require semantic replacement mapping. The 28 legacy SQL paths from #145 are exact copies in that deferred area.
+- The lifecycle reconciliation checkpoint 97140f48a112b9a91e00cc552d626868ad1a5ce1 aligns the active lifecycle contract, buyer operating process and older exchange drafts with the owner-approved manager-only exchange rule. It also distinguishes commercial lost reasons from operational close, qualification and proposed deal-loss reasons.
+
+### Exit condition
+
+This workstream remains ACTIVE until every current document, every commit reachable from main, every PR record and every branch ref has an explicit, evidence-backed purpose and disposition; every historical-only source has a current replacement or an explicit provenance-only rationale; and the resulting inventories agree with the current main tree and one another. Only then can repository cleanup decisions be made without guessing.
+
+### Execution boundary
+
+No tests, GitHub Actions, runtime, browser, database, migrations, deployment, application-code changes, PR merges/closures, branch/ref changes or deletions. Documentation-only commits may update existing canonical inventories and contracts; they must not touch workflow paths or trigger CI.
 
 ## 4. Deferred work item — RC-0.3
 
@@ -331,4 +360,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Current work selection: OWNER HOLD.** RC-0.2 is DONE_SOURCE; RC-0.3 remains DEFERRED BY OWNER. Do not start RC-0.3, RC-0.4 or RC-0.5 without a separate explicit owner instruction. No application-code changes, tests, GitHub Actions, runtime, browser, database, migrations, deployment, merges, PR closures, branch/ref changes or deletions. Actions and tests remain prohibited until the owner gives a separate explicit instruction, regardless of quota availability.
+**Current work selection: ACTIVE — owner-directed repository-wide inventory completion (§3C).** RC-0.2 is DONE_SOURCE; RC-0.3 remains DEFERRED BY OWNER and is not the active task. Do not start RC-0.3, RC-0.4 or RC-0.5 without a separate explicit owner instruction. No application-code changes, tests, GitHub Actions, runtime, browser, database, migrations, deployment, merges, PR closures, branch/ref changes or deletions. Actions and tests remain prohibited until the owner gives a separate explicit instruction, regardless of quota availability.
