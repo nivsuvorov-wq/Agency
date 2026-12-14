@@ -858,7 +858,7 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Follow the sole active item in docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md. Current active item is RC-0.2 capability evidence crosswalk; this manifest is a machine-readable mirror and must not create a parallel work queue."
+    "Follow docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md. RC-0.2 is DONE_SOURCE; RC-0.3 is DEFERRED BY OWNER. No active workstream exists until the owner explicitly reactivates RC-0.3 or selects another task consistent with Gate 0 dependency order. This manifest is an evidence mirror, not a work queue."
   ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
