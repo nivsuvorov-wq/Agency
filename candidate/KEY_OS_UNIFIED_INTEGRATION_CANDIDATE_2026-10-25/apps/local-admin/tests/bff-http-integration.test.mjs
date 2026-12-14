@@ -79,6 +79,23 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
       res.writeHead(201, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ item: { leadId: '123e4567-e89b-42d3-a456-426614174000', assigned: true } }));
     }
+    if (req.url === '/api/crm/catalog/developers' && req.method === 'GET') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43)) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'unauthorized' }));
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ items: [{ id: 'developer-1', name: 'Synthetic Developer' }] }));
+    }
+    if (req.url === '/api/crm/catalog/developers' && req.method === 'POST') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43) ||
+          req.headers['x-csrf-token'] !== 'C'.repeat(43)) {
+        res.writeHead(403, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'mutation_request_rejected' }));
+      }
+      res.writeHead(201, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ item: { id: 'developer-2', name: 'Created Developer' } }));
+    }
     if (req.url === '/api/crm/attachments/upload-intents' && req.method === 'POST') {
       if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43) ||
           req.headers['x-csrf-token'] !== 'C'.repeat(43)) {
@@ -214,6 +231,17 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
     item: { leadId: '123e4567-e89b-42d3-a456-426614174000', assigned: true }
   });
 
+  const catalogueList = await fetch(base + '/api/crm/catalog/developers', { headers: { cookie } });
+  assert.equal(catalogueList.status, 200);
+  assert.deepEqual(await catalogueList.json(), { items: [{ id: 'developer-1', name: 'Synthetic Developer' }] });
+  const catalogueCreate = await fetch(base + '/api/crm/catalog/developers', {
+    method: 'POST',
+    headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' },
+    body: JSON.stringify({ requestId: 'catalog-create-1', name: 'Created Developer' })
+  });
+  assert.equal(catalogueCreate.status, 201);
+  assert.deepEqual(await catalogueCreate.json(), { item: { id: 'developer-2', name: 'Created Developer' } });
+
   const uploadIntentUrl = base + '/api/crm/attachments/upload-intents';
   const uploadIntentPayload = {
     parentType: 'deal', parentId: '123e4567-e89b-42d3-a456-426614174000',
@@ -261,6 +289,7 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
     '/api/auth/activate', '/api/auth/login', '/api/auth/employees', '/api/crm/me',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
+    '/api/crm/catalog/developers', '/api/crm/catalog/developers',
     '/api/crm/attachments/upload-intents',
     '/api/crm/attachments/523e4567-e89b-42d3-a456-426614174000/complete',
     '/api/auth/logout'
@@ -280,6 +309,12 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.equal(upstreamRequests[5].cookie, cookie);
   assert.equal(upstreamRequests[5].csrf, 'C'.repeat(43));
   assert.deepEqual(upstreamRequests[5].body, assignmentPayload);
+  assert.equal(upstreamRequests[6].method, 'GET');
+  assert.equal(upstreamRequests[6].cookie, cookie);
+  assert.equal(upstreamRequests[7].method, 'POST');
+  assert.equal(upstreamRequests[7].cookie, cookie);
+  assert.equal(upstreamRequests[7].csrf, 'C'.repeat(43));
+  assert.deepEqual(upstreamRequests[7].body, { requestId: 'catalog-create-1', name: 'Created Developer' });
   assert.equal(upstreamRequests[6].method, 'POST');
   assert.equal(upstreamRequests[6].cookie, cookie);
   assert.equal(upstreamRequests[6].csrf, 'C'.repeat(43));
