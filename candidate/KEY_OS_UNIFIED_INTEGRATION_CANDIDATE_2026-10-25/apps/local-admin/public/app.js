@@ -214,10 +214,16 @@ function renderBuyerMatchingPanel(lead) {
     '<select data-bm-shortlist-status="'+esc(item.id)+'"><option value="proposed" '+(item.status==='proposed'?'selected':'')+'>Предложен</option><option value="presented" '+(item.status==='presented'?'selected':'')+'>Показан</option><option value="interested" '+(item.status==='interested'?'selected':'')+'>Интересен</option><option value="rejected" '+(item.status==='rejected'?'selected':'')+'>Отказ</option><option value="removed" '+(item.status==='removed'?'selected':'')+'>Убрать</option></select></article>'
   ).join('');
   const suggestions = state.suggestions.map(item => {
-    const m=item.matchingV2||{}, disposition={qualified:'Подходит',needs_review:'Нужна проверка',near_match:'Есть расхождение'}[m.disposition]||'Нет оценки';
-    const criteria=(m.criteria||[]).map(c=>'<li><span>'+esc(c.label)+'</span><strong>'+esc(c.status==='match'?'Совпадает':c.status==='mismatch'?'Не совпадает':c.status==='unsupported'?'Нет данных в каталоге':'Не проверено')+'</strong><small>'+esc(c.explanation)+'</small></li>').join('');
+    const m=item.matchingV2||{}, disposition={qualified:'Подходит по проверенным критериям',needs_review:'Нужна проверка',near_match:'Есть обязательное расхождение'}[m.disposition]||'Нет оценки';
+    const requiredGate=m.requiredCriteriaPassed===true?'Обязательные критерии подтверждены':m.requiredCriteriaPassed===false?(m.disposition==='near_match'?'Есть несоответствие обязательным критериям':'Обязательные критерии требуют проверки'):'Обязательные критерии не заданы';
+    const confidence={high:'Высокая',medium:'Средняя',low:'Низкая'}[m.dataConfidence]||'Недостаточно данных';
+    const criteria=(m.criteria||[]).map(c=>{
+      const status={match:'Совпадает',mismatch:'Не совпадает',unknown:'Нет подтверждённых данных',unsupported:'Не поддерживается каталогом'}[c.status]||'Не проверено';
+      const importance={required:'Обязательно',preferred:'Желательно',informational:'Для информации'}[c.importance]||'Важность не задана';
+      return '<li><span>'+esc(c.label)+' · '+esc(importance)+'</span><strong>'+esc(status)+'</strong><small>'+esc(c.explanation)+'</small></li>';
+    }).join('');
     return '<article class="crm-bm-suggestion"><div class="crm-bm-suggestion-head"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div><span class="crm-bm-disposition">'+esc(disposition)+'</span></div>'+
-    '<p class="crm-hint">Покрытие критериев: '+esc(m.coveragePercent??0)+'% · Предпочтения: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(m.dataConfidence||'недостаточно')+'</p>'+
+    '<p class="crm-hint">'+esc(requiredGate)+'</p><p class="crm-hint">Покрытие критериев: '+esc(m.coveragePercent??0)+'% · Предпочтения: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(confidence)+'</p>'+
     '<details><summary>Почему объект в подборе</summary><ul>'+criteria+'</ul></details><button type="button" class="outline-button" data-bm-add="'+esc(item.id)+'">Добавить в shortlist</button></article>';
   }).join('');
   if (state.leadId !== lead.lead_id || busy) return '<section class="crm-panel crm-buyer-matching"><h3>Требования и подбор</h3><p class="crm-empty">Загружаем требования, shortlist и предложения каталога…</p></section>';
