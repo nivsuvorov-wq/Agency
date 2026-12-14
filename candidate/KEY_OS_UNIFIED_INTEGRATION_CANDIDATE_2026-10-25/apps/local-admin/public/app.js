@@ -269,10 +269,9 @@ async function loadShowingFeedback(eventId){
 }
 function renderCalendarWorkspace(){
   const cal=crmState.calendar,manager=crmState.user?.role==='manager';
-  const leads=crmState.leads||[],purchaseLeads=leads.filter(lead=>lead.request_type==='purchase'),agents=crmState.agents||[];
+  const leads=crmState.leads||[],purchaseLeads=leads.filter(lead=>lead.request_type==='purchase');
   const leadOptions=purchaseLeads.map(lead=>'<option value="'+esc(lead.lead_id)+'" '+(cal.draft?.leadId===lead.lead_id?'selected':'')+'>'+esc((lead.interest||'Запрос покупателя')+' · '+(lead.contact_name||lead.lead_id))+'</option>').join('');
   const propertyOptions=cal.properties.map(p=>'<option value="'+esc(p.id)+'" '+(cal.draft?.propertyIds?.includes(p.id)?'selected':'')+'>'+esc((p.project_name||'ЖК')+' · '+(p.unit_number||'Объект')+(p.building?' · '+p.building:''))+'</option>').join('');
-  const agentOptions=agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.display_name||a.email||a.id)+'</option>').join('');
   const startDefault=new Date(Date.now()+86400000);startDefault.setMinutes(0,0,0);const endDefault=new Date(startDefault.getTime()+3600000);
   const form='<form id="crmCalendarCreateForm" class="crm-panel crm-catalog-form">'+
     '<h3>Новая встреча или показ</h3><div class="crm-catalog-fields">'+
@@ -282,7 +281,7 @@ function renderCalendarWorkspace(){
     '<label><span>Место / адрес</span><input name="location" maxlength="500"></label>'+
     '<label><span>Начало</span><input name="startsAt" type="datetime-local" required value="'+esc(calendarDateTimeValue(startDefault))+'"></label>'+
     '<label><span>Окончание</span><input name="endsAt" type="datetime-local" required value="'+esc(calendarDateTimeValue(endDefault))+'"></label>'+
-    (manager?'<label><span>Ответственный агент для показа</span><select name="responsibleAgentId"><option value="">Из ответственного по лиду</option>'+agentOptions+'</select></label>':'')+
+    '<p class="crm-hint">Ответственный агент показа — текущий ответственный по заявке. Если нужен другой агент, сначала переназначьте лид.</p>'+
     '<label class="crm-catalog-field"><span>Объекты показа · можно выбрать несколько</span><select name="propertyIds" multiple size="4">'+propertyOptions+'</select></label>'+
     '<label class="crm-catalog-field"><span>Описание</span><textarea name="description" rows="2" maxlength="4000"></textarea></label></div>'+
     (cal.propertiesError?'<p class="crm-hint">Не удалось загрузить каталог объектов: '+esc(cal.propertiesError)+'</p>':'')+
@@ -779,7 +778,6 @@ document.addEventListener('submit', async event => {
   const startsAt=new Date(data.get('startsAt')),endsAt=new Date(data.get('endsAt'));
   if(Number.isNaN(startsAt.getTime())||Number.isNaN(endsAt.getTime())||endsAt<=startsAt){errorNode.textContent='Проверьте время начала и окончания события.';return;}
   const body={leadId:data.get('leadId'),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),title:data.get('title'),description:data.get('description')||'',location:data.get('location')||'',attendeeIds:[],eventPurpose:purpose,propertyIds:purpose==='showing'?propertyIds:[],requestId:form.dataset.requestId||(form.dataset.requestId=crypto.randomUUID())};
-  if(crmState.user?.role==='manager'&&purpose==='showing'&&data.get('responsibleAgentId'))body.responsibleAgentId=data.get('responsibleAgentId');
   button.disabled=true;errorNode.textContent='';
   try{
     await crmRequest('/api/crm/calendar/events',{method:'POST',body});
