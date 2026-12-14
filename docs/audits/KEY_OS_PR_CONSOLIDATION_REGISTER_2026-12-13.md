@@ -25,7 +25,7 @@
 | #23 | merged | `main` | `docs/authorization-matrix-draft-v0-1` | Draft KEY OS role and record-scope authorization matrix |
 | #24 | closed, not merged · draft | `spike/opaque-session-proof-v2` | `fix/auth-store-outage-status-v1` | Distinguish auth dependency outages from invalid sessions |
 | #25 | closed, not merged · draft | `fix/auth-store-outage-status-v1` | `test/lead-scope-postgres-acceptance-v1` | Add PostgreSQL acceptance for two-agent lead isolation |
-| #26 | open · draft | `main` | `docs/high-performance-agency-operating-model-v1` | docs: high-performance real estate agency operating model |
+| #26 | merged| `main` | `docs/high-performance-agency-operating-model-v1` | docs: high-performance real estate agency operating model |
 | #27 | merged | `main` | `architecture/align-single-agency-boundary-v1` | docs: align KEY OS architecture with single-agency decision |
 | #28 | merged | `main` | `design/lead-assignment-command-contract-v0-1` | docs: define audited lead assignment command contract |
 | #29 | closed, not merged · draft | `test/lead-scope-postgres-acceptance-v1` | `feat/manager-lead-read-scope-v1` | feat: add manager-wide read scope for agency leads |
@@ -39,7 +39,7 @@
 | #40 | closed, not merged · draft | `main` | `docs/reconcile-buyer-crm-gap-report-2026-10-31` | docs: reconcile buyer CRM implementation gap report |
 | #41 | closed, not merged · draft | `main` | `docs/finalize-policy-records-2026-10-31` | docs: reconcile approved KEY OS policies with candidate implementation |
 | #42 | closed, not merged · draft | `main` | `docs/approve-event-core-as-canonical-crm-backend` | docs: approve Event Core as canonical CRM backend |
-| #43 | open · draft | `main` | `docs/identity-session-contract-d03-d04` | docs: reconcile CRM architecture, permissions and identity evaluation |
+| #43 | merged| `main` | `docs/identity-session-contract-d03-d04` | docs: reconcile CRM architecture, permissions and identity evaluation |
 | #44 | closed, not merged · draft | `main` | `docs/contact-identity-review-design` | docs: design contact identity collision review workflow |
 | #51 | closed, not merged · draft | `main` | `feat/key-os-lead-assignment-command-spike-2026-10-31` | feat: prototype transactional lead assignment and task handoff |
 | #52 | closed, not merged · draft | `main` | `feat/key-os-contact-identity-review-spike-2026-10-31` | feat: prototype collision-safe contact intake and review cases |
@@ -60,10 +60,10 @@
 | #67 | merged | `main` | `docs/clarify-manager-lead-scope-2026-11-01` | docs: clarify owner-approved manager lead-read scope |
 | #68 | merged | `main` | `docs/refresh-node22-verification-2026-11-01` | docs: refresh verification after Node 22 alignment |
 | #69 | merged | `main` | `fix/crm-interaction-lead-owner-lock-2026-11-01` | fix: enforce current lead ownership for CRM interaction writes |
-| #70 | open · draft | `main` | `docs/d04-trusted-principal-contract-2026-11-01` | docs: D-04 trusted principal boundary proposal |
+| #70 | merged| `main` | `docs/d04-trusted-principal-contract-2026-11-01` | docs: D-04 trusted principal boundary proposal |
 | #71 | merged | `main` | `fix/crm-http-explicit-action-authorization-2026-11-01` | fix: enforce explicit CRM action and task transition policy |
 | #72 | merged | `main` | `docs/working-agreement-operating-priority-2026-11-01` | docs: establish working agreement and business-first delivery priority |
-| #73 | open · draft | `main` | `docs/agency-operating-process-architecture-draft-2026-11-01` | docs: draft agency operating process architecture |
+| #73 | merged| `main` | `docs/agency-operating-process-architecture-draft-2026-11-01` | docs: draft agency operating process architecture |
 | #74 | merged | `main` | `nivsuvorov-wq-patch-2` | Add files via upload |
 | #75 | merged | `main` | `nivsuvorov-wq-patch-3` | Add files via upload |
 | #76 | merged | `main` | `nivsuvorov-wq-patch-4` | Add files via upload |
@@ -117,14 +117,14 @@
 | #124 | merged | `main` | `feat/key-os-session-store-2026-11-01` | feat(auth): add canonical Event Core opaque session persistence |
 | #125 | merged | `main` | `feat/key-os-employee-credentials-2026-11-01` | feat(auth): add guarded employee provisioning and credential lifecycle |
 | #126 | merged | `main` | `docs/key-os-employee-auth-status-2026-11-01` | docs(auth): record employee authentication foundation and remaining gates |
-| #127 | open · draft | `main` | `infra/infrastructure-design-v1` | docs(infra): KEY OS Infrastructure Design v1 |
-| #129 | open · draft | `main` | `security/argon2id-package-selection-2026-11-01` | docs(security): select Node Argon2id adapter for Event Core |
+| #127 | merged| `main` | `infra/infrastructure-design-v1` | docs(infra): KEY OS Infrastructure Design v1 |
+| #129 | merged| `main` | `security/argon2id-package-selection-2026-11-01` | docs(security): select Node Argon2id adapter for Event Core |
 | #130 | closed, not merged · draft | `main` | `auth/employee-login-service-2026-11-01` | feat(auth): add fail-closed employee login service |
 | #131 | merged | `integration/mvp-code-2026-12-13` | `auth/argon2id-runtime-2026-11-01` | feat(key-os): compose auth, CRM and assignment candidates |
 | #132 | merged | `main` | `docs/key-os-product-guardrails-2026-11-01` | docs(key-os): introduce product guardrails and repository instructions |
 | #133 | merged | `main` | `docs/finance-model-roadmap-correction-2026-11-01` | docs(finance): define agency model and reconcile CFO roadmap |
 | #134 | merged | `main` | `docs/finance-model-evidence-alignment-2026-11-01` | docs(finance): align model with approved compensation and evidence pack |
-| #135 | open | `main` | `finance/rub-decimal-contract-2026-11-01` | fix(finance): enforce exact decimal money inputs |
+| #135 | merged| `main` | `finance/rub-decimal-contract-2026-11-01` | fix(finance): enforce exact decimal money inputs |
 | #136 | merged | `main` | `docs/mvp-reuse-map-2026-12-09` | docs(audit): map reusable KEY OS MVP foundations |
 | #137 | merged | `integration/mvp-code-2026-12-13` | `feature/crm-interaction-http-vertical-slice` | feat(crm): mount first-slice auth and CRM runtime |
 | #138 | merged | `integration/mvp-code-2026-12-13` | `feature/owner-first-manager-bootstrap` | feat(auth): add owner-only first manager bootstrap |
@@ -134,22 +134,22 @@
 | #142 | merged | `integration/mvp-code-2026-12-13` | `feature/local-admin-crm-workspace` | Local Admin: authenticated CRM workspace |
 | #143 | merged | `integration/mvp-code-2026-12-13` | `feature/local-admin-lead-intake-assignment-ui` | Manager lead intake and initial agent assignment |
 | #144 | merged | `integration/mvp-code-2026-12-13` | `feature/local-admin-task-status-actions` | Local Admin: assigned task completion and cancellation |
-| #145 | open · draft | `feature/local-admin-task-status-actions` | `feature/key-os-twenty-workspace-foundation` | feat(crm-ui): add Twenty-inspired workspace views foundation |
+| #145 | merged| `feature/local-admin-task-status-actions` | `feature/key-os-twenty-workspace-foundation` | feat(crm-ui): add Twenty-inspired workspace views foundation |
 | #146 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-execution-steps` | KEY OS: lease-fenced workflow step persistence |
 | #147 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-execution-steps-v2` | KEY OS: lease-fenced workflow step persistence |
 | #148 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-execution-steps-v3` | KEY OS: lease-fenced workflow step persistence |
 | #149 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-step-persistence` | KEY OS: lease-fenced workflow step persistence |
-| #150 | open · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-step-persistence-final` | KEY OS: lease-fenced workflow step persistence |
-| #151 | closed, not merged · draft | `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-steps-integrated` | KEY OS: workflow execution, durable effects and signed provider reconciliation |
-| #152 | open · draft | `feature/key-os-workflow-steps-integrated` | `feature/key-os-developer-handoff-v1-current` | KEY OS: explicit developer document handoff milestones |
+| #150 | merged| `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-step-persistence-final` | KEY OS: lease-fenced workflow step persistence |
+| #151 | closed, not merged · draft| `feature/key-os-twenty-workspace-foundation` | `feature/key-os-workflow-steps-integrated` | KEY OS: workflow execution, durable effects and signed provider reconciliation |
+| #152 | merged| `feature/key-os-workflow-steps-integrated` | `feature/key-os-developer-handoff-v1-current` | KEY OS: explicit developer document handoff milestones |
 | #153 | closed, not merged · draft | `feature/key-os-phase2-won-milestone-ui` | `validation/rc-0.3-proxy-contract-2026-12-12` | RC-0.3: reject non-canonical CRM route aliases |
-| #154 | open · draft | `feature/key-os-phase2-won-milestone-ui` | `docs/key-os-crm-permission-sales-contract-2026-12-13` | docs(KEY OS): record CRM permission and sales integration contract |
+| #154 | merged| `feature/key-os-phase2-won-milestone-ui` | `docs/key-os-crm-permission-sales-contract-2026-12-13` | docs(KEY OS): record CRM permission and sales integration contract |
 | #155 | merged | `main` | `integration/mvp-baseline-2026-12-13` | docs(integration): establish clean Phase A MVP integration baseline |
 | #156 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync latest main into MVP integration line |
 | #157 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync PR preservation register from main |
-| #158 | open · draft | `integration/pr-1-151-preservation-2026-12-13` | `feature/crm-interaction-http-vertical-slice` | integration: import auth and first CRM runtime slice (#131, #137) |
+| #158 | merged| `integration/pr-1-151-preservation-2026-12-13` | `feature/crm-interaction-http-vertical-slice` | integration: import auth and first CRM runtime slice (#131, #137) |
 | #159 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync PR technical reconciliation from main |
-| #160 | open · draft | `main` | `integration/mvp-code-2026-12-13` | draft(integration): Phase A MVP candidate — auth, CRM and agent workspace |
+| #160 | merged| `main` | `integration/mvp-code-2026-12-13` | draft(integration): Phase A MVP candidate — auth, CRM and agent workspace |
 | #161 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync runtime and CI reconciliation findings |
 | #162 | merged | `integration/mvp-code-2026-12-13` | `main` | chore(integration): sync latest main audit checkpoint |
 | #163 | merged | `main` | `integration/crm-first-slice-clean-import-2026-12-13` | integration: import first employee-auth and CRM runtime slice |
@@ -157,7 +157,7 @@
 | #165 | merged | `main` | `integration/finance-exact-money-boundary-2026-12-13` | integration: enforce exact finance decimal inputs |
 | #166 | merged | `main` | `integration/argon2id-decision-record-2026-12-13` | docs: record Argon2id implementation checkpoint |
 | #167 | merged | `main` | `integration/infrastructure-and-recovery-docs-2026-12-13` | docs: preserve infrastructure and disaster recovery baseline |
-| #168 | open · draft | `main` | `integration/pr145-phase-a-extraction-2026-12-13` | Phase A A1: bounded real-estate catalogue foundation |
+| #168 | merged| `main` | `integration/pr145-phase-a-extraction-2026-12-13` | Phase A A1: bounded real-estate catalogue foundation |
 
 
 ## PR #168 — first source-level integration checkpoint (2026-12-14)
@@ -509,7 +509,7 @@ GitHub live metadata was re-fetched for all 199 PRs. All 158 PR numbers in this 
 | PRs | Previous register state | Live state |
 |---|---|---|
 | #26, #43, #70, #73, #127, #129, #135, #145, #150, #152, #154, #158, #160, #168 | OPEN (mostly Draft) | MERGED |
-| #151 | OPEN / Draft | CLOSED / UNMERGED |
+| #151 | closed, not merged · draft| CLOSED / UNMERGED |
 
 Main-ancestry check was run against each of the 14 merged PR head SHAs. Every head is already an ancestor of current main (GitHub compare reports 0 commits ahead and merge base equal to that PR head). This includes PRs #145, #150, #152, #154 and #158, whose declared PR base was an integration/feature branch rather than main; their commits are reachable through later integration history. PR #160 and #168 are merged to main. Therefore do not re-import these branches or treat their PR status as proof that all old file paths/content remain current.
 
