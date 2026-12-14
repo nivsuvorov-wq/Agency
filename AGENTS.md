@@ -25,3 +25,17 @@ Before material work, read:
 ## Before a PR
 
 Use `.github/pull_request_template.md`. Apply PASS / WARN / BLOCK from `docs/product/KEY_OS_PRODUCT_GUARDRAILS.md`. BLOCK means stop until the critical risk is resolved; WARN requires a documented, bounded assumption and follow-up. Keep documentation proportional to the change.
+
+
+## Delivery discipline (mandatory)
+
+- Keep exactly one active implementation task or one explicitly approved tightly coupled change set. Record its outcome, scope, acceptance criteria, and exclusions before editing.
+- Do not expand scope, start adjacent refactors, cleanups, architecture rewrites, or new documentation initiatives without an explicit reason and owner approval when scope/priority changes.
+- Research proportionally: inspect the canonical implementation catalog/manifest and only the relevant source, callers, tests, and overlapping PRs. Do not repeat repository-wide audits by default.
+- Run a broad audit only when a concrete trigger exists (baseline/architecture change, unresolved cross-layer contradiction, unlocalizable defect, broad-impact migration/deletion/security/data change, or a specific readiness gate). Otherwise perform a focused check.
+- Prefer reuse and the smallest sufficient diff. Log non-blocking findings in the existing backlog; do not abandon the current task for them.
+- Do not create parallel plans, duplicate modules, competing branches/PRs, or a new “source of truth”. Continue an existing branch/PR when it already contains the relevant work.
+- A task is done only against explicit acceptance criteria and evidence tied to the exact commit SHA. State unrun tests and unverified runtime/database/browser/production layers plainly.
+- Every task report must contain: task; changed files/behavior; checks and results plus SHA; unverified items; blockers/risks; one next task.
+- If implementation must leave the agreed scope, stop before making those changes, explain the concrete blocker, and propose the smallest safe adjustment.
+- Treat architecture as stable by default. Prioritize a complete end-to-end working slice over parallel completion of every subsystem.
