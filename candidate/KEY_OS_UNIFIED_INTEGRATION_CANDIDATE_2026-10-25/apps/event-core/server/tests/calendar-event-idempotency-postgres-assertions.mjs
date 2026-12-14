@@ -52,7 +52,7 @@ export async function assertCalendarEventCommandIdempotency(client,pool){
  const reminders=await client.query(
   `SELECT count(*)::int AS n FROM key_background_jobs WHERE correlation_id=$1::uuid AND job_type='calendar.meeting_reminder.v1'`,
   [eventId]);
- assert.equal(reminders.rows[0].n,2,'replay must not enqueue duplicate reminders');
+ assert.equal(reminders.rows[0].n,0,'reminders are disabled by default until delivery acceptance');
 
  await assert.rejects(
   repository.create(agent,{...createInput,title:'Changed payload, same key'}),
