@@ -88,3 +88,11 @@ test('manager can inspect held-showing property feedback in read-only mode', () 
   assert.match(app, /data-property-feedback-form/);
   assert.match(app, /canRecordFeedback\?'<form class="crm-panel crm-showing-feedback-form"/);
 });
+
+test('calendar read model and UI expose the showing-linked follow-up task', () => {
+  assert.match(app, /item\.follow_up_task\?'<small class="crm-follow-up-task">Следующее действие:/);
+  assert.match(app, /item\.follow_up_task\.title/);
+  assert.match(app, /item\.follow_up_task\.status/);
+  assert.match(app, /item\.follow_up_task\.due_at/);
+  assert.match(app, /item\.follow_up_task\.assignee_name/);
+});
