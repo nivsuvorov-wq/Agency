@@ -64,7 +64,7 @@ The copy prominently warns that its PR attribution is wrong and its technical fi
 
 - The lockfile repair workflow is restricted by an `if` guard to its own branch and pushes only to that branch, but requests repository `contents: write`; it should remain a one-off maintenance option, not be enabled broadly without review.
 - The contact-identity warning migration removes unique phone/email indexes and creates `key_contact_identity_warnings`; this changes duplicate-contact policy. The branch repository inserts warnings transactionally and returns warning counts/types. The migration filename `010_*` collides with main's existing `010_task_assignment_version.sql`, and its assumptions predate the current migration ledger.
-- The `ops/rebuild-normalized-archive-v1` ZIP is not byte-identical to main's release snapshot. Both the ZIP and SHA manifest must be compared before any branch retirement.
+- The `ops/rebuild-normalized-archive-v1` ZIP is not byte-identical to main's release snapshot: branch blob SHA `82b291ae48967f53a4b2b934c050b07624432d22` (1,271,805 bytes), main blob SHA `b30f099ea1cc85fca99f00eaf9a4a97658b95201` (1,271,169 bytes). Both the ZIP contents and SHA manifests must be compared before any branch retirement.
 
 ## Verification boundary
 
