@@ -63,6 +63,18 @@ Do not add calendar, deal lifecycle, finance, CFO, marketing automation, generic
 
 **Completion rule:** if all criteria pass, mark A-01 accepted and move to the next single task. If a check fails, create one narrowly scoped fix task from the observed failure; do not restart a repository-wide audit.
 
+
+## A-01 execution note — 2026-12-14
+
+- Current `main` remains `f725d9b932b00126ba36fc9d2db1870830186aaf`.
+- Its commit message explicitly states that runtime tests, disposable PostgreSQL parity, and browser acceptance were deferred. These are therefore open acceptance items, not passed checks.
+- The latest recorded source-tree CI run on `main` (`49249740254`) ended in `failure`; its 15 check-runs failed at initialization within seconds and job logs were unavailable. This is **unclassified CI evidence**, not proof that application tests failed or passed.
+- A subsequent documentation PR run (`49275661008`) showed the same immediate check-run failure pattern. No new workflow was manually dispatched in this step.
+- Existing workflow coverage is fragmented: Event Core unit tests are configured for a feature-branch push/manual dispatch; Local Admin tests run on PRs touching Local Admin; the first CRM integration workflow covers spike/contact/assignment paths. There is no single required PR workflow that proves the complete Auth → CRM → Local Admin BFF → catalogue journey.
+- No tests or migrations were executed during this step. The previous owner constraint to defer GitHub Actions until the quota refresh remains in force. No database or production system was contacted.
+
+**A-01 remains `SOURCE_MOUNTED / ACCEPTANCE_PENDING`.** Do not downgrade this status based on source presence or unclassified CI failures. Resume with the existing suites when Actions capacity is available; run PostgreSQL only on a verified disposable database; then perform the synthetic browser walkthrough.
+
 ## Next queue (not active until A-01 is accepted)
 
 1. **A-02 — Buyer Matching acceptance:** verify the existing requirement → matching → shortlist path against its approved role scope, migrations 024–025, SQL/JS parity and held-showing guard. Reuse the existing evaluator and repositories; no second matching engine.
