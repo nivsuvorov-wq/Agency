@@ -158,7 +158,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     await withTransaction(pool,async client=>{
      await client.query("UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
       [attachmentId,scanner.provider||'clamd']);
-     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
+     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'quarantined',$3::jsonb)",
       [attachmentId,principal.userId,JSON.stringify({reason:'invalid_scanner_result'})]);
     });
     throw Object.assign(new Error('attachment_scan_temporarily_unavailable'),{status:503});
@@ -171,7 +171,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     await withTransaction(pool,async client=>{
      await client.query("UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
       [attachmentId,scan.provider||'clamd']);
-     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
+     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'quarantined',$3::jsonb)",
       [attachmentId,principal.userId,JSON.stringify({reason:'storage_promotion_failed'})]);
     });
     throw Object.assign(new Error('attachment_storage_promotion_unavailable'),{status:503,cause:error});
