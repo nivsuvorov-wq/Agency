@@ -3,7 +3,8 @@
 **Snapshot date:** 2026-12-14  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
-**Current main:** `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`  
+**Inventory capture main:** `3d6d360215804f553adcf8559eb8f2dd3d80764e`  
+**Snapshot boundary:** captured after PR #205; this inventory-refresh PR is not included in its PR totals.  
 **Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
 
@@ -23,10 +24,10 @@
 | Archive files | 29 |
 | Spike files | 36 |
 | Internal release artifacts | 12 |
-| Branch refs | 229 |
-| PR records | 194 |
+| Branch refs | 230 |
+| PR records | 195 |
 | Open PRs | 12 (all Draft) |
-| Merged PRs | 136 |
+| Merged PRs | 137 |
 | Closed without merge | 46 |
 
 Counts are path-based Git tree counts. They do not imply that every file is active runtime code or that tests have passed.
@@ -90,6 +91,7 @@ All 12 open PRs are Draft. Open means candidate work, not accepted functionality
 | #188 | `main` | `chore/repository-cleanup-governance-2026-12-14` (`82be8cb3da1f`) | MERGED at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`; 17 paths, four exact-blob duplicates removed. |
 | #189 | `main` | `docs/key-os-end-to-end-architecture-audit-2026-12-14` (`51d06c8e6475`) | MERGED at `374fd99797cc529fe2400143d2f97049061972bf`; architecture evidence and inventory reconciliation. |
 | #190 | `main` | `docs/key-os-gate-a-acceptance-matrix-2026-12-14` (`7a9021eb9922`) | MERGED at `5faf0c6eaf1a538b3873d0b27e678592b0fd80e5`; 49-check matrix remains PREPARED / NOT EXECUTED. |
+| #205 | `main` | `chore/post-stabilization-control-refresh-2026-12-14` (PR head `464757697d9b`; branch now at `3d6d36021580`) | MERGED at `3d6d360215804f553adcf8559eb8f2dd3d80764e`; final control/inventory reconciliation. Branch retained as provenance. |
 
 ### Dependency rules
 
