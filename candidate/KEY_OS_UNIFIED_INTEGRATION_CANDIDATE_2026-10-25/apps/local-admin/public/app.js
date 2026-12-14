@@ -296,6 +296,9 @@ function renderCalendarWorkspace(){
     const canCancel=isScheduled&&(!isShowing||manager||Date.now()<new Date(item.starts_at).getTime());
     const currentAttendee=(item.attendees||[]).find(a=>a.user_id===crmState.user?.id);
     const responseButtons=currentAttendee&&item.created_by!==crmState.user?.id&&currentAttendee.response==='pending'&&isScheduled?'<div class="crm-task-actions"><button type="button" class="outline-button" data-cal-response="'+esc(item.id)+'" data-response="accepted">Принять</button><button type="button" class="text-button" data-cal-response="'+esc(item.id)+'" data-response="declined">Отклонить</button></div>':'';
+    const feedbackForm=crmState.user?.role==='agent'&&item.responsible_agent_id===crmState.user.id&&item.lead_responsible_user_id===crmState.user.id&&isShowing&&item.status==='completed'&&item.attendance_result==='held'
+      ? '<form class="crm-panel crm-showing-feedback-form" data-showing-feedback-form data-lead-id="'+esc(item.lead_id)+'" data-calendar-event-id="'+esc(item.id)+'"><h4>Впечатление покупателя и следующий шаг</h4><label>Реакция покупателя<select name="outcome" required><option value="interested">Заинтересован</option><option value="considering">Размышляет</option><option value="not_interested">Не заинтересован</option><option value="wants_another_showing">Хочет другой показ</option></select></label><label>Направление<select name="direction" required><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label><label>Комментарий<textarea name="notes" rows="3" maxlength="5000" placeholder="Что понравилось, возражения, впечатления по объектам"></textarea></label><label>Следующая задача<input name="taskTitle" required maxlength="200" value="Связаться с покупателем по итогам показа"></label><label>Срок следующего действия<input name="dueAt" type="datetime-local" required value="'+esc(calendarDateTimeValue(new Date(Date.now()+86400000)))+'"></label><button class="primary-button" type="submit">Сохранить впечатление и задачу</button><p class="crm-hint">Запись привязывается к этому завершённому показу. Следующая задача создаётся в той же транзакции.</p></form>'
+      : '';
     const actionButtons=(canComplete?'<button type="button" class="outline-button" data-cal-complete="'+esc(item.id)+'">'+(isShowing?'Завершить показ':'Завершить встречу')+'</button>':'')+
       (canCancel?'<button type="button" class="text-button" data-cal-cancel="'+esc(item.id)+'">Отменить</button>':'')+
       (isShowing&&item.status==='completed'&&!item.attendance_result?['held','buyer_no_show','other_not_held'].map((result)=>'<button type="button" class="outline-button" data-cal-attendance="'+esc(item.id)+'" data-attendance="'+result+'">'+({held:'Показ состоялся',buyer_no_show:'Клиент не пришёл',other_not_held:'Показ не состоялся'}[result])+'</button>').join(''):'');
@@ -309,7 +312,7 @@ function renderCalendarWorkspace(){
       return '<form class="crm-showing-property-feedback" data-property-feedback-form data-event-id="'+esc(item.id)+'" data-lead-id="'+esc(item.lead_id)+'" data-property-id="'+esc(f.property_id)+'"><strong>'+esc((f.project_name||'ЖК')+' · '+(f.unit_number||'Объект'))+' · '+(f.version?'версия '+esc(f.version):'ещё не оценён')+'</strong>'+historyHtml+'<label>Реакция покупателя<select name="reaction" required><option value="" '+(!f.feedback_id?'selected':'')+' disabled>Выберите реакцию</option>'+[['interested','Заинтересован'],['considering','Рассматривает'],['not_interested','Не заинтересован'],['wants_another_showing','Хочет посмотреть ещё']].map(([v,n])=>'<option value="'+v+'" '+(f.reaction===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Комментарий по объекту<textarea name="notes" maxlength="5000">'+esc(f.notes||'')+'</textarea></label>'+correction+'<button type="submit" class="outline-button">Сохранить реакцию</button><p class="crm-form-error" role="alert"></p></form>';
     }).join(''):'';
     const feedbackPanel=canRecordFeedback?'<div class="crm-showing-feedback">'+(feedbackOpen?'<button type="button" class="text-button" data-cal-feedback-close="'+esc(item.id)+'">Скрыть реакции</button>'+(cal.feedbackLoading?'<p>Загружаем реакции…</p>':cal.feedbackError?'<p class="crm-form-error" role="alert">'+esc(cal.feedbackError)+'</p>':feedbackItems||'<p class="crm-hint">У этого показа нет связанных объектов.</p>'):'<button type="button" class="outline-button" data-cal-feedback-open="'+esc(item.id)+'">Зафиксировать реакцию по объектам</button>')+'</div>':'';
-    return '<article class="crm-task"><div><strong>'+esc(item.title)+'</strong><small>'+(isShowing?'Показ':'Встреча')+' · '+esc(item.status)+' · '+esc(item.id)+'</small><time>'+esc(fmtDate(item.starts_at,true))+' — '+esc(fmtDate(item.ends_at,true))+'</time><small>Клиент: '+esc(item.contact_name||item.lead_id)+'</small>'+(item.responsible_agent_name?'<small>Ответственный: '+esc(item.responsible_agent_name)+'</small>':'')+(properties?'<small>Объекты: '+properties+'</small>':'')+(item.attendance_result?'<small>Итог: '+esc(item.attendance_result)+'</small>':'')+(attendees?'<small>Участники: '+attendees+'</small>':'')+feedbackPanel+'</div><div class="crm-task-actions">'+actionButtons+responseButtons+'</div></article>';
+    return '<article class="crm-task"><div><strong>'+esc(item.title)+'</strong><small>'+(isShowing?'Показ':'Встреча')+' · '+esc(item.status)+' · '+esc(item.id)+'</small><time>'+esc(fmtDate(item.starts_at,true))+' — '+esc(fmtDate(item.ends_at,true))+'</time><small>Клиент: '+esc(item.contact_name||item.lead_id)+'</small>'+(item.responsible_agent_name?'<small>Ответственный: '+esc(item.responsible_agent_name)+'</small>':'')+(properties?'<small>Объекты: '+properties+'</small>':'')+(item.attendance_result?'<small>Итог: '+esc(item.attendance_result)+'</small>':'')+(attendees?'<small>Участники: '+attendees+'</small>':'')+feedbackPanel+'</div><div class="crm-task-actions">'+actionButtons+responseButtons+'</div>'+feedbackForm+'</article>';
   }).join('');
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Календарь</h1><p class="crm-muted">Встречи с покупателями, показы объектов и фиксация результата.</p></div><button class="outline-button" type="button" data-cal-refresh>Обновить ↻</button></header>'+
     '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="calendar" class="active">Календарь</button></nav>'+
@@ -736,6 +739,27 @@ document.addEventListener('submit', async event => {
 });
 
 document.addEventListener('submit', async event => {
+  const feedbackForm=event.target.closest('[data-showing-feedback-form]');
+  if(feedbackForm){
+    event.preventDefault();
+    const data=new FormData(feedbackForm),button=feedbackForm.querySelector('button[type="submit"]');
+    const dueAt=new Date(data.get('dueAt'));
+    if(Number.isNaN(dueAt.getTime())){toast('Укажите срок следующего действия.','error');return;}
+    const body={
+      idempotencyKey:feedbackForm.dataset.requestId||(feedbackForm.dataset.requestId=crypto.randomUUID()),
+      calendarEventId:feedbackForm.dataset.calendarEventId,channel:'meeting',direction:data.get('direction'),
+      occurredAt:feedbackForm.dataset.occurredAt||(feedbackForm.dataset.occurredAt=new Date().toISOString()),outcome:data.get('outcome'),notes:data.get('notes')||'',
+      nextTask:{title:data.get('taskTitle'),dueAt:dueAt.toISOString(),priority:'normal'}
+    };
+    button.disabled=true;
+    try{
+      await crmRequest('/api/crm/leads/'+encodeURIComponent(feedbackForm.dataset.leadId)+'/interactions',{method:'POST',body});
+      delete feedbackForm.dataset.requestId;delete feedbackForm.dataset.occurredAt;toast('Впечатление и следующая задача сохранены.');
+      await loadCalendarEvents();await loadCrmWorkspace();
+    }catch(error){toast(error.message,'error');}
+    finally{if(button.isConnected)button.disabled=false;}
+    return;
+  }
   const rangeForm=event.target.closest('#crmCalendarRangeForm');
   if(rangeForm){
     event.preventDefault();
@@ -765,9 +789,11 @@ document.addEventListener('submit', async event => {
 });
 document.addEventListener('input',event=>{
   if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
+  if(event.target.form?.matches('[data-showing-feedback-form]')){delete event.target.form.dataset.requestId;delete event.target.form.dataset.occurredAt;}
 });
 document.addEventListener('change',event=>{
   if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
+  if(event.target.form?.matches('[data-showing-feedback-form]')){delete event.target.form.dataset.requestId;delete event.target.form.dataset.occurredAt;}
 });
 document.addEventListener('click',async event=>{
   const feedbackOpen=event.target.closest('[data-cal-feedback-open]');
