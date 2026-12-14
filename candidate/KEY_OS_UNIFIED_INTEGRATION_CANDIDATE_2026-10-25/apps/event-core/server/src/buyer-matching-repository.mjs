@@ -57,7 +57,7 @@ function normalizeRequirement(input){
    out[column]=input[key];
   }else out[column]=boundedText(input[key],key,key==='notes'?3000:160);
  }
- if(out.property_type&&!['apartment','house','townhouse','land','commercial','other'].includes(out.property_type))throw invalid('invalid_propertyType');
+ if('property_type' in out&&!['apartment','house','townhouse','land','commercial','other'].includes(out.property_type))throw invalid('invalid_propertyType');
  for(const [min,max] of [['budget_min','budget_max'],['rooms_min','rooms_max'],['area_min_sqm','area_max_sqm']]){
   if(out[min]!=null&&out[max]!=null&&out[min]>out[max])throw invalid('invalid_'+min+'_range');
  }
