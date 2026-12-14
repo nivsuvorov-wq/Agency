@@ -55,8 +55,8 @@ test('showing feedback POST fails closed when mutation verification or capabilit
 test('runtime composition and Local Admin source expose only the dedicated feedback routes',async()=>{
  const {readFile}=await import('node:fs/promises');
  const runtime=await readFile(new URL('../src/first-slice-crm-runtime.mjs',import.meta.url),'utf8');
- const proxy=await readFile(new URL('../../local-admin/src/event-core-auth-proxy.mjs',import.meta.url),'utf8');
- const ui=await readFile(new URL('../../local-admin/public/app.js',import.meta.url),'utf8');
+ const proxy=await readFile(new URL('../../../local-admin/src/event-core-auth-proxy.mjs',import.meta.url),'utf8');
+ const ui=await readFile(new URL('../../../local-admin/public/app.js',import.meta.url),'utf8');
  assert.match(runtime,/createCrmShowingFeedbackRepository/);
  assert.match(runtime,/showingFeedbackRepository/);
  assert.match(proxy,/calendar\/events\/\(' \+ CRM_UUID \+ '\)\/property-feedback/);
