@@ -511,8 +511,9 @@ window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
-    crmState.view=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
+    crmState.view=['catalog','calendar'].includes(viewButton.dataset.crmView)?viewButton.dataset.crmView:'leads';
     if(crmState.view==='catalog')loadRealEstateCatalog();
+    else if(crmState.view==='calendar')loadCalendarEvents();
     else renderCrmWorkspace();
     return;
   }
@@ -716,4 +717,63 @@ document.addEventListener('submit', async event => {
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
   finally { if (button.isConnected) button.disabled = false; }
+});
+
+document.addEventListener('submit', async event => {
+  const rangeForm=event.target.closest('#crmCalendarRangeForm');
+  if(rangeForm){
+    event.preventDefault();
+    const data=new FormData(rangeForm),from=String(data.get('from')||''),to=String(data.get('to')||'');
+    if(!from||!to||Date.parse(to+'T00:00:00')<Date.parse(from+'T00:00:00')||Date.parse(to+'T00:00:00')-Date.parse(from+'T00:00:00')>41*86400000){
+      crmState.calendar.error='Выберите корректный период не более 42 дней.';renderCrmWorkspace();return;
+    }
+    crmState.calendar.from=from;crmState.calendar.to=to;await loadCalendarEvents();return;
+  }
+  const form=event.target.closest('#crmCalendarCreateForm');
+  if(!form)return;
+  event.preventDefault();
+  const data=new FormData(form),purpose=data.get('eventPurpose');
+  const propertyIds=[...form.elements.propertyIds.selectedOptions].map(option=>option.value);
+  const errorNode=document.getElementById('crmCalendarCreateError'),button=form.querySelector('button[type="submit"]');
+  if(purpose==='showing'&&!propertyIds.length){errorNode.textContent='Для показа выберите хотя бы один доступный объект из каталога.';return;}
+  const startsAt=new Date(data.get('startsAt')),endsAt=new Date(data.get('endsAt'));
+  if(Number.isNaN(startsAt.getTime())||Number.isNaN(endsAt.getTime())||endsAt<=startsAt){errorNode.textContent='Проверьте время начала и окончания события.';return;}
+  const body={leadId:data.get('leadId'),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),title:data.get('title'),description:data.get('description')||'',location:data.get('location')||'',attendeeIds:[],eventPurpose:purpose,propertyIds:purpose==='showing'?propertyIds:[],requestId:form.dataset.requestId||(form.dataset.requestId=crypto.randomUUID())};
+  if(crmState.user?.role==='manager'&&data.get('responsibleAgentId'))body.responsibleAgentId=data.get('responsibleAgentId');
+  button.disabled=true;errorNode.textContent='';
+  try{
+    await crmRequest('/api/crm/calendar/events',{method:'POST',body});
+    delete form.dataset.requestId;form.reset();toast('Событие календаря создано.');await loadCalendarEvents();
+  }catch(error){errorNode.textContent=error.message;}
+  finally{if(button.isConnected)button.disabled=false;}
+});
+document.addEventListener('input',event=>{
+  if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
+});
+document.addEventListener('change',event=>{
+  if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
+});
+document.addEventListener('click',async event=>{
+  const refresh=event.target.closest('[data-cal-refresh]');
+  if(refresh){await loadCalendarEvents();return;}
+  const complete=event.target.closest('[data-cal-complete]');
+  const cancel=event.target.closest('[data-cal-cancel]');
+  const attendance=event.target.closest('[data-cal-attendance]');
+  const response=event.target.closest('[data-cal-response]');
+  const button=complete||cancel||attendance||response;
+  if(!button)return;
+  const eventId=button.dataset.calComplete||button.dataset.calCancel||button.dataset.calAttendance||button.dataset.calResponse;
+  const item=crmState.calendar.items.find(row=>row.id===eventId);
+  if(!item)return;
+  const requestId=button.dataset.requestId||(button.dataset.requestId=crypto.randomUUID());
+  let url='/api/crm/calendar/events/'+encodeURIComponent(eventId),method='PATCH',body;
+  if(complete||cancel)body={expectedVersion:item.version,status:complete?'completed':'cancelled',requestId};
+  else if(attendance){url+='/attendance';method='POST';body={expectedVersion:item.version,attendanceResult:button.dataset.attendance,requestId};}
+  else {url+='/response';method='POST';body={response:button.dataset.response,requestId};}
+  button.disabled=true;
+  try{
+    await crmRequest(url,{method,body});
+    toast(complete?'Событие завершено.':cancel?'Событие отменено.':attendance?'Результат показа сохранён.':'Ответ на приглашение сохранён.');
+    await loadCalendarEvents();
+  }catch(error){toast(error.message,'error');button.disabled=false;}
 });
