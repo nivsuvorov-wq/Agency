@@ -129,7 +129,7 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 
 **Not closed:** owner decisions FIELD-04/FIELD-05; free-text content/retention policy; minimization decision for returned-but-unused fields; exhaustive request/response schema assertions; wrong-record/parent and field-level negative acceptance. Existing tests remain AUTHORED_NOT_RUN.
 
-**Focused source correction candidate:** PR #207 adds the missing `lead.read.assigned` / `lead.read.agency` named-action checks to lead list and detail HTTP handlers before repository access. The existing repository assignment/agency predicates remain independent. Positive/negative HTTP tests are authored, NOT_RUN; keep #207 Draft until the agreed Actions reset and exact-head test evidence. No merge or runtime acceptance is claimed.
+**Focused source correction candidate:** PR #207 adds the missing `lead.read.assigned` / `lead.read.agency` named-action checks to lead list/detail, Buyer Matching read and Event Core-only contact detail handlers before repository access. Existing repository assignment/agency predicates remain independent. Positive/negative HTTP tests are authored, NOT_RUN; keep #207 Draft until the agreed Actions reset and exact-head test evidence. No merge or runtime acceptance is claimed.
 
 ### Remaining output
 
