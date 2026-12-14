@@ -4,6 +4,8 @@
 **Repository:** `nivsuvorov-wq/Agency`  
 **Purpose:** Preserve every recoverable change from the PR history and integrate verified, non-duplicate work into `main` without loss.
 
+> **CURRENT STATUS NOTICE (2026-12-14):** This register is a historical snapshot; its PR #151 row below is stale. Live GitHub metadata now reports PR #151 as CLOSED / UNMERGED, 717 commits and 141 changed files. Current head is `1fa2084685d6b5cb7eb2436139e1cf3542be9880` (`feature/key-os-workflow-steps-integrated`); base is `27124329e1b2cd1e0f994f1a0991fbcebb117a45` (`feature/key-os-twenty-workspace-foundation`). The PR head is already an ancestor of current main (at reconciliation baseline `5a4a9af6b6df18d0db1ba2eb6ba45ca894c4efc9`: 0 ahead / 3,938 behind, merge base = PR head). The PR itself remains unmerged, but its commit history is reachable through later integrations. Tree comparison found 71 PR-head paths absent from the current tree (45 SQL paths preserved under `sql/deferred/pr151/`, 25 research documents absent from current docs/, and one archive ZIP) plus 86 shared paths with changed blobs. The 25-document semantic replacement map and the remaining 86-path reconciliation are in `REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §9. Do not use the historical PR table below as live status and do not wholesale merge, restore or delete the PR branch.
+
 ## Executive status
 
 GitHub PR search returned **141 PR records** with numbers at or below 151. Numbers not returned as PRs: **32, 33, 34, 45, 46, 47, 48, 49, 50, 128**. These are not presumed deleted work; they may be unused numbers or unavailable to the search result and must be reconciled against repository refs/issues before declaring the range complete.
