@@ -212,6 +212,71 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 - The 86 paths that exist in both PR #151 and current main but have different blob SHAs still require path-by-path semantic mapping to the later integrating PR/commit and current source purpose.
 - The 25-document mapping above is a first semantic replacement pass, not proof that every paragraph or decision was carried forward. The unique portions of each historical document remain available in Git history.
 - The branch ref is not deleted. Although its head commit is already reachable from main, the branch remains a useful provenance pointer until the remaining 86 changed paths and all associated PR/commit relationships are reconciled.
+
+## 9.7 PR #151 — disposition of the 86 shared paths whose blobs changed
+
+The 86 paths present in both the PR #151 head tree and current main, but with different Git blob SHAs, have now been divided by current tree area:
+
+| Area | Paths | Disposition |
+|---|---:|---|
+| Event Core / Local Admin candidate source, manifests, packages and tests | 62 | 50 paths overlap the changed-file lists of later merged PRs; 12 additional paths were checked through current path history and classified below. Keep current source/test paths; no duplicate restoration. |
+| docs/ | 20 | 8 paths overlap later merged PR file lists; 12 are historical documents with explicit current authority/replacement below. |
+| Other root / workflow / archive metadata | 4 | README, CHANGELOG and archive README were touched by later merged PRs; the CFO Cockpit workflow is retained as separate finance CI. |
+| **Total** | **86** | Every path has a retention or supersession disposition; none is a delete candidate. |
+
+The 61 paths that overlap at least one later merged PR's changed-file list are evidence of subsequent evolution, not unique ownership: several PRs touched the same paths and overlap counts are non-additive. The relevant integration sequence includes #160, #163–#165, #168–#171, #174–#176, #178, #188–#190 and #206. PRs #172/#173/#177/#179 also touch some of these paths but were closed unmerged; they are not evidence that their patches entered main. Do not re-import those PRs.
+
+### 12 candidate paths without a later merged-PR changed-file-list match
+
+| Current path (relative to candidate root) | Disposition |
+|---|---|
+| BRANCH_MANIFEST.json | KEEP — historical branch snapshot. Path history explicitly marks it historical on 2026-12-14; not a live branch authority. |
+| apps/event-core/manifest.json | KEEP — historical UI/prototype manifest scope; path history explicitly clarifies this on 2026-12-14. Not the server migration manifest. |
+| apps/event-core/package.json | KEEP — preserved V46 UI prototype package scope, clarified on 2026-12-14. Do not treat it as the Event Core server package contract. |
+| apps/event-core/server/scripts/run-postgres16-acceptance.mjs | KEEP — legacy PostgreSQL acceptance harness. The current canonical migration-runner harness is server/scripts/run-migration-runner-postgres16-acceptance.mjs; do not cite the legacy script as current migration-runner acceptance. |
+| apps/event-core/server/src/postgres-test-safety.mjs | KEEP — shared live PostgreSQL target guard. Path history shows Dec-13 hardening for local Docker bridge addresses and endpoint checks. Guard source is not proof that any acceptance run occurred. |
+| apps/event-core/server/src/task-scope-repository.mjs | KEEP — canonical task-scope repository used by the CRM first slice; current code path, not disposable. |
+| apps/event-core/server/tests/crm-repository.test.mjs | KEEP — CRM repository regression tests; test authorship only, no current execution claim. |
+| apps/event-core/server/tests/deal-postgres-assertions.mjs | KEEP — PostgreSQL assertion fixture for deal/booking/finance source; fixture presence does not mean deal lifecycle is mounted or accepted. |
+| apps/event-core/server/tests/postgres-test-safety.test.mjs | KEEP — regression tests for the live PostgreSQL target guard; authored, execution not established here. |
+| apps/event-core/server/tests/schema.test.mjs | KEEP — schema regression tests; not a substitute for running PostgreSQL migration acceptance. |
+| apps/local-admin/package.json | KEEP — Local Admin package metadata; path history clarifies its BFF role on 2026-12-14. |
+| apps/local-admin/tests/local-admin.test.mjs | KEEP — legacy Local Admin test suite; do not infer browser/E2E acceptance from its presence. |
+
+### 12 docs paths without a later merged-PR changed-file-list match
+
+| Current path | Disposition and current relationship |
+|---|---|
+| docs/architecture/KEY_OS_CRM_DEAL_ENTITY_CONTRACT_DRAFT_2026-11-01.md | KEEP — historical draft. Current deal/booking and commercial lifecycle evidence is in KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md, KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md and operations/KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md. |
+| docs/architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md | KEEP — donor/strategy reference only; it does not set active phases or task order. Release Control remains the sole task-order authority. |
+| docs/architecture/KEY_OS_ROLE_PERMISSION_RECORD_SCOPE_MATRIX_DRAFT_v0.1.md | KEEP — historical draft. Current security evidence is in security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md, KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md and KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md; the owner-approved D-05 policy remains separate decision evidence. |
+| docs/architecture/KEY_OS_TWENTY_IMPLEMENTATION_ROADMAP_2026-12-10.md | KEEP — historical donor implementation detail; not the active roadmap. Use the main Implementation Catalog for source presence and Release Control for task order. |
+| docs/architecture/KEY_OS_UNIFIED_FINANCE_DOMAIN_DECISION_AND_PLAN_2026-11-01.md | KEEP — historical finance-domain plan. Later finance direction is in finance/KEY_OS_WORKING_PRODUCT_FIRST_FINANCE_REASSESSMENT_2026-12-13.md and finance/KEY_OS_OBLIGATION_LIFECYCLE_AND_APPROVAL_DESIGN_DRAFT_2026-12-13.md; Finance Core/CFO Cockpit remain separate from the mounted buyer CRM runtime. |
+| docs/audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md | KEEP — historical integrity audit. No exact replacement; use current catalog, current migration-runner contract and current specialist acceptance evidence for present state. |
+| docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md | KEEP — decision provenance. Do not delete; verify individual decisions against later owner-approved decisions and Release Control before treating them as current. |
+| docs/operations/KEY_OS_BUYER_CRM_LIFECYCLE_CONTRACT_DRAFT_v0.1.md | KEEP — superseded draft. Current end-to-end business contract is KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md. |
+| docs/operations/KEY_OS_BUYER_OPERATING_PROCESS_DRAFT_v0.1.md | KEEP — historical draft; use AGENCY_OPERATING_PROCESS_ARCHITECTURE_DRAFT_2026-11-01.md for the process architecture and the 2026-12-13 buyer-to-commission contract for the current end-to-end commercial boundary. |
+| docs/research/KEY_OS_BUYER_INQUIRY_WORKFLOW_EVIDENCE_AUDIT_2026-12-12.md | KEEP — research evidence. Current traceability is in audits/KEY_OS_BUYER_JOURNEY_TRACEABILITY_MATRIX_2026-12-13.md, KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md and KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md. |
+| docs/research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md | KEEP — historical PR #151 snapshot. Current PR #151 tree reconciliation is §9 of this inventory; current source/wiring authority is the main Implementation Catalog and Source Manifest. |
+| docs/research/KEY_OS_SHOWING_PROCESS_AND_EXISTING_PRIMITIVES_AUDIT_2026-12-12.md | KEEP — historical research evidence. Current showing/calendar design and acceptance references are architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md, architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md and research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md. |
+
+### Remaining 8 docs paths that were changed by later merged PRs
+
+- docs/INDEX.md — KEEP, current curated navigation; refreshed by later documentation and governance PRs.
+- docs/PROJECT_CONTEXT_PASSPORT.md — KEEP, current owner/product context; updated in the later repository status reconciliation.
+- docs/WORKING_AGREEMENT.md — KEEP, current working constraints; updated by cleanup governance PR #188.
+- docs/architecture/REPOSITORY_STATUS.md — KEEP as a historical snapshot; current repository counts and dispositions are in this cleanup inventory.
+- docs/finance/CFO_COCKPIT_DATA_CONTRACT.md and docs/finance/README.md — KEEP as the separate CFO/Finance workstream; not evidence of mounted Event Core finance or buyer-to-commission acceptance.
+- docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md — KEEP; owner-approved first-slice policy evidence, while route-level negative acceptance remains pending.
+- docs/security/KEY_OS_EMPLOYEE_AUTH_IMPLEMENTATION_STATUS_2026-11-01.md — KEEP as historical status; current source/wiring is in the main Implementation Catalog and employee-account lifecycle gap audit.
+
+### Four non-candidate paths
+
+- CHANGELOG.md, README.md, archive/README.md — KEEP; later merged PRs refreshed repository navigation/provenance.
+- .github/workflows/cfo-cockpit-finance-kernel.yml — KEEP; historical/separate CFO Cockpit finance CI. It is not the Event Core CRM release pipeline and does not establish finance runtime integration.
+
+**Conclusion for the 86 shared paths:** preserve all current paths. Some were superseded in meaning, but no exact-duplicate basis for deletion was found. The 12 historical docs above remain useful provenance and are not to be restored as active authority. The 12 candidate paths without a later PR-file-list match remain current source/test/prototype artifacts with the limited roles stated above. No code, tests, workflows, migrations or branches were modified as part of this comparison.
+
 ## 10. PR disposition register — PR #170–#209
 
 **Snapshot:** live GitHub PR metadata fetched at main baseline `bc3a40db8b4572a26bc199c6ab3586837301e5d8`. PR #169–#209 comprise 41 consecutive PR numbers. PR #1–#168 are represented by 158 records in the historical PR consolidation register; PR #169 has a separate section in that register but its old Draft status is stale.
