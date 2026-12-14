@@ -52,7 +52,7 @@
 | `spikes/` | 36 | Изолированные эксперименты; не считать автоматически частью продукта |
 | `releases/internal/` | 12 | Внутренние архивы/контрольные суммы, не production release |
 | root `apps/` | 4 | Отдельный CFO Cockpit UI |
-| root `src/` | 5 | CFO calculation/adapters/snapshot и object capability registry |
+| root `src/` | 4 direct root files; 5 finance source modules | Root finance calculation/adapters/snapshot; object capability registry is a separate source item and is not selected/mounted |
 | root `tests/` | 5 | Тесты root finance/CFO слоёв |
 | `.github/` | 8 (7 workflows + PR template) | Определения GitHub Actions |
 
