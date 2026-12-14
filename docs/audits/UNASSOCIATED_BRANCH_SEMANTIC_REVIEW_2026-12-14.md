@@ -1,7 +1,7 @@
 # Semantic review of unassociated divergent branches — 2026-12-14
 
 **Repository:** `nivsuvorov-wq/Agency`  
-**Main baseline:** `f725d9b932b00126ba36fc9d2db1870830186aaf`  
+**Main baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` (intervening main commits updated control/documentation only).  
 **Scope:** 15 branches with commits not reachable from main and no current open-PR head/base association. This is a source-level comparison, not a runtime acceptance report.
 
 ## Executive result
@@ -11,7 +11,7 @@ The 15 branches are not all disposable. After the archive and identity-spike che
 - **Historical/duplicate documentation:** 4 branches (two policy-draft refs and two identical catalogue-review refs).
 - **Preserve for explicit follow-up:** 1 branch with a potentially useful finance UI variant that needs a dedicated comparison.
 
-No branch was deleted, no code was merged, and no tests were run as part of this review.
+No branch was deleted, no code was merged, and no tests were run as part of this review. The refreshed 229-ref inventory adds 16 branches, all associated with PR heads (7 open and 9 closed-unmerged); no additional unassociated branch was introduced.
 
 ## Branch-by-branch disposition
 

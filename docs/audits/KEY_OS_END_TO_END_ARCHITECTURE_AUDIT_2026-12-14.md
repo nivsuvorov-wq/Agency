@@ -1,11 +1,13 @@
 # KEY OS — сквозной архитектурный аудит buyer-to-commission
 
+> **REFERENCE ONLY — NOT THE ACTIVE WORK PLAN.** This is a static architecture evidence snapshot, not a backlog, readiness tracker or authorization to execute tests, migrations or feature work. The sole current task order and gate status are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Its Gate A–E sequence is historical technical guidance only. Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is unchanged in application source through current main/control snapshot `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`; subsequent main commits changed control/documentation only. Current PR/branch state is in [Repository Stabilization Inventory](REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md).
+
 **Дата:** 2026-12-14  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
 **Проверенный кодовый baseline:** `f725d9b932b00126ba36fc9d2db1870830186aaf`  
 **База документационной ветки:** `chore/repository-cleanup-governance-2026-12-14`  
 **Статус продукта:** `INTERNAL_ONLY / NOT PRODUCTION APPROVED`  
-**Метод:** GitHub tree, точные файлы main, runtime composition, HTTP handler, Local Admin BFF/UI, migration manifest, PR #178 и открытые PR #180–#188.  
+**Метод:** GitHub tree, точные файлы main, runtime composition, HTTP handler, Local Admin BFF/UI, migration manifest, PR #178 и candidate PR stack #180–#204.  
 **Ограничение:** статический source audit. Node, PostgreSQL, browser/E2E, CI и deployment acceptance в рамках этого аудита не запускались.
 
 ## 1. Краткий вывод
@@ -28,7 +30,7 @@ KEY OS не требуется переписывать. В main уже прис
 
 `f725d9b932b00126ba36fc9d2db1870830186aaf`
 
-GitHub recursive tree: 910 tracked files, `truncated=false`. По актуальному cleanup inventory: Event Core — 467 файлов, Local Admin — 74, docs — 241, archive — 30, spikes — 36, internal releases — 12. В Event Core инвентаризированы 130 server source modules, 147 test files и 102 SQL files; исполняемый manifest содержит 25 миграций.
+GitHub recursive tree на кодовом baseline: 911 tracked files, `truncated=false`. По актуальному cleanup inventory: Event Core — 467 файлов, Local Admin — 74, docs — 242, archive — 30, spikes — 36, internal releases — 12. В Event Core инвентаризированы 130 server source modules, 147 test files и 102 SQL files; исполняемый manifest содержит 25 миграций.
 
 Архитектурные границы:
 
@@ -79,7 +81,7 @@ The merge was intentionally accepted before tests due Actions capacity. This is 
 
 ### 3.3 Calendar/showing PR stack
 
-Current main does not compose `createCrmCalendarEventRepository`, does not pass calendar repositories into `createCrmHttpHandler`, and the current Local Admin BFF allowlist has no calendar routes. The main calendar repositories are source-only.
+Current main does not compose `createCrmCalendarEventRepository`, does not pass calendar repositories into `createCrmHttpHandler`, and the current Local Admin BFF allowlist has no calendar routes. The main calendar repositories are source-only. Candidate stack #180–#187 remains unmerged.
 
 Open PR dependency structure:
 
@@ -88,13 +90,13 @@ Open PR dependency structure:
 - #182 — runtime composition and protected Event Core HTTP routes; stacked on #181.
 - #183 — narrow Local Admin BFF allowlist; stacked on #182.
 - #184 — user-facing Local Admin calendar workspace; stacked on #183.
-- #185 — event-level buyer reaction linked to existing interaction + required next-task transaction; sibling follow-up on #184.
+- #185 — closed as superseded; its distinct event-level reaction + next-task slice is preserved in PR #196.
 - #186 — shortlist-to-showing handoff; sibling follow-up on #184.
 - #187 — per-property feedback history and correction semantics; stacked on #186, adds deferred migration 035.
 
-#185 and #187 are not equivalent implementations: #185 records the buyer's overall reaction and creates the next task atomically with the interaction; #187 records versioned feedback for each property in a held showing. They overlap in integration files and require a final combined diff review, but their domain outcomes are complementary. #186 carries the chosen shortlist property into the showing form; #187 builds on that path.
+#187 records versioned feedback for each property in a held showing. The distinct event-level reaction + next-task behavior formerly proposed in #185 is carried by #196; #196 is currently DIRTY (12 commits ahead / 42 behind #187) and must be reconciled before review. #186 carries the chosen shortlist property into the showing form; #187 builds on that path.
 
-All PRs #180–#187 explicitly state that Node, PostgreSQL, browser/E2E and CI acceptance have not run. Do not merge this chain merely because PR metadata says mergeable.
+PRs #180–#187 and #196/#201/#202/#204 remain Draft candidates. Node, PostgreSQL, browser/E2E and CI acceptance are not established. Do not merge intermediate migration states independently; #204 carries the attachment-first AP-01 disposition and keeps 028/029 plus dependent candidates deferred.
 
 ### 3.4 Booking, deal lifecycle and finance
 
@@ -113,7 +115,7 @@ Business boundary remains:
 
 The current main manifest contains migrations 001–025. No database application/acceptance is confirmed by this audit. The migration runner requires explicit database/environment/role confirmation, verifies migration checksums and ledger history, and is not automatically run by server startup.
 
-Calendar PR stack proposes sparse IDs 028, 030, 032, 033 and 035. PR #180 only changes migration-runner sequencing; it does not activate the new migrations. PR #181 adds schema/repository source; PR #187 adds deferred 035. These IDs must not be added to the active manifest or applied until:
+The final AP-01 candidate in PR #204 proposes 028 attachments, 029 calendar, 030 showing integrity, 031 no-show recontact, 032 event/property links, 033 calendar idempotency and 035 per-property feedback. All remain deferred/unregistered; active manifest stays 001–025. No AP-01 ID may be activated or applied until:
 1. #180 runner tests pass;
 2. full schema/repository diffs are reviewed in dependency order;
 3. a fresh disposable PostgreSQL 16 install and supported upgrade are both tested;
@@ -138,7 +140,7 @@ Buyer Matching and catalogue are source-wired through main; calendar is not. Dea
 
 ### P1 — docs have multiple generations
 
-The main catalog/source manifest in the cleanup branch has been refreshed to baseline f725d9b and tree counts 910/561/467/74. Several older route/wiring audits from Dec 11–12 contain claims that do not match the current first-slice runtime. Prefer exact current source and the refreshed main catalog; mark old route maps historical or reconcile them before using them as implementation instructions.
+The main catalog/source manifest in the cleanup branch has been refreshed to main/control snapshot 5d7f4682 and tree counts 911/242 docs/561 candidate/467 Event Core/74 Local Admin. Several older route/wiring audits from Dec 11–12 contain claims that do not match the current first-slice runtime. Prefer exact current source and the refreshed main catalog; mark old route maps historical or reconcile them before using them as implementation instructions.
 
 ### P1 — shortlist cannot complete its intended lifecycle
 
@@ -148,9 +150,9 @@ Buyer Matching's `presented` transition requires held-showing evidence, but cale
 
 Calendar PRs keep reminder enqueue disabled. Do not enable reminders until migration, worker registration, delivery, retry/dead-letter and duplicate-delivery behavior are accepted. Generic workflow modules do not prove an active workflow path.
 
-## 6. Recommended execution order
+## 6. Technical delivery reference (not the active work order)
 
-The following is a technical delivery order, not a new business-policy approval.
+The following is a historical technical acceptance sequence only. It does not override Release Control or authorize current work.
 
 ### Gate A — accept the current main baseline
 
@@ -259,7 +261,7 @@ No command above was executed during this audit. The commands are a prepared run
 - Local Admin `event-core-auth-proxy.mjs`, `server.mjs`, `public/app.js`.
 - Migration manifest `server/sql/migrations.manifest.json`.
 - Buyer Matching repository and PR #178 merge description.
-- PR #180–#188 metadata, dependency descriptions and acceptance boundaries.
+- PR #180–#204 metadata, dependency descriptions and acceptance boundaries; 15 open PRs remain Draft at this snapshot.
 - Refreshed catalog and source manifest in cleanup branch `chore/repository-cleanup-governance-2026-12-14`.
 - `docs/WORKING_AGREEMENT.md`, `docs/product/KEY_OS_PRODUCT_GUARDRAILS.md`, buyer-to-commission contract and acceptance plan.
 
@@ -272,4 +274,4 @@ No command above was executed during this audit. The commands are a prepared run
 **Tests:** authored coverage exists; execution/acceptance not established here.  
 **Release:** `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
-Next action: complete Gate A acceptance on the exact current main baseline before enabling the calendar stack.
+Current next action and gate authorization are defined only in Release Control. This audit does not authorize Gate A execution or calendar feature work.
