@@ -80,6 +80,13 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
       e.event_purpose,e.responsible_agent_id,e.attendance_result,e.created_by,e.version,l.responsible_user_id AS lead_responsible_user_id,
       COALESCE(c.name,'') AS contact_name,COALESCE(u.display_name,'') AS creator_name,
       COALESCE(ru.display_name,'') AS responsible_agent_name,
+      (SELECT jsonb_build_object('id',t.id,'title',t.title,'due_at',t.due_at,'status',t.status,
+          'assigned_to',t.assigned_to,'assignee_name',COALESCE(tu.display_name,''))
+       FROM key_interactions i
+       JOIN key_tasks t ON t.interaction_id=i.id
+       LEFT JOIN key_users tu ON tu.id=t.assigned_to
+       WHERE i.calendar_event_id=e.id
+       ORDER BY t.created_at DESC,t.id DESC LIMIT 1) AS follow_up_task,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('user_id',au.id,'name',au.display_name,'response',x.response) ORDER BY au.display_name)
         FROM key_calendar_event_attendees x JOIN key_users au ON au.id=x.user_id WHERE x.event_id=e.id),'[]'::jsonb) AS attendees,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.external_availability) ORDER BY pr.name,p.unit_number,p.id)

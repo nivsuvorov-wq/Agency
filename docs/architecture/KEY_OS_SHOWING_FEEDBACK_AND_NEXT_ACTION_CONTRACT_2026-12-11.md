@@ -72,7 +72,7 @@ For a completed held showing, the responsible agent can:
 - correct a previous per-property reaction only with a reason; the previous version remains in history;
 - submit with idempotent retry behavior and receive a clear result.
 
-The action is hidden for other agents and managers. The form must retain its idempotency key on retry, prevent double submission, and refresh the calendar after success. No-show recontact is not implemented by this stack.
+Feedback and next-task authoring are available only to the responsible agent. Other agents cannot author feedback. Managers have read-only oversight in the calendar: they can inspect per-property feedback history and the latest task linked to the showing (title, due date, status and assignee), but cannot submit or correct feedback. The responsible-agent form must retain its idempotency key on retry, prevent double submission, and refresh the calendar after success. No-show recontact is not implemented by this stack.
 
 ## 6. Deliberate limitations
 
@@ -82,4 +82,4 @@ The action is hidden for other agents and managers. The form must retain its ide
 
 ## 7. Verification boundary
 
-Source implementation and contract tests are authored in stacked PR #187 (including the event-level interaction/next-task work previously isolated in #185). They have not been executed. Do not claim runtime acceptance. GitHub Actions capacity is unavailable; disposable PostgreSQL, browser automation, workers and deployment have not been run. Runtime and production acceptance remain open.
+Source implementation and contract tests are authored in stacked PR #187 (including the event-level interaction/next-task work previously isolated in #185 and manager read-only oversight). The manager calendar projection exposes the latest showing-linked follow-up task and per-property feedback history. These changes have not been executed. Do not claim runtime acceptance. GitHub Actions capacity is unavailable; disposable PostgreSQL, browser automation, workers and deployment have not been run. Runtime and production acceptance remain open.
