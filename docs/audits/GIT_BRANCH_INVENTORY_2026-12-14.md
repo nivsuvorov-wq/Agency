@@ -5,6 +5,7 @@
 **Inventory capture main:** `5942cbbdbd8544e19a1263db88944985de4cf303` (live reconciliation after PR #208; #207 and #209 are included in current PR totals)  
 **Scope:** all Git branch refs returned by GitHub REST API, all PR records returned across two pages.
 > **Live comparison refresh (2026-12-14):** branch refs remain 233. Current main baseline for this comparison is `8676b02ae6925f8e8464b519fc1be147ab430b29`. The 13 open PRs were re-compared against their current declared base/head refs: #180 6/292; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/292; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/58 (ahead/behind). All remain Draft. Main-based candidates #180, #192 and #209 are diverged; stacked calendar/AP-01 PRs remain internally ahead-only. This branch-inventory commit itself is documentation-only; no branch ref other than main is changed.
+> **Ref SHA revalidation (2026-12-14):** Re-fetched all 233 live branch refs across three non-empty API pages. Inventory contains exactly 233 unique branch names; no missing or stale refs. All 232 non-main branch SHAs match the live GitHub heads; only `main` advanced through documentation-only inventory updates, now `d297662e87fa5518af57d15bee17fca1a78ec0ab`. Open-PR ahead/behind figures elsewhere in this file are historical to their stated comparison snapshot and must be refreshed before branch operations.
 
 ## Summary
 
