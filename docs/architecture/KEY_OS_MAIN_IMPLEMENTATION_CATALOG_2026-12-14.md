@@ -219,27 +219,27 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 6. Что реально готово, а что ещё нет
 
-| Capability ID | Рабочий участок | Текущее состояние | Не начинать заново |
-|---|---|---|
-| auth_sessions | Employee login/session | Source mounted; runtime acceptance отсутствует | Auth/session modules |
-| crm_leads_tasks_assignment_interactions | CRM leads/tasks/assignment/interactions | Source mounted; acceptance отсутствует | CRM repositories и handlers |
-| buyer_purchase_manual_intake | Buyer purchase manual intake | Source mounted; provider E2E не принят | Manual lead repository и purchase discriminator |
-| developer_project_property_catalogue | Developer catalogue | Event Core + Local Admin BFF route wired; acceptance pending | Catalogue repository, SQL 023, UI |
-| buyer_requirements_matching | Buyer matching | PR #178 merged: runtime/HTTP/BFF/UI source wired; tests authored but not run; migrations 024–025 registered but not applied; acceptance pending. PR #192 contains additional hardening, still Draft. | Existing matching domain/evaluator |
-| calendar_showings_feedback | Calendar/showings | Repositories source only | Calendar/showing modules |
-| booking_deal_lifecycle_documents | Booking/deal lifecycle | Partial repository/schema primitives | Deal/lifecycle/document repositories |
-| finance_core | Finance Core / commission | Schema/repository/read-model primitives exist but are not mounted; commission basis requires documentary evidence; no accepted payout workflow | Existing finance schema, repositories and CFO calculation core |
-| background_jobs | Background queue | SQL/repository/worker/scheduler source exists; separate entrypoints, not automatically started with HTTP server | Queue primitives |
-| cfo_cockpit | CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; not ledger-connected; tests not executed | Existing cockpit and finance kernel |
-| voice_transcription | Voice transcription | HTTP handler mounted; provider credentials, privacy and browser acceptance not verified | Existing transcription handler |
-| advanced_crm_search_saved_views_metadata_record_pages | Advanced CRM search / saved views / metadata / record pages | Source only; not mounted in current first-slice runtime | Existing search, saved-view, metadata and record-page modules |
-| object_capability_registry | Object capability registry | Multiple source versions exist; no canonical version selected or mounted | Existing registry implementations; do not create another |
-| marketing_campaign_spend_attribution_analytics | Marketing campaign / spend / attribution | Source only; no complete campaign → lead → receipt/ROMI loop | Existing marketing modules and read models |
-| crm_sales_analytics_agent_kpi | CRM sales analytics / agent KPI | Source only; not mounted in current first-slice runtime | Existing analytics and KPI modules |
-| attachments_storage_scanning | Attachments / storage / scanning | Source only; schema deferred; no accepted user workflow | Existing attachment/storage/scanner modules |
-| tochka_bank_statement_import | Tochka bank statement import | Source only; no live bank integration | Existing import/parser modules |
-| local_admin_postgres_repository_adapter | Local Admin PostgreSQL adapter | Source present but not used by current server entrypoint; Event Core remains canonical backend | Existing adapter; Local JSON remains synthetic demo only |
-| — | Full end-to-end buyer → commission | Not accepted; core buyer-to-matching is partially wired, downstream showing/deal/finance stages are not operational | Use existing components; close wiring and acceptance gaps |
+| Capability ID | Рабочий участок | Текущее состояние в main | Gate A checks | PR / provenance | Главный блокер / следующий gate |
+|---|---|---|---|---|---|
+| auth_sessions | Employee login/session | Source mounted; runtime acceptance отсутствует | A-05–A-13, A-44, A-49 — NOT RUN | Отдельный текущий PR не зарегистрирован; source baseline | Exact-SHA runtime, DB, browser и security acceptance; Actions/tests owner-locked |
+| crm_leads_tasks_assignment_interactions | CRM leads/tasks/assignment/interactions | Source mounted / partial; contacts repository composed, но `GET /api/crm/contacts` отвечает 404 | A-14–A-18, A-23–A-27, A-45, A-47 — NOT RUN | #209 OPEN/DRAFT — lead-read action gates и response minimization; RC-0.3 deferred | HTTP/browser positive-negative acceptance; contact workspace/API отсутствует; route/action contract deferred |
+| buyer_purchase_manual_intake | Buyer purchase manual intake | Source mounted / partial; provider E2E не принят | A-19–A-22, A-28, A-45 — NOT RUN | Отдельный текущий PR не зарегистрирован; source baseline | Provider/webhook ingress и duplicate-delivery E2E не приняты |
+| developer_project_property_catalogue | Developer catalogue | Event Core mounted; Local Admin BFF route wired; acceptance pending | A-29–A-34 — NOT RUN | #175 MERGED — BFF catalogue route; runtime/browser acceptance не следует из merge | Catalogue provenance, staleness и role-scope acceptance |
+| buyer_requirements_matching | Buyer matching | PR #178 merged: runtime/HTTP/BFF/UI source wired; migrations 024–025 registered, not applied; acceptance pending | A-35–A-43, A-46, A-48 — NOT RUN | #178 MERGED; #192 OPEN/DRAFT hardening; #209 OPEN/DRAFT read-policy overlap | PostgreSQL/SQL-JS parity, browser acceptance, migration gate; held-showing positive path depends on calendar |
+| calendar_showings_feedback | Calendar/showings | Repositories source only; not mounted in current CRM runtime/BFF | A-42/A-43 test only the fail-closed Buyer Matching dependency; calendar itself outside Gate A | #180–#184, #186–#187, #196, #201–#204 OPEN/DRAFT dependent stack | Runtime/BFF/UI not in main; migration chain deferred; no feature acceptance |
+| booking_deal_lifecycle_documents | Booking/deal lifecycle | Partial schema/repository primitives; not mounted | Outside Gate A | #151 CLOSED/UNMERGED historical provenance only | No accepted developer-confirmed booking, signed-contract→won or document workflow |
+| finance_core | Finance Core / commission | Schema/repository/read-model primitives exist but are not mounted | Outside Gate A | No current PR mapped | No operational finance API/workflow; documentary commission basis and reconciled payout acceptance absent |
+| background_jobs | Background queue | SQL/repository/worker/scheduler source exists; separate entrypoints, not automatically started with HTTP server | Outside Gate A | #151 CLOSED/UNMERGED historical workflow/worker provenance only | Worker registration, delivery, retry/dead-letter and duplicate-side-effect acceptance absent |
+| cfo_cockpit | CFO Cockpit | Isolated UI/calculation kernel/adapters/snapshot; not ledger-connected; tests not executed | Outside Gate A | No current PR mapped | Canonical finance ledger connection and reconciled operational data absent |
+| voice_transcription | Voice transcription | HTTP handler mounted; provider credentials, privacy and browser acceptance not verified | Outside Gate A | No current PR mapped | Provider/privacy/device acceptance absent |
+| advanced_crm_search_saved_views_metadata_record_pages | Advanced CRM search / saved views / metadata / record pages | Source only; not mounted in current first-slice runtime | Outside Gate A | No current PR mapped | No selected/mounted runtime route/UI or accepted user workflow |
+| object_capability_registry | Object capability registry | Multiple source versions exist; no canonical version selected or mounted | Outside Gate A | No current PR mapped | Select and reconcile one canonical version before any wiring; no parallel registry |
+| marketing_campaign_spend_attribution_analytics | Marketing campaign / spend / attribution | Source only; no complete campaign→lead→receipt/ROMI loop | Outside Gate A | No current PR mapped | End-to-end attribution and financial reconciliation absent |
+| crm_sales_analytics_agent_kpi | CRM sales analytics / agent KPI | Source only; not mounted in current first-slice runtime | Outside Gate A | No current PR mapped | Canonical metric definitions and reconciled data acceptance absent |
+| attachments_storage_scanning | Attachments / storage / scanning | Source only; schema deferred; no accepted user workflow | Outside Gate A | #151 CLOSED/UNMERGED historical provenance; #202/#204 OPEN/DRAFT AP-01 migration candidates | User workflow, storage/retention/scanning security acceptance absent; AP-01 deferred |
+| tochka_bank_statement_import | Tochka bank statement import | Source only; no live bank integration | Outside Gate A | No current PR mapped | Credentials, live bank connection, import and reconciliation acceptance absent |
+| local_admin_postgres_repository_adapter | Local Admin PostgreSQL adapter | Source present but not used by current server entrypoint; Event Core remains canonical backend | A-34 only checks demo-backend isolation; it does not accept this adapter | No current PR mapped | Current Local Admin entrypoint uses LocalJson in demo mode; adapter not operationally selected |
+| — | Full end-to-end buyer → commission | Not accepted; core buyer-to-matching is partially wired, downstream showing/deal/finance stages are not operational | Gate A does not cover complete lifecycle | See capability PRs above; open PRs remain candidates | End-to-end flow not accepted; Gate 0 and later gates remain incomplete |
 
 ## 7. Очередность разработки
 
