@@ -83,3 +83,38 @@ The source-contract test `crm-attachment-scan-gate.test.mjs` now reads the canon
 ## Activation gate
 
 Before activation, reconcile the runner/ledger semantics; review the canonical migration against the exact deployed schema history; then register 028 and 029 in one ordered manifest change with the updated runner fixture and PostgreSQL acceptance harness. Keep production storage and scanner disabled until the separate security and operational gates pass.
+
+
+## Follow-up access-control and lifecycle trace — 2026-12-14
+
+Reviewed the attachment repository, its tests, deal lifecycle evidence checks, storage adapter, current CRM HTTP handler and runtime composition against the owner-approved FIELD-02/FIELD-03 policies.
+
+### Access policy reconciled in this PR
+
+- Current lead owner: may list and manage attachments on assigned leads, contacts and deals, subject to the existing repository scope.
+- Immutable former booking agent: may list and download attachments belonging to that specific deal; may not upload, complete, review or delete them. This does not grant access to the originating lead/contact.
+- Manager: agency-wide attachment access; manager-only review and property attachment writes.
+- Property attachments: agent read requires a linked booked deal on a currently assigned lead, or a linked scheduled/completed showing where the agent is the current lead owner, responsible agent or attendee. Catalogue visibility alone is insufficient.
+- Agent list projection excludes reviewer identity/time, uploader identity and verification timestamp; actionable review status/note remain visible. Manager projection retains internal metadata.
+
+The attachment repository and its tests previously diverged from the approved policy: deal reads checked only current lead assignment; property reads checked only property existence; and agent list queries selected manager-only metadata. The repository now applies the approved read predicates and role-specific projection. The contradictory reassignment test was narrowed to an unrelated former agent who is neither current owner nor immutable booking agent; the separate former-booking-agent read-only test remains authoritative.
+
+### Signed-contract protection trace
+
+- contract_signed requires a manager-authorized lifecycle transition and a valid signedAt; an attachment is optional.
+- If evidence is supplied, the lifecycle repository requires that it is attached to the same deal, is available, has a clean scan verdict, SHA-256 and scan timestamp.
+- Attachment deletion checks the lifecycle evidence reference and rejects deletion of a referenced signed-contract file. The deferred retention/FK migrations provide the corresponding database-level guard when activated.
+- Manager document review is not a legal approval and is not a prerequisite for the signed milestone.
+- A previously issued download URL cannot be revoked by a later tombstone; the residual exposure is bounded by the signed URL TTL (default 120 seconds; adapter maximum 300 seconds).
+
+### Remaining findings — not silently changed
+
+1. ATT-AUTH-RACE-01 / P1 — parent reassignment vs signed URL issuance. createDownload() locks the attachment row, but authorizeParent() does not lock the lead/deal assignment rows. Under READ COMMITTED, a reassignment can commit after the scope SELECT and before signed URL issuance. A consistent parent-before-attachment lock order is needed across download, delete, upload completion and signed-evidence confirmation; do not patch this with an attachment-only lock because lifecycle confirmation already locks deal/lead before evidence and an inverted order can deadlock.
+2. ATT-CLEANUP-01 / P1 operational — physical object cleanup is best-effort. Delete commits a deleted tombstone before calling storage. On storage failure, API returns storageCleanupPending; list/download remain blocked, but no production-backed reconciliation worker or alerting was found in this slice. The private object can remain orphaned until cleanup is implemented.
+3. ATT-DELETE-POLICY-01 / owner decision — non-uploader deletion. Any agent with current write scope can request deletion of an attachment uploaded by another employee. The owner-approved policy record still marks uploader-only vs parent-scope deletion as unresolved; behavior was not changed.
+4. ATT-ROUTE-WIRING-01 / P0 acceptance — no active HTTP exposure. The inspected crm-http.mjs contains no attachment or deal-lifecycle routes and accepts no attachment/lifecycle repository dependency; first-slice-crm-runtime.mjs does not compose these repositories. The active server composition remains separately gated/unmounted. Repository code is not evidence of a live API.
+5. ATT-UPLOAD-CAPABILITY-01 / residual — reassignment cannot revoke an issued PUT URL. A short-lived quarantine upload capability remains usable until expiry. Completion rechecks current parent write scope and only clean promoted objects become downloadable; nevertheless, the old capability can still write a private quarantine object during its TTL.
+
+### Verification boundary
+
+Static source and test-contract review only. The updated repository/test files were committed to the PR branch, but Node tests, PostgreSQL, route/BFF integration, concurrency tests, browser acceptance and GitHub Actions were not run. No SQL was activated and no database was accessed.
