@@ -298,4 +298,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** review the current-main BFF raw-path canonicalization gap against the closed-unmerged PR #153 proposal and record the smallest evidence-backed disposition in the existing route matrix / Release Control. The 17-caller acceptance crosswalk is now recorded; PR #209 remains the single Draft RC-0.3 candidate, with #192 preserved as a distinct but overlapping Draft candidate. All tests remain NOT_RUN. No Actions or tests are to be run.
+**Immediate next action:** review PR #209 against the completed 17-caller crosswalk: verify each candidate action/projection change against current-main callers and record any residual mismatch. Preserve #192 as a distinct overlapping Draft candidate; do not merge or rebase either branch until a common-base reconciliation is explicitly bounded. All tests remain NOT_RUN. No Actions or tests are to be run.
