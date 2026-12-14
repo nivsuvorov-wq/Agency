@@ -135,6 +135,12 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 Нельзя считать реализованными: developer booking confirmation, one-deal-per-booking, immutable booked-agent snapshot, signed-contract → `won`, document handoff и lifecycle transitions. Не писать их с нуля до проверки существующих modules и миграций.
 
+### 4.7.1 A-04 source correction — developer-owned inventory boundary (2026-12-14)
+
+The bounded A-04 source patch removes catalogue writes from `deal-lifecycle-repository.mjs`. Deal completion/cancellation may append agency lifecycle facts and audit events, but must never change `key_properties.status`, append `key_property_history`, or emit a property lifecycle audit. Developer reservation and inventory status remain external authoritative facts.
+
+A static regression assertion was added to `deal-lifecycle-repository.test.mjs` to reject those inventory-write patterns. This patch is on draft PR and is **not in main** until merged. It does not mount deal lifecycle routes, activate lifecycle migrations, or establish booking/lifecycle runtime acceptance. A-04 remains bounded to source-contract correction at this step; the full developer-confirmed booking → signed-contract workflow remains not accepted.
+
 ### 4.8 Finance Core / commissions / agent payouts
 
 **SOURCE + SCHEMA PRIMITIVES / NOT MOUNTED**
