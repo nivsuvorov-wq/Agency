@@ -722,13 +722,13 @@ document.addEventListener('submit', async event => {
     const body={
       idempotencyKey:feedbackForm.dataset.requestId||(feedbackForm.dataset.requestId=crypto.randomUUID()),
       calendarEventId:feedbackForm.dataset.calendarEventId,channel:'meeting',direction:data.get('direction'),
-      occurredAt:new Date().toISOString(),outcome:data.get('outcome'),notes:data.get('notes')||'',
+      occurredAt:feedbackForm.dataset.occurredAt||(feedbackForm.dataset.occurredAt=new Date().toISOString()),outcome:data.get('outcome'),notes:data.get('notes')||'',
       nextTask:{title:data.get('taskTitle'),dueAt:dueAt.toISOString(),priority:'normal'}
     };
     button.disabled=true;
     try{
       await crmRequest('/api/crm/leads/'+encodeURIComponent(feedbackForm.dataset.leadId)+'/interactions',{method:'POST',body});
-      delete feedbackForm.dataset.requestId;toast('Впечатление и следующая задача сохранены.');
+      delete feedbackForm.dataset.requestId;delete feedbackForm.dataset.occurredAt;toast('Впечатление и следующая задача сохранены.');
       await loadCalendarEvents();await loadCrmWorkspace();
     }catch(error){toast(error.message,'error');}
     finally{if(button.isConnected)button.disabled=false;}
@@ -763,7 +763,7 @@ document.addEventListener('submit', async event => {
 });
 document.addEventListener('input',event=>{
   if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
-  if(event.target.form?.matches('[data-showing-feedback-form]'))delete event.target.form.dataset.requestId;
+  if(event.target.form?.matches('[data-showing-feedback-form]')){delete event.target.form.dataset.requestId;delete event.target.form.dataset.occurredAt;}
 });
 document.addEventListener('change',event=>{
   if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
