@@ -218,3 +218,13 @@ test('upload completion locks parent and lead before claiming attachment row',()
  assert.ok(parentLock>=0&&attachmentLock>parentLock,
   'parent/lead lock must precede attachment claim lock');
 });
+
+
+test('attachment authorization locks the parent scope for metadata listing',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async list(principal,{parentType,parentId,limit=50}={})');
+ const end=source.indexOf('async createUploadIntent(',start);
+ const method=source.slice(start,end);
+ assert.ok(method.includes('authorizeParent(client,principal,parentType,parentId,false,{lock:true})'),
+  'listing must hold parent authorization locks through metadata retrieval');
+});
