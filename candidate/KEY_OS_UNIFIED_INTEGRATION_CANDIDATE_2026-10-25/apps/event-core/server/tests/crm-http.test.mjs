@@ -630,3 +630,15 @@ test('buyer matching rejects unsupported roles even when a repository is injecte
   const response = await admin.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
   assert.equal(response.status, 403);
 });
+
+
+test('buyer matching returns not found for a lead outside the repository scope', async () => {
+  const buyerMatchingRepository = {
+    async get() { return null; },
+    async suggest() { return null; }
+  };
+  const agent = harness({ buyerMatchingRepository });
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
+  assert.equal(response.status, 404);
+  assert.equal(response.body.error, 'not_found');
+});
