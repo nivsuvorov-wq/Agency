@@ -7,9 +7,9 @@
 ## Executive result
 
 The 15 branches are not all disposable. After the archive and identity-spike checks, they divide into:
-- **Superseded by newer main source or a newer isolated spike:** 8 branches.
+- **Superseded by newer main source or a newer isolated spike:** 10 branches.
 - **Historical/duplicate documentation:** 4 branches (two policy-draft refs and two identical catalogue-review refs).
-- **Preserve for explicit follow-up:** 3 branches because they contain separate finance work or maintenance/security workflow decisions.
+- **Preserve for explicit follow-up:** 1 branch with a potentially useful finance UI variant that needs a dedicated comparison.
 
 No branch was deleted, no code was merged, and no tests were run as part of this review.
 
@@ -17,7 +17,7 @@ No branch was deleted, no code was merged, and no tests were run as part of this
 
 | Branch | Unique contribution / comparison with main | Disposition |
 |---|---|---|
-| `chore/repair-event-core-server-lockfile` | Adds a dedicated GitHub Actions workflow that runs `npm install --package-lock-only` and commits the lockfile back to its own branch. No equivalent workflow exists in main. It requests `contents: write`. | **PRESERVE / REVIEW.** One-off maintenance automation, not runtime code. Do not merge without checking package-lock drift and narrowing/approving write permissions. |
+| `chore/repair-event-core-server-lockfile` | Adds a one-off GitHub Actions workflow that regenerates the Event Core server lockfile and checksum manifest, committing back to its own branch with `contents: write`. Main now has a refreshed lockfile manifest and a source-tree CI workflow that verifies all three lockfiles; the old workflow's maintenance outcome is superseded. | **SUPERSEDED BY MAIN.** No need to merge a write-enabled repair workflow. Preserve branch history; no runtime feature is lost. |
 | `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | Four policy/contract documents changed. Lead-assignment contract blob is identical to v3 branch; current main decision register contains later owner decisions and updated status. | **HISTORICAL.** Keep as provenance; do not merge draft policy text blindly. |
 | `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | Contains the same lead-assignment contract as v2, plus a decision-register edit and old repository-status changes. Main decision register now labels earlier proposal as historical and records owner decisions. | **HISTORICAL / SUPERSEDED.** No new runtime behavior. Preserve history; no need to port old wording. |
 | `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | Source `legacy-preflight.mjs`, PostgreSQL acceptance test, and integration workflow are present in main; the source file SHA and PostgreSQL test/workflow SHAs match main exactly. Branch's test file is an older version than main. | **SUPERSEDED BY MAIN.** No unique implementation to port. Technical deletion candidate after owner approval. |
@@ -30,7 +30,7 @@ No branch was deleted, no code was merged, and no tests were run as part of this
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | Contains a static catalogue review document. | **PRESERVE AS UNVERIFIED HISTORY.** The review's source attribution is incorrect; see corrected copy below. |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | Contains the exact same catalogue-review blob as the v1 branch (same Git SHA). | **DUPLICATE OF V1.** Keep one canonical historical copy; no second copy needed. |
 | `ops/rebuild-normalized-archive-v1` | 31 commits ahead; 15 changed files including normalized release ZIP/checksum, older authz/CRM HTTP versions, CI changes, and a PostgreSQL session resolver spike. Main authz and session proof are newer. Binary ZIP inventory: 196 entries in each archive, identical path sets, no branch-only/main-only entries, and only four entries with different CRC/size (`authz.mjs`, `crm-http.mjs`, `authz.test.mjs`, `crm-http.test.mjs`). Branch lockfile checksum manifest agrees for the Event Core root lockfile but differs for server and Local Admin lockfiles from main. | **SUPERSEDED / TECHNICAL BRANCH-RETIREMENT CANDIDATE.** The branch archive adds no paths and the differing entries are older source/test snapshots; its lockfile checksum manifest is stale relative to main. Do not replace main archive or source. No content needs porting; retire the branch only after owner approval. |
-| `spike/opaque-session-proof-v3` | Contains an older opaque-session proof and a dedicated spike workflow. Main's resolver has since gained idle-expiry enforcement and CSRF token-hash loading; the branch resolver lacks these. | **IMPLEMENTATION SUPERSEDED; WORKFLOW REVIEW.** Do not replace main's stronger proof. The branch-only workflow may be reviewed separately if CI capacity and need justify it. It is absent from main; it is a test-only workflow for the isolated spike, not production authentication wiring. |
+| `spike/opaque-session-proof-v3` | Contains an older opaque-session proof and a dedicated test workflow. Main's resolver has since gained idle-expiry enforcement and CSRF token-hash loading; the branch resolver lacks these. Main's current source-tree CI already has a `session-resolver-spike` job with unit and PostgreSQL 16 acceptance for the same spike. | **SUPERSEDED BY MAIN.** Both implementation and workflow are replaced by the current main spike and CI job. Do not port either. |
 | `spike/postgres-trusted-session-resolver` | Adds an older candidate-path PostgreSQL cookie resolver. Main has a newer standalone session proof and authz composition; main's proof includes idle timeout and CSRF hash loading. | **SUPERSEDED SECURITY SPIKE.** Preserve history; no direct port. |
 
 ## Important source correction: catalogue review
@@ -57,10 +57,9 @@ The copy prominently warns that its PR attribution is wrong and its technical fi
 
 1. Preserve the contact-identity review spike and cutover plan as the current design source; if resumed, reconcile its one-to-many identity model with the canonical schema and approve a single writer cutover. Do not port the old warning-table branch.
 2. Keep the current main normalized archive; no unique paths from the old branch archive need to be ported.
-3. Decide whether the lockfile repair workflow is still needed; prefer a narrow one-time maintenance action over a permanent write-enabled workflow.
-4. Keep CFO cockpit separate until the core 10-person CRM workflow is accepted.
-5. Mark workflow persistence and developer handoff as deferred source capabilities; do not activate their migrations as part of the current first release.
-6. Only after owner approval, remove branches proven superseded. No branch deletion was performed here.
+3. Keep the CFO UI variant for a separate finance review; do not mix it into the CRM release. Compare its null/unknown handling with the current CFO app before deciding whether any behavior is missing.
+4. Mark workflow persistence and developer handoff as deferred source capabilities; do not activate their migrations as part of the current first release.
+5. Only after owner approval, remove branches proven superseded. No branch deletion was performed here.
 
 ## Additional details from preserved-branch review
 
