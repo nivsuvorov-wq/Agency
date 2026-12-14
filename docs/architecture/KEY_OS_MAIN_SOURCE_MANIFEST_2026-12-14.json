@@ -52,92 +52,491 @@
     {
       "id": "auth_sessions",
       "status": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED",
-      "catalog_section": "§4.1"
+      "catalog_section": "§4.1",
+      "evidence_register": {
+        "acceptance_scope": "Gate A matrix; A-01 through auth/session checks",
+        "acceptance_status": "NOT_RUN",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.1"
+          ],
+          [
+            "docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md",
+            "Gate A checks; PREPARED / NOT EXECUTED"
+          ],
+          [
+            "docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md",
+            "auth/session test-source inventory"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "crm_leads_tasks_assignment_interactions",
       "status": "SOURCE_MOUNTED_PARTIAL_NOT_ACCEPTED",
-      "catalog_section": "§4.2"
+      "catalog_section": "§4.2",
+      "evidence_register": {
+        "acceptance_scope": "Gate A matrix; route/action evidence is static only",
+        "acceptance_status": "NOT_RUN",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.2"
+          ],
+          [
+            "docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md",
+            "CRM checks; PREPARED / NOT EXECUTED"
+          ],
+          [
+            "docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md",
+            "17-caller current-main crosswalk; RC-0.3 deferred"
+          ],
+          [
+            "docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md",
+            "positive/negative source inventory"
+          ]
+        ],
+        "prs": [
+          {
+            "number": 209,
+            "status": "OPEN_DRAFT",
+            "scope": "lead-read action gates and response minimization; not merged or accepted"
+          }
+        ]
+      }
     },
     {
       "id": "buyer_purchase_manual_intake",
       "status": "SOURCE_MOUNTED_PARTIAL_PROVIDER_E2E_NOT_ACCEPTED",
-      "catalog_section": "§4.3"
+      "catalog_section": "§4.3",
+      "evidence_register": {
+        "acceptance_scope": "Gate A matrix; provider ingress E2E is separate",
+        "acceptance_status": "NOT_RUN; PROVIDER_E2E_NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.3"
+          ],
+          [
+            "docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md",
+            "manual intake checks; PREPARED / NOT EXECUTED"
+          ],
+          [
+            "docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md",
+            "manual purchase lead caller; provider ingress remains separate"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "developer_project_property_catalogue",
       "status": "EVENT_CORE_MOUNTED_BFF_ROUTE_WIRED_NOT_ACCEPTED",
-      "catalog_section": "§4.4"
+      "catalog_section": "§4.4",
+      "evidence_register": {
+        "acceptance_scope": "Gate A matrix; route/UI source evidence only",
+        "acceptance_status": "NOT_RUN",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.4"
+          ],
+          [
+            "docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md",
+            "catalogue checks; PREPARED / NOT EXECUTED"
+          ],
+          [
+            "docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md",
+            "catalogue caller/method/role crosswalk"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "buyer_requirements_matching",
       "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN_NOT_ACCEPTED; TESTS_AUTHORED_NOT_RUN; MIGRATIONS_024_025_REGISTERED_NOT_APPLIED; HARDENING_PR_192_DRAFT",
-      "catalog_section": "§4.5"
+      "catalog_section": "§4.5",
+      "evidence_register": {
+        "acceptance_scope": "Gate A matrix; SQL/JS parity, PostgreSQL and browser acceptance remain NOT_RUN",
+        "acceptance_status": "NOT_RUN; MIGRATIONS_024_025_NOT_APPLIED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.5"
+          ],
+          [
+            "docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md",
+            "Buyer Matching checks; PREPARED / NOT EXECUTED"
+          ],
+          [
+            "docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md",
+            "Buyer Matching read/action crosswalk"
+          ],
+          [
+            "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md",
+            "PR #178 merged; PR #192 Draft; #209 overlap disposition"
+          ]
+        ],
+        "prs": [
+          {
+            "number": 178,
+            "status": "MERGED",
+            "scope": "Buyer Matching V2 source integration in main; runtime acceptance not implied"
+          },
+          {
+            "number": 192,
+            "status": "OPEN_DRAFT",
+            "scope": "Buyer Matching hardening; not merged or tested"
+          }
+        ]
+      }
     },
     {
       "id": "calendar_showings_feedback",
       "status": "SOURCE_ONLY_NOT_MOUNTED",
-      "catalog_section": "§4.6"
+      "catalog_section": "§4.6",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; source-only/PR candidates",
+        "acceptance_status": "NOT_MOUNTED; NOT_ACCEPTED; TESTS_NOT_RUN",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.6"
+          ],
+          [
+            "docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md",
+            "§3 calendar/showing flow and §4 migration boundary"
+          ],
+          [
+            "docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md",
+            "§5 PR dependency stack"
+          ],
+          [
+            "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md",
+            "calendar/showing PR dispositions and deferred migrations"
+          ]
+        ],
+        "prs": [
+          {
+            "number": 180,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 181,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 182,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 183,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 184,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 186,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 187,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 196,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 201,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 202,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          },
+          {
+            "number": 204,
+            "status": "OPEN_DRAFT",
+            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+          }
+        ]
+      }
     },
     {
       "id": "booking_deal_lifecycle_documents",
       "status": "PARTIAL_SCHEMA_AND_REPOSITORIES_NOT_MOUNTED",
-      "catalog_section": "§4.7"
+      "catalog_section": "§4.7",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; partial schema/repositories only",
+        "acceptance_status": "NOT_MOUNTED; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.7"
+          ],
+          [
+            "docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md",
+            "§3 booking/deal flow and §5 blockers"
+          ],
+          [
+            "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md",
+            "product boundary: developer-confirmed booking; won = manager-confirmed signed contract"
+          ]
+        ],
+        "prs": [
+          {
+            "number": 151,
+            "status": "CLOSED_UNMERGED_HISTORICAL",
+            "scope": "historical source/provenance; unique code ancestry is represented in main; not an active candidate"
+          }
+        ]
+      }
     },
     {
       "id": "finance_core",
       "status": "SCHEMA_REPOSITORIES_NOT_MOUNTED",
-      "catalog_section": "§4.8"
+      "catalog_section": "§4.8",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; no operational finance workflow",
+        "acceptance_status": "NOT_MOUNTED; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.8"
+          ],
+          [
+            "docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md",
+            "§3 commission/payout flow and §5 blockers"
+          ],
+          [
+            "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md",
+            "Gate 4 boundary; documentary commission basis"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "background_jobs",
       "status": "SCHEMA_REPOSITORY_WORKER_SCHEDULER_PRESENT_SEPARATE_ENTRYPOINTS",
-      "catalog_section": "§4.9"
+      "catalog_section": "§4.9",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; worker entrypoints not operationally accepted",
+        "acceptance_status": "SEPARATE_ENTRYPOINTS; WORKER_ACCEPTANCE_NOT_RUN",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.9"
+          ],
+          [
+            "docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md",
+            "§3 background jobs and §5 reminders/automation"
+          ]
+        ],
+        "prs": [
+          {
+            "number": 151,
+            "status": "CLOSED_UNMERGED_HISTORICAL",
+            "scope": "historical workflow/worker source provenance; not an active candidate"
+          }
+        ]
+      }
     },
     {
       "id": "cfo_cockpit",
       "status": "ISOLATED_UI_AND_CALCULATION_CORE_NOT_LEDGER_CONNECTED",
-      "catalog_section": "§4.11"
+      "catalog_section": "§4.11",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; isolated UI/calculation kernel",
+        "acceptance_status": "NOT_LEDGER_CONNECTED; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.11"
+          ],
+          [
+            "docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md",
+            "§3 management reporting and §5 finance blockers"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "voice_transcription",
       "status": "HTTP_HANDLER_MOUNTED_PROVIDER_AND_BROWSER_ACCEPTANCE_NOT_VERIFIED",
-      "catalog_section": "§4.9"
+      "catalog_section": "§4.9",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; provider/browser acceptance not verified",
+        "acceptance_status": "NOT_VERIFIED; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.9"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "advanced_crm_search_saved_views_metadata_record_pages",
       "status": "SOURCE_ONLY_NOT_MOUNTED",
-      "catalog_section": "§4.10"
+      "catalog_section": "§4.10",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; source-only modules",
+        "acceptance_status": "NOT_MOUNTED; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.10"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "object_capability_registry",
       "status": "MULTIPLE_SOURCE_VERSIONS_NOT_SELECTED_OR_MOUNTED",
-      "catalog_section": "§4.10"
+      "catalog_section": "§4.10",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; multiple source versions not selected",
+        "acceptance_status": "NOT_SELECTED; NOT_MOUNTED; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.10"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "marketing_campaign_spend_attribution_analytics",
       "status": "SOURCE_ONLY_NOT_END_TO_END",
-      "catalog_section": "§4.9"
+      "catalog_section": "§4.9",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; no end-to-end loop",
+        "acceptance_status": "SOURCE_ONLY; NOT_END_TO_END; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.9"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "crm_sales_analytics_agent_kpi",
       "status": "SOURCE_ONLY_NOT_MOUNTED",
-      "catalog_section": "§4.10"
+      "catalog_section": "§4.10",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; source-only modules",
+        "acceptance_status": "NOT_MOUNTED; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.10"
+          ],
+          [
+            "docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md",
+            "§3 management reporting boundary"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "attachments_storage_scanning",
       "status": "SOURCE_ONLY_DEFERRED_SCHEMA_NO_ACCEPTED_USER_FLOW",
-      "catalog_section": "§4.9"
+      "catalog_section": "§4.9",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; source only and AP-01 schema deferred",
+        "acceptance_status": "DEFERRED_SCHEMA; NO_ACCEPTED_USER_FLOW",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.9"
+          ],
+          [
+            "docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md",
+            "§4 AP-01 migration boundary"
+          ],
+          [
+            "docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md",
+            "§5 AP-01 candidate stack"
+          ],
+          [
+            "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md",
+            "PR #202/#204 deferred migration disposition"
+          ]
+        ],
+        "prs": [
+          {
+            "number": 151,
+            "status": "CLOSED_UNMERGED_HISTORICAL",
+            "scope": "historical attachment module source/provenance"
+          },
+          {
+            "number": 202,
+            "status": "OPEN_DRAFT",
+            "scope": "AP-01 attachment migration candidate"
+          },
+          {
+            "number": 204,
+            "status": "OPEN_DRAFT",
+            "scope": "AP-01 deferral/reconciliation candidate"
+          }
+        ]
+      }
     },
     {
       "id": "tochka_bank_statement_import",
       "status": "SOURCE_ONLY_NO_LIVE_BANK_INTEGRATION",
-      "catalog_section": "§4.8"
+      "catalog_section": "§4.8",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; no live bank integration",
+        "acceptance_status": "SOURCE_ONLY; NO_LIVE_INTEGRATION; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.8"
+          ]
+        ],
+        "prs": []
+      }
     },
     {
       "id": "local_admin_postgres_repository_adapter",
       "status": "SOURCE_PRESENT_NOT_USED_BY_CURRENT_SERVER_ENTRYPOINT",
-      "catalog_section": "§3"
+      "catalog_section": "§3",
+      "evidence_register": {
+        "acceptance_scope": "Outside Gate A matrix; adapter not used by current server entrypoint",
+        "acceptance_status": "NOT_USED_BY_CURRENT_SERVER_ENTRYPOINT; NOT_ACCEPTED",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§3 canonical backend boundary"
+          ]
+        ],
+        "prs": []
+      }
     }
   ],
   "business_scope": {
@@ -217,5 +616,10 @@
     "accepted": "May be used only when the exact candidate SHA has passed its required acceptance and Release Control records that evidence.",
     "draft_pr": "Candidate/provenance only; not main implementation and not accepted."
   },
-  "capability_linkage_rule": "Each capability ID maps to the row with the same ID in KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md §6. The catalog is the human-readable source of truth; this manifest is its machine-readable mirror."
+  "capability_linkage_rule": "Each capability ID maps to the row with the same ID in KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md §6. The catalog is the human-readable source of truth; this manifest is its machine-readable mirror.",
+  "evidence_register_semantics": {
+    "acceptance_status": "Static evidence classification only. NOT_RUN/NOT_ACCEPTED cannot be upgraded without exact-SHA execution evidence and Release Control update.",
+    "related_prs": "PR metadata/disposition is controlled by Release Control and Repository Cleanup Inventory. OPEN_DRAFT and historical PRs are not accepted implementation.",
+    "evidence_docs": "Document paths and section labels point to the existing authoritative or specialist evidence; this manifest does not replace those documents."
+  }
 }
