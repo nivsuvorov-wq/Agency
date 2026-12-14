@@ -71,7 +71,7 @@ test('held showing exposes responsible-agent per-property feedback with version 
   assert.match(app, /calendar\/events\/'.*\/property-feedback/);
 });
 
-test('only the current responsible agent sees held-showing feedback and next-task form', () => {
+test('only the current responsible agent sees the held-showing feedback and next-task authoring form', () => {
   assert.match(app, /item\.responsible_agent_id===crmState\.user\.id&&item\.lead_responsible_user_id===crmState\.user\.id&&isShowing&&item\.status==='completed'&&item\.attendance_result==='held'/);
   assert.match(app, /data-showing-feedback-form/);
   assert.match(app, /calendarEventId:feedbackForm\.dataset\.calendarEventId/);
@@ -79,4 +79,12 @@ test('only the current responsible agent sees held-showing feedback and next-tas
   assert.match(app, /\/api\/crm\/leads\/\+encodeURIComponent\(feedbackForm\.dataset\.leadId\)\+'\/interactions'/);
   assert.match(app, /feedbackForm\.dataset\.requestId\|\|\(feedbackForm\.dataset\.requestId=crypto\.randomUUID\(\)\)/);
   assert.match(app, /occurredAt:feedbackForm\.dataset\.occurredAt\|\|\(feedbackForm\.dataset\.occurredAt=new Date\(\)\.toISOString\(\)\)/);
+});
+
+test('manager can inspect held-showing property feedback in read-only mode', () => {
+  assert.match(app, /canViewFeedback=canRecordFeedback\|\|\(manager&&isShowing&&item\.status==='completed'&&item\.attendance_result==='held'\)/);
+  assert.match(app, /if\(manager\)return '<article class="crm-panel crm-showing-property-feedback crm-showing-property-feedback-readonly">/);
+  assert.match(app, /manager\?'Просмотреть обратную связь':'Зафиксировать реакцию по объектам'/);
+  assert.match(app, /data-property-feedback-form/);
+  assert.match(app, /canRecordFeedback\?'<form class="crm-panel crm-showing-feedback-form"/);
 });
