@@ -53,7 +53,9 @@ The copy prominently warns that its PR attribution is wrong and its technical fi
 - Main has `010_task_assignment_version.sql`; the contact identity branch's proposed migration 010 therefore cannot be applied under its current name.
 - Main's standalone PostgreSQL session resolver is more complete than the older spike branches; neither spike branch authorizes production login/session lifecycle.
 
-## Recommended next actions
+## Historical recommendations — not the active work order
+
+> These recommendations were recorded during the branch review. They are not a current backlog and do not authorize implementation or branch deletion. Follow Release Control for task order.
 
 1. Preserve the contact-identity review spike and cutover plan as the current design source; if resumed, reconcile its one-to-many identity model with the canonical schema and approve a single writer cutover. Do not port the old warning-table branch.
 2. Keep the current main normalized archive; no unique paths from the old branch archive need to be ported.
