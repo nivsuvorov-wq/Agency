@@ -1027,5 +1027,9 @@
     "release_status": "INTERNAL_ONLY",
     "node_engine_policy": "Local Admin and Event Core server package/lockfile metadata declare node >=22; CI validates 22.23.4, 24.x and 26.x.",
     "lockfile_integrity": "Current SHA-256 manifest for the three package lockfiles verified by the passing source-tree workflow."
-  }
+  },
+  "manifest_scope": "HISTORICAL_CANDIDATE_SNAPSHOT_2026-10-25; file hashes and test evidence describe the preserved source package at that time, not the current main tree or current acceptance status.",
+  "current_main_source_of_truth": "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+  "current_main_machine_manifest": "docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json",
+  "note": "Do not use this historical candidate manifest to infer current main file inventory, current wiring, or current CI/test status."
 }
