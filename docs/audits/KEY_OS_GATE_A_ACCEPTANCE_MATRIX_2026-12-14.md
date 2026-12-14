@@ -1,10 +1,10 @@
 # KEY OS — Gate A acceptance matrix (reference only)
 
-> **REFERENCE MATRIX ONLY — PREPARED / NOT EXECUTED.** “Gate A” is a legacy label used by this acceptance matrix, not the current Release Control gate or task order. Do not run its commands, migrations, browser checks or CI until Release Control explicitly authorizes that exact work. The sole active work order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is unchanged in application source through current main/control snapshot `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. No PASS is claimed.
+> **REFERENCE MATRIX ONLY — PREPARED / NOT EXECUTED.** “Gate A” is a legacy label used by this acceptance matrix, not the current Release Control gate or task order. Do not run its commands, migrations, browser checks or CI until Release Control explicitly authorizes that exact work. The sole active work order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is unchanged in application source through main merge commit `374fd99797cc529fe2400143d2f97049061972bf`; intervening changes are documentation and repository cleanup. The earlier `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` remains the source snapshot used to prepare this matrix. No PASS is claimed.
 
 **Date:** 2026-12-14  
 **Scope:** current `main` baseline only; Event Core auth/CRM, Local Admin, developer catalogue and Buyer Matching V2.  
-**Code baseline SHA:** `f725d9b932b00126ba36fc9d2db1870830186aaf`; **current main/control snapshot:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`.  
+**Code baseline SHA:** `f725d9b932b00126ba36fc9d2db1870830186aaf`; **main after documentation/cleanup merges:** `374fd99797cc529fe2400143d2f97049061972bf`.  
 **Architecture reference:** `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md`.  
 **Status:** PREPARED / NOT EXECUTED. No test, database migration, browser flow or CI job is claimed as passed.
 
