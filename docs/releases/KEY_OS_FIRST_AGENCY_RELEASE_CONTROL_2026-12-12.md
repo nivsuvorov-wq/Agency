@@ -48,7 +48,7 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 
 The complete live branch listing returned **233 unique refs over four pages**. The two refs added after the 231-ref inventory are:
 - `fix/rc03-lead-read-action-enforcement-2026-12-14` — closed-unmerged PR #207; 24 commits ahead / 18 behind main; preserve until its unique commits are confirmed represented by #209.
-- `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` — open PR #209 head; 17 commits ahead / 0 behind main; active candidate.
+- `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` — open PR #209 head at `4fde20505a3b763a520dc8e7acd64f4538d21825`; 21 commits ahead / 8 behind main after documentation synchronization; GitHub reports mergeable, but base reconciliation is required before merge.
 
 The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/history refs retain their existing semantic classifications in `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` and `docs/audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md`. These are provenance evidence, not work queues.
 
@@ -57,7 +57,7 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 **Retirement blocker:** the connected GitHub toolset currently has no branch-delete operation. No branch deletion can be executed from this session. This does not justify leaving branch state ambiguous: candidates are classified above, but physical retirement remains BLOCKED until a safe deletion capability is available. Do not use force ref updates as a substitute for deletion.
 
 **Remaining candidate work — not part of repository cleanup**
-- PR #207 is closed unmerged and superseded by PR #209; its branch remains preserved pending final unique-commit check. PR #209 is the current Draft RC-0.3 security candidate: named-action enforcement for lead list/detail, Buyer Matching read and Event Core-only contact detail. Tests are authored, NOT_RUN; keep Draft until the agreed Actions reset.
+- PR #207 is closed unmerged and superseded by PR #209; its branch remains preserved pending final unique-commit check. PR #209 is the current Draft RC-0.3 security candidate: named-action enforcement for lead list/detail, Buyer Matching read and Event Core-only contact detail. Tests are authored, NOT_RUN; keep Draft until exact-head acceptance can run after Actions recovery.
 - PR #192 is the single Buyer Matching hardening candidate. Its source/tests are authored but not executed; refresh its base against current `main` before review.
 - PR #196 is a distinct event-level feedback/next-task candidate and remains DIRTY (12 ahead / 42 behind #187). Preserve it until its base conflict is reconciled; do not force-push or close it.
 - PRs #180–#187 and #201–#204 remain dependent calendar/showing/attachment candidates. Do not merge intermediate states independently; #204 keeps all AP-01 migrations deferred and the active manifest at 001–025.
