@@ -246,7 +246,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      const downstream=await client.query(
       `SELECT
          EXISTS(SELECT 1 FROM key_interactions WHERE calendar_event_id=$1::uuid) AS has_linked_interaction,
-         EXISTS(SELECT 1 FROM key_tasks WHERE calendar_event_id=$1::uuid AND status<>'cancelled') AS has_active_event_task`,
+         EXISTS(SELECT 1 FROM key_interactions i JOIN key_tasks t ON t.interaction_id=i.id WHERE i.calendar_event_id=$1::uuid AND t.status<>'cancelled') AS has_active_event_task`,
       [eventId]
      );
      if(downstream.rows[0].has_linked_interaction||downstream.rows[0].has_active_event_task){
