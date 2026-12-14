@@ -841,6 +841,25 @@ This batch covers the next ten commits inspected in the pre-application-source-b
 
 **Batch result:** 10/10 SHAs checked; all have exactly one parent; 9 have documentation-tree changes and 1 is empty/no-op; 6 are exact members of merged PR #43 and 4 are exact members of merged PR #26; 0 application-source changes. PR #43 is titled “docs: reconcile CRM architecture, permissions and identity evaluation”; PR #26 is titled “docs: high-performance real estate agency operating model”. Both PRs are closed as merged and report merge commit `ea09a46df4c1984426d6d4fdcd8368dd6509b4b8`. These commits are historical PR-owned commits, not direct-main unassociated commits. No deletion or history rewrite is proposed.
 
+### 13.1E Historical-prefix SHA inventory — earliest repository foundation slice (10 commits)
+
+This is the oldest ten-commit slice reachable from the application-source baseline, checked oldest-to-newest. For each SHA, the GitHub commit record, parent list, changed-file list and commit-to-PR association were inspected. The eight non-merge commits associated with PR #1 were corroborated against the complete eight-commit PR commit list.
+
+| SHA | Parent count | Changed path / observed tree effect | PR association | Classification / disposition |
+|---|---:|---|---|---|
+| `9c78821407b3f1dcea2049195693b9484d8ca400` | 0 | Added `README.md` (+2) | No PR association | Repository root / initial commit. Retain as the root of repository history; not a deletion candidate. |
+| `3b0d221571738145a07a7b86b041f8639168f509` | 1 | `README.md` (+32/-2) | #1; exact PR commit-list membership | Repository purpose and safety-boundary documentation. Retain as merged-PR provenance. |
+| `efef4618e9c442c1d8fd19eb484a3029c8c46cf5` | 1 | Added `.gitignore` (+46) | #1; exact PR commit-list membership | Repository foundation / ignore rules. Retain. |
+| `e8324d0cf163218a5d50081058111265a4234750` | 1 | Added `.editorconfig` (+12) | #1; exact PR commit-list membership | Repository foundation / editor conventions. Retain. |
+| `9d3e4cb33bd6443e746a34093632b05ea1ef4d19` | 1 | Added `.env.example` (+7) | #1; exact PR commit-list membership | Repository foundation / environment-variable template. Retain. |
+| `a536a3f1262bfeaf538d60f04e7b37e3d69b087b` | 1 | Added `CONTRIBUTING.md` (+26) | #1; exact PR commit-list membership | Repository contribution guidance. Retain. |
+| `50c767d93243b87a1bd7333edea9c759c9965096` | 1 | Added `CHANGELOG.md` (+6) | #1; exact PR commit-list membership | Initial changelog. Retain. |
+| `8c8b12aa11ac03f66d98b36980956b59f2c2e371` | 1 | Added `docs/agent-profession/KEY_AGENT_PROFESSION_PASSPORT_v1.0.md` (+359) | #1; exact PR commit-list membership | KEY agent profession passport v1.0. Retain as foundational domain documentation. |
+| `b6617717f2a0ba9c05c057c0089a97c3c792036b` | 1 | Added `docs/agent-profession/KEY_AGENT_COMPETENCY_MATRIX_v1.0.md` (+355) | #1; exact PR commit-list membership | KEY agent competency matrix v1.0. Retain as foundational domain documentation. |
+| `0dac14c4abd794f3eb1e5c46546eb5c2908dbaed` | 2 | Merge tree includes the eight PR #1 files listed above | #1; merge commit | Merge commit for PR #1, “Chore/repository foundation 2026 10 31”. Retain as merge provenance. |
+
+**Slice result:** 10/10 commits inspected; 1 root commit, 8 single-parent commits exactly present in merged PR #1, and 1 two-parent merge commit for PR #1. PR #1 is closed as merged and reports merge SHA `0dac14c4abd794f3eb1e5c46546eb5c2908dbaed`. The tree changes are repository scaffolding, README/governance text, environment template and foundational agent-profession documents; no application-source path changed. No deletion or history rewrite is proposed.
+
 ### 13.2 Live open-PR refs and comparisons
 
 All 233 branch refs and all 199 PR records were re-read from GitHub. The 13 open PRs remain Draft. The comparison rows below are the last verified snapshot against main `9710b3177aea`; current main has since advanced documentation-only to `c83e113ce1c2`. Refresh all 13 comparisons before any branch operation. Comparisons must use live branch ref SHAs for both base and head, not stale base.sha values cached in PR metadata.
