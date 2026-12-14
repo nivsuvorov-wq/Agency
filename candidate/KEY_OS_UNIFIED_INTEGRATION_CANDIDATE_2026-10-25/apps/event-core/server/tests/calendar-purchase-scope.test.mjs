@@ -22,3 +22,8 @@ test('manager assignee filter includes lead assignment, showing responsibility, 
   assert.match(repository, /l\.responsible_user_id=\$4::uuid OR e\.responsible_agent_id=\$4::uuid OR e\.created_by=\$4::uuid/);
   assert.match(repository, /key_calendar_event_attendees x WHERE x\.event_id=e\.id AND x\.user_id=\$4::uuid/);
 });
+
+
+test('calendar range includes events that start before the range but overlap it', () => {
+  assert.match(repository, /WHERE e\.ends_at > \$1::timestamptz AND e\.starts_at < \$2::timestamptz/);
+});
