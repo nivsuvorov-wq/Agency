@@ -134,7 +134,7 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 ### Remaining output
 
 1. Resolve owner policy decisions FIELD-04 (manager contact detail), FIELD-05 (developer phone/email visibility) and free-text content/retention/visibility. Do not mask or widen fields until decisions are explicit.
-2. Decide whether to minimize returned-but-unused fields (notably task description, shortlist note, assignment-preview task metadata and mutation response bodies) after confirming supported consumers.
+2. Replace schema-coupled Buyer Matching response projections (`SELECT *` requirement read and `ranked.*` suggestion result) with explicit API field allowlists; then decide whether to minimize other returned-but-unused fields (task description, shortlist note, assignment-preview task metadata and mutation response bodies) after confirming supported consumers.
 3. Finish exhaustive request/response schema assertions and positive/negative case mapping for wrong role, wrong record/parent, wrong owner/assignee, unsupported action, forbidden field and invalid state.
 4. Keep BFF allowlists, Event Core validators and UI controls aligned. A visible UI control is not permission; BFF blocking is not proof of complete product wiring.
 5. Label each row as source-confirmed, authored-not-run or runtime-accepted. Runtime-accepted requires actual execution on the exact candidate SHA.
