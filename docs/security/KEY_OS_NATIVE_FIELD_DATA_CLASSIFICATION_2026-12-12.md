@@ -111,3 +111,27 @@ The initial table in §5 is a historical decision snapshot. The following supers
 | Free-text fields | **OPEN POLICY** | Task descriptions, interaction notes, lead notes and review notes can contain personal/confidential material. They remain internal CRM data, not public catalogue data; retention/content guidance and response projection policy still need owner confirmation. |
 
 Property catalogue visibility does not grant property attachment access. Deal visibility after reassignment is current owner plus immutable former booking agent for that deal only. These source-level fixes do not imply that Event Core CRM routes are live; the active server remains unmounted and all regression tests remain NOT_RUN.
+
+## 9. Current-main source recheck — 2026-12-14
+
+This section supersedes earlier source hashes and historical “CRM unmounted” wording above. Current main is `3d6d360215804f553adcf8559eb8f2dd3d80764e`.
+
+| Component | Current blob SHA |
+|---|---|
+| Local Admin `public/app.js` | `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0` |
+| Event Core `real-estate-catalog-repository.mjs` | `c38551a3b3eca2f28321aec28105c1ce346ba8d3` |
+| Event Core `crm-http.mjs` | `78342539c6dfb989189b54251260a24f052ea433` |
+| Event Core `authz.mjs` | `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` |
+| Local Admin BFF | `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` |
+
+Current source confirms:
+- Agent and manager can read the shared developer/project/property catalogue through `catalog.read`.
+- Manager-only create/update is owner-approved by D-05 §17; no delete or external reservation authority exists.
+- The developer projection includes `phone` and `email`; the UI generic detail renderer displays every non-null returned field to both roles.
+- Project and property catalogue fields are likewise rendered from the returned projection. Availability remains a sourced observation and does not create an inventory lock or reservation.
+- Event Core's current `server.mjs` composes and injects the CRM handler. This is source mounting in the INTERNAL_ONLY candidate, not runtime or production acceptance.
+
+**FIELD-05 remains OPEN and unchanged.** Developer phone/email are business contact data, but the owner has not yet recorded whether all agents should see them, whether they may be used for search/matching, or whether navigation from search to the full contact projection is permitted. Do not mask, expand, or otherwise alter the projection until that policy is decided. The current state is a known source-level visibility exposure awaiting a decision, not a confirmed authorization breach.
+
+No test, server, database, browser, migration, CI, deployment or production operation was run in this recheck. Tests remain NOT_RUN; product remains INTERNAL_ONLY / NOT RELEASE READY.
+
