@@ -1,7 +1,7 @@
 # KEY OS — showing feedback and next-action contract
 
 **Date:** 2026-12-11  
-**Status:** implementation contract / source reuse; INTERNAL_ONLY  
+**Status:** SOURCE IMPLEMENTED IN STACKED INTEGRATION BRANCH / NOT_RUNTIME_VERIFIED / INTERNAL_ONLY  
 **Scope:** completed held showing → buyer reaction → next task  
 **Canonical owner:** Event Core. Local Admin is a client/BFF only.
 
@@ -9,9 +9,9 @@
 
 Reuse the existing `key_interactions` + `key_tasks` command path for the first showing-feedback increment. Do not add a table, migration, generic feedback subsystem or second timeline.
 
-The existing command already supports a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency, one transaction, audit events and workflow-outbox occurrences.
+The integration branch now carries the showing-linked interaction command from the held-showing feedback slice together with the calendar, shortlist handoff and per-property feedback path. The command accepts `calendarEventId`, a constrained reaction, notes and a required next task; it retains actor-scoped idempotency and commits the interaction, task and audit records in one transaction.
 
-The missing piece is the authenticated user workflow: the calendar currently records attendance and can create a no-show recontact task, but it does not offer a dedicated feedback action for a held showing. The generic lead interaction form does not send `calendarEventId`, so it cannot currently create the event-linked showing feedback record.
+The calendar card exposes the event-level form only when the authenticated agent is both the showing's responsible agent and the lead's current owner. It submits through the existing interaction route. Per-property feedback remains a separate, versioned record path for each linked property. Both paths reuse the existing calendar and interaction aggregates; neither creates a second showing or timeline subsystem.
 
 ## 2. Command contract
 
@@ -78,4 +78,4 @@ The action is hidden for other agents and managers. The form must retain its ide
 
 ## 7. Verification boundary
 
-Source-only implementation. Do not run local tests, GitHub Actions, PostgreSQL, browser automation, workers or deployment during the current verification freeze. Record tests as authored/not-run only if they are actually added. Runtime and production acceptance remain open.
+Source implementation and contract tests are authored in the stacked integration branch. The event-level summary + next-task command and per-property reaction path have not been executed together. Node tests, GitHub Actions, disposable PostgreSQL, browser automation, workers and deployment have not been run. Runtime and production acceptance remain open.
