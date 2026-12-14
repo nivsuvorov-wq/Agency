@@ -1,8 +1,8 @@
 # AP-01 — calendar migration 029 preparation
 
-Date: 2026-12-14  
-Status: **PREPARED / DEFERRED / NOT REGISTERED**  
-Parent snapshot: PR #187 head `ffd6ddba44bc1a86e7724fe30b67b6edb17ff4f3`
+Date: 2026-12-14
+Status: **PREPARED / DEFERRED / NOT REGISTERED**
+Parent candidate: PR #187 → PR #201 → PR #202; reconciliation is prepared in PR #204.
 
 ## Owner decision
 
@@ -19,24 +19,25 @@ The owner approved the attachment-first layout:
 
 ## Prepared artifact
 
-`sql/deferred/ap01/029_crm_calendar_events.sql` is a canonical candidate copied from PR #187's `028_crm_calendar_events.sql`, with the migration identity/comment changed to 029. Its schema body retains the composite lead/contact FK to migration 009, event and attendee tables, indexes, and runner-owned transaction semantics.
+`sql/deferred/ap01/029_crm_calendar_events.sql` is the canonical calendar migration copied from PR #187's former 028 file, with the migration identity changed to 029. Its schema body retains the composite lead/contact FK to migration 009, event and attendee tables, indexes, and runner-owned transaction semantics.
 
-The file is intentionally stored under `sql/deferred/ap01/`. It is not in the active migration directory or manifest. PR #187's original 028 file, manifest, tests and branch remain untouched.
+PR #204 moves the former active calendar file out of `sql/` and makes the 029 deferred artifact the only canonical calendar migration file. It also moves dependent migrations 030, 032, 033 and 035 into the same deferred AP-01 directory. The active manifest remains unchanged at 001–025 until attachment 028 and calendar 029 can be activated together in the approved order.
 
-## Blocking integration contracts
+## Resolved contracts
 
-1. **Runner contract conflict:** PR #187's current migration-runner/test expectations use numeric filename prefixes as ledger versions (28, 30, 32, 33, 35). PR #200 changes the contract to ordinal manifest positions (26, 27, 28, ...). These cannot be combined unchanged. Resolve the runner/ledger contract first, then update migration-runner tests and PostgreSQL acceptance harness consistently.
-2. **028 attachment foundation:** the donor 034 metadata migration does not by itself match the current attachment runtime's `scanning` state. The canonical 028 must reconcile donor 034 with the later scanning-state change (donor 058), actor-FK policy, append-only audit semantics and current repository constraints. Private storage and ClamAV remain external deployment/acceptance gates; SQL does not provision them.
-3. **Downstream calendar chain:** 030 adds `event_purpose`, `responsible_agent_id` and `attendance_result`; 032 consumes `event_purpose` and catalogue 023; 035 consumes the 030/032 columns and tables. Keep this order.
-4. **Existing 035 transaction wrapper:** PR #187's `035_calendar_event_property_feedback.sql` contains outer `BEGIN/COMMIT`, while the migration runner owns each migration transaction. Remove those wrappers in the canonical rewrite before registration.
-5. **Signed-contract evidence:** optional signed-contract evidence is not provided by the attachment metadata migration alone. The lifecycle/attachment alignment donor 071 must be separately reconciled after 027 and 028, without also applying overlapping donor 061.
+1. **Runner ledger:** filename numeric prefixes are stored as ledger versions. Gaps are intentional; manifest order controls execution order. PR #200's ordinal-ledger proposal is superseded, and PR #203 aligns PostgreSQL acceptance.
+2. **Attachment 028:** PR #202 prepares a canonical migration reconciling donors 034/058/059. Storage and ClamAV remain separate deployment/acceptance gates.
+3. **Downstream calendar chain:** 030 depends on 029; 032 depends on 029/030 and catalogue 023; 035 depends on 030/032.
+4. **Transaction ownership:** the outer BEGIN/COMMIT wrapper has been removed from deferred migration 035; the migration runner owns each migration transaction.
+5. **Signed-contract evidence:** optional signed-contract evidence remains a separate decision. Donors 061 and 071 overlap; do not apply both.
 
 ## Not performed
 
-- No active manifest change; no renumbering of PR #187 files.
-- No SQL execution, database access, tests, Actions or runtime changes.
-- No PR merge or activation authorization is implied by this preparation.
+- No active manifest change; manifest remains 001–025.
+- No SQL execution, database access, Node tests, Actions or runtime verification.
+- No PR merge or activation authorization is implied.
+- No deployed database history has been assumed.
 
 ## Activation gate
 
-Register the canonical 028/029 files only after the append-only runner contract is selected and its ledger semantics, unit fixture and PostgreSQL harness agree. Then update PR #187's 035 dependency comment, migration registration tests, runner tests and acceptance expectations as one coherent stack.
+Register canonical 028/029 and the approved dependent sequence only after static review, exact deployed-history preflight, unit tests and disposable PostgreSQL 16 acceptance all pass.
