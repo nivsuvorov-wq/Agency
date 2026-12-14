@@ -1158,7 +1158,7 @@ Status: `TEST_AUTHORED_NOT_RUN`. No tests, syntax check, CI, database, migration
 
 **This section supersedes conflicting historical source hashes, route counts, buyer-matching approval labels and “CRM unmounted” statements in earlier sections.** Earlier findings remain provenance for their exact historical snapshots only.
 
-**Current main:** `3d6d360215804f553adcf8559eb8f2dd3d80764e`
+**Current main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; application-source snapshot inspected: `3d6d360215804f553adcf8559eb8f2dd3d80764e` (intervening commits are documentation-only).
 
 | Component | Current source SHA |
 |---|---|
