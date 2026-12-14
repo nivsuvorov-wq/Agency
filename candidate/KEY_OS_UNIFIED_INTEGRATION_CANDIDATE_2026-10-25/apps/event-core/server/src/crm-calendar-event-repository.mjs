@@ -14,15 +14,16 @@ async function syncEventProperties(client,eventId,ids,actorId){
  for(const id of ids)await client.query('INSERT INTO key_calendar_event_properties(event_id,property_id,linked_by) VALUES($1::uuid,$2::uuid,$3::uuid)',[eventId,id,actorId]);
 }
 async function readEventProperties(db,eventId){
- const r=await db.query(`SELECT p.id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.status
+ const r=await db.query(`SELECT p.id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.external_availability AS status
   FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id
   JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=$1::uuid ORDER BY pr.name,p.unit_number,p.id`,[eventId]);
  return r.rows;
 }
-export function createCrmCalendarEventRepository(pool){
+export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}={}){
+ if(typeof scheduleReminders!=='boolean')throw new TypeError('schedule_reminders_must_be_boolean');
  const backgroundJobs=createBackgroundJobRepository(pool);
  async function enqueueMeetingReminders(client,event,recipientIds){
-  if(event.status!=='scheduled')return 0;
+  if(!scheduleReminders||event.status!=='scheduled')return 0;
   let count=0;
   for(const recipientId of recipientIds){
    for(const reminderOffsetHours of [24,1]){
@@ -55,7 +56,7 @@ export function createCrmCalendarEventRepository(pool){
       COALESCE(ru.display_name,'') AS responsible_agent_name,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('user_id',au.id,'name',au.display_name,'response',x.response) ORDER BY au.display_name)
         FROM key_calendar_event_attendees x JOIN key_users au ON au.id=x.user_id WHERE x.event_id=e.id),'[]'::jsonb) AS attendees,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.status) ORDER BY pr.name,p.unit_number,p.id)
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.external_availability) ORDER BY pr.name,p.unit_number,p.id)
         FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=e.id),'[]'::jsonb) AS properties
      FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
      LEFT JOIN key_contacts c ON c.id=e.contact_id LEFT JOIN key_users u ON u.id=e.created_by
