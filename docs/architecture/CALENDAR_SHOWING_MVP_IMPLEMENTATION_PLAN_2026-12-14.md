@@ -92,12 +92,26 @@ Do not silently enable reminder enqueueing before the product explicitly include
 - `055` no-show recontact task.
 - `033` calendar command idempotency ledger (canonical proposed slot for donor `074`). Current repository validates/audits requestId but does not use this ledger; do not claim replay safety until implemented and tested.
 
+## Static migration review update (2026-12-14)
+
+Detailed findings: `docs/audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md`.
+
+Additional hard blockers identified:
+- Current migration runner hard-codes a contiguous 001–025 manifest and array-index ledger versions. AP-01 calendar slots 028/030/032 are sparse because 026/027/029 are separately reserved. Do not add fake migrations; decide and test sparse ledger semantics or approve a complete reordered sequence before manifest changes.
+- Existing calendar repository selects `key_properties.status`, but canonical migration 023 defines `external_availability` and `availability_checked_at`; property `status` does not exist. Adapt repository projection and selection policy; do not add a false property status column.
+- Donor 035 uses independent lead/contact FKs. Canonical 028 must add the composite `(lead_id, contact_id)` FK to the unique key from main migration 009.
+- Repository create/update enqueues reminders unconditionally. Add an explicit reminder option disabled by default for MVP before runtime composition; queue 021 is not proof of notification delivery.
+- 032's showing-only property link depends on 028 and 030; 030's interaction FK depends on its event composite unique key. Preserve the chain and existing historical meeting defaults.
+
+No SQL or runtime source was changed. No disposable PostgreSQL is available; migrations were not executed.
+
 ## Wiring sequence
 
-1. Reconcile stale calendar test expectations with the current source contract.
-2. Agree and activate the minimal schema bundle on disposable PostgreSQL only.
-3. Resolve reminder dependency as above.
-4. Compose `createCrmCalendarEventRepository(pool)` in `first-slice-crm-runtime.mjs` and pass it to `createCrmHttpHandler`.
+1. Resolve sparse migration-runner/ledger semantics and add runner tests without changing the active manifest.
+2. Adapt 028/030/032 against main schema 009/023; reconcile stale calendar test expectations.
+3. Fix repository property projection/selection and add explicit reminders-disabled option.
+4. Validate fresh-install and 001–025 upgrade paths on disposable PostgreSQL; only then add migrations to the active manifest.
+5. Compose `createCrmCalendarEventRepository(pool)` in `first-slice-crm-runtime.mjs` and pass it to `createCrmHttpHandler`.
 5. Add capability checks, strict request validation and status/error mapping in `crm-http.mjs`.
 6. Add exact method/path/query allowlist to Local Admin BFF; mutations require CSRF.
 7. Add calendar list/date navigation and event create/edit panels in Local Admin UI. Reuse existing lead and developer property selectors; do not add a separate contacts or inventory store.
@@ -119,6 +133,8 @@ Do not silently enable reminder enqueueing before the product explicitly include
 
 - Calendar repository source exists in main but is not instantiated by `first-slice-crm-runtime.mjs`; there are no calendar routes in `crm-http.mjs`, no BFF allowlist entries and no Local Admin calendar UI. The base event migration is also absent from the active main SQL directory.
 - `crm-calendar-event-properties.test.mjs` expects `propertyIds` HTTP/UI markers absent from current source; reconcile before treating it as a valid gate.
+- Current migration runner cannot yet accept the sparse AP-01 slots 028/030/032; no manifest activation is safe until runner semantics are updated and tested.
+- Current calendar repository reads nonexistent `key_properties.status`; it must be adapted to canonical 023 fields before runtime wiring.
 - Command idempotency migration `074` is not used by current event repository.
 - Reminder handler worker registration is unverified.
 - No tests, PostgreSQL acceptance or browser acceptance have been run for this plan.
