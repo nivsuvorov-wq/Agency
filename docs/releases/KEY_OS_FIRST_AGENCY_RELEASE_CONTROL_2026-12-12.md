@@ -41,10 +41,11 @@ KEY OS records agency-side work and evidence. It does not own developer inventor
 - PR #205 — final repository-control and inventory reconciliation merged at `3d6d360215804f553adcf8559eb8f2dd3d80764e`.
 - PR #206 — current-main RC-0.3 route/action evidence reconciliation merged at `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`; this is static source evidence only, not runtime acceptance.
 - The architecture audit and acceptance matrix are explicitly REFERENCE ONLY / NOT EXECUTED. They do not create a second work plan or authorize tests, migrations, deployment or feature work.
-- Cleanup and branch inventories record all 231 refs and 196 PR records. All 12 open PRs have a disposition and dependency; closed-unmerged and unassociated branches retain provenance/review classifications.
+- Cleanup and branch inventories record the 231 refs and 196 PR records at the post-#206 snapshot. The 12 open PRs at that capture have a disposition and dependency; post-snapshot PRs #207 and #208 are tracked separately and are excluded from those counts. Closed-unmerged and unassociated branches retain provenance/review classifications.
 - No branch refs were deleted. Merged-PR branches, backups and unmerged work remain preserved; branch retirement requires exact ancestry/content review and a supported safe deletion operation.
 
 **Remaining candidate work — not part of repository cleanup**
+- PR #207 is a post-snapshot Draft RC-0.3 security candidate: named-action enforcement for lead list/detail, Buyer Matching read and Event Core-only contact detail. Tests are authored, NOT_RUN; keep Draft until the agreed Actions reset.
 - PR #192 is the single Buyer Matching hardening candidate. Its source/tests are authored but not executed; refresh its base against current `main` before review.
 - PR #196 is a distinct event-level feedback/next-task candidate and remains DIRTY (12 ahead / 42 behind #187). Preserve it until its base conflict is reconciled; do not force-push or close it.
 - PRs #180–#187 and #201–#204 remain dependent calendar/showing/attachment candidates. Do not merge intermediate states independently; #204 keeps all AP-01 migrations deferred and the active manifest at 001–025.
