@@ -38,7 +38,7 @@ ALTER TABLE key_interactions
     FOREIGN KEY (calendar_event_id, lead_id, contact_id)
     REFERENCES key_calendar_events(id, lead_id, contact_id) ON DELETE RESTRICT,
   ADD CONSTRAINT key_interactions_event_requires_lead_ck
-    CHECK (calendar_event_id IS NULL OR lead_id IS NOT NULL);
+    CHECK (calendar_event_id IS NULL OR (lead_id IS NOT NULL AND contact_id IS NOT NULL));
 
 CREATE UNIQUE INDEX key_interactions_one_event_reaction_uq
   ON key_interactions(calendar_event_id)
