@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createDealLifecycleRepository, DEAL_LIFECYCLE_STATUSES, DEAL_LIFECYCLE_TRANSITIONS } from '../src/deal-lifecycle-repository.mjs';
 
@@ -81,4 +82,13 @@ test('developer handoff is required before contract preparation on new and legac
   assert.equal(DEAL_LIFECYCLE_TRANSITIONS.mortgage_approval.includes('contract_preparation'), false);
   assert.equal(Object.isFrozen(DEAL_LIFECYCLE_TRANSITIONS), true);
   assert.ok(Object.values(DEAL_LIFECYCLE_TRANSITIONS).every(Object.isFrozen));
+});
+
+
+test('deal lifecycle never mutates developer-owned property inventory', async () => {
+  const source = await readFile(new URL('../src/deal-lifecycle-repository.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /\\bUPDATE\\s+key_properties\\b/i);
+  assert.doesNotMatch(source, /\\bINSERT\\s+INTO\\s+key_property_history\\b/i);
+  assert.doesNotMatch(source, /property\\.lifecycle_status_changed/);
+  assert.doesNotMatch(source, /booked_property_not_reserved/);
 });
