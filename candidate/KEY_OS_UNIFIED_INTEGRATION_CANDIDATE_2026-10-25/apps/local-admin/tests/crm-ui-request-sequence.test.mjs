@@ -669,3 +669,32 @@ test('showing editor does not focus a detached modal after a newer modal replace
   const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
   assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
 });
+
+test('buyer matching UI explains held-showing prerequisites and maps server rejection codes', () => {
+  const requestStart = appSource.indexOf('async function crmRequest(path, options = {})');
+  const requestEnd = appSource.indexOf('async function loadBuyerMatching', requestStart);
+  assert.ok(requestStart >= 0 && requestEnd > requestStart);
+  const request = appSource.slice(requestStart, requestEnd);
+  assert.match(request, /showing_evidence_unavailable: 'Отметка «Показан» пока недоступна/);
+  assert.match(request, /shortlist_item_not_presented_at_held_showing: 'Чтобы отметить объект как показанный/);
+  assert.match(request, /property_not_available: 'Объект, проект или застройщик/);
+
+  const renderStart = appSource.indexOf('function renderBuyerMatchingPanel(lead)');
+  const renderEnd = appSource.indexOf('function renderCrmWorkspace()', renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart);
+  const panel = appSource.slice(renderStart, renderEnd);
+  assert.match(panel, /Статус «Показан» подтверждается только после завершённого показа/);
+  assert.match(panel, /сервер отклонит этот переход/);
+});
+
+test('Buyer Matching V2 UI distinguishes required-gate outcomes, criterion evidence, and confidence labels', () => {
+  assert.match(appSource, /Обязательные критерии подтверждены/);
+  assert.match(appSource, /Есть несоответствие обязательным критериям/);
+  assert.match(appSource, /Обязательные критерии требуют проверки/);
+  assert.match(appSource, /Обязательные критерии не заданы/);
+  assert.match(appSource, /required:'Обязательно',preferred:'Желательно',informational:'Для информации'/);
+  assert.match(appSource, /unknown:'Нет подтверждённых данных',unsupported:'Не поддерживается каталогом'/);
+  assert.match(appSource, /high:'Высокая',medium:'Средняя',low:'Низкая'/);
+  assert.match(appSource, /Подходит по проверенным критериям/);
+  assert.match(appSource, /Это рекомендация, не подтверждение доступности квартиры/);
+});

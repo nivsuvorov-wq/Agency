@@ -178,6 +178,10 @@ async function crmRequest(path, options = {}) {
     const messages = { unauthorized: 'Сессия истекла. Обновите страницу и войдите снова.',
       forbidden: 'У вашей учётной записи нет доступа к этому действию.',
       mutation_request_rejected: 'Проверка безопасности не пройдена. Войдите повторно.',
+      buyer_requirement_not_active: 'Профиль потребности покупателя не активен. Проверьте его статус и сохраните требования повторно.',
+      property_not_available: 'Объект, проект или застройщик больше не доступны для этого действия.',
+      showing_evidence_unavailable: 'Отметка «Показан» пока недоступна: календарная связь с объектом ещё не подключена.',
+      shortlist_item_not_presented_at_held_showing: 'Чтобы отметить объект как показанный, сначала завершите показ и зафиксируйте, что он состоялся, по этому же лиду и объекту.',
       crm_temporarily_unavailable: 'CRM временно недоступна.' };
     throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
   }
@@ -214,10 +218,16 @@ function renderBuyerMatchingPanel(lead) {
     '<select data-bm-shortlist-status="'+esc(item.id)+'"><option value="proposed" '+(item.status==='proposed'?'selected':'')+'>Предложен</option><option value="presented" '+(item.status==='presented'?'selected':'')+'>Показан</option><option value="interested" '+(item.status==='interested'?'selected':'')+'>Интересен</option><option value="rejected" '+(item.status==='rejected'?'selected':'')+'>Отказ</option><option value="removed" '+(item.status==='removed'?'selected':'')+'>Убрать</option></select></article>'
   ).join('');
   const suggestions = state.suggestions.map(item => {
-    const m=item.matchingV2||{}, disposition={qualified:'Подходит',needs_review:'Нужна проверка',near_match:'Есть расхождение'}[m.disposition]||'Нет оценки';
-    const criteria=(m.criteria||[]).map(c=>'<li><span>'+esc(c.label)+'</span><strong>'+esc(c.status==='match'?'Совпадает':c.status==='mismatch'?'Не совпадает':c.status==='unsupported'?'Нет данных в каталоге':'Не проверено')+'</strong><small>'+esc(c.explanation)+'</small></li>').join('');
+    const m=item.matchingV2||{}, disposition={qualified:'Подходит по проверенным критериям',needs_review:'Нужна проверка',near_match:'Есть обязательное расхождение'}[m.disposition]||'Нет оценки';
+    const requiredGate=m.requiredCriteriaPassed===true?'Обязательные критерии подтверждены':m.requiredCriteriaPassed===false?(m.disposition==='near_match'?'Есть несоответствие обязательным критериям':'Обязательные критерии требуют проверки'):'Обязательные критерии не заданы';
+    const confidence={high:'Высокая',medium:'Средняя',low:'Низкая'}[m.dataConfidence]||'Недостаточно данных';
+    const criteria=(m.criteria||[]).map(c=>{
+      const status={match:'Совпадает',mismatch:'Не совпадает',unknown:'Нет подтверждённых данных',unsupported:'Не поддерживается каталогом'}[c.status]||'Не проверено';
+      const importance={required:'Обязательно',preferred:'Желательно',informational:'Для информации'}[c.importance]||'Важность не задана';
+      return '<li><span>'+esc(c.label)+' · '+esc(importance)+'</span><strong>'+esc(status)+'</strong><small>'+esc(c.explanation)+'</small></li>';
+    }).join('');
     return '<article class="crm-bm-suggestion"><div class="crm-bm-suggestion-head"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div><span class="crm-bm-disposition">'+esc(disposition)+'</span></div>'+
-    '<p class="crm-hint">Покрытие критериев: '+esc(m.coveragePercent??0)+'% · Предпочтения: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(m.dataConfidence||'недостаточно')+'</p>'+
+    '<p class="crm-hint">'+esc(requiredGate)+'</p><p class="crm-hint">Покрытие критериев: '+esc(m.coveragePercent??0)+'% · Предпочтения: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(confidence)+'</p>'+
     '<details><summary>Почему объект в подборе</summary><ul>'+criteria+'</ul></details><button type="button" class="outline-button" data-bm-add="'+esc(item.id)+'">Добавить в shortlist</button></article>';
   }).join('');
   if (state.leadId !== lead.lead_id || busy) return '<section class="crm-panel crm-buyer-matching"><h3>Требования и подбор</h3><p class="crm-empty">Загружаем требования, shortlist и предложения каталога…</p></section>';
@@ -240,7 +250,7 @@ function renderBuyerMatchingPanel(lead) {
     importanceSelect('desiredMoveIn','Срок переезда','informational')+'</div></details>'+
     '<label class="crm-bm-field crm-bm-wide"><span>Заметки</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea></label></div>'+
     '<button class="primary-button" type="submit">Сохранить требования и пересчитать подбор</button></form>'+
-    '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
+    '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4><p class="crm-hint">Статус «Показан» подтверждается только после завершённого показа с отметкой «состоялся» по этому же лиду и объекту. Если календарная связь ещё не подключена, сервер отклонит этот переход.</p>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
     '<div class="crm-bm-section"><h4>Предложения каталога · '+state.suggestions.length+'</h4>'+(suggestions||'<p class="crm-empty">Нет кандидатов. Заполните требования или проверьте каталог застройщика.</p>')+'</div>'+
     '<p class="crm-hint">Подбор объяснимый: неизвестные и неподдерживаемые критерии не считаются совпадением. Это рекомендация, не подтверждение доступности квартиры.</p></section>';
 }
