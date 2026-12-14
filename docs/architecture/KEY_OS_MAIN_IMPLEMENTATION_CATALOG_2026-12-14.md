@@ -172,7 +172,7 @@ SQL V2 ranking/metrics реализованы в repository source: SQL разв
 
 - **Поиск и представления:** `crm-global-search-repository.mjs`, `crm-saved-view-repository.mjs`, `crm-filter-group.mjs`, `crm-filter-group-sql.mjs`.
 - **Страницы записей и связи:** `record-page-layout-repository.mjs`, `record-page-widget-config-repository.mjs`, `record-page-widget-registry.mjs`, `record-relation-repository.mjs`, `object-field-metadata-repository.mjs`, `object-relation-metadata-repository.mjs`.
-- **Object capability registry:** `object-capability-registry.mjs`, `object-capability-registry-v2.mjs`, `object-capability-client-metadata-v2.mjs`; отдельный root `src/object-capability-registry.mjs` также сохранён. Наличие нескольких версий не означает, что одна из них уже выбрана и включена в UI/runtime.
+- **Object capability registry:** `object-capability-registry.mjs`, `object-capability-registry-v2.mjs`, `object-capability-client-metadata-v2.mjs` в каноническом Event Core source. Отдельная root-копия `src/object-capability-registry.mjs` была точным blob-дубликатом Event Core v1, не имела импортов и удалена в cleanup branch; canonical Event Core file and tests remain. Наличие нескольких версий не означает, что одна из них уже выбрана и включена в UI/runtime.
 - **Панели и операции:** `crm-widget-aggregation-repository.mjs`, `crm-operations-repository.mjs`, `crm-notification-repository.mjs`.
 - **Продажи и KPI:** `crm-sales-analytics-repository.mjs`, `agent-kpi-repository.mjs`.
 
