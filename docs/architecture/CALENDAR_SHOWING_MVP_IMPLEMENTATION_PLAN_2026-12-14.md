@@ -64,26 +64,33 @@ Route names are proposed; before coding, reconcile them with current CRM route n
 
 ## Schema activation gate
 
-Required for event/showing core:
-1. `035_crm_calendar_events.sql` — base events and attendees.
-2. `054_crm_showing_integrity.sql` — showing purpose, responsible agent, attendance and interaction linkage.
-3. `057_calendar_event_properties.sql` — canonical property links.
+### Canonical migration sequence and source status
 
-The migrations are currently deferred and MUST NOT be applied to production. Before activation, review them as one ordered bundle on disposable PostgreSQL after checking prerequisites (`key_leads`, `key_contacts`, `key_users`, `key_properties`, audit tables) and migration runner compatibility. Confirm rollback/recovery strategy and active manifest integration.
+The active `main` manifest currently ends at `025`. The calendar base migration is **not present** in the active `main` SQL directory; donor `035_crm_calendar_events.sql` exists only on the divergent Phase2 branch (blob `9d44fcc7fa3091643a05eeb85725ce6e0aa27538`). Do not refer to it as an already-present deferred main migration.
+
+The AP-01 migration registry proposal reserves the following canonical slots:
+1. `028_crm_calendar_events.sql` — adapt donor `035` base event/attendee schema; add the main-schema composite lead/contact integrity FK only after preflight.
+2. `030_crm_showing_integrity.sql` — adapt deferred PR #151 migration `054`; adds purpose, responsible agent, attendance and interaction linkage.
+3. `032_calendar_event_properties.sql` — adapt deferred PR #151 migration `057`; links showings to canonical properties.
+
+Prerequisites already in active main source/manifest:
+- `021_background_job_queue.sql` is active.
+- `023_real_estate_catalog.sql` is active and supplies `key_properties` / `key_projects`.
+- Main base schema supplies `key_leads`, `key_contacts`, `key_users`, `key_interactions`, and audit tables.
+
+The canonical names above follow `docs/audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md`; they are proposed integration names, not files that exist yet. Preserve the active manifest and never copy donor numeric prefixes directly. These migrations MUST NOT be applied to production. Before activation, review the adapted files, migration runner ordering, constraints and historical-data preflight on disposable PostgreSQL. No disposable PostgreSQL instance is currently available in this work session, so no migration has been executed or runtime-validated.
 
 ### Reminder decision
 
-The current event repository enqueues `calendar.meeting_reminder.v1` during create/update. That makes reminder queue support a runtime dependency even if reminders are not visible in the UI. Before enabling the repository, choose exactly one:
-- wire and accept the existing background-job queue, notification schema migration `036`, handler registration and delivery path; or
-- make reminder scheduling an explicit injected/disabled capability for MVP, with tests proving event CRUD does not require the queue.
+The current event repository unconditionally enqueues `calendar.meeting_reminder.v1` during create/update through the already-active background-job queue (`021`). However, the notification persistence migration `036_calendar_reminder_notifications.sql` is deferred and the handler's worker registration/delivery path is unverified. For the first usable calendar MVP, change the repository to accept an explicit `scheduleReminders` option and compose it as disabled; this prevents hidden queue work and avoids claiming that reminders are delivered. Add reminders only in a later slice with migration `036`, worker registration and delivery acceptance.
 
-Do not silently run create/update against a schema without its queue dependencies.
+Do not silently enable reminder enqueueing before the product explicitly includes this behavior.
 
 ### Later automation dependencies (not MVP activation)
-- `036` notification persistence and worker delivery, if reminders enabled.
+- `036` notification persistence and worker delivery.
 - `040` workflow trigger outbox base + `064` event-type extension and `063` per-property feedback.
 - `055` no-show recontact task.
-- `074` command idempotency ledger. Current repository validates/audits requestId but does not use this ledger; do not claim replay safety until implemented and tested.
+- `033` calendar command idempotency ledger (canonical proposed slot for donor `074`). Current repository validates/audits requestId but does not use this ledger; do not claim replay safety until implemented and tested.
 
 ## Wiring sequence
 
@@ -110,7 +117,7 @@ Do not silently run create/update against a schema without its queue dependencie
 
 ## Known unresolved issues
 
-- Calendar modules are not mounted in current CRM runtime, HTTP routes, BFF or Local Admin UI.
+- Calendar repository source exists in main but is not instantiated by `first-slice-crm-runtime.mjs`; there are no calendar routes in `crm-http.mjs`, no BFF allowlist entries and no Local Admin calendar UI. The base event migration is also absent from the active main SQL directory.
 - `crm-calendar-event-properties.test.mjs` expects `propertyIds` HTTP/UI markers absent from current source; reconcile before treating it as a valid gate.
 - Command idempotency migration `074` is not used by current event repository.
 - Reminder handler worker registration is unverified.
@@ -118,4 +125,4 @@ Do not silently run create/update against a schema without its queue dependencie
 
 ## Immediate implementation slice
 
-Implement only schema/repository/runtime/HTTP/BFF/UI for event CRUD + showing properties + attendance, with agent/manager scope. Keep feedback, reminders, no-show automation and command replay as separate explicit work items unless their dependencies are deliberately brought into MVP and accepted.
+Implement the canonical schema bundle (028/030/032) after disposable-PostgreSQL validation; then make reminder enqueue explicitly disabled by default, wire runtime/HTTP/BFF/UI for event CRUD + showing properties + attendance, and test agent/manager scope. Keep feedback, reminders, no-show automation and command replay as separate explicit work items.
