@@ -176,3 +176,16 @@ test('runtime action authorizer validates custom policy shape and snapshots it i
   roles.push('manager');
   assert.equal(await authorize({ userId, role: 'manager', active: true }, 'example.action'), false);
 });
+
+
+test('calendar capabilities are limited to agent and manager roles', async () => {
+  const authorize = createFirstSliceActionAuthorizer();
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  const admin = { userId, role: 'admin', active: true };
+  for (const action of ['calendar.read', 'calendar.event.create', 'calendar.event.update', 'calendar.event.attendance', 'calendar.event.respond']) {
+    assert.equal(await authorize(agent, action), true, `agent must have ${action}`);
+    assert.equal(await authorize(manager, action), true, `manager must have ${action}`);
+    assert.equal(await authorize(admin, action), false, `admin must not inherit ${action}`);
+  }
+});
