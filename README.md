@@ -8,6 +8,8 @@
 
 ## Начинать отсюда
 
+0. [Инвентаризация очистки репозитория и безопасный план](docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — актуальные категории файлов, PR, веток и архивов; это план очистки, а не разрешение удалять всё старое.
+
 1. **[Актуальный каталог реализации main](docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md)** — главный ответ на вопрос «что уже разработано, где лежит код, что подключено, что отсутствует и что делать дальше».
 2. [Машиночитаемый manifest main](docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — commit, инвентарь файлов, canonical paths и capability status.
 3. [Карта документации](docs/INDEX.md) — навигация по проекту.
