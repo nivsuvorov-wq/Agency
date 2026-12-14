@@ -2,16 +2,16 @@
 
 **Repository:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
-**Inventory capture main:** `b07e6456cf6056bd5b36f47812314dc33ca3535e` (snapshot after the owner-approved D-05 policy refresh and PR #205; PR #206 is excluded from PR totals)  
+**Inventory capture main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` (snapshot after PR #206 RC-0.3 evidence reconciliation; PR #207 is excluded from PR totals)  
 **Scope:** all Git branch refs returned by GitHub REST API, all PR records returned across two pages.
 
 ## Summary
 
-- Branch refs: **230**
-- PR records returned: **195** (12 open, 137 merged, 46 closed without merge).
+- Branch refs: **231**
+- PR records returned: **196** (12 open, 138 merged, 46 closed without merge).
 - Branches used as open PR heads: **12**.
 - Branches used as open PR bases: **10** (these are dependencies and must remain).
-- Branches used as merged PR heads: **131** (includes `main`, which is not a deletion candidate). Of these, **127** current branch SHAs exactly match a merged PR head SHA; **4** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), `security/voice-proxy-boundary-2026-10-31` (PR #10), and `chore/post-stabilization-control-refresh-2026-12-14` (PR #205). Excluding `main`, 127 exact-match refs are technical deletion candidates, subject to explicit approval.
+- Branches used as merged PR heads: **132** (includes `main`, which is not a deletion candidate). Of these, **128** current branch SHAs exactly match a merged PR head SHA; **4** refs moved after their merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), `security/voice-proxy-boundary-2026-10-31` (PR #10), and `chore/post-stabilization-control-refresh-2026-12-14` (PR #205). Excluding `main`, 128 exact-match refs are technical deletion candidates, subject to explicit approval.
 - Branches used as closed-unmerged PR heads: **46**.
 - Backup refs: **22**.
 - Branches with no current PR head/base association and not in backup namespace: **19**.
@@ -114,7 +114,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `chore/ci-consolidation-2026-10-31` | `983ed3f5c4fb` | MERGED PR HEAD — delete candidate; verify SHA | #7 merged |
 | `chore/key-os-repository-organization-2026-10-31` | `d00b04e84eff` | MERGED PR HEAD — delete candidate; verify SHA | #2 merged |
 | `chore/node22-engine-support-2026-11-01` | `6616b6ba5137` | MERGED PR HEAD — delete candidate; verify SHA | #66 merged |
-| `chore/post-stabilization-control-refresh-2026-12-14` | `f6c7d459c8f5` | POST-MERGE FOLLOW-UP REF — PR #205 merged; branch advanced for final inventory refresh; preserve, no deletion | #205 follow-up |
+| `chore/post-stabilization-control-refresh-2026-12-14` | `6e4c5dc8d3a8` | POST-MERGE FOLLOW-UP REF — PR #205 merged; branch advanced for PR #207 inventory refresh; preserve, no deletion | #205 follow-up |
 | `chore/repair-event-core-server-lockfile` | `ae297d9cff4d` | NO CURRENT PR — diverged, ahead 1; unique lockfile commit; inspect before removal. | — |
 | `chore/repository-cleanup-governance-2026-12-14` | `82be8cb3da1f` | MERGED PR HEAD — retained as provenance; no deletion | #188 merged |
 | `chore/repository-foundation-2026-10-31` | `b6617717f2a0` | MERGED PR HEAD — delete candidate; verify SHA | #1 merged |
@@ -296,6 +296,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `docs/ap01-migration-sequence-reconciliation-2026-12-14` | `2f4a33740c90` | CLOSED UNMERGED PR HEAD — superseded by #204; preserve provenance | #198 closed |
 | `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `51d06c8e6475` | MERGED PR HEAD — retained as provenance; no deletion | #189 merged |
 | `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `7a9021eb9922` | MERGED PR HEAD — retained as provenance; no deletion | #190 merged |
+| `docs/rc03-current-source-route-reconciliation-2026-12-14` | `7530e1baedca` | MERGED PR HEAD — retained as provenance; no deletion | #206 merged |
 | `feat/migration-runner-append-only-manifest-2026-12-14` | `ab41c6cdf37b` | CLOSED UNMERGED PR HEAD — superseded; preserve provenance | #200 closed |
 | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `c7ff22afe283` | OPEN PR HEAD — final AP-01 deferred candidate | #204 open |
 | `fix/buyer-matching-held-showing-ui-feedback-2026-12-14` | `8e78576c6bce` | CLOSED UNMERGED PR HEAD — superseded by #192 | #193 closed |
@@ -314,6 +315,6 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 
 **No branch refs were deleted.** The current GitHub connection does not expose a branch-delete operation. Closed PRs retain their branch refs; deletion candidates remain documented pending a supported deletion path. Also, the divergent no-PR branches and closed-unmerged PR heads require semantic preservation checks before any destructive cleanup.
 
-Snapshot note: 17 branch refs were added since the earlier 213-ref inventory; all 17 are associated with PR heads. No new unassociated branch appeared. This snapshot reflects 230 refs and 195 PR records (12 open, 137 merged, 46 closed-unmerged) at main `b07e6456cf6056bd5b36f47812314dc33ca3535e`. PR #205's branch has advanced to follow-up inventory work at `f6c7d459c8f5`; it remains preserved. Merged PR-head branches are retained as provenance. No branch refs were deleted.
+Snapshot note: 18 branch refs were added since the earlier 213-ref inventory; all 18 are associated with PR heads. No new unassociated branch appeared. This snapshot reflects 231 refs and 196 PR records (12 open, 138 merged, 46 closed-unmerged) at main `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`. PR #205's branch has advanced to follow-up inventory work at `6e4c5dc8d3a8`; it remains preserved. PR #206's branch is retained as a merged PR head. No branch refs were deleted.
 
 Deletion candidates are not an active task queue and are not authorized for removal. The 22 backup checkpoints, 4 behind-only unassociated refs, 15 divergent unassociated refs and merged-PR head refs remain preserved. Revisit only when a supported branch-delete operation is available and the owner authorizes the exact refs.
