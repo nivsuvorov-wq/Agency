@@ -4,6 +4,8 @@
 
 - [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — инвентаризация PR, ZIP, архивов и ход безопасной очистки.
 - [Git Branch Inventory](audits/GIT_BRANCH_INVENTORY_2026-12-14.md) — полный список 213 веток, связи с 178 PR, 22 backup checkpoints и SHA-проверка кандидатов на удаление.
+- [Unassociated Branch Semantic Review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — содержательная проверка 15 веток с уникальными коммитами: что уже в main, что сохранить, что требует отдельного решения.
+- [Catalogue A1 static review (unverified)](audits/CATALOGUE_A1_STATIC_REVIEW_UNVERIFIED_2026-12-13.md) — сохранённая историческая заметка с явным предупреждением об ошибочной ссылке на PR #145; не является подтверждённым аудитом.
 
 - **[Актуальный каталог реализации main (2026-12-14)](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md)** — что есть в коде, что подключено, что частично, что ещё не принято; основной источник против повторной разработки.
 - [Машиночитаемый manifest main](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — SHA среза, количество файлов, canonical paths и capability statuses.
