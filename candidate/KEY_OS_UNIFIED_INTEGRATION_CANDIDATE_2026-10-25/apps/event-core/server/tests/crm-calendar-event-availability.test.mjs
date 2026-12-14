@@ -164,6 +164,7 @@ test('showing PATCH replaces concrete lot links and audits before and after targ
       }
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
       if (query.startsWith('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
+      if (query.startsWith('INSERT INTO key_calendar_event_command_idempotency')) return { rows: [], rowCount: 1 };
       if (query.startsWith('DELETE FROM key_calendar_event_properties') || query.startsWith('INSERT INTO key_calendar_event_properties')) return { rows: [], rowCount: 1 };
       throw new Error('unexpected_query: ' + query);
     },
@@ -209,6 +210,7 @@ test('scheduled showing can be completed after its end with a status-only PATCH'
       if (query.includes('FROM key_calendar_event_properties ep')) return { rows: [property], rowCount: 1 };
       if (query.startsWith('UPDATE key_calendar_events')) return { rows: [{ ...old, status: 'completed', version: 6 }], rowCount: 1 };
       if (query.startsWith('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
+      if (query.startsWith('INSERT INTO key_calendar_event_command_idempotency')) return { rows: [], rowCount: 1 };
       throw new Error('unexpected_query: ' + query);
     },
     release() {}
