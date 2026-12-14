@@ -259,6 +259,7 @@ These are authored PostgreSQL acceptance specifications. They have not been exec
 | Manual lead repository | `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596` |
 | Lead assignment repository/runtime | `cacab263dd9ba89d8081f885ced565c4d26e40ba` |
 | Interaction repository | `39028217b20dcda1c09f322b386bb96c74c72fc1` |
+| Contact scope repository | `f38cd2706bc135202a717a52a73814ac5be762f8` |
 
 ### Current authenticated-workspace callers
 
