@@ -201,6 +201,8 @@ test('scheduled showing can be completed after its end with a status-only PATCH'
       const query = String(sql);
       calls.push({ query, params });
       if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+      if (query.includes('FROM key_calendar_event_command_idempotency')) return { rows: [], rowCount: 0 };
       if (query.includes('SELECT e.* FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
       if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-10T12:00:00.000Z') }], rowCount: 1 };
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
