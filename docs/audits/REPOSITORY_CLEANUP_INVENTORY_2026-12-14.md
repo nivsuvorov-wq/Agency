@@ -600,3 +600,31 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 **Manual authority corrections:** The CRM Deal Entity contract and Unified Finance Domain decision are owner-approved canonical models despite their older filename dates. The Real Estate Request/Property matrix is the corrected owner scope baseline. Donor roadmaps, prior readiness/capability snapshots, the older buyer-journey matrix and PR preservation registers are historical or superseded; their successor relationships are stated in the per-file rows. These overrides supersede filename/date-only heuristics.
 
 **Deletion decision:** zero DELETE_CANDIDATE entries. All 250 docs/ files have unique blob SHAs. Historical or superseded documents remain in main as provenance unless a separate owner-approved archive/removal decision is made. The 25 PR #151 documents absent from current docs/ are separately mapped in §9.4.
+### 9.7 PR #151 shared-path changes — later provenance
+
+- The 86 paths that exist in both PR #151's head tree and current main but have different blob SHAs are not orphaned. Current-main file-list intersections show later merged PR provenance across #163, #164, #168, #169, #170, #171, #178, #188, #189, #190 and #206. PRs #174 and #175 also touch overlapping Local Admin/runtime files. These later main versions supersede the PR #151 snapshots; where multiple PRs touched one path, the path must be attributed to all contributing changes rather than one exclusive owner.
+- Ten additional path updates outside those later-PR intersections have latest-commit association with earlier merged PRs: #4 (Local Admin test baseline), #89 (permission matrix), #93 (task status/concurrency scope), #118 (canonical booking schema test), #120 (Finance/deal PostgreSQL assertions), #133 (unified Finance architecture decision), #135 (finance CI workflow), and #165 (exact-money contract, Finance repository test and finance README).
+- Seventeen latest commit SHAs for the remaining changed-path groups have no associated PR according to GitHub's commit-to-PR association endpoint. These are direct main-history commits, not missing branch work:
+
+| Direct commit | File(s) / purpose |
+|---|---|
+| 8f72c06d7525 | candidate/BRANCH_MANIFEST.json — explicitly marked as a historical snapshot. |
+| cf21750f57bb | candidate/apps/event-core/manifest.json — clarifies historical Event Core UI manifest scope. |
+| b7d94af99935 | candidate/apps/event-core/package.json — clarifies preserved V46 UI prototype package scope. |
+| e3cc25c79790 | Event Core PostgreSQL acceptance script — removes an unused runner target variable; does not validate acceptance. |
+| d2267ddadfd8 | Event Core PostgreSQL test-safety guard — completes local Docker bridge address checks. |
+| d826a6c030fc | Event Core PostgreSQL test-safety tests — covers local Docker bridge and rejects public database addresses. |
+| aaa7b8223176 | Local Admin package metadata — aligns package description with its BFF role. |
+| 0bc70ba77c20 | CRM Deal Entity contract — records the buyer-to-commission process; owner-approved model, implementation INTERNAL_ONLY. |
+| 990e899887c2 | Donor Implementation Master Roadmap — retires it as active task-order authority. |
+| 6e5d470b3d35 | Twenty Implementation Roadmap — aligns the historical roadmap with Release Control. |
+| 53d3359465f1 | Event Core relational integrity review — records CRM history-chain and deletion-safety review. |
+| caa52295036c | Architecture Decision Register — reconciles status with owner-approved decisions. |
+| 97140f48a112 | Buyer CRM lifecycle contract, buyer operating process and inquiry workflow evidence — reconciles lifecycle and inactive-exchange authority. |
+| b92d7b8ca988 | PR #151 implementation inventory — documents the verified calendar/showing authorization matrix. |
+| f6221f83a43e | Showing process audit — records implementation follow-up in the process audit. |
+| b07e6456cf60 | D05 permission policy — reconciles Buyer Matching owner-approved action policy. |
+| 28d43fecece5 | Employee authentication status — supersedes historical auth status with current MFA policy. |
+
+- The direct commits above are already reachable from main and have no PR association; they must be classified by their own purpose, not forced into a PR number.
+- Combined with the later merged-PR intersections and earlier PR associations, the 86 shared-path changes have a provenance family assigned. Exact per-line commit blame for paths touched by several PRs remains a finer-grained follow-up; no PR #151 version should be restored over the current main version.
