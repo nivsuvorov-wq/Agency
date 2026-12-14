@@ -1,7 +1,7 @@
 # KEY OS — showing feedback and next-action contract
 
 **Date:** 2026-12-11  
-**Status:** SOURCE IMPLEMENTED IN STACKED INTEGRATION BRANCH / NOT_RUNTIME_VERIFIED / INTERNAL_ONLY  
+**Status:** SOURCE IMPLEMENTED IN STACKED PR #196 / NOT_RUNTIME_VERIFIED / INTERNAL_ONLY  
 **Scope:** completed held showing → buyer reaction → next task  
 **Canonical owner:** Event Core. Local Admin is a client/BFF only.
 
