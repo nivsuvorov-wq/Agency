@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { assertCanonicalDealEntity } from './deal-postgres-assertions.mjs';
 import { assertFinanceCore } from './finance-postgres-assertions.mjs';
+import { assertCalendarEventCommandIdempotency } from './calendar-event-idempotency-postgres-assertions.mjs';
 import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
 import { assertEmployeeCredentialLifecycle } from './employee-credential-postgres-assertions.mjs';
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
@@ -2106,6 +2107,21 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
+  // Apply the canonical buyer/catalogue prerequisites and calendar schema in
+  // this isolated schema only. Sparse IDs are intentionally not renumbered.
+  for (const migration of [
+    '021_background_job_queue.sql',
+    '022_lead_request_type_purchase.sql',
+    '023_real_estate_catalog.sql',
+    '024_buyer_matching.sql',
+    '025_buyer_matching_v2_requirement_metadata.sql',
+    '028_crm_calendar_events.sql',
+    '030_crm_showing_integrity.sql',
+    '032_calendar_event_properties.sql',
+    '033_calendar_event_command_idempotency.sql'
+  ]) {
+    await client.query(await sql('../sql/' + migration));
+  }
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
@@ -2122,6 +2138,7 @@ try {
   await assertAuditLedgerAppendOnly();
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
+  await assertCalendarEventCommandIdempotency(client, scopedPool(freshSchema));
   await assertAuthSessionStore(client, scopedPool(freshSchema));
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
