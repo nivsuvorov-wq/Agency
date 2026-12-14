@@ -88,9 +88,12 @@ try {
   const migrationsDir = path.resolve(serverRoot, 'sql');
   const manifestPath = path.resolve(serverRoot, 'sql/migrations.manifest.json');
   const migrationNames = JSON.parse(await readFile(manifestPath, 'utf8')).migrations;
+  if (!Array.isArray(migrationNames) || migrationNames.length !== 25) {
+    throw new Error('PostgreSQL acceptance harness expects the reviewed 001–025 manifest.');
+  }
   const rollbackMigrationIndex = migrationNames.indexOf('023_real_estate_catalog.sql');
-  if (!Array.isArray(migrationNames) || migrationNames.length !== 25 || rollbackMigrationIndex !== 22) {
-    throw new Error('PostgreSQL acceptance harness expects the reviewed 001–025 manifest with migration 023 as its rollback checkpoint.');
+  if (rollbackMigrationIndex !== 22) {
+    throw new Error('Migration 023 must remain the 23rd entry and rollback checkpoint in the reviewed manifest.');
   }
 
   // Prove PostgreSQL transaction rollback using the real runner: run 001–022,
@@ -99,9 +102,9 @@ try {
   let rollbackRefused = false;
   try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
-    const finalMigrationPath = path.join(rollbackFixtureDir, '023_real_estate_catalog.sql');
-    const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
-    await writeFile(finalMigrationPath, `${finalMigrationSql}\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n`, 'utf8');
+    const failingMigrationPath = path.join(rollbackFixtureDir, '023_real_estate_catalog.sql');
+    const failingMigrationSql = await readFile(failingMigrationPath, 'utf8');
+    await writeFile(failingMigrationPath, `${failingMigrationSql}\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n`, 'utf8');
     try {
       await runMigrations({
         client: migrationClient,
@@ -115,7 +118,7 @@ try {
     } catch (error) {
       rollbackRefused = /023_real_estate_catalog\.sql failed; transaction rolled back/.test(error.message);
     }
-    if (!rollbackRefused) throw new Error('Runner did not report the deliberately failing final migration.');
+    if (!rollbackRefused) throw new Error('Runner did not report the deliberately failing rollback-checkpoint migration.');
     const rollbackState = await migrationClient.query(`
       SELECT
         (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
