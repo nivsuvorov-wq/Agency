@@ -214,7 +214,7 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 - The branch ref is not deleted. Although its head commit is already reachable from main, the branch remains a useful provenance pointer until the remaining 86 changed paths and all associated PR/commit relationships are reconciled.
 ## 10. PR disposition register — PR #170–#209
 
-**Snapshot:** live GitHub PR metadata fetched at main baseline e330200fc682e02a87cba59dbb8083a0e8811c59. PR #169–#209 comprise 41 consecutive PR numbers. PR #1–#168 are represented by 158 records in the historical PR consolidation register; PR #169 has a separate section in that register but its old Draft status is stale.
+**Snapshot:** live GitHub PR metadata fetched at main baseline `bc3a40db8b4572a26bc199c6ab3586837301e5d8`. PR #169–#209 comprise 41 consecutive PR numbers. PR #1–#168 are represented by 158 records in the historical PR consolidation register; PR #169 has a separate section in that register but its old Draft status is stale.
 
 | PR | Purpose | Live status | Disposition / relationship |
 |---:|---|---|---|
@@ -240,7 +240,7 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 | #189 | Subordinate end-to-end KEY OS architecture evidence | MERGED | Audit evidence only; subordinate to the implementation catalog and Release Control. |
 | #190 | Subordinate KEY OS acceptance matrix | MERGED | Acceptance criteria only; not evidence that tests or release gates passed. |
 | #191 | Buyer Matching V2 PostgreSQL fixture/top-k acceptance | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
-| #192 | Buyer Matching V2 hardening and acceptance coverage | OPEN / DRAFT | Independent main-based candidate (5 ahead / 284 behind at e330); stale against current main; no test execution or merge. |
+| #192 | Buyer Matching V2 hardening and acceptance coverage | OPEN / DRAFT | Independent main-based candidate (5 ahead / 298 behind at baseline bc3a40); stale against current main; no test execution or merge. |
 | #193 | Explain held-showing requirements in Buyer Matching UI | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
 | #194 | Buyer Matching cross-agent authorization tests | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
 | #195 | Buyer Matching V2 evidence in CRM UI | CLOSED / UNMERGED / SUPERSEDED | Superseded by #192. |
@@ -257,9 +257,9 @@ Current PR totals are 199: 13 open (all Draft), 139 merged and 47 closed without
 | #206 | RC-0.3 current-main route/authorization evidence | MERGED | Evidence-only documentation. Does not approve or activate RC-0.3. |
 | #207 | Named-action policy on lead reads | CLOSED / UNMERGED | Superseded by #209, which carries named-action gates plus read-model field projection changes. |
 | #208 | Reconcile repository inventories after RC-0.3 evidence merge | MERGED | Integrated inventory refresh using the existing post-stabilization branch. |
-| #209 | Named lead-read policy across CRM read routes | OPEN / DRAFT | 9 ahead / 50 behind main at snapshot e330; current candidate includes read-action gates, response-field projection, task-list projection and Buyer Matching read projection. Not merged or accepted. |
+| #209 | Named lead-read policy across CRM read routes | OPEN / DRAFT | 9 ahead / 64 behind main at baseline bc3a40; current candidate includes read-action gates, response-field projection, task-list projection and Buyer Matching read projection. Not merged or accepted. |
 
-**Open-PR snapshot at e330:** #180 6/284; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/284; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/50 (ahead/behind). All 13 are Draft. The main-based comparisons are now stale by subsequent documentation-only commits and must be refreshed before any branch operation.
+**Open-PR snapshot at baseline `bc3a40db8b45` (2026-12-14):** #180 6/298; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/298; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/64 (ahead/behind). All 13 are Draft. The comparisons use each PR's live declared base/head refs. Main-based PRs #180, #192 and #209 are diverged; the other open PRs form stacked chains. Refresh comparisons again before any branch operation.
 
 **PR #169–#209 overall disposition:** 13 merged PRs (#169, #170, #171, #174, #175, #176, #178, #188, #189, #190, #205, #206, #208); 15 closed-unmerged PRs retained as superseded/intermediate history; 13 open Draft PRs retained as parked candidates. No PR was merged or closed during this inventory.
 ## 11. Live main refresh after documentation-only reconciliation
