@@ -156,10 +156,10 @@ test('attachment list rejects roles outside the first-slice scope before databas
  assert.equal(f.calls.length,0);
 });
 
-test('reassigned deal attachments are no longer visible to the previous agent',async()=>{
- const previous=fixture('agent','f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c');
+test('reassigned deal attachments remain readable only to current owner and immutable booking agent',async()=>{
+ const unrelated=fixture('agent','f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c',propertyId,'deal','deal',dealId,'e4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c');
  await assert.rejects(
-  previous.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId}),
+  unrelated.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId}),
   error=>error?.status===404
  );
  const current=fixture('agent',userId);
