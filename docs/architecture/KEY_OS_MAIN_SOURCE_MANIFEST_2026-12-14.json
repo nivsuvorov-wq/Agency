@@ -162,20 +162,11 @@
       "execution": "NOT_EXECUTED_IN_THIS_AUDIT",
       "interpretation": "Authored unit/contract/PostgreSQL assertion files are not proof of passing runtime acceptance."
     },
-    "documents": "Current main tree inventory refreshed at f725d9b932b00126ba36fc9d2db1870830186aaf: 910 tracked files; key architecture/catalogue and cleanup inventory read. Not all 241 documents were re-read.",
+    "documents": "Main snapshot 5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc: 911 tracked blobs; 242 docs. The cleanup candidate is separately inventoried at its current head in PR #188. Supporting documents were sampled and cross-linked; this is not a line-by-line audit of every document.",
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "source_audited_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
-  "documentation_inventory_baseline_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
-  "next_work_order": [
-    "Run Buyer Matching Node tests, SQL/JS parity and assigned-agent/manager scope acceptance on disposable PostgreSQL; then browser-test requirements → matching → shortlist. Keep production untouched.",
-    "Complete employee login and manager/agent first-slice CRM startup in a disposable local environment.",
-    "Reconcile Buyer Matching V2 baseline contract first: decide whether SQL V2 parity migration 062 is activated or the stale SQL parity tests are replaced with a current approved contract; implement held-showing validation before status=presented if that policy remains authoritative; repair firstShortlist fixture. Then run Node tests, migrations 024–025 (and any separately approved migration) only on disposable PostgreSQL, verify agent assigned-only/manager agency-wide scope, and browser-test requirements → matching → shortlist. Keep production untouched.",
-    "Wire calendar/showing repositories into current CRM runtime and Local Admin BFF/UI.",
-    "Expose booking and signed-contract lifecycle in manager/agent UI using existing deal/document repositories.",
-    "Connect Finance Core commission basis to confirmed signed contract and documentary evidence; keep agent payout rules explicit.",
-    "Run existing Node unit tests and PostgreSQL 16 acceptance harness on disposable local database when environment and CI capacity are available."
-  ],
+  "documentation_inventory_baseline_commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
   "buyer_matching_access_policy": {
     "owner_approved": true,
     "capabilities": [
@@ -188,51 +179,5 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "cleanup_candidate": {
-    "base_commit": "f725d9b932b00126ba36fc9d2db1870830186aaf",
-    "status": "PROPOSED_IN_PR_188_NOT_YET_MERGED",
-    "removed_exact_duplicates": [
-      {
-        "path": "archive/reference-materials/BUG_DIAGNOSTICS.zip",
-        "canonical_path": "archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip",
-        "blob_sha": "b6bd5cf51b380029144f033d9b6a176dc1a43acb",
-        "reason": "Exact duplicate ZIP; misleading filename removed."
-      },
-      {
-        "path": "src/object-capability-registry.mjs",
-        "canonical_path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/object-capability-registry.mjs",
-        "blob_sha": "ea0b5c77a172d3987ab3c5cfdbc6077037b3b36c",
-        "reason": "Exact duplicate source file; no root-path imports or tests found."
-      },
-      {
-        "path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr151/024_buyer_matching.sql",
-        "canonical_path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/024_buyer_matching.sql",
-        "blob_sha": "c6ac91a6ac0ca85110846e6faf9469545f0f96c5",
-        "reason": "Exact duplicate of active canonical migration; active manifest path retained."
-      },
-      {
-        "path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr154/062_buyer_matching_v2_requirement_metadata.sql",
-        "canonical_path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/025_buyer_matching_v2_requirement_metadata.sql",
-        "blob_sha": "4f374e1574bd84533d62a5744713ece39407598d",
-        "reason": "Exact duplicate donor alias of active canonical migration 025; active manifest path retained."
-      }
-    ],
-    "retained_duplicate_blobs": [
-      {
-        "path": "archive/ci-bootstrap/lockfiles/apps/event-core/package-lock.json",
-        "canonical_path": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/package-lock.json",
-        "reason": "Retained as part of historical CI-bootstrap provenance; not an active dependency source."
-      }
-    ],
-    "verification": "Git tree and blob SHA comparisons only; no Node tests, PostgreSQL, browser, or Actions acceptance executed.",
-    "branch_inventory_after_cleanup": {
-      "tracked_files": 912,
-      "docs_files": 247,
-      "candidate_files": 559,
-      "event_core_files": 465,
-      "event_core_sql_files": 100,
-      "zip_files": 13
-    },
-    "count_method": "Full recursive Git tree of the cleanup branch, including six added documentation files and four removed duplicate files; main baseline inventory above remains pinned to f725d9b."
-  }
+  "work_control": "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md"
 }

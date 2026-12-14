@@ -276,7 +276,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 - **Workflow engine:** typed definitions, graph validation/normalization/compiler, version pinning, execution repository, queue/outbox, trigger dispatch, activation/deactivation and key-management contracts.
 - **CRM platform:** global search, saved views, filter groups, object capability registry v1/v2, field/relation metadata, record page layout/widgets, marketing campaign/spend/analytics.
 - **Attachments and bank statement ingestion:** MIME/OOXML validation, quarantine, ClamAV, S3-compatible private storage, Tochka read-only adapter, immutable archive, import/reconciliation contracts.
-- **Migration/runtime safety:** active migration manifest 001–023, checksum/runner, PostgreSQL disposable-target safety, loopback and server wiring.
+- **Migration/runtime safety:** active migration manifest 001–025, checksum/runner, PostgreSQL disposable-target safety, loopback and server wiring.
 
 ### Важные ограничения интерпретации
 
