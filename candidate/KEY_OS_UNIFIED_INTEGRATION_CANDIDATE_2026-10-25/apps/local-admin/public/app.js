@@ -284,10 +284,11 @@ function renderCalendarWorkspace(){
     const attendees=(item.attendees||[]).map(a=>esc(a.name||a.user_id)+' · '+esc(a.response)).join(', ');
     const isShowing=item.event_purpose==='showing';const isScheduled=item.status==='scheduled';
     const canComplete=isScheduled&&(!isShowing||Date.now()>=new Date(item.ends_at).getTime());
+    const canCancel=isScheduled&&(!isShowing||manager||Date.now()<new Date(item.starts_at).getTime());
     const currentAttendee=(item.attendees||[]).find(a=>a.user_id===crmState.user?.id);
     const responseButtons=currentAttendee&&item.created_by!==crmState.user?.id&&currentAttendee.response==='pending'&&isScheduled?'<div class="crm-task-actions"><button type="button" class="outline-button" data-cal-response="'+esc(item.id)+'" data-response="accepted">Принять</button><button type="button" class="text-button" data-cal-response="'+esc(item.id)+'" data-response="declined">Отклонить</button></div>':'';
     const actionButtons=(canComplete?'<button type="button" class="outline-button" data-cal-complete="'+esc(item.id)+'">'+(isShowing?'Завершить показ':'Завершить встречу')+'</button>':'')+
-      (isScheduled?'<button type="button" class="text-button" data-cal-cancel="'+esc(item.id)+'">Отменить</button>':'')+
+      (canCancel?'<button type="button" class="text-button" data-cal-cancel="'+esc(item.id)+'">Отменить</button>':'')+
       (isShowing&&item.status==='completed'&&!item.attendance_result?['held','buyer_no_show','other_not_held'].map((result)=>'<button type="button" class="outline-button" data-cal-attendance="'+esc(item.id)+'" data-attendance="'+result+'">'+({held:'Показ состоялся',buyer_no_show:'Клиент не пришёл',other_not_held:'Показ не состоялся'}[result])+'</button>').join(''):'');
     return '<article class="crm-task"><div><strong>'+esc(item.title)+'</strong><small>'+(isShowing?'Показ':'Встреча')+' · '+esc(item.status)+' · '+esc(item.id)+'</small><time>'+esc(fmtDate(item.starts_at,true))+' — '+esc(fmtDate(item.ends_at,true))+'</time><small>Клиент: '+esc(item.contact_name||item.lead_id)+'</small>'+(item.responsible_agent_name?'<small>Ответственный: '+esc(item.responsible_agent_name)+'</small>':'')+(properties?'<small>Объекты: '+properties+'</small>':'')+(item.attendance_result?'<small>Итог: '+esc(item.attendance_result)+'</small>':'')+(attendees?'<small>Участники: '+attendees+'</small>':'')+'</div><div class="crm-task-actions">'+actionButtons+responseButtons+'</div></article>';
   }).join('');
