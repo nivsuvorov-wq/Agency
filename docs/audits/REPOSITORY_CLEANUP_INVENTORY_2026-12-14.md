@@ -3,6 +3,7 @@
 **Snapshot date:** 2026-12-14  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Main snapshot:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
+**Cleanup PR #188 head:** `e39f2c6d8dce52950c8daded00872dc2ac11ea36` (Draft; not merged)  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
 
 ## 1. Current repository snapshot
@@ -50,7 +51,7 @@ Counts are path-based Git tree counts. They do not imply that every file is acti
 
 ## 4. Four exact duplicate paths — proposed removal in PR #188
 
-All four were verified by exact Git blob SHA against a retained canonical path. The removals are in the cleanup PR branch, not yet in main.
+All four were verified by exact Git blob SHA against a retained canonical path. The removals are in cleanup PR #188 at head `e39f2c6d8dce52950c8daded00872dc2ac11ea36`, not yet in main.
 
 | Removed candidate path | Retained canonical path | Exact blob SHA |
 |---|---|---|
