@@ -137,17 +137,19 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 **Policy reconciliation completed in source documentation:**
 - D-05 §17 confirms agent/manager catalogue read and manager-only create/update, with no delete.
 - Buyer Matching capabilities `buyer_requirement.update`, `buyer_shortlist.add` and `buyer_shortlist.update` are recorded as owner-accepted through PR #178, with agent current-assigned purchase-lead scope and manager agency-wide purchase-lead scope. PR #178 remains merged but runtime-unverified.
-- FIELD-05 remains OPEN: developer phone/email are returned and rendered to both roles. No projection change is authorized by this source trace.
+- **FIELD-04 remains an owner decision:** current manager lead list/detail projections omit contact ID/name/phone/email. The only Event Core `GET /api/crm/contacts/{id}` handler is agent-only and requires a currently assigned lead; the Local Admin BFF does not allowlist it. Contact collection/search is disabled. Do not infer agency-wide contact visibility from manager lead visibility.
+- **FIELD-05 remains an owner decision:** catalogue developer phone/email are returned to agent and manager reads and rendered by the catalogue detail UI. Global search uses phone/email in its SQL matching predicate but returns only `kind,id,lead_id,title,subtitle,sort_at`; those values are not in the search result. No global-search UI callsite was verified in the inspected `public/app.js`. The owner must decide both agent visibility and permission to use those fields for search. Do not change projection or matching without that decision.
+- **PR #209 is the current code candidate for the missing named-action gates** on lead list/detail, Buyer Matching read and Event Core-only contact detail. It remains Draft; tests are authored, NOT_RUN. The candidate does not change the FIELD-04/05 policy decisions.
 
-**Not closed:** complete route × role × record × field projection; free-text policy; exhaustive request/response schema assertions; wrong-record/parent and field-level negative acceptance. Existing tests remain AUTHORED_NOT_RUN.
+**Not closed:** exact role × record × field projection for all 17 callers; FIELD-04/05 owner decisions; free-text policy for task descriptions and interaction notes; exhaustive request/response schema assertions; wrong-record/parent and field-level negative acceptance. Existing tests remain AUTHORED_NOT_RUN.
 
 ### Remaining output
 
-1. Complete role × record × field projection for the 17 current authenticated-workspace callers, starting with catalogue developer contact fields (FIELD-05) and free-text/native-field exposure. Do not mask fields or widen access without an owner decision.
+1. Finish the field-projection pass for the 17 current authenticated-workspace callers, reusing the completed FIELD-04/05 traces; next inspect free-text task descriptions and interaction notes for data exposure and response minimization. Do not invent a masking policy.
 2. Reconcile every caller's request/response schema against Event Core validation and repository projections; record exact path/ref and status.
-3. Finish positive/negative case mapping for wrong role, wrong record/parent, wrong owner/assignee, unsupported action, forbidden field and invalid state.
-4. Keep BFF allowlists, Event Core validators and UI controls aligned. A visible UI control is not permission; BFF blocking is not proof of complete product wiring.
-5. Label each row as source-confirmed, authored-not-run or runtime-accepted. Runtime-accepted requires actual execution on the exact candidate SHA.
+3. Carry FIELD-04, FIELD-05 and free-text decisions into RC-0.4 with their exact owner question and safe current behavior. Reuse existing decision artifacts; do not ask duplicate questions.
+4. Finish positive/negative case mapping for wrong role, wrong record/parent, wrong owner/assignee, unsupported action, forbidden field and invalid state.
+5. Keep BFF allowlists, Event Core validators and UI controls aligned. Label each row as source-confirmed, authored-not-run or runtime-accepted. Runtime-accepted requires actual execution on the exact candidate SHA.
 
 ### Execution boundary
 
@@ -216,4 +218,4 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 ---
 
-**Immediate next action:** continue RC-0.3 with exact role × record × field projection for the 17 current authenticated-workspace callers, beginning with FIELD-05 and free-text/native-field exposure. Reuse the current route trace; do not repeat a repository-wide audit or expand feature scope.
+**Immediate next action:** continue RC-0.3 now with free-text task-description and interaction-note response minimization, using the existing 17-caller route trace. FIELD-04/05 source findings are recorded and carried to RC-0.4 for owner decisions; do not wait for Actions to perform static/source work. Keep PR #209 Draft until its exact-head HTTP acceptance can run; do not merge on authored tests alone.
