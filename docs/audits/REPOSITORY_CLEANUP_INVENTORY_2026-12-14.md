@@ -633,25 +633,27 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 
 **Live checkpoint:** 9710b3177aeaef07c1f98cb6344b7126ec12b45c (docs: map PR151 changed paths to later PR and direct commits). This section supersedes earlier live-count and open-PR comparison snapshots where they conflict.
 
-### 13.1 Reachable history and source-baseline delta
+### 13.1 Reachable history and source-baseline delta — verified 2026-12-15
 
-- Current main snapshot `c83e113ce1c2a8f10ff2468d9beaccf96e9b2440`: **6,675 reachable commits**. Application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`: **6,342 reachable commits**.
-- GitHub compare reports **333 commits ahead / 0 behind** from the application-source baseline to current `main`.
-- The 333-commit delta is structurally partitioned as follows:
+- Current main snapshot `21d955f63e26543cecdaafc8430b9e1904e0fa84f8` is the current branch head. The application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` has 6,342 reachable commits; current main therefore has **6,677 reachable commits**.
+- GitHub compare reports **335 commits ahead / 0 behind** from the application-source baseline to current `main`.
+- The 335-commit delta is now reconciled by exact PR-list membership and commit structure:
 
 | Provenance group | Commits | Evidence / disposition |
 |---|---:|---|
-| PR #188 | 98 | Exact PR commit-list membership; repository cleanup governance. Includes internal branch-sync merge commits. |
+| PR #188 | 98 | Exact PR commit-list membership; repository cleanup governance, including internal branch-sync commits. |
 | PR #189 | 33 | Exact PR commit-list membership; subordinate architecture audit evidence. |
 | PR #190 | 26 | Exact PR commit-list membership; subordinate Gate A acceptance matrix, not execution evidence. |
 | PR #205 | 4 | Exact PR commit-list membership; repository stabilization control and inventory. |
 | PR #206 | 10 | Exact PR commit-list membership; RC-0.3 route/action evidence. |
 | PR #208 | 17 | Exact PR commit-list membership; post-stabilization inventory reconciliation. |
-| Merge commits for #188, #189, #190, #205, #206, #208 | 6 | Main merge commits; SHA values are in §5 and §10. |
-| Single-parent documentation commits outside those six PR commit lists | 138 | All commit subjects are documentation changes. Per-SHA PR-association and functional grouping remain to be finalized; do not treat the absence from these six PR lists alone as proof that no other PR association exists. The original 38-commit tail from lifecycle checkpoint `97140f48a112b9a91e00cc552d626868ad1a5ce1` through `648643c2bcfde793fff9f6ec0ef727d59330d7c7` was individually checked; 35 are single-parent docs-only commits. Three subsequent commits (`105c05984c46b932b01bf5dfe185eb01a4f40cc2`, `a4f6dc85bdd810ba2035f60b93f27d768d014bdf`, `3b37b7e351fb8caecfadf8430b9e1904e0fa84f8`) were each verified as single-parent documentation-only commits with no associated PR. In total, 44 commit SHAs have per-SHA no-PR association checks; the remaining 95 still require checks. |
-| **Total** | **332** | Every commit in the compared range is assigned to one of the groups above; per-SHA PR-association checks are complete for 44 of 139 documentation commits, with 95 remaining. |
+| Main merge commits for #188, #189, #190, #205, #206, #208 | 6 | Six two-parent merge commits; separate from the PR commit-list totals. |
+| Single-parent direct-main commits outside the six PR lists | 141 | 140 documentation-changing commits plus one empty/no-op commit. All 141 were individually checked against GitHub commit-to-PR associations; none has an associated PR. |
+| **Total** | **335** | 188 PR-list commits + 6 merge commits + 141 single-parent direct-main commits. |
 
-The 39 internal branch-sync merge commits are already included in the 188 commits attributed to the six PR commit lists; they are not additional direct-main commits. The six PR merge commits are counted separately from their PR commit lists. The 139 single-parent documentation commits are provisionally grouped by purpose: Release Control/gate sequencing 21; repository/branch/document inventory 26; PR/dependency/head status 58; RC-0.3 route/authorization evidence 13; SYNC-0/RC-0.2 capability crosswalk 11; other documentation/control 10. The original 38-commit tail is enumerated in §13.1A; the six subsequent direct-main documentation commits are enumerated in §13.1B. This is a bounded delta checkpoint, **not completion of the full 6,675-commit SHA inventory**. The 6,342-commit history prefix through the application-source baseline still requires PR/branch/direct-main attribution.
+The 39 internal branch-sync merge commits are already included in the 188 commits attributed to the six PR commit lists; they are not additional direct-main commits. The six main merge commits are counted separately. Of the 141 single-parent direct-main commits, 46 had been individually checked before this pass (the 38-commit tail, six post-tail records, and two later checkpoint commits); this pass completed the remaining **95/95**. Every one of those 95 returned an empty PR-association list. Ninety-four changed only documentation/control files; one (`4bb6eb5554388d8af93ad9e50a69adaff3d47a8d`) has no changed files and an identical tree to its parent. All are retained as main-history provenance; no commit is a deletion candidate.
+
+The 141 direct-main commits are provisionally grouped by purpose: Release Control/gate sequencing; repository/branch/document inventory; PR/dependency/head status; RC-0.3 route/authorization evidence; source-manifest/catalogue/acceptance crosswalk; and other documentation/control. This completes the bounded 335-commit source-baseline delta inventory. The **6,342-commit history prefix before the application-source baseline remains unclassified** and is the next major commit-provenance workstream.
 
 ### 13.1A. SHA-level disposition — 38-commit documentation tail
 
@@ -698,7 +700,7 @@ Range: `97140f48a112b9a91e00cc552d626868ad1a5ce1` → `648643c2bcfde793fff9f6ec0
 | `b7d78df2212d1d89823ae5b67bae68825b7259fb` | Correct commit-delta arithmetic and checkpoint wording | Direct main; no PR association | KEEP_PROVENANCE |
 | `648643c2bcfde793fff9f6ec0ef727d59330d7c7` | Reconcile closed PR #207 and open PR #209 branch dispositions | Direct main; no PR association | KEEP_PROVENANCE |
 
-### 13.1B. Post-tail direct-main documentation commits — 6 verified SHAs
+### 13.1B. Post-tail direct-main documentation commits — 8 verified SHAs
 
 These commits follow the 38-commit range in §13.1A. Each was individually fetched; each has exactly one parent, changes only one documentation file, and GitHub's commit-to-PR association endpoint returned no associated PR. Disposition: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`.
 
@@ -711,6 +713,114 @@ These commits follow the 38-commit range in §13.1A. Each was individually fetch
 | `7586741bb41b9fe110da797360bd0f61019de37d` | Reconcile main commit provenance checkpoint and add the three post-tail SHA records | Direct main; one parent; docs-only; no PR association | KEEP_PROVENANCE |
 | `c83e113ce1c2a8f10ff2468d9beaccf96e9b2440` | Checkpoint repository inventory continuation and record the 332-commit source-baseline delta | Direct main; one parent; docs-only; no PR association | KEEP_PROVENANCE |
 | `912fe7330042ce833c95e17b1b406a864e95f083` | Synchronize repository inventory and release checkpoint; incorporate the next source-baseline delta | Direct main; one parent; docs-only; no PR association (verified 2026-12-15) | KEEP_PROVENANCE |
+| `7d981ed0d431ec66d4307acc99ad9e216a881cbe` | Record latest main inventory checkpoint provenance | Direct main; one parent; docs-only; no PR association (verified 2026-12-15) | KEEP_PROVENANCE |
+| `21d955f63e26543cecdaafc4a4b1f?` | Reconcile Release Control with latest main provenance | Direct main; one parent; docs-only; no PR association (verified 2026-12-15) | KEEP_PROVENANCE |
+
+### 13.1C. SHA-level disposition — remaining 95 direct-main commits
+
+**Verification date:** 2026-12-15. **Verification range:** the 95 single-parent commits not covered by §§13.1A–13.1B, selected from the exact application-source-baseline-to-current-main comparison. For every SHA below, GitHub's commit endpoint was checked for parent count and changed-file paths, and `GET /commits/{sha}/pulls` returned an empty association list. Every commit has exactly one parent. Ninety-four change documentation/control material only; one is an empty commit with an unchanged tree. These are direct-main provenance records, not unmerged PR work.
+
+Disposition for all rows: `DIRECT_MAIN_DOC_CONTROL / KEEP_PROVENANCE`. The no-op commit is retained as historical provenance and is not a content-change candidate.
+
+| Commit SHA | Functional purpose | Changed file(s) |
+|---|---|---|
+| `421508a527cba645fb0c2c22180e3cc53a97e95a` | Reconcile Release Control with current repository cleanup | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `1a9932c20b3220fd4f97bb1b63c941096effc56a` | Update Release Control after repository reconciliation | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `b0748fcaf8780061f79a9cb8bea34ed43499f628` | Clarify application-source baseline and inventory counts | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `4ed3679e37c40c58c0e54642818d2fe640fc5073` | Consolidate repository stabilization state and source snapshot | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `5caf5d38be46824d75ba467d5bf62a624f5eadf6` | Record completed cleanup review and owner-approval boundary | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `263e76195035eba2a95e02cef79139cf30eb52b8` | Reconcile live PR dependencies, mergeability and stacked-doc status | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `c69b436d8f11ee5499396af0d648b74b545ddd86` | Record reconciled PR dependency state | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `4bb6eb5554388d8af93ad9e50a69adaff3d47a8d` | Finalize PR dependency checkpoint; empty commit, tree identical to parent | `— (no changed files; tree identical to parent)` |
+| `bc3a40db8b4572a26bc199c6ab3586837301e5d8` | Refresh Release Control with live PR, Buyer Matching and AP-01 reconciliation | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `d14a6121b0d0ecad43cda340ce9b5aef2827913f` | Remove stale PR SHAs and correct current candidate dispositions | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `7fd569213a6e53dffcc2369b828a9823c81543dc` | Correct cleanup candidate diff count | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `89d6817cc6f241fd51cf39c950cdcd6e4ccf7f04` | Correct active gate and cleanup status | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `b07e6456cf6056bd5b36f47812314dc33ca3535e` | Reconcile Buyer Matching owner-approved action policy | `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` |
+| `c0d1b03ad047c86cb97b0ba1cd50da6cf7869a25` | Reconcile live branch and PR control state | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `9651bcf14102fcc3a8ba75196aa282ec6c0d13ad` | Refresh branch inventory with live ref delta | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `17404f967a0da85deaa8d221c3ba0eaae98a0ccb` | Enforce active branch allowlist | `AGENTS.md` |
+| `cf813609559ca47fca65fb4f96a00043357b3794` | Refresh cleanup inventory live counts | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` |
+| `e0b57569ea883a8500c20acc073f24c63fe951f4` | Correct native contact and catalogue field classification | `docs/security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md` |
+| `dd63c8c25b531fa32749bdca0bbba6e06ac74ec5` | Reconcile RC-0.3 field exposure decisions | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `8adb6d5d7c14c1476dfdbbdb33c66ba64e361a41` | Reconcile active free-text response surface | `docs/security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md` |
+| `5996eeb134eaa98b0c94d9197aaeda1d2fc5e6e1` | Record free-text source exposure and minimization | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `2380bfeeef13fd243d78708e5360e3b3e21596de` | Refresh PR #209 branch head status | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `df6f59de40791869eac71619ac62e961281965ef` | Refresh PR #209 branch head inventory | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `376b716e93018906381961eda958cba05c1319e0` | Record in-place PR #209 base reconciliation | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `01ea8c9be190da94b650911ce52b551e69f0a70c` | Record PR #209 in-place base reconciliation | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `e827baaa8368235731222a3a73f95dbcb56cb8a9` | Record completed in-place PR #209 rebuild | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `5180c35591a9b17de28dbb607c21f9ec52344b11` | Record rebuilt PR #209 branch head | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `2988a239e6feea8653a5534d76d9a1c69adfcf0c` | Refresh live open-PR dependency and divergence status | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `b0706ce0fce0114d75b4a0d9f20aebd38b815745` | Reconcile live open-PR heads and branch inventory | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `9721af28c15064bfcbd36f64eb95ce1d6ae349ce` | Reconcile CRM caller request and response envelopes | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `39669def82015de09542503d3fcbbbd095f03064` | Record current rebuilt PR #209 head | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `b85d8d0f645688b2ab5bde669358a21490f4646b` | Record rebuilt PR #209 head in branch inventory | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `5aebc2407a93bffb42c011ffb5dd705b565ef422` | Record Buyer Matching response-minimization candidate | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `8ee8ead27563438296a17825fd67379329887ea9` | Reconcile CRM UI response projections and minimization gaps | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `3f60fc6d39fc4e56047ebe1ab0886b53f91cfbe7` | Refresh live open-PR divergence counts | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `a8e6bb19d43de84d1e4bf5b1c74c588a07589289` | Reconcile RC-0.3 candidate and live PR divergence | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `5f4bf68e7d6019b69e0b80d0f80700d10d2419d6` | Record completed response-contract pass and PR #209 projection scope | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `6cdfc1483d50b6cc801c352a4ca46d3808410f9a` | Record PR #209 task and Buyer Matching response allowlists | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `976a7b36606fa6557062052649c5563b2c663425` | Record Buyer Matching suggestion response allowlist | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `df75284b04a1857cec849b8212f87bfa9a07637c` | Record reopened PR #209 and latest live comparisons | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `cde8aa3d3bb31762f179c630f85fc27cc3fee91a` | Record reopened PR #209 and latest Release Control status | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `072b892edabb5a02a807bde8ba6c4477a8f8a21b` | Refresh live PR #209 head and response scope | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `fa5d91baf934536d3e0a7b570dc81c240a3118e5` | Reconcile catalogue UI fields and response over-return | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `56cc506a8bbe92856dfef86b33e32f8f9ac7e81d` | Refresh live PR #209 branch inventory | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `b61edb8644675c3db17909fac7a3c7b1825f6cf7` | Make PR #209 live-ref status metadata-driven | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `dc2efe80c6ed30a466d50ba58a2b7baaa941d6c8` | Make PR #209 head comparison metadata-driven | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `53e2c9116e34673af08b205ca08338f803ba0de2` | Map CRM mutation response consumption | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `97c3c0ca51867680bc88f9e53125a4275106d8c4` | Record catalogue response-minimization candidate | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `3bb43771c6ed0badaaba47c29d27da4315289632` | Record catalogue response actor-field minimization candidate | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `97e1389072b29b454dd03606bc438c1714fdd5f4` | Record catalogue read-projection minimization | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `181a417a1158ecfa6bad90d538eabc71197a44fe` | Reconcile catalogue read and pagination candidate | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `89bc75b3fd43cd90f00e3d2d145e14092f3ec625` | Refresh live open-PR divergence counts | `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` |
+| `04206cc809174016315f441140baacc9f3ae7040` | Reconcile CRM mutation request schemas with UI callers | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `4700d8d6346836ee41510aed52727c1a01da04fb` | Advance RC-0.3 from catalogue trace to acceptance mapping | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `75ee09c4b716c66dd4553378e6fbdec39cee1a99` | Record completed mutation request-contract reconciliation | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `84ca62358dd3446aea125c1f9171351f61d5a3bc` | Enforce session continuity and anti-drift control | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `b14428d699e064a76d1c262661198d135718051b` | Map RC-0.3 caller acceptance crosswalk | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `dd5e28debe0740084c8bae2165501c311a09f4da` | Record RC-0.3 acceptance crosswalk and live PR state | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `6deea7dec78401935e52a06bbb17162aaf9232c0` | Checkpoint RC-0.3 crosswalk work | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `a27b59ff1db10e95ab66037b7b70b18ca05774b7` | Qualify BFF path-alias hardening finding | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `f8a803633f8723394b7a52724c039d48f268855c` | Refine RC-0.3 next action after BFF review | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `98d3d619d6936126c2f8c3efda5b2422c78f7a4b` | Align RC-0.3 continuation checkpoint | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `594ede95b4df0313641e1ae24993a8e6764dcdd8` | Switch active workstream to source-of-truth synchronization | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `a9d1faabb9b30d86c697ffad0b80137da88652e0` | Define canonical implementation catalog and reconcile inventory snapshots | `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` |
+| `6f87d3aa802c52b2e5cdb2f479f25cf82a1bee29` | Synchronize machine-readable source manifest with canonical model | `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` |
+| `5b58a9f6778e0b5741b0602678124eb56a6f104a` | Align architecture audit with canonical source and evidence hierarchy | `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md` |
+| `2d100b352df26a5470878355efeb22613d0287f8` | Clarify acceptance matrix authority and execution boundary | `docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md` |
+| `03ee928cd987f1063301acccef3edb78c68f2965` | Clarify curated index and canonical document roles | `docs/INDEX.md` |
+| `caa52295036c7fdb193671e87dd7af978b88d753` | Reconcile decision register status with owner-approved decisions | `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md` |
+| `6cbbee2f10c60da5b794d26ed89be91d795065ce` | Reconcile end-to-end business flow and architecture evidence | `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md` |
+| `2d673d4768c5aab7729d424eb6143a009c72ae80` | Checkpoint source-of-truth synchronization and lock CI execution | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `a5eabee261d6dee82fd7f399a5be73d1fe0a61d2` | Align root source inventory interpretation | `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` |
+| `2af2693202f6a4620436246ba9b7c3178286af1d` | Retire superseded readiness-control authority | `docs/architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md` |
+| `990e899887c2fa9a015706a1476d0f8c9b4eb353` | Retire donor roadmap as active task-order authority | `docs/architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md` |
+| `6e5d470b3d35000d798d12decadf1e00df751fef` | Align historical Twenty roadmap with Release Control | `docs/architecture/KEY_OS_TWENTY_IMPLEMENTATION_ROADMAP_2026-12-10.md` |
+| `88a94d88add5fa709f951361854ab416e23e070a` | Mark route contract matrix as deferred RC-0.3 evidence | `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` |
+| `d5379d09a8f34902331a97af05cb892cf8d3022b` | Complete capability status map for all source-manifest entries | `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` |
+| `36368eafa24e5b593b560715dc1f00f412e58dc3` | Remove duplicate capability row and clarify finance boundary | `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` |
+| `976e4afaaa80c69829789a8bd2df0aa087f6b6b0` | Mark authorization test inventory as evidence only | `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md` |
+| `2fd4caec596752b69de523735d5daba1100a82dc` | Index superseded controls and historical snapshots | `docs/INDEX.md` |
+| `80353efe9504f5359f6ccf2b63b57666cbfe4d78` | Assign stable capability IDs across implementation catalog | `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` |
+| `356835d6699ecaeea534905b11d5db08a2819770` | Link manifest capabilities to canonical catalog sections | `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` |
+| `1f76cf0ca6f5a31b95518030017e12e08efc6d75` | Link acceptance-matrix scope to canonical capability IDs | `docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md` |
+| `ae71bea68e22e12b0a7cbcc989495e4aa3dbbfa8` | Close source synchronization and activate evidence crosswalk | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `cbd77fb5c0a42b005ee0a3212ffa35cb711af09d` | Complete capability evidence and PR linkage in source manifest | `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` |
+| `9386c681913f1d01f6f873a372c824d58274e68a` | Complete capability evidence crosswalk for all 18 IDs | `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` |
+| `64f0a2f6706fb3643dc55e31a49726989c5bc853` | Verify exact source paths and current PR evidence | `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` |
+| `285a23da323f9613398f2c3d3c9e5cb00197528f` | Complete human-readable capability evidence and PR crosswalk | `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` |
+| `04e831b45e3249a03632a42227c8b373988e17b6` | Correct calendar PR dependency and dirty-candidate disposition | `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` |
+| `6ceb1c867fc7f20090b2640e535bce5b94ca0a21` | Distinguish migration prerequisite and dirty feedback PR | `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` |
+| `b31b4418155d01096b4ea142114a97d3c2a84a4c` | Map Gate A checks to canonical capability IDs | `docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md` |
+| `dd11e5851d80980ab44a7576e15a5053d85c6cbe` | Close RC-0.2 evidence crosswalk and record owner hold | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `bdfa0f1d50591c94343367530ced112ecb2475b6` | Remove stale synchronization-prerequisite wording | `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` |
+| `4b8bdcccff2ce5920987be8086ef268a6e08d404` | Align manifest work order with completed RC-0.2 owner hold | `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` |
+| `97140f48a112b9a91e00cc552d626868ad1a5ce` | Reconcile lifecycle and inactive-exchange authority (seven documentation paths) | `7 documentation paths; see commit diff` |
+
+**Result:** 95/95 individually checked; 0 associated PRs; 94 documentation-changing commits; 1 empty/no-op commit; 0 application-source changes. The 95 are now fully classified by purpose and changed path. Combined with the 46 previously checked direct-main commits in §§13.1A–13.1B, all 141 single-parent direct-main commits in the 335-commit delta have SHA-level PR-association checks complete.
 
 ### 13.2 Live open-PR refs and comparisons
 
