@@ -669,3 +669,15 @@ test('showing editor does not focus a detached modal after a newer modal replace
   const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
   assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
 });
+
+test('Buyer Matching V2 UI distinguishes required-gate outcomes, criterion evidence, and confidence labels', () => {
+  assert.match(appSource, /Обязательные критерии подтверждены/);
+  assert.match(appSource, /Есть несоответствие обязательным критериям/);
+  assert.match(appSource, /Обязательные критерии требуют проверки/);
+  assert.match(appSource, /Обязательные критерии не заданы/);
+  assert.match(appSource, /required:'Обязательно',preferred:'Желательно',informational:'Для информации'/);
+  assert.match(appSource, /unknown:'Нет подтверждённых данных',unsupported:'Не поддерживается каталогом'/);
+  assert.match(appSource, /high:'Высокая',medium:'Средняя',low:'Низкая'/);
+  assert.match(appSource, /Подходит по проверенным критериям/);
+  assert.match(appSource, /Это рекомендация, не подтверждение доступности квартиры/);
+});
