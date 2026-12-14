@@ -88,8 +88,9 @@ try {
   const migrationsDir = path.resolve(serverRoot, 'sql');
   const manifestPath = path.resolve(serverRoot, 'sql/migrations.manifest.json');
   const migrationNames = JSON.parse(await readFile(manifestPath, 'utf8')).migrations;
-  if (!Array.isArray(migrationNames) || migrationNames.length !== 25) {
-    throw new Error('PostgreSQL acceptance harness expects the reviewed 001–025 manifest.');
+  if (!Array.isArray(migrationNames) || migrationNames.length < 25 ||
+      migrationNames[24] !== '025_buyer_matching_v2_requirement_metadata.sql') {
+    throw new Error('PostgreSQL acceptance harness requires the immutable 001–025 prefix; later migrations must be appended.');
   }
   const rollbackMigrationIndex = migrationNames.indexOf('023_real_estate_catalog.sql');
   if (rollbackMigrationIndex !== 22) {
