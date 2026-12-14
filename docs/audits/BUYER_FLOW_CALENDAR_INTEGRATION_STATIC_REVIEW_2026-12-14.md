@@ -2,8 +2,8 @@
 
 Date: 2026-12-14
 Repository: `nivsuvorov-wq/Agency`
-Review branch: `feat/showing-feedback-runtime-http-ui`
-PR chain: #180 → #181 → #182 → #183 → #184 → #186 → #187
+Review branch: `integrate/showing-event-feedback-and-property-reactions-2026-12-14`
+PR chain: #180 → #181 → #182 → #183 → #184 → #186 → #187, with the held-showing event-summary/next-task slice from #185 ported into the integration branch
 Status: SOURCE WIRED IN STACKED CANDIDATE / RUNTIME UNVERIFIED
 
 ## Product boundary
@@ -21,6 +21,7 @@ The first release remains purchase-only. A buyer lead is the workflow root; deve
 7. Calendar create locks and rechecks the lead, requires `request_type='purchase'`, and for showings validates active responsible agent and available canonical inventory rows.
 8. A shortlist item can only satisfy the existing `presented` evidence check when the same lead/property has a completed showing with `attendance_result='held'`.
 9. Showing feedback repository is composed in Event Core runtime. Agent-only HTTP routes read per-property feedback history and record versioned reactions after the responsible agent has a completed, held showing. The UI already exposes per-property reaction forms, correction reasons and history.
+10. The event-level buyer reaction and next-task form is also wired from the calendar card. It submits the exact `calendarEventId` through the existing interaction command; Event Core rechecks lead/contact/showing identity, current lead ownership, responsible agent, completed/held state and elapsed window before atomically writing the interaction and next task. Per-property feedback remains separately versioned.
 
 ## Conservative workflow guard
 
@@ -47,6 +48,7 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 - Buyer Matching's full matching SQL/JS parity and shortlist scenarios still require disposable PostgreSQL and Node acceptance.
 - A complete shortlist status transition graph requires owner approval before any status-changing UI is re-enabled.
 - Showing feedback migration 035 is prepared but not active in `migrations.manifest.json`; it depends on 028/030/032. No database has received it.
+- The event-level summary + next-task slice from PR #185 was previously a sibling of the #186/#187 chain; the integration branch now ports its runtime, HTTP, repository, UI and test changes. This combined source has not been runtime-tested.
 - Feedback writes create append-only audit events only. Workflow-trigger publication/outbox is deliberately deferred until the owner-approved trigger registry includes these event types; no automation is enabled.
 - Reminder delivery and booking/commission workflows remain separate downstream work; held attendance and buyer reaction are evidence, not a booking or commission basis.
 
@@ -56,7 +58,7 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 2. On disposable PostgreSQL only, apply active migrations 001–025 followed by 028/030/032/035 (and 033 only if separately approved) and verify ledger versions, constraints, indexes, rollback and idempotent rerun.
 3. Run repository/API tests for assigned-agent vs manager scopes, purchase-only lead creation, multi-property showings, overlapping calendar range, optimistic concurrency, replay conflicts, held attendance, per-property feedback create/correction/replay, and shortlist evidence.
 4. Verify shortlist-to-showing handoff preserves the selected buyer lead and catalogue property while still revalidating availability server-side.
-5. Run browser acceptance across buyer requirement → matching → shortlist read → prefilled showing → held attendance → per-property buyer reaction and correction history.
+5. Run browser acceptance across buyer requirement → matching → shortlist read → prefilled showing → held attendance → event-level buyer reaction + next task → per-property buyer reactions and correction history.
 6. Verify the app does not imply inventory reservation, booking, commission, or reminder delivery.
 7. Keep production untouched until separate security and deployment approval.
 
