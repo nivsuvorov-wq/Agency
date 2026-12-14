@@ -248,3 +248,38 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 - Кодовый baseline: `b58277e42836f669461fa6c50ea3736522f10b89`. Сверка всех последующих изменений main на момент завершения аудита показала только документацию и package metadata, без изменений runtime source/SQL. Любой последующий кодовый merge требует сверки дельты по этому каталогу.
 
 **Итог:** KEY OS не нужно начинать заново. В main уже лежит значительный объём Auth, CRM, buyer intake, developer catalogue, matching, calendar, deal, finance, jobs и CFO Cockpit кода. Главный незакрытый объём — не повторная разработка этих модулей, а правильное подключение существующих частей, устранение конкретных route/schema gaps и доказательная приёмка сквозного процесса.
+
+
+## 8. Карта тестового покрытия в исходниках (инвентаризация 146 файлов)
+
+В дереве `apps/event-core/server/tests/` обнаружено и пофайлово просмотрено **146 test/acceptance/assertion файлов**. Это карта написанных проверок, а не утверждение, что они выполняются или проходят.
+
+### Покрытые исходными тестами области
+
+- **Employee identity и security:** login/logout, session hash/expiry, Origin + CSRF, trusted principal, RBAC, rate limiting, credential provisioning/activation/reset, Argon2id, password policy, MFA/TOTP, bootstrap первого manager.
+- **CRM first slice:** purchase-only manual lead intake, idempotency, контакты, lead assignment, scoped lead/task/contact access, interactions, task status, audit, HTTP/BFF boundaries.
+- **Buyer matching:** v2 evaluator, explainability, SQL/JS parity, неизвестные и неподдерживаемые параметры, ранжирование.
+- **Developer catalogue:** money precision, source freshness, developer/project/property repository, filters, HTTP permissions, availability semantics.
+- **Calendar/showings:** multi-property links, event availability, idempotency, timeline projection, reminders/queue PostgreSQL assertions.
+- **Deal lifecycle:** booking agent snapshot, reassignment, document register, lifecycle transition, signed date, developer handoff, scoped deal reads.
+- **Finance Core:** schema, exact money, commission basis and documentary evidence, expenses, cash movements, reconciliation, finance read model, PostgreSQL assertions.
+- **Workflow engine:** typed definitions, graph validation/normalization/compiler, version pinning, execution repository, queue/outbox, trigger dispatch, activation/deactivation and key-management contracts.
+- **CRM platform:** global search, saved views, filter groups, object capability registry v1/v2, field/relation metadata, record page layout/widgets, marketing campaign/spend/analytics.
+- **Attachments and bank statement ingestion:** MIME/OOXML validation, quarantine, ClamAV, S3-compatible private storage, Tochka read-only adapter, immutable archive, import/reconciliation contracts.
+- **Migration/runtime safety:** active migration manifest 001–023, checksum/runner, PostgreSQL disposable-target safety, loopback and server wiring.
+
+### Важные ограничения интерпретации
+
+1. Часть файлов — unit/contract tests с mock/fake DB; часть — PostgreSQL assertion scripts, которым нужна специально созданная disposable PostgreSQL 16 database.
+2. Наличие `*.postgres-assertions.mjs`, `postgres-acceptance.mjs` или `*-acceptance.mjs` не означает, что сценарий был запущен.
+3. Текущие GitHub Actions не дали ни одного шага исполнения: 15 jobs завершились failure до назначения runner. Результат тестов неизвестен.
+4. Поэтому текущий статус каждого тестового набора: **AUTHORED / NOT EXECUTED IN THIS AUDIT**, пока отдельный локальный прогон не даст доказательства.
+5. Нельзя переписывать перечисленные подсистемы «с нуля». Сначала определить, является ли gap отсутствующим кодом, отсутствующим route/runtime wiring, миграцией или acceptance/deployment.
+
+## 9. Практическое правило продолжения разработки
+
+Для команды из 10 человек следующая работа должна быть не новым архитектурным проектом, а интеграцией уже существующих модулей в один путь:
+
+`employee login → buyer lead → buyer needs → developer catalogue → matching → showing → booking → signed contract → commission basis → manager visibility`
+
+Перед созданием нового модуля проверить текущий каталог и существующие репозитории. Не включать Finance Agent, seller intake, secondary-market workflows или собственный фонд объектов без отдельного решения пользователя.
