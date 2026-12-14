@@ -25,12 +25,18 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
    calls.push({sql,values});
    if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rowCount:0,rows:[]};
    if(sql.includes('pg_advisory_xact_lock'))return {rowCount:0,rows:[]};
+   if(sql.includes('SELECT parent_type,parent_id FROM key_crm_attachments WHERE id=$1::uuid')){
+    return {rowCount:1,rows:[{parent_type:attachmentParentType,parent_id:attachmentParentId}]};
+   }
    if(sql.includes("FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE")){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
    }
    if(sql.includes('INSERT INTO key_crm_attachment_audit'))return {rowCount:1,rows:[]};
    if(sql.includes('FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE')){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
+   }
+   if(sql.includes('FROM key_deals d')&&sql.includes('FOR SHARE OF d,l')){
+    return {rowCount:1,rows:[{id:dealId}]};
    }
    if(sql.includes('FROM key_deals d')&&sql.includes('WHERE d.id=$1::uuid')){
     const allowed=role==='manager'||(sql.includes('responsible_user_id=$2::uuid')&&values[1]===currentAssigneeId)||(sql.includes('booking_agent_id=$2::uuid')&&values[1]===bookingAgentId);
@@ -178,4 +184,37 @@ test('download authorization locks attachment availability against concurrent de
  assert.ok(download.includes('FOR SHARE'),'download authorization must hold a shared attachment lock');
  assert.ok(download.indexOf('FOR SHARE')<download.indexOf('storage.createDownloadUrl'),'attachment lock must precede URL issuance');
  assert.ok(download.indexOf("row.state!=='available'")<download.indexOf('storage.createDownloadUrl'),'availability must be checked before URL issuance');
+});
+
+
+test('download locks deal and lead before locking attachment and issuing signed URL',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async createDownload('),end=source.indexOf('async delete(',start);
+ const method=source.slice(start,end);
+ const parentLock=method.indexOf('authorizeParent(client,principal,reference.rows[0].parent_type,reference.rows[0].parent_id,false,{lock:true})');
+ const attachmentLock=method.indexOf('FOR SHARE');
+ const signedUrl=method.indexOf('storage.createDownloadUrl');
+ assert.ok(parentLock>=0&&attachmentLock>parentLock&&signedUrl>attachmentLock,
+  'parent/lead lock must precede attachment lock and signed URL issuance');
+ assert.ok(method.includes('attachment_parent_changed'),'attachment parent must be revalidated after acquiring locks');
+});
+
+test('delete locks deal and lead before locking attachment row',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async delete('),end=source.indexOf('async ',start+10);
+ const method=source.slice(start,end<0?source.length:end);
+ const parentLock=method.indexOf('authorizeParent(client,principal,reference.rows[0].parent_type,reference.rows[0].parent_id,true,{lock:true})');
+ const attachmentLock=method.indexOf('FOR UPDATE');
+ assert.ok(parentLock>=0&&attachmentLock>parentLock,
+  'parent/lead lock must precede attachment row lock');
+});
+
+test('upload completion locks parent and lead before claiming attachment row',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async completeUpload('),end=source.indexOf('async listReviewQueue(',start);
+ const method=source.slice(start,end);
+ const parentLock=method.indexOf('authorizeParent(client,principal,reference.rows[0].parent_type,reference.rows[0].parent_id,true,{lock:true})');
+ const attachmentLock=method.indexOf('FOR UPDATE');
+ assert.ok(parentLock>=0&&attachmentLock>parentLock,
+  'parent/lead lock must precede attachment claim lock');
 });
