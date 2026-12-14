@@ -131,7 +131,13 @@
         "032_calendar_event_properties.sql"
       ],
       "runtime_status": "repository_source_only_not_composed",
-      "reminders": "enqueue_currently_unconditional_worker_unverified"
+      "reminders": "enqueue_currently_unconditional_worker_unverified",
+      "blockers": [
+        "migration_runner_requires_contiguous_001_025_and_index_versions",
+        "calendar_repository_reads_nonexistent_key_properties_status",
+        "reminder_enqueue_unconditional",
+        "no_disposable_postgres_for_acceptance"
+      ]
     }
   ],
   "business_scope": {
@@ -167,7 +173,7 @@
     "postgresql": "NOT_RUN",
     "browser": "NOT_RUN",
     "production": "NOT_ACCESSED",
-    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_1e9ef2c2aceb4447e54081a50267ee93f761feaa: Buyer Matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, SQL V2 metric projection/ranking before LIMIT, normalization/currency semantics, no-JS-resort guard, shortlist active-requirement/inventory/held-showing guards, PostgreSQL fixture correction and all corresponding static source assertions reviewed; static assertions matched, but Node tests not executed, PostgreSQL/browser acceptance not run. PR #178 merged into main at f725d9b932b00126ba36fc9d2db1870830186aaf; static review was performed on the feature branch head before merge. No runtime test evidence added by the merge. Calendar source review on merged main: existing repositories confirmed but no imports in first-slice-crm-runtime, no calendar/showing handlers in crm-http, and no calendar/showing route/UI markers in Local Admin BFF/app.js. Deferred migrations 035/036/040/054/055/057/063/064/074 inspected. Event repository writes requestId to audit but does not use 074 idempotency ledger. Reminder enqueue source exists; handler registration unverified. Static calendar test expects HTTP/UI markers absent from current source. Calendar/showing MVP implementation contract documented in CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md; plan is not implementation evidence. Follow-up source inspection: calendar event repository exists but is not composed by first-slice-crm-runtime; no calendar routes/BFF/UI. Base migration 035 absent from main; AP-01 canonical integration slots are 028/030/032 with active prerequisites 021/023. Reminder enqueue currently unconditional; worker delivery unverified.",
+    "static_source_review": "FEATURE_BRANCH_STATIC_REVIEW_AT_1e9ef2c2aceb4447e54081a50267ee93f761feaa: Buyer Matching repository/evaluator, purchase-only lead scope, CRM runtime/HTTP, BFF allowlist, Local Admin UI, SQL V2 metric projection/ranking before LIMIT, normalization/currency semantics, no-JS-resort guard, shortlist active-requirement/inventory/held-showing guards, PostgreSQL fixture correction and all corresponding static source assertions reviewed; static assertions matched, but Node tests not executed, PostgreSQL/browser acceptance not run. PR #178 merged into main at f725d9b932b00126ba36fc9d2db1870830186aaf; static review was performed on the feature branch head before merge. No runtime test evidence added by the merge. Calendar source review on merged main: existing repositories confirmed but no imports in first-slice-crm-runtime, no calendar/showing handlers in crm-http, and no calendar/showing route/UI markers in Local Admin BFF/app.js. Deferred migrations 035/036/040/054/055/057/063/064/074 inspected. Event repository writes requestId to audit but does not use 074 idempotency ledger. Reminder enqueue source exists; handler registration unverified. Static calendar test expects HTTP/UI markers absent from current source. Calendar/showing MVP implementation contract documented in CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md; plan is not implementation evidence. Follow-up source inspection: calendar event repository exists but is not composed by first-slice-crm-runtime; no calendar routes/BFF/UI. Base migration 035 absent from main; AP-01 canonical integration slots are 028/030/032 with active prerequisites 021/023. Reminder enqueue currently unconditional; worker delivery unverified. Calendar migration static review added: sparse migration-runner gap, key_properties.status schema mismatch, composite lead/contact FK requirement, unconditional reminder enqueue; no SQL/runtime files changed and no DB validation run.",
     "archive_spikes": "INVENTORIED_ONLY_NOT_LINE_BY_LINE_AUDITED",
     "test_inventory": {
       "event_core_server_test_files": 146,
@@ -181,6 +187,7 @@
   "source_audited_commit": "b58277e42836f669461fa6c50ea3736522f10b89",
   "documentation_inventory_baseline_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e",
   "next_work_order": [
+    "Resolve migration-runner sparse sequence semantics and adapt calendar repository to canonical 023 fields before activating calendar migrations 028/030/032.",
     "Calendar MVP: adapt canonical migrations 028/030/032 (donor provenance in AP-01), validate on disposable PostgreSQL; then add explicit scheduleReminders=false composition before runtime/HTTP/BFF/UI wiring. No disposable PostgreSQL was available in the current work session.",
     "Implement the calendar/showing MVP per docs/architecture/CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md: first reconcile tests and schema prerequisites; no production migrations.",
     "Complete employee login and manager/agent first-slice CRM startup in a disposable local environment.",
