@@ -2,8 +2,8 @@
 
 Date: 2026-12-14
 Repository: `nivsuvorov-wq/Agency`
-Review branch: `integrate/showing-event-feedback-and-property-reactions-2026-12-14`
-PR chain: #180 → #181 → #182 → #183 → #184 → #186 → #187, with the held-showing event-summary/next-task slice from #185 ported into the integration branch
+Review branch: `integrate/showing-event-feedback-and-property-reactions-2026-12-14` (PR #196)
+PR chain: #180 → #181 → #182 → #183 → #184 → #186 → #187 → #196; PR #196 ports the held-showing event-summary/next-task slice from sibling PR #185 into the #187 chain
 Status: SOURCE WIRED IN STACKED CANDIDATE / RUNTIME UNVERIFIED
 
 ## Product boundary
@@ -48,7 +48,7 @@ This is a deliberate workflow gate, not a missing implementation to silently byp
 - Buyer Matching's full matching SQL/JS parity and shortlist scenarios still require disposable PostgreSQL and Node acceptance.
 - A complete shortlist status transition graph requires owner approval before any status-changing UI is re-enabled.
 - Showing feedback migration 035 is prepared but not active in `migrations.manifest.json`; it depends on 028/030/032. No database has received it.
-- The event-level summary + next-task slice from PR #185 was previously a sibling of the #186/#187 chain; the integration branch now ports its runtime, HTTP, repository, UI and test changes. This combined source has not been runtime-tested.
+- The event-level summary + next-task slice from PR #185 was previously a sibling of the #186/#187 chain; PR #196 ports its runtime, HTTP, repository, UI and test changes into the #187 chain. This combined source has not been runtime-tested.
 - Feedback writes create append-only audit events only. Workflow-trigger publication/outbox is deliberately deferred until the owner-approved trigger registry includes these event types; no automation is enabled.
 - Reminder delivery and booking/commission workflows remain separate downstream work; held attendance and buyer reaction are evidence, not a booking or commission basis.
 
