@@ -1,7 +1,7 @@
 # KEY OS — financial qualification Local Admin UI audit
 
 **Date:** 2026-12-12  
-**Status:** STATIC SOURCE AUDIT / UX PROPOSAL — no implementation authorized  
+**Status:** STATIC SOURCE AUDIT / COPY-ONLY UI CLARIFICATIONS IMPLEMENTED IN MAIN; broader financial qualification remains PROPOSED  
 **Scope:** existing buyer requirements panel in Local Admin; no schema or runtime changes.
 
 ## 1. Confirmed current UI path
@@ -100,3 +100,20 @@ No code was changed as part of this audit.
 - Suggested property match is explicitly described as match to search criteria, not buyer solvency, mortgage approval or purchase probability. The match percentage was removed from the add-to-shortlist button to avoid a decontextualized score.
 
 No JavaScript behavior, request payload, API, database schema, migration or backend repository was changed. The same form names and persisted fields remain. Tests and GitHub Actions were not run by owner instruction; this is not runtime acceptance.
+
+
+## 11. Current-main integration reconciliation (2026-12-15)
+
+The approved copy-only changes are now ported into the current `main` Local Admin implementation, commit `7c3ed3e0a20f784ddc50bdafc3b33577b0d9a79f`, in `apps/local-admin/public/app.js` / `renderBuyerMatchingPanel`.
+
+The PR #151 version of `app.js` and current main version are materially different (approximately 413 KB versus 66 KB, with different renderers and matching structures). The PR file was **not** copied over main. Only the approved text changes were adapted to the current renderer:
+
+- Budget labels now say «Стоимость покупки от/до» and explain that the range is buyer-stated search criteria, not verified affordability or a threshold.
+- Payment methods are labelled as the planned funding route.
+- Mortgage is labelled as a preference, not application status or bank approval.
+- Notes carry provenance and privacy guidance.
+- Matching coverage/preference percentages are labelled as search-criteria coverage, not financial readiness or purchase probability.
+
+Existing form field names, request payload, buyer-matching endpoint, persistence, matching logic and schema are unchanged. No new fields, finance aggregate, score, threshold, page, API mutation or workflow was added.
+
+No tests or GitHub Actions were run. This is a source diff and documentation reconciliation, not browser/runtime acceptance. The broader financial qualification model remains PROPOSED and requires separate owner/privacy/field-contract approval.
