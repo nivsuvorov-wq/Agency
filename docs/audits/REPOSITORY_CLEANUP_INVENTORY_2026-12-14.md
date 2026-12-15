@@ -3313,3 +3313,27 @@ The final 23 global positions are a stacked-PR boundary, not 23 additional PR #1
 **Batch result:** positions 71–80 classified. Keep the current Ed25519 verifier, effect-repository receipt logic and evolved tests; retain HMAC commits as historical design stages; retain migrations 050/051 only in deferred form; record the acceptance-fixture migration-path mismatch. No PR, branch or ref disposition is changed by this batch.
 
 **Next chronological action:** classify global PR #151 commit positions 81–90 from Compare API page 1.
+
+
+### 13.1DB — Key lifecycle acceptance, database receipt guard and migration repair cycle (global PR #151 positions 81–90)
+
+**Scope:** Compare API base `27124329e1b2cd1e0f994f1a0991fbcebb117a45` to PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, page 1 positions 81–90. Ten unique SHAs, each with one parent, exact consecutive order.
+
+| Position | Commit | Change | Current-main disposition |
+|---:|---|---|---|
+| 81 | `ea956975f9c489dde7d228a58f52f4130a4547b9` | Expands PostgreSQL acceptance fixture to apply migrations 050/051 twice and use structured active signing-key records. | KEEP AS ACCEPTANCE SOURCE — current fixture has evolved further to Ed25519 test-key generation/public-key resolution, but its migration reads still target absent active `../sql/` paths. Not acceptance-verified. |
+| 82 | `506c7393577a9eab47ab6f52c885dad28eb8b5f9` | Validates key validity windows and restricts signing to active keys. | KEEP AS INTERMEDIATE VERIFIER HARDENING — current main has superseded HMAC key records with Ed25519 public-key resolver records and immutable key-version checks. |
+| 83 | `d983cf5e761a0d82a4b9136cb980310de22960fa` | Attempts to extend migration 050 with evidence-identity constraints and a provenance trigger, but the diff truncates a regex and duplicates SQL fragments. | DO NOT USE INTERMEDIATE SQL — superseded by later full migration recreation and the current complete deferred Ed25519 migration 050. |
+| 84 | `5ba4d0cd122340fab557d266eb1eba462b841639` | Adds a database trigger requiring an append-only receipt before accepting provenance, but the trigger function delimiter is malformed in this intermediate diff. | DO NOT USE INTERMEDIATE SQL — current deferred migration 051 contains a complete function body and checks receipt identity, effect, key, algorithm/version and digest. |
+| 85 | `2cf00a91d06f78e0a33ce22952cf591db01a56e9` | Adds tests for active-only signing and contradictory key validity windows. | KEEP AS EVOLVED TEST SOURCE — current verifier tests cover lifecycle and expiry under Ed25519; not executed. |
+| 86 | `96e001f99de856d7b4b7d729ba3fe240696bac2c` | Documents signing-key lifecycle and anti-replay receipts in the implementation roadmap. | KEEP AS ROADMAP HISTORY — current roadmap retains the lifecycle/receipt design and later supersedes HMAC with Ed25519 and a remote signing boundary. |
+| 87 | `52d18475d26b7911a23812ec10fc377dc4657fd3` | Extends the workflow repository contract with key lifecycle and durable anti-replay semantics. | KEEP AS CONTRACT HISTORY — current contract contains later Ed25519/key-version material, but earlier HMAC sections remain and need a documentation-wide stale-text cleanup. |
+| 88 | `439dd88acec3c263e8c522ed597955fac0a3bf7a` | Deletes the malformed active-path migration 050. | KEEP AS HISTORICAL REPAIR STEP — the deletion is superseded by position 89's complete recreation under the active path on the PR branch; current main relocates the final migration to `sql/deferred/pr151/`. |
+| 89 | `535b9def89ca6cf6f16cf6cc33f5b3158d9075d8` | Recreates a complete idempotent HMAC-era migration 050. | KEEP AS HISTORICAL RESTORATION — current main's deferred migration 050 is a later complete Ed25519/key-version version. Do not copy this intermediate HMAC file back to active SQL. |
+| 90 | `e738e32bf6983df51ee1f772182e6b08875656d4` | Deletes the first malformed migration 051 receipt-ledger version so it can be replaced. | KEEP AS HISTORICAL REPAIR STEP — current main contains the later complete migration 051 under `sql/deferred/pr151/`; it is not active or applied. |
+
+**Current-main reconciliation:** current main's deferred migration 050 is a complete Ed25519/key-version version; deferred migration 051 includes the append-only receipt table and a trigger matching the receipt to the exact effect/provenance pointer. The PR's positions 83–84 are malformed intermediate SQL attempts, not the current files. Positions 88–90 are repair-cycle steps: remove malformed versions and recreate/replace them later. The current PostgreSQL acceptance source evolved to Ed25519 and checks receipt persistence/immutability, but still attempts to read migrations 050/051 from the active SQL directory; the current tree keeps them deferred under `sql/deferred/pr151/`. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were executed.
+
+**Batch result:** positions 81–90 classified. Keep the current Ed25519 verifier, receipt repository logic, evolved tests and complete deferred migrations; retain HMAC as superseded history; do not promote intermediate malformed SQL; record the acceptance fixture's stale migration paths. No PR, branch or ref disposition is changed.
+
+**Next chronological action:** classify global PR #151 commit positions 91–100 from Compare API page 1.
