@@ -2468,3 +2468,19 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Batch result:** commits 11–20/22 classified. Seven changes are retained as source, test or dated evidence; three are historical/superseded documentation or intermediate wording. No tests, GitHub Actions, database migrations, runtime, browser acceptance or deployment were run.
 
 **Next chronological action:** classify PR #152 commits 21–22, then resume PR #151's 717-commit history with explicit overlap accounting for PR #152. Do not count the 22 PR #152 commits twice.
+
+
+### 13.1BU — Final PR #152 scope correction and CI/lockfile evidence clarification (PR #152 commits 21–22)
+
+**Scope:** final two commits of PR #152 (21–22/22). Both have one parent and exact membership in the complete PR #152 commit list. PR #152's merge SHA is `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, which is the PR #151 feature-branch HEAD and is a direct parent of the main-reachable octopus integration merge `b6681b8`.
+
+| # | Commit | Parent | Change | Current-main disposition |
+|---:|---|---|---|---|
+| 21 | `ba0eabcf058345b231436ce23fca20e2ef19cf1f` | `0367f35d609ce9d666499e9e7b68d4fb2c573734` | Keeps PR #152 scoped to the deal lifecycle by reverting the intermediate `authz.mjs` comment that claimed the employee-login runtime and active Event Core server were already wired through CRM routes. | NOT RETAINED AS EXACT WORDING / SUPERSEDED — current main's `authz.mjs` blob `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` instead states that the internal Event Core candidate composes the primitives into CRM routes while production exposure remains separately gated. Preserve the current-main wording; do not restore the older “no CRM route wired” statement. |
+| 22 | `3d9f864cac6615f40558bb72307dba025be628ca` | `ba0eabcf058345b231436ce23fca20e2ef19cf1f` | Clarifies the PR #151 inventory: AWS SDK packages are required by the optional S3 adapter; the lockfile mismatch is a clean-install defect but is not proven to cause the observed Actions failures; Actions exposed 15 failed matrix jobs without usable step/log evidence; no new tests or Actions were run. | KEEP — current PR #151 inventory blob `2ced286f2e2cf0272ab4136778245d76729f0892` retains the clarification, including the distinction between the proven lockfile mismatch and the unproven cause of CI failures. This is diagnostic evidence, not proof that the lockfile was repaired or tests passed. |
+
+**PR #152 completion:** all 22/22 commits are now classified across §§13.1BT–BU. The PR's 22 commits are a subset of PR #151's 717-commit history and must not be added as a separate, non-overlapping total. The PR #152 feature branch was merged into PR #151's feature branch; PR #151 itself remains CLOSED / NOT MERGED. The main-reachable four-parent integration merge imports the PR #151 feature-branch head, so the code history is reachable in main, but release acceptance remains a separate question.
+
+**Batch result:** PR #152 complete (22/22). No tests, Actions, runtime, browser acceptance, database migrations or deployment were run.
+
+**Next chronological action:** continue PR #151's full 717-commit ancestry in ten-commit batches, first reconciling its REST-visible first 250 commits against existing inventory rows and then recovering the commits beyond the REST cap. Deduplicate all 22 PR #152 commits already classified above.
