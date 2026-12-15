@@ -2352,7 +2352,7 @@ No duplicate classification of `54533e4a5052f55ec3a85f90ef5062ed9e6d581b` is int
 
 **Batch result:** 9 commits retained as implementation, validation, UI, docs or acceptance helper; commit 30 is classified as a merge-resolution regression because its effect is not present in current main. No tests, PostgreSQL, browser, Actions, runtime, migrations or deployment were run.
 
-**Next chronological SHA:** `4a92ef7f9c33...` (PR #168 commit 31/43; resolve exact full SHA from the live PR commit list before continuing).
+**Next chronological SHA:** `2603fa4b7065894f2ab03d1495a1a7045d94b89e` (PR #168 commit 31/43; resolve exact full SHA from the live PR commit list before continuing).
 
 ### 13.2 Live open-PR refs and comparisons
 
