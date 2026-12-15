@@ -3494,7 +3494,7 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 
 **Batch result:** positions 141–150 classified. Keep execution-bound evidence, exact key-version checks, lifecycle command/result contract, unit-test source, control-plane documentation and roadmap. Treat the position-141 error-code change as superseded by current-main error semantics. The key-management control plane is source-level contract only, not a connected operational service. No PR, branch or ref disposition is changed.
 
-**Next chronological action:** classify global PR #151 commit positions 191–200 from Compare API page 2.
+**Next chronological action:** classify global PR #151 commit positions 201–210 from Compare API page 2.
 
 
 ### 13.1DI — Durable action dispatch authorization and provider idempotency contract (global PR #151 positions 151–160)
@@ -3603,3 +3603,29 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 **Batch result:** positions 181–190 classified. Keep canonical trigger evidence, the agency workflow map, atomic completion for all terminal states and the `not_ready` wait-gate semantics. Retain the roadmap/design records as historical decision history. Durable wake repository operations are source-present but not operationally invoked because the workflow handler remains unregistered. No PR, branch or ref disposition is changed.
 
 **Next chronological action:** classify global PR #151 commit positions 191–200 from Compare API page 2.
+
+
+### 13.1DM — Condition outcome terminology and durable wake-receipt authorization (global PR #151 positions 191–200)
+
+**Scope:** Compare API base `27124329e1b2cd1e0f994f1a0991fbcebb117a45` to PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, page 2 positions 191–200. Ten consecutive SHAs. Position 191 is a verified single-parent empty commit (zero files, zero insertions and zero deletions); positions 192–200 each have one parent.
+
+| Position | Commit | Change | Current-main disposition |
+|---:|---|---|---|
+| 191 | `51719ce36c935b3d40251d724023998821f17ce0` | Commit subject says “align condition outcome terminology”; GitHub commit endpoint confirms one parent and zero changed files/insertions/deletions. | NO-OP / DELETE CANDIDATE — no repository content changes. Keep only as historical Git provenance unless a later, explicitly authorized history-rewrite pass removes empty commits; no ref rewrite is authorized now. |
+| 192 | `eb02f79e3f2e59aa21b9d1f8fb431711430d1d7d` | Corrects roadmap terminology from tri-state to multi-outcome by adding `not_ready` alongside `matched`, `not_matched` and `unknown`. | KEEP AS HISTORICAL ROADMAP RECORD — current evaluator and design distinguish `not_ready` from `not_matched`. |
+| 193 | `ce4d38976f2d317fd131449ff072da27781ee024` | Defines the durable workflow wake-up transaction contract: successor queue delivery, deterministic generation, PostgreSQL-derived schedule and atomic waiting/resume semantics. | KEEP — current runtime design records the contract and later repository commits implement source-level scheduling/resume operations. |
+| 194 | `09cacbce3f3b2fd3c4e438260aa0e00e86d9fd66` | Records the wake-up implementation gate and the decision not to register a partial workflow handler. | KEEP AS HISTORICAL ROADMAP RECORD — the roadmap captures the safety decision; later source work addresses the repository portions but not handler registration. |
+| 195 | `5fe2626fcf7bfdbcd492be96724cac6bdedc6796` | Identifies the initial-job-only lease fence and specifies durable wake-receipt authorization for successor deliveries. | KEEP — current execution repository locks and validates an exact wake receipt for non-initial deliveries; payload-only authorization remains rejected. |
+| 196 | `5b90c1dbfc449513215739bb7adc79355376c8f6` | Records the wake-receipt dependency and atomicity requirements in the roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — the original initial job remains immutable; successor authorization requires a receipt bound to execution, generation, plan and exact queue job. |
+| 197 | `8ac16fc0e195d2ddf891042034c27e9dc1848b74` | Adds migration 052, an immutable wake-receipt ledger with unique execution/generation and queue-job identity plus one active scheduled receipt per execution. | KEEP AS DEFERRED MIGRATION SOURCE — current main stores it under `sql/deferred/pr151/052_crm_workflow_execution_wake_receipts.sql`; the active-path migration does not exist and the migration has not been applied. |
+| 198 | `ff0a45e3e0aeffb3bdf8cdd0a13dbad6c67f65c7` | Adds deterministic wake-receipt identity and a fail-closed matcher binding receipt, queue job and execution. | KEEP IN CURRENT SOURCE — current execution repository imports and calls the matcher during lease authorization. |
+| 199 | `2d13b1a5d28c6fe627a6f58638d47cb26c6c03cd` | Hardens migration 052 so receipts can only be inserted in `scheduled` state with no consumed timestamp. | KEEP AS DEFERRED MIGRATION CORRECTION — current deferred migration includes the INSERT guard. It remains unapplied. |
+| 200 | `a5608dbcce3d17578dc29c5c6875885dae5239fd` | Records the wake-receipt persistence foundation and initial not-yet-wired boundary in the roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — its initial “not yet wired” statement is superseded by later source commits that add lease matching and scheduling/resume operations. The workflow handler remains unregistered and migration 052 remains deferred. |
+
+**Current-main reconciliation:** the execution repository now imports `validateWorkflowWakeReceiptMatch`, authorizes non-initial deliveries against the exact receipt, and contains `scheduleWake` and `resumeWake` operations. Migration 052 exists only under `sql/deferred/pr151/`; the active-path file is absent. Its current deferred contents include the scheduled-only INSERT guard. The original `initial_job_id` remains the immutable first-delivery identity; a successor is authorized through a separate receipt, not by changing that field.
+
+**Operational boundary:** these are source-level repository and migration contracts, not an enabled runtime. The background worker still does not register `crm.workflow.execute.v1`; therefore no handler invokes schedule/resume or coordinates the full trigger/condition/action state machine. Migration 052 is unapplied, PostgreSQL acceptance is unverified, and no tests, Actions, runtime, browser, migration execution or deployment were run.
+
+**Batch result:** positions 191–200 classified. Mark position 191 as an empty no-op/delete candidate, without rewriting history. Keep the condition-outcome correction, wake-up design, wake receipt contract, repository integration and deferred migration source. Do not treat the initial “not yet wired” roadmap statement as current: repository methods now exist, but handler registration remains blocked. No PR, branch or ref disposition is changed.
+
+**Next chronological action:** classify global PR #151 commit positions 201–210 from Compare API page 2.
