@@ -2141,6 +2141,31 @@ No duplicate classification of `54533e4a5052f55ec3a85f90ef5062ed9e6d581b` is int
 
 **Next chronological SHA:** `eafb79c3b5089b07f7f92100e94b4df2b7212f80` (`Assert pre-auth challenge audit events`).
 
+### 13.1BI — challenge audit integrity and explicit attempt-limit policy
+
+**Scope:** ten consecutive main-reachable commits after §13.1BH, PR #139 commits 49–58. All ten have one parent and exact membership in PR #139.
+
+| # | Commit | Parent | Change | Current-main disposition |
+|---:|---|---|---|---|
+| 1 | `eafb79c3b5089b07f7f92100e94b4df2b7212f80` | `937309293fcc7a8199ed9f88a6f82961a715e449` | Adds PostgreSQL assertions for challenge issued/failed/consumed audit events. | KEEP — current `mfa-postgres-assertions.mjs` blob `46ed8300f2ed480a67a7725e851b694f982b620d` asserts all three event types; not executed here. |
+| 2 | `b54622c36b3ba37d7548706680d1b53ba71455b2` | `eafb79c3b5089b07f7f92100e94b4df2b7212f80` | Tightens challenge trigger updates to exactly one allowed transition: increment failure count OR consume without increment. | KEEP — current migration 019 blob `07be95a1008bdc542d2862e44ac9d31fee4edcdc` retains this predicate. Not production-applied. |
+| 3 | `026a3561b7a673e0fb5a93978975bc2123b7226d` | `b54622c36b3ba37d7548706680d1b53ba71455b2` | Corrects the PL/pgSQL audit trigger dollar-quote delimiter from the invalid single-`$` form to `$function$`. | KEEP — current migration 019 blob `07be95a1008bdc542d2862e44ac9d31fee4edcdc` contains the corrected delimiter. |
+| 4 | `4c3950299f96742b26103e55fbcd369858ff4d96` | `026a3561b7a673e0fb5a93978975bc2123b7226d` | Removes the default `maxFailedAttempts=5`; requires an explicit integer attempt limit in range 1–10. | KEEP AS DEFERRED SOURCE — current challenge repository blob `6e04e2a19216a73a4b066e91cbddbb242edd5390` requires `maxFailedAttempts` and validates its bounds. |
+| 5 | `ae344d1712857a2dd37fd5747125e9fcf455fc20` | `4c3950299f96742b26103e55fbcd369858ff4d96` | Adds `KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS` to first-slice runtime configuration and exposes the bounded policy value. | HISTORICAL / SUPERSEDED — current config blob `1f7e89cdad812340df64da89c7b911ebbf307027` has no MFA configuration keys because first-slice MFA is deferred. |
+| 6 | `02493fa64ad69764afaeddaffaaf09ae982ed0f4` | `ae344d1712857a2dd37fd5747125e9fcf455fc20` | Injects the configured challenge attempt limit into the MFA challenge repository during login-runtime composition. | HISTORICAL / SUPERSEDED — current login runtime blob `e04f62531ac82b2effc16f8ec7166fa2e2bfc1cc` does not compose the MFA challenge repository and returns `mfa_deferred`. |
+| 7 | `a44c9642e02442f6366452e3b1b3222057cd23e8` | `02493fa64ad69764afaeddaffaaf09ae982ed0f4` | Adds runtime-config test coverage for the explicit MFA challenge attempt limit. | HISTORICAL / SUPERSEDED — current config test blob `ec5258d5e817c71f7ea841d54d80865968cc0a8c` contains no MFA settings. |
+| 8 | `633b8a79a3b16497ae6bbceddc7bf6978a17e5b4` | `a44c9642e02442f6366452e3b1b3222057cd23e8` | Supplies the attempt limit to the employee-login runtime acceptance fixture. | HISTORICAL / SUPERSEDED — current runtime acceptance blob `c2a1391047ef6d26dfd54ced4bd10c4730e057f5` supplies no MFA dependencies and asserts `mfa_deferred`. |
+| 9 | `d476a1456a3aebba716fc4326286eafa4c585694` | `633b8a79a3b16497ae6bbceddc7bf6978a17e5b4` | Supplies an explicit `maxFailedAttempts: 5` value to PostgreSQL MFA acceptance assertions. | KEEP AS DEFERRED ACCEPTANCE SOURCE — current `mfa-postgres-assertions.mjs` blob `46ed8300f2ed480a67a7725e851b694f982b620d` retains the explicit limit. The runner was not executed. |
+| 10 | `19c98a7978a81465742fdff89503c5cad1d59d1a` | `d476a1456a3aebba716fc4326286eafa4c585694` | Documents the explicit MFA challenge attempt limit in the local runtime guide. | HISTORICAL / SUPERSEDED — current guide blob `d0182e8f2ade012707b73e8a359bf95d81e4c588` defers MFA for every role and does not require the setting. |
+
+**PR #139 reconciliation:** all ten commits are exact members 49–58 of the 71-commit PR #139 list. PR #139 is CLOSED / MERGED; its distinct two-parent merge SHA is `a31de82a2850a685c7782f0cf7bbc6493db2c546`, with parents `71e9cb8d56eab58b1e83e4497d8ab157e82accaf` and `3446d445ee812bf64bfd44caf4dbe7bf067dec9e`. It is an ancestor of main (compare at pre-inventory-update HEAD `3a6da591d2b6e18833bbe6260ffc4620af7b9317`: 6,440 ahead / 0 behind). The PR body says it remains Draft and not merged; that statement is stale. PR-authored validation claims were not rerun here.
+
+**Current-main boundary:** migration 019 contains the immutable challenge-transition guard and corrected audit trigger, and the active manifest includes 019. The challenge repository requires the explicit attempt limit; PostgreSQL assertion source supplies 5 and checks audit events. These are deferred MFA source/acceptance artifacts. Active runtime configuration has no MFA keys or attempt-limit setting; the login runtime does not compose the challenge repository and returns `mfa_deferred`; the local guide defers MFA for all roles. Migration 019 is not production-applied. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+
+**Batch result:** 10/10 classified; all one-parent and exact PR #139 members. Five are KEEP as deferred schema/module/acceptance evidence; five are HISTORICAL / SUPERSEDED by the owner-approved all-role MFA deferral. No app source, SQL, test, workflow, PR, branch or ref was changed.
+
+**Next chronological SHA:** `cb512987c196b33eb44efa285c17953f7020a53f` (`Fix explicit MFA policy configuration formatting`).
+
 ### 13.2 Live open-PR refs and comparisons
 
 **Snapshot freshness warning (2026-12-15):** The branch/PR counts and comparisons below are a dated snapshot, not a live view of the current refs. Current main is `df3198b0ddd5b041cdc9fd0f96d1bbd001e71e8c`; the 233 branch-ref / 199 PR / 13 open-PR figures and the recorded base/head comparisons must be refreshed before any branch or PR operation. Do not treat these rows as current.
