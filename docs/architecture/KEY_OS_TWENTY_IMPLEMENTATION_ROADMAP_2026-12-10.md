@@ -1573,3 +1573,18 @@ Detailed design: `docs/research/KEY_OS_DEAL_SIGNED_CONTRACT_CONFIRMATION_DESIGN_
 ### Authorization hardening follow-up
 
 Idempotent lifecycle replay now rechecks current deal scope before returning an existing event. Replaying a prior `contract_signed` confirmation also rechecks the caller's current manager role and named action permission; an old idempotency key cannot be used to bypass a role/assignment change. Signed timestamp validation also rejects impossible calendar dates. Added PostgreSQL acceptance assertion source for role downgrade/replay denial. Tests remain unrun.
+
+
+### Owner correction — high-level buyer funnel (2026-12-12)
+
+This correction supersedes the earlier proposed eight-stage dictionary above for product direction:
+
+`Заявка → Квалификация (КЭВ + финансовый контекст внутри) → Встреча/показ → Бронирование → Сделка`
+
+- Qualification and financial qualification are one combined process; КЭВ is part of discovery, not a separate CRM stage/entity.
+- Meeting/showing is the key funnel stage and the primary conversion milestone to design and measure.
+- Selection, presentation, objections and comparison are activities/substeps unless a separately approved operational need justifies a persisted stage.
+- Booking is not commercial `won`; signed contract remains the owner-confirmed won criterion.
+- The eight-stage proposal remains historical design input only. It is not an approved enum or permission to implement status/stage mutations, Kanban drag/drop, migrations or automation.
+
+D-INT-06 remains partially approved: conceptual dimensions and this high-level funnel are approved for product design, while exact field/enum dictionary, stage criteria, transitions, reasons, permissions and legacy mapping remain gated. See the restored decision brief and the showing-process audit for the current evidence.
