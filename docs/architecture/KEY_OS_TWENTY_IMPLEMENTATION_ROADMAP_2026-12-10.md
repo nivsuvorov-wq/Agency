@@ -1588,3 +1588,9 @@ This correction supersedes the earlier proposed eight-stage dictionary above for
 - The eight-stage proposal remains historical design input only. It is not an approved enum or permission to implement status/stage mutations, Kanban drag/drop, migrations or automation.
 
 D-INT-06 remains partially approved: conceptual dimensions and this high-level funnel are approved for product design, while exact field/enum dictionary, stage criteria, transitions, reasons, permissions and legacy mapping remain gated. See the restored decision brief and the showing-process audit for the current evidence.
+
+## Current-main port — financial qualification UI copy (2026-12-15)
+
+The approved copy-only UI clarification is present in current main at `apps/local-admin/public/app.js`, `renderBuyerMatchingPanel`, commit `7c3ed3e0a20f784ddc50bdafc3b33577b0d9a79f`. The PR #151 `app.js` is a materially different, much larger renderer; it was not copied over main. The approved text intent was adapted to the current-main implementation while preserving field names, request payload, buyer-matching endpoint, persistence, matching logic and schema.
+
+This does not approve the broader financial qualification model. No budget/income thresholds, readiness score, new fields/aggregate, API, workflow or automation were added. Tests and Actions were not run; no runtime acceptance is claimed.
