@@ -2794,9 +2794,9 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 121–130 from page 2, focusing on later manager-review/lifecycle changes and whether the current-main HTTP/runtime/UI tree ever receives the claimed attachment feature.
 
 
-### 13.1CH — Manager attachment review routes, acceptance and Local Admin workspace (PR #151 commits 121–130)
+### 13.1CH — Manager attachment review routes, acceptance and Local Admin workspace (PR #151 commits 131–140)
 
-**Scope:** PR #151 commits 121–130 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
+**Scope:** PR #151 commits 131–140 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
 | # | Commit | Parent | Change | Current-main disposition |
 |---:|---|---|---|---|
@@ -2815,14 +2815,14 @@ No application source, workflow, SQL migration or test file was changed in this 
 
 **Contract decision:** commit 127 temporarily made an approved attachment mandatory for signed-contract confirmation. This contradicts the owner-approved V1 boundary: manager confirms developer-reported signing and records `signed_at`; evidence attachment is optional, and optional manager review is not a gate. Current main's deal PostgreSQL assertion source does not contain the mandatory attachment requirement. Retain the owner decision, not this intermediate test.
 
-**Batch result:** PR #151 commits 121–130 classified. Manager-review repository methods/unit tests are retained; HTTP/proxy/UI/PostgreSQL acceptance changes are absent from current main; the mandatory signed-contract evidence test is rejected as contrary to the owner decision. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+**Batch result:** PR #151 commits 131–140 classified. Manager-review repository methods/unit tests are retained; HTTP/proxy/UI/PostgreSQL acceptance changes are absent from current main; the mandatory signed-contract evidence test is rejected as contrary to the owner decision. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
 
 **Next chronological action:** classify PR #151 commits 131–140 from page 2, checking for later restoration of manager-review routes/UI and for the final signed-contract optional-evidence rule.
 
 
-### 13.1CI — Manager-review URL state, HTTP/proxy tests and deal-document UI (PR #151 commits 131–140)
+### 13.1CI — Manager-review URL state, HTTP/proxy tests and deal-document UI (PR #151 commits 141–150)
 
-**Scope:** PR #151 commits 131–140 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
+**Scope:** PR #151 commits 141–150 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
 | # | Commit | Parent | Change | Current-main disposition |
 |---:|---|---|---|---|
@@ -2841,14 +2841,14 @@ No application source, workflow, SQL migration or test file was changed in this 
 
 **UI/runtime reconciliation:** PR #151 branch commits 121–140 add Event Core review routes, Local Admin proxy allowlist/tests, document workspace navigation, manager review UI and deal-page upload controls. Current main retains only the repository-level `listReviewQueue`/`review` methods and unit tests. It has no attachment routes in `crm-http.mjs`, no allowlist in `event-core-auth-proxy.mjs`, no proxy/HTTP route tests, no Local Admin review/upload UI or CSS, and no PostgreSQL manager-review acceptance. Migrations 034/056/058/059/060 remain deferred.
 
-**Batch result:** PR #151 commits 131–140 classified. Repository manager-review methods/tests remain; the HTTP/proxy/UI/PostgreSQL surface is branch-only in current main. Mandatory signed-contract evidence was an intermediate branch policy and is superseded by the optional-evidence owner decision. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+**Batch result:** PR #151 commits 141–150 classified. Repository manager-review methods/tests remain; the HTTP/proxy/UI/PostgreSQL surface is branch-only in current main. Mandatory signed-contract evidence was an intermediate branch policy and is superseded by the optional-evidence owner decision. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
 
 **Next chronological action:** classify PR #151 commits 141–150 from page 2, tracking whether later commits restore the manager-review HTTP/UI surface and maintain optional signed-contract evidence.
 
 
-### 13.1CJ — Proxy allowlist restoration, deal attachment panel and ZIP structural hardening (PR #151 commits 141–150)
+### 13.1CJ — Proxy allowlist restoration, deal attachment panel and ZIP structural hardening (PR #151 commits 151–160)
 
-**Scope:** PR #151 commits 141–150 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
+**Scope:** PR #151 commits 151–160 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
 | # | Commit | Parent | Change | Current-main disposition |
 |---:|---|---|---|---|
@@ -2867,14 +2867,14 @@ No application source, workflow, SQL migration or test file was changed in this 
 
 **Contract boundary:** current architecture/roadmap wording describes the candidate branch's controls and keeps manager review optional. The owner-approved V1 signed-contract evidence rule remains optional; the UI's approved-evidence display is an optional presentation detail, not a mandatory lifecycle prerequisite. Do not treat commit 143 as authorizing mandatory evidence.
 
-**Batch result:** PR #151 commits 141–150 classified. OOXML overlap/symlink hardening and tests are retained; proxy routes, schema tests, README workflow and deal-page UI/CSS are not present in current main. Architecture and ClamAV docs describe candidate-branch controls and must not be read as proof of current-main implementation. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+**Batch result:** PR #151 commits 151–160 classified. OOXML overlap/symlink hardening and tests are retained; proxy routes, schema tests, README workflow and deal-page UI/CSS are not present in current main. Architecture and ClamAV docs describe candidate-branch controls and must not be read as proof of current-main implementation. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
 
 **Next chronological action:** classify PR #151 commits 151–160 from page 2, tracking any subsequent proxy/UI restoration and the final signed-contract optional-evidence boundary.
 
 
-### 13.1CK — CORS policy, OOXML local-header integrity and final candidate UI status (PR #151 commits 151–160)
+### 13.1CK — CORS policy, OOXML local-header integrity and final candidate UI status (PR #151 commits 161–170)
 
-**Scope:** PR #151 commits 151–160 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
+**Scope:** PR #151 commits 161–170 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
 | # | Commit | Parent | Change | Current-main disposition |
 |---:|---|---|---|---|
@@ -2893,14 +2893,14 @@ No application source, workflow, SQL migration or test file was changed in this 
 
 **Evidence-policy reconciliation:** the later architecture/roadmap state explicitly restores optional signed-contract evidence and optional manager review. Commit 158's mandatory approval assertion is an intermediate policy regression and is not part of current main. The signed-contract lifecycle remains manager-confirmed using developer-reported status and signed date; an attachment is optional.
 
-**Batch result:** PR #151 commits 151–160 classified. OOXML overlap/symlink/CRC/size checks and exact-origin CORS policy are retained; proxy tests and upload-intent UI fix are absent from current main; candidate UI completion notes are documentation of the branch, not main-tree proof. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+**Batch result:** PR #151 commits 161–170 classified. OOXML overlap/symlink/CRC/size checks and exact-origin CORS policy are retained; proxy tests and upload-intent UI fix are absent from current main; candidate UI completion notes are documentation of the branch, not main-tree proof. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
 
 **Next chronological action:** classify PR #151 commits 161–170 from page 2, comparing the later candidate UI/docs against the current-main tree and preserving the optional-evidence decision.
 
 
-### 13.1CL — Private S3 runtime factory and branch/main dependency split (PR #151 commits 161–170)
+### 13.1CL — Private S3 runtime factory and branch/main dependency split (PR #151 commits 171–180)
 
-**Scope:** PR #151 commits 161–170 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
+**Scope:** PR #151 commits 171–180 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
 | # | Commit | Parent | Change | Current-main disposition |
 |---:|---|---|---|---|
@@ -2919,14 +2919,14 @@ No application source, workflow, SQL migration or test file was changed in this 
 
 **Implementation-inventory freshness finding:** the PR #151 implementation inventory document is itself in current main but reports old PR state/counts and an older source-recheck SHA. Refresh its header and evidence references before using it as a status authority. Its explicit caveat that source-present is not runtime-verified remains valid.
 
-**Batch result:** PR #151 commits 161–170 classified. The S3 factory and lazy-load implementation are present in current main as an unreferenced module; server/runtime injection, AWS dependencies, environment settings and wiring tests are branch-only. The implementation inventory doc is present but stale. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+**Batch result:** PR #151 commits 171–180 classified. The S3 factory and lazy-load implementation are present in current main as an unreferenced module; server/runtime injection, AWS dependencies, environment settings and wiring tests are branch-only. The implementation inventory doc is present but stale. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
 
 **Next chronological action:** classify PR #151 commits 171–180 from page 2, checking for any later server/runtime wiring restoration and package-lock repair.
 
 
-### 13.1CM — S3 storage factory tests, product-scope correction and optional signed-contract evidence (PR #151 commits 171–180)
+### 13.1CM — S3 storage factory tests, product-scope correction and optional signed-contract evidence (PR #151 commits 181–190)
 
-**Scope:** PR #151 commits 171–180 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
+**Scope:** PR #151 commits 181–190 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
 | # | Commit | Parent | Change | Current-main disposition |
 |---:|---|---|---|---|
@@ -2947,14 +2947,14 @@ No application source, workflow, SQL migration or test file was changed in this 
 
 **Inventory-document freshness:** the PR #151 implementation inventory in main contains the product-scope addendum and S3 runtime progress, but its header still reports 694 commits / 139 files and its source-recheck SHA is `fcb93b7`; live PR metadata is 717 commits / 141 files, CLOSED / NOT MERGED, HEAD `1fa2084`. Refresh the document's PR metadata and source-recheck reference before treating it as a current status authority. The Event Core README does not contain commit 179's PR #151 attachment release-gate note.
 
-**Batch result:** PR #151 commits 171–180 classified. S3 factory tests and product-scope/architecture corrections are retained; server-wiring tests and README release-gate note are absent from current main; optional signed-contract evidence code is present and matches the owner decision. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+**Batch result:** PR #151 commits 181–190 classified. S3 factory tests and product-scope/architecture corrections are retained; server-wiring tests and README release-gate note are absent from current main; optional signed-contract evidence code is present and matches the owner decision. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
 
 **Next chronological action:** classify PR #151 commits 181–190 from page 2, checking for later repair of server/runtime wiring, AWS lockfile synchronization and current inventory metadata.
 
 
-### 13.1CN — Optional signed-contract evidence across repository, HTTP, PostgreSQL and UI (PR #151 commits 181–190)
+### 13.1CN — Optional signed-contract evidence across repository, HTTP, PostgreSQL and UI (PR #151 commits 191–200)
 
-**Scope:** PR #151 commits 181–190 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
+**Scope:** PR #151 commits 191–200 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
 | # | Commit | Parent | Change | Current-main disposition |
 |---:|---|---|---|---|
@@ -2973,6 +2973,46 @@ No application source, workflow, SQL migration or test file was changed in this 
 
 **Current-main integration gap:** the optional-evidence repository implementation is present, but current main `crm-http.mjs` does not expose the deal lifecycle route; current `crm-http.test.mjs` has no lifecycle boundary test; current runtime does not instantiate the lifecycle repository; current PostgreSQL acceptance does not apply migrations 056/060 or test the optional-evidence rule; current Local Admin app.js has no deal signing/document panel. The design and inventory documents describe the feature-branch implementation, not a fully integrated current-main workflow.
 
-**Batch result:** PR #151 commits 181–190 classified. Optional evidence semantics are retained in the repository module, unit tests, deferred migration and design docs; HTTP, PostgreSQL acceptance and UI changes remain branch-only. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+**Batch result:** PR #151 commits 191–200 classified. Optional evidence semantics are retained in the repository module, unit tests, deferred migration and design docs; HTTP, PostgreSQL acceptance and UI changes remain branch-only. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
 
 **Next chronological action:** classify PR #151 commits 191–200 from page 2, checking for subsequent integration of the optional-evidence HTTP route, PostgreSQL migrations/acceptance and Local Admin handoff UI.
+
+
+### PR #151 chronology correction — REST ordinal reconciliation (2026-12-15)
+
+A cross-check against the live chronological endpoint `GET /repos/nivsuvorov-wq/Agency/pulls/151/commits?per_page=100&page=2` found that sections §13.1CH–§13.1CN had their displayed PR commit ordinals ten lower than the actual list positions. Their commit SHAs and dispositions were correct; the section headings, scope ranges, and row numbers have now been corrected by +10:
+
+| Section | Correct PR #151 commit range |
+|---|---:|
+| §13.1CH | 131–140 |
+| §13.1CI | 141–150 |
+| §13.1CJ | 151–160 |
+| §13.1CK | 161–170 |
+| §13.1CL | 171–180 |
+| §13.1CM | 181–190 |
+| §13.1CN | 191–200 |
+
+No SHA, parent relationship, classification, or source disposition changed. The live PR commit list is the ordinal authority; SHA is the identity authority. This correction prevents duplicate or skipped batches.
+
+### 13.1CO — Developer handoff wording, signed-date validation and attachment-policy reconciliation (PR #151 commits 201–210)
+
+**Scope:** PR #151 commits 201–210 from page 3 of the chronological PR commit list. All ten have one parent and exact membership in the live PR commit list.
+
+| # | Commit | Parent | Change | Current-main disposition |
+|---:|---|---|---|---|
+| 201 | `5437f7dfbaad187237c5a8ab52e47681a80b1343` | `e8d34e4f7d56b8cfdaba2f10d79a347d31c33adb` | Changes deal attachment upload UI wording from “send for review” to “check safety”, and clarifies that agency completeness review is optional rather than legal review. | NOT RETAINED IN CURRENT MAIN UI — current Local Admin `app.js` blob `298a0d52cc6342d36a2831484ccddfcc1c1b5ec0` contains no deal attachment panel or upload form at all. The wording change is branch-only; it does not establish a current-main attachment workflow. |
+| 202 | `b93eab8de22e8296934efd3bfea42c6cb95fbcaf` | `5437f7dfbaad187237c5a8ab52e47681a80b1343` | Records the superseding owner decision that developer legal teams own legal preparation/review/registration; KEY OS records the commercial handoff and signed milestone; signed date is mandatory, attachment optional, manager review not a gate. | KEEP — current `KEY_OS_DEAL_SIGNED_CONTRACT_CONFIRMATION_DESIGN_2026-12-11.md` blob `3c6b34a087b8c648551feea9cfa34c805a67c05d` contains the “Superseding owner decision — developer legal handoff” section and the same optional-evidence boundary. |
+| 203 | `5e87b67157d295c970713028206be61082991a71` | `b93eab8de22e8296934efd3bfea42c6cb95fbcaf` | Adds a PR #151 implementation-inventory addendum claiming the lifecycle, HTTP, UI and PostgreSQL acceptance fixture have been updated for optional evidence. | KEEP AS HISTORICAL BRANCH-INVENTORY EVIDENCE, NOT CURRENT-MAIN ACCEPTANCE — current inventory blob `2ced286f2e2cf0272ab4136778245d76729f0892` contains this addendum, but its assertions about HTTP/UI/PostgreSQL are not borne out by current main. It is not a runtime or acceptance authority. |
+| 204 | `5507b962f6796420f8f032cda927ecb0043ae898` | `5e87b67157d295c970713028206be61082991a71` | Creates a standalone V1 scope-correction document for the agency/developer legal-handoff model and optional signed-contract evidence. | NOT PRESENT AS STANDALONE DOCUMENT — the exact path `docs/research/KEY_OS_SIGNED_CONTRACT_V1_SCOPE_CORRECTION_2026-12-11.md` is absent from current main. Its controlling decision is already recorded in the existing signed-contract design document; no duplicate document is needed. |
+| 205 | `e728cc92086a0bcea23bc5d21b54b5b279bc3864` | `5507b962f6796420f8f032cda927ecb0043ae898` | Updates the candidate Event Core README to state manager review is optional and not legal approval; signing is based on developer confirmation and signed date. | NOT RETAINED IN CURRENT MAIN README — current Event Core README blob `9c6dff751851eb6a94bc43256900601dd9cbf0ed` does not contain this candidate attachment paragraph. The corrected boundary is retained in the current ClamAV and signed-contract design documents. |
+| 206 | `c1715f84c263bba9b676b1f14f9947553749f27c` | `e728cc92086a0bcea23bc5d21b54b5b279bc3864` | Aligns the Twenty file-storage donor audit with optional internal completeness review and developer-owned legal review. | NOT PRESENT AS STANDALONE DOCUMENT — `KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDIT_2026-12-12.md` is absent from current main. Its corrected policy is captured in the current ClamAV operational document and signed-contract design; no parallel donor audit is needed. |
+| 207 | `b05e3c456714e1019465d76084387b376fa78e6d` | `c1715f84c263bba9b676b1f14f9947553749f27c` | Rejects a signed-contract date more than five minutes in the future, allowing a bounded clock-skew tolerance. | KEEP IN CURRENT MAIN — `deal-lifecycle-repository.mjs` blob `5f5b8f20f38dc89fa32f0d2fbfedb9a2f1c58eee` contains the `future_signed_at` guard with the five-minute tolerance. |
+| 208 | `1580e59dfceef6149df37994e5d1598a9fc21c46` | `b05e3c456714e1019465d76084387b376fa78e6d` | Adds a repository regression test for rejecting a future signed-contract date. | KEEP AS TEST SOURCE — current `deal-lifecycle-repository.test.mjs` blob `5785005e13c5fff0ef376aa077ca5b33422223c2` asserts `future_signed_at`. Test source is present; it has not been executed. |
+| 209 | `0cda7ef02a615ec4a472aeccec8954aa427cf5bf` | `1580e59dfceef6149df37994e5d1598a9fc21c46` | Adds an owner-approved signed-contract clarification to the candidate decision register, tying won status to manager-confirmed developer signing and optional file evidence. | NOT RETAINED IN CURRENT MAIN CANDIDATE REGISTER — current `DECISION_REGISTER.md` blob `893c5460a1c15ddce46e215198db02715d4e3397` lacks this addendum. The same signed-contract owner decision is already retained in the canonical signed-contract design document; do not conflate it with the separate D-INT-06 lead-status vocabulary item, which remains open. |
+| 210 | `4b06ae2ea713009dd71c3cf23b1b687a69067b4d` | `0cda7ef02a615ec4a472aeccec8954aa427cf5bf` | Clarifies that ClamAV is technical malware scanning, not legal approval; manager review is optional and does not gate the signed milestone. | KEEP — current `CLAMAV_ATTACHMENT_SCANNING.md` blob `44ef0ed33ad878110069f0043d0fca542364ce83` contains the corrected wording and retains the deployment/provisioning boundary. |
+
+**Policy reconciliation:** the agency's manager confirms the developer-reported commercial signing milestone and records a valid signed date. The developer's legal team owns legal review and registration. A file copy is optional; if retained, it must pass content validation, malware scanning, integrity and same-deal authorization checks. Internal manager completeness review is optional and is not legal approval. The current main repository and unit test contain the future-date guard, but the deal lifecycle HTTP route, runtime composition, PostgreSQL acceptance and Local Admin attachment/signing UI remain absent from main. The PR #151 implementation inventory's claims about these branch surfaces remain historical, not proof of integration.
+
+**Batch result:** PR #151 commits 201–210 classified. Owner policy and ClamAV wording are retained in canonical documents; future signed-date validation and its test are present in current main; upload UI, standalone scope correction, candidate README and candidate decision-register addendum are not retained as main workflow integration. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were executed.
+
+**Next chronological action:** classify PR #151 commits 211–220 from page 3, checking whether the subsequent branch history changes current-main signed-contract wiring, migration status or developer-handoff evidence.
