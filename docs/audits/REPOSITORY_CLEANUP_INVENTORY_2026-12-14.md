@@ -3216,7 +3216,7 @@ The final 23 global positions are a stacked-PR boundary, not 23 additional PR #1
 
 **Batch result:** positions 31–40 classified. Roadmap/contract documentation and registry/repository source are retained; migration 048 is deferred and defective; its PostgreSQL assertion source is retained but has a stale path; position 39 is a defect-bearing migration edit that must not be promoted; position 38 is roadmap provenance metadata. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were executed.
 
-**Next chronological action:** classify global PR #151 commit positions 41–50 from Compare API page 1.
+**Next chronological action:** classify global PR #151 commit positions 51–60 from Compare API page 1.
 
 
 ### 13.1CX — Immutable provider-registry snapshot on workflow executions (global PR #151 positions 41–50)
@@ -3239,5 +3239,29 @@ The final 23 global positions are a stacked-PR boundary, not 23 additional PR #1
 **Current-main reconciliation:** the current tree contains the evolved execution repository and action-effect repository source, the PostgreSQL assertion source, and migration 049 under `sql/deferred/pr151/`. The active migration path `sql/049_crm_workflow_execution_provider_registry_snapshot.sql` is absent. The assertion source continues to read the non-deferred path for both migrations 048 and 049. Migration 049 itself is structurally coherent on static inspection and includes a database immutability guard, but remains deferred. No evidence here authorizes moving it into the active migration chain or running it.
 
 **Batch result:** positions 41–50 classified. Execution and action-effect repository source, unit tests, roadmap and contract are retained. Migration 049 is retained only as deferred SQL. PostgreSQL acceptance source is retained but its migration paths are stale. The feature remains source-level / acceptance-pending; there is no evidence of an enabled worker, provider adapter, external network call or executor. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were executed.
+
+**Next chronological action:** classify global PR #151 commit positions 51–60 from Compare API page 1.
+
+
+### 13.1CX — Immutable execution provider-registry snapshot (global PR #151 positions 41–50)
+
+**Scope:** global PR #151 positions 41–50 from Compare API page 1. Ten unique SHAs, each with exactly one parent, in consecutive order. Current main before this documentation update was `f4ef6ee371b6da0c0338e6027aa73736679fa249`; GitHub Compare reports PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880` as an ancestor of that main (4,246 commits ahead, zero behind).
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 41 | `4646c8f92ef84df7f673a25f09ed42a95c6f9911` | Adds trusted provider-registry snapshot, revision and fingerprint to workflow-execution repository mapping and creation; resolves each action step to a trusted binding. | KEEP — current `crm-workflow-execution-repository.mjs` blob `a01e1d59d99fee96cf0dcd6845468f8755aaea6e` contains snapshot persistence and per-step execution bindings. |
+| 42 | `782c69299bf4c380f49f8c4d590af87ebba555db` | Action-effect preparation reads the execution's pinned snapshot and requires provider/operation to match the exact step binding. | KEEP — current `crm-workflow-action-effect-repository.mjs` blob `68266fe0948a8574184cb548fe45031936b895ce` contains the pinned-snapshot validation and binding check. |
+| 43 | `4d2f55dcfec21dd111cd7516a770b0b624fe3dc6` | Extends PostgreSQL acceptance assertions to construct the registry with trusted action bindings and assert execution snapshot/binding fields. | KEEP AS ACCEPTANCE SOURCE — current assertion file blob `17ece8670f0fa78dda6227d29828807f482e360b` contains these checks; migration lookup paths remain inconsistent with the deferred SQL layout. |
+| 44 | `a145d10ef5fdf9767a528b09d44a98823251d968` | Records the execution-level provider registry snapshot design and non-activation boundary in the implementation roadmap. | KEEP — current roadmap blob `3f9b52a7f9ad8b1f05eeadb859a0348eed6e34a6` retains this section and later progress. |
+| 45 | `c462e2fa4730f45af5429827fd3270620a565568` | Records immutable snapshot, per-step binding and action-effect resolution contract. | KEEP — current contract draft blob `8209c005762786fbe285574693f757be4e13753b` retains this boundary and explicitly says no external calls/adapters/worker/executor are enabled. |
+| 46 | `c087a26d0743769cacb8c0676acbc347b0066fb7` | Adds migration 049: immutable execution-level provider registry revision, fingerprint and JSON snapshot, with a database identity guard. | KEEP AS DEFERRED MIGRATION — current file is `sql/deferred/pr151/049_crm_workflow_execution_provider_registry_snapshot.sql`, blob `70358ea4a587a420cdd6cb1a1853bb28ac9d5c59`. It is not in the active `sql/` migration directory. |
+| 47 | `2353b49903c95710571ff01e862384c51d404b75` | Removes an unsafe cast from the migration's JSON revision constraint by comparing text representations. | KEEP — this correction is present in the deferred current migration 049. Static inspection shows the final deferred file has a complete constraint and transaction terminator. It has not been applied or tested. |
+| 48 | `52aafe9e1b466a6a0418550faf08610ec18a3734` | Adds unit coverage for trusted action-type bindings, unmapped action rejection, uniqueness and registry fingerprint inclusion. | KEEP — current registry test file exists (blob `a318a6d3b62f25e6db09bfdf04353b0d1ab003ef`). |
+| 49 | `24cb0c71b342c9f64f16d3afc58fe54a85720f61` | Extends PostgreSQL acceptance to load migration 049 twice and assert persisted execution snapshot and immutability. | KEEP, BLOCKED — current assertion file still resolves migration 049 at `../sql/049_crm_workflow_execution_provider_registry_snapshot.sql`, but the file exists only under `../sql/deferred/pr151/`. The same test also still expects migration 048 at the non-deferred path, while 048 is likewise deferred. |
+| 50 | `05d5e74204a196eb13ae24660359ad85529ad02f` | Updates roadmap acceptance notes for migration 049 and direct-SQL immutability assertions; explicitly states no tests were run and no provider executor is enabled. | KEEP — current roadmap preserves these acceptance/non-activation notes. |
+
+**Reconciliation and decision:** application repository source and unit/acceptance source are present in current main. Migration 049 is present only in the deferred PR #151 area; unlike the malformed migration 048 identified in §13.1CW, migration 049 is syntactically complete on static inspection and contains the position-47 cast correction. However, the PostgreSQL acceptance file points to the non-deferred paths for both migrations 048 and 049. This is a concrete path mismatch, not evidence that migrations are ready to apply. Keep both migrations deferred; retain tests as source but classify PostgreSQL acceptance as blocked until the migration-path policy is resolved. No test, Actions, runtime, browser, PostgreSQL, migration, or deployment was executed. No application source or SQL was changed.
+
+**Batch result:** positions 41–50 classified. Keep the two repository implementation changes, unit/acceptance test source and architecture records; keep migration 049 deferred; do not activate migrations 048/049. The missing-path acceptance issue is now explicitly recorded. No PR, branch or ref disposition is changed by this batch.
 
 **Next chronological action:** classify global PR #151 commit positions 51–60 from Compare API page 1.
