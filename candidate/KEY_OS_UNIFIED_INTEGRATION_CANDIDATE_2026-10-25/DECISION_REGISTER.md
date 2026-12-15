@@ -17,3 +17,14 @@ Status labels: `OPEN` = requires owner decision; `PROPOSED` = safe draft, not ap
 | D-INT-11 | Voice processing consent and provider | BLOCKED for real data | Explicit consent; secrets server-side; separate browser/device gate | Audio/transcripts can contain sensitive PII |
 
 No row is considered approved without explicit owner confirmation.
+
+
+## D-INT-06 qualification proposal corrected against company philosophy (2026-12-12)
+
+**PROPOSED — NOT OWNER-APPROVED.** Source of business scope: `docs/strategy/source/Выжимка_KEY.md`. Company focus is new-builds and developer cooperation, not secondary-market transactions or private sellers. The agent performs qualification, KЭВ discovery and financial qualification as part of the buyer journey; developers remain authoritative for product, pricing and official commercial terms.
+
+Financial qualification is part of discovery, not a minimum-budget gate. No hard budget, income, down-payment or monthly-payment threshold is stated. Voronezh is the target city but no formal hard geographic exclusion rule is stated.
+
+Proposed outcomes: `pending / qualified / disqualified`. Candidate reason keys (not approved): `secondary_market_request`, `private_seller_request`, `unsupported_transaction_type`, `other_company_scope_mismatch` (written explanation + manager review). No current matching inventory is not itself disqualification. The earlier speculative keys `outside_service_area`, `unsupported_property_type` and `below_minimum_budget` are withdrawn.
+
+Qualification must not infer sales stage, commercial closure, work state or assignment. Reuse existing `qualification_status` and `disqualification_reason`; no new qualification aggregate or duplicate fields. No implementation is authorized pending owner decision, service-scope policy confirmation and read-only legacy inventory.
