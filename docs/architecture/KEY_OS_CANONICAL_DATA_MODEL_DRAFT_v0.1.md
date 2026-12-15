@@ -5,9 +5,9 @@
 **Назначение:** зафиксировать целевой контракт данных и требования к PostgreSQL acceptance до реализации миграций.  
 **Важно:** документ не является утверждённой схемой БД и не разрешает production deployment или перенос реальных клиентских данных.
 
-## 1. Архитектурное решение, предлагаемое к согласованию
+## 1. Архитектурная граница и статус решений
 
-KEY OS должна иметь один канонический backend-контракт и один источник истины для бизнес-данных. Event Core и Local Admin могут оставаться разными приложениями/клиентами, но не должны независимо владеть конкурирующими моделями контактов, лидов, назначений и аудита.
+KEY OS должна иметь один канонический backend-контракт и один источник истины для бизнес-данных. **D-01 OWNER-DECIDED (2026-10-31):** Event Core — единственный CRM backend/API/persistence owner; Local Admin — клиентский интерфейс и не должен самостоятельно записывать CRM-данные. Это решение определяет владельца доменных записей, но не утверждает полную production-схему, не разрешает CRM route mounting и не подтверждает production readiness.
 
 **Обязательное owner-решение от 2026-10-31:** KEY OS обслуживает одно агентство через одно юридическое лицо; multi-tenant/SaaS и несколько организаций не входят в текущую модель. `organization_id`, `organizations`, `memberships` и cross-tenant composite keys не являются обязательными сущностями целевой схемы. Граница доступа — единое агентство плюс серверные роли, permissions и resource scope. Это решение не означает, что все сотрудники видят все записи.
 
@@ -20,9 +20,11 @@ KEY OS должна иметь один канонический backend-кон�
 | `sessions` | Серверные сессии | Привязка к user; хеш токена, срок, отзыв |
 | `contacts` | Единая карточка клиента/контактного лица | Собственный ID; без organization scope |
 | `leads` | Обращение/покупательский запрос и его жизненный цикл | ссылка на contact |
-| `lead_assignments` | История назначения ответственных | lead, user; история не затирается |
+| `lead_assignments` | История назначения ответственных | lead, previous/new user, actor, reason, timestamp; append-only; proposed schema, not approved for migration |
+| `task_assignments` | История смены исполнителя задачи | task, previous/new user, actor, timestamp; append-only; proposed schema, not approved for migration |
+| `command_receipts` | Идемпотентность state-changing commands | actor, command type, request key, payload hash, result; retention OPEN; proposed schema, not approved for migration |
 | `activities` | Звонки, встречи, сообщения и другие взаимодействия | lead/contact |
-| `tasks` | Следующие действия и контроль сроков | lead, assignee |
+| `tasks` | Следующие действия и контроль сроков | lead, assignee; proposed monotonic `row_version` for concurrency, not present in current candidate schema |
 | `audit_events` | Неизменяемый журнал значимых действий | actor, event type, timestamp |
 | `external_events` | Входящие события интеграций и идемпотентность | source, external key |
 | `developments` / `properties` | Застройщики, ЖК и предложения — отдельный доменный модуль | Явно утверждённый справочник рынка |
@@ -59,11 +61,13 @@ KEY OS должна иметь один канонический backend-кон�
 
 ## 5. Границы интеграции приложений
 
-- Event Core — клиентское рабочее место и пользовательские сценарии; не самостоятельный источник истины для общих бизнес-данных.
-- Local Admin — административный интерфейс/операционные сценарии; не отдельная параллельная CRM-БД.
+- Event Core — единственный CRM backend/API/persistence owner по D-01; он владеет доменными правилами, авторизацией, транзакциями, аудитом и persistence.
+- Local Admin — клиентский административный интерфейс; не отдельная параллельная CRM-БД и не самостоятельный CRM write path.
 - Backend — единственный владелец доменных правил, авторизации, транзакций, аудита и persistence.
 - PostgreSQL — целевой источник истины для shared business data.
 - Browser localStorage/JSON допускается только для несекретных UI-настроек или изолированных тестовых fixtures, но не для реальных клиентских персональных данных.
+
+**Concurrency/history proposal boundary:** lead/task `row_version`, `task_assignments` and `command_receipts` are design proposals captured in the assignment concurrency and history/idempotency drafts. They are not present as approved/current schema and are NOT APPROVED FOR MIGRATION. The current candidate does not yet implement manager lead reassignment or per-task handoff. Do not treat these conceptual entities as evidence of implemented tables, migrations or runtime commands.
 
 ## 6. План PostgreSQL acceptance в GitHub Actions
 
