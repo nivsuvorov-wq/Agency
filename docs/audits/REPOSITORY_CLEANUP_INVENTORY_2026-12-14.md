@@ -1144,7 +1144,7 @@ This is the next ten unclassified commits after §13.1R, continuing oldest-to-ne
 
 ### 13.1U Historical-prefix SHA inventory — inactive-exchange semantics, assignment lock-order proposals and discovery/measurement tools (10 commits)
 
-This is the next ten commits in chronological order after §13.1T, beginning with a75cd1549eb05ae61f77465ee9708736efa82df8. All ten have one parent and documentation-only changes. Seven are exact commit-list members of merged PR #43; three are exact commit-list members of merged PR #26. PR #43 has 134 commits / 28 changed files; PR #26 has 24 commits / 9 changed files. Both PR records report merge SHA ea09a46df4c1984426d6d4fdcd8368dd6509b4b8; that SHA is distinct from all ten commits.
+This is the next ten commits in chronological order after §13.1S, beginning with a75cd1549eb05ae61f77465ee9708736efa82df8. All ten have one parent and documentation-only changes. Seven are exact commit-list members of merged PR #43; three are exact commit-list members of merged PR #26. PR #43 has 134 commits / 28 changed files; PR #26 has 24 commits / 9 changed files. Both PR records report merge SHA ea09a46df4c1984426d6d4fdcd8368dd6509b4b8; that SHA is distinct from all ten commits.
 
 | SHA | Parent count | Changed path / observed tree effect | PR provenance | Classification / disposition |
 |---|---:|---|---|---|
