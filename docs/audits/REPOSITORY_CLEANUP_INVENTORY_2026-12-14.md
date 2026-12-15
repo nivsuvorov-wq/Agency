@@ -2329,6 +2329,31 @@ No duplicate classification of `54533e4a5052f55ec3a85f90ef5062ed9e6d581b` is int
 
 **Next chronological SHA:** `c18bf9dd61d4f0d04bbade3fec5060fcde1e74d2` (PR #168 commit 21/43: compact catalogue workspace layout).
 
+### 13.1BQ — Phase A catalogue workspace, validation and PostgreSQL acceptance handoff (PR #168 commits 21–30)
+
+**Scope:** PR #168 commits 21–30 of 43. All ten are one-parent commits and exact members of PR #168's commit list.
+
+| # | Commit | Parent | Change | Current-main disposition |
+|---:|---|---|---|---|
+| 21 | `c18bf9dd61d4f0d04bbade3fec5060fcde1e74d2` | `1115ac545249a6e291eee4f5602c80a148598b11` | Compacts the catalogue workspace layout for the local admin screen. | KEEP — current `public/app.js` and stylesheet retain the compact catalogue workspace layout. |
+| 22 | `2c79fc2a12e6eeeba37802d289f943a86619ce45` | `c18bf9dd61d4f0d04bbade3fec5060fcde1e74d2` | Requires positive property area and aligns repository validation with the database CHECK constraint. | KEEP — current repository rejects non-positive `area_sqm`; canonical migration 023 enforces the same invariant. |
+| 23 | `5fa5601b1e577a032608a386f8145d5359d01a66` | `2c79fc2a12e6eeeba37802d289f943a86619ce45` | Tightens browser form validation and handles expired authentication/session state. | KEEP — current Local Admin app retains client-side positive-area validation and the authenticated-session error/expiry path. |
+| 24 | `e594487d0b8868ad933132838da2f5f7dd233f79` | `5fa5601b1e577a032608a386f8145d5359d01a66` | Updates the Phase A extraction documentation with authenticated catalogue route and Local Admin UI progress. | KEEP — current Event Core README records the A1 route/UI candidate status; its separate “not merged to main” statement is now stale after octopus merge `b6681b8`. |
+| 25 | `a237b0176c5dafd7b165d20baea39a1e746a9249` | `e594487d0b8868ad933132838da2f5f7dd233f79` | Adds the A1 extraction checkpoint and records the source/implementation boundary. | KEEP AS DECISION HISTORY — update the status because A1 code and migration are now in main via `b6681b8`; do not delete the original extraction rationale. |
+| 26 | `6cfcf255784e1b01e89c7f6018c8651f8f3190d7` | `a237b0176c5dafd7b165d20baea39a1e746a9249` | Adds a repository contract test requiring positive property area. | KEEP AS TEST SOURCE — current catalogue contract tests retain the positive-area assertion. Not run here. |
+| 27 | `ca3dfec9385a2c5fbe136804a1d7501908af0284` | `6cfcf255784e1b01e89c7f6018c8651f8f3190d7` | Updates the documented A1 contract-test count after the positive-area case. | KEEP AS HISTORICAL TEST-COUNT UPDATE — verify the count against the current test file before treating the number as authoritative; no tests were run here. |
+| 28 | `7c55d81576826b06e7515bcf60a14a231e870943` | `ca3dfec9385a2c5fbe136804a1d7501908af0284` | Reconciles the Event Core README to show the A1 catalogue route and Local Admin view as implemented, while retaining internal-only / acceptance-pending status. | KEEP — current README reflects the route/UI candidate status. Its claim that no catalogue code or migration has been merged to main is contradicted by the four-parent merge and needs correction. |
+| 29 | `ea7b88aff356039e35a5457ffa0ade6863fe0cae` | `7c55d81576826b06e7515bcf60a14a231e870943` | Adds PostgreSQL assertions for catalogue persistence, constraints, provenance and mutation guards. | KEEP AS ACCEPTANCE HELPER — current `real-estate-catalog-postgres-assertions.mjs` remains present. It is not currently invoked by the aggregate acceptance runner. |
+| 30 | `60b96f2158e1d51bb29475ebbafe12009c03c1ae` | `ea7b88aff356039e35a5457ffa0ade6863fe0cae` | Attempts to include catalogue migration and assertions in the aggregate PostgreSQL acceptance sequence. | REGRESSION / NOT RETAINED IN CURRENT TREE — at PR #168 head `6f4e7ca`, `postgres-acceptance.mjs` imports and calls `assertRealEstateCatalog` and runs donor migration 020 twice. Current main's file blob `4f935edcdbb44e4a8fcb6f91b8e4d07b34b34a1c` contains neither the helper import/call nor a catalogue reference. The helper from commit 29 remains orphaned; migration 023 is in the manifest, but catalogue PostgreSQL assertions are absent from the aggregate sequence. Do not mark the acceptance integration as complete. |
+
+**Merge-resolution finding:** PR #168's head is a direct parent of the four-parent merge `b6681b8`, but commit 30's aggregate acceptance-sequence change is absent from the merged main tree. The PR-head version also references donor migration 020 twice, whereas main canonicalized the schema as migration 023. The current main acceptance runner therefore needs a separately reviewed, migration-023-aware integration; no test source was changed in this audit.
+
+**Documentation drift:** the current Event Core README correctly says A1 routes/UI exist and acceptance is pending, but still says no catalogue code/migration has reached main; false after `b6681b8`. The Local Admin README still says its BFF route gate omits catalogue routes, while current server/proxy code includes them. The PR145 extraction map likewise needs an A1 status update. Keep these documents and correct their status; do not delete their decision history.
+
+**Batch result:** 9 commits retained as implementation, validation, UI, docs or acceptance helper; commit 30 is classified as a merge-resolution regression because its effect is not present in current main. No tests, PostgreSQL, browser, Actions, runtime, migrations or deployment were run.
+
+**Next chronological SHA:** `4a92ef7f9c33...` (PR #168 commit 31/43; resolve exact full SHA from the live PR commit list before continuing).
+
 ### 13.2 Live open-PR refs and comparisons
 
 **Snapshot freshness warning (2026-12-15):** The branch/PR counts and comparisons below are a dated snapshot, not a live view of the current refs. Current main is `df3198b0ddd5b041cdc9fd0f96d1bbd001e71e8c`; the 233 branch-ref / 199 PR / 13 open-PR figures and the recorded base/head comparisons must be refreshed before any branch or PR operation. Do not treat these rows as current.
