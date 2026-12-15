@@ -2794,7 +2794,31 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 121–130 from page 2, focusing on later manager-review/lifecycle changes and whether the current-main HTTP/runtime/UI tree ever receives the claimed attachment feature.
 
 
-### 13.1CH — Manager attachment review routes, acceptance and Local Admin workspace (PR #151 commits 131–140)
+### 13.1CH — ETag-bound object identity, scan concurrency and manager-review foundation (PR #151 commits 121–130)
+
+**Scope:** PR #151 commits 121–130 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in the live PR commit list.
+
+| # | Commit | Parent | Change | Current-main disposition |
+|---:|---|---|---|---|
+| 121 | `ab14e73282a55f888bfe3f43199729d76acd7d46` | `c3f297b83c969da7c2845facd12f3d83bbc651f0` | Corrects the arbitrary-ZIP rejection assertion to expect the validator's canonical `invalid_ooxml_zip` error. | KEEP AS TEST SOURCE — current `attachment-content-validator.test.mjs` blob `fc9c3835b1c36379f0de9c7c62a20318df88d0b6` asserts `invalid_ooxml_zip`; not executed. |
+| 122 | `d4856e0ff919349922114a2a2eeb5b048052fef8` | `ab14e73282a55f888bfe3f43199729d76acd7d46` | Clarifies that one full content-validation/scan pipeline runs per Event Core process, with bounded memory and scanner backpressure. | KEEP — current `CLAMAV_ATTACHMENT_SCANNING.md` blob `44ef0ed33ad878110069f0043d0fca542364ce83` states the one-pipeline invariant and fail-closed scanner behavior. |
+| 123 | `9c24409e104d5891aa0328e51d372941fdd59a78` | `d4856e0ff919349922114a2a2eeb5b048052fef8` | Documents object identity checks binding scan/promotion to the original object identity. | KEEP AS ARCHITECTURE/SECURITY CONTRACT — current files-and-attachments architecture blob `0d4345e9b1e124e54f4cbe4c68a6184ea8755f69` retains ETag/object-identity checks. This is source/contract evidence, not runtime acceptance. |
+| 124 | `2a674b463b9ac70d9264f40d7c8d9bd162a6d230` | `9c24409e104d5891aa0328e51d372941fdd59a78` | Updates the architecture contract with ETag-bound conditional promotion and immutable source-object identity. | KEEP — current architecture blob `0d4345e9b1e124e54f4cbe4c68a6184ea8755f69` documents ETag-bound promotion and `CopySourceIfMatch`; no production S3 acceptance is claimed. |
+| 125 | `7501cc2602847109cf392bd53170faa7d78ee2a4` | `2a674b463b9ac70d9264f40d7c8d9bd162a6d230` | Removes caller-configurable ClamAV concurrency from the server composition, preserving the one-scan safety invariant. | SERVER PATCH NOT RETAINED AS CURRENT-MAIN WIRING — current main server blob `cf93816b3fa7d04fc5318f3be9e39fa65852f463` does not instantiate ClamAV or attachment runtime at all. The one-pipeline safety invariant is independently retained in the scanner/ClamAV source and docs; no active server wiring is established. |
+| 126 | `33dca09e1f4b8351e06824bb8152a89774f068a0` | `7501cc2602847109cf392bd53170faa7d78ee2a4` | Removes the fixed ClamAV concurrency override from the candidate environment template. | NOT RETAINED AS A DISTINCT MAIN ENV CHANGE — current `.env.example` blob `ae749e5735808b4058dc4df768ae9faa17b72fce` contains no ClamAV configuration at all. This absence does not prove that the branch's complete server configuration is integrated. |
+| 127 | `f6ff3d45a6d7ec5c8be0f979cd9908298f303bd1` | `33dca09e1f4b8351e06824bb8152a89774f068a0` | Adds migration 059 for a separate attachment manager-review state, reviewer metadata, queue index and audit action. | KEEP AS DEFERRED MIGRATION — current main contains `sql/deferred/pr151/059_crm_attachment_manager_review.sql` blob `6ef17f7c670f3aab84a5a4dea8b877ef6cc185f4`. It is outside active migrations 001–025 and has not been applied. |
+| 128 | `4d51fdb0001947bd513aac9b9dc650b39f79b633` | `f6ff3d45a6d7ec5c8be0f979cd9908298f303bd1` | Adds manager review queue and decision methods to the attachment repository, including review-state projection and audited decisions. | KEEP AS REPOSITORY SOURCE ONLY — current `crm-attachment-repository.mjs` blob `a4108e4f325bf8afdb7679156a1f1f36c475f42e` contains `listReviewQueue`, `review_status` and review methods. Migration 059 remains deferred and current HTTP does not expose these methods. |
+| 129 | `d97e8112d141c42fe7b8446e7552002563eda1d8` | `4d51fdb0001947bd513aac9b9dc650b39f79b633` | Temporarily requires an attachment with `review_status='approved'` before `contract_signed`. | NOT RETAINED; SUPERSEDED BY OWNER DECISION — current `deal-lifecycle-repository.mjs` blob `5f5b8f20f38dc89fa32f0d2fbfedb9a2f1c58eee` allows no attachment and does not require manager review. Signed date remains mandatory; optional evidence must be same-deal, available and clean. |
+| 130 | `e03c3cc65ed5e71c095e6d2077e0bc43105f0140` | `d97e8112d141c42fe7b8446e7552002563eda1d8` | Exposes manager review queue and review-decision endpoints in Event Core CRM HTTP. | NOT RETAINED IN CURRENT MAIN HTTP — current `crm-http.mjs` blob `78342539c6dfb989189b54251260a24f052ea433` has no attachment review queue route or attachment repository dispatch. The repository methods remain unexposed. |
+
+**Manager-review boundary:** the repository and migration provide a candidate internal completeness-review mechanism, separate from malware scanning. Commit 129's mandatory approved-attachment prerequisite is an intermediate branch policy and is superseded by the owner-approved developer-handoff rule: signed date required, evidence optional, manager review not a signing gate. Migration 059 remains deferred; the current main HTTP/runtime/UI does not expose a manager review workflow.
+
+**Batch result:** PR #151 commits 121–130 classified. Validator error assertion, ETag/object-identity contract, one-pipeline safety policy, deferred migration 059 and repository review methods are retained; server/HTTP wiring is absent, the environment-template delta is not retained, and mandatory signed-contract approval is rejected as superseded. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+
+**Next chronological action:** classify PR #151 commits 131–140 in §13.1CI, preserving the current-main vs candidate-branch boundary and optional signed-contract evidence decision.
+
+
+### 13.1CI — Manager attachment review routes, acceptance and Local Admin workspace (PR #151 commits 131–140)
 
 **Scope:** PR #151 commits 131–140 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
@@ -2820,7 +2844,7 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 131–140 from page 2, checking for later restoration of manager-review routes/UI and for the final signed-contract optional-evidence rule.
 
 
-### 13.1CI — Manager-review URL state, HTTP/proxy tests and deal-document UI (PR #151 commits 141–150)
+### 13.1CJ — Manager-review URL state, HTTP/proxy tests and deal-document UI (PR #151 commits 141–150)
 
 **Scope:** PR #151 commits 141–150 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
@@ -2846,7 +2870,7 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 141–150 from page 2, tracking whether later commits restore the manager-review HTTP/UI surface and maintain optional signed-contract evidence.
 
 
-### 13.1CJ — Proxy allowlist restoration, deal attachment panel and ZIP structural hardening (PR #151 commits 151–160)
+### 13.1CK — Proxy allowlist restoration, deal attachment panel and ZIP structural hardening (PR #151 commits 151–160)
 
 **Scope:** PR #151 commits 151–160 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
@@ -2872,7 +2896,7 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 151–160 from page 2, tracking any subsequent proxy/UI restoration and the final signed-contract optional-evidence boundary.
 
 
-### 13.1CK — CORS policy, OOXML local-header integrity and final candidate UI status (PR #151 commits 161–170)
+### 13.1CL — CORS policy, OOXML local-header integrity and final candidate UI status (PR #151 commits 161–170)
 
 **Scope:** PR #151 commits 161–170 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
@@ -2898,7 +2922,7 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 161–170 from page 2, comparing the later candidate UI/docs against the current-main tree and preserving the optional-evidence decision.
 
 
-### 13.1CL — Private S3 runtime factory and branch/main dependency split (PR #151 commits 171–180)
+### 13.1CM — Private S3 runtime factory and branch/main dependency split (PR #151 commits 171–180)
 
 **Scope:** PR #151 commits 171–180 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
@@ -2924,7 +2948,7 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 171–180 from page 2, checking for any later server/runtime wiring restoration and package-lock repair.
 
 
-### 13.1CM — S3 storage factory tests, product-scope correction and optional signed-contract evidence (PR #151 commits 181–190)
+### 13.1CN — S3 storage factory tests, product-scope correction and optional signed-contract evidence (PR #151 commits 181–190)
 
 **Scope:** PR #151 commits 181–190 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
@@ -2952,7 +2976,7 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 181–190 from page 2, checking for later repair of server/runtime wiring, AWS lockfile synchronization and current inventory metadata.
 
 
-### 13.1CN — Optional signed-contract evidence across repository, HTTP, PostgreSQL and UI (PR #151 commits 191–200)
+### 13.1CO — Optional signed-contract evidence across repository, HTTP, PostgreSQL and UI (PR #151 commits 191–200)
 
 **Scope:** PR #151 commits 191–200 from page 2 of the chronological PR commit list. All ten have one parent and exact membership in PR #151's commit list.
 
@@ -2978,23 +3002,25 @@ No application source, workflow, SQL migration or test file was changed in this 
 **Next chronological action:** classify PR #151 commits 191–200 from page 2, checking for subsequent integration of the optional-evidence HTTP route, PostgreSQL migrations/acceptance and Local Admin handoff UI.
 
 
-### PR #151 chronology correction — REST ordinal reconciliation (2026-12-15)
+### PR #151 chronology correction — missing-batch recovery (2026-12-15)
 
-A cross-check against the live chronological endpoint `GET /repos/nivsuvorov-wq/Agency/pulls/151/commits?per_page=100&page=2` found that sections §13.1CH–§13.1CN had their displayed PR commit ordinals ten lower than the actual list positions. Their commit SHAs and dispositions were correct; the section headings, scope ranges, and row numbers have now been corrected by +10:
+A cross-check against the live chronological PR commit endpoint found that the previous inventory omitted the ten actual PR #151 commits 121–130. The subsequent sections were each labelled ten commits too early. The SHA-based classifications have now been retained and shifted to their correct section letters/ordinals; the missing 121–130 batch is inserted below. This restores a contiguous chronological inventory without changing any commit identity or source disposition.
 
 | Section | Correct PR #151 commit range |
 |---|---:|
-| §13.1CH | 131–140 |
-| §13.1CI | 141–150 |
-| §13.1CJ | 151–160 |
-| §13.1CK | 161–170 |
-| §13.1CL | 171–180 |
-| §13.1CM | 181–190 |
-| §13.1CN | 191–200 |
+| §13.1CH | 121–130 |
+| §13.1CI | 131–140 |
+| §13.1CJ | 141–150 |
+| §13.1CK | 151–160 |
+| §13.1CL | 161–170 |
+| §13.1CM | 171–180 |
+| §13.1CN | 181–190 |
+| §13.1CO | 191–200 |
+| §13.1CP | 201–210 |
 
-No SHA, parent relationship, classification, or source disposition changed. The live PR commit list is the ordinal authority; SHA is the identity authority. This correction prevents duplicate or skipped batches.
+The commit SHA is the identity authority; the live PR chronological list is the ordinal authority. Every listed commit in these batches has one parent and exact membership in PR #151. No batch is counted twice.
 
-### 13.1CO — Developer handoff wording, signed-date validation and attachment-policy reconciliation (PR #151 commits 201–210)
+### 13.1CP — Developer handoff wording, signed-date validation and attachment-policy reconciliation (PR #151 commits 201–210)
 
 **Scope:** PR #151 commits 201–210 from page 3 of the chronological PR commit list. All ten have one parent and exact membership in the live PR commit list.
 
