@@ -235,9 +235,9 @@ function renderBuyerMatchingPanel(lead) {
     '<label class="crm-bm-check"><input type="checkbox" name="propertyTypeExplicit" '+(val('property_type_explicit')===true?'checked':'')+'> Тип недвижимости явно подтверждён покупателем</label>'+
     '<details class="crm-bm-importance"><summary>Важность критериев · обязательно / желательно / для информации</summary><div class="crm-bm-grid">'+
     importanceSelect('city','Город','preferred')+importanceSelect('districts','Район','informational')+
-    importanceSelect('budget','Бюджет','preferred')+importanceSelect('rooms','Комнаты','preferred')+
+    importanceSelect('budget','Стоимость покупки','preferred')+importanceSelect('rooms','Комнаты','preferred')+
     importanceSelect('area','Площадь','preferred')+importanceSelect('propertyType','Тип недвижимости','informational')+
-    importanceSelect('paymentMethods','Способ оплаты','informational')+importanceSelect('mortgagePreferred','Ипотека','informational')+
+    importanceSelect('paymentMethods','Способ финансирования','informational')+importanceSelect('mortgagePreferred','Ипотека рассматривается?','informational')+
     importanceSelect('desiredMoveIn','Срок переезда','informational')+'</div></details>'+
     '<label class="crm-bm-field crm-bm-wide"><span>Финансовый контекст и комментарий</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea><small class="crm-muted">Фиксируйте только сведения, влияющие на подбор и следующий шаг. Разделяйте слова клиента и подтверждённые данные, указывайте источник и дату проверки. Не записывайте паспортные данные, реквизиты, банковские документы и избыточные сведения о долгах.</small></label></div>'+
     '<button class="primary-button" type="submit">Сохранить требования и пересчитать подбор</button></form>'+
