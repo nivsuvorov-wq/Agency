@@ -104,7 +104,7 @@ No JavaScript behavior, request payload, API, database schema, migration or back
 
 ## 11. Current-main integration reconciliation (2026-12-15)
 
-The approved copy-only changes are now ported into the current `main` Local Admin implementation, commit `7c3ed3e0a20f784ddc50bdafc3b33577b0d9a79f`, in `apps/local-admin/public/app.js` / `renderBuyerMatchingPanel`.
+The approved copy-only changes are now ported into the current `main` Local Admin implementation, commits `7c3ed3e0a20f784ddc50bdafc3b33577b0d9a79f` and `33e7a2cbf0d95ddf7b6082aeb60d0c2ce1d57e60`, in `apps/local-admin/public/app.js` / `renderBuyerMatchingPanel`.
 
 The PR #151 version of `app.js` and current main version are materially different (approximately 413 KB versus 66 KB, with different renderers and matching structures). The PR file was **not** copied over main. Only the approved text changes were adapted to the current renderer:
 
