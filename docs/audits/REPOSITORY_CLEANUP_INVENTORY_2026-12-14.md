@@ -3494,7 +3494,7 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 
 **Batch result:** positions 141–150 classified. Keep execution-bound evidence, exact key-version checks, lifecycle command/result contract, unit-test source, control-plane documentation and roadmap. Treat the position-141 error-code change as superseded by current-main error semantics. The key-management control plane is source-level contract only, not a connected operational service. No PR, branch or ref disposition is changed.
 
-**Next chronological action:** classify global PR #151 commit positions 221–230 from Compare API page 3.
+**Next chronological action:** classify global PR #151 commit positions 231–240 from Compare API page 3.
 
 
 ### 13.1DI — Durable action dispatch authorization and provider idempotency contract (global PR #151 positions 151–160)
@@ -3657,3 +3657,31 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 **Next chronological action:** classify global PR #151 commit positions 211–220 from Compare API page 3.
 
 
+
+
+### 13.1DP — Step-claim fencing migration and buyer lead-lifecycle decision gate (global PR #151 positions 221–230)
+
+**Scope:** Compare API base `27124329e1b2cd1e0f994f1a0991fbcebb117a45` to PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, page 3 positions 221–230. Ten unique consecutive SHAs, each with exactly one parent, in continuous order from position 220.
+
+| Position | Commit | Change | Current-main disposition |
+|---:|---|---|---|
+| 221 | `887bae1628972c8481a63577a0a24c6580086faa` | Adds migration 053 for durable queue-attempt fencing on workflow step claims: claimed job, attempt number and worker identity, with constraints and a trigger enforcing same-job strictly newer-attempt recovery. | KEEP AS DEFERRED MIGRATION SOURCE — current main stores it under `sql/deferred/pr151/053_crm_workflow_step_claim_fencing.sql`; it is not an active migration and has not been applied. |
+| 222 | `7b903b9318b828b673f729625f3358e879b07a35` | Documents running-step claim fencing, preserved step identity and the action-step recovery restriction. | KEEP — current runtime design records the implementation and keeps action recovery blocked pending Action Effect reconciliation alignment. |
+| 223 | `c957bd7578f2e2698dd03420a19e4d403a633625` | Records migration 053 and running-step recovery in the implementation roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — static source implementation only; migration remains unapplied and handler remains unregistered. |
+| 224 | `d6f99ddb08846f1274440cfce2c7d5957e245eca` | Deepens the buyer-inquiry evidence audit across five operational gates: qualification/lifecycle, interaction/follow-up, viewing, assignment/SLA and booking/inventory. | KEEP — current buyer-inquiry audit contains the expanded evidence matrix. It identifies command/UI gaps while distinguishing them from schema gaps; it is not production acceptance. |
+| 225 | `def529e5de25318c8a6630c3c75ceaa74f85ee8f` | Prioritizes the audited lead-lifecycle gap and recommends a small vertical slice only after business meanings and transition rules are agreed. | KEEP AS HISTORICAL ROADMAP RECORD — the later D-INT-06 gate further constrains implementation; no lead lifecycle code was added. |
+| 226 | `f18d378865c88d0bc7dd262cd1ee1f48a8884a22` | Corrects the qualification audit: existing `key_leads.qualification_status` and `disqualification_reason` columns already exist; the confirmed gap is their Event Core write/read/UI exposure, not missing schema. | KEEP — current buyer audit reuses existing columns and explicitly rejects a duplicate qualification aggregate or fields. |
+| 227 | `b19ef2c2b46bfdfcb6a512831e00b5970757cec8` | Aligns roadmap lead-lifecycle recommendations with existing schema fields and the command/UI gap. | KEEP AS HISTORICAL ROADMAP RECORD — current roadmap preserves reuse of existing columns and no duplicate aggregate. |
+| 228 | `e8021895b9c3908ab1207400804d4095b87834bf` | Adds a dedicated lead-lifecycle decision reconciliation brief covering conflicting status models, exchange rules, permissions and required owner decisions. | NO EXACT COPY IN MAIN — the referenced `KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md` is absent from the current `docs/research` tree. The roadmap/audit preserve summaries, but not the full brief. Retain as historical decision evidence pending semantic mapping; do not treat it as an approved state machine. |
+| 229 | `293b6b60f22ce51d6e54f2b31a6a60a8ff41c68b` | Changes the buyer audit from an implementation recommendation to an explicit D-INT-06 approval gate because lifecycle drafts conflict. | KEEP — current audit now records partial owner approval of the conceptual dimension split, while exact values/transitions/reasons/permissions/legacy mapping remain unapproved. |
+| 230 | `df0aaf6cdfd9d8bef6c55e524450f0879e27d436` | Records the D-INT-06 reconciliation gate in the roadmap and blocks lifecycle mutation until the remaining approval and legacy inventory are resolved. | KEEP AS HISTORICAL ROADMAP RECORD — current roadmap says D-INT-06 is partially approved, not fully approved; it retains the explicit implementation block. |
+
+**Current-main reconciliation:** migration 053 and the running-step claim recovery code are present only as deferred/source artifacts; the worker remains unregistered for `crm.workflow.execute.v1`. The current buyer audit confirms that the lead table already has `qualification_status` and `disqualification_reason`; the gap is the controlled Event Core command, audit and UI path, not missing columns. The product-first decision is to avoid a new lead/qualification aggregate and avoid broad runtime expansion while the daily buyer journey and existing lead lifecycle are reconciled.
+
+**D-INT-06 approval state — do not overstate:** the current buyer audit/roadmap records partial owner approval of the conceptual split into commercial outcome, operational work state, sales stage, qualification outcome and responsible agent/assignment. Exact enum/field dictionary, transition graph, required reasons, permission matrix, reopen policy and target-database legacy-value inventory remain unresolved. The current `DECISION_REGISTER.md` still marks D-INT-06 OPEN. The manager-only exchange routing decision is recorded as resolved in a later owner-approved dispatch design; older agent self-claim language is superseded. The separate reconciliation brief referenced by the roadmap is not present as an exact file in current `docs/research`, so its full contents still require provenance/mapping.
+
+**Runtime boundary:** running trigger/condition step recovery is lease-fenced in source, but action-step recovery deliberately fails closed until Action Effect successor-lease and signed-reconciliation fences align. Migration 053 is deferred/unapplied. No tests, Actions, runtime, browser, PostgreSQL, migration execution or deployment were run.
+
+**Batch result:** positions 221–230 classified. Keep step-claim fencing source/migration and its design records; keep the buyer audit, existing-column correction and D-INT-06 gate. Retain the missing decision brief as historical evidence pending semantic mapping. Do not implement lead lifecycle mutations from the partially approved conceptual split; exact transitions and permissions remain open. No PR, branch or ref disposition is changed.
+
+**Next chronological action:** classify global PR #151 commit positions 231–240 from Compare API page 3.
