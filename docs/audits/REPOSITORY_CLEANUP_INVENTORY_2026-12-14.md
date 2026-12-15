@@ -2166,6 +2166,31 @@ No duplicate classification of `54533e4a5052f55ec3a85f90ef5062ed9e6d581b` is int
 
 **Next chronological SHA:** `cb512987c196b33eb44efa285c17953f7020a53f` (`Fix explicit MFA policy configuration formatting`).
 
+### 13.1BJ — role-bound session issuance and MFA challenge role checks
+
+**Scope:** ten consecutive PR #139 commits 59–68. All ten have exactly one parent and are exact members of PR #139. The first five are verified empty/no-op commits.
+
+| # | Commit | Parent | Change and evidence | Current-main disposition |
+|---:|---|---|---|---|
+| 1 | `cb512987c196b33eb44efa285c17953f7020a53f` | `19c98a7978a81465742fdff89503c5cad1d59d1a` | “Fix explicit MFA policy configuration formatting”; GitHub reports zero changed files, zero additions/deletions and the exact same tree as its parent (`7b68dcaf31cdff478493aea2f69c2c3b2fe7bdab`). | EMPTY / NO-OP — retain as merged history provenance; no tree effect and no deletion/history rewrite proposed. |
+| 2 | `a35033f010e3e33c72b19064a3b3eb48ded4d733` | `cb512987c196b33eb44efa285c17953f7020a53f` | Repeats the formatting-fix message; zero changed files and identical parent tree `7b68dcaf31cdff478493aea2f69c2c3b2fe7bdab`. | EMPTY / NO-OP — retain provenance; no tree effect. |
+| 3 | `e8b62dbf1fd4728915cd4b4edc8a2b34d6d41cd1` | `a35033f010e3e33c72b19064a3b3eb48ded4d733` | Repeats the formatting-fix message; zero changed files and identical parent tree `7b68dcaf31cdff478493aea2f69c2c3b2fe7bdab`. | EMPTY / NO-OP — retain provenance; no tree effect. |
+| 4 | `850d2b2cc2882a0db748b9e52df6d631d2f65df9` | `e8b62dbf1fd4728915cd4b4edc8a2b34d6d41cd1` | Repeats the formatting-fix message; zero changed files and identical parent tree `7b68dcaf31cdff478493aea2f69c2c3b2fe7bdab`. | EMPTY / NO-OP — retain provenance; no tree effect. |
+| 5 | `db9ab7979e826baa734bc7e73e80d71513c15812` | `850d2b2cc2882a0db748b9e52df6d631d2f65df9` | Repeats the formatting-fix message; zero changed files and identical parent tree `7b68dcaf31cdff478493aea2f69c2c3b2fe7bdab`. | EMPTY / NO-OP — retain provenance; no tree effect. |
+| 6 | `0dff5dfac199a6071cca657527a592bb603fc90b` | `db9ab7979e826baa734bc7e73e80d71513c15812` | Adds optional `expectedRole` validation to session issuance and locks/reads the active user role before creating a session; rejects if the current role differs from the role verified during authentication. | KEEP — current `auth-session-store.mjs` blob `9beacc4130c42ce2007ffe6967604c8c61818b7a` retains role-bound session issuance. This is active password-login hardening, not dependent on MFA. |
+| 7 | `d9e68a84f9b8da025d5e10e1eff838449bcc75d5` | `0dff5dfac199a6071cca657527a592bb603fc90b` | Passes the credential role as `expectedRole` when the password login service issues a session. | KEEP — current `employee-login-service.mjs` blob `b6fcf8d76a88b4e545eadba3da1e5cf9e8ff576d` retains this argument, so the active login path binds session creation to the role it authenticated. |
+| 8 | `2d6b54a14d8cc04c2d85d2a5ca098080913f333f` | `d9e68a84f9b8da025d5e10e1eff838449bcc75d5` | Requires manager/admin role inside atomic MFA TOTP challenge completion and returns the role verified under the transaction lock. | KEEP AS DEFERRED SOURCE — current challenge repository blob `6e04e2a19216a73a4b066e91cbddbb242edd5390` retains the role predicate. MFA challenge completion is not composed by the active login runtime. |
+| 9 | `8434dae351c4ef8ed20ca3f3b7044f2c734b7269` | `2d6b54a14d8cc04c2d85d2a5ca098080913f333f` | Requires the completed challenge role to be manager/admin and passes that transaction-verified role as `expectedRole` to session issuance. | KEEP AS DEFERRED SOURCE — current MFA login service blob `d436990f3e7a143109cf7b1da088c197124668d6` retains the role check and role-bound issuance. It is not part of active first-slice login. |
+| 10 | `2de76d689d3b6d00efee8feca940a62e58c006fd` | `8434dae351c4ef8ed20ca3f3b7044f2c734b7269` | Updates the successful agent-login test to expect `expectedRole: 'agent'` in the session-store command. | KEEP — current login test blob `b200c2497629861dea0e952a926945adbf611309` retains role-bound session expectations. Test source is not execution evidence. |
+
+**PR #139 reconciliation:** all ten commits are exact members 59–68 of the 71-commit PR #139 list. PR #139 is CLOSED / MERGED; merge SHA `a31de82a2850a685c7782f0cf7bbc6493db2c546` has two parents and is an ancestor of main (compare at pre-inventory-update HEAD `84df4168a3011f70bf3b2d51bc6229f5f99828b0`: 6,442 ahead / 0 behind). The PR body’s “not merged” statement is stale.
+
+**Current-main boundary:** role-bound session issuance is active for ordinary password login: the credential role is passed into `issueSession` and checked again against the locked current user row before session creation. The MFA-specific manager/admin role checks are retained in deferred MFA modules; the active runtime still returns `mfa_deferred` and does not compose those modules. The first five commits have no tree effect and remain provenance-only no-ops. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+
+**Batch result:** 10/10 classified; all one-parent and exact PR #139 members. Five are EMPTY / NO-OP provenance commits; five are KEEP source/test contributions, with the MFA-specific role checks marked deferred and the ordinary password-login role binding active. No app source, SQL, test, workflow, PR, branch or ref was changed.
+
+**Next chronological SHA:** `fe281b487e9b77c9cbcd00b522aea8bc046d0bf9` (`Assert role-bound MFA session issuance`).
+
 ### 13.2 Live open-PR refs and comparisons
 
 **Snapshot freshness warning (2026-12-15):** The branch/PR counts and comparisons below are a dated snapshot, not a live view of the current refs. Current main is `df3198b0ddd5b041cdc9fd0f96d1bbd001e71e8c`; the 233 branch-ref / 199 PR / 13 open-PR figures and the recorded base/head comparisons must be refreshed before any branch or PR operation. Do not treat these rows as current.
