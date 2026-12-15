@@ -3494,7 +3494,7 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 
 **Batch result:** positions 141–150 classified. Keep execution-bound evidence, exact key-version checks, lifecycle command/result contract, unit-test source, control-plane documentation and roadmap. Treat the position-141 error-code change as superseded by current-main error semantics. The key-management control plane is source-level contract only, not a connected operational service. No PR, branch or ref disposition is changed.
 
-**Next chronological action:** classify global PR #151 commit positions 201–210 from Compare API page 2.
+**Next chronological action:** classify global PR #151 commit positions 211–220 from Compare API page 3.
 
 
 ### 13.1DI — Durable action dispatch authorization and provider idempotency contract (global PR #151 positions 151–160)
@@ -3629,3 +3629,29 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 **Batch result:** positions 191–200 classified. Mark position 191 as an empty no-op/delete candidate, without rewriting history. Keep the condition-outcome correction, wake-up design, wake receipt contract, repository integration and deferred migration source. Do not treat the initial “not yet wired” roadmap statement as current: repository methods now exist, but handler registration remains blocked. No PR, branch or ref disposition is changed.
 
 **Next chronological action:** classify global PR #151 commit positions 201–210 from Compare API page 2.
+
+
+### 13.1DN — Successor-delivery lease authorization and atomic wake scheduling/resume (global PR #151 positions 201–210)
+
+**Scope:** Compare API base `27124329e1b2cd1e0f994f1a0991fbcebb117a45` to PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, page 3 positions 201–210. Ten unique consecutive SHAs, each with exactly one parent, in continuous order from position 200.
+
+| Position | Commit | Change | Current-main disposition |
+|---:|---|---|---|
+| 201 | `a80c5ebc15b5f1dd381887308393a5aac04579d1` | Updates the runtime design with the wake-receipt persistence foundation and initially states that successor lease authorization and scheduling/resume methods are not yet wired. | KEEP AS HISTORICAL INTERMEDIATE DESIGN — the “not yet wired” portion is superseded by positions 202–210 and current repository source. The handler remains unregistered. |
+| 202 | `2cb479b0b7c7815fe888b4f3218df27d14ba95bb` | Changes `lockCurrentLease` to authorize a non-initial queue delivery only through a locked, exact wake receipt matching execution, queue job and payload identity. | KEEP IN CURRENT SOURCE — current execution repository imports and invokes the receipt matcher for successor lease authorization. |
+| 203 | `4a5cb987e6d27544c982620cf0f8e99c011416b3` | Allows both scheduled and consumed receipts to remain bound to the exact same queue delivery, so that delivery can recover across a fresh queue attempt. | KEEP IN CURRENT SOURCE — current receipt matcher permits `scheduled` or `consumed` only when the exact execution/job/generation/plan binding matches. |
+| 204 | `20f24ace8ad9e5e7e3e8a942e7e45112ab7ef29d` | Documents successor-delivery lease authorization, receipt-row locking and same-delivery retry semantics. | KEEP — current runtime design records the lease fence and explicitly rejects payload-only authorization. Its “no scheduling/resume method yet” statement is superseded by later sections. |
+| 205 | `e9fcb5399ba286d070703bb1b064707fe575d137` | Updates the roadmap with the completed successor lease fence and the remaining schedule/resume work. | KEEP AS HISTORICAL ROADMAP RECORD — the listed remaining schedule/resume work is superseded by positions 206–210. |
+| 206 | `0e596afd2b53b6230fb4dc997348c4cd5eeba609` | Adds `scheduleWake`: validates a running minimum-event-age condition against immutable evidence and PostgreSQL time, creates a generation-scoped successor job in the existing queue, inserts its receipt, moves step/execution to waiting and finalizes the predecessor atomically. | KEEP IN CURRENT SOURCE — current execution repository contains the caller-transaction-owned `scheduleWake` operation. |
+| 207 | `8eb30d4c2f0336fa2d5c23a68a42a72286ed029e` | Adds `resumeWake`: consumes the exact scheduled receipt, reactivates the waiting condition step for that generation, advances execution to queued and returns a refreshed lease. | KEEP IN CURRENT SOURCE — current execution repository contains the `resumeWake` operation and requires the exact receipt-authorized successor delivery. |
+| 208 | `2a0ff54de1dcc70c6e3809c9a4fcc60cf50256dd` | Extends receipt matching to bind immutable `workflowVersionId` in addition to execution ID/key, generation, plan fingerprint and queue job. | KEEP IN CURRENT SOURCE — current matcher checks the workflow version ID as part of successor authorization. |
+| 209 | `64b36ed60ea7faea2936054e0acbc86553af27ca` | Documents atomic wake scheduling/resume, predecessor finalization, receipt consumption and the remaining handler-registration gates. | KEEP — current design records the source implementation and states that no worker handler invokes these operations. |
+| 210 | `f8124bf654fdb421117ce6235e24ac12e69b3298` | Records the schedule/resume repository implementation and remaining runtime requirements in the roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — current roadmap preserves the transaction sequence; handler orchestration, terminal paths and migration/acceptance gates remain open. |
+
+**Current-main reconciliation:** the execution repository now implements `lockCurrentLease` receipt authorization, `scheduleWake` and `resumeWake`. The receipt matcher accepts a scheduled or consumed receipt only for the exact queue delivery and also binds `workflowVersionId`. `scheduleWake` uses the existing queue and caller-owned transaction to persist the waiting state, successor delivery and receipt while finalizing the predecessor. `resumeWake` consumes the receipt, reactivates the matching waiting condition step and returns a refreshed lease. The original `initial_job_id` remains immutable.
+
+**Operational boundary:** these repository operations are source-present, but current `background-worker.mjs` still does not register `crm.workflow.execute.v1`; no handler invokes them. Migration 052 remains under `sql/deferred/pr151/` and unapplied. No tests, Actions, runtime, browser, PostgreSQL, migration execution or deployment were run. The roadmap/design statements that scheduling and resume are not implemented are historical intermediate states, not the current source state.
+
+**Batch result:** positions 201–210 classified. Keep successor lease authorization, same-delivery receipt recovery, workflow-version binding, atomic schedule/resume repository operations and their design/roadmap records. Treat the early “not yet wired” statements as superseded. Do not mark the wake-up flow operational until a reviewed handler is registered and end-to-end acceptance is established. No PR, branch or ref disposition is changed.
+
+**Next chronological action:** classify global PR #151 commit positions 211–220 from Compare API page 3.
