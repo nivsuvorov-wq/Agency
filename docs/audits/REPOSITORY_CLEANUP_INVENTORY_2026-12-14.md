@@ -2191,6 +2191,26 @@ No duplicate classification of `54533e4a5052f55ec3a85f90ef5062ed9e6d581b` is int
 
 **Next chronological SHA:** `fe281b487e9b77c9cbcd00b522aea8bc046d0bf9` (`Assert role-bound MFA session issuance`).
 
+### 13.1BK — final PR #139 role-bound MFA assertions and merge handoff
+
+**Scope:** the final three PR #139 commits, 69–71. All three have exactly one parent and are exact members of PR #139's 71-commit list.
+
+| # | Commit | Parent | Change | Current-main disposition |
+|---:|---|---|---|---|
+| 1 | `fe281b487e9b77c9cbcd00b522aea8bc046d0bf9` | `2de76d689d3b6d00efee8feca940a62e58c006fd` | Updates the MFA login-service test so atomic challenge completion returns the manager role and session issuance receives `expectedRole: 'manager'`. | KEEP AS DEFERRED TEST SOURCE — current MFA login test blob `fdee8f1100cb501a8025ab5dd2793ca9b7c725fa` retains the manager-role and role-bound-session assertion. |
+| 2 | `04196f5660cb44c6866a1ba499a854087ea7d84c` | `fe281b487e9b77c9cbcd00b522aea8bc046d0bf9` | Updates PostgreSQL MFA acceptance assertions to expect the manager role returned by atomic challenge completion. | KEEP AS DEFERRED ACCEPTANCE SOURCE — current `mfa-postgres-assertions.mjs` blob `46ed8300f2ed480a67a7725e851b694f982b620d` retains the role assertion; not executed here. |
+| 3 | `3446d445ee812bf64bfd44caf4dbe7bf067dec9e` | `04196f5660cb44c6866a1ba499a854087ea7d84c` | Adds a session-store test proving `expectedRole` is enforced by the locked SQL user lookup before issuing a session. This is the PR head commit. | KEEP — current `auth-session-store.test.mjs` blob `c4cc3072c0be603065f92a782886b64b7ffdbb01` retains the exact-role guard test. The active password-login session store and login service also retain `expectedRole` binding. |
+
+**PR #139 completion:** these are commits 69–71 and complete the exact 71-commit PR #139 list. PR #139 is CLOSED / MERGED into `integration/mvp-code-2026-12-13`; its separate merge SHA `a31de82a2850a685c7782f0cf7bbc6493db2c546` has two parents: PR #138 merge `71e9cb8d56eab58b1e83e4497d8ab157e82accaf` and PR head `3446d445ee812bf64bfd44caf4dbe7bf067dec9e`. The merge SHA is an ancestor of main (compare at pre-inventory-update HEAD `9a01d92a8635503697a76d7b634b03670ccb389c`: 6,444 ahead / 0 behind). The PR body’s “Remains Draft; not merged” statement is stale. PR-authored tests were not rerun here.
+
+**Current-main boundary:** the ordinary password-login path actively binds session creation to the role verified at authentication, through `employee-login-service.mjs` and `auth-session-store.mjs`. The MFA-specific role checks and MFA tests remain deferred source because the active login runtime still returns `mfa_deferred`. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+
+**PR #140 handoff:** live GitHub metadata reports PR #140 CLOSED / MERGED (19 commits, 10 changed files) into the same integration branch. Its base SHA is exactly PR #139 merge `a31de82a2850a685c7782f0cf7bbc6493db2c546`; head is `6d91c1e7dc90291b2afecdb5d11a96b4f6462654`; distinct merge SHA `092594ec98635f1614766ad00d030e1f85aab723` has two parents (base + PR head) and is an ancestor of current main (compare at pre-inventory-update HEAD `9a01d92a8635503697a76d7b634b03670ccb389c`: 6,424 ahead / 0 behind). Its body still says “Draft only; do not merge”; that is stale. PR #140 is the next commit inventory surface. Its first commit is `b702a8c94cdc7bdcdff60770633096f6af29de63`. The PR adds Local Admin login/MFA enrollment UI and a loopback Event Core auth proxy; its interaction with the owner-approved all-role MFA deferral must be checked against current main rather than assuming the UI flow is usable.
+
+**Batch result:** 3/3 final PR #139 commits classified; all one-parent and exact PR members. PR #139's 71 commits and separate two-parent merge SHA are now fully reconciled. No app source, SQL, test, workflow, PR, branch or ref was changed.
+
+**Next chronological SHA:** `b702a8c94cdc7bdcdff60770633096f6af29de63` (`Add loopback Event Core authentication proxy`, PR #140 commit 1/19).
+
 ### 13.2 Live open-PR refs and comparisons
 
 **Snapshot freshness warning (2026-12-15):** The branch/PR counts and comparisons below are a dated snapshot, not a live view of the current refs. Current main is `df3198b0ddd5b041cdc9fd0f96d1bbd001e71e8c`; the 233 branch-ref / 199 PR / 13 open-PR figures and the recorded base/head comparisons must be refreshed before any branch or PR operation. Do not treat these rows as current.
