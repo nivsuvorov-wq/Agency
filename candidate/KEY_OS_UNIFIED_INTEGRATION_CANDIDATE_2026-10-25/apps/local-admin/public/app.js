@@ -217,7 +217,8 @@ function renderBuyerMatchingPanel(lead) {
     const m=item.matchingV2||{}, disposition={qualified:'Подходит',needs_review:'Нужна проверка',near_match:'Есть расхождение'}[m.disposition]||'Нет оценки';
     const criteria=(m.criteria||[]).map(c=>'<li><span>'+esc(c.label)+'</span><strong>'+esc(c.status==='match'?'Совпадает':c.status==='mismatch'?'Не совпадает':c.status==='unsupported'?'Нет данных в каталоге':'Не проверено')+'</strong><small>'+esc(c.explanation)+'</small></li>').join('');
     return '<article class="crm-bm-suggestion"><div class="crm-bm-suggestion-head"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div><span class="crm-bm-disposition">'+esc(disposition)+'</span></div>'+
-    '<p class="crm-hint">Покрытие критериев: '+esc(m.coveragePercent??0)+'% · Предпочтения: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(m.dataConfidence||'недостаточно')+'</p>'+
+    '<p class="crm-hint">Покрытие критериев поиска: '+esc(m.coveragePercent??0)+'% · Соответствие предпочтениям: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(m.dataConfidence||'недостаточно')+'</p>'+
+    '<p class="crm-hint">Проценты показывают соответствие критериям подбора, а не финансовую готовность или вероятность покупки.</p>'+
     '<details><summary>Почему объект в подборе</summary><ul>'+criteria+'</ul></details><button type="button" class="outline-button" data-bm-add="'+esc(item.id)+'">Добавить в shortlist</button></article>';
   }).join('');
   if (state.leadId !== lead.lead_id || busy) return '<section class="crm-panel crm-buyer-matching"><h3>Требования и подбор</h3><p class="crm-empty">Загружаем требования, shortlist и предложения каталога…</p></section>';
@@ -225,12 +226,12 @@ function renderBuyerMatchingPanel(lead) {
     (state.error?'<p class="crm-error" role="alert">'+esc(state.error)+'</p>':'')+
     '<form id="buyerRequirementForm" data-lead-id="'+esc(lead.lead_id)+'"><div class="crm-bm-grid">'+
     field('city','Город',val('city'))+field('districts','Районы (через запятую)',arrayVal('districts'))+
-    field('budgetMin','Бюджет от, ₽',val('budget_min'),'number','min="0" step="1"')+field('budgetMax','Бюджет до, ₽',val('budget_max'),'number','min="0" step="1"')+
+    field('budgetMin','Стоимость покупки от, ₽',val('budget_min'),'number','min="0" step="1"')+field('budgetMax','Стоимость покупки до, ₽',val('budget_max'),'number','min="0" step="1"')+'<p class="crm-hint crm-bm-wide">Указывайте диапазон со слов покупателя. Это критерий поиска объектов, а не подтверждение платёжеспособности или порог допуска.</p>'+
     field('roomsMin','Комнат от',val('rooms_min'),'number','min="0" step="1"')+field('roomsMax','Комнат до',val('rooms_max'),'number','min="0" step="1"')+
     field('areaMinSqm','Площадь от, м²',val('area_min_sqm'),'number','min="0" step="0.01"')+field('areaMaxSqm','Площадь до, м²',val('area_max_sqm'),'number','min="0" step="0.01"')+
     '<label class="crm-bm-field"><span>Тип недвижимости</span><select name="propertyType"><option value="">Не указан</option>'+[['apartment','Квартира'],['house','Дом'],['townhouse','Таунхаус'],['land','Участок'],['commercial','Коммерческая'],['other','Другое']].map(([v,l])=>'<option value="'+v+'" '+(val('property_type')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
-    '<label class="crm-bm-field"><span>Ипотека</span><select name="mortgagePreferred"><option value="">Не важно</option><option value="true" '+(val('mortgage_preferred')===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(val('mortgage_preferred')===false?'selected':'')+'>Не нужна</option></select></label>'+
-    field('paymentMethods','Способы оплаты (через запятую)',arrayVal('payment_methods'))+field('desiredMoveIn','Желаемый срок переезда',val('desired_move_in'),'date')+
+    '<label class="crm-bm-field"><span>Ипотека рассматривается?</span><select name="mortgagePreferred"><option value="">Не важно</option><option value="true" '+(val('mortgage_preferred')===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(val('mortgage_preferred')===false?'selected':'')+'>Не нужна</option></select><small class="crm-muted">Это предпочтение покупателя, а не статус заявки или подтверждение одобрения банка.</small></label>'+
+    field('paymentMethods','Планируемый способ финансирования (через запятую)',arrayVal('payment_methods'))+field('desiredMoveIn','Желаемый срок переезда',val('desired_move_in'),'date')+
     '<label class="crm-bm-check"><input type="checkbox" name="propertyTypeExplicit" '+(val('property_type_explicit')===true?'checked':'')+'> Тип недвижимости явно подтверждён покупателем</label>'+
     '<details class="crm-bm-importance"><summary>Важность критериев · обязательно / желательно / для информации</summary><div class="crm-bm-grid">'+
     importanceSelect('city','Город','preferred')+importanceSelect('districts','Район','informational')+
@@ -238,7 +239,7 @@ function renderBuyerMatchingPanel(lead) {
     importanceSelect('area','Площадь','preferred')+importanceSelect('propertyType','Тип недвижимости','informational')+
     importanceSelect('paymentMethods','Способ оплаты','informational')+importanceSelect('mortgagePreferred','Ипотека','informational')+
     importanceSelect('desiredMoveIn','Срок переезда','informational')+'</div></details>'+
-    '<label class="crm-bm-field crm-bm-wide"><span>Заметки</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea></label></div>'+
+    '<label class="crm-bm-field crm-bm-wide"><span>Финансовый контекст и комментарий</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea><small class="crm-muted">Фиксируйте только сведения, влияющие на подбор и следующий шаг. Разделяйте слова клиента и подтверждённые данные, указывайте источник и дату проверки. Не записывайте паспортные данные, реквизиты, банковские документы и избыточные сведения о долгах.</small></label></div>'+
     '<button class="primary-button" type="submit">Сохранить требования и пересчитать подбор</button></form>'+
     '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
     '<div class="crm-bm-section"><h4>Предложения каталога · '+state.suggestions.length+'</h4>'+(suggestions||'<p class="crm-empty">Нет кандидатов. Заполните требования или проверьте каталог застройщика.</p>')+'</div>'+
