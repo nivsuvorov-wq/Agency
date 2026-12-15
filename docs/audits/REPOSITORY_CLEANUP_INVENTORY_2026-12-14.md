@@ -3494,7 +3494,7 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 
 **Batch result:** positions 141–150 classified. Keep execution-bound evidence, exact key-version checks, lifecycle command/result contract, unit-test source, control-plane documentation and roadmap. Treat the position-141 error-code change as superseded by current-main error semantics. The key-management control plane is source-level contract only, not a connected operational service. No PR, branch or ref disposition is changed.
 
-**Next chronological action:** classify global PR #151 commit positions 181–190 from Compare API page 2.
+**Next chronological action:** classify global PR #151 commit positions 191–200 from Compare API page 2.
 
 
 ### 13.1DI — Durable action dispatch authorization and provider idempotency contract (global PR #151 positions 151–160)
@@ -3577,3 +3577,29 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 **Batch result:** positions 171–180 classified. Keep the worker lease-context correction, execution snapshot/timestamp projection, atomic queue-completion handshake, pure condition evaluator and their design/roadmap records. Treat earlier statements about missing workerId, projection fields and completion ownership as superseded by current source. Keep the unregistered workflow handler and durable runtime orchestration as open blockers. No PR, branch or ref disposition is changed.
 
 **Next chronological action:** classify global PR #151 commit positions 181–190 from Compare API page 2.
+
+
+### 13.1DL — Canonical trigger evidence, agency workflow map and terminal queue semantics (global PR #151 positions 181–190)
+
+**Scope:** Compare API base `27124329e1b2cd1e0f994f1a0991fbcebb117a45` to PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, page 2 positions 181–190. Ten unique consecutive SHAs, each with exactly one parent, in continuous order from position 180.
+
+| Position | Commit | Change | Current-main disposition |
+|---:|---|---|---|
+| 181 | `6cb831fe32c0e5a763ed32f3ace7baf6bf9d5939` | Records the condition evaluator contract and its evidence/lease requirements in the implementation roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — the roadmap captures the contract and explicitly leaves runtime handler registration gated. |
+| 182 | `49e9d9ebcf6b2eea48752ec31796bd222ff3ad83` | Exposes source event ID, immutable source snapshot and trigger timestamp in the workflow execution read model. | KEEP IN CURRENT SOURCE — current mapper exposes `sourceEventId`, `sourceSnapshot` and `triggerOccurredAt`; the read query obtains the timestamp from the canonical audit row. |
+| 183 | `e26a5e41ad440cb8d4b75bf8c599842ea01e9b31` | Adds the 130-line KEY OS agency workflow map covering inquiry-to-transaction, owned inventory-to-publication, post-sale service requests and provider calls/communications. | KEEP — current `docs/research/KEY_OS_AGENCY_WORKFLOW_MAP_2026-12-12.md` exists. It is a domain design/review artifact, not authorization for new schema, queues or runtime features. |
+| 184 | `567ea3087904864e5edfda37f575a3827af1d7a2` | Records the agency workflow map and its domain distinctions in the implementation roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — it preserves the map's findings and the explicit no-schema/no-runtime decision. |
+| 185 | `ed76f492a96edbe49a4d3fe0b7e2edcfa772d54a` | Changes `transitionExecution` so every terminal execution status finalizes the corresponding queue job and attempt in the same caller-owned transaction, not only `completed`. | KEEP IN CURRENT SOURCE — current repository branches on the terminal-status predicate. Queue attempt success means the orchestration message was consumed; workflow business status remains separately recorded as completed/skipped/failed/cancelled. |
+| 186 | `df82875f63f41a5f8428756c35d76986aab63225` | Documents atomic terminal workflow/queue completion and the handler-owned completion marker. | KEEP — current runtime design distinguishes queue-message consumption from the workflow's business/runtime outcome and requires the marker only after commit. |
+| 187 | `fdab5289ff0cddd35782d0d8b4f70c40ac5e0edd` | Records terminal queue completion semantics in the implementation roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — this preserves the transaction and retry-safety decision; no tests or Actions were run. |
+| 188 | `eecc55c5074fcfe2a8196c9ffb76ab501149ffec` | Changes minimum-event-age evaluation from `not_matched` to `not_ready` until the configured threshold elapses. | KEEP IN CURRENT SOURCE — current evaluator returns `not_ready` with `event_age_threshold_not_reached`; invalid evidence remains `unknown`. This prevents a wait condition from incorrectly skipping the action path. |
+| 189 | `21258ed22e83fc0bdb4bfa2abe28d4a3c831c1b2` | Documents minimum-event-age as a wait gate, not a false predicate, and records the need for durable wake-up. | KEEP — current design document preserves the distinction and says the wait gate is not operational without persisted state and a durable successor delivery. |
+| 190 | `c1273c16b2ba275371df5a52a71216cfca054ad0` | Records the same minimum-event-age wait semantics in the roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — this preserves the semantic correction and the remaining wake-up/handler gate. |
+
+**Current-main reconciliation:** the execution read model now carries canonical trigger evidence (source event ID, immutable source snapshot and audit event timestamp). The condition evaluator uses that snapshot and distinguishes `matched`, `not_matched`, `unknown` and `not_ready`. The execution repository finalizes the queue row and attempt atomically for every terminal workflow status. Current source also contains `scheduleWake` and `resumeWake` repository operations for durable successor delivery through the existing queue; migration definitions and source contracts remain unexecuted/unapplied.
+
+**Runtime boundary:** despite the read model, evaluator, terminal transaction and wake repository operations, current `background-worker.mjs` still does not register `crm.workflow.execute.v1`. No end-to-end handler orchestrates trigger/condition evaluation, wait/resume, terminal paths and action-effect fencing. The workflow map is domain research only and does not authorize implementation expansion. No tests, Actions, runtime, browser, PostgreSQL, migration execution or deployment were run.
+
+**Batch result:** positions 181–190 classified. Keep canonical trigger evidence, the agency workflow map, atomic completion for all terminal states and the `not_ready` wait-gate semantics. Retain the roadmap/design records as historical decision history. Durable wake repository operations are source-present but not operationally invoked because the workflow handler remains unregistered. No PR, branch or ref disposition is changed.
+
+**Next chronological action:** classify global PR #151 commit positions 191–200 from Compare API page 2.
