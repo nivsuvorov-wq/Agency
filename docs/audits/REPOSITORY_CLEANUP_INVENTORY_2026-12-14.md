@@ -2488,7 +2488,7 @@ No application source, workflow, SQL migration or test file was changed in this 
 
 ### PR #151 numbering convention (global ordinals)
 
-All table row numbers and ranges in §§13.1BV–CS are global positions in the full 717-commit Compare result, not page-local positions from the 250-entry PR-commits endpoint. The 250 visible PR-commits records are global positions 468–717. Earlier global positions 1–467 remain to be inventoried and are available through Compare API pages 1–5.
+All table row numbers and ranges in §§13.1BV–CS are global positions in the full 717-commit Compare result, not page-local positions from the 250-entry PR-commits endpoint. The 250 visible PR-commits records are global positions 468–717. Global positions 1–10 are now classified; positions 11–467 remain to be inventoried through Compare API pages 1–5.
 
 ### 13.1BV — Multi-property showing and lead timeline foundation (PR #151 global commit positions 468–477)
 
@@ -3120,4 +3120,28 @@ The final 23 global positions are a stacked-PR boundary, not 23 additional PR #1
 
 **Batch result:** the 250-entry REST window is fully reconciled as global positions 468–717: positions 468–694 are 227 direct PR #151 commits already inventoried in §§13.1BV–CR; positions 695–716 are PR #152's 22 commits already inventoried in §§13.1BT–BU; position 717 is the merge event. No duplicate feature classification remains.
 
-**Next chronological action:** inventory global PR #151 commit positions 1–10 from Compare API page 1, then continue in ten-commit batches through position 467.
+**Next chronological action:** inventory global PR #151 commit positions 11–20 from Compare API page 1, then continue in ten-commit batches through position 467.
+
+
+### 13.1CT — Lease-fenced workflow steps and durable action-effect ledger (global PR #151 positions 1–10)
+
+**Scope:** global PR #151 commit positions 1–10 from Compare API page 1. All ten commits have one parent and exact membership in the full 717-commit Compare result.
+
+| Global position | Commit | Parent | Change | Current-main disposition |
+|---:|---|---|---|---|
+| 1 | `e145a0a8aeb5a9e1710112bc0fdd0a39e3c9128b` | `27124329e1b2cd1e0f994f1a0991fbcebb117a45` | Integrates lease-fenced sequential workflow-step claiming and revision-guarded transitions into the workflow execution repository. | KEEP IN CURRENT MAIN SOURCE — `crm-workflow-execution-repository.mjs` blob `a01e1d59d99fee96cf0dcd6845468f8755aaea6e` contains `lockCurrentLease`, `claimNextStep`, `transitionStep` and the transition validators. It is not wired into the active Event Core server. |
+| 2 | `10269f499fad2a592c09370af5fb2c077f6b6b8a` | `e145a0a8aeb5a9e1710112bc0fdd0a39e3c9128b` | Extends PostgreSQL acceptance assertions to apply migrations 045/046 idempotently and verify seeded steps, ordered transitions, completion guards and lease behavior. | KEEP AS TEST SOURCE — `workflow-execution-postgres-assertions.mjs` blob `17ece8670f0fa78dda6227d29828807f482e360b` contains seeded-step and transition assertions. It has not been run against PostgreSQL. |
+| 3 | `b1968861808d5b274b58e7eb668087b96b3af075` | `10269f499fad2a592c09370af5fb2c077f6b6b8a` | Updates the workflow execution repository contract to describe durable step persistence, lease fencing, completion invariants and explicit non-goals. | KEEP — current `KEY_OS_WORKFLOW_EXECUTION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md` blob `8209c005762786fbe285574693f757be4e13753b` contains section 14 and explicitly excludes action execution, provider calls, retries and worker registration. |
+| 4 | `4b47ed22886c941d0781ac9263459c73898977bd` | `b1968861808d5b274b58e7eb668087b96b3af075` | Updates the twenty-workstream implementation roadmap with source-complete step persistence and PostgreSQL acceptance still pending. | KEEP — current `KEY_OS_TWENTY_IMPLEMENTATION_ROADMAP_2026-12-10.md` blob `3f9b52a7f9ad8b1f05eeadb859a0348eed6e34a6` records `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY`. |
+| 5 | `95dbc38dace48eeef0321a6ef6e25157ef31be5c` | `4b47ed22886c941d0781ac9263459c73898977bd` | Adds migration 045 for immutable workflow execution step identities, order, effect keys and mutable step state. | KEEP AS DEFERRED MIGRATION — current main contains `sql/deferred/pr151/045_crm_workflow_execution_steps.sql` blob `555032cf62939cb82c3650cfefb44e4d0a3e1314`. It is not in the active migrations manifest. |
+| 6 | `6fd8e2812d6ba51a4b239df1082cee60f0fde3c5` | `95dbc38dace48eeef0321a6ef6e25157ef31be5c` | Adds migration 046, a database trigger rejecting execution completion while persisted steps remain unfinished. | KEEP AS DEFERRED MIGRATION — current main contains `sql/deferred/pr151/046_crm_workflow_execution_completion_guard.sql` blob `e41213854311d1d28cd18bb4bf6cae53375d48b2`. It is not in the active migrations manifest and has not been applied. |
+| 7 | `7ff5cc037846298d54b1e65d82509155f265df9b` | `6fd8e2812d6ba51a4b239df1082cee60f0fde3c5` | Adds migration 047 for a durable action-effect request/outcome ledger with provider idempotency metadata and an explicit unknown-outcome state. | KEEP AS DEFERRED MIGRATION — current main contains `sql/deferred/pr151/047_crm_workflow_action_effects.sql` blob `f46c4e32b7e9a152ed11521a88b73ea5a273251b`. It records intent/outcome but does not invoke providers; it is absent from the active migration manifest. |
+| 8 | `9c004b0b07a441a6e742a43bdfbbd57e53242b26` | `7ff5cc037846298d54b1e65d82509155f265df9b` | Adds the workflow action-effect request/outcome contract, canonical payload fingerprinting and immutable request shape. | KEEP IN CURRENT MAIN SOURCE — `crm-workflow-action-effect-contract.mjs` blob `e70198e6215828f7cb8dcec47db138b31c549afb` contains request construction and outcome normalization. |
+| 9 | `338475727d49502aabaa0c759c45ae64e0543f1e` | `9c004b0b07a441a6e742a43bdfbbd57e53242b26` | Adds the lease-fenced action-effect repository for recording prepared/dispatching/succeeded/failed/unknown outcomes and reconciliation evidence. | KEEP IN CURRENT MAIN SOURCE — `crm-workflow-action-effect-repository.mjs` blob `68266fe0948a8574184cb548fe45031936b895ce` contains the repository. It records effect state; it does not dispatch an external provider. |
+| 10 | `5f792568a6a7b4b748bf834b26d48a573b6fd933` | `338475727d49502aabaa0c759c45ae64e0543f1e` | Fixes the migration 047 reconciliation guard so resolution metadata can change only when the prior effect status is unknown, and returns NEW from the trigger. | KEEP IN DEFERRED MIGRATION — current migration 047 blob `f46c4e32b7e9a152ed11521a88b73ea5a273251b` contains the corrected guard. No database application or trigger execution is claimed. |
+
+**Integration boundary:** the step repository, action-effect contract/repository and PostgreSQL assertion source are present, and the roadmap labels the work source-implemented. However, current `server.mjs` blob `cf93816b3fa7d04fc5318f3be9e39fa65852f463` does not import or instantiate either repository, register a workflow worker, or dispatch action handlers. Migrations 045–047 remain under `sql/deferred/pr151` and are absent from the active migrations manifest. Therefore this is a retained source foundation, not an enabled workflow runtime or PostgreSQL-accepted release.
+
+**Batch result:** global PR #151 positions 1–10 classified. Repository, contract, roadmap and test sources are retained; migrations 045–047 are deferred; active server/worker/provider wiring and PostgreSQL acceptance are absent. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were executed.
+
+**Next chronological action:** classify global PR #151 positions 11–20 from Compare API page 1.
