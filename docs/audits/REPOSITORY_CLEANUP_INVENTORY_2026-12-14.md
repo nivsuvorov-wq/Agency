@@ -2377,6 +2377,22 @@ No duplicate classification of `54533e4a5052f55ec3a85f90ef5062ed9e6d581b` is int
 
 **Next chronological SHA:** `3feac55fb81da9c1deb2f303bf2314d7906889d8` (PR #168 commit 41/43: allowlist authenticated catalogue routes in Local Admin proxy).
 
+### 13.1BS — Local Admin authenticated catalogue proxy allowlist (PR #168 commits 41–43)
+
+**Scope:** final three commits of PR #168 (41–43/43). All three have one parent and exact membership in the complete PR #168 commit list; commit 43 is the PR head.
+
+| # | Commit | Parent | Change | Current-main disposition |
+|---:|---|---|---|---|
+| 41 | `3feac55fb81da9c1deb2f303bf2314d7906889d8` | `11d0979ccd8c31733377e3b7503c597e2568e01d` | Adds explicit Local Admin BFF allowlist entries for authenticated catalogue collection and record routes, with query-key, method, session-cookie and CSRF constraints. | KEEP — current `event-core-auth-proxy.mjs` blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` has the catalogue route allowlist; current Local Admin server route gate also includes `/api/crm/catalog/*`. |
+| 42 | `78f51ddd84c7719eb265776349d3a8226a7c4cdb` | `3feac55fb81da9c1deb2f303bf2314d7906889d8` | Corrects the catalogue collection route matcher after the initial escaped-regex form was malformed. | KEEP — current matcher is a valid, correctly escaped regular expression for developers/projects/properties collections; the source syntax differs from the commit's `new RegExp` form but preserves the intended route match. |
+| 43 | `6f4e7ca89b3f8c6de9993a5ac072925e676ea818` | `78f51ddd84c7719eb265776349d3a8226a7c4cdb` | Adds proxy tests for catalogue collection and record routes, query allowlists, session cookies, CSRF, unknown routes and unsupported methods. | KEEP AS TEST SOURCE — current `event-core-auth-proxy.test.mjs` blob `11237bca97315dd386e1d9dc2b84a44ff498cd44` includes catalogue route boundary tests. Not run here. |
+
+**PR #168 completion and merge reconciliation:** PR #168's 43-commit chain is complete; its head `6f4e7ca` is a direct parent of the four-parent octopus merge `b6681b8`. Current Local Admin code forwards authenticated catalogue requests to Event Core and requires browser Origin at the server boundary; Event Core's mounted CRM handler serves the catalogue routes in the INTERNAL_ONLY candidate. The Local Admin README's statement that catalogue paths are not forwarded is stale and must be corrected. This does not change the production gate: candidate runtime, migration 023 and PostgreSQL/browser acceptance remain internal-only/pending.
+
+**Batch result:** 3/3 commits KEEP. PR #168 is now fully classified across §§13.1BO–BS (43/43 commits). No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were run.
+
+**Next action:** reconcile the main-reachable octopus parents and remaining imported branch histories: PR #152 (22 commits, subset of PR #151), PR #151 (717 commits), PR #160 (336 commits) and PR #168 (completed). Retrieve histories beyond the REST 250-commit cap; preserve overlap accounting and distinguish commits already classified in earlier batches.
+
 ### 13.2 Live open-PR refs and comparisons
 
 **Snapshot freshness warning (2026-12-15):** The branch/PR counts and comparisons below are a dated snapshot, not a live view of the current refs. Current main is `df3198b0ddd5b041cdc9fd0f96d1bbd001e71e8c`; the 233 branch-ref / 199 PR / 13 open-PR figures and the recorded base/head comparisons must be refreshed before any branch or PR operation. Do not treat these rows as current.
