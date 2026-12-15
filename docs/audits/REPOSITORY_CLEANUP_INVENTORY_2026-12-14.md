@@ -3494,7 +3494,7 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 
 **Batch result:** positions 141–150 classified. Keep execution-bound evidence, exact key-version checks, lifecycle command/result contract, unit-test source, control-plane documentation and roadmap. Treat the position-141 error-code change as superseded by current-main error semantics. The key-management control plane is source-level contract only, not a connected operational service. No PR, branch or ref disposition is changed.
 
-**Next chronological action:** classify global PR #151 commit positions 211–220 from Compare API page 3.
+**Next chronological action:** classify global PR #151 commit positions 221–230 from Compare API page 3.
 
 
 ### 13.1DI — Durable action dispatch authorization and provider idempotency contract (global PR #151 positions 151–160)
@@ -3683,3 +3683,29 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 **Batch result:** positions 191–200 classified. Keep the condition outcome correction, wake-up design, migration 052, receipt contract and scheduled-only insert guard. Treat early “not implemented” statements in the runtime design as superseded where later current-source corrections exist. Keep workflow runtime as NOT IMPLEMENTED until the worker handler is registered and action-effect successor lease/recovery is safe. No PR, branch or ref disposition is changed.
 
 **Next chronological action:** classify global PR #151 commit positions 201–210 from Compare API page 3.
+
+
+### 13.1DO — Wake-resume idempotency, buyer-inquiry product priority and running-step recovery (global PR #151 positions 211–220)
+
+**Scope:** Compare API base `27124329e1b2cd1e0f994f1a0991fbcebb117a45` to PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, page 3 positions 211–220. Ten unique consecutive SHAs, each with exactly one parent, in continuous order from position 210.
+
+| Position | Commit | Change | Current-main disposition |
+|---:|---|---|---|
+| 211 | `8255aa18bb85f001fd20e1b60aae62f5d7f232bb` | Requires `wakeGeneration` in a successor payload to be a safe integer and compares it without coercing strings or other values. | KEEP IN CURRENT SOURCE — current wake-receipt matcher requires `Number.isSafeInteger(job.payload.wakeGeneration)` and exact equality with the receipt generation. |
+| 212 | `8cc01ca42c76c206f2ad4eeee2bbb3e6754ac68c` | Revalidates that the queue lease is still live immediately before recording the resumed execution audit event. | KEEP IN CURRENT SOURCE — current `resumeWake` rechecks the lease after the state update and before audit/commit completion. |
+| 213 | `742e535e4afd66884415ac14c5c5b589a7b4bcc1` | Adds a buyer-inquiry workflow evidence audit covering existing lead/contact, assignment, interaction/task, calendar, requirement, matching, shortlist, booking and deal foundations. | KEEP — current `docs/research/KEY_OS_BUYER_INQUIRY_WORKFLOW_EVIDENCE_AUDIT_2026-12-12.md` exists. It is static source evidence, not production acceptance; it recommends closing the existing buyer journey before adding new domain aggregates. |
+| 214 | `b74217d835d269a5cecfb0b79f216d3f8c3eb933` | Reprioritizes the roadmap around buyer-inquiry evidence: pause expansion of universal Workflow Runtime, audit existing user-facing commands and close concrete daily workflow gaps first. | KEEP AS RECORDED PRODUCT PRIORITY DECISION — the roadmap preserves the product-first correction. The roadmap is historical/superseded, but this decision must be reconciled with the active product authority before any new runtime expansion. |
+| 215 | `f59c1dba112446ebb9761b4731a68af69e9a29a2` | Makes `resumeWake` idempotent after lease loss between receipt consumption and the reactivated step claim. The exact consumed receipt/same queue row can return the current queued state and refreshed lease without consuming twice. | KEEP IN CURRENT SOURCE — current repository contains the consumed-receipt/queued-state recovery branch and checks for exactly one pending condition step with the same wake generation. |
+| 216 | `65e48c6439a175bfc5353b5b75c29cd1b671a0f0` | Documents the post-commit/pre-claim wake-resume retry gap and its idempotent recovery. | KEEP — current roadmap records the repository-level fix and retains the handler-registration blocker. |
+| 217 | `1c3e23d1a8c61464c1ac780c0af2a7706cac5c4c` | Defines lease-fenced recovery requirements for a step already in `running`: same queue delivery, strictly newer attempt, immutable step identity and no blind reset. | KEEP — current runtime design records the recovery contract and separately blocks action-step recovery until Action Effect reconciliation uses the same successor-lease fence. |
+| 218 | `6d37c3f8c8b833efdcfc0de73a817d61c2e4c1e9` | Records the running-step recovery gate in the roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — it preserves the failure-path rationale and the distinction between trigger/condition recovery and action-effect recovery. |
+| 219 | `70f86e3cb3a312254aba838fdc29c9274b5cc3fe` | Implements lease-fenced recovery for running trigger/condition steps on a strictly newer attempt of the same queue job; action steps fail closed with `workflow_action_step_recovery_requires_reconciliation`. | KEEP IN CURRENT SOURCE — current `claimNextStep` reclaims non-action steps using claim provenance, increments revisions and audits the recovery; action steps remain blocked from redispatch. |
+| 220 | `4f05e2ec7bb6f66187edf0c3586d0305a24478e2` | Persists `claimed_job_id`, `claimed_attempt_number` and `claimed_worker_id` when a step is claimed. | KEEP IN CURRENT SOURCE — current claim update persists the exact queue delivery/attempt/worker tuple. The supporting migration 053 is deferred, not applied. |
+
+**Current-main reconciliation:** the wake-receipt matcher strictly validates numeric generation and workflow-version binding. `resumeWake` checks the current lease and supports idempotent recovery after the receipt is consumed but before the waiting step is claimed. The execution repository can recover a running trigger/condition step only for the same queue job on a strictly newer attempt, preserving the step and execution identity while advancing revisions/audit. It explicitly refuses action-step recovery pending the Action Effect repository's corresponding successor-lease and signed-reconciliation fence. The buyer-inquiry audit is present and changes product priority away from expanding universal workflow runtime before the existing buyer journey is proven.
+
+**Migration and runtime boundary:** the step-claim provenance migration 053 is source-present under `sql/deferred/pr151/`, not an active migration, and has not been applied. Migration 052 remains deferred. The worker still does not register `crm.workflow.execute.v1`; these repository contracts are not an end-to-end running workflow. No tests, Actions, runtime, browser, PostgreSQL, migration execution or deployment were run.
+
+**Batch result:** positions 211–220 classified. Keep strict wake-generation validation, lease recheck, idempotent resume, buyer-inquiry audit, product-first priority decision, running-step recovery contract and claim provenance. Preserve the fail-closed action-step recovery gate. Do not mark the buyer journey or workflow runtime production-accepted based on static source evidence. No PR, branch or ref disposition is changed.
+
+**Next chronological action:** classify global PR #151 commit positions 221–230 from Compare API page 3.
