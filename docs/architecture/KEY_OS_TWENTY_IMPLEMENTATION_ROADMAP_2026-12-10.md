@@ -1591,6 +1591,6 @@ D-INT-06 remains partially approved: conceptual dimensions and this high-level f
 
 ## Current-main port — financial qualification UI copy (2026-12-15)
 
-The approved copy-only UI clarification is present in current main at `apps/local-admin/public/app.js`, `renderBuyerMatchingPanel`, commit `7c3ed3e0a20f784ddc50bdafc3b33577b0d9a79f`. The PR #151 `app.js` is a materially different, much larger renderer; it was not copied over main. The approved text intent was adapted to the current-main implementation while preserving field names, request payload, buyer-matching endpoint, persistence, matching logic and schema.
+The approved copy-only UI clarification is present in current main at `apps/local-admin/public/app.js`, `renderBuyerMatchingPanel`, commits `7c3ed3e0a20f784ddc50bdafc3b33577b0d9a79f` and `33e7a2cbf0d95ddf7b6082aeb60d0c2ce1d57e60`. The PR #151 `app.js` is a materially different, much larger renderer; it was not copied over main. The approved text intent was adapted to the current-main implementation while preserving field names, request payload, buyer-matching endpoint, persistence, matching logic and schema.
 
 This does not approve the broader financial qualification model. No budget/income thresholds, readiness score, new fields/aggregate, API, workflow or automation were added. Tests and Actions were not run; no runtime acceptance is claimed.
