@@ -3494,7 +3494,7 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 
 **Batch result:** positions 141–150 classified. Keep execution-bound evidence, exact key-version checks, lifecycle command/result contract, unit-test source, control-plane documentation and roadmap. Treat the position-141 error-code change as superseded by current-main error semantics. The key-management control plane is source-level contract only, not a connected operational service. No PR, branch or ref disposition is changed.
 
-**Next chronological action:** classify global PR #151 commit positions 171–180 from Compare API page 2.
+**Next chronological action:** classify global PR #151 commit positions 181–190 from Compare API page 2.
 
 
 ### 13.1DI — Durable action dispatch authorization and provider idempotency contract (global PR #151 positions 151–160)
@@ -3577,3 +3577,29 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 **Batch result:** positions 161–170 classified. Keep the non-idempotent dispatch test, roadmap product governance, two-agent model, first audit-cycle summary and evolved runtime integration design. Mark the three detailed research/audit artifacts as historical-only/absent from current main pending a restore-or-provenance decision. Keep workflow runtime as NOT IMPLEMENTED until a handler, recovery semantics, migrations and provider integration are complete. No PR, branch or ref disposition is changed. No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were executed.
 
 **Next chronological action:** classify global PR #151 commit positions 171–180 from Compare API page 2.
+
+
+### 13.1DK — Worker lease context, execution read projection and tri-state condition evaluation (global PR #151 positions 171–180)
+
+**Scope:** Compare API base `27124329e1b2cd1e0f994f1a0991fbcebb117a45` to PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, page 2 positions 171–180. Ten unique consecutive SHAs, each with exactly one parent, in continuous order from position 170.
+
+| Position | Commit | Change | Current-main disposition |
+|---:|---|---|---|
+| 171 | `49b2d4db92adda8a726cc0dbd0a51e43af2b6632` | Adds workflow runtime findings and gates to the roadmap: missing worker identity, execution projection gap, queue-completion conflict and unregistered workflow handler. | KEEP AS HISTORICAL ROADMAP RECORD — positions 172–176 correct the first three contract mismatches; the unregistered `crm.workflow.execute.v1` handler remains a live blocker. |
+| 172 | `611d6bf2ada516a157504a06d11e7c4b428a8e1f` | Passes the actual claimed `workerId` and `attemptNumber` into handler context while retaining the `attempt` compatibility field. | KEEP IN CURRENT SOURCE — current `background-worker.mjs` passes workerId and both attempt fields from the claimed job. |
+| 173 | `24fde0b9d407d922dd665f4beb4ea97fbd8b57a8` | Adds provider registry revision, fingerprint and immutable snapshot columns to the `getExecution` SELECT. | KEEP IN CURRENT SOURCE — current execution repository selects and maps all three pinned registry fields. |
+| 174 | `9e7d88e76d2e9e802aa108b41041e362cfd3f484` | Adds explicit handler-owned atomic queue completion through `{ queueJobCompleted: true }`, avoiding a second generic completion after a specialized transaction. | KEEP IN CURRENT SOURCE — current worker skips generic completion only when the handler returns this explicit marker. |
+| 175 | `e5b1d513e0e93932707c2a42d66e002e2904f871` | Updates the runtime design document with the three bounded corrections and preserves the remaining registration/runtime gates. | KEEP — current design document records the corrections and still states that no placeholder handler is registered. |
+| 176 | `348c32f1ee5969a2deca4eb080cfae5c86c542ec` | Records the same worker, projection and completion corrections in the implementation roadmap. | KEEP AS HISTORICAL ROADMAP RECORD — current roadmap preserves the decision history; its overall status is historical/superseded. |
+| 177 | `84910159450cdac7bf6a32149fd1e341ca065ff9` | Adds a pure tri-state workflow condition evaluator for source, channel, status and minimum event age. | KEEP IN CURRENT SOURCE — current evaluator returns matched/not_matched/unknown and, after a later correction, `not_ready` for an unelapsed minimum-age threshold. It performs no I/O or persistence. |
+| 178 | `422f6ed4316aafa6d8d0769bad500aba4fdfcb6a` | Exposes the canonical audit event timestamp as `trigger_occurred_at` in execution reads. | KEEP IN CURRENT SOURCE — current repository selects this timestamp from `key_audit_events` and maps it to `triggerOccurredAt`. |
+| 179 | `c986e7dacadc79ab69fb8af083d73d49c942e76c` | Corrects condition evaluation to read the canonical immutable audit `sourceSnapshot` directly rather than expecting a nested `afterState` property. | KEEP IN CURRENT SOURCE — current evaluator reads the same snapshot object exposed by the execution repository. |
+| 180 | `0855f17ef59e6f3284e18fa29d027b3024d3b3da` | Documents bounded condition-evaluation semantics, canonical trigger evidence and the requirement to persist condition result and step transition atomically. | KEEP — current runtime design also records terminal queue completion, `not_ready` wait-gate semantics and durable wake-up/lease-recovery requirements. These remain design/source boundaries, not proof of an operational handler. |
+
+**Current-main reconciliation:** the worker now passes actual `workerId` and `attemptNumber`; `getExecution` returns the pinned provider registry revision/fingerprint/snapshot and canonical trigger timestamp; and the worker supports a handler-owned queue-completion marker. The condition evaluator consumes the immutable source snapshot and canonical event timestamp, returning tri-state outcomes. A later source correction distinguishes `not_ready` from `not_matched`, so a minimum-age condition cannot incorrectly skip an action before its threshold.
+
+**Remaining runtime boundary:** current worker source still does not register `crm.workflow.execute.v1`. The condition evaluator is pure and does not persist results or transition steps. The runtime design requires atomic fenced persistence, durable wake-up scheduling/resume, terminal completion ownership and running-step recovery before handler registration. No workflow handler, provider adapter, external dispatch, tests, Actions, runtime, browser, PostgreSQL, migration execution or deployment is established by this batch. The design records migration 052/053 work as source-only and unapplied.
+
+**Batch result:** positions 171–180 classified. Keep the worker lease-context correction, execution snapshot/timestamp projection, atomic queue-completion handshake, pure condition evaluator and their design/roadmap records. Treat earlier statements about missing workerId, projection fields and completion ownership as superseded by current source. Keep the unregistered workflow handler and durable runtime orchestration as open blockers. No PR, branch or ref disposition is changed.
+
+**Next chronological action:** classify global PR #151 commit positions 181–190 from Compare API page 2.
