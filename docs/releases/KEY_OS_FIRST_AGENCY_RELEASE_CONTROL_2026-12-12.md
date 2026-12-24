@@ -2130,3 +2130,18 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
 | Next action | Continue with PR #61, then proceed ascending through subsequent PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #61 natural test-runner shutdown)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; closed PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA before this checkpoint | 88cce18ca0ae753ca59f5478d134babc14386a76. |
+| Completed | PR #61, three single-parent commits and three changed paths; added §13.1G18 to the repository inventory. PR is MERGED through `4ebd76be5dd6d72760c65b5fcc6118198152093a`. |
+| Current-main result | Event Core root and server package scripts and focused test README command no longer use `--test-force-exit`; current main has later blobs retaining the change. |
+| Historical CI evidence | Post-merge run `41246338819` verified SUCCESS, 12/12 jobs, exact head SHA `4ebd76be5dd6d72760c65b5fcc6118198152093a`, across Node 22.23.4, 24.x and 26.x. |
+| Acceptance | Static PR/Compare API, current-main package/README and historical Actions run/job inspection only. No tests or Actions were run or rerun. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
+| Next action | Continue with PR #62 and subsequent ascending PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
