@@ -404,12 +404,12 @@
           {
             "number": 187,
             "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "scope": "overall showing reaction + next task through the existing atomic interaction/task command linked to the showing, plus append-only per-property feedback; open draft, not merged or accepted"
           },
           {
             "number": 196,
             "status": "OPEN_DRAFT_DIRTY",
-            "scope": "distinct event-level showing feedback/next-task integration; DIRTY, preserve and reconcile with #187 before review"
+            "scope": "overlapping alternative implementation of event-level feedback/next-task and per-property reactions; BLOCKED/DIRTY; preserve unique UI contract test and reconcile only unique behavior/tests against #187"
           },
           {
             "number": 201,
@@ -438,8 +438,8 @@
           "A-43"
         ],
         "acceptance_boundary": "A-42/A-43 test only the fail-closed held-showing dependency; they do not accept calendar/showing functionality.",
-        "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "Current CRM runtime/BFF does not mount calendar/showing. PR #180 is a parked sparse migration-ledger prerequisite; #181–#187 are the dependent calendar/showing stack; #196 is a separate DIRTY event-level feedback candidate; #201–#204 are deferred AP-01 migration candidates. None is merged or accepted.",
+        "pr_disposition_checked_at": "2026-12-24",
+        "next_blocker": "Current CRM runtime/BFF does not mount calendar/showing. PR #187 already contains both complementary feedback grains (overall reaction + next task, and per-property append-only history); #196 is an overlapping BLOCKED/DIRTY alternative. PR #180 is a parked sparse-ledger prerequisite; #181–#187 and #201–#204 remain unmerged/deferred.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
@@ -479,8 +479,8 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "Only partial schema/repositories; no mounted booking/deal/document workflow; signed-contract evidence and manager-confirmed won lifecycle not accepted.",
+        "pr_disposition_checked_at": "2026-12-24",
+        "next_blocker": "deal-lifecycle-repository.mjs and its unit test are present on main, but migration 061 remains under sql/deferred/pr151/, no deal-lifecycle HTTP route/runtime is mounted, and the PR151 Local Admin handoff UI is not in main; signed-contract evidence and manager-confirmed won lifecycle are not accepted.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
