@@ -61,3 +61,8 @@ KEY OS создаётся для **одного агентства недвиж�
 ## 7. Статус реализации
 
 Это решение фиксирует бизнес-границу, но само по себе не меняет runtime, базу данных, авторизацию или release status. KEY OS остаётся `INTERNAL_ONLY`; production use не разрешён.
+
+
+## Current repository/product status — 2026-12-24
+
+The owner decision remains the current business boundary: one agency and one legal entity; no multi-tenant SaaS model. `INTERNAL_ONLY` in the historical decision text is not the current repository-visibility label. Repository visibility is PUBLIC; product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. This business decision does not itself approve schema/runtime changes, production data or deployment.
