@@ -1131,43 +1131,14 @@ It is a traceability archive only. It is not a second Release Control and must n
 |---|---|
 | Active gate / item | §3C — owner-directed repository-wide inventory completion |
 | State | ACTIVE |
-| Last completed step | Classified global PR #151 positions 641–650 in §13.1FG. |
-| Evidence examined | Ten consecutive single-parent commits after position 640; candidate OOXML validator/test, candidate Local Admin upload-intent handler, candidate deal PostgreSQL assertion, architecture/roadmap/transfer-audit docs and current-main policy. |
-| Key findings | Positions 641–642 add candidate OOXML local-header CRC/size consistency checks and a regression fixture. Position 643 corrects the candidate upload-intent ID lookup to attachment.id, superseding the earlier candidate UI mismatch. Positions 644–649 repeat a mandatory manager-review signing gate that conflicts with current policy. Candidate UI and review endpoints are not evidence of active runtime integration. |
-| Dispositions | Keep 641–643 in candidate source as unaccepted implementation material; retain documentation with candidate-only qualifiers; defer the manager-review assertion and reject mandatory review as a signing prerequisite. |
-| Verification | Static commit/diff/current-main documentation and tree inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
-| Changes made | Added §13.1FG to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application/runtime code, SQL, active configuration, branch, ref or PR was changed. |
-| Next action | Inventory global PR #151 positions 651–660 from the exact ordered ancestry after ed4fd1b, then continue through 717. |
+| Last completed step | Classified global PR #151 positions 641–650 in §13.1FG using the exact ancestry after position 640. |
+| Evidence examined | Ten consecutive single-parent commits c76a481–609061b; candidate S3 storage factory, candidate Event Core server composition, lazy SDK imports, candidate dependencies and environment sample, plus candidate server-wiring/configuration tests. |
+| Key findings | Candidate runtime factory and S3/ClamAV wiring are present only in the PR branch, not active main runtime. Position 647 is a malformed intermediate test edit; position 649 over-escapes wiring-test regexes; position 650 repairs those patterns but is unexecuted. No S3 provider or ClamAV service is provisioned. |
+| Dispositions | Keep positions 641–646 and 648 as candidate implementation/configuration/test material; reject malformed intermediate edits 647/649; retain 650 as an unexecuted repair. Current-main runtime remains not wired and uploads disabled. |
+| Verification | Static commit/diff/current-main architecture and tree inspection only. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment was run. |
+| Changes made | Corrected the position mapping in §13.1FG of the inventory. No application code, SQL, active configuration, branch, ref or PR was changed. |
+| Next action | Inventory global PR #151 positions 651–660 from the exact ordered ancestry after 609061b, then continue through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
+**Checkpoint correction:** an earlier draft of continuation 33 used the preceding batch's commits for positions 641–650. That draft is superseded; §13.1FG and this checkpoint now use the verified sequence c76a481–609061b after position 640.
 
-### Authoritative session checkpoint — 2026-12-24 (continuation 33: PR #151 positions 641–650)
-
-| Field | Current record |
-|---|---|
-| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
-| State | ACTIVE |
-| Last completed step | Classified global PR #151 positions 641–650 in §13.1FF of REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. |
-| Evidence examined | Compare API page 64 (base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, head 1fa2084685d6b5cb7eb2436139e1cf3542be9880; 717 total commits); all ten commit diffs; exact current-main candidate blob SHAs for positions 641–642; candidate UI/test blob comparison for positions 643 and 645; canonical attachment architecture and PR #151 implementation inventory. |
-| Key findings | Positions 641–642 are already present in the tracked candidate snapshot. Position 643's upload-intent response fix is donor-only and absent from the current-main candidate file. Position 645 adds a rejected mandatory manager-review signing gate. Positions 644/646–649 contain candidate documentation/status claims that conflict with canonical current-main qualifications. Position 650's research addendum is in main but requires reconciliation of candidate-source presence versus active runtime integration. |
-| Sequence correction | Inventory contains duplicate §13.1FE headings: the first is positions 621–630; the second repeats those same ten SHAs but mislabels them 631–640. Do not count the second entry as a new batch. A dedicated documentation consistency pass remains required; no historical sections were deleted or rewritten in this continuation. |
-| Changes made | Added §13.1FF to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md (commit ccc843169ad10d366b16f58e122ebdfe69411304). This checkpoint records the completed step. No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
-| Verification | Static commit/diff/blob and document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
-| Next action | Inventory global PR #151 positions 651–660 from Compare API page 65, preserving the exact base/head SHA sequence. |
-| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
-
-
-### Session checkpoint — 2026-12-24 (continuation 33)
-
-| Field | Current record |
-|---|---|
-| Active gate / item | §3C — owner-directed repository-wide inventory completion |
-| State | ACTIVE |
-| Last completed step | Classified global PR #151 positions 651–660 in §13.1FG. Positions 641–650 are in §13.1FF. |
-| Evidence examined | Compare API page 65; all ten commit diffs; current-main storage runtime factory/tests, Event Core server/runtime, package manifest/lockfile, .env.example and server-wiring tests. |
-| Changes made | Added §13.1FG to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
-| Key findings | Fail-closed lazy S3 factory and unit tests are present in main, but server does not wire it; AWS SDK dependencies and S3 environment sample are absent; provider is unprovisioned. Donor server wiring and its final test repair are not integrated. |
-| Dispositions | Keep factory/tests; defer S3 enablement; record missing server composition, dependencies and environment sample; no port of malformed intermediate tests. |
-| Verification | Static source/diff inspection only. No tests, Actions, server runtime, S3, ClamAV, PostgreSQL, migrations, browser or deployment was run. |
-| Next action | Inventory global PR #151 positions 661–670 from Compare API page 66, then continue sequentially through 717. |
-| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
