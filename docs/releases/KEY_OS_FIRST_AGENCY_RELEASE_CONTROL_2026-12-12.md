@@ -3774,7 +3774,7 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Field | Current record |
 |---|---|
 | State | ACTIVE — NOT COMPLETE. |
-| Completed | Inventory §13.1G146: fetched GitHub's recursive Git tree for current `main`; response `truncated=false`. Current HEAD/tree commit is `746ee3fadb748f111505a900329d2760b97f6ab5`; 1,037 tree entries = 917 blobs/files + 120 directories. |
+| Completed | Inventory §13.1G146: fetched GitHub's recursive Git tree for current `main`; response `truncated=false`. The recursive-tree response returned identifier `746ee3fadb748f111505a900329d2760b97f6ab5`; it was incorrectly labeled as a HEAD commit in this checkpoint. The verified tree response had `truncated=false` and 1,037 entries = 917 blobs/files + 120 directories. The identifier itself is not used as a commit SHA; current branch HEAD must be read from `git/ref/heads/main` when needed. |
 | Top-level counts | 917 files total; `candidate/` 559; `docs/` 252; `archive/` 29; `spikes/` 36; `releases/internal/` 12; root `apps/` 4; root `src/` 4; root `tests/` 5; `.github/` 8; root files 8. Every checked count matches the current Source Manifest inventory. |
 | Candidate counts | Event Core 465; Local Admin 74; Event Core server `src/` 130; Event Core server `tests/` 147; Event Core server `sql/` 100; Local Admin `src/` 8; Local Admin `tests/` 20. All match the manifest. |
 | Docs structure | 3 direct files (`INDEX.md`, `PROJECT_CONTEXT_PASSPORT.md`, `WORKING_AGREEMENT.md`) plus 16 subdirectories. Recursive per-directory counts: academy 5; agent-profession 2; analytics 1; architecture 92; audits 44; business-plan 3; decisions 1; finance 29; infrastructure 4; integration 1; operations 10; product 1; releases 2; research 25; security 20; strategy 9. Sum = 252. |
@@ -3951,3 +3951,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G154; Release Control remains authoritative. |
 | Next action | Finish the remaining architecture directory review, especially `REPOSITORY_STATUS.md`, current catalog/manifest consistency, and any remaining domain-specific contracts. Then move to `docs/audits/` and reconcile historical audit conclusions with current main. |
 | Explicitly not authorized | No WP module implementation, donor import, platform migration, metric/HR/finance/risk policy, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G155: repository status, source mapping and backend host proposal reconciled; G146 identifier wording corrected)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G155: reviewed `REPOSITORY_STATUS.md`, current Source Manifest metadata and status semantics, backend-host spike report, source-to-canonical mapping, CRM first-slice release-gate register and comparative Twenty audit. |
+| Repository status | `REPOSITORY_STATUS.md` explicitly marks itself a historical multi-snapshot summary and points to Release Control, current Implementation Catalog and Source Manifest. Its current header correctly states PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY and source-mounted login/CRM handlers; historical claims below remain subordinate. KEEP unchanged. |
+| Source Manifest | Machine-readable snapshot dated 2026-12-24, branch main, with 917 tracked files and `tree_truncated=false`; counts match the full recursive tree inventory previously retrieved. Manifest role is explicitly a machine-readable mirror of the Implementation Catalog, not an independent work order or acceptance authority. Its `audited_commit` and `repository_inventory_snapshot` are snapshot provenance, not a live auto-updating pointer. KEEP unchanged. |
+| Backend host decision | Historical spike report still said D-01 OPEN. Added a current-main note: Event Core is owner-selected CRM backend/API/persistence owner; Local Admin is client/BFF; original spike exit criteria and production acceptance were not thereby satisfied. Commit `a54472575a4ffe03dbffadf33290874e69f67afa`, fetched back and verified. |
+| Source mapping | Added current-main reconciliation: D-01/D-03 owner decisions, migration 017 assignment history, migrations 022–025 purchase/catalogue/matching, current CRM composition, and preserved legacy `responsible_id` pending Issue #45. Commit `e1e6c94c258c6bcb55cc875be0463468cef376ce`, fetched back and verified. |
+| Existing controls | CRM first-slice gate register already has G128 current-main assignment/legacy-field correction; comparative Twenty audit remains a dated preliminary comparison and does not establish a final platform migration decision. No additional change warranted. |
+| G146 correction | G146's 917-file/1,037-entry count and `truncated=false` remain valid. The returned recursive-tree identifier was incorrectly called a HEAD commit. The wording is corrected; exact `main` commit identity must come from the Git ref endpoint, not the recursive-tree response. |
+| Disposition | UPDATE two historical architecture documents; KEEP repository status, manifest, gate register and comparative audit. No source, schema, runtime, route, permission, migration, test, workflow, branch, ref, PR or data changed. No tests/Actions/DB/browser/deployment run. |
+| Updated inventory | §13.1G155; Release Control remains authoritative. |
+| Next action | Continue remaining architecture documents and then reconcile `docs/audits/` against current main. Preserve dated snapshot provenance and do not infer acceptance from manifest/source presence. |
+| Explicitly not authorized | No platform migration, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
