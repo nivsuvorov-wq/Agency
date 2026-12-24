@@ -4685,3 +4685,45 @@ This table covers the recently relevant supersession cluster only; the remaining
 **Verification:** live GitHub PR/branch pagination, PR metadata, changed-file lists, dependency/base refs, Compare API ahead/behind checks and PR body review. No tests, Actions, package installation, database, migrations, browser, runtime or deployment was run.
 
 **Next chronological action:** inventory the 13 open PRs against current-main source and their full dependency graph, beginning with the two direct-main candidates (#209 and #192) and the root migration-runner candidate (#180). Then reconcile the remaining 47 closed-unmerged PRs and 233 branch refs, without deleting anything before content/dependency review.
+
+
+## 13.3. Open PR deep review — #180, #192 and #209 (2026-12-24)
+
+**Comparison base:** exact current `main` SHA `dbbe1938e3a21dbb61559a634021ed834d1f3d60`. Comparisons below use this immutable SHA. This section supersedes earlier §13.2 statements about these three PRs wherever their merge-base/behind counts or file identity differ.
+
+### PR #180 — sparse migration ledger support
+
+- Open / Draft; 6 commits, 2 files; head `6663555eb02ea5367760bbfea0358dee077df6ae`.
+- Current-main comparison: **diverged, 6 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Adds `migrationVersion(filename)`, filename-derived three-digit IDs, unique/strictly increasing manifest validation, protection of the immutable 001–025 prefix and ledger matching by filename ID. Its test file adds coverage for sparse versions. Current main has neither the helper nor its tests.
+- The active manifest blob is identical in main, #180 and #204: `9656df2ba9514deec38ba4bfa5d6ba17945ec453`, still listing only migrations 001–025.
+- **Dependency proof:** #204 head `c7ff22a` is a descendant of #180 head (compare #180...#204: 218 ahead / 0 behind). #204's migration-runner source blob is byte-identical to #180's blob `34b21f4de46bb16f0a6fa183ba1b6ff6575a98ea`; #204's test file extends #180's tests with AP-01 deferral assertions.
+- **Disposition:** **KEEP AS PROVENANCE; DO NOT MERGE #180 INDEPENDENTLY.** Its useful source change is carried by the descendant #204 stack. Reconcile the whole stack against current main before any acceptance; do not activate deferred migrations.
+
+### PR #192 — Buyer Matching V2 hardening
+
+- Open / Draft; 5 commits, 8 files; head `3cf3d645c3740c1e82610371075d03fb690b0284`.
+- Current-main comparison: **diverged, 5 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Eight unique candidate files: Buyer Matching repository, authorization tests, Buyer Matching repository tests, Buyer Matching PostgreSQL assertions, SQL parity test, CRM HTTP tests, Local Admin app and UI request-sequence test.
+- Source adds a row-locked eligibility check across property, project and developer before shortlist insertion. Tests add unsupported-role/inactive-agent denial and cross-agent lead-scope cases. PostgreSQL fixture is corrected from obsolete migration 062 to active migration 025. UI explains the held-showing prerequisite and distinguishes required criteria, evidence and confidence.
+- These source/test/UI changes are not present in the inspected current-main blobs. The branch is deeply behind; its PR body explicitly says Node, PostgreSQL, browser and Actions acceptance have not run.
+- **Disposition:** **KEEP AS THE SINGLE CONSOLIDATED BUYER-MATCHING CANDIDATE; REBASE/RECONCILE BEFORE REVIEW.** #191 and #193–#195 remain superseded provenance, not separate merge candidates. Verify every hunk against current Buyer Matching V2, migration 025 and present authorization. No test-pass claim.
+
+### PR #209 — named lead-read authorization and response projection
+
+- Open / Draft; 9 commits, 7 files; head `39092d3fe46b01df102567e5f7e288f722eb6015`.
+- Current-main comparison: **diverged, 9 ahead / 644 behind**, merge base `3bb43771c6ed0badaaba47c29d27da4315289632`.
+- Six non-catalogue file deltas include role-specific named lead-read checks in CRM HTTP, Buyer Matching response projection, task-list projection, catalogue actor-ID minimization and associated regression tests. Preserve these as potential security-hardening donor changes, subject to current-main rebase and route-by-route review.
+- **Correction to §13.2:** the earlier statement that the 4,327-line catalogue repository delta was byte-identical to current main is false at PR #209 head. At exact current-main SHA `dbbe193`, the file blob is `c38551a3b3eca2f28321aec28105c1ce346ba8d3` (18,661 bytes / 287 lines); at PR #209 head it is `5be866fe02cd06a4ec4c4de906419bda255513a7` (297,310 bytes / 4,611 lines).
+- The PR-head file contains **five duplicate declarations** of `createRealEstateCatalogRepository` at lines 889, 1774, 2679, 3564 and 4461. The repeated copies are not present in current main. Commit history isolates the introduction: `5448e82`, `ac0ad34`, `2867aae`, `051b0ab`, `c199a8f` and `dac3099` retain the current-main blob `c38551a`; commit `dfec576b7ac9543a66a8a9b946ac22f36c438bef` changes the file by +4,327/-3 and creates blob `5e42b483178948c670b7fca3db741b8c86d8c45b` with five repeated declarations; later `39092d3` changes it again to blob `5be866f`.
+- **Disposition:** **BLOCK RAW PR #209; DO NOT MERGE.** Reconstruct this file from current main plus only the intended catalogue projection change. Preserve the remaining six-file security/projection work as donor evidence; do not discard the branch or close the PR under current authorization. Duplicate exported declarations are a static module-parse blocker. No Node command or tests were run.
+
+### Cross-PR result and next work
+
+- #180 is a provenance prerequisite whose sparse-ledger implementation is carried in #204; it is not an independent merge candidate.
+- #192 is a distinct Buyer Matching hardening candidate requiring rebase/reconciliation.
+- #209 contains potentially valuable route-level authorization/response minimization, but its catalogue file was duplicated in commit `dfec576`; no raw merge is acceptable.
+- The #181–#204 calendar/showing stack remains **diverged from current main**: #187 is 152 ahead / 878 behind; #201 is 156/878; #202 is 161/878; #204 is 224/878. The branch dependency graph remains intact, but none is a direct fast-forward candidate to main. #204 keeps AP-01 SQL deferred and the active manifest at 001–025.
+- No PR or branch was modified, merged, closed, force-pushed or deleted. No tests, Actions, package installation, database, migrations, runtime, browser or deployment were run.
+
+**Next action:** inspect unique deltas/conflict surfaces in #196 and the #181–#204 stack, beginning with #181 migration/schema and #182 runtime composition. Then reconcile the remaining 233 branch refs and closed PRs. Keep every object until its contents, ancestry and dependencies are documented.
