@@ -1239,3 +1239,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/source/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 681–690 from Compare API page 68, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 36)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 681–690 in §13.1FJ. Positions 671–680 are in §13.1FI. |
+| Evidence examined | Compare API page 68; all ten commit diffs; current-main deal lifecycle source/tests, signed-contract design, roadmap, PR inventory, ClamAV contract and Decision Register. |
+| Changes made | Added §13.1FJ to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Future signed-date guard/test are already in main. Developer-handoff and optional-evidence policy is already reflected in canonical docs. Main Decision Register lacks the signed-contract clarification; Event Core README could use a concise corrected status. Standalone scope/transfer audits are donor-only and would duplicate current docs. |
+| Dispositions | Keep existing source/tests/policy; record Decision Register and README alignment tasks; do not duplicate donor audits. |
+| Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 691–700 from Compare API page 69, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
