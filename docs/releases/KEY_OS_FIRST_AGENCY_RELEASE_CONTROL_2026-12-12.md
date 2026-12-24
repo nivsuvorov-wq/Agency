@@ -2559,3 +2559,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Verification | Re-fetched each modified file from `main` and confirmed the expected corrected text/blob. No application source or runtime configuration changed. |
 | Next action | Continue auditing remaining architecture/audit documents and repository configuration for stale implementation claims; retain explicitly historical snapshots with clear dates rather than rewriting their evidence. |
 | Acceptance boundary | Static GitHub tree/blob/content inspection only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. No PR merge/closure, branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (source catalog and migration-harness reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide file/document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — not complete. |
+| Current repository-tree baseline | `97e4b8e91ecd13a058a4f54a9223581036359200`; 917 tracked blobs; tree not truncated. |
+| Completed this batch | Reconciled Implementation Catalog counts with current Source Manifest/tree; clarified historical infrastructure proposal; appended current-main reconciliation to end-to-end architecture audit; classified migration runner contract and PostgreSQL acceptance harness. |
+| Updated records | Repository inventory §13.1G86–G87; architecture audit current-main addendum; Implementation Catalog §9/current-main addenda; infrastructure design current-main reconciliation. All changed documents were re-read after writes. |
+| Key finding | Active manifest 001–025, but PostgreSQL acceptance harness remains stale: treats 023 as final, rollback/ledger assertions are inconsistent with 024–025, and 024 is treated as unknown. It remains NOT RUN / NOT VALIDATED; do not execute. Candidate PR #199/#203/#204 corrections are not main acceptance evidence. |
+| Unchanged canonical data | Source Manifest already agrees with current 917-file tree and migration registration; no manifest change. Docs INDEX warning is accurate. Gate A matrix remains prepared / NOT EXECUTED. |
+| Changes made | Documentation-only. No application source, SQL, manifest, workflow, tests, PR, branch or ref changed. |
+| Next action | Continue remaining static documentation/configuration clusters and reconcile source/wiring claims. Do not repair or run the stale acceptance harness without explicit authorization. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
