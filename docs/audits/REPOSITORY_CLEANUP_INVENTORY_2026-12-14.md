@@ -9160,3 +9160,17 @@ Static source/document inspection only. No tests, Actions, runtime, browser, dat
 **Acceptance boundary:** static source/document fetch and read-back only. No tests, Actions, database, migration, financial data, runtime, browser, bank, payment, payout or deployment. No source, schema, route, permission, UI, repository composition, ledger, policy, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP historical Finance design/API/policy documents with their explicit current-main and approval boundaries; UPDATE only the unified Finance architecture plan's current status. Do not create a duplicate ledger, expose routes, connect the CFO prototype, or infer payout readiness. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G118. Buyer-to-commission traceability and compensation attribution clarification — supplemental current-main reconciliation (2026-12-24)
+
+**Scope:** record the current-main correction to the historical buyer-to-commission traceability matrix and the non-policy implementation clarification appended to the owner-approved agent-compensation policy.
+
+- Updated `docs/audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md` with current source/wiring status: Buyer Matching 024/025 is in main; showing #187, deal lifecycle, attachments, Finance and generic workflow remain unmounted/source-only/deferred; the old "Finance manager-mounted" and "Buyer Matching donor-only/missing" claims are superseded. Current blob `21bfc07a3e1ffd6b512f9f3c3b250c30af7aeb62`; re-fetched and verified.
+- Updated `docs/finance/AGENT_COMPENSATION_POLICY.md` with a clarification, not a change to the owner-approved rates/guarantee/base/payout date: "booking" means developer-confirmed booking recorded by the agency; KEY OS does not reserve inventory. The policy's "one client — one responsible agent" phrase is not to be implemented as contact-level uniqueness because one contact may have multiple leads/deals; its exact attribution scope requires owner clarification before automation. Current blob `4de681fbcdcfe055d01cfc0418c529acaca862da`; re-fetched and verified.
+- Finance API/workspace remains unmounted; expected commission, receivable/basis, actual receipt, reconciliation, agent accrual and payout remain distinct. No operational payroll/payout workflow exists.
+- No source, schema, route, permission, finance calculation, rate, guarantee, deduction rule, payout date, employee permission or business policy was changed.
+
+**Acceptance boundary:** static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, finance operation, payment, real customer data or deployment.
+
+**Disposition:** KEEP both documents with their current-main and attribution clarifications. Do not automate contact-level exclusivity, reservation or payout without the relevant owner/legal/finance decisions. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
