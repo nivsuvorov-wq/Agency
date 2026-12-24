@@ -9835,3 +9835,17 @@ The active root source-tree workflow checks releases/internal/KEY_OS_CANDIDATE_P
 - Showing Feedback Contract: historical INTERNAL_ONLY status was clarified; the document already records that current main lacks calendarEventId support and showing-feedback routes. It remains a design contract, not an implemented workflow.
 
 No source, schema, route, policy, UI or workflow behavior changed. No tests, Actions, runtime, browser, PostgreSQL, migration or deployment were run.
+
+
+## 13.1G158 — Audit-directory evidence and cross-register reconciliation (2026-12-24)
+
+Release Control §13.1G158 is the authoritative work-order record for this pass. This section records supporting inventory evidence only.
+
+- Reviewed the remaining historical audit cluster: October V46.8 and Local Admin reports; calendar and A1 catalogue static reviews; AP-00/AP-01; PR consolidation, preservation and technical reconciliation registers; integration recovery checkpoint; Gate A; migration-runner and PostgreSQL CI evidence; Twenty comparative architecture; repository-wide implementation register.
+- KEEP dated audit snapshots and exact-run acceptance evidence as provenance. Current-main addenda in the legacy, calendar, catalogue, AP-00/AP-01, PR preservation/technical and migration-runner documents already separate historical findings from current source/wiring. Do not execute embedded historical repair steps.
+- The 2026-12-13 PR Consolidation Register's 158-record summary remains a dated snapshot. Current live PR totals are 199 records (13 open/all Draft, 139 merged, 47 closed-unmerged) in the G156 refresh above. PR state, ancestry and retained file content remain distinct.
+- Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED. Historical PostgreSQL CI run #28 PASS applies only to commit a35e39b548021daf5677860d14a29270c037e001. Current PostgreSQL 16 runner harness remains stale against manifest 001–025 and NOT_RUN; applied database state UNKNOWN / NOT VERIFIED.
+- The integration recovery checkpoint's old PR #131/#137/#145 action list is superseded. The Twenty comparison remains PRELIMINARY / DECISION NOT MADE. Neither document authorizes execution or platform migration.
+- Release Control sequence integrity remains unresolved: duplicate G149, duplicate G156, and non-monotonic placement of G156 after existing G157. No renumbering or history rewrite is authorized.
+- Disposition: KEEP historical evidence; UPDATE only status precedence where needed; no MERGE or DELETE decision; no code, branch, ref, PR, schema, policy, database, test or deployment change.
+
