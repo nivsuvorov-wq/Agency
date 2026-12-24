@@ -190,3 +190,19 @@ Before implementing the first shared backend vertical slice, close D-01 and D-03
 - Production migration, deployment or use of real client PII without separate explicit owner authorization. Public repository visibility does not authorize production exposure or use.
 
 **Already owner-decided and must not be re-proposed as open:** D-01 canonical Event Core backend / Local Admin client boundary; D-02 single-agency boundary; D-03 native employee accounts and Event Core-owned sessions (with listed details still open); D-04 trusted principal contract (runtime acceptance pending); D-05 first-slice action policy (broader matrix remains open); D-07 independent task assignee and visibility/handoff model. Newer owner-approved details in Release Control and specialist policy evidence supersede stale wording in older rows.
+
+
+## Current-main decision-state reconciliation — 2026-12-24
+
+This register remains the authority for the status of individual owner decisions, but its historical summary and technical descriptions must be read with later Release Control and specialist current-main addenda. The document-level MIXED status is not a current capability or release status.
+
+- Repository visibility is PUBLIC; product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Public visibility does not authorize real customer data, production deployment or release.
+- D-01/D-02 remain owner-decided: Event Core is the sole CRM backend/persistence owner; Local Admin is client-only; one agency/one legal entity, no multi-tenant layer.
+- D-03 remains native employee accounts with Event Core-owned opaque sessions. First-slice MFA is deferred for every role. Current login is source-mounted; logout, browser session/CSRF restoration, admin revoke-all and complete offboarding HTTP flows are not wired. Older statements about mandatory MFA or complete logout wiring are superseded by current Release Control and implementation catalog.
+- D-04 trusted principal policy is owner-approved, but runtime/deployment acceptance remains outstanding.
+- D-05 first-slice action policy is owner-approved only for explicitly named capabilities and scopes. The broader role/action matrix remains open. Route mounting, BFF allowlisting or repository presence does not itself grant permission; source-level scope and response projection must be separately evidenced.
+- D-07 task visibility/assignee and reassignment rules remain owner-decided as recorded in the later first-slice policy. No broader manager task mutation or generic delegation is implied.
+- Later owner decisions in the active Release Control and specialist security documents supersede older OPEN/PROPOSED labels for the exact decision they cover, but do not close adjacent decisions by implication. In particular, buyer-only first-release scope, catalogue and Buyer Matching permissions, attachment/data retention, developer-contact visibility and workflow/finance policies retain their individually recorded states.
+- This register does not supersede Release Control as the sole active work order and does not authorize tests, Actions, runtime, database, migrations or deployment.
+
+Static documentation reconciliation only. No owner decision was created, expanded or inferred by this addendum.
