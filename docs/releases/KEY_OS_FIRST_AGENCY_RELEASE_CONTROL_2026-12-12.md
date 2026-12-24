@@ -1053,3 +1053,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 61–80, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 21–40 — corrected live wiring)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 chronological commit-purpose inventory. |
+| State | ACTIVE |
+| Current source-review baseline | `40cffce88cdbdb64eaef00239bda969dab0bd5a7`; inventory/control documentation updates are later commits. |
+| Completed | Corrected and replaced the stale §13.1FP content in `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. The section now records PR #160 Compare API positions 21–40, exact current-main blob status, migration registration and live route wiring. Inventory update commit: `b739f79f32a497c53176558db9d1d68916ec723b`. |
+| Classification | Positions 22–28, 30–31, 33 and 35 are exact current-main blobs; positions 21, 29, 34, 36–40 are integrated/evolved; position 32 is an intermediate test state superseded by position 33. No missing unique auth source file identified in this slice. |
+| Corrected live-wiring finding | Current `src/server.mjs` DOES call `createEmployeeLoginRuntime()` and inject `authRuntime.handleLoginRequest`; it also injects `crmRuntime.handleCrmRequest`. The prior §13.1FP checkpoint statement that the login endpoint was not mounted is stale and is superseded by this checkpoint. The employee-auth status document still contains stale PR #131 statements saying login and CRM are not injected. |
+| Security/operations boundary | Login runtime requires explicit HTTPS Origins, Argon2 parameters, HMAC/rate-limit policy, session lifetimes and request-body limit; missing configuration fails closed. MFA handler is mounted as a deferred 404 response (`mfa_deferred`) because MFA is deferred for all roles in the first slice. Route injection does not mean production readiness. |
+| Migration status | Migrations 015 and 016 are registered in the active 001–025 manifest. Their applied database state was not checked. |
+| Acceptance | Static commit, tree, manifest, runtime-config and server-wiring inspection only. No tests, Actions, PostgreSQL, migration execution, browser, runtime startup, environment-secret inspection or deployment. Historical CI claims were not rerun or independently verified here. |
+| Changes made | Documentation-only correction to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 41–60 in order, then continue sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the wider repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
