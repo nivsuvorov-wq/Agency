@@ -3416,3 +3416,17 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, parser, import, export, browser, server, database, migration, backup, storage, provider, recovery drill or deployment. No source, schema, route, UI, data, policy, PR, branch, ref or object changed. |
 | Next action | Continue §3C with the next unreconciled capability and exact current-main source/configuration wiring; keep external `responsible_id` consumer verification separate until its evidence is available. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (narrow import-helper boundaries clarified for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G128: narrow CFO JSON snapshot and Tochka statement-preparation helpers distinguished from general import/export. |
+| CFO snapshot | JSON parser validates a versioned snapshot only; no persistence/upload/transmission or user file-import UI. |
+| Tochka | Injected read-only transport and disabled-by-default S3 archive adapter; prepare/review pipeline sets database persistence, cash movement creation and reconciliation to false; registry planner is pure/no DB client. No live bank API or credentials verified. |
+| Updated inventory | §13.1G128; commit `1a04c9e40c3e600b9350fbf757f273da4ac33b91`; blob `ed06cb0315ada9bfc8e3698a5a686de9df80d27b`. Re-fetched and verified. |
+| Acceptance boundary | Static source/README review only. No tests, parser invocation, bank API, S3, storage, network, database, migration, import, export, payment, reconciliation or deployment. No code, schema, credentials, provider, data or route changed. |
+| Next action | Continue §3C with the next unreconciled capability and exact current-main source/configuration wiring; keep external `responsible_id` consumer verification separate until its evidence is available. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
