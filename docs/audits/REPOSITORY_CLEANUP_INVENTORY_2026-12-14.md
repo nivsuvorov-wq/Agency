@@ -5441,3 +5441,45 @@ The identity-warning migration, developer-handoff migration 061 and workflow-ste
 - No tests or Actions were run.
 
 **Next action:** continue PR #160 Compare API positions 41–60, retaining the current-main/source-vs-runtime distinction.
+
+
+## 13.1FO. PR #160 commit-level inventory — positions 1–20 of 336 (Argon2id runtime and lockfile foundation)
+
+**Basis:** PR #160 Compare API, chronological positions 1–20; each commit's metadata/diff was reviewed. All 20 are single-parent commits. The file-level relationship to current main is recorded in §13.1FN.
+
+| Position | Commit | Parents | Purpose / disposition |
+|---:|---|---:|---|
+| 1 | `1166d6d5e63174902ece2d9f5ab3dc81df5c29f8` | 1 | build(auth): pin node-argon2 runtime dependency | KEEP — dependency declaration and test script; current package includes argon2 0.45.1. |
+| 2 | `452ff7b91d3dde7a943e9cd909114ef26f9ef4bc` | 1 | feat(auth): add explicit-parameter Argon2id adapter | KEEP — explicit Argon2id adapter; initial PHC parser defect is corrected by position 5. |
+| 3 | `a86bf35086965167c5cb5d76ff9854b475d43779` | 1 | test(auth): add native Argon2id runtime acceptance | KEEP — native-runtime acceptance test; test-only low-cost parameters; NOT_RUN. |
+| 4 | `653c4c980fa441f45255a1a18065903f377bcfe0` | 1 | ci(auth): bootstrap exact Argon2 npm lockfile | TEMPORARY CI BOOTSTRAP — superseded and removed at position 8; workflow absent from current main. |
+| 5 | `af8a281c2101c7028be1015a537564749cc3be0e` | 1 | fix(auth): correct PHC parsing and make dummy hash generation self-contained | KEEP — correct PHC parsing and self-contained dummy hash generation. |
+| 6 | `419d2a64f6c665c7236d7527702b7eee7798e0ed` | 1 | build(auth): generate locked Argon2 dependency | KEEP — lockfile for pinned native dependency; current lockfile includes argon2. |
+| 7 | `68c30240399045cb7e2e0bacdc3e015d16dcc336` | 1 | ci(auth): run lockfile bootstrap on isolated branch pushes | TEMPORARY ISOLATED-BRANCH WORKFLOW — superseded by removal at position 8. |
+| 8 | `cf8c0135f7ea15c5afa53f5b159a7a004b7872f5` | 1 | ci(auth): remove temporary lockfile bootstrap workflow | KEEP — removal of temporary bootstrap workflow; no bootstrap workflow remains in main. |
+| 9 | `2cb02b387787574a6967e2c29eba6ad71e9a752f` | 1 | ci(auth): test native Argon2id on supported Node runtimes | KEEP — source-tree CI job invokes native Argon2 acceptance; workflow present, NOT_RUN. |
+| 10 | `2f9d499dcd5f7db17a3721315682eb44052c303a` | 1 | ci(auth): temporarily generate dated lockfile checksum manifest | TEMPORARY CHECKSUM BOOTSTRAP — later replaced by committed release checksum evidence. |
+| 11 | `03c9e4b70f1f0fc8f9a0d8f226eac6c82e82c874` | 1 | docs(release): record current lockfile checksums | KEEP — release checksum record for candidate lockfiles; provenance only. |
+| 12 | `88f6f62fde082365cbdf1bad4d467c16b602ee98` | 1 | ci(release): verify current dated lockfile manifest | TEMPORARY CI CHECKSUM BOOTSTRAP — superseded by position 13; no separate bootstrap workflow remains. |
+| 13 | `549b143030462e07b1dd9c7b12d8fcf6c63e5016` | 1 | ci(auth): remove temporary lockfile checksum bootstrap | KEEP — remove temporary checksum-bootstrap workflow; final source-tree CI verifies committed checksum record. |
+| 14 | `e605479a0e4059b721100304c6da87e675f516c3` | 1 | debug(auth): isolate native PHC output format mismatch | TRANSIENT DEBUG INSTRUMENTATION — preserve history only; do not retain diagnostic logging. |
+| 15 | `533ee7f7d5e07a3394cc3452701fb409d680524f` | 1 | debug(auth): capture synthetic PHC format in CI | TRANSIENT DEBUG TEST/OUTPUT — preserve history only; cleaned up by position 19. |
+| 16 | `461dd1652fc5e3ca3ddf13c3dd60feac4183276a` | 1 | fix(auth): accept canonical Argon2 PHC parameter order | KEEP — employee credential repository source; current main contains it. |
+| 17 | `819d513fe6737088e33a5330b4e334e8e7867bce` | 1 | fix(auth): accept node-argon2 PHC parameter ordering | KEEP — PHC parameter-order compatibility fix; current adapter accepts canonical node-argon2 output. |
+| 18 | `8c129d6c5d14cfa04494f4482b3884f1e49c3057` | 1 | fix(auth): validate native Argon2 PHC output | KEEP — validate generated Argon2 PHC output before persistence; current adapter contains validation. |
+| 19 | `d56d3aed3dcb8dfdd20ceeac322ba5a8b221e18d` | 1 | test(auth): remove temporary PHC diagnostic output | KEEP — remove temporary diagnostic output; final adapter does not expose debug output. |
+| 20 | `98770a3ce8f315a0b7065ab3e54daf023f3cdbb4` | 1 | db(auth): accept node-argon2 PHC parameter ordering | KEEP — migration 015 supports node-argon2 PHC parameter order; present in active manifest 001–025, not applied by this audit. |
+
+### Current-main reconciliation
+
+- Current main contains `argon2@0.45.1`, the Argon2id adapter, employee credential repository and native-runtime acceptance test.
+- The adapter validates PHC output and accepts the parameter ordering emitted by node-argon2. The initial malformed PHC parser at position 2 is corrected at position 5; later parameter-order/validation corrections at positions 16–18 are present in current main.
+- Migration `015_argon2_phc_parameter_order.sql` is present in the canonical contiguous manifest 001–025. Its purpose is compatibility with node-argon2's PHC parameter order; it is registered but was not applied during this audit.
+- Temporary bootstrap workflows introduced at positions 4/7 and 10/12 are removed by positions 8/13. Current main has no separate Argon2/lockfile bootstrap workflow. The surviving `.github/workflows/key-os-source-tree-ci.yml` includes the native Argon2 acceptance command and verifies the committed lockfile checksum record.
+- Diagnostic instrumentation from positions 14–15 is removed at position 19. Do not resurrect transient debug output.
+- The lockfile checksum file is release provenance, not proof that the workflow ran or that the dependency was deployed.
+- No tests, npm install, GitHub Actions, database, migration, runtime or deployment was run.
+
+**Batch result:** PR #160 positions 1–20 classified. Keep the final Argon2 dependency/adapter/credential repository/test, lockfile, release checksum record, CI acceptance step and migration 015. Treat temporary workflows and debug instrumentation as superseded intermediate commits.
+
+**Next chronological action:** classify PR #160 commit positions 21–40 from Compare API pages 3–4.
