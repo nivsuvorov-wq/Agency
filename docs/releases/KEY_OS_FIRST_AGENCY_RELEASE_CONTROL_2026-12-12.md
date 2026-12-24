@@ -990,3 +990,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3 or ClamAV was run. |
 | Next action | Inventory global PR #151 positions 621–630 from Compare API page 62, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 29)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Position mapping | Use §13.1FC as authoritative: Compare API page 56 = positions 551–560; page 57 = 561–570; page 58 = 571–580; page 59 = 581–590; page 60 = 591–600; page 61 = 601–610; page 62 = 611–620. Page number must not be copied directly as the starting position. |
+| Last completed step | Classified global PR #151 positions 611–620 in §13.1FD. Positions 601–610 are classified in §13.1FC. |
+| Correction to prior checkpoint | Continuation 28 incorrectly labelled page 60 as positions 601–610. It is superseded: page 60 is positions 591–600; page 61 is positions 601–610. The exact ordered SHA sequence is controlling. |
+| Evidence examined | Compare API page 62; all ten commit diffs; current-main Event Core README, architecture/ClamAV contracts, deal lifecycle, migration manifest, Local Admin app/proxy/tests; donor proxy at positions 618 and 619. |
+| Changes made | Added §13.1FD to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Donor manager-review docs claim mandatory approval, conflicting with current-main optional-evidence policy. Deal upload/review UI and proxy routes are donor-only. Position 618 is a corrupted proxy intermediate; 619 restores a compact 191-line allowlist, still not integrated in current main. Position 620 UI still requires approved attachment before offering contract_signed and conflicts with optional evidence. |
+| Dispositions | Keep donor UI/docs as provenance; keep 619 as clean donor source only; mark 618 superseded; reject mandatory manager approval as a signing prerequisite; correct donor UI before transfer. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser, runtime or deployment was run. |
+| Next action | Inventory global PR #151 positions 621–630 from Compare API page 63, using §13.1FC mapping. Continue through 717 without restarting prior audits. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
