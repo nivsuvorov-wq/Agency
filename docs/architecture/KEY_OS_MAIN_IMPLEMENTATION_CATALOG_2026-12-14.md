@@ -329,3 +329,8 @@ PR #160 (336 commits / 87 changed paths) and PR #168 (43 commits / 14 changed pa
 ### Refreshed inventory counts
 
 The current main tree has 917 tracked files: 559 under candidate/, 467 Event Core files, 75 Local Admin files, 130 Event Core server source modules, 147 Event Core server test files, 100 Event Core SQL-directory files, 252 docs files, 30 archive files and 36 spike files. The machine-readable source manifest is refreshed alongside this addendum.
+
+
+### Employee-auth runtime status correction — 2026-12-24
+
+The current Event Core `server.mjs` composes `createEmployeeLoginRuntime()` from required `first-slice-runtime-config` and mounts `employeeLoginHandler`, `employeeMfaHandler` and the CRM handler through `createKeyHttpServer()`. Password login and CRM are source-mounted. MFA is deferred for every role by the owner decision; `/api/auth/mfa/*` returns `404 mfa_deferred`. The `.env.example` values are local placeholders, not approved production parameters/secrets. No tests or runtime acceptance were run.
