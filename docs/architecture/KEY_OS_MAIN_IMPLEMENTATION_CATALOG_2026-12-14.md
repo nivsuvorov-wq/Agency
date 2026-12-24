@@ -406,3 +406,17 @@ The presence of `crm-notification-repository.mjs` in the source tree is not a mo
 - Calendar repository does contain direct 24h/1h queue enqueue on create/update, using the transaction client. It remains uncomposed/unrouted in current first-slice runtime. The registered reminder handler revalidates and writes only a deduplicated in-app row; it does not call external channels. Calendar schema is deferred (035/036/054/057; catalogue dependency 023).
 
 **Current-main status:** generic workflow dispatch NOT_OPERATIONAL; notification inbox NOT_MOUNTED / SCHEMA_INCOMPLETE; calendar reminder producer NOT_REACHABLE_FROM_FIRST_SLICE; reminder handler SOURCE_REGISTERED / IN_APP_ONLY. No source, schema, route, policy or product boundary was changed. No tests, Actions, worker, scheduler, database, migration, browser, provider or deployment were run.
+
+
+### Current-main import/export and data portability boundary — 2026-12-24
+
+No general CRM import/export or data-portability capability is present in the inspected current-main application surface:
+
+- `crm-http.mjs` has no CSV/XLSX import/export, bulk export or data-portability route; `first-slice-crm-runtime.mjs` composes no import/export service.
+- Local Admin BFF and app.js have no import/export allowlist, UI, mapping/preview or generated-file download flow.
+- No staging/preview/validation/deduplication/merge/error-report/commit pipeline or export job/field-row policy/audit receipt was found.
+- Existing CRM list endpoints are scoped operational reads, not an export API. The Tochka statement pipeline is a separate unmounted finance-specific draft, and attachment download is a separate dormant candidate subsystem.
+- The legacy `responsible_id` external-consumer worksheet is still a blank collection template; external BI, scheduled reports, spreadsheet, integration and operator consumers remain unaudited. Do not change the legacy column or claim compatibility closure.
+- Legacy CRM data migration has no approved source dataset, mapping, canonical ID strategy or reconciliation policy.
+
+**Status:** GENERAL_IMPORT_EXPORT = NOT_IMPLEMENTED / NO_ROUTE / NO_UI; LEGACY_DATA_MIGRATION = NOT_AUDITED / NO_APPROVED_SOURCE. No tests, Actions, data export/import, database, migration or deployment were executed.
