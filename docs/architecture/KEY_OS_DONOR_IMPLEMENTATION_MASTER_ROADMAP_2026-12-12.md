@@ -401,7 +401,7 @@ Audit report: `docs/research/KEY_OS_TWENTY_FILE_STORAGE_TRANSFER_AUDIT_2026-12-1
 
 
 
-## 6J. Twenty file-storage donor transfer — secure attachment lifecycle
+## 6J.1 Twenty file-storage donor transfer — secure attachment lifecycle
 
 Audit report: `docs/research/KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDIT_2026-12-12.md`.
 
@@ -472,6 +472,19 @@ Implemented in source on the PR branch:
 **Current verification:** source files were fetched back from the PR branch after commits. No unit test, PostgreSQL acceptance, browser test, live S3/ClamAV test or deployment has been run. The latest PR-head Actions lookup returned no workflow runs. PR #151 remains Draft/Open and unmerged.
 
 This section supersedes earlier statements in this roadmap that required a manager-approved attachment for contract_signed or described the attachment scan/UI implementation as absent. Earlier checkpoints remain historical records of the source state at their respective times.
+
+## 6N.1 Current-main attachment integration reconciliation — 2026-12-24
+
+The implementation notes in §§6J–6N describe PR #151 candidate source and its design decisions. They must not be read as proof that the complete attachment feature is integrated into the current default branch.
+
+Current-main read-back:
+- **Reusable source present:** `crm-attachment-repository.mjs` (blob `a4108e4f325bf8afdb7679156a1f1f36c475f42e`), `s3-compatible-attachment-storage.mjs` (blob `854cf3f72d76ce57dbaa8dad70e3ca32c36a4778`), `attachment-content-validator.mjs` (blob `782b2487f99b6032cfc997fd63a3a127985ea402`), `clamav-scanner.mjs` (blob `378c339907ae355c7bb48059091033f01787cc1e`) and `attachment-scanner-runtime.mjs` (blob `440e9f1ea65a88dc53a52fdf135bd6e97e1e21ce`) are present.
+- **Not composed/exposed:** current-main `first-slice-crm-runtime.mjs` (blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`) has no attachment repository/scanner composition; `crm-http.mjs` (blob `78342539c6dfb989189b54251260a24f052ea433`) has no attachment routes; Local Admin `app.js` (blob `6d307723149e45587b94b9a38478612254d819e3`) has no attachment UI.
+- **Schema deferred:** migrations 034, 056, 058, 059 and 060 are in `sql/deferred/pr151/`; the active migration manifest contains only 001–025.
+- **Infrastructure absent/unverified:** no production private S3-compatible provider, bucket policy/credentials or private clamd provisioning was verified. The scanner runtime factory requires explicit host/port configuration.
+- **Donor audit references unresolved:** the file-storage transfer audit names referenced in §§6J/6J.1 and the record-navigation transfer audit referenced in §6I are absent from current main. Treat those references as pending candidate artifacts, not available main documentation.
+
+**Current-main status:** repository/storage/validator/scanner source present; runtime not wired; HTTP not ported; UI not ported; migrations deferred; provider not provisioned; acceptance not run. Keep file uploads unavailable. No tests, database or deployment were run for this recheck. The detailed architecture contract's §12 records the same source/wiring boundary.
 
 ## 6O. Phase 2 sales-journey static review — won milestone UI alignment
 
