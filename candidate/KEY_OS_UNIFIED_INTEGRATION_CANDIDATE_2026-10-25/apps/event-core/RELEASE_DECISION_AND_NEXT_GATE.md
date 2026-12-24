@@ -53,3 +53,14 @@ Added a private server-side `/api/voice/transcribe` endpoint using OpenAI Audio 
 Automated regression suite passes, including new tests for auth, MIME validation, upstream request construction, safe provider errors, rate limiting and client state/transcript callbacks. Provider calls are mocked; no credentials, deployment, live mic QA or browser/device QA were available.
 
 **Decision: INTERNAL_ONLY.** Before staging enablement, the host application must connect real session authentication and CSRF protections to the trusted reverse proxy, strip client-supplied identity headers, set the server-only provider key, complete consent/privacy/retention review, and run real browser/device tests. Do not place `VOICE_API_TOKEN` or `OPENAI_API_KEY` in frontend code. See `audit/KEY_OS_V46_8_Cloud_Voice_Integration.md`.
+
+
+## Current-main precedence — 2026-12-24 (G163)
+
+The V46.0/V46.8 QA and release decisions above apply only to the historical browser/localStorage candidate and its recorded owner-reported/manual and automated checks. They do not describe the current Event Core CRM release state or current acceptance.
+
+- The V46 browser app remains a preserved localStorage prototype, not the canonical CRM runtime. Current backend source/wiring is in the Main Implementation Catalog and Event Core server README.
+- Current product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Current Node/Actions/PostgreSQL/browser/runtime/deployment acceptance is NOT_RUN unless exact-SHA evidence is separately recorded in Release Control.
+- No production approval or new staging enablement follows from this historical QA decision. Use Release Control §3C for the only active work order and release gates.
+
+Disposition: KEEP as historical V46 candidate QA provenance; do not treat it as current release approval or execute its old integration sequence.
