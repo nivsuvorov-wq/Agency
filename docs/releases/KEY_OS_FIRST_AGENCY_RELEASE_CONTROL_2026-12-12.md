@@ -3482,3 +3482,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No provider request, test, Actions, runtime, browser/device, secret access, network, database, migration or deployment. No source, secret, route, provider, data, policy, PR, branch or ref changed. |
 | Next action | Continue §3C with the next unreconciled current-main capability; verify contact read/detail/list routes and Local Admin BFF/UI parity against the current caller matrix, without assuming repository presence equals a user-facing contact workspace. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (contact route and workspace parity reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G133: contact detail, collection/search and edit route status reconciled across Event Core, Local Admin BFF/UI and current route/caller matrices. |
+| Contact detail | Event Core-only `GET /api/crm/contacts/:id`, agent-only through assigned-lead scope, minimized projection. Not exposed by Local Admin BFF; current UI embeds contact fields within agent lead detail. |
+| Contact list/search | `GET /api/crm/contacts` returns 404; no collection/search workspace. |
+| Contact edit | `crm-record-command-repository.updateContactDetails` remains source-only, not composed and no HTTP route. |
+| Manager visibility | Manager lead projections omit contact ID/PII; no manager contact-detail route. Preserve least-privilege boundary. |
+| Updated document | Main Implementation Catalog commit `111d932c007e75cad9d5bb418c8d22c716e59c43`; blob `3081dc83a2b45fb346b1766dd1a4c85477ae30cd`; re-fetched and verified. |
+| Updated inventory | §13.1G133; commit `02cf0df3afe8c20ff30def1f2a11a34389f89ff7`; blob `e30f422c3db689a19d09772625f4e7a6c9721506`; re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, database, migration or real contact data was used. No source, schema, route, BFF, UI, role policy, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the next unreconciled current-main capability; use the implementation catalog and source manifest to select a capability not already covered by G129–G133, G130–G132, finance, notifications, attachments or workflow reviews. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
