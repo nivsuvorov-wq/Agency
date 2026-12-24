@@ -10398,3 +10398,53 @@ Direct file reads confirm current main's active manifest is exactly 001–025 an
 - PostgreSQL acceptance, Node tests, browser/E2E and CI remain NOT RUN. The #204 automatic Actions observations show runner_id=0 and zero steps; these are infrastructure failures before execution, not test results.
 
 Disposition: KEEP original #181–#187, #196, #201/#202/#204 as provenance/donors; KEEP superseded PRs as closed history; UPDATE only Release Control §G181 and this inventory section. MERGE none. DELETE none. Next: construct one bounded current-main Draft candidate from #181–#187 plus #204, preserving #210/#211/#212 changes and excluding stale migration registration. Keep #196 separate pending explicit conflict reconciliation.
+
+
+## 13.1G182 — BRANCH-SYNC-01: current-main AP-01 reconstruction (2026-12-25)
+
+Release Control §G182 is authoritative. Candidate base is main `4d666795a8f7e5f30d638d5cd88f313d6a11149b`.
+
+### Candidate record
+
+| Object | Current state | Disposition |
+|---|---|---|
+| New branch | `reconcile/ap01-stack-current-main-2026-12-25-g182`, head `82ba7ff54ea363d9bfd6f803e23e4b1d1304d8da` | KEEP as consolidated current-main candidate |
+| PR #213 | Open Draft; base main SHA `4d666795a8f7e5f30d638d5cd88f313d6a11149b`; 3 commits; 57 changed files; +3464 / -462 | KEEP; review only; do not merge |
+| PR #204 | Open Draft donor; head `c7ff22afe283654e3153607a6a588fc01f4af2e0` | KEEP provenance; no direct merge |
+| PR #210 | Open Draft read-policy candidate | KEEP provenance; its source/tests are carried into #213 where shared |
+| PR #211 | Open Draft Buyer Matching candidate | KEEP provenance; relevant scope/UI/test changes are carried into #213 |
+| PR #212 | Open Draft sparse-ledger candidate | KEEP provenance; runner and tests are identical to #204's sparse implementation and are carried into #213 |
+| PR #196 | Closed as superseded; head `22bb434f40483f7e3779d371de961d10d7413e92` retained | KEEP branch/history; no merge or deletion |
+
+### Porting and shared-file decisions
+
+- Ported the six canonical AP-01 candidate SQL files only under `server/sql/deferred/ap01/`: 028 attachments, 029 calendar, 030 showing integrity, 032 event-property links, 033 command idempotency, 035 per-property feedback.
+- Kept 031 no-show recontact deferred and 034 intentionally unused. Active manifest remains exactly 001–025; no migration SQL was executed.
+- Combined #204 calendar HTTP/runtime wiring with #210 named lead-read policy in `crm-http.mjs` and corresponding tests.
+- Combined #210 response minimization with the calendar shortlist handoff contract in `buyer-matching-repository.mjs`. Retained `property_id` because the calendar handoff consumes it; excluded unrelated internal/audit fields.
+- Combined #211 inventory eligibility with #204's current external-availability field: add-to-shortlist locks property/project/developer and checks available property, active/completed project and active developer.
+- Combined #204 calendar UI and #211 buyer-matching explanations/privacy guidance in Local Admin. Shortlist status remains non-editable; the “Показан” state is reached through the calendar/showing workflow.
+- Kept #212's sparse runner and tests; SHA comparison confirms the runner source and migration-runner test blobs match #204's implementation.
+- Excluded #211's `crm-ui-request-sequence.test.mjs` because it references loader functions absent from the #204 UI source. Excluded `buyer-matching-v2-postgres-assertions.mjs` because it is not imported by the PostgreSQL acceptance harness.
+- Preserved current main Release Control and historical archive. Excluded stale Release Control replacement/deletion and older dated baseline/showing-contract rewrites from the old stack.
+- Ported AP-01 preparation and static-review evidence as supporting audit documents; Release Control remains the sole authoritative work-order document.
+
+### PR #196 bounded supersession review
+
+- All 9 paths changed by #196 are present in #187; there are no unique changed paths.
+- Normalized `crm-repository.mjs` content is identical between #196 and #187.
+- #187's `crm-calendar-event-repository.mjs` contains the follow-up-task projection missing from #196.
+- #187's `calendar-ui-contract.test.mjs` contains the same event-level feedback/next-task assertions plus stronger responsible-agent ownership and manager read-only checks.
+- Therefore #196's event-level interaction/next-task behavior and its formerly unique UI test are superseded. The manager reassignment variant is rejected because it conflicts with the later responsible-agent ownership rule.
+- PR #196 was closed with this evidence in its description. Its branch and commits were not deleted or rewritten.
+
+### Remaining blockers and verification
+
+- ATT-AUTH-RACE-01: parent-first lock order source-ported; concurrency behavior not tested.
+- ATT-CLEANUP-01: production storage-orphan reconciliation worker/alerting absent.
+- ATT-DELETE-POLICY-01: non-uploader deletion policy unresolved.
+- ATT-ROUTE-WIRING-01: attachment/deal-lifecycle repositories remain unmounted in inspected CRM HTTP/runtime.
+- ATT-UPLOAD-CAPABILITY-01: issued quarantine PUT URL cannot be revoked before TTL; completion rechecks scope.
+- Static diff/file review only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser or deployment executed.
+
+Disposition: KEEP PR #213 as Draft; KEEP #204/#210/#211/#212 as unmerged donors; KEEP original #181–#187 branches unchanged; KEEP #196 closed with its branch retained. MERGE none. DELETE none. Next: review PR #213's shared-file behavior and attachment gates, then run unit/PostgreSQL/browser acceptance when the Actions/runtime capacity is available. RC-0.3 remains DEFERRED BY OWNER.
