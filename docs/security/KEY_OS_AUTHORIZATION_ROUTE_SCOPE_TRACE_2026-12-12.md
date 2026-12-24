@@ -251,3 +251,11 @@ This section supersedes the earlier §12 statement that manager contact data is 
 - Dormant `lead-relations-scope-repository.mjs` would expose contact PII, interaction notes and task descriptions to managers if wired. Dormant `crm-record-scope-repository.mjs` would expose agency-wide contact records and related contact fields to managers. Neither is composed or routed; do not mount as-is. These source-level projections conflict with the current owner-approved manager contact/interaction separation.
 
 **Correct status:** manager contact detail/search and generic contact browser = NOT AVAILABLE in current first-slice API/BFF/UI; relationship/generic record repositories = SOURCE ONLY / NOT MOUNTED / NOT APPROVED FOR WIRING. The earlier broad manager-contact availability statement is withdrawn. No policy grant or source change is made.
+
+## Current-main global search scope correction — 2026-12-24 (G137)
+
+Earlier references in this trace to global search as a scoped read surface describe source/feature-branch behavior, not an active current-main route. The repository exists but is not composed by the first-slice runtime; Event Core HTTP has no `/api/crm/search` branch; Local Admin BFF and authenticated UI have no search route/caller. The route is NOT MOUNTED / NOT ACCEPTED.
+
+The dormant manager branch passes `agent=false`, which removes CRM row predicates across lead/contact/task/interaction/deal branches. That would expose contact PII, task records and interaction history to managers, contrary to current first-slice separation. Interaction result subtitles also include notes. The agent SQL branches use assigned-lead/contact, task-assignee-or-lead-owner, and lead-owner predicates, but this source behavior is not runtime accepted. Developer phone/email match predicates create a FIELD-05 discovery side channel even though those values are omitted from the result projection.
+
+Keep the repository/test as source-only provenance; do not count it as an active read route or rely on historical generic action/scope rows. No action grant or source change is made.
