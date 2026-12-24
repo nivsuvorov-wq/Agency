@@ -7289,3 +7289,44 @@ Current `crm-repository.mjs` selects the lead row `FOR UPDATE`, checks `responsi
 **Batch result:** PRs #63–#69 classified. Keep the owner-approved scope and transactional ownership guard; preserve the unresolved PR #60/#63 source-hash discrepancy and the stale candidate README body for later reconciliation. No source, SQL, manifest, workflow, tests, PR, branch or ref was changed.
 
 **Next chronological action:** continue with PR #70. Its PR metadata reuses the seven-parent merge commit `ea09a46...` shared with PRs #26, #43, #70, #73, #127 and #129; inspect parent membership and branch-level changed paths rather than treating it as a separate single-parent merge.
+
+
+## 13.1G27. PR #70 and shared seven-parent merge reconciliation — PRs #26, #43, #70, #73, #127 and #129 (2026-12-24)
+
+**Shared merge:** \`ea09a46df4c1984426d6d4fdcd8368dd6509b4b8\`, message \`Merge preserved documentation PRs #26 #43 #70 #73 #127 #129\`. It has seven ordered parents:
+
+| Parent order | Exact parent SHA | PR / role |
+|---:|---|---|
+| 1 | \`f5dfaec25d161316a842e6a18a3f5734336d7bfa\` | First-parent main baseline |
+| 2 | \`ffc450469e52f16af589629a07bbc708e53be164\` | PR #26 head |
+| 3 | \`38a7bb8bdb50c73d64946ab381664f8f309c5b7f\` | PR #43 head |
+| 4 | \`8a07bd2865f62fc913fd19ad7e97ef3c5620e9be\` | PR #70 head |
+| 5 | \`f3d4360436259a727bb6156e83fa0311e88bfd2e\` | PR #73 head |
+| 6 | \`6d3dee3dcebae6185a6edd650369fc6d144c2bd5\` | PR #127 head |
+| 7 | \`3333489017b5b0f9aa0e82ed307ca3552d5858f5\` | PR #129 head |
+
+All six PR records point to the same merge SHA and merge timestamp (2026-12-13 22:05:22Z). The six branch heads are exact parents of the shared merge commit; this is one octopus integration event, not six independent two-parent merges. The merge commit adds 14 net-new paths relative to its first parent. It is an ancestor of current \`main\` \`16e93acc2510bcdea6709ead508db56ae37bcb08\` (Compare: current main is 6,587 commits ahead, 0 behind).
+
+**Commit-level inventory:** 171 single-parent commits across the six PRs: #26 (24), #43 (134), #70 (1), #73 (2), #127 (9), #129 (1). PR #43's 134 commits were fully inspected in the earlier checkpoint and are not re-audited here. All diffs for #26, #70, #73, #127 and #129 were inspected in this batch.
+
+| PR | Scope | Current-main path result | Disposition |
+|---|---|---|---|
+| #26 | Agency strategy concept; operating measurement baseline; unfilled project diagnostic register; manual lead measurement starter; neutral client interview guide; dated Voronezh housing/competitor/property-supply research | 9 paths: 5 exact, 4 evolved | **KEEP**. Strategy and premium/business new-build focus remain hypotheses, not approved business model or proven market demand. The diagnostic register remains unfilled; 2026-10-31 market snapshots are dated preliminary research. |
+| #43 | Owner-approved single-agency/Event Core backend and identity/session decisions; D-05/action-policy drafts; assignment concurrency/history/idempotency; task-recipient policy; source and authorization audits; release gates | 28 paths: 8 exact, 20 evolved | **KEEP** current evolved documents. This PR's full commit-level inventory already exists; no repeat audit or cherry-pick. |
+| #70 | D-04 trusted-principal and protected HTTP boundary contract | 1 path: evolved | **KEEP with documentation-alignment follow-up**. The PR head added the initial proposal. The shared merge result/current main blob \`1df26ef339bbab28500dc8cb612aaf58d05df83f\` includes PR #43's concurrent owner-decision updates, so it is not the original PR #70 blob. |
+| #73 | Agency operating-process architecture draft and repository-status update | 2 paths: 1 exact, 1 evolved | **KEEP** as draft architecture and historical status; not an approved operating regulation or evidence that the agency process is live. |
+| #127 | Infrastructure design, provider-selection matrix, disaster-recovery runbook, Railway staging-readiness audit | 4 paths: 2 exact, 2 evolved | **KEEP** as dated planning/evaluation records. Railway is the owner's preferred candidate, not an approved production platform. No purchase, deployment, production migration or recovery rehearsal is authorized by these documents. |
+| #129 | Argon2id Node package selection record | 1 path: evolved | **KEEP**. Current document records \`argon2@0.45.1\` integrated into the internal candidate, with runtime acceptance still pending. |
+
+**Combined file reconciliation:** 45 PR path entries represent 44 unique paths because \`docs/architecture/REPOSITORY_STATUS.md\` is changed by both #43 and #73. Every unique path exists in both the shared merge tree and current main. Current-main comparison: 16 unique paths retain the exact PR blob; 28 paths have later/evolved blobs; none are absent. By PR entry, results are #26 5 exact/4 evolved; #43 8/20; #70 0/1; #73 1/1; #127 2/2; #129 0/1. Do not cherry-pick or reapply any of these changes.
+
+**Cross-document status conflicts to carry forward:**
+- \`docs/security/KEY_OS_D04_TRUSTED_PRINCIPAL_HTTP_BOUNDARY_PROPOSAL_2026-11-01.md\` now has the owner-approved contract header and section 12, but its 2026-11-01 body still says manager/admin MFA is mandatory and ends with the old proposal-only / no-route-mounting disposition. The current \`KEY_OS_EMPLOYEE_AUTH_IMPLEMENTATION_STATUS_2026-11-01.md\` and \`REPOSITORY_STATUS.md\` supersede that policy: as of 2026-12-12/13 MFA is deferred for every role, the reserved MFA route returns \`404 mfa_deferred\`, and the internal candidate mounts password login and first-slice CRM handlers. **Follow-up: UPDATE or add a clearly linked superseding note in D-04; do not restore mandatory MFA.**
+- \`docs/security/KEY_OS_ARGON2ID_NODE_PACKAGE_SELECTION_2026-11-01.md\` has a 2026-12-13 implementation checkpoint and correctly says runtime acceptance is pending, but an earlier security bullet still says manager/admin MFA is mandatory. The same later owner decision supersedes it. **Follow-up: UPDATE the stale MFA sentence or explicitly mark it superseded.**
+- The Railway readiness audit is dated 2026-11-01 and accurately records that point-in-time baseline; its statements about missing login/Argon2id composition are historical, not a current source inventory. Preserve it as a dated audit and use the 2026-12-13/24 auth and implementation-status records for current state.
+
+**Acceptance boundary:** GitHub PR metadata, full commit lists, per-commit diffs, seven-parent ancestry, merge/current-main tree/blob comparisons and static document inspection only. No tests or GitHub Actions were run; no package installation, runtime, browser, database, migration, S3, ClamAV or deployment was performed. No source, SQL, workflow, config, PR, branch or ref was changed.
+
+**Batch result:** PRs #26, #43, #70, #73, #127 and #129 are reconciled to the shared merge and current main. Keep all current paths; no missing files or duplicate application. Carry the D-04 and Argon2id-document MFA wording forward as documentation-alignment items.
+
+**Next chronological action:** inspect PR #71, then PR #72, continuing ascending from the current main checkpoint.
