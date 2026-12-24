@@ -9006,3 +9006,34 @@ The existing deny-by-default export/deletion boundary remains controlling. Do no
 Static review of the current role matrix, decision register, attachment architecture, audit/replay/property-history sources and earlier G96/G100/G108 evidence only. No tests, Actions, runtime, browser, database, migration, export, erasure, backup, object storage, provider console or production data was accessed. No source, schema, policy, route, permission, credential, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP existing deny-by-default boundaries; **DEFER** all general export/erasure/purge and retention implementation pending owner/legal decisions and complete cross-store/backup dependency review. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G110. Repository status and historical release-label reconciliation — current-main correction (2026-12-24)
+
+**Scope:** reconcile stale `INTERNAL_ONLY / NOT_RELEASE_READY` wording, migration-manifest counts and Event Core startup-banner claims in current reference documents. Static document/source read-back only.
+
+### Verified current source/status anchors
+
+- Current repository visibility: `PUBLIC`.
+- Current product status: `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Current Event Core server blob: `92da6c7c5535bd75a90c0d3ae30365bcc936d84a`. Its startup banner states employee login, deferred MFA and CRM handlers are mounted, and labels the product internal/not production-ready/production use not approved. It does **not** print the older `INTERNAL_ONLY` label.
+- Active migration manifest blob: `9656df2ba9514deec38ba4bfa5d6ba17945ec453`, exactly migrations 001–025. Older 001–023 statements are stale.
+- Release Control remains sole active work-order authority; source presence does not imply tests, migration application, runtime, browser or production acceptance.
+
+### Document corrections
+
+| Document | Stale statement corrected | Current disposition |
+|---|---|---|
+| `docs/architecture/REPOSITORY_STATUS.md` | §32 manifest 001–023 and old `INTERNAL_ONLY` current-status label | Added current-main correction: manifest 001–025; public repository / internal product / not production-ready. |
+| `docs/architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md` | §12 says current server banner still prints `INTERNAL_ONLY` | Corrected banner reference; attachment source-only/deferred status unchanged. |
+| `docs/architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md` | Current-main note says server banner still prints `INTERNAL_ONLY` | Corrected against exact current server blob; no donor capability promoted. |
+| `docs/audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md` | Historical route-snapshot release labels could be mistaken for current status | Added current status precedence; branch-era routes remain historical. |
+| `docs/architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md` | Dated WP sections contain old `INTERNAL_ONLY / NOT_RELEASE_READY` labels | Added precedence note distinguishing historical labels from current product status and active Release Control. |
+
+Each changed document was re-fetched after write and its addendum marker verified. No application source or SQL was changed.
+
+### Acceptance boundary and decision
+
+Static source/document inspection only. No tests, Actions, runtime, browser, database, migration, deployment or real-data access. No source, schema, manifest, route, permission, business rule, data, PR, branch or ref changed; no object was deleted.
+
+**Disposition:** KEEP historical labels as historical evidence; use current status anchors and active Release Control for present truth. Do not bulk-rewrite old dated audit conclusions. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
