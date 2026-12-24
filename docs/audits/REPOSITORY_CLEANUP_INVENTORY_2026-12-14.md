@@ -10286,3 +10286,34 @@ Release Control §G178 is authoritative. Exact main baseline used for the recons
 - No tests, Actions, Node/npm, database, migrations, runtime, browser, provider or deployment were executed. No original branch/PR was rewritten; no merge, close, force-push or deletion.
 
 Disposition: KEEP original #209 as historical donor/blocker; KEEP new branch and Draft PR #210 for review; UPDATE only the two authoritative records (Release Control §G178 and this inventory section). MERGE none. DELETE none. Continue BRANCH-SYNC-01 with #192, preserving its original head. RC-0.3 remains DEFERRED BY OWNER.
+
+
+## 13.1G179 — BRANCH-SYNC-01: PR #192 Buyer Matching hardening reconstruction (2026-12-25)
+
+Release Control §G179 is authoritative. Exact current-main baseline used: `fff1fecb709dd9d562afd393e36a8b7401e52e9d`.
+
+### Donor and current-main comparison
+
+- Original PR #192 remains open Draft and unchanged (head `3cf3d645c3740c1e82610371075d03fb690b0284`, base SHA `bc3a40db8b4572a26bc199c6ab3586837301e5d8`). It is five commits ahead / 1,677 behind the current main comparison baseline and is not a fast-forward candidate.
+- Reconstructed the unique donor changes on `reconcile/pr192-buyer-matching-hardening-2026-12-25`, created from current main. Opened Draft PR #211: https://github.com/nivsuvorov-wq/Agency/pull/211. Candidate head `d3a84113e6dd3efbadcc2049a7d9d913473392a8`; 8 commits ahead / 0 behind at comparison; 8 changed paths. GitHub reported mergeable=false at creation. No merge was attempted.
+
+### Per-file disposition
+
+| Path | Reconciliation result |
+|---|---|
+| `apps/event-core/server/src/buyer-matching-repository.mjs` | KEEP current-main implementation; ADD shortlist-add eligibility check under `FOR SHARE OF p,pr,d` row locks. Main already applied the same property/project/developer eligibility rule to shortlist status transitions, but initial add still checked only property status. |
+| `apps/event-core/server/tests/authz.test.mjs` | ADD explicit named-capability role coverage: active agents/managers allowed; admin, operations and inactive agent denied for Buyer Matching mutation actions. |
+| `apps/event-core/server/tests/buyer-matching-repository.test.mjs` | ADD ineligible/eligible inventory tests, cross-agent scope checks across get/save/add/suggest/update, and unsupported-role rejection before DB connection. Existing current-main tests retained. |
+| `apps/event-core/server/tests/buyer-matching-v2-postgres-assertions.mjs` | UPDATE test fixture path from `062` to existing active `025_buyer_matching_v2_requirement_metadata.sql`; ADD bounded top-k prefix assertion. No migration executed. |
+| `apps/event-core/server/tests/buyer-matching-v2-sql-parity.test.mjs` | ADD static guard that the PostgreSQL fixture uses active 025, not deferred/nonexistent 062. |
+| `apps/event-core/server/tests/crm-http.test.mjs` | ADD direct API regression proving Buyer Matching read and mutations do not reveal unassigned leads. Adapted test authorizer to accept the existing `lead.read.assigned` action so the test remains compatible with PR #210's separate route-policy candidate. |
+| `apps/local-admin/public/app.js` | ADD readable required-criteria gate, criterion importance/status and confidence labels; held-showing prerequisite and actionable server error messages. Preserve main's stronger financial/privacy guidance in buyer notes; intentionally omit donor's older replacement of that text. |
+| `apps/local-admin/tests/crm-ui-request-sequence.test.mjs` | ADD static assertions for held-showing guidance, server error mapping and Buyer Matching V2 evidence presentation. |
+
+### Tree and verification boundaries
+
+- Current recursive main tree contains `025_buyer_matching_v2_requirement_metadata.sql`; no tracked `062_buyer_matching_v2_requirement_metadata.sql` path was found. The fixture correction is test-source only.
+- Main already contains cross-agent scope enforcement and status-transition inventory checks. The reconstructed code delta is specifically the missing initial shortlist-add project/developer eligibility guard; the remaining changes are tests, fixture correction and UI evidence communication.
+- No test, Node/npm, GitHub Actions, PostgreSQL, database, migration, runtime, browser, provider or deployment was executed. No original branch/PR was rewritten; no merge, close, force-push or deletion.
+
+Disposition: KEEP original #192 as historical donor; KEEP Draft PR #211 for review; UPDATE only Release Control §G179 and this inventory section. MERGE none. DELETE none. Continue with #180 sparse migration-ledger donor, keeping the dependent AP-01 chain intact and all migration execution deferred.
