@@ -10646,3 +10646,92 @@ Release Control §G187 is authoritative.
 - `reconcile/pr209-pr192-buyer-matching-2026-12-25`: source `real-estate-catalog-repository.mjs` and `task-scope-repository.mjs` are byte-identical to #213. Buyer Matching repo differs only where #213 uses current `external_availability`, includes project/developer eligibility and the required `property_id` for calendar handoff. CRM HTTP candidate adds the AP-01 routes and the read policy; tests in #213 include calendar and unassigned-lead regressions. No unique behavior remains.
 
 Disposition: KEEP all seven reconcile branches as provenance; #213 remains the only open integration candidate. No branch ref was deleted, force-pushed or mass-updated. The other 233 pre-existing refs remain covered by G175's branch inventory; continue by reconciling non-AP01 security/auth/CRM, finance, workflow, docs/architecture/spike and backup families. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
+
+
+## 13.1G186 — live branch-ref inventory, first pass (2026-12-25)
+
+### Repository-level counts
+
+| Measure | Count | Disposition |
+|---|---:|---|
+| Live branch refs | 240 | Inventory all; no deletion |
+| PRs | 200 | 1 open (#213), 199 closed |
+| Closed PRs | 199 | 136 merged, 63 closed unmerged |
+| Unique PR head refs present locally | 193 | Keep; PR-linked refs require separate reconciliation |
+| Unlinked branch refs | 47 | Keep pending classification |
+| Unlinked `backup/*` refs | 22 | Preserve as immutable checkpoints |
+| Unique backup head SHAs | 21 | One duplicate pair; do not delete either ref |
+| Unlinked non-backup refs | 25 | 5 fully contained in main; 20 with unique commits |
+
+All 200 PR head refs were found as local branch refs. Seven PRs share an existing head ref. The 63 closed-unmerged PRs must not be treated as merged merely because their PRs are closed.
+
+### Unlinked backup refs
+
+Preserve all 22 refs:
+- `backup/final-integration-state-2026-12-13-v2`
+- `backup/final-integration-state-2026-12-13`
+- `backup/post-auth-foundation-integration-2026-12-13`
+- `backup/post-ci-reconciliation-sync-2026-12-13`
+- `backup/post-crm-api-bridge-integration-2026-12-13`
+- `backup/post-crm-mvp-vertical-slice-2026-12-13`
+- `backup/post-crm-runtime-integration-2026-12-13`
+- `backup/post-crm-workspace-integration-2026-12-13`
+- `backup/post-docs-mvp-reuse-map-2026-12-13`
+- `backup/post-lead-intake-integration-2026-12-13`
+- `backup/post-local-admin-auth-ui-integration-2026-12-13`
+- `backup/post-mfa-challenge-integration-2026-12-13`
+- `backup/post-owner-bootstrap-integration-2026-12-13`
+- `backup/post-phaseA-integration-ci-checkpoint-2026-12-13`
+- `backup/pre-crm-runtime-integration-2026-12-13`
+- `backup/pre-integration-docs-branch-2026-12-13`
+- `backup/pre-integration-main-2026-12-13`
+- `backup/pre-main-sync-integration-mvp-2026-12-13`
+- `backup/pre-mfa-bootstrap-integration-2026-12-13`
+- `backup/pre-pr-preservation-register-sync-2026-12-13`
+- `backup/pre-runtime-config-reconciliation-sync-2026-12-13`
+- `backup/pre-technical-reconciliation-sync-2026-12-13`
+
+The only duplicate head SHA is shared by `backup/post-auth-foundation-integration-2026-12-13` and `backup/pre-crm-runtime-integration-2026-12-13`: `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`. Keep both names for provenance.
+
+### Unlinked non-backup refs fully contained in main
+
+| Branch | Main comparison | Decision |
+|---|---|---|
+| `chore/repository-foundation-2026-10-31` | 0 ahead / 0 changed files | KEEP as historical |
+| `docs/reconcile-key-os-policy-implementation-2026-10-31` | 0 ahead / 0 changed files | KEEP as historical |
+| `docs/record-http-acceptance-and-password-policy-review-2026-11-01` | 0 ahead / 0 changed files | KEEP as historical |
+| `feature/key-os-phase2-won-milestone-ui` | 0 ahead / 0 changed files | KEEP as historical |
+| `integration/pr-1-151-preservation-2026-12-13` | 0 ahead / 0 changed files | KEEP as historical |
+
+### Unlinked non-backup refs with unique commits
+
+The counts below are ahead commits / changed paths against main at `0a9476e6b877929e61cd7f70dcb8ac82d7c4b94d`. All remain KEEP / REVIEW; no merge, rebase or deletion is authorized by this inventory.
+
+| Branch | Ahead / files | First-pass finding | Disposition |
+|---|---:|---|---|
+| `architecture/canonical-data-model-and-ci-2026-10-31` | 12 / 14 | Architecture drafts and README/archive differences; one archive ZIP absent from candidate | KEEP; review docs/dependencies |
+| `chore/key-os-repository-organization-2026-10-31` | 6 / 11 | Repository organization and audit-document differences; archive ZIP absent | KEEP; compare with architecture branch |
+| `chore/repair-event-core-server-lockfile` | 1 / 1 | Unique lockfile-repair workflow absent from candidate | KEEP; inspect workflow before any adoption |
+| `ci/key-os-postgres16-acceptance-2026-10-31` | 46 / 209 | 148 exact blobs, 54 differing blobs, 7 paths absent from candidate | KEEP; high-risk large CI snapshot, review in its own block |
+| `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | 4 / 4 | Four policy/operating-contract docs differ from current candidate | KEEP; documentation reconciliation |
+| `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | 6 / 6 | Six policy/architecture/status docs differ | KEEP; compare against v2 and current main |
+| `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | 5 / 5 | Three exact blobs, two differing preflight README/test blobs | KEEP; review contact-identity lineage |
+| `feature/key-os-developer-handoff-v1` | 6 / 6 | Repository/tests/UI/docs differ; migration 061 absent from candidate | KEEP; do not register SQL 061 |
+| `feature/key-os-workflow-step-persistence-rebased` | 4 / 4 | Repository/docs differ; migration 044 absent from candidate | KEEP; do not register SQL 044 |
+| `finance/cfo-cockpit-ui-v5-2026-11-01` | 5 / 1 | Unique CFO cockpit UI file absent from candidate | KEEP; separate finance feature |
+| `finance/cfo-movement-evidence-gate-2026-11-01` | 1 / 1 | Finance adapter differs | KEEP; separate finance feature |
+| `fix/contact-identity-warning-no-auto-merge-2026-10-31` | 8 / 5 | Repository/tests differ; manual-review migration 010 absent from candidate | KEEP; do not register SQL 010 |
+| `fix/interaction-command-lead-owner-scope-2026-10-31` | 2 / 2 | CRM repository and test differ | KEEP; review against current owner-scope implementation |
+| `integration/pr145-phase-a-a1-catalogue-2026-12-13` | 3 / 2 | Static-review audit document absent; docs index differs | KEEP; documentation provenance |
+| `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | 2 / 2 | Static-review audit document absent; docs index differs | KEEP; compare with v1 |
+| `ops/rebuild-normalized-archive-v1` | 31 / 15 | 13 differing blobs include CI/authz/CRM and normalized archive ZIP/SHA; contains session-resolver spike SQL | KEEP; separate archive/CI review |
+| `reconcile/pr180-sparse-migration-ledger-2026-12-25` | 2 / 2 | Runner source matches candidate; migration-runner test differs | KEEP as donor provenance; no independent merge |
+| `reconcile/pr209-pr192-buyer-matching-2026-12-25` | 8 / 7 | Three exact blobs, four differing Buyer Matching/CRM HTTP source/test blobs | KEEP as donor provenance; candidate is canonical integration |
+| `spike/opaque-session-proof-v3` | 10 / 9 | Session-resolver SQL/source/tests and CI workflow differ; one workflow absent from candidate | KEEP as isolated spike; no runtime adoption |
+| `spike/postgres-trusted-session-resolver` | 9 / 2 | Two unique session-resolver source/test files absent from candidate | KEEP as isolated spike; no runtime adoption |
+
+### Candidate comparison and safety boundary
+
+At the same snapshot, candidate #213 head was `6f7eec24d5797678dc8f4eaf11962fc9205953be`, main was `0a9476e6b877929e61cd7f70dcb8ac82d7c4b94d`, and compare was 18 ahead / 2 behind / 60 changed paths; GitHub reported mergeable=true. This does not authorize merge.
+
+No branch ref was deleted, force-pushed, rebased or merged during this inventory. The 193 PR-linked refs, including 63 refs tied to closed-unmerged PRs, remain to be reviewed separately. First-pass unlinked-branch content comparison is not a complete file/dependency audit. Next: review the 20 unique unlinked refs in bounded domain groups, then continue with PR-linked branches. Keep all refs until exact dependencies and residual deltas are documented.

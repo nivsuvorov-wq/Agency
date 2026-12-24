@@ -4676,3 +4676,25 @@ G186 consolidates the entire AP-01 PR stack into one Draft current-main candidat
 | Next active item | Continue the pre-existing G175 branch inventory rather than restarting it. Reconcile non-AP01 branch families using the existing branch/provenance register: first security/auth/CRM interaction fixes, then finance and workflow branches, then docs/architecture/spikes and backup refs. For each branch, compare exact head to main/#213 and classify KEEP / UPDATE / MERGE / POSTPONE / DELETE; do not move refs unless fast-forward ancestry and all unique deltas are proven. |
 
 G187 records the seven-branch delta and resolves both orphan reconciliation branches. The 240 refs are inventoried at name/head-SHA level, not all content-synchronized. The AP-01 PR queue is consolidated; repository-wide branch synchronization remains active.
+
+
+### G186 follow-up — live branch-ref inventory, first pass (2026-12-25)
+
+| Measure | Snapshot |
+|---|---:|
+| Live branch refs | 240 |
+| PRs in GitHub inventory | 200 |
+| Open PRs | 1 — #213 |
+| Closed PRs | 199 (136 merged, 63 closed unmerged) |
+| Unique PR head refs / local branches linked to PRs | 193 / 193 |
+| Unlinked branch refs | 47 |
+| Unlinked `backup/*` refs | 22 (21 unique head SHAs; one duplicate pair) |
+| Unlinked non-backup refs | 25: 5 fully contained in main, 20 with unique commits |
+
+The 22 backup refs remain immutable checkpoints. The duplicate-head pair is `backup/post-auth-foundation-integration-2026-12-13` and `backup/pre-crm-runtime-integration-2026-12-13` (same SHA `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`). The 5 non-backup refs with zero commits ahead / zero changed files against main are `chore/repository-foundation-2026-10-31`, `docs/reconcile-key-os-policy-implementation-2026-10-31`, `docs/record-http-acceptance-and-password-policy-review-2026-11-01`, `feature/key-os-phase2-won-milestone-ui`, and `integration/pr-1-151-preservation-2026-12-13`. Keep them as historical refs; do not delete.
+
+The 20 unlinked non-backup refs with unique commits are recorded in the repository inventory §13.1G186. First-pass comparison against main and #213 shows independent or divergent content in architecture/organization docs, CI acceptance, contact identity, developer handoff, workflow persistence, finance, archive rebuild, catalogue review, and session-resolver spikes. The two `reconcile/*` donor refs are provenance for work already represented in #213, but their branch-specific test/source blobs differ and remain preserved. No unlinked branch was merged, deleted, force-pushed or rebased.
+
+Candidate #213 at this snapshot: head `6f7eec24d5797678dc8f4eaf11962fc9205953be`; main `0a9476e6b877929e61cd7f70dcb8ac82d7c4b94d`; compare 18 ahead / 2 behind / 60 changed paths; GitHub reports mergeable=true. This is not a merge decision. The comparison is a snapshot; branch-ref reconciliation remains incomplete.
+
+Next: perform file-level review of the 20 unique unlinked refs, prioritizing the 209-file CI acceptance branch and the unregistered migration candidates 010/044/061. Then review PR-linked branches in bounded groups. Preserve all refs until dependencies and unique deltas are reconciled.
