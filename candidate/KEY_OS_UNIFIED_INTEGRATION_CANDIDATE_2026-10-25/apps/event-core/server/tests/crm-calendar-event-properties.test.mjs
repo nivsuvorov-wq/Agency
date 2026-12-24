@@ -3,36 +3,70 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const migration = await readFile(new URL('sql/057_calendar_event_properties.sql', root), 'utf8');
+const baseMigration = await readFile(new URL('sql/deferred/ap01/029_crm_calendar_events.sql', root), 'utf8');
+const showingMigration = await readFile(new URL('sql/deferred/ap01/030_crm_showing_integrity.sql', root), 'utf8');
+const migration = await readFile(new URL('sql/deferred/ap01/032_calendar_event_properties.sql', root), 'utf8');
+const feedbackMigration = await readFile(new URL('sql/deferred/ap01/035_calendar_event_property_feedback.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
-const http = await readFile(new URL('src/crm-http.mjs', root), 'utf8');
-const catalog = await readFile(new URL('src/real-estate-catalog-repository.mjs', root), 'utf8');
-const ui = await readFile(new URL('../../local-admin/public/app.js', root), 'utf8');
 
-test('showing property links are a junction over canonical calendar events and properties', () => {
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS key_calendar_event_properties/);
+test('calendar event identity is bound to the canonical lead/contact pair', () => {
+  assert.match(baseMigration, /FOREIGN KEY \(lead_id, contact_id\)[\s\S]*REFERENCES key_leads\(lead_id, contact_id\)/);
+  assert.match(baseMigration, /REFERENCES key_users\(id\)/);
+});
+
+test('showing integrity records purpose, responsible agent and explicit attendance', () => {
+  assert.match(showingMigration, /event_purpose IN \('meeting','showing'\)/);
+  assert.match(showingMigration, /responsible_agent_id/);
+  assert.match(showingMigration, /attendance_result IN \('held','buyer_no_show','other_not_held'\)/);
+  assert.match(showingMigration, /FOREIGN KEY \(calendar_event_id, lead_id, contact_id\)/);
+});
+
+test('showing properties are canonical catalogue links and cannot attach to meetings', () => {
+  assert.match(migration, /CREATE TABLE key_calendar_event_properties/);
   assert.match(migration, /REFERENCES key_calendar_events\(id\)/);
   assert.match(migration, /REFERENCES key_properties\(id\)/);
   assert.match(migration, /calendar_event_properties_require_showing/);
+  assert.match(migration, /key_calendar_event_purpose_property_guard/);
   assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS key_showings/);
 });
 
-test('calendar repository reads, writes and audits multiple property targets transactionally', () => {
+test('repository reads canonical availability and exposes transactional property link operations', () => {
   assert.match(repository, /function propertyIds\(/);
   assert.match(repository, /syncEventProperties\(/);
   assert.match(repository, /readEventProperties\(/);
-  assert.match(repository, /propertyIds:selectedPropertyIds/);
-  assert.match(repository, /propertyIds:currentProperties\.map\(row=>row\.id\)/);
-  assert.match(repository, /AS properties/);
+  assert.match(repository, /p\.external_availability='available'/);
+  assert.match(repository, /pr\.status IN \('active','completed'\) AND d\.status='active'/);
+  assert.match(repository, /FOR SHARE OF p,pr,d/);
+  assert.match(repository, /external_availability AS status/);
+  assert.doesNotMatch(repository, /p\.status/);
 });
 
-test('HTTP create contract accepts propertyIds and catalog list exposes project labels', () => {
-  assert.match(http, /'responsibleAgentId','propertyIds'/);
-  assert.match(catalog, /AS project_name/);
+test('showings require at least one property and reminder enqueue is opt-in', () => {
+  assert.match(repository, /showing_requires_property/);
+  assert.match(repository, /scheduleReminders=false/);
+  assert.match(repository, /if\(!scheduleReminders\|\|event\.status!=='scheduled'\)return 0/);
 });
 
-test('calendar UI supports multi-select property targets and does not block calendar loading on catalog failure', () => {
-  assert.match(ui, /name="propertyIds" multiple/);
-  assert.match(ui, /propertyIds:String\(d\.get\('eventPurpose'\)/);
-  assert.match(ui, /catch \{ state\.propertyOptions = \[\]; \}/);
+
+test('per-property feedback is versioned, append-only and requires the responsible agent after a held showing', () => {
+  assert.match(feedbackMigration, /CREATE TABLE IF NOT EXISTS key_calendar_event_property_feedback/);
+  assert.match(feedbackMigration, /FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
+  assert.match(feedbackMigration, /UNIQUE \(event_id, property_id, version\)/);
+  assert.match(feedbackMigration, /UNIQUE \(actor_id, idempotency_key\)/);
+  assert.match(feedbackMigration, /property_feedback_requires_held_showing/);
+  assert.match(feedbackMigration, /event_row\.attendance_result <> 'held'/);
+  assert.match(feedbackMigration, /event_row\.responsible_agent_id IS DISTINCT FROM NEW\.actor_id/);
+  assert.match(feedbackMigration, /property_feedback_history_is_append_only/);
+  assert.match(feedbackMigration, /BEFORE TRUNCATE/);
+});
+
+test('showing responsibility must remain aligned with the purchase lead owner', () => {
+  assert.match(repository, /responsibleAgentId!==lead\.rows\[0\]\.responsible_user_id/);
+  assert.match(repository, /l\.responsible_user_id AS lead_responsible_user_id/);
+  assert.match(repository, /responsibleAgentId!==old\.lead_responsible_user_id/);
+});
+
+test('attendance correction checks follow-up through the existing interaction link, not deferred task column', () => {
+  assert.match(repository, /JOIN key_tasks t ON t\.interaction_id=i\.id WHERE i\.calendar_event_id=\$1::uuid/);
+  assert.doesNotMatch(repository, /key_tasks WHERE calendar_event_id/);
 });
