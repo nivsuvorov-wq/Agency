@@ -175,3 +175,15 @@ Static source recheck adds the following persistence distinction to the field cl
 Relevant source identities re-fetched: `crm-repository.mjs` `39028217b20dcda1c09f322b386bb96c74c72fc1`; `manual-lead-repository.mjs` `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596`; `task-scope-repository.mjs` `3f636b3876635db22982fa0a597e3a2db3e7e253`; `lead-assignment-repository.mjs` `cacab263dd9ba89d8081f885ced565c4d26e40ba`; `buyer-matching-repository.mjs` `63d9734e6426b49d8131ddfd9b7d17aa407f9376`; `real-estate-catalog-repository.mjs` `c38551a3b3eca2f28321aec28105c1ce346ba8d3`; `crm-workflow-trigger-outbox-repository.mjs` `99930b4e1f3cd7eb40df3a050e259b7bd08bc04c`; migration 023 `d85a834704bb060cba9e57fa787198914e629091`; migrations 005/006 `710f24bd2c2d03ebefea3d344e746d7ff7f4e053` / `2140691a150d1cf635019782c18d7f0c6d8afdef`.
 
 **Disposition:** retain the current narrow CRM audit snapshots; keep FIELD-05 and free-text content policy open. Treat developer catalogue update audit JSON, catalogue replay snapshots and property history as additional data stores subject to access, retention, archival and deletion policy. Do not purge, redact or alter them without owner policy and schema/command review. No data or code was changed.
+
+
+## Current-main contact-detail exposure and UI boundary — 2026-12-24
+
+Current contact data exposure is narrower than a general contact workspace:
+
+- Event Core direct `GET /api/crm/contacts/:id` returns `id,name,phone,email,created_at,updated_at` only when the principal is an active agent and at least one lead for that contact is assigned to that agent. SQL scope is enforced in `contact-scope-repository.mjs`.
+- No contact list/search or contact-leads widget route is mounted. Local Admin BFF does not proxy the direct detail route; current UI shows contact fields within the agent's lead detail and withholds them in manager views.
+- No manager contact-detail endpoint exists. The direct Event Core route does not explicitly invoke the named `contact.read.via_assigned_lead` action; retain this as a D-05 action-wiring gap, not as evidence of absent repository scope.
+- Do not infer a general contact export, directory or manager browsing capability from the repository projection. The existing field minimization remains controlling.
+
+This is source/UI exposure evidence only; no role, permission, field projection or route was changed.
