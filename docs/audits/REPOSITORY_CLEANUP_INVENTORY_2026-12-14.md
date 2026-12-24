@@ -8165,3 +8165,23 @@ This pass establishes the full-tree baseline and dispositions the seven workflow
 **Changes made:** documentation-only updates to README.md and CHANGELOG.md; no source, SQL, environment file, workflow, archive, release artifact, PR, branch or ref was changed. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment were run.
 
 **Next action:** continue the remaining documentation/configuration clusters and source-to-document claims. The GitHub metadata description remains a manual settings action because no write capability is exposed by the connected GitHub integration; do not claim it was changed.
+
+## 13.1G89. Identity/session contract and D-05 authorization reconciliation (2026-12-24)
+
+| Object | Finding | Disposition |
+|---|---|---|
+| `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` | Historical body still described D-03 as open, D-04 as proposed, provider selection as pending, MFA for managers/admins, and CRM mounting as absent. These conflict with later owner decisions/current main. | **UPDATE** — addendum records native KEY OS accounts, immutable username, Argon2id, approved server-session principal/cookie/CSRF contract, MFA deferred for all roles, current source mounting and remaining operational gates. Retain dated history. |
+| `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` | Contains the owner-approved first-slice action matrix and later Buyer Matching/catalogue decisions. Historical INTERNAL_ONLY label and earlier lifecycle language needed current release context. | **KEEP + UPDATE** — addendum clarifies current PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY status, MFA deferral, source-mounted vs runtime acceptance, and no blanket permission certification. |
+| `docs/security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md` | Dated partial audit's closing status still claimed CRM/auth unmounted; current main has source-level composition/mounting. | **UPDATE** — mark old branch/runtime statement superseded; preserve partial-audit scope and outstanding full route/action/scope/field certification. |
+| `docs/security/KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md` | Dated partial trace's closing status still claimed ingress/voice-only server and unmounted CRM/auth. | **UPDATE** — current source-mount reconciliation added; preserve open field/scope questions and NOT_RUN acceptance status. |
+| `docs/security/KEY_OS_D04_TRUSTED_PRINCIPAL_HTTP_BOUNDARY_PROPOSAL_2026-11-01.md` | Reconciled in §13.1G88; its historical MFA requirement is superseded. | **KEEP + UPDATE ALREADY VERIFIED** — no further change in this batch. |
+
+### Verified updates
+
+- D-03/D-04 identity/session contract: commit `dcda921a372c61d7603486557c1a9b87ae2f2dfd`, blob `76829f81671e2c6df4765519cc45c485d7dd13a7`.
+- D-05 action permission policy: commit `30533f3171ed9324302e37c6d6390251bb53b02d`, blob `68483b311190c8bd138be41f792dabfc232a5365`.
+- Authorization matrix audit: commit `8f694c0a70abcb7dbb2ed5ce73b7b0507f67579f`, blob `d2471a208297776b4f3d7ce032f4b95570eddfad`.
+- Route/repository scope trace: commit `f422ca5c608c76628817bf617476b016d5063404`, blob `542322ba9952025a2e84f3235f3368f81ac99083`.
+- All four files were re-read after their updates. No source, SQL, manifest, workflow, PR, branch or ref changed. No tests, Actions, runtime, browser, database, migrations or deployment were run.
+
+**Batch result:** historical D-03/D-04 and route-mounting contradictions are now explicitly superseded. D-05 business policy is recorded, but full route × method × role × capability × SQL scope × field projection certification remains incomplete. Continue with route-level evidence and unresolved authorization questions; do not infer permissions.
