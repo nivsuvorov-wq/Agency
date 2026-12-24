@@ -212,3 +212,14 @@ The engine cannot choose business policy. Owner decisions remain required for na
 10. Consider snapshots, external integrations or production only under separate approval.
 
 **Current implementation status:** specification only. No planner, compiler, cache, snapshot persistence, API route, migration, test or production behavior has been added.
+
+
+## Current-main and product-status precedence — 2026-12-24
+
+This remains a design-only query-engine specification, not an implemented service. The original `INTERNAL_ONLY` label is historical; current repository visibility is `PUBLIC`, while product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+Current Implementation Catalog §§4.9–4.10 and the current-main source manifest classify marketing campaign/spend/analytics modules as source-only/partial and not mounted into the first-slice CRM runtime. There is no accepted campaign → lead → reconciled commission receipt → ROMI path. This draft's query planner/compiler/cache/route sequence remains proposed only; no engine, route, cache, migration or UI implementation is implied.
+
+CAC/ROAS/ROMI and contribution metrics remain unavailable until owner-approved agency-revenue, cost-scope, attribution, cohort maturity, FX, refund/credit and causal/incremental methodology is established. No metric, target, ranking or automated action is approved by this document.
+
+No source, schema, route, cache, UI, KPI or financial calculation changed. No tests, Actions, database, runtime, browser or deployment were executed.
