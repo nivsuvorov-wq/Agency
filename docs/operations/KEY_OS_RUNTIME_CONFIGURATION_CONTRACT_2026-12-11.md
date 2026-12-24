@@ -142,3 +142,36 @@ This inventory is for planning a synthetic staging configuration. It is not a re
 This inventory remains a source-derived configuration contract, not a deployment approval or ready-to-copy environment file. The current repository/product labels are `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; historical `INTERNAL_ONLY` wording below describes the earlier release boundary and does not describe repository visibility. Employee login and CRM handlers are now composed/mounted in the internal Event Core candidate, but this is source wiring only—not runtime, HTTP, PostgreSQL, security or production acceptance.
 
 The listed configuration names and validation rules remain source-derived requirements. Their presence in `.env.example` does not mean production values have been selected or provisioned. Argon2id parameters, login throttling policy, session lifetimes, exact HTTPS Origin allowlist, TLS termination/proxy trust, secret provisioning/rotation, monitoring, backups and incident response remain open for target-environment review. The separate worker and scheduler remain separate operational processes without accepted supervision/health/alerting. Do not expose publicly, process real client/employee data or deploy based on this document.
+
+
+## Current-main configuration reconciliation — 2026-12-24 (MFA deferral and local-only trust boundary)
+
+This addendum supersedes conflicting statements in §§2, 5 and 7 above. The original tables are retained as dated design history, not current runtime requirements.
+
+### First-slice authentication environment
+
+Current source `apps/event-core/server/src/first-slice-runtime-config.mjs` (blob `1f7e89cdad812340df64da89c7b911ebbf307027`) requires **15** values, not the 25 values listed in the historical §2 table:
+
+- `KEY_OS_ALLOWED_ORIGINS`
+- `KEY_OS_ARGON2_MEMORY_COST_KIB`, `KEY_OS_ARGON2_TIME_COST`, `KEY_OS_ARGON2_PARALLELISM`, `KEY_OS_ARGON2_HASH_LENGTH`, `KEY_OS_ARGON2_SALT_LENGTH`
+- `KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET`, `KEY_OS_LOGIN_RATE_WINDOW_SECONDS`, `KEY_OS_LOGIN_RATE_MAX_ATTEMPTS`, `KEY_OS_LOGIN_RATE_BLOCK_SECONDS`, `KEY_OS_LOGIN_RATE_RETENTION_SECONDS`, `KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE`
+- `KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS`, `KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS`, `KEY_OS_LOGIN_MAX_BODY_BYTES`
+
+The runtime config test (blob `ec5258d5e817c71f7ea841d54d80865968cc0a8c`) supplies exactly these 15 values and does not provide MFA variables. MFA encryption/TOTP/enrollment/challenge environment variables listed in historical §2 are **not required by the current first-slice runtime**.
+
+### MFA and first-manager bootstrap
+
+MFA is deferred for all first-slice roles. `employee-login-runtime.mjs` (blob `e04f62531ac82b2effc16f8ec7166fa2e2bfc1cc`) supplies a reserved handler that returns `404 mfa_deferred`; no MFA key, TOTP or challenge service is initialized. Event Core mounts this disabled handler as a reserved route seam. Historical §5 wording that the first manager must complete an MFA enrollment/login challenge is superseded.
+
+The current bootstrap script (blob `e25f957379b5afc5baca3d1fc19c210538a3b3d3`) is local-only, rejects `NODE_ENV=production`, requires an interactive TTY and explicit typed database confirmation, and prints that manager login uses the normal password-authenticated session with MFA deferred for all roles. It remains a one-time bootstrap utility; do not run it during source inventory.
+
+### Current trust and network boundary
+
+- `resolveSocketClientKey()` trusts only the TCP peer address and deliberately ignores forwarding headers. No trusted reverse-proxy identity/IP propagation contract is implemented.
+- Event Core's allowed browser Origins must be exact HTTPS origins. The Local Admin server refuses non-loopback binds and only proxies to a loopback Event Core URL with a separately configured exact HTTPS Event Core Origin.
+- The BFF auth allowlist currently exposes only `POST /api/auth/login`; it does not expose logout. Its MFA paths are not proxy-allowlisted, and the mounted Event Core MFA seam returns `mfa_deferred`.
+- These source controls describe a loopback/local integration boundary. They do not establish an accepted public multi-user topology, TLS termination, trusted proxy chain, production secrets, rate-limit tuning, Argon2 benchmark, session lifetime approval, monitoring, backup/restore or incident response.
+
+### Status
+
+Current repository/product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Configuration names and source validation are inventory evidence, not provisioned values or deployment approval. The config tests are authored and remain NOT_RUN. No runtime, server, test, database, migration, browser, deployment or network probe was run for this reconciliation.
