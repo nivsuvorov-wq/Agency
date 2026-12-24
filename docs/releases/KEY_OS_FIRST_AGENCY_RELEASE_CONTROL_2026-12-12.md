@@ -2390,3 +2390,21 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
 | Next action | Inspect PR #111 and continue ascending. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PRs #111–#120 reconciled; next PR #121)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `a5d8f9f396d23d58ec059d829335410f63e1feb6`. |
+| Current main after inventory checkpoint | `3f2af24add08aaa433e96c3d2dd27e9d407ef97e`. |
+| Completed | PRs #111–#120 reconciled; added §§13.1G62–G71 to the repository inventory. All ten PRs are CLOSED / MERGED and contain 42 single-parent commits. |
+| Main findings | #111–#114 add snapshot/no-data/completeness safeguards. #115 is a superseded draft source decision; #116 records owner approval for one unified CRM+Finance Event Core domain. #117 proposes the canonical deal; #118 records owner approval and candidate migration 011; #119 adds a guarded internal deal-creation repository command; #120 adds candidate Finance migration 012 and schema tests. |
+| Current-main reconciliation | Every changed path is present. Exact/evolved blobs are recorded in §§13.1G62–G71. Candidate manifest contains 011 and 012 within active sequence 001–025, but no production database migration or HTTP route activation is claimed. No real customer/bank data or production finance operation is present. |
+| Inventory record | §§13.1G62–G71 added in commit `3f2af24add08aaa433e96c3d2dd27e9d407ef97e`. |
+| Acceptance | Static GitHub PR/commit/diff/merge/ancestry/tree/blob and targeted candidate-manifest inspection only. Historical CI evidence is preserved where reported by PR records; no tests or Actions were run or rerun. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
+| Next action | Inspect PR #121 and continue ascending. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
