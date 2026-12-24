@@ -2049,3 +2049,19 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
 | Next action | Continue with PR #59, then proceed ascending through subsequent PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #58 historical CI evidence)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; closed PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA before this checkpoint | 17b7ca4b15c4b02d270090210b59184d9977bff2. |
+| Completed | PR #58, one documentation-only commit `2a1e558d92d19281e02945d6e9616ea888f6fa97`, merged through squash commit `bc89a8eb4ca693fc1c2ecc1027bc9ccd35ac952c`. The merge commit is an ancestor of current main. |
+| Historical CI evidence | Run `41245380978` is verified directly: completed / success, head SHA `7d24de71081f8970d049390e4ae9e410f33f51a5` (PR #57 merge), 12/12 jobs successful. Coverage: source integrity/unit/build, Local Admin PostgreSQL 16 acceptance, Event Core PostgreSQL 16 acceptance and opaque-session resolver unit/PostgreSQL 16 tests, each across Node 22.23.4, 24.x and 26.x. |
+| Current documentation state | PR #58's old run ID is no longer repeated in the later current-main `docs/architecture/REPOSITORY_STATUS.md`; that file records newer CI runs and remains the current status authority. Preserve PR #58's run as historical evidence in the repository inventory, not as current readiness evidence. |
+| Inventory | PR #58 commit-level record is already present in `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`; do not duplicate it. |
+| Acceptance | Static PR/Compare API, commit ancestry, Actions run/job metadata and current-main status-document inspection only. No tests or Actions were run or rerun. |
+| Changes made | Release Control checkpoint only. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
+| Next action | Continue with PR #59 and subsequent ascending PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
