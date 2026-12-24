@@ -3278,3 +3278,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static path/source/document review only. No tests, Actions, database, migration, bank/provider, storage, runtime, scheduler, payment or deployment. No source, SQL draft, manifest, provider, credential, policy, route, PR, branch, ref or data changed. |
 | Next action | Continue §3C with workflow/automation and notifications documentation, reconciling triggers, handler registry, worker/scheduler and server/BFF composition. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (workflow queue and scheduler runtime reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G122: workflow automation, outbox, execution, queue, scheduler, runtime configuration and capability-register documents reconciled. |
+| Workflow automation | Producer events are source-wired; no active outbox dispatcher caller; neither `crm.workflow.trigger.dispatch.v1` nor `crm.workflow.execute.v1` is registered. |
+| Scheduler / worker | Scheduler materializes recurring schedules only. Worker handles noop and meeting reminders plus separate attachment scan recovery. No workflow delay/resume or step execution. |
+| Process operations | No package worker/scheduler scripts or accepted process supervisor, readiness, metrics/alerting or deployment contract. Do not start processes during inventory. |
+| Workflow persistence | Execution/wake/step/effect source exists; migrations remain deferred outside active manifest 001–025; tests remain NOT_RUN. |
+| Updated document | `docs/architecture/KEY_OS_WORKFLOW_AUTOMATION_ENGINE_DRAFT_2026-12-10.md`; commit `27917e7b32bb3f0504f2c2323bbdb8b9d4f67704`; re-fetched and verified. |
+| Updated inventory | §13.1G122; commit `ccf5d2508576333e860f47ba395dd744d6184fb6`; blob `da3c4c459a4801f295c7dc057e90f13da123eef1`; re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, KMS, runtime or deployment. No source, schema, route, registry, permission, PR, branch, ref or data changed. |
+| Next action | Continue §3C with notification delivery and calendar reminder producer/handler evidence. Reconcile notification repository, producer contracts, delivery attempts, provider adapters and reminder handler against the current worker registry and mounted CRM routes; distinguish in-app notification persistence from actual push/email delivery. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
