@@ -10477,3 +10477,31 @@ Release Control §G182 is authoritative. Current main baseline: `b715be911bed53e
 - #196 is not included; its unique event-level reaction/next-task slice and branch-only UI test remain separately preserved for G183 conflict reconciliation.
 
 Disposition: KEEP original #181–#187/#196/#201–#204/#209–#212 refs unchanged; KEEP Draft PR #214 as the consolidated current-main candidate. MERGE none. DELETE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. Next: reconcile #196 against #214, then review the complete candidate diff and resolve its one-commit ancestry gap before acceptance.
+
+
+## 13.1G183 — BRANCH-SYNC-01: PR #196 duplicate/regression comparison (2026-12-25)
+
+Release Control §G183 is authoritative. Compared all nine changed paths in open Draft PR #196 (head `22bb434f40483f7e3779d371de961d10d7413e92`) against current #187 head and consolidated PR #214.
+
+### Confirmed current #187/#214 coverage
+
+- Event-level showing feedback already exists: `calendarEventId` is validated at HTTP and repository boundaries; only meeting channel and constrained buyer reactions are accepted; repository locks the exact calendar event and revalidates lead/contact, showing purpose, completed/held status, responsible agent and elapsed end time; interaction, next task and audit are committed atomically; idempotent replay compares the same calendar event identity.
+- Calendar event read model already carries `lead_responsible_user_id` and the task linked through `key_interactions.calendar_event_id` as `follow_up_task`.
+- Local Admin already renders the event-level feedback/next-task form only for the current responsible agent who is also the current lead owner. Current #187/#214 additionally preserve manager read-only per-property feedback and event-linked task visibility.
+- #214 already contains the event-level HTTP and repository regression tests, plus the stronger calendar UI contract tests for current-agent-only authoring and manager read-only access.
+
+### Nine-path disposition
+
+| PR #196 path | Comparison |
+|---|---|
+| `apps/event-core/server/src/crm-calendar-event-repository.mjs` | DO NOT PORT. #196 is stale/regressive: it removes `lead_responsible_user_id` and `follow_up_task` from the current #187 read model and uses the older task linkage check. |
+| `apps/event-core/server/src/crm-http.mjs` | Identical blob to current #187 head; no unique delta. |
+| `apps/event-core/server/src/crm-repository.mjs` | Same event-linked command semantics already present in #187/#214; only a trivial content difference. |
+| `apps/event-core/server/tests/crm-http.test.mjs` | Event-level constrained reaction/next-task test already exists in #187/#214. |
+| `apps/event-core/server/tests/crm-repository.test.mjs` | Exact held-showing lock, ownership, constrained outcome and idempotent replay tests already exist in #187/#214. |
+| `apps/local-admin/public/app.js` | Older snapshot; event-level form exists in #187/#214 with the stronger current lead-owner gate and manager read-only/follow-up projections. Do not copy the whole file. |
+| `apps/local-admin/tests/calendar-ui-contract.test.mjs` | #196 test overlaps current #187/#214 current-agent-only authoring and read-only manager contract tests; no unique behavior missing. |
+| `docs/architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md` | #196 wording is older; #214 retains current-main contract document. Do not replace. |
+| `docs/audits/BUYER_FLOW_CALENDAR_INTEGRATION_STATIC_REVIEW_2026-12-14.md` | #196 audit is an older branch-specific snapshot; #214 retains the broader #187/#204 audit. Do not replace. |
+
+Disposition: KEEP original #196 open/unchanged as provenance; mark its candidate delta SUPERSEDED BY current #187/#214 for reconciliation. MERGE none. DELETE none. No new PR required. No tests/Actions/DB/migrations/runtime/browser were run. PR #196 is not an integration blocker for #214, but its stale repository file must never be copied over the current candidate.
