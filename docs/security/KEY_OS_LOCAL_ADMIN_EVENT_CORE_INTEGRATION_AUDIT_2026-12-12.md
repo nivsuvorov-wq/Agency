@@ -151,3 +151,18 @@ Static trace across `auth-ui.js`, the Local Admin BFF, Event Core `http-server.m
 This is a genuine integration gap, not missing session-store capability. Do not treat clearing browser memory or waiting for idle/absolute expiry as equivalent to explicit logout. Follow-up should add a CSRF-protected same-origin logout endpoint that resolves the current trusted principal/session, calls `revokeCurrentSession`, clears the host-only HttpOnly session cookie using `serializeClearedSessionCookie()`, clears the in-memory CSRF token and returns the UI to the sign-in screen. Add HTTP/BFF/browser regression coverage before marking closed.
 
 No code changed for this gap. No CI, tests, PostgreSQL, browser acceptance, migration or deployment was performed.
+
+
+## 12. Current-main BFF and session-boundary reconciliation — 2026-12-24
+
+The 81/85 CRM-pattern counts and multi-route MFA allowlist statements above are historical snapshots. Current-main source re-read establishes the following exact boundary:
+
+- Current Local Admin BFF `event-core-auth-proxy.mjs` blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` has 15 explicit CRM route patterns. The current `AUTH_ROUTES` map contains only `POST /api/auth/login`; it does not allowlist MFA enrollment/verify or logout routes.
+- Event Core retains a reserved MFA HTTP seam that returns `404 mfa_deferred`. MFA is deferred for every first-slice role by owner decision; the older MFA-route inventory in this document is not a current BFF capability.
+- There is still no `/api/auth/logout` route through Event Core HTTP, BFF or Local Admin UI. The session-store revoke primitive is not a user-facing logout flow.
+- The browser stores the synchronizer CSRF token in module memory. No CSRF-cookie rehydration/session-bootstrap path is present; a hard reload loses that in-memory token. The BFF does not persist the token or session cookie.
+- BFF configuration continues to require a loopback Event Core upstream and an exact HTTPS Event Core Origin; Local Admin itself rejects non-loopback binds. No public HTTPS edge or trusted client-address propagation contract is approved.
+- Event Core's login rate limiter keys the client bucket from the immediate TCP peer. Because `resolveSocketClientKey()` ignores forwarded headers, a shared BFF/reverse proxy would appear as one client address unless a separately reviewed trusted-proxy contract is designed. Do not solve this by trusting arbitrary forwarding headers.
+- This remains source-level route and trust-boundary inspection. No BFF, HTTP, browser, PostgreSQL, tests, Actions, proxy, deployment or network probe was executed.
+
+**Disposition:** KEEP this audit with the present addendum. BFF integration is a loopback-only source path, not an accepted public multi-user deployment. Logout and session restore remain open; MFA stays deferred. Product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
