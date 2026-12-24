@@ -5903,3 +5903,51 @@ Therefore the TOTP enrollment and challenge services in this commit slice are re
 - No tests or Actions were run.
 
 **Next action:** continue PR #160 Compare API positions 181–200 in order, then sequentially through all 336. Do not revive the superseded MFA challenge integration.
+
+## 13.1FX. PR #160 commit-level purpose inventory — positions 181–200 of 336; challenge hardening under deferred MFA policy (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 10, `per_page=20`, positions 181–200. All 20 commits are single-parent.
+
+**Current-main reference at source review:** `980743d79d6f41972a6df24a19e95996df7ad50a`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 181 | `d69c3007e469` | Commit subject says MFA code line-break fix, but commit has no changed files. | No source delta in commit object. | **NO SOURCE CHANGE — retain history; do not infer a fix from the subject.** |
+| 182 | `bce0f62db540` | Changes login-service tests to assert MFA state is read from the credential reader. | Test file later evolved; current credential reader and login service do not gate login on MFA state. | **SUPERSEDED BY OWNER POLICY — do not restore MFA login gating.** |
+| 183 | `636ea80c298e` | Documents local MFA enrollment/login flow while the temporary challenge implementation was active. | Local runtime guide has later owner-policy update explicitly deferring MFA. | **KEEP AS HISTORICAL DOC REVISION; current policy section supersedes the earlier flow.** |
+| 184 | `8a50c51957b1` | Changes MFA challenge throttling to use canonical username. | MFA login service has later blob and is not composed by active login runtime. | **KEEP AS DORMANT CHALLENGE-SERVICE HARDENING.** |
+| 185 | `f59aa45f5c2b` | Invalidates prior pre-auth challenge when a replacement is issued. | Challenge repository has later blob and is not composed by active runtime. | **KEEP AS DORMANT CHALLENGE-STORE HARDENING.** |
+| 186 | `788d3b51cf6f` | Validates canonical username on MFA challenge path. | MFA login service has later blob; active login service bypasses MFA challenge flow under owner policy. | **KEEP AS DORMANT COMPONENT HARDENING.** |
+| 187 | `78fd7c8f0acf` | Adds unit assertion for MFA challenge rate limiting by username. | Test file has later blob. | **KEEP AS DORMANT TEST SOURCE; NOT_RUN here.** |
+| 188 | `93983c68820c` | Adds manager login test for challenge after MFA enrollment. | Current login-service tests have later blob and assert password-only first-slice policy. | **SUPERSEDED TEST EXPECTATION — do not restore.** |
+| 189 | `7d031ebfc180` | Adds PostgreSQL acceptance coverage for challenge persistence/replay. | MFA PostgreSQL assertion module has later blob; current harness invokes `assertEmployeeMfaState`, but no actual test was run here. | **KEEP AS AUTHORED ACCEPTANCE MATERIAL; NOT_RUN.** |
+| 190 | `28aa122c5394` | Fixes SQL parameter binding for accepted MFA challenge counter updates. | Challenge repository has later blob. | **KEEP AS DORMANT REPOSITORY FIX.** |
+| 191 | `937309293fcc` | Adds append-only audit events for challenge issue, failed attempts and consumption. | Migration 019 has later blob; current schema source retains the challenge audit model. | **KEEP — integrated/evolved schema evidence; not production-applied by this review.** |
+| 192 | `eafb79c3b508` | Adds PostgreSQL assertions for pre-auth challenge audit events. | MFA PostgreSQL assertions have later blob. | **KEEP AS AUTHORED ACCEPTANCE MATERIAL; NOT_RUN.** |
+| 193 | `b54622c36b3b` | Tightens immutable challenge transition rules and allowed failure-count progression. | Migration 019 has later blob. | **KEEP — integrated/evolved schema hardening.** |
+| 194 | `026a3561b7a6` | Fixes PL/pgSQL audit-trigger dollar quoting in migration 019. | Exact migration 019 blob remains on current main. | **KEEP — exact current-main migration blob.** |
+| 195 | `4c3950299f96` | Makes maximum failed MFA challenge attempts an explicit repository setting instead of a default. | Challenge repository has later blob; active runtime does not compose it. | **KEEP AS DORMANT CONFIGURATION HARDENING.** |
+| 196 | `ae344d171285` | Adds explicit MFA challenge attempt policy to first-slice runtime config. | Current runtime config has later blob and omits MFA challenge settings under deferred policy. | **SUPERSEDED CONFIGURATION — do not restore.** |
+| 197 | `02493fa64ad6` | Injects owner-approved MFA challenge attempt limit into login runtime. | Current login runtime has later blob and no MFA challenge dependencies. | **SUPERSEDED BY OWNER POLICY — do not restore.** |
+| 198 | `a44c9642e024` | Adds tests for explicit MFA challenge attempt configuration. | Current config tests have later blob and no challenge-attempt setting. | **SUPERSEDED CONFIG TEST.** |
+| 199 | `633b8a79a3b1` | Supplies challenge attempt limit to login-runtime acceptance fixture. | Current acceptance fixture has later blob and tests deferred-MFA runtime. | **SUPERSEDED ACCEPTANCE FIXTURE.** |
+| 200 | `d476a1456a3a` | Supplies explicit attempt limit to PostgreSQL MFA challenge assertions. | MFA PostgreSQL assertion module has later blob and remains schema/challenge acceptance source only. | **KEEP AS HISTORICAL TEST FIXTURE; NOT_RUN.** |
+
+### Current-main reconciliation
+
+- The 2026-12-12 owner policy defers MFA for every role. Current `employee-login-service.mjs` issues the normal server-side session after valid password verification and does not branch on role or legacy MFA state. Current `employee-login-runtime.mjs` does not import or compose the MFA login service, challenge repository, enrollment service or MFA HTTP handler.
+- The current runtime's MFA handler remains a fixed `404 mfa_deferred` response. The presence of challenge rate limiting, replay checks, audit triggers and HTTPS-gated MFA handler source does not make the feature active.
+- Migration 019 remains registered and current PostgreSQL acceptance source includes it and calls `assertEmployeeMfaState`; that is authored schema/challenge persistence acceptance, not proof of a running MFA HTTP/login flow. No test or migration was executed in this review.
+- The current runtime config omits the MFA challenge TTL, encryption-key and challenge-attempt settings added in this historical sequence. Do not re-add those settings unless a new owner decision changes the first-slice MFA policy.
+- Migration 019's current blob exactly matches position 194's corrected PL/pgSQL dollar quoting. Other challenge service/repository/test/config files are later versions or dormant artifacts.
+
+**Acceptance boundary:** static commit/diff and current-main source, manifest, migration, runtime, configuration and PostgreSQL harness inspection only. No tests, Actions, PostgreSQL, migration execution, runtime startup, KMS, secret inspection, browser or deployment was performed. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+### Slice conclusion
+
+- Exact commit-result blob on current main: position **194**. Position **181** has no changed files.
+- The remaining challenge services, repositories and tests are retained as dormant candidate components; their earlier integration into password login is superseded by the 2026-12-12 owner policy.
+- Migration 019 is registered and referenced by schema acceptance source; database application and acceptance execution are not established.
+- No tests or Actions were run.
+
+**Next action:** continue PR #160 Compare API positions 201–220 in order, then sequentially through all 336. Preserve the password-only first-slice login policy unless the owner explicitly changes it.
