@@ -862,3 +862,14 @@ No source, schema, route, policy, UI or workflow behavior changed. No tests/Acti
 - Dispositions: KEEP historical audit and acceptance evidence; UPDATE only explicit status-precedence addenda; no MERGE or DELETE decision is made by this pass. Current source/wiring authority remains Implementation Catalog and Source Manifest; work-order authority remains Release Control §3C.
 
 No source, schema, route, policy, permission, test, workflow, branch, ref, PR, database, runtime or deployment changed or was executed. RC-0.3 remains DEFERRED BY OWNER.
+
+
+## 41. Root CI and package/configuration inventory — 2026-12-24 (G159)
+
+- Seven root GitHub Actions workflows were reviewed. The root source-tree workflow is the primary multi-Node/PostgreSQL acceptance matrix; all seven declare read-only contents permissions. No workflow was dispatched or run.
+- The root source-tree workflow's lockfile sidecar check remains blocked by the known Event Core server package-lock digest mismatch (sidecar expected 5eba221a..., current hash previously measured 3cbada53...). Its Event Core PostgreSQL acceptance harness also remains stale against the 001–025 manifest. Both are known static blockers; no repair or execution is authorized.
+- The old Event Core unit workflow is scoped to the still-existing feature/key-os-phase2-won-milestone-ui branch and is not the main CI entry point. Other workflows remain path-scoped to finance, Local Admin auth UI, first-CRM-cycle and lead-assignment surfaces.
+- Event Core frontend package is a historical localStorage prototype; Event Core server and Local Admin package manifests require Node >=22. Event Core server has no worker/scheduler start scripts. Environment examples contain placeholders and local-only values; no real secret/configuration was accessed. Local compose files use floating postgres:16-alpine tags while CI pins a PostgreSQL 16.15 digest; keep local-compose scope distinct from CI/deployment reproducibility.
+- Disposition: KEEP workflows, package manifests, examples and compose files. Record blockers; do not modify workflows, lockfiles, sidecars, packages or secrets in this pass.
+
+No Actions, Node/npm, package installation, Docker, PostgreSQL, tests, runtime, browser, secrets, database or deployment was accessed or run. No config/source changed.
