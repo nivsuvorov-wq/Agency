@@ -1256,3 +1256,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/blob/document comparison only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 691–700 from Compare API page 69, continuing sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 38)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 691–700 in §13.1FK. Positions 681–690 are in §13.1FJ. |
+| Evidence examined | Compare API page 69; all ten commit diffs; current-main roadmap, signed-contract design, workflow map, PR inventory, developer-handoff minimum-slice document and canonical deal-document-register design. |
+| Changes made | Added §13.1FK to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Developer-handoff policy and task-scope boundary are present in main. Earlier lifecycle-only and four-event audit-ledger handoff designs are superseded by the canonical manual deal-document register design (migration 066, feature-branch candidate, NOT_APPLIED). PR metadata snapshot 679/138 is superseded by 717/141. |
+| Dispositions | Keep policy/task boundary; donor-only for UI label; mark earlier handoff designs superseded; retain stale PR counts as historical only. |
+| Verification | Static source/diff/document inspection only. No tests, Actions, PostgreSQL, migration, browser, runtime or deployment was run. |
+| Next action | Inventory global PR #151 positions 701–710 from Compare API page 70, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
