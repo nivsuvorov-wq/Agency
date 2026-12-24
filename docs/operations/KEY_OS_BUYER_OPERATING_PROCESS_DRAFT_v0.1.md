@@ -1,6 +1,6 @@
 # KEY OS — buyer operating process (draft v0.1)
 
-**Status:** PROCESS DESIGN / INTERNAL_ONLY  
+**Status:** PROCESS DESIGN / OWNER-APPROVED RULES INCLUDED / NOT AN APPROVED REGULATION / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-10-31  
 **Scope:** buyer lead lifecycle from first inbound request through transaction completion.  
 **Purpose:** define a simple, repeatable operating process before automating it in KEY OS.
