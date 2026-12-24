@@ -2994,3 +2994,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, bootstrap, email, KMS, secret rotation, backup/restore or deployment. |
 | Next action | Continue §3C with remaining architecture/source clusters and branch/document disposition; preserve owner-approved identity decisions without treating unmounted lifecycle modules as delivered. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/bootstrap/email/KMS/secret rotation/backup/restore/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (operational ownership and audit access reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G105: operational ownership, incident/break-glass authority, health/request correlation, audit-read boundary and database-role evidence reconciled. |
+| Operational ownership | Runbook role titles exist, but no accountable service owner/on-call roster is selected in repository evidence. Names/contacts are intended for an external protected register; that register was not accessed. |
+| Health / observability | `GET /health` returns static `{ok:true}`; it does not verify database or application readiness. Request IDs exist for login/MFA/CRM handler contexts; central structured logs, metrics and alert delivery are not established. |
+| Audit ledger | Migrations 005/006 provide write-side append-only trigger controls only; owners/superusers can bypass them. No audit read/export route is exposed. |
+| DB role separation | `key_runtime` / `key_migrator` are placeholders in the environment sample. AP-01 privilege-separation requirements are proposal-only; no effective grants or role probes were verified. |
+| Access review / break-glass | No approved review cadence, accountable reviewer, revocation SLA or emergency access procedure. Remain owner-gated. |
+| Updated inventory | §13.1G105; commit `03879b3eb60cd4dbffd68f5cfbbe39cffceaea74`; blob `decc0ae14dd5efbc114fddd4d370969e435793c0`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No database, role/grant probe, health request, process, test, Actions, runtime, browser, migration, external operational register, secret or deployment was accessed. No source, SQL, route, permission, policy, PR, branch, ref or data changed; no object deleted. |
+| Next action | Continue §3C with the remaining observability/logging, backup evidence and data-access review artifacts; distinguish source-level request IDs and static health from operational monitoring and verified access controls. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
