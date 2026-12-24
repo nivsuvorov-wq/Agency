@@ -1474,3 +1474,15 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Resume PR #151 from the last verified checkpoint: positions 621–630 complete; next positions 631–640. Use exact Compare API sequence and current-main/merge ancestry. Do not reopen PR #160 or repeat earlier ranges. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative checkpoint correction — 2026-12-24 (after PR #168 completion)
+
+| Field | Corrected current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory/reconciliation beyond the completed PR histories. |
+| State | ACTIVE |
+| Completed PR histories | PR #151/#152 are already reconciled in §§13.1FM–FP; PR #160 is 336/336 in §§13.1FC–G4; PR #168 is 43/43 in §13.1G5. The old pointer to PR #151 positions 631–640 is stale and must not be followed. |
+| Latest completed repository-wide work | §§13.11–13.13: live branch-ref census, identity/workflow branches, Finance and PR145 A1 review branches. |
+| Next action | Inspect the remaining archive/session/security divergent branch group, including normalized ZIP/checksum provenance and CI workflow permissions. Then close out remaining non-PR-head refs and proceed to the 47 closed-unmerged PRs. |
+| Guardrails | Preserve refs until content, ancestry, unique commits, paths and dependencies are reviewed. No tests/Actions, runtime, browser, DB, migrations, S3, ClamAV, deployment, PR merges/closures or branch/ref changes/deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
