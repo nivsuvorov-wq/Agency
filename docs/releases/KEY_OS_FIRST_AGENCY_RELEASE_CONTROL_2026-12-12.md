@@ -3047,3 +3047,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, access probe or deployment. No source, route, permission, field projection, policy, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the remaining data-flow and privacy artifacts; reconcile audit metadata, free-text content and retention rules against current routes and field projections without changing owner policy. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (audit and replay data minimization reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G108: audit, replay/idempotency and property-history data flows traced. |
+| CRM audit | Interaction notes/contact PII/task title/description are excluded; IDs and command metadata remain. Manual-lead audit stores contact ID and source/status. Task status and assignment audit store state/version/assignee identifiers. |
+| Buyer Matching audit | Free-text notes are stripped; structured budget/payment/mortgage/move-in requirements remain in audit JSON. |
+| Catalogue audit/replay | Developer update audit before/after snapshots and `key_catalog_commands.response_snapshot` can contain developer phone/email; property history stores full property row snapshots. No retention/cleanup policy is defined. |
+| Updated field classification | Commit `38f511d88c40019acab2bbf5f7beaa4a640753cb`; blob `5175172c9f19f886324c99831788beaec5d9aae5`. Re-fetched and verified. |
+| Updated inventory | §13.1G108; commit `424432e99edcae23e4824499e7ce1c9c48ab5b4b`; blob `0168cd32c6760ad5769698cff7f3490b7a052268`. Re-fetched and verified. |
+| Acceptance boundary | Static source/SQL/document review only. No tests, Actions, runtime, database, migration, export, erasure or deployment. No source, SQL, projection, route, permission, policy, data, PR, branch or ref changed. |
+| Next action | Continue §3C with the remaining privacy, data retention and export/erasure contracts; distinguish linkable identifiers and structured preference data from direct PII, and keep retention decisions owner-gated. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
