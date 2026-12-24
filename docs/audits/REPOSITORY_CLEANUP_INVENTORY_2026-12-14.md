@@ -7402,3 +7402,23 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch acceptance boundary:** PR #71 source/test diffs and PR #72–#79 document/binary diffs, merge metadata, ancestry, current tree/blob mappings and document inspection only. No tests or GitHub Actions were run; no packages were installed; no runtime, browser, database, migrations, S3, ClamAV or deployment was used. No branch/ref was deleted or rewritten.
 
 **Next chronological action:** inspect PR #80. PR #73 was already reconciled in §13.1G27; PR #74 was a zero-change merge.
+
+
+## 13.1G36. PR #80 — KEY project context and decision passport (2026-12-24)
+
+- PR #80: CLOSED / MERGED 2026-11-01; four single-parent commits and four changed paths. The four commits are a linear sequence: `66e508d` (create the context/decision passport), `df4ed3d` (link it from root README), `61bf231` (add it to docs index), and `dd7cb51` (align the agency diagnostic register with the owner-role decision).
+- GitHub merge commit `ad2811ba2dad3a3231d7e9bca5f43e32ff610016` is a one-parent squash commit with 171 additions / 2 deletions and all four paths. It is an ancestor of current main: compare merge SHA to main returns 7,310 commits ahead / 0 behind, with the merge SHA as merge base.
+- Changed-path/current-main blob reconciliation:
+  - `docs/PROJECT_CONTEXT_PASSPORT.md`: present, evolved from PR blob `8ee84a9743f394288f9be5df26f4daf70bfc5481` to current blob `a11b2ca48b3ad3eb14b06bd7f7a3b8d0fb169fa1`.
+  - `README.md`: present, evolved from `6a5a96c0bc3fdeaf70b2e34e2a57d0a590fcedb0` to `1b8a122dfa152029b53fc3a00d87ffe1bab432b1`.
+  - `docs/INDEX.md`: present, evolved from `ad2a3552d54e7c539c4ec795d7c32505d6a5223b` to `f8256ef056d78df9c61aa777c9d51272ada077ca`.
+  - `docs/strategy/AGENCY_PROJECT_DIAGNOSTIC_REGISTER_2026-10-31.md`: present with exact PR blob `016958c7508b3b65f60045f8d89c18139b894608`.
+- The passport's substantive role decision is explicit: the owner is the sole owner and initial manager, does not personally handle clients or close deals, and client work is performed by agents. It distinguishes owner-confirmed facts from recommendations and unresolved questions. It records the initial Nmarket.PRO channel, no direct developer agreements at that time, a two-agent launch compensation framework and the limits of historical financial models. These dated facts must be read with later owner decisions and current finance/legal documents; the passport is context evidence, not proof that the company, contracts, agents, aggregator connection or financial model became operational.
+- The diagnostic change removes the incorrect unknown status for the owner's initial role while retaining unknowns about business scale and future role. Current main still contains that exact diagnostic blob.
+- **Decision: KEEP** the evolved passport, README and index, plus the exact diagnostic update. Do not restore the PR-era blobs over current versions. No cherry-pick or reapplication.
+
+**Batch acceptance boundary:** PR metadata, four commit parents/diffs, merge commit structure, ancestry comparison, changed-file list and current-main recursive tree/blob comparison only. No tests or GitHub Actions were run; no package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, workflow, config, PR, branch or ref was changed.
+
+**Batch result:** PR #80 is reconciled. All four changed paths are present on current main; one retains the exact PR blob and three have evolved. No missing content and no duplicate application identified.
+
+**Next chronological action:** inspect PR #81, then continue ascending.
