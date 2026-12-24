@@ -3465,3 +3465,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, database, migration, preflight, real PII, index change, route, deployment or issue closure. No source/schema/policy/data changed. |
 | Next action | Continue §3C with the next unreconciled capability and current-main source/configuration wiring; keep contact identity design/cutover blocked pending owner-approved normalizer, full writer/reader inventory, review permissions/privacy and rollback. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (voice and external form ingress reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G129 and §13.1G132: voice transcription security/privacy boundary and external form webhook/purchase intake boundary reconciled. |
+| Voice | Event Core mounts optional `POST /api/voice/transcribe`; auth is service bearer or loopback-guarded trusted proxy; no Local Admin BFF/UI; audio is sent to OpenAI without handler persistence/logging; consent, provider terms, retention, CSRF/session and device acceptance remain open. D-12 stays OPEN. |
+| External form ingress | `POST /webhooks/forms/:provider` uses HMAC and transaction-scoped provider/submission idempotency; `/internal/leads` returns 410. Provider contract, timestamp/replay, rate limiting, consent and E2E remain open. External normalizer omits `request_type`; leads remain NULL/unresolved. |
+| Contact identity | §13.1G131 records provider/manual writer incompatibility and silent-attachment/PII duplication risks; no all-writer cutover or acceptance is authorized. |
+| Updated documents | Voice catalog commit `4a98a17afa03e47419d70c4c89c59a0ea1bf7731`; D-12 decision register commit `1203fa81501b191f204d431fb0662677657bf82a`; form catalog commit `4ba32848be2d0e6cf39cb65d9a7b38352b39d31b`; Event Core README commit `94db03ef766ce60dacd915eb32ffe308c883bbe5`; End-to-End Architecture Audit commit `8a135b51f42b2a56d5d445fc2d3c51449ac9a2ef`. All re-fetched and marker-verified. |
+| Updated inventory | §13.1G129 commit `13038d3acf364a32f48dd0cad09b4f68f2ec28e9`; §13.1G132 commit `0e4cb04efd621ed86381a371c2162b24e960bc1e`. Both re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No provider request, test, Actions, runtime, browser/device, secret access, network, database, migration or deployment. No source, secret, route, provider, data, policy, PR, branch or ref changed. |
+| Next action | Continue §3C with the next unreconciled current-main capability; verify contact read/detail/list routes and Local Admin BFF/UI parity against the current caller matrix, without assuming repository presence equals a user-facing contact workspace. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
