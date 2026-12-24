@@ -48,3 +48,21 @@ No definite UI payload-to-HTTP allowlist mismatch was found in the selected meta
 - No CI/GitHub Actions launched or rerun.
 - No PostgreSQL, migrations, browser acceptance, deployment or real data.
 - No claim of production readiness or runtime acceptance.
+
+
+## Current-main availability correction — 2026-12-24
+
+This document is explicitly a static trace of `feature/key-os-phase2-won-milestone-ui` using the historical UI/HTTP SHAs listed in §1. Its MATCHED rows describe that branch snapshot only; they do not establish current-main route or UI availability.
+
+Current-main source re-read establishes:
+
+- `first-slice-crm-runtime.mjs` does not import or construct `object-field-metadata-repository.mjs`, `record-page-layout-repository.mjs`, `record-page-widget-config-repository.mjs`, or either object-capability registry.
+- Current `crm-http.mjs` has no metadata field, record custom-value, page-layout or widget-config routes.
+- Current Local Admin BFF has no corresponding allowlist patterns; current app.js has no metadata editor, record-page layout editor or widget configuration UI.
+- `object-capability-registry.mjs`, `object-capability-registry-v2.mjs` and `object-capability-client-metadata-v2.mjs` are source-present, but v2 has no consumer and neither registry is selected as the canonical runtime/UI contract. The client projection is not an HTTP endpoint.
+- The v2 registry intentionally contains no role grants, record scope or authorization decisions. Capability metadata must never be treated as permission to read/write a record.
+- The v2 implementation document already records that v1 remains for compatibility/comparison, v2 is not wired, tests are authored but NOT_RUN, and catalogue query support is only partial. Those boundaries remain current.
+
+**Correct disposition:** KEEP this trace as branch-level payload/validation provenance and as a list of unresolved write-policy issues (`uiEditable` enforcement, record-value concurrency/idempotency and structured multi-select/JSON editing). Current-main metadata writes, saved-view management and record-page configuration remain **SOURCE ONLY / NOT_MOUNTED / NOT_ACCEPTED**. ADM-01 must not be reported as an active UI/API feature. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+No source, schema, route, BFF, UI, registry selection, permission, test, Actions, runtime, browser, database, migration or deployment was changed or executed.
