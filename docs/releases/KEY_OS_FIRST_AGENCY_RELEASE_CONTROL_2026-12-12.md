@@ -2625,3 +2625,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue the remaining architecture and audit document clusters, then finance/security/operations/research/strategy documents and the 29 archive assets. Preserve dated snapshots; add current-main notices only where their claims could be mistaken for present status. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (Event Core route source and BFF allowlist reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — owner-directed repository-wide file/document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G90: statically reconciled the current Event Core CRM handler, first-slice runtime composition, server/HTTP mounting, D-05 action policy, assignment/task repositories and Local Admin BFF route gate/allowlist. |
+| Current source evidence | `crm-http.mjs` 456-line blob `78342539c6dfb989189b54251260a24f052ea433`; `first-slice-crm-runtime.mjs` `c86e4663618bb48519ed4fb0397c5236093d2d3e`; Event Core `server.mjs` `92da6c7c5535bd75a90c0d3ae30365bcc936d84a`; `http-server.mjs` `79417a779fe8019febd2e472e51d3df87b077138`; BFF `event-core-auth-proxy.mjs` `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`; Local Admin `server.mjs` `c8ed169b618a1cb29562671b5e221e1fff5419f5`. |
+| Key correction | Current BFF has 15 explicit CRM patterns and includes assignment preview/commit, Buyer Matching writes and manager catalogue create/update. Older 76-pattern and “assignment absent / Buyer Matching and catalogue writes blocked” statements are stale. Contact detail remains Event-Core-only and is not exposed through Local Admin. |
+| D-05 result | Inspected first-slice assignment, interaction/follow-up, task-status, Buyer Matching and catalogue capabilities align with the owner-approved role/action/resource policy at source level. Task repository still returns description/created_by fields; field minimization and free-text classification remain open. No complete route × SQL predicate × response-field certification is claimed. |
+| Additional source gap | Dormant `createAuthenticatedCrmHttpHandler()` helper does not forward `buyerMatchingRepository`; active server composition bypasses that helper and uses `createFirstSliceCrmRuntime()`. Recorded as DEFER, not an active route failure. BFF path matching uses URL-normalized pathname; canonical raw-path hardening remains separate defense-in-depth review. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G90; final documentation commit `7a341dac743101d9cd8acc4efad144c24d81dd7c`; blob `d413fcdf803451a38017f0862d1c71614f32d379`. Re-fetched and verified. |
+| Specialist-document disposition | Keep D-05 and route matrices as evidence. Route matrix and Local Admin ↔ Event Core contract matrix require refresh if/when RC-0.3 is reauthorized; no specialist matrix was edited in this batch. |
+| Acceptance boundary | Static GitHub source/document inspection only. No tests, Actions, package installation, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment. No source, SQL, manifest, workflow, PR, branch or ref changed. |
+| Next action | Continue §3C documentation/configuration inventory with the next unreviewed security/architecture evidence cluster. |
+| Explicitly not authorized | No test/Actions execution, package installation, runtime/browser/database/migration/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER**; this entry does not reactivate it. |
