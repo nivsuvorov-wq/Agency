@@ -4808,3 +4808,17 @@ Merged-PR head inventory: 129 unique branch refs; 126 still exactly match their 
 Snapshot: main `431d941d47abffd27ed1b42632838b4aed6cc283`; candidate #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 13 behind / 60 changed paths. PR #213 remains Draft. No branch refs changed.
 
 Next: inspect only the two merged-PR branches whose tips advanced after merge (#145 and #10), then continue closed-unmerged PR-head reconciliation. Preserve all refs; no force-push, rebase or deletion.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G193: moved merged-PR branch tips)
+
+The two merged-PR branches whose current tips differ from their merged PR heads have now been reviewed:
+
+- **PR #145 — `feature/key-os-twenty-workspace-foundation`:** current branch is 12 commits ahead of the merged PR head and 0 behind it, with six changed paths. The post-merge additions are the workflow persistence line (044), its repository/acceptance tests and architecture drafts. Main contains the same 044 migration blob under `sql/deferred/pr150/`; current main repository, PostgreSQL acceptance and workflow assertions are substantially newer (52,044 vs 29,583 bytes; 107,634 vs 96,269; 29,424 vs 18,929). The roadmap/contract docs in the branch are older. No unique source path remains to port. Keep the branch as historical provenance.
+- **PR #10 — `security/voice-proxy-boundary-2026-10-31`:** current branch is one commit ahead of the merged PR head and 0 behind, changing only `.github/workflows/key-os-source-tree-ci.yml`. Main's workflow is newer and includes the isolated Postgres session-resolver path/acceptance; the branch's server implementation is older than main, whose voice-proxy guard is already present. No unique source delta remains to port. Keep the branch as historical provenance.
+
+Merged-PR head inventory remains 129 unique refs, 126 exact current tips and three moved refs (main, #145, #10). No deletion was performed.
+
+Snapshot: main `dde469e14f7c0310204f1733bcb8ebc4101a1202`; candidate #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 14 behind / 60 changed paths. PR #213 remains Draft.
+
+Next active item: BRANCH-SYNC-06 — continue the 63 closed-unmerged PR-head review in bounded groups, prioritizing branches not already superseded by later merged work. Preserve all refs; do not delete, rebase or force-push.

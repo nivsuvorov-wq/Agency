@@ -642,3 +642,15 @@ There are three duplicate-SHA groups across all 240 refs:
 3. `7a1d21498d91b272fccec1f797634e303dfea502`: `backup/pre-integration-docs-branch-2026-12-13` + `docs/key-os-crm-permission-sales-contract-2026-12-13`.
 
 The earlier G191 backup-only statement remains correct: 22 backup refs resolve to 21 unique SHAs, and every backup head is an ancestor of both main and #213. The three groups above describe all duplicate SHAs repository-wide.
+
+
+## 13.1G193 — merged PR heads that advanced after merge (2026-12-25)
+
+| Branch | Merged PR head | Current branch head | Post-merge delta | Current-main comparison | Disposition |
+|---|---|---|---|---|---|
+| `feature/key-os-twenty-workspace-foundation` (#145) | `27124329e1b2cd1e0f994f1a0991fbcebb117a45` | `3c7b016aace5870adf57135baac88ed989051be0` | 12 commits / 6 changed paths | 0 ahead? branch is historical; post-merge delta compared to PR head | KEEP; all workflow additions superseded by current main/PR150, migration 044 deferred |
+| `security/voice-proxy-boundary-2026-10-31` (#10) | `50b7194adcdd8acc8632e8cb762f70f632ad1376` | `5f4f06587af9ac061838ca6955d7c49729877a85` | 1 commit / 1 changed workflow path | 33 ahead / 8,033 behind / 19 changed paths against main at review | KEEP; current main workflow/server are newer; no source delta |
+
+Both branches were reviewed against their merged PR heads. #145's extra migration 044 is byte-identical to the deferred PR150 copy; repository/tests/docs are older than main. #10's only post-merge change is an older source-tree CI workflow; main has the later workflow and voice-proxy guard. Neither branch is a current implementation candidate. No branch was deleted or updated.
+
+Merged-PR head counts: 129 unique refs; 126 current branch tips still exactly match a merged PR head; the three moved refs are `main`, #145 and #10.
