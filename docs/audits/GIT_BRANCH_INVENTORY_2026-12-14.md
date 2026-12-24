@@ -471,7 +471,7 @@ All 13 open PRs remain Draft. Counts are metadata, not acceptance. No PR, branch
 ### Complete branch-ref check
 
 - Re-read all three GitHub branch API pages: 100 + 100 + 33 = 233 unique refs.
-- All 233 live branch names occur in the complete reference table. All 232 non-main branch head SHAs match the recorded 12-character SHA exactly. Only main advanced (the older full-table row recorded b7d78df2212d; G175's live snapshot then recorded bbb20b86; current main is bfef6bf).
+- All 233 live branch names occur in the complete reference table. All 232 non-main branch head SHAs match the recorded 12-character SHA exactly. Only main differs from the last complete per-ref SHA table (that table recorded b7d78df2212d; G175's later live refresh confirmed the 233-ref count but did not publish a new per-ref SHA table; current main at this comparison is bfef6bf). All 232 non-main live tips match the full-table SHA prefixes; no current live branch name is missing from the register.
 - No branch was missing, renamed or newly created in this refresh. Existing classifications remain valid as provenance classifications; they do not imply that every historical branch should be rebased or moved to main.
 
 ### Current open PRs
