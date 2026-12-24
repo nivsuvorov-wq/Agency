@@ -2273,3 +2273,18 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only updates to repository cleanup inventory and branch inventory. No source, SQL, manifest, workflow, tests, archive, PR, branch or ref was changed. |
 | Next action | Continue with PR #81, then resume the remaining closed-unmerged PR and repository-object reconciliation. Do not restart completed PR #151/#160 ranges or the PR #204 review. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |\n
+
+### Authoritative session checkpoint — 2026-12-24 (PR #81 reconciled; next PR #82)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `c23ff35cee1e508840f854f21966d95ff82460da`. |
+| Main after inventory update | `e725a47bed187fd0a915c01bcc19dd980a3eb173`. |
+| Completed | PR #81: three single-parent commits / three paths; added §13.1G37 to the repository cleanup inventory. PR is CLOSED / UNMERGED; all three changed paths are already represented in current main with evolved content. |
+| Key result | The minimum deal/cash register specification remains a project document, NOT OWNER-APPROVED. Current main's version is more complete than the closed PR branch, particularly around refunds/storno, partial receipts and double-deduction prevention. No reapplication is required. |
+| Acceptance | Static PR/commit/diff/ancestry/tree/blob/document inspection only. No tests, Actions, finance import, bank data, runtime or deployment. |
+| Changes made | Documentation-only update to the repository cleanup inventory. No source, SQL, manifest, workflow, test, archive, PR, branch or ref was changed. |
+| Next action | Inspect PR #82 and continue ascending. Keep the remaining closed-unmerged PR review open; do not restart completed ranges. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
