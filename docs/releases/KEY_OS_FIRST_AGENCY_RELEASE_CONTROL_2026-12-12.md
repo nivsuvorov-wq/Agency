@@ -2676,3 +2676,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document/test-source inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, bootstrap, deployment or network probe. No source, SQL, manifest, workflow, PR, branch or ref changed. |
 | Next action | Continue §3C inventory with the next unreviewed operations/security and configuration document cluster. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (operations and recovery readiness reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G93: reconciled operational capability register, master readiness history, Phase A audit, buyer-to-commission execution plan and PR #151 current-main disposition. |
+| Operational status | Backup/restore SEC-03 and observability/alerting SEC-04 remain NOT_AUDITED / NOT_ACCEPTED. Runtime supervision is source-partial only. AP-01 remains blocked; no accepted migration runner/DB role separation/restore rehearsal is evidenced. |
+| Attachment status | PR #151 current-main correction confirms S3 storage factory is not instantiated by Event Core server and AWS SDK dependencies are absent from current package metadata. Production private storage, ClamAV, retention, signed URL and recovery acceptance remain absent. Keep file storage unavailable for production claims. |
+| Logout correction | Capability-register ID-01 addendum says logout SOURCE_WIRED, but current source contradicts it: isolated `employee-logout-http.mjs` exists; employee-login runtime does not compose it; Event Core HTTP server has no logout dispatch; Local Admin BFF AUTH_ROUTES contains login only. Treat logout as NOT_WIRED / NOT_ACCEPTED. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G93; commit `861a312158240694d257915c6c8bcde459bc4a18`; blob `95a8de08e1c31acdfc8cb3e62211c586c6ce5388`. Re-fetched and verified. |
+| Document disposition | Keep capability register and master readiness control as historical references, not current status authorities. Keep Phase A audit, AP execution plan and PR #151 inventory with current-main addenda. No source or specialist document changed in this block. |
+| Acceptance boundary | Static source/document inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, backup/restore, S3, ClamAV or deployment. No source, SQL, config, manifest, workflow, PR, branch, ref, role, credential or deployment resource changed. |
+| Next action | Continue §3C with the next unreviewed deployment/configuration and observability source cluster; do not execute acceptance or operational drills. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/bootstrap/storage/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
