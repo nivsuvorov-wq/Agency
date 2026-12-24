@@ -9356,7 +9356,7 @@ No source, schema, route, BFF, UI, worker registry, permission, policy or data w
 
 **Disposition:** KEEP historical documents with dated current-main corrections; do not treat their old inbox claims as shipped capability. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
 
-## 13.1G125. Workflow trigger outbox, notification recipient semantics and calendar reminder producer chain — current-main reconciliation (2026-12-24)
+### G125 technical supplement — workflow trigger outbox, notification recipient semantics and calendar reminder producer chain (2026-12-24)
 
 **Scope:** compare enabled workflow trigger registry, domain audit writers, transactional outbox call sites, outbox relay, notification read-model recipient predicates, reminder queue producer/handler, deferred migration assets and current runtime composition. Static source/document review only.
 
@@ -9413,3 +9413,27 @@ The attachment subsystem is reusable implementation material, not a deliverable 
 **Disposition:** KEEP attachment repository/storage/scanner modules as dormant source; KEEP the architecture and capability boundaries; UPDATE the ClamAV guide's stale banner/recovery wording. Do not enable attachment functionality or collect sensitive files without owner-approved purpose, lawful basis, minimal scope, retention/legal-hold policy and full security/operations acceptance. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
 
 **Inventory integrity note:** the current file contains two headings numbered §13.1G123, with §13.1G124 preceding the later duplicate. Existing entries are preserved unchanged. This entry uses the next unoccupied identifier, §13.1G126; §13.1G125 is already assigned to supplemental historical notification claim corrections.
+
+## 13.1G127. Import/export, attachment download boundary and data portability — current-main reconciliation (2026-12-24)
+
+**Scope:** inspect Event Core CRM HTTP and runtime composition, Local Admin BFF allowlist/server/UI, attachment download primitive/storage adapter, CSV/XLSX/parser references, import/export donor plans, infrastructure portability guidance, authorization, privacy/retention and legacy external-consumer caveats. Static source/document review only.
+
+| Layer | Current-main evidence | Disposition |
+|---|---|---|
+| Event Core CRM HTTP | Current `crm-http.mjs` exposes principal/agent, lead, task, contact/catalogue and buyer-matching/shortlist paths; no CSV/XLSX import/export, bulk job, generated-file or portability route. | **NO IMPORT/EXPORT ROUTE**. |
+| Local Admin BFF | `src/event-core-auth-proxy.mjs` contains 15 explicit CRM route patterns; none is import/export or attachment download. It parses upstream JSON and caps responses at 262,144 bytes; no binary/streaming export transport. | **NO BFF ROUTE / JSON-ONLY**. |
+| Local Admin UI | Current authenticated `public/app.js` has no import/export controls or workflow. Local demo leads/tasks/events/audit endpoints return paginated JSON only. | **NO IMPORT/EXPORT UI**. |
+| CSV/XLSX import | No CSV parser or pipeline for staging, preview, mapping, validation, duplicate review, row errors, import history, idempotent batch commit or rollback/replay was found in the inspected app source. XLSX MIME acceptance in attachment validator is not spreadsheet parsing. | **NOT_IMPLEMENTED**. |
+| Narrow attachment download source | `crm-attachment-repository.mjs::createDownload` validates parent scope and `available` state, issues a short-lived URL through storage adapter and writes a `download_authorized` audit row. It is not constructed by current first-slice runtime, has no HTTP/BFF route and storage is disabled by default. | **SOURCE-ONLY / NOT_USER-ACCESSIBLE / NOT_GENERAL_EXPORT**. |
+| Form ingress / catalogue | Provider-specific form webhook handles a single submission; catalogue CRUD/search is not a Yandex Realty/feed importer. | **NOT_BULK_IMPORT**. |
+| Infrastructure portability | Design documents recommend containerized services, standard PostgreSQL/migrations, S3-compatible storage and independent copy/export outside host. | **DESIGN REQUIREMENT ONLY**; no user-level export, verified recovery/exit process or portability drill. |
+| Privacy and authorization | No approved general retention/legal-hold/export/erasure policy; free-text/native PII classification remains open. Export must mirror normal row and field scope and avoid raw metadata, credentials, storage keys and unrestricted audit payloads. | **POLICY GATES OPEN**. |
+| External legacy consumers | BI, spreadsheets, scheduled reports, integrations and operator SQL consuming legacy `responsible_id` remain outside the in-repository application-source scan (Issue #45 worksheet). | **SEPARATE COMPATIBILITY GATE / NOT CLOSED**. |
+
+### Consolidated disposition
+
+OPS-05 is **MISSING / NOT_IMPLEMENTED / NOT_AUTHORIZED** in the current first-slice application. No general CSV/XLSX importer, exporter, export job or user-level data portability workflow exists in the inspected Event Core/Local Admin surface. The narrow attachment signed-URL method is dormant source, not a mounted download endpoint. Infrastructure portability principles are not an application export or accepted backup/restore process.
+
+A future slice requires a named source/use case, canonical external IDs, staging/preview, explicit duplicate review (never auto-merge contacts), idempotent commit, row-level errors, provenance, permission-aware row/field projection, access audit, lawful purpose and retention/deletion rules. Do not build a generic ETL platform or raw database export during inventory.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, parser, import, export, browser, server, database, migration, backup, storage, provider, recovery drill or deployment was run. No source, schema, route, UI, data, policy, PR, branch, ref or object changed; no object was deleted. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
