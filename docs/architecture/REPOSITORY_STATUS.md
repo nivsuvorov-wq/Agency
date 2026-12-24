@@ -896,3 +896,14 @@ Disposition: KEEP root documentation and curated index; UPDATE Passport status c
 - INTERNAL_ONLY in spike documents refers to technical proof scope, not repository visibility. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 Disposition: KEEP all release artifacts, spikes and archive files. Current-main/status addenda only; no promotion, merge, deletion, artifact refresh, tests, Actions, ZIP extraction, DB, runtime or deployment.
+
+
+## 43. Candidate operational script and migration entry-point status — 2026-12-24 (G162)
+
+- Canonical Event Core migration entry point is npm run migrate → src/migration-runner.mjs, using the 25-entry manifest 001–025 and separate migration/runtime roles. No migration was executed; applied DB ledger remains UNKNOWN / NOT VERIFIED.
+- The package's test:migrations:postgres acceptance harness is stale: it hardcodes an expected 001–023 / 23-row ledger, while the current manifest contains 001–025 / 25 entries. Do not infer acceptance or run it until reconciled and authorized.
+- scripts/migrate-event-core.mjs is a separate legacy runner with a separate history table and environment guard; it is not the package migration command and no active caller was found in the current code search. Preserve pending provenance review; do not invoke as an alternative migration path.
+- Local Admin's db:migrate:internal directly invokes its draft migrator. That script checks only KEY_ALLOW_INTERNAL_MIGRATIONS=1 and presence of KEY_DATABASE_URL; loopback/database-name checks exist only in the separate acceptance shell wrapper. Direct package invocation bypasses those checks. This is not Event Core's canonical schema. Do not run this command or point it at any shared/production database.
+- verify-baselines.sh runs tests/build and overwrites tracked evidence snapshots; the historical V46.8 builder writes a generated artifact. First-manager bootstrap performs a local DB write after interactive confirmation. These were inspected only, not executed.
+
+No scripts, builds, tests, package installs, Actions, database, migrations, bootstrap, runtime, browser or deployment were executed. No source or configuration changed.
