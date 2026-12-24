@@ -175,3 +175,8 @@ The current bootstrap script (blob `e25f957379b5afc5baca3d1fc19c210538a3b3d3`) i
 ### Status
 
 Current repository/product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Configuration names and source validation are inventory evidence, not provisioned values or deployment approval. The config tests are authored and remain NOT_RUN. No runtime, server, test, database, migration, browser, deployment or network probe was run for this reconciliation.
+
+
+## Credential-delivery configuration boundary — 2026-12-24
+
+The source-only credential issue/delivery adapters optionally require `AUTH_CREDENTIAL_MAIL_RELAY_URL`, `AUTH_CREDENTIAL_MAIL_RELAY_TOKEN` and `AUTH_PUBLIC_APP_ORIGIN`. These are **not** part of the active 15-variable password-login runtime configuration and are not provisioned in current main. The credential runtime/issue handler is not composed by `server.mjs`, and no activation/reset route is mounted. Do not add relay values to production or expand required startup configuration until the owner authorizes the credential lifecycle and a concrete relay/recipient policy is approved. No email was sent and no provider was configured.
