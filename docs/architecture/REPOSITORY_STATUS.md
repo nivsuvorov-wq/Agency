@@ -873,3 +873,14 @@ No source, schema, route, policy, permission, test, workflow, branch, ref, PR, d
 - Disposition: KEEP workflows, package manifests, examples and compose files. Record blockers; do not modify workflows, lockfiles, sidecars, packages or secrets in this pass.
 
 No Actions, Node/npm, package installation, Docker, PostgreSQL, tests, runtime, browser, secrets, database or deployment was accessed or run. No config/source changed.
+
+
+## 42. Root documentation authority and navigation — 2026-12-24 (G160)
+
+- README, AGENTS, docs/INDEX and Working Agreement consistently designate Release Control as the sole active work order, Implementation Catalog as source/wiring authority, Source Manifest as a dated machine-readable snapshot, and Repository Cleanup Inventory as repository/PR provenance. No competing backlog/control document was found in the reviewed set.
+- All 36 internal links in docs/INDEX and all 9 README links resolve against the complete recursive main tree. Project Context Passport's 10 internal links resolve; business-plan/source/ is an existing empty directory, not a missing path. docs/INDEX is explicitly curated navigation, not a complete docs file list.
+- README/docs/INDEX already clarify that Source Manifest is a dated snapshot, not an automatically refreshed live mirror. No manifest rewrite is required for documentation-only commits.
+- Project Context Passport received a G160 clarification distinguishing module source presence from current runtime availability: calendar/showing routes are not mounted; deal lifecycle/document register remain deferred; Finance persistence primitives do not equal an API/workspace; CFO Cockpit is separate from Event Core.
+- CONTRIBUTING recommends short-lived branches and PR review; AGENTS/Working Agreement require Release Control-first work and prohibit unapproved branch/ref manipulation. The current session's direct-main contents updates were documentation-only and follow the prior inventory workflow; reconcile this process guidance before future nontrivial changes.
+
+Disposition: KEEP root documentation and curated index; UPDATE Passport status clarification only. No tests, Actions, runtime, browser, DB, migration, secrets or deployment were accessed.
