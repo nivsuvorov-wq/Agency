@@ -25,12 +25,21 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
    calls.push({sql,values});
    if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rowCount:0,rows:[]};
    if(sql.includes('pg_advisory_xact_lock'))return {rowCount:0,rows:[]};
+   if(sql.includes('SELECT parent_type,parent_id FROM key_crm_attachments WHERE id=$1::uuid')){
+    return {rowCount:1,rows:[{parent_type:attachmentParentType,parent_id:attachmentParentId}]};
+   }
    if(sql.includes("FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE")){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
    }
    if(sql.includes('INSERT INTO key_crm_attachment_audit'))return {rowCount:1,rows:[]};
    if(sql.includes('FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE')){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
+   }
+   if(sql.includes('FROM key_deals d')&&sql.includes('FOR SHARE OF d,l')){
+    return {rowCount:1,rows:[{id:dealId}]};
+   }
+   if(sql.includes('FROM key_calendar_event_properties ep')&&sql.includes('FOR SHARE OF e,l')){
+    return propertyWork==='showing'?{rowCount:1,rows:[{id:'calendar-event'}]}:{rowCount:0,rows:[]};
    }
    if(sql.includes('FROM key_deals d')&&sql.includes('WHERE d.id=$1::uuid')){
     const allowed=role==='manager'||(sql.includes('responsible_user_id=$2::uuid')&&values[1]===currentAssigneeId)||(sql.includes('booking_agent_id=$2::uuid')&&values[1]===bookingAgentId);
@@ -71,7 +80,7 @@ test('agent attachment list keeps actionable review feedback but omits internal 
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(Object.hasOwn(result[0],key),false,key+' must not be returned to agents');
  const sql=f.calls.find(call=>call.sql.includes('FROM key_crm_attachments WHERE parent_type=')).sql;
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(sql.includes(key),false,key+' must not be selected for agents');
- assert.match(f.calls.find(call=>call.sql.includes('FROM key_deals d WHERE d.id=$1::uuid')).sql,/responsible_user_id/);
+ assert.match(f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid')).sql,/responsible_user_id/);
 });
 
 test('former booking agent can list and download deal attachments but cannot upload or delete them',async()=>{
@@ -99,7 +108,7 @@ test('manager attachment list preserves the existing review and audit metadata p
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(result[0][key],baseRow[key]);
  const sql=f.calls.find(call=>call.sql.includes('FROM key_crm_attachments WHERE parent_type=')).sql;
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(sql.includes(key),true,key+' remains in manager projection');
- assert.doesNotMatch(f.calls.find(call=>call.sql.includes('FROM key_deals d WHERE d.id=$1::uuid')).sql,/responsible_user_id/);
+ assert.doesNotMatch(f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid')).sql,/responsible_user_id/);
 });
 
 test('agent property attachments require a property linked to the agent current assigned deal',async()=>{
@@ -156,10 +165,10 @@ test('attachment list rejects roles outside the first-slice scope before databas
  assert.equal(f.calls.length,0);
 });
 
-test('reassigned deal attachments are no longer visible to the previous agent',async()=>{
- const previous=fixture('agent','f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c');
+test('reassigned deal attachments remain readable only to current owner and immutable booking agent',async()=>{
+ const unrelated=fixture('agent','f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c',propertyId,'deal','deal',dealId,'e4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c');
  await assert.rejects(
-  previous.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId}),
+  unrelated.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId}),
   error=>error?.status===404
  );
  const current=fixture('agent',userId);
@@ -178,4 +187,47 @@ test('download authorization locks attachment availability against concurrent de
  assert.ok(download.includes('FOR SHARE'),'download authorization must hold a shared attachment lock');
  assert.ok(download.indexOf('FOR SHARE')<download.indexOf('storage.createDownloadUrl'),'attachment lock must precede URL issuance');
  assert.ok(download.indexOf("row.state!=='available'")<download.indexOf('storage.createDownloadUrl'),'availability must be checked before URL issuance');
+});
+
+
+test('download locks deal and lead before locking attachment and issuing signed URL',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async createDownload('),end=source.indexOf('async delete(',start);
+ const method=source.slice(start,end);
+ const parentLock=method.indexOf('authorizeParent(client,principal,reference.rows[0].parent_type,reference.rows[0].parent_id,false,{lock:true})');
+ const attachmentLock=method.indexOf('FOR SHARE');
+ const signedUrl=method.indexOf('storage.createDownloadUrl');
+ assert.ok(parentLock>=0&&attachmentLock>parentLock&&signedUrl>attachmentLock,
+  'parent/lead lock must precede attachment lock and signed URL issuance');
+ assert.ok(method.includes('attachment_parent_changed'),'attachment parent must be revalidated after acquiring locks');
+});
+
+test('delete locks deal and lead before locking attachment row',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async delete('),end=source.indexOf('async ',start+10);
+ const method=source.slice(start,end<0?source.length:end);
+ const parentLock=method.indexOf('authorizeParent(client,principal,reference.rows[0].parent_type,reference.rows[0].parent_id,true,{lock:true})');
+ const attachmentLock=method.indexOf('FOR UPDATE');
+ assert.ok(parentLock>=0&&attachmentLock>parentLock,
+  'parent/lead lock must precede attachment row lock');
+});
+
+test('upload completion locks parent and lead before claiming attachment row',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async completeUpload('),end=source.indexOf('async listReviewQueue(',start);
+ const method=source.slice(start,end);
+ const parentLock=method.indexOf('authorizeParent(client,principal,reference.rows[0].parent_type,reference.rows[0].parent_id,true,{lock:true})');
+ const attachmentLock=method.indexOf('FOR UPDATE');
+ assert.ok(parentLock>=0&&attachmentLock>parentLock,
+  'parent/lead lock must precede attachment claim lock');
+});
+
+
+test('attachment authorization locks the parent scope for metadata listing',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async list(principal,{parentType,parentId,limit=50}={})');
+ const end=source.indexOf('async createUploadIntent(',start);
+ const method=source.slice(start,end);
+ assert.ok(method.includes('authorizeParent(client,principal,parentType,parentId,false,{lock:true})'),
+  'listing must hold parent authorization locks through metadata retrieval');
 });
