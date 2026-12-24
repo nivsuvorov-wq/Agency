@@ -996,3 +996,15 @@ No tests/Actions, Node/npm, package installation, server, HTTP, browser, Postgre
 - Current CRM HTTP/BFF share only the bounded first-slice route family. Neither exposes calendar/showing, deal/document, Finance, attachments, workflow or global search; BFF also excludes contact list/detail, logout and MFA. Contact list remains 404.
 
 Test evidence must be classified by level; module presence or unit tests do not establish runtime capability. No tests, HTTP process, browser, PostgreSQL, DB, migration, worker, scheduler or deployment was run.
+
+
+## 48. Named-action, route/BFF and process-entrypoint trace — 2026-12-24 (G170)
+
+- authz.mjs contains 13 first-slice named actions. Lead create, assignment/reassignment, interaction/follow-up, task completion/cancellation, catalogue reads/writes and Buyer Requirement/shortlist writes have named-action checks (assignment delegates to the assignment runtime).
+- Lead list/detail GET handlers do not call authorizeAction even though lead.read.assigned and lead.read.agency exist in the action map. Task list/detail GET handlers do not call authorizeAction; task.read.visible is absent from the action map. Contact detail has no named action; D-05 contact.read.via_assigned_lead is absent. Buyer Matching GET checks role/repository scope but has no named read action or approved mapping. Existing repository SQL scope remains independent; these are policy-to-code traceability gaps, not proof of unscoped reads.
+- GET /api/crm/agents currently uses manager role + lead.assign action. No separate directory-read action exists.
+- Local Admin BFF auth allowlist exposes POST login only; CRM allowlist is the bounded first-slice family. Contact list/detail, logout/MFA, calendar/showing, deal/document, Finance, attachments, workflow and global search are excluded. Event Core MFA handler is deliberately a 404 mfa_deferred seam; logout handler source is not mounted.
+- Event Core package exposes start/migrate/tests/bootstrap commands. background-worker.mjs and job-scheduler.mjs are standalone process entrypoints without package start scripts or a current supervision contract.
+- Existing Authorization Route Scope Trace already records the same read-action gaps and G134/G137 corrections; Authorization Matrix Audit remains partial, not certification. G170 is a current-source cross-check, not a replacement for specialist traces.
+
+No new action grant, route, BFF, package or workflow change. No tests/Actions, Node/npm, HTTP, browser, PostgreSQL, DB, migration, worker, scheduler or deployment was run.
