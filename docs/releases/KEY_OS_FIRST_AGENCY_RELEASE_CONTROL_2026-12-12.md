@@ -974,3 +974,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 611–620 from Compare API page 61, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 29)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 611–620 in §13.1FC. Positions 601–610 are in §13.1FB. |
+| Evidence examined | Compare API page 61; all ten commit diffs; current-main attachment/deal repositories, CRM HTTP handler, Local Admin app/proxy, deferred migration status and canonical attachment architecture contract. |
+| Changes made | Added §13.1FC to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Repository-level manager-review methods exist but depend on deferred migration 059 and are not exposed in current-main HTTP/BFF/UI. The donor test/docs changes at 614/620 make manager approval mandatory for signed-contract confirmation, contradicting the canonical policy that review is optional and not a legal/signing gate. |
+| Dispositions | Keep optional review feature artifacts as donor-only; defer schema/routes/UI; reject mandatory signing approval at 614 and 620. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3 or ClamAV was run. |
+| Next action | Inventory global PR #151 positions 621–630 from Compare API page 62, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
