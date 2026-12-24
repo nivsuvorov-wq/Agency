@@ -522,3 +522,15 @@ Generic record browsing and metadata-driven relations are SOURCE-PRESENT / DEFER
 - Dormant relation `add/remove` source has no `key_audit_events` write; a `created_by/created_at` link row does not preserve removal history. Do not route it before relation mutation permission/audit policy is resolved.
 
 Historical route/caller matrices that mark these routes SOURCE_TRACED refer to an earlier feature-branch surface. Current-main contact route correction and this G134 boundary supersede those claims. Keep source and deferred SQL; do not delete or activate. No source/schema/route/BFF/UI/policy change, migration, test, Actions, runtime, browser, DB or deployment was made.
+
+### Contact relationships and linked-record PII projection — current-main reconciliation (2026-12-24, G134)
+
+The active first-slice runtime composes only `contact-scope-repository.mjs` for direct contact detail. It does not compose `lead-relations-scope-repository.mjs` or `crm-record-scope-repository.mjs`; `crm-http.mjs` has no generic `/api/crm/records` route or contact-leads route. The only direct contact endpoint remains Event-Core-only `GET /api/crm/contacts/:id`, agent-only through at least one currently assigned lead, with the minimized contact projection. The BFF does not expose it.
+
+Manager lead list/detail remains minimized and omits contact ID and direct contact PII. Agent task read includes `contact_id`/`lead_id` identifiers under the task-assignee OR current-lead-owner rule, but not contact name/phone/email; task visibility does not inherit contact/lead detail access. Treat contact IDs as linkable personal-data metadata.
+
+**Dormant source risk:** `lead-relations-scope-repository.mjs` has a manager branch that returns contact PII, interaction notes and task descriptions for agency leads. `crm-record-scope-repository.mjs` has a manager-wide contact projection and contact-to-leads helper; related-field projections can also return contact name/phone/email, while task/interaction projections include free text. Neither repository is composed or routed in current main. These are not current reachable capabilities, but must not be wired as-is because they exceed the owner-approved manager lead/contact separation and leave native/free-text field policy open.
+
+Migration manifest contains 009 and 020 relational-integrity entries; this is source-level schema evidence only, not proof of any target database's applied migration state. Contact-scope unit/PostgreSQL acceptance source includes shared-contact A/B visibility and unrelated-agent C denial, but tests remain NOT RUN.
+
+**Disposition:** KEEP narrow contact scope and minimized manager lead projections; KEEP generic/relationship repositories as dormant source pending dependency review; do not mount, route, delete, or widen access without explicit policy, action mapping, field projection and scope acceptance. CRM contact relations = PARTIAL / SOURCE-ONLY BEYOND FIRST SLICE / NOT RELEASE ACCEPTED.
