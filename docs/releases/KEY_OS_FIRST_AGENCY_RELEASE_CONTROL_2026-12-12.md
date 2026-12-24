@@ -2001,3 +2001,20 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only update to Release Control. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR merge/closure, branch deletion or ref rewrite. |
 | Next action | Continue ascending with PR #56; inspect each commit and final changed-file list against current main. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #56 reconciled)
+
+| Field | Verified current-main state |
+|---|---|
+| Main SHA before this checkpoint | `47d2cd05363c746de0bb1a3d0fd1c56e18dbe42d`. |
+| PR #56 | MERGED 2026-10-31; 5 single-parent documentation commits; 5 changed paths; merge commit `c4fcf27cc1b7854fc49bc5d38e5c96401c950cc0`. |
+| Decision recorded | D-03 is OWNER-DECIDED: native KEY OS employee accounts with individual login/password; Event Core owns credential verification and opaque server-side sessions; no external SSO/managed IdP dependency in the initial model. |
+| Explicitly still open | Login identifier (email vs assigned username), initial account provisioning, password enrollment/reset, MFA, session idle/absolute expiry, throttling/lockout, cookie/TLS/CSRF deployment details, secrets, backup and incident response. D-04 trusted-principal contract and HTTP integration remain OPEN. The decision does not authorize login endpoints, real credential processing or protected route activation. |
+| PR #56 paths vs main | All 5 paths exist: 3 exact blobs (`KEY_OS_IDENTITY_AND_TENANT_BOUNDARY_DRAFT_v0.1.md`, `KEY_OS_NATIVE_EMPLOYEE_AUTH_DECISION_2026-10-31.md`, and `KEY_OS_BUYER_CRM_IMPLEMENTATION_GAP_REPORT_DRAFT_v0.1.md`); 2 evolved (`REPOSITORY_STATUS.md` and `KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md`). Keep current evolved versions; no cherry-pick or rollback. |
+| Issue cross-check | Issue #33 remains OPEN. Its owner-approved no-auto-attach/no-auto-merge rule is consistent with the contact-identity spike; reviewer access, merge/unmerge, normalization, shared identifiers and migration/index strategy remain unresolved. |
+| PR #56 disposition | KEEP as owner decision and implementation boundary. D-03 closes only the authentication-model choice; it does not close D-04/D-05 or authorize runtime implementation. |
+| Acceptance | Live PR metadata, five commit parents/diffs, final changed-file list, current-main tree/blob comparison and Issue #33 state/body. Static inspection only. No tests, Actions, package installation, database, migrations, runtime, browser or deployment. |
+| Changes made | Documentation-only update to Release Control. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR merge/closure, branch deletion or ref rewrite. |
+| Next action | Continue ascending with PR #57 and subsequent PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
