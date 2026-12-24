@@ -382,3 +382,12 @@ The Phase A readiness audit remains a historical 2026-12-13 assessment. Its stat
 - The catalogue's external availability fields are source-level data/observations, not a guarantee of current inventory or transaction availability.
 - Runtime, Node tests, PostgreSQL acceptance, browser/E2E, security and deployment acceptance remain NOT_RUN. The product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 - Use the current main implementation catalog, source manifest, PR consolidation register and Release Control §3C for present status. Keep the 2026-12-13 tables as historical provenance.
+
+
+## Current-main correction addendum — 2026-12-24
+
+- PR #151 is CLOSED / UNMERGED, not open. Its head is a parent of octopus merge b6681b8cfafb1d1744c2ad120d2dc7727b3cf848, but the merge result retains only selected source blobs. deal-lifecycle-repository.mjs and its unit test are present on main; migration 061 remains under sql/deferred/pr151/; no deal-lifecycle HTTP route/runtime is mounted; the large PR151 Local Admin handoff UI is not in main. Calendar/showing donor work remains not mounted.
+- PR #187, still Draft, contains both complementary feedback grains: overall showing reaction plus next task through the existing atomic interaction/task command linked to the showing, and append-only per-property feedback. #185 is superseded by #187. #196 is an overlapping BLOCKED / DIRTY alternative; it is not the sole source of event-level reaction/next-task behavior.
+- The 23 PR151 research documents absent from main remain preserved in reachable branch history and are individually classified in the repository cleanup inventory. No branch or document was deleted.
+- These corrections do not change the audit's historical acceptance state: no Node tests, Actions, PostgreSQL, browser, runtime or deployment acceptance is claimed. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
