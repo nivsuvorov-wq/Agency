@@ -87,3 +87,16 @@ Static source and documentation retrieval only. Tests are `AUTHORED / NOT_RUN`. 
 ### Integrity validation refinement
 
 The persistence-plan builder now revalidates the full batch/line envelope rather than trusting a previously constructed object: provider/account/key-version consistency, archive key shape and digest, signed balances, statement period, line ordering, transaction fingerprint identity, dates, positive decimal amounts, currency/direction, UUID movement candidates, and the normalized line SHA-256 are checked again. It rejects actor mismatch and never accepts pre-confirmed provenance links. Candidate events are materialized as explicit `decision: candidate` plan entries only.
+
+
+## Current-main draft-path and availability correction — 2026-12-24
+
+The source-artifact path in §2 is stale. The path docs/finance/sql/drafts/080_tochka_statement_registry.sql.draft is not present in the current repository. The exact current-main artifact is:
+
+- candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr154/drafts/080_tochka_statement_registry.sql.draft
+- Blob: ad481320619e880462ca84d1e8dfd032484e091c
+- Its first-line contract says DESIGN DRAFT ONLY / NOT A MIGRATION / DO NOT APPLY.
+
+The file is under sql/deferred/pr154/drafts/, outside migration discovery and the active manifest 001–025. The pure persistence planner remains non-database code and returns persistenceEnabled=false; no runtime writer, repository, API, scheduler or bank connection is mounted. Current Finance remains source/schema primitives only and not mounted in Event Core/Local Admin.
+
+The old INTERNAL_ONLY / NOT_RELEASE_READY label in §9 is historical. Current status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Tests remain AUTHORED / NOT_RUN; no database, migration, bank provider, object storage, runtime or deployment acceptance exists. No draft SQL or source file was moved or changed by this correction.
