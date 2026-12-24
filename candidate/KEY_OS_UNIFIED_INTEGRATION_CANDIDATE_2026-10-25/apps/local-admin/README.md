@@ -19,11 +19,13 @@
 - При конфигурации `KEY_EVENT_CORE_URL` и `KEY_EVENT_CORE_ORIGIN` локальные demo API отключаются; приложение не должно писать CRM-данные в Local JSON.
 - При отсутствии этих двух переменных запускается только Local JSON demo mode на synthetic data.
 
-## Важный незакрытый интеграционный разрыв
+## Текущая граница интеграции
 
-В `src/event-core-auth-proxy.mjs` есть allowlist для `/api/crm/catalog/*`, а `public/app.js` уже вызывает эти endpoints. Но текущий route gate в `src/server.mjs` формирует `crmRoute` только для `/api/crm/me`, `/api/crm/agents`, `/api/crm/leads*` и `/api/crm/tasks*`. Каталог не передаётся в proxy. Поэтому UI каталога и Event Core API существуют, но сквозной запрос через Local Admin сейчас заблокирован на BFF. Не создавать каталог заново — исправить точный allowlist/routing gap и покрыть тестами.
+- Каталог застройщиков, ЖК и объектов сейчас проходит через BFF на уровне исходного кода: `src/server.mjs` включает `/api/crm/catalog/*` в Event Core route gate, а `src/event-core-auth-proxy.mjs` содержит отдельный method/query allowlist для catalog endpoints. Прежнее утверждение, что Local Admin блокирует каталог на BFF, устарело. Сквозная браузерная/сетевые приёмка в этой инвентаризации не выполнялась.
+- Отдельный `/api/crm/contacts` path по-прежнему не включён в Local Admin BFF allowlist. Наличие contact repository или Event Core handler не означает, что Local Admin предоставляет полноценный contacts UI/API.
+- Auth proxy разрешает только `POST /api/auth/login`; MFA enrollment/verify endpoints не входят в его allowlist. MFA-панели и функции в Local Admin UI остаются неактивными остатками прежней интеграции и не являются рабочей MFA-функцией при действующей owner policy `mfa_deferred`.
 
-Также текущий BFF router не проксирует отдельный `/api/crm/contacts` path. Наличие contact repository в Event Core не означает наличие полноценного contacts UI/API.
+Не создавать каталог заново: его route gate и proxy allowlist уже присутствуют в текущем main. Любое дальнейшее расширение contacts API/UI требует отдельной сверки контракта, авторизации и тестов.
 
 ## Запуск локального demo режима
 
