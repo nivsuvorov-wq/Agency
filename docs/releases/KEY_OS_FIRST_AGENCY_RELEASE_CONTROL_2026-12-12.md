@@ -972,3 +972,23 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Current-main/branch Finance tree and file reads; finance adapter commit diff; exact PR145 review blob comparison and current-main index check. Static only. |
 | Next action | Inspect archive/session/security branch group, including normalized ZIP/checksum provenance and CI workflow permissions. Then close out the remaining non-PR-head refs and proceed to 47 closed-unmerged PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24: PR #160 / #168 live merge reconciliation
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main |
+| State | ACTIVE |
+| Main SHA at this checkpoint | 70cb3fe9384b67adc2c8bd24cafe6e6688351867 |
+| Completed | Corrected the PR #151 Compare API pagination offset and removed duplicate continuation tables; §13.1FM preserves the corrected map. Added §13.1FN with PR #160/#168 live merge and file-level reconciliation. |
+| PR #151 / #152 | PR #151 direct commits 1–694, stacked PR #152 commits 695–716 and merge position 717 are reconciled. Do not restart or recount. |
+| PR #160 | CLOSED / MERGED; 336 commits, 87 changed paths; Compare API exposes all 336 (PR commits endpoint caps at 250); 14 internal merge commits. Current main has 48 exact PR-head blobs and 39 changed blobs; no changed path absent. Commit-level purpose inventory remains pending. |
+| PR #168 | CLOSED / MERGED; 43 commits, 14 changed paths; 1 internal merge. Current main has 3 exact PR-head blobs, 9 changed blobs and 2 absent donor paths. Catalogue migration 020 was reconciled as canonical 023; standalone donor MIGRATION_REGISTRY was not adopted. |
+| Merge ancestry | Both PRs entered main through octopus merge b6681b8cfafb1d1744c2ad120d2dc7727b3cf848, whose parents include main base, PR #151 head, PR #160 head and PR #168 head. Both branch refs remain at their merged heads; no deletion was performed. |
+| Current source state | Employee auth/CRM, catalogue repository/routes, buyer-matching and Local Admin catalogue UI/proxy are source-integrated. Local Admin still defaults to LocalJsonRepository without Event Core proxy configuration. |
+| Migration state | Main has manifest 001–025, 020_crm_history_integrity.sql, 023_real_estate_catalog.sql and a guarded manifest-backed migration runner. Migration 023 is registered, not proven applied. No DB or migration was touched. |
+| Acceptance | Node tests, PostgreSQL 16 acceptance, browser/E2E, Actions, runtime, S3/ClamAV and deployment remain NOT_RUN / NOT_ACCESSED. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
+| Documentation updated | AP00, AP01 and Phase A readiness historical snapshots now carry 2026-12-24 current-state addenda. Main implementation catalog and source manifest refreshed; manifest records 917 tracked files and current PR160/168 integration. PR consolidation register and branch inventory already carry merged status. |
+| Next action | Begin PR #160 commit-level purpose classification using Compare API, first 20 commits; then continue sequentially through all 336. After that, complete PR #168's 43 commit rows and reconcile any remaining file-level differences. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref deletion. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
