@@ -9067,3 +9067,17 @@ Static source/document inspection only. No tests, Actions, runtime, browser, dat
 - No project passport, source manifest JSON, source code, schema, package, route, permission, test, PR, branch, ref or data was changed.
 
 **Disposition:** KEEP README/AGENTS/INDEX/Working Agreement/Product Guardrails as coherent navigation and governance documents; KEEP the machine-readable manifest as a dated snapshot rather than overwriting provenance. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G113. Historical MVP integration register and stale route-mounting claims — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the historical 2026-12-13 MVP Integration Register and route-matrix statements against current-main Event Core composition, repository visibility, merged PR provenance and acceptance state.
+
+- The Integration Register's original private visibility, `NO CODE MERGED` and PR #137 source-mounting blocker describe the 2026-12-13 snapshot only. Current repository visibility is `PUBLIC`; product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Its own top notice records that PR #160 subsequently merged the integration line. The AP-00 current-main reconciliation records PR #160 and #168 merged through octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. PR/branch counts in the historical register remain bounded snapshots, not current totals or merge instructions.
+- Re-fetched Event Core `src/server.mjs` blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a`: it imports and composes `createEmployeeLoginRuntime` and `createFirstSliceCrmRuntime`, passes login/MFA/CRM handlers into `createKeyHttpServer`, and starts the server with those handlers mounted. Older route/security matrix claims that the active entrypoint mounts ingress/voice only are stale against this exact current source. No source rollback or unmount was performed.
+- Current-main catalog and Source Manifest identify manifest 001–025 and the source-composed login/CRM state. Migration application state remains UNKNOWN / NOT VERIFIED.
+- Source composition is not runtime acceptance. Node tests, PostgreSQL acceptance, browser/E2E, Actions, production runtime and deployment remain NOT_RUN / NOT_ACCESSED. The server startup banner identifies the product as internal and not production-ready; real client data and production use remain unapproved.
+- Updated `docs/integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md` with a current-main precedence section; commit `188f25afee9650410e6331fad8d2772eae81711a` is the resulting file blob and the section was re-fetched and verified.
+
+**Disposition:** KEEP the Integration Register as historical provenance with its current-main correction; do not rewrite old dated snapshots or resume its former merge sequence. Documentation-only. No source, SQL, manifest, config, route, permission, migration, test, PR, branch, ref or data changed; no tests, Actions, runtime, browser, database, migration or deployment was run. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
