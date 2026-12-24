@@ -379,3 +379,9 @@ The earlier contact-browser section describing generic record list/detail routes
 - The route does not explicitly invoke the named `contact.read.via_assigned_lead` action key. Repository role/SQL scoping exists, but D-05 action wiring remains a consistency gap.
 
 Do not infer a contact workspace or manager contact browser from the historical caller matrix. No route, role, permission, UI or source was changed.
+
+## Current-main generic record and relation caller correction — 2026-12-24 (G134)
+
+The earlier feature-branch sections describing generic record browser, contact-leads widget and record relation UI are not current-main callers. Current `app.js` has no verified authenticated call path for `/api/crm/records`, `/api/crm/leads/:id/relations`, `/api/crm/records/:object/:id/relations` or `/api/crm/contacts/:id/leads`; current BFF allowlist has no corresponding route patterns. Current Event Core HTTP does not dispatch these routes.
+
+The source repositories and related query helpers remain isolated; their relation schema files are deferred under `sql/deferred/pr151/`, outside active manifest 001–025. Do not treat generic record pages, contact-linked leads, relation widgets or relation filters as user-facing current-main features. Do not widen BFF or UI access before owner-approved contact PII, row-scope, mutation-audit and migration gates are resolved. No caller, BFF route, UI or source was changed.
