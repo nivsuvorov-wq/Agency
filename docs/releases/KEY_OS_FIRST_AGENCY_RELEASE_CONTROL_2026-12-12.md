@@ -3430,3 +3430,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/README review only. No tests, parser invocation, bank API, S3, storage, network, database, migration, import, export, payment, reconciliation or deployment. No code, schema, credentials, provider, data or route changed. |
 | Next action | Continue §3C with the next unreconciled capability and exact current-main source/configuration wiring; keep external `responsible_id` consumer verification separate until its evidence is available. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (legacy assignee compatibility reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G128: legacy `responsible_id`, canonical `responsible_user_id`, migration 017, assignment runtime/HTTP/BFF and external consumer compatibility reconciled. |
+| Legacy field | `responsible_id` remains in migration 001. Migration 004 preflight reads it; migration 004 one-time backfill maps only UUID-shaped values matching current users into `responsible_user_id`, preserving legacy text. No current application source read/write was found under Event Core `server/src` or Local Admin `src`. |
+| Current assignment | Active migration 017 supplies assignment versions/history/receipts. Runtime, CRM HTTP GET/POST assignment route and Local Admin BFF allowlist are present. Command writes `responsible_user_id`, task assignees, history, receipt and audit; no legacy dual-write and no workflow outbox append. |
+| External compatibility | Issue #45 remains OPEN. BI, reports, spreadsheets, exports, warehouse, integrations, scripts, ad-hoc SQL and operator procedures remain NOT CHECKED OUTSIDE REPOSITORY. Preserve `responsible_id` unchanged. |
+| Updated documents | External consumer worksheet `f17b7d32c330f501f443d0c1983e194a5de30556`; assignment schema reconciliation `cf711be6b646760bf599e496725915cd55cfd448`; assignment writer inventory `a6529ed8b4e789ec96004f48d602c05fd00b78fb`; CRM release-gate register `f43cc61afdc96185a686ba7f7faf2f1f11f45fec`; Repository Status `f0c49dc16081df4dd222d97cc97600230281805e`; current implementation baseline `3df26123415eb78ce78f2058721ae7b12688e93c`; main implementation catalog `8902461df81056b96e1b20751e0394161d7eb206`; assignment JSDoc-only correction `ab870aeab8f8924341c13e97db06d550b263edd8`. |
+| Updated inventory | §13.1G128; commit `7c0c524058204cc072af53093884bc32c5ac1a22`; read-back verification pending. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, PostgreSQL, migration, preflight execution, production data, issue closure, route activation, browser, runtime or deployment. No schema, policy, route behavior or data changed. |
+| Next action | Continue §3C with the next unreconciled current-main capability; keep Issue #45 external verification open until actual reporting/integration/operator owners provide evidence. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
