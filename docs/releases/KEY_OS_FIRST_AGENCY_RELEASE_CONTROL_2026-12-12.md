@@ -1139,3 +1139,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Added §13.1FG to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application/runtime code, SQL, active configuration, branch, ref or PR was changed. |
 | Next action | Inventory global PR #151 positions 651–660 from the exact ordered ancestry after ed4fd1b, then continue through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 33: PR #151 positions 641–650)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 641–650 in §13.1FF of REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. |
+| Evidence examined | Compare API page 64 (base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, head 1fa2084685d6b5cb7eb2436139e1cf3542be9880; 717 total commits); all ten commit diffs; exact current-main candidate blob SHAs for positions 641–642; candidate UI/test blob comparison for positions 643 and 645; canonical attachment architecture and PR #151 implementation inventory. |
+| Key findings | Positions 641–642 are already present in the tracked candidate snapshot. Position 643's upload-intent response fix is donor-only and absent from the current-main candidate file. Position 645 adds a rejected mandatory manager-review signing gate. Positions 644/646–649 contain candidate documentation/status claims that conflict with canonical current-main qualifications. Position 650's research addendum is in main but requires reconciliation of candidate-source presence versus active runtime integration. |
+| Sequence correction | Inventory contains duplicate §13.1FE headings: the first is positions 621–630; the second repeats those same ten SHAs but mislabels them 631–640. Do not count the second entry as a new batch. A dedicated documentation consistency pass remains required; no historical sections were deleted or rewritten in this continuation. |
+| Changes made | Added §13.1FF to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md (commit ccc843169ad10d366b16f58e122ebdfe69411304). This checkpoint records the completed step. No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Verification | Static commit/diff/blob and document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 651–660 from Compare API page 65, preserving the exact base/head SHA sequence. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
