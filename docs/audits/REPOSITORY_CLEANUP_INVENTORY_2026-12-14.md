@@ -4289,3 +4289,32 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the record-page instanceId source/test fix as SOURCE PRESENT / SCHEMA DEFERRED. Keep the recursive filter-tree UI changes as candidate-only; correct the audit/roadmap claim after a bounded source reconciliation. Do not mark WP-02 complete. No code, tests, Actions, runtime, browser, database, migrations or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 451–460 from Compare API page 5.
+
+
+
+### 13.1EM — Multi-property showings and donor-first implementation strategy (global PR #151 positions 451–460)
+
+**Scope:** Compare API page 5 positions 451–460, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `1b713553d537d5afa364aba54d058863463ae3d9`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 451 | `47bf670a170f02c3c86ebad42667bea220d10f78` | Adds WP-02 record-page/fields/relations checkpoint to the master roadmap. | KEEP / PRESENT IN MAIN — roadmap points to the record-page audit and preserves the next static API/repository/SQL reconciliation gate. |
+| 452 | `6b14fd38aaa64df644a8066b167e0b99287bce32` | Adds migration 057, a junction table for multiple canonical properties per showing event. | KEEP AS CANDIDATE / DEFERRED — migration 057 is under `sql/deferred/pr151/`, outside active manifest 001–025. |
+| 453 | `6c214857fce279fb394bca739536354b1e976977` | Extends the calendar-event repository to validate, persist, read and audit multiple property targets. | SOURCE PRESENT / SCHEMA DEFERRED — current-main `crm-calendar-event-repository.mjs` contains `propertyIds` handling and reads/writes `key_calendar_event_properties`; migration 057 and showing-integrity prerequisites remain deferred. |
+| 454 | `bcceddb033162c23c0282132f2d9dc57a40a21fd` | Adds project names to the property catalogue list projection. | KEEP AS CANDIDATE / NOT PORTED — current-main `real-estate-catalog-repository.mjs` does not expose the `project_name` projection expected by the branch test. |
+| 455 | `17187d761cd81ee7c5f8518864b629b0ba7cf14b` | Extends the calendar event creation HTTP payload with `propertyIds`. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-http.mjs` has no matching calendar create payload field/route contract. |
+| 456 | `de06feeaf3ec767c47347e508d8a91fcf27b3d30` | Adds multi-property state and selector to the Local Admin calendar composer. | KEEP AS CANDIDATE / UI NOT PORTED — current-main `apps/local-admin/public/app.js` has no `propertyIds` selector or calendar event-purpose composer fields. |
+| 457 | `d2cb9530bc539dc840a2ff12fd43be27c0b297e3` | Keeps calendar loading available when the property catalogue fails and sends property IDs only for showing events. | KEEP AS CANDIDATE / UI NOT PORTED — current-main `app.js` has no property-options load/fallback or multi-property request payload. |
+| 458 | `b382b66d8dc825e13b1b1ce2abdf744b7ebba12e` | Adds source-contract tests for migration, repository, HTTP, catalogue and UI multi-property behavior. | TEST PRESENT / SOURCE MISMATCH — current-main `crm-calendar-event-properties.test.mjs` exists and expects these layers, but the current HTTP, catalogue and UI source do not satisfy the asserted patterns. Test was not run. |
+| 459 | `2a928d32d7c7658d26f452c42e0e7ede65ec9b85` | Corrects the UI payload assertion in the multi-property source-contract test. | TEST PRESENT / SOURCE MISMATCH — the corrected assertion remains in the current test, but current-main `app.js` still has no matching property payload. |
+| 460 | `e609ed51302861b019041a1f99c89d8f4906b301` | Changes the master roadmap to make Twenty the primary platform/CRM donor and Topnlab the real-estate domain donor, subject to AGPL source-reuse prohibition. | KEEP / PRESENT IN MAIN — records the owner-approved donor-first method and legal boundary: independently implement compatible behavior; do not copy AGPL source or embed Twenty runtime/package. |
+
+**Current-main integration state:** the calendar repository contains the property-link implementation, but the migration is deferred and the API, catalogue projection and Local Admin composer are not aligned in current main. The branch source-contract test is present and checks these layers; static comparison shows expected symbols absent from current HTTP/catalogue/UI files. Treat this as BACKEND REPOSITORY SOURCE PRESENT / MIGRATION DEFERRED / HTTP NOT PORTED / CATALOGUE LABEL NOT PORTED / UI NOT PORTED / TEST NOT RUN.
+
+**Product cardinality decision:** one client showing remains one calendar event, even when multiple properties or ЖКs are presented. The junction table is the correct bounded model if/when activated; do not create one event per apartment or a separate `key_showings` aggregate. Property records remain canonical, and a property's parent project is derived from `project_id`.
+
+**Donor-strategy decision:** Twenty is the primary platform/CRM architecture donor; Topnlab supplies real-estate domain behavior. The licensing boundary remains binding: transfer behavior and architecture through independently implemented KEY OS code, not copied AGPL source or an embedded Twenty runtime. This strategic roadmap does not replace Release Control or the user's full-repository/main reconciliation objective.
+
+**Batch result:** retain the repository property-link implementation as candidate source, defer migration 057, and classify HTTP/catalogue/UI as not ported. Retain the donor-first master roadmap. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 461–470 from Compare API page 5.
