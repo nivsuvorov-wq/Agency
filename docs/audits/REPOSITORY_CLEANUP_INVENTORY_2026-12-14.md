@@ -4766,3 +4766,38 @@ This table covers the recently relevant supersession cluster only; the remaining
 - #181/#182 are each deeply diverged from current main and remain draft, dependent PRs. #204 is their later reconciliation layer, not a direct merge candidate.
 - No tests, Actions, PostgreSQL, migrations, runtime, browser, deployment, PR changes, branch changes or deletions were performed.
 - **Next action:** inspect #183 and #184 BFF/UI changes against current main, then #186/#187, and reconcile #196 separately. Preserve the archive snapshot and keep AP-01 migrations deferred.
+
+
+## 13.5. Calendar/showing stack review — PR #183 and #184 (2026-12-24)
+
+**Comparison base:** exact main SHA at review `dbbe1938e3a21dbb61559a634021ed834d1f3d60`. Main advanced through documentation-only commits after this source-comparison base.
+
+### PR #183 — Local Admin BFF calendar allowlist
+
+- Open / Draft; 7 commits, 2 files; head `f1615e1fb336d5b235a0cbd77f5fcd38d3bda63a`; base is #182 head.
+- Compare current main...#183: **diverged, 48 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Current-main `event-core-auth-proxy.mjs` blob `56fc3efc` does not contain calendar routes. #183's blob `3618ca02` adds the explicit calendar allowlist; the paired proxy test blob `a191b580` adds forwarding, query/method rejection, unknown-subpath and CSRF assertions.
+- Scope is limited to loopback BFF transport. It does not provide calendar UI, activate migrations or make the calendar operational. Its own description requires #180–#182 acceptance and separate browser UI work. Tests were not run.
+- **Disposition:** **KEEP AS STACKED BFF DONOR; DO NOT MERGE INDEPENDENTLY.** Review only after the Event Core calendar route and schema/runtime prerequisites are reconciled. Preserve strict allowlist and mutation CSRF behavior; do not broaden to wildcard paths.
+
+### PR #184 — Local Admin calendar workspace
+
+- Open / Draft; 32 commits, 11 files; head `d8064c432c20067ba9574026b6f83593ed6f5dce`; base is #183 head.
+- Compare current main...#184: **diverged, 80 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Current-main Local Admin `public/app.js` blob `6d307723` has no calendar view. #184's blob `8c7740b0` adds the calendar workspace; the new `calendar-ui-contract.test.mjs` exists only on the candidate branch (blob `91b41577`). The BFF allowlist is inherited from #183 (blob `3618ca02`); current main's BFF blob `56fc3efc` lacks it.
+- Candidate UI is bounded: 42-day range, on-demand calendar loading, purchase-lead-only meeting/showing creation, currently available property selection, event completion/cancellation, attendance and attendee responses. It explicitly says calendar actions do not reserve developer inventory and reminders remain disabled.
+- The PR adds/retains a root migration 030 path from the older #181 sequence; this is superseded by #204's deferred attachment-first AP-01 sequence. It also keeps shortlist status transitions read-only pending owner approval. Do not silently enable status mutation.
+- Its own description states that #180–#183 must be accepted first, Node/PostgreSQL/browser/CI acceptance has not run, and the calendar is not an accepted operational feature.
+- **Disposition:** **KEEP AS STACKED UI DONOR; DO NOT MERGE INDEPENDENTLY.** Preserve the explicit product boundaries, 42-day limit, purchase-lead/property checks and read-only shortlist status. Reconcile UI against the later #204/#187 route contracts and do not activate root migration 030.
+
+### Current-main integration gap
+
+The current-main tree already contains a baseline calendar repository file, but the inspected main blobs have no calendar HTTP routes, no runtime composition, no BFF allowlist and no Local Admin Calendar view. Thus the feature is not complete merely because the repository source exists. PRs #182–#184 are successive candidate layers, each stacked on the prior dependency and all deeply diverged from current main.
+
+### Result and next action
+
+- #183: preserve narrow BFF route allowlist and proxy tests as candidate donor.
+- #184: preserve Calendar UI and its contract test as candidate donor, including the explicit non-reservation, disabled-reminder and read-only shortlist boundaries.
+- #183 is 48/878 and #184 80/878 relative to current main; neither is a direct merge candidate. No Node, PostgreSQL, browser, Actions or runtime acceptance was run.
+- No PR, branch, ref, source file, SQL, manifest or configuration was changed.
+- **Next action:** inspect #186 shortlist-to-calendar handoff and #187 showing-feedback integration, then review #196 as a separate divergent candidate. Preserve the archive snapshot and keep AP-01 SQL deferred.
