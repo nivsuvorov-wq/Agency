@@ -445,3 +445,16 @@ Migration 017 is active in manifest 001–025 and provides assignment versions, 
 - Consent, lawful basis, purpose limitation, provider data-processing terms, retention/deletion, user disclosure, CSRF/Origin/session integration and device/browser acceptance remain open. D-12 remains OPEN.
 
 **Status:** HTTP_HANDLER_MOUNTED / OPTIONAL_SERVER_SIDE_ONLY / NO_LOCAL_ADMIN_UI_OR_BFF / AUTH_AND_PROVIDER_NOT_ACCEPTED / PRIVACY_POLICY_OPEN. Do not treat route presence as a user-facing or production-ready transcription capability. No provider call, test, Actions, runtime, browser, source, secret or deployment was performed.
+
+
+### Current-main contact API and Local Admin surface boundary — 2026-12-24
+
+The contact repository is composed, but the current contact capability is narrower than the historical contact-browser/generic-record matrix suggests:
+
+- Event Core exposes only `GET /api/crm/contacts/:id`. It calls `contactRepository.getContactForAssignedLead(principal, contactId)`; the repository requires an active `agent` principal and an EXISTS lead whose `responsible_user_id` equals that agent. It returns only `id,name,phone,email,created_at,updated_at`; attribution and raw metadata are excluded.
+- `GET /api/crm/contacts` returns 404. There is no `GET /api/crm/contacts/:id/leads` route and no generic `/api/crm/records` list/detail route in current `crm-http.mjs`.
+- The Local Admin BFF allowlist has no contact or generic-record route; current `app.js` has no contact-list/detail/widget caller. It shows contact fields inside an agent's lead detail; the manager lead view withholds them and displays the assigned-agent boundary.
+- No manager contact-detail endpoint or contact search/list is mounted. The direct Event Core detail endpoint is not exposed through Local Admin.
+- The HTTP route relies on repository-level active-agent and assigned-lead checks; it does not explicitly invoke a named `contact.read.via_assigned_lead` action. This is a D-05 action-matrix consistency gap, not evidence that the SQL assignment scope is absent.
+
+**Correct status:** contact repository = COMPOSED; direct Event Core detail = AGENT_ONLY / ASSIGNED_LEAD_SCOPED / MINIMIZED; contact list/search = NOT_IMPLEMENTED; Local Admin contact workspace/BFF = NOT_MOUNTED; manager direct contact detail = NOT_AVAILABLE; named action wiring = GAP_REQUIRES_RECONCILIATION. Do not count the historical contact browser/widget as current capability.
