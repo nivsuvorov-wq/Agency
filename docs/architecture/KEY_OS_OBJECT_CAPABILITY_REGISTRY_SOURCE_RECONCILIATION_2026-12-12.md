@@ -119,3 +119,14 @@ The lead saved-view column declaration was corrected: `email` is not an allowed 
 This is still a server-source parity layer, not a central registry migration. The existing source modules remain authoritative for their own behavior. The registry does not yet drive HTTP allowlists, saved-view validation, Local Admin, or permissions.
 
 **Verification status:** test assertions authored only; not executed. No runtime, browser, DB, migration, deployment, or GitHub Actions work performed.
+
+## Current-main reconciliation — 2026-12-24
+
+The branch name in the header records the original audit context. Current main retains the source-derived metadata exports and parity-test design described in §7, but this remains a non-authoritative parity layer:
+
+- The live source modules remain authoritative for their own behavior: CRM HTTP route handlers, saved-view repository, record-scope repository, lead-scope repository and record-page widget registry.
+- The exported capability metadata and parity test do not drive HTTP allowlists, permission checks, Local Admin, saved-view validation or command dispatch. Do not describe this as a central registry migration or as runtime policy enforcement.
+- The current Implementation Catalog, Source Manifest, D-05 action matrix, role/record-scope matrix and current HTTP source govern current capability and authorization claims. Catalogue detail GET and manager/agent visibility must be checked against those current sources, not inferred from repository-level access.
+- Test assertions remain authored but NOT_RUN. No runtime, browser, DB, migration, Actions or deployment acceptance is claimed.
+
+**Disposition:** KEEP as a source-parity audit/reference. Do not promote the registry to an authority or expand permissions from its metadata.
