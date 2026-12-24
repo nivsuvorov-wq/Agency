@@ -166,3 +166,32 @@ The worker handler inventory must be distinguished from an operational notificat
 - `crm-notification-repository.mjs` is not composed; current CRM HTTP and Local Admin BFF/server/app have no notification route or inbox UI. Its query dependencies include deferred calendar/workflow tables and `key_notification_receipts`, which is not defined in active migrations 001–025.
 - The handler writes an in-app notification record only. No email/push/provider adapter, notification delivery attempt, user-visible inbox or external delivery acceptance is established.
 - Consequently, registered handler source is not proof of a functioning reminder or notification workflow. No worker/scheduler process, database, test or browser was run.
+
+## Current-main producer and recipient reconciliation — 2026-12-24 (G125)
+
+This addendum supersedes the earlier §8/producer-coverage statements that described the five registered audit events as outbox-wired. Direct source re-read distinguishes **domain audit producers** from **transactional outbox producers**:
+
+- `manual-lead-repository.mjs` writes `lead.created.manual` to `key_audit_events`; it does not import/call `createWorkflowTriggerOutboxRepository` or append an outbox row.
+- `crm-repository.mjs` writes `interaction.recorded` and `task.created` audit rows in the interaction/next-task transaction; it does not append outbox rows.
+- `lead-assignment-repository.mjs` writes `lead.assigned`, `lead.reassigned` and `task.reassigned` audit rows; it does not append outbox rows. `task.reassigned` is not in the five-entry trigger registry or migration 040 allowlist.
+- The only current source call site found for `createWorkflowTriggerOutboxRepository` outside its own module/tests is `crm-showing-feedback-repository.mjs`, which appends property-feedback audit events. That repository is not composed by current `first-slice-crm-runtime.mjs`; its event family is admitted only by deferred migration 064, following deferred outbox migration 040.
+- `crm-workflow-trigger-outbox-repository.mjs` implements `appendFromAuditEvent` and `enqueuePending`, but neither is called by the mounted first-slice runtime. The worker registers neither `crm.workflow.trigger.dispatch.v1` nor `crm.workflow.execute.v1`.
+
+Therefore the five registry entries have **AUDIT_EVENT_SOURCE_PRESENT / OUTBOX_APPEND_NOT_WIRED** on current main, not transactional outbox producer coverage. Migration 040 is deferred under `sql/deferred/pr151/`; migration 064 is deferred under `sql/deferred/pr154/`. The active manifest remains 001–025. Do not rely on the earlier matrix rows marked COVERED as proof of outbox persistence or dispatch.
+
+### Notification projection: actual recipient and schema semantics
+
+`crm-notification-repository.mjs` is a derived inbox projection, not an event-delivery consumer. Its 14 concurrent query branches derive assignment/reassignment, manager task-status changes, task reassignment/creation/due signals, workflow notifications, calendar invitations/responses, reminder rows, first-response SLA, showing completion/attendance/follow-up/no-show and actor read receipts.
+
+- Agent-specific rows are selected by authenticated actor UUID against the prior/current lead assignee, task assignee, calendar attendee, reminder actor, workflow recipient or showing responsible agent as applicable.
+- Manager-only branches include agent task-status changes, team-wide due/first-response/showing predicates and operations/KPI summary signals when optional repositories are injected. Manager read receipts remain scoped to the manager actor.
+- `markRead` writes `(principal.userId, notification_key)`; it does not prove that the key belongs to a currently visible inbox item before recording the receipt. This is a bounded receipt-poisoning/abuse-hardening caveat, not evidence of cross-actor receipt writes.
+- The list uses `Promise.all` across all branches. It is not a partial-degradation read model: missing any referenced table/column rejects the list. Current query dependencies include deferred 030 receipts, 031 workflow policies, 032 workflow notifications, 035 calendar events/attendees, 036 reminder rows and 054 showing columns, in addition to active CRM tables. Consequently it cannot execute against active manifest 001–025 alone.
+
+### Calendar reminder producer/handler chain
+
+`crm-calendar-event-repository.mjs` contains a direct producer: on event create and update, it enqueues 24-hour and 1-hour `calendar.meeting_reminder.v1` jobs for each attendee through the existing background-job repository using the same transaction client. This is **queue producer source present**, not an outbox path. The calendar repository is not composed in the current first-slice runtime and current CRM HTTP has no calendar route, so the producer is not reachable through the mounted first slice.
+
+The worker registers the reminder handler. The handler re-reads event version/status/start and attendee response; stale, cancelled, changed-version, past or declined-attendee jobs no-op. A valid job inserts one deduplicated row into `key_calendar_reminder_notifications`. This is in-app database persistence only; no email/push/SMS/messenger adapter is invoked. Migrations 035/036 are deferred under `sql/deferred/pr151/`; the calendar repository also uses showing/property columns and tables from deferred 054/057 and active catalogue 023. No calendar route/UI, schema acceptance or process deployment is established.
+
+**Disposition:** update the prior producer matrix from COVERED to AUDIT_ONLY / OUTBOX_NOT_WIRED for the five registered events; retain the isolated showing-feedback outbox source as UNMOUNTED / DEFERRED_SCHEMA. Keep notifications as SOURCE_PRESENT / NOT_MOUNTED / SCHEMA_INCOMPLETE. Keep calendar reminder producer and handler as SOURCE_PRESENT / NOT_REACHABLE_FROM_FIRST_SLICE / IN_APP_ONLY. No source, SQL, manifest, route, policy, test, PR, branch, ref or data changed; no tests, Actions, worker, scheduler, database, migration, browser, provider or deployment was run.
