@@ -974,3 +974,14 @@ No SQL, tests, Actions, Node/npm, package installation, database, migration, run
 - Event Core test inventory includes 122 *.test.mjs, 2 *.acceptance.mjs, 21 PostgreSQL assertion helpers and 2 PostgreSQL acceptance entry files. Default npm test selects *.test.mjs only; Argon2 and PostgreSQL acceptance use separate commands. Local Admin has 20 *.test.mjs files. These are authored tests, not evidence of a current passing run.
 
 No tests/Actions, Node/npm, package installation, server, HTTP, browser, PostgreSQL, database, migration, worker, scheduler, provider or deployment was run. No source, schema, route, policy, package or workflow changed.
+
+
+## 46. Dormant module composition and default-suite consistency — 2026-12-24 (G168)
+
+- Event Core active composition remains limited to login/session, first-slice CRM (lead/task/contact scope, interaction, assignment, manual intake, employee directory, catalogue and Buyer Matching), external-form ingress and voice transcription. Local Admin is a loopback UI/BFF and synthetic Local JSON demo when unconfigured; its PostgresRepository is not constructed by server.mjs.
+- Calendar/showing, deal lifecycle/document register, Finance, attachments/storage/scanner, global search, workflow/outbox/effect, metadata/relations/record pages, background worker/scheduler and credential lifecycle modules remain source-only/dormant unless the Implementation Catalog records a specific mounted surface. Do not infer runtime from tests or module existence.
+- Several older route maps have current-main corrections: BUYER_JOURNEY_VERTICAL_TRACE (G154) and FINANCE_UI_BFF_EVENT_CORE_CONTRACT_AUDIT explicitly restrict old claims to their historical feature branch. MASTER_READINESS_AND_IMPLEMENTATION_CONTROL is marked superseded in docs/INDEX; its old credential-runtime composition claim is not current.
+- Event Core default test script runs tests/*.test.mjs (122 files), and root source-tree CI invokes npm test across Node 22.23.4/24/26 after lockfile checks. Static tree/path review finds at least five included tests referencing deferred-only SQL at missing top-level paths and/or asserting unmounted calendar/showing/deal/finance wiring: crm-calendar-event-properties, crm-calendar-event-idempotency, crm-showing-feedback-source, crm-attachment-scan-gate, deal-assignment-finance-contract. This predicts failures if the tests are run; no tests were run.
+- The known stale lockfile sidecar is an earlier CI blocker. If repaired, the default suite still contains the stale tests above. Do not move deferred SQL to active root or fake runtime composition to satisfy them; reconcile test intent to current capability status first.
+
+No tests/Actions, Node/npm, package installation, server, HTTP, browser, PostgreSQL, database, migration, worker, scheduler, provider or deployment was run. No source/test/SQL/package/workflow changed.
