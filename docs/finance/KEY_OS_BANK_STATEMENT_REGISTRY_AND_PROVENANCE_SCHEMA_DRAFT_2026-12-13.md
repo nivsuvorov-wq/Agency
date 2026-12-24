@@ -165,3 +165,10 @@ Added `docs/finance/KEY_OS_BANK_STATEMENT_REGISTRY_PERSISTENCE_CONTRACT_DRAFT_20
 ### Persistence contract refinement
 
 The future transaction plan revalidates batch/line integrity, including the keyed transaction fingerprint inside each line digest, line-to-batch account and fingerprint-version consistency, date/amount/currency/direction rules and UUID candidate movement references. It rejects actor mismatch and any pre-confirmed provenance link. Fingerprint key version is mandatory and remains part of identity uniqueness.
+
+
+## Current-main deferred SQL path and persistence boundary — 2026-12-24
+
+The WP-0.4cj reference to sql/drafts/080_tochka_statement_registry.sql.draft is stale. The exact current-main file is candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr154/drafts/080_tochka_statement_registry.sql.draft (blob ad481320619e880462ca84d1e8dfd032484e091c). It is explicitly a design draft, outside migration discovery and not part of active manifest 001–025.
+
+The pure registry builders are not persistent writers; the transaction planner has no DB client and returns persistenceEnabled=false. Event Core/Local Admin do not mount Finance or bank-import routes, and no provider credentials, HMAC key lifecycle, storage, statement persistence, scheduler or reconciliation integration is accepted. This remains future design material only. No SQL, source, migration, provider or data was changed.
