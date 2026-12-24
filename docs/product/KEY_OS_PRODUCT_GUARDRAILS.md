@@ -132,7 +132,8 @@ PR готов к рассмотрению, когда:
 - CI относится к актуальному commit и его результат доступен;
 - документация и карта репозитория обновлены, если изменился способ работы;
 - не добавлены секреты, реальные клиентские данные или случайные файлы;
-- статус INTERNAL_ONLY и другие release gates не ослаблены без отдельного решения.
+- публичность репозитория не трактуется как product release или production approval;
+- статус `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` и остальные release gates не ослаблены без отдельного решения.
 
 ---
 **Связанные документы:** `Манифест.md`, `docs/WORKING_AGREEMENT.md`, `docs/PROJECT_CONTEXT_PASSPORT.md`, `docs/architecture/REPOSITORY_STATUS.md`, `docs/decisions/`.
