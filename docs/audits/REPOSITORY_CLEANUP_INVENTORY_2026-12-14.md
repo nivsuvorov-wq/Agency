@@ -10242,3 +10242,15 @@ Release Control §G176 is authoritative for the owner-directed synchronization p
 - Synchronization does not mean force-moving every branch tip to main. Historical refs and stacked candidates have independent ancestry. Preserve each original head; port only reviewed unique changes into current-main candidates. No PR was merged/closed, no branch/ref was changed, and no test/Actions/Node/PostgreSQL/database/migration/runtime/browser/deployment was run.
 
 Disposition: UPDATE the live baseline in Release Control and Git Branch Inventory; KEEP all 917 tracked paths and all 233 refs. MERGE none. DELETE none. RC-0.3 remains DEFERRED BY OWNER. Product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+## 13.1G177 — post-G176 main-relative PR compare refresh (2026-12-25)
+
+Release Control §G177 is authoritative. Main comparison baseline before this documentation checkpoint: bfbfb8616c4b942c2bcbfc5791373603654f56d3. Five commits since G176 were documentation-only; no application-source path changed.
+
+- Live counts rechecked: 233 unique branch refs; 199 PRs (139 merged, 47 closed-unmerged, 13 open, all open Draft). All 13 open PR head refs match their current branch tips; 232 non-main branch tips match the last complete per-ref SHA table.
+- Main-relative compares: #209 9/1,438 (7 files); #192 5/1,672 (8 files); #180 6/1,672 (2 files); #204 224/1,672 (58 files); #196 115/1,687 (38 files). #196 remains 12/64 against current base #187 and DIRTY. Stack-relative comparisons are unchanged: #181 25/0, #182 10/0, #183 7/0, #184 32/0, #186 5/0, #187 67/0, #201 4/0, #202 5/0 and #204 63/0.
+- #209 remains blocked by five duplicate exported catalogue repository declarations; preserve its other donor changes. #192 and #180 remain untested donors. #181–#204 remain a dependent stack with AP-01 SQL deferred. No candidate is merge-ready on current evidence.
+- No branch/ref/PR operation, merge, close, force-push or deletion; no tests/Actions/Node/PostgreSQL/database/migration/runtime/browser/deployment.
+
+Disposition: UPDATE only this dated comparison supplement; KEEP all source and 233 refs; MERGE none; DELETE none. Repository synchronization remains incomplete.
