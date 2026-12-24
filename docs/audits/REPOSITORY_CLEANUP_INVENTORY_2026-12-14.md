@@ -9334,3 +9334,24 @@ The repository contains useful notification and reminder source, but no current 
 **Acceptance boundary:** static source/document read-back only. No tests, Actions, database, migration, worker, scheduler, browser, provider, KMS, runtime or deployment was run. No source, SQL, manifest, route, BFF, UI, policy, credential, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP notification repository, reminder handler, queue and scheduler source as bounded provenance; UPDATE historical delivery/route claims with the current-main boundaries above. CRM-11 and OPS-01 remain **NOT ACCEPTED / NOT OPERATIONAL**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G125. Supplemental historical notification/automation claim corrections (2026-12-24)
+
+This section supplements §§13.1G123–G124. The core current-main disposition is already recorded there; this section tracks additional historical documents updated to prevent branch-era source claims from being mistaken for active inbox/delivery behavior.
+
+| Document | Correction recorded | Current blob / verification |
+|---|---|---|
+| First Automation Minimum Scope | Task-overdue and first-response SLA items are not current user-facing notifications; repository is uncomposed, route/UI absent, schema dependencies not active. | `18895c140c960473a1d74ab175abd3e825fb5626` — marker re-fetched. |
+| First Response SLA Minimum Slice | SLA notification/read receipt is a proposal/source trace, not mounted current behavior. | `71670bd5bd0d79fad7a7182a5806908d53160ac5` — marker re-fetched. |
+| Twenty Implementation Roadmap | Historical “already implemented” inbox claims superseded by current source/wiring boundary. | `739191b1bef18ba852bf5a4008e463226b370291` — marker re-fetched. |
+| Twenty Feature Transfer Plan | Branch-era calendar invitation/reminder inbox notes are historical, not current main. | `5b44b0316207a9ec483be9d19ffce6b914fb7d91` — marker re-fetched. |
+| Current Implementation Baseline | Corrected stale worker/scheduler npm-script claims and notification inbox status. | `08eb854790a84f867f1f1023c5d2f844fa12d33f` — marker re-fetched. |
+| Donor-to-Implementation Register | Clarified that notification/reminder row is donor/source provenance, not a mounted inbox or delivery capability. | `2c285fba8c72341cd6ca55a13a99021a782bf236` — marker re-fetched. |
+| Workflow Runtime End-to-End Audit | Clarified that registered reminder handler is not a reachable producer/inbox pipeline. | `a94bc93f514ef3e8e2b5a64960d7caf3428d6aaf` — marker re-fetched. |
+
+The companion current-main corrections to Master Capability Register, Implementation Catalog and UI/BFF Caller Matrix are tracked in §13.1G123/G124 and were also re-fetched; current blobs are `be137d7542fae18fe755b9f1bca42bf0e8131161`, `285c73275f18d18b4d44f2e6617f054e6d4ec0e7` and `51c9d8c24c88b985c94fa50f0b4d2ae27155f2a7`.
+
+No source, schema, route, BFF, UI, worker registry, permission, policy or data was changed. No tests, Actions, worker, scheduler, database, migration, browser, provider, email, push, runtime or deployment was run.
+
+**Disposition:** KEEP historical documents with dated current-main corrections; do not treat their old inbox claims as shipped capability. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
