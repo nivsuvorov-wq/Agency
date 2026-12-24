@@ -1008,3 +1008,15 @@ Test evidence must be classified by level; module presence or unit tests do not 
 - Existing Authorization Route Scope Trace already records the same read-action gaps and G134/G137 corrections; Authorization Matrix Audit remains partial, not certification. G170 is a current-source cross-check, not a replacement for specialist traces.
 
 No new action grant, route, BFF, package or workflow change. No tests/Actions, Node/npm, HTTP, browser, PostgreSQL, DB, migration, worker, scheduler or deployment was run.
+
+
+## 49. Native-field projection and specialist security-document reconciliation — 2026-12-24 (G171)
+
+- Agent lead list/detail includes contact name/phone/email only for assigned leads; manager lead list/detail omits contact ID and contact PII. Direct contact detail is agent-only and assigned-lead scoped; no contact list/search or BFF proxy exists. Manager contact-detail remains an open UX/API decision.
+- Agent task fields include contact_id/lead_id and free-text description, scoped to task assignee OR current lead owner; contact name/phone/email are not included. Interaction notes are free text and assigned-lead scoped. Manager task/interaction-note access is not a first-slice grant; free-text content/retention policy remains open.
+- Catalogue reads currently return developer phone/email to both agents and managers. FIELD-05 remains an open owner decision. Dormant global search also matches these fields, but has no route/BFF/UI caller; do not treat as current exposure.
+- Generic record and lead-relations sources are dormant; their manager projections include contact PII, interaction notes, task descriptions and deal metadata. They are NOT_APPROVED for route wiring without owner-approved field policy, endpoint scope, immutable mutation audit and negative acceptance.
+- FIELD-01 attachment review feedback is resolved at source. FIELD-02 property attachment read scope and FIELD-03 former booking-agent read-only deal access are owner-approved/source-fixed, but related routes are not mounted or BFF-exposed on current main. FIELD-04 manager contact detail and FIELD-05 developer contact visibility remain open; non-uploader attachment deletion and free-text retention remain open.
+- G171 updated current-main boundaries in the CRM Route Role Action Matrix and branch-specific Showing/Attachment/Finance trace. Native Field Classification, Route Scope Trace and Negative Test Inventory already contain current corrections.
+
+No field, route, policy, permission, source, schema, test, database or deployment changed. No acceptance was executed.
