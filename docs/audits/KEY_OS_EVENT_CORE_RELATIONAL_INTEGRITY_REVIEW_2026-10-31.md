@@ -211,3 +211,10 @@ The guarded PostgreSQL harness now applies migration 020 twice in the fresh-sche
 - an isolated legacy mismatch fixture proving the 020 preflight reports identifiers only, migration fails closed, source rows remain and no partial constraint is installed.
 
 These are **AUTHORED / NOT RUN**. No Node test runner, PostgreSQL, HTTP, browser or CI acceptance was executed. CI quota remains exhausted. No production database or real client data was contacted or changed. Status remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This document records a 2026-10-31 candidate snapshot and later branch-local SQL assertions. Current main has active migrations 001–025, including 020_crm_history_integrity.sql; the alternate real-estate catalogue migration 020 from PR168 is deferred under sql/deferred/pr168/ and is not active. The Event Core CRM HTTP handler and first-slice runtime are now mounted, unlike the snapshot described in the original executive conclusion.
+
+Contact identity remains a hard conflict/manual-review boundary on main: normalized phone/email uniqueness rejects collisions and no automatic contact merge occurs. The alternative fix/contact-identity-warning branch changes this policy and reuses migration number 010, which conflicts with active main migration 010_task_assignment_version.sql; it is not safe to merge. The owner decision on legitimate shared family values remains a separate domain decision. The branch-local PostgreSQL assertions in this audit remain authored/not-run; no production schema or data was changed.
