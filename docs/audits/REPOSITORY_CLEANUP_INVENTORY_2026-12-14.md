@@ -7154,3 +7154,26 @@ Compare base/head: **1 commit ahead, 0 behind**, merge base equals the base SHA.
 **Disposition:** **KEEP — MERGED / HISTORICAL STATUS SNAPSHOT.** Preserve the PR60 record and the later current-main record, explicitly flag the 529a/1e99 hash conflict for evidence-based reconciliation. Do not treat either hash as verified solely from the current status file.
 
 **Next action:** continue with PR #61 and subsequent ascending PRs.
+
+## 13.1G18. PR #61 commit-level purpose inventory — natural test-runner shutdown (2026-12-24)
+
+**PR metadata:** #61, "test: remove forced process exit from Event Core suites"; MERGED 2026-10-31. Base `4e0d9e4d22dfae253bc56862d7b90500cd8137fa`; head `4ac3c4049c07b4d07750b75c07833fadafca513d`; merge commit `4ebd76be5dd6d72760c65b5fcc6118198152093a`. Three commits, all single-parent and linear; three changed paths.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 1 | `a4cf5f5c8f45` | Removes `--test-force-exit` from the Event Core package test script so Node's test runner must close naturally. | Event Core `package.json` has a later current-main blob and no longer contains the flag. | **KEEP — integrated/evolved test-runner behavior.** |
+| 2 | `be0be190d6bf` | Removes `--test-force-exit` from the Event Core server package test script. | Server `package.json` has a later current-main blob and no longer contains the flag. | **KEEP — integrated/evolved test-runner behavior.** |
+| 3 | `4ac3c4049c07` | Removes the same forced-exit flag from the documented focused CRM/auth/scope test command. | Event Core README has a later current-main blob and no longer documents the flag. | **KEEP — integrated/evolved test documentation.** |
+
+### Current-main and CI reconciliation
+
+- Compare base/head confirms three commits and three paths. All three are single-parent; the merge commit `4ebd76be5dd6d72760c65b5fcc6118198152093a` is an ancestor of current main.
+- Current main's Event Core root `package.json`, Event Core server `package.json` and server README all omit `--test-force-exit`. This is not a PR-only or branch-only state.
+- Historical post-merge run `41246338819` was verified directly: completed / SUCCESS, head SHA `4ebd76be5dd6d72760c65b5fcc6118198152093a`, 12/12 jobs successful across Node 22.23.4, 24.x and 26.x, including source integrity/unit/build, Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance and opaque-session resolver tests.
+- The later current-main `REPOSITORY_STATUS.md` records PR #61 and run `41246338819`. The PR #60 source-ZIP hash discrepancy (`529a...` versus `1e99...`) remains separate and unresolved; do not infer a correction from this run.
+
+**Acceptance boundary:** static PR/Compare API, commit/diff, current-main package/README and historical Actions run/job metadata inspection only. No tests or Actions were run or rerun. No package installation, database, migrations, runtime, browser or deployment was performed. No source, SQL, manifest, workflow, archive, PR, branch or ref was changed.
+
+**Batch result:** PR #61 is MERGED. Keep the natural test-runner shutdown change and its documentation. The current main source has later blobs but retains all three changes; historical run #41246338819 is verified 12/12 and does not by itself certify later source or production readiness.
+
+**Next chronological action:** continue with PR #62, then proceed ascending according to Release Control.
