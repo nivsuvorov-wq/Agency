@@ -10044,3 +10044,17 @@ Release Control §13.1G169 is authoritative.
 
 Disposition: KEEP tests as source/contract regression assets and classify their evidence level accurately. No code, tests, routes, BFF, package or workflow changed; no acceptance executed.
 
+
+
+## 13.1G170 — Named-action, route/BFF and process-entrypoint trace (2026-12-24)
+
+Release Control §13.1G170 is authoritative.
+
+- Current authz.mjs defines 13 first-slice named actions. Named checks exist for lead create, assignment/reassignment (delegated), interaction/follow-up, task status, catalogue read/manage and Buyer Requirement/shortlist writes.
+- Lead list/detail reads do not call lead.read.assigned/agency although both keys exist. Task list/detail reads do not call a named action and task.read.visible is absent. Contact detail has repository scope but no named action; D-05 contact.read.via_assigned_lead is absent. Buyer Matching GET has role/lead scope but no named read-action mapping. SQL scope remains a separate control; these are traceability gaps, not demonstrated data leaks.
+- Assignable-agent directory GET uses manager role plus lead.assign. BFF exposes login only for auth and the bounded first-slice CRM allowlist; it excludes contact detail/list, logout/MFA and dormant calendar, deal/document, Finance, attachment, workflow and search routes.
+- Event Core MFA handler intentionally returns 404 mfa_deferred; logout handler is not mounted. Worker/scheduler entrypoints have no package start scripts or current supervisor contract.
+- Existing route-scope trace contains the detailed matrix and G134/G137 corrections. Keep it as specialist evidence; the broader Authorization Matrix Audit remains partial.
+
+Disposition: KEEP current policy/source and specialist traces; do not invent or grant missing actions. Record OPEN policy-to-code gaps. No code, route, policy, permission, package, workflow or test changed; no acceptance executed.
+
