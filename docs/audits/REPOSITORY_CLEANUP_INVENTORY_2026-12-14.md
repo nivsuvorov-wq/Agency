@@ -5676,3 +5676,45 @@ This qualifies the broader wording in §13.1FQ: “MFA handler passed to HTTP se
 **Batch result:** PR #160 positions 21–40 classified. Keep migrations/tests, shared login limiter, CSRF verifier, login handler, credential reader and security documentation; preserve positions 37–39 as superseded intermediate guard commits. Current main mounts password login and CRM handlers, while MFA remains explicitly deferred and production configuration/acceptance remains incomplete.
 
 **Next chronological action:** classify PR #160 commit positions 41–60 from Compare API pages 5–6.
+
+
+## 13.1FT. PR #160 commit-level purpose inventory — positions 101–120 of 336 (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 6, `per_page=20`, positions 101–120. All 20 commits are single-parent commits.
+
+**Current-main reference at source review:** `258d014f0d6b168c5d4a30dae858d28d04ce3af2`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 101 | `a3b58fd8dc40` | Rejects already-expired MFA enrollment before any database write. | Guard is present in the evolved current MFA repository. | **KEEP — integrated/evolved security validation.** |
+| 102 | `217459edc4a1` | Adds unit test for expired MFA enrollment rejection. | Test blob is exact on current main. | **KEEP — exact current-main blob; NOT_RUN here.** |
+| 103 | `ecae986fdc36` | Exposes scoped interaction and follow-up command through CRM HTTP handler. | Current `crm-http.mjs` has the evolved interaction route and authorization checks. | **KEEP — integrated/evolved.** |
+| 104 | `391ff497de48` | Composes atomic CRM interaction repository into first-slice CRM runtime. | Current runtime composes `createCrmRepository` and passes it into the authenticated handler. | **KEEP — integrated/evolved and mounted in candidate server.** |
+| 105 | `4447a6f34a33` | Adds tests for interaction route authorization and lead/contact scope. | CRM HTTP tests have since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 106 | `6782f7d16bb5` | Clarifies interaction command composition in CRM runtime documentation/comments; intermediate note still says runtime is not mounted. | Current runtime comments and server composition supersede this intermediate state. | **KEEP AS HISTORICAL DOC/CODE REVISION; current source is authoritative.** |
+| 107 | `6efcafdb5451` | Clarifies trusted HTTP adapter contract: actor identity comes from trusted principal, with action and ownership checks. | CRM repository blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 108 | `a20425974160` | Adds test for HTTP 200 on repository-confirmed idempotent interaction replay. | Test file has since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 109 | `ee0f71f21037` | Adds Node HTTP-boundary test for interaction command. | First-slice CRM runtime test file has since evolved. | **KEEP — evolved acceptance source; NOT_RUN here.** |
+| 110 | `46289cb10125` | Adds advisory-lock behavior to interaction idempotency test mock. | Test file has since evolved. | **KEEP — historical test-fixture correction.** |
+| 111 | `12fd38f69b36` | Passes CRM command repository through authenticated HTTP handler constructor. | Current `crm-http.mjs` has the evolved repository injection and command routes. | **KEEP — integrated/evolved.** |
+| 112 | `d3f7cc349362` | Gives MFA state CHECK constraint an explicit name to avoid ambiguous constraint operations. | Migration 018 blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 113 | `67bf90e4a314` | Exposes manager lead-assignment preview/assignment routes through CRM HTTP handler. | Current CRM HTTP handler contains manager assignment routes and maps repository outcomes. | **KEEP — integrated/evolved.** |
+| 114 | `c1b24a2e9edc` | Composes transactional lead-assignment runtime into first-slice CRM runtime. | Current runtime composes `createLeadAssignmentRuntime` and injects it into CRM handler. | **KEEP — integrated/evolved and mounted in candidate server.** |
+| 115 | `f203e23e298d` | Adds manager assignment HTTP route tests. | CRM HTTP tests have since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 116 | `dd95551d2a4a` | Maps assignment validation errors to HTTP 400 rather than treating all assignment errors as conflicts. | Current CRM HTTP handler has subsequent error mapping changes. | **KEEP — integrated/evolved.** |
+| 117 | `fb9b1a1503af` | Adds tests for validation vs stale-state/conflict HTTP status mapping. | CRM HTTP tests have since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 118 | `62c7bc150c5e` | Adds Node HTTP-boundary tests for manager assignment workflow. | First-slice CRM runtime test file has since evolved. | **KEEP — evolved acceptance source; NOT_RUN here.** |
+| 119 | `c8fc67c796f5` | Extends runtime test mock for assignment-history/idempotency writes. | Test file has since evolved. | **KEEP — historical test-fixture correction.** |
+| 120 | `58bceb5d8fdf` | Adds explicit runtime configuration reader; requires exact HTTPS Origins, Argon2id parameters, HMAC secret, rate-limit policy, session lifetimes and login body limit; missing/malformed values block startup. | Current `first-slice-runtime-config.mjs` exists with later changes and still uses required configuration rather than security-sensitive defaults. | **KEEP — integrated/evolved startup security gate.** |
+
+### Slice conclusion
+
+- Exact commit-result blobs on current main: positions **102, 107, 112**.
+- Other changes in this slice are integrated/evolved. No missing unique interaction or assignment feature was identified.
+- Current CRM HTTP/runtime includes interaction and follow-up commands, manager assignment preview/assignment, trusted principal resolution and D-05 action checks. The first-slice runtime injects an active-agent recipient policy for assignment.
+- Current runtime configuration requires explicit allowed Origins, Argon2id parameters, rate-limit HMAC secret/policy, session lifetime and request-body limits. The values must still be correctly provisioned in the deployment environment; this source inspection does not establish that.
+- MFA enrollment expiry guard and schema/repository exist, but the live MFA handler remains the deferred 404 described in §13.1FS.
+- Migration 018 is registered; database application state remains unknown.
+- No tests or Actions were run.
+
+**Next action:** continue PR #160 Compare API positions 121–140.
