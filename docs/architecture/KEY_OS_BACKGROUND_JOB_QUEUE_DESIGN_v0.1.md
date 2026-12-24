@@ -1,6 +1,6 @@
 # KEY OS — Background Job Queue Design v0.1
 
-**Status:** IMPLEMENTATION + PostgreSQL acceptance coverage committed — INTERNAL_ONLY; migration unapplied; acceptance not yet executed  
+**Current-main status (2026-12-24):** queue migration 021 is registered in the active 001–025 manifest; whether it is applied to any database is UNKNOWN / NOT VERIFIED. Worker and scheduler are separate source entrypoints, not started by Event Core HTTP; no worker/scheduler npm start scripts or approved process-supervision contract exist. Worker handlers are limited to `system.noop.v1` and `calendar.meeting_reminder.v1`; reminder schema prerequisites are deferred. Generic workflow dispatch/execution is NOT_OPERATIONAL. Tests, Actions, database, worker, scheduler and deployment acceptance are NOT_RUN. Repository is PUBLIC; product is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. The original INTERNAL_ONLY label below is historical.  
 **Target:** Event Core (canonical backend)  
 **Branch:** `feature/key-os-twenty-workspace-foundation`
 
