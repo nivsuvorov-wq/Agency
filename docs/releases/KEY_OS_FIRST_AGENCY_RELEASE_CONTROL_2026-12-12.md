@@ -2464,3 +2464,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Current remaining work | Inspect and disposition the 19 non-backup branches with no current PR association; then reconcile any remaining unclassified repository objects and update canonical docs that still overstate branch-only S3, showing, workflow or handoff integration. |
 | Acceptance | Static GitHub metadata, Compare API, commit/file content, current-main documentation and provenance review only. No tests, Actions, runtime, browser, PostgreSQL, migration execution, S3, ClamAV or deployment. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (live branch disposition stream reconciled)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — not complete. |
+| Main SHA at start of this batch | `db47223f524e34612c92b463e750248a73507e18`. |
+| Documentation commits | Branch inventory refresh `56709f8580ab7d98fa91edc7e6be0b01fd4fed6a`; semantic-review correction `93c2b63185c0bba5e2479e195261a4d01523a177`; repository inventory update `a925b3bd3a21f1a99700e71568c822bb9e214cab`. |
+| Completed | Reconciled all 233 live branch refs against all 199 PR records. Current branch inventory now distinguishes 15 divergent + 2 behind-only non-backup unassociated refs, and 22 backup refs / 21 unique SHAs. All 17 non-backup unassociated refs have semantic dispositions; all 21 backup SHAs are ancestors of main. Corrected stale branch counts in the semantic review and branch inventory. |
+| PR #151 completion | The 717-position Compare API inventory is recorded in §§13.1G80–G82; the 23 branch-only research documents have semantic dispositions. Do not repeat this work or use the earlier stale “691–717 pending” pointer. |
+| Key result | The live unassociated-branch stream is complete. No unassociated branch content needs a merge or restore. Branch deletion remains unauthorized. |
+| Current remaining work | Continue §3C with the remaining repository-wide file/document/configuration inventory and reconciliation of stale claims against current-main source. Do not restart PR audits or re-open the completed branch stream unless live refs change. |
+| Acceptance | Static GitHub branch/PR APIs, Compare API ancestry, branch semantic review and documentation reconciliation only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
