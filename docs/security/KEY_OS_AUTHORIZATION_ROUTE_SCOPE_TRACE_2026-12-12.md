@@ -189,3 +189,39 @@ Current main composes employee login and CRM handlers in the internal Event Core
 The D-05 owner-approved action policy and subsequent catalogue/Buyer Matching decisions remain the authority for capability grants. This trace is not a blanket grant: route presence, BFF allowlisting and UI callsites do not independently confer permission. Repository/SQL scope and field projection remain independent requirements. Existing open items—including FIELD-05 developer contact visibility, non-uploader attachment deletion, free-text content/retention, calendar read policy and analytics/KPI/reporting read scope—remain unresolved unless a later owner decision and source reconciliation explicitly closes them.
 
 MFA is deferred for all first-slice roles; the reserved MFA route returns 404. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Tests remain NOT_RUN; no runtime, browser, database, migration or deployment acceptance is claimed by this addendum.
+
+## Route-level evidence matrix — current main, 2026-12-24
+
+**Inspected source:** Event Core crm-http.mjs, authz.mjs, first-slice-crm-runtime.mjs, lead-assignment-repository.mjs, contact-scope-repository.mjs, task-scope-repository.mjs, buyer-matching-repository.mjs; Local Admin event-core-auth-proxy.mjs. This is static source tracing only.
+
+| Event Core route | Named action gate in current handler/runtime | Record scope / effective boundary | Local Admin BFF | Result / gap |
+|---|---|---|---|---|
+| GET /api/crm/me | Authenticated trusted principal; no separate D-05 action | Own principal/profile only | Allowed | **KEEP**. |
+| GET /api/crm/agents | lead.assign | Manager-only active-agent directory used for assignment | Allowed | **KEEP**; directory read is intentionally coupled to assignment authority. |
+| GET /api/crm/leads | No named action call | Manager agency-wide list or agent assigned-lead list via repository methods | Allowed | **GAP:** lead.read.agency / lead.read.assigned exist in authz map but handler does not call them; repository SQL scope still applies. |
+| POST /api/crm/leads | lead.create | Manager-only manual purchase-lead intake; repository validates allowlisted fields | Allowed | **KEEP**; D-05 includes the manager-only first-slice action. |
+| GET /api/crm/leads/:id | No named action call | Manager agency-wide detail or agent assigned-lead detail via repository methods | Allowed | **GAP:** same missing named lead-read action check; repository scope still applies. |
+| GET /api/crm/contacts/:id | No named action call | Contact detail only through at least one currently assigned lead; contact repository is agent-scoped | **Not allowed** | **GAP:** D-05 lists contact.read.via_assigned_lead, but authz map lacks that key and handler relies on repository scope only. Route is not exposed by Local Admin BFF. |
+| GET /api/crm/leads/:id/assignment | Assignment runtime authorizes lead.reassign | Manager; preview is limited to one lead and its open-task handoff set | Allowed | **KEEP** for reassignment preview. Confirm it is not used as initial-assignment preview because this path is reassign-specific. |
+| POST /api/crm/leads/:id/assignment | Assignment runtime authorizes lead.assign or lead.reassign according to current state | Manager; one lead, explicit recipient and task map, transactional handoff | Allowed | **KEEP**; repository/runtime is wired despite a stale repository comment claiming it is not wired to HTTP routes. |
+| POST /api/crm/leads/:id/interactions | interaction.record_and_followup | Current assigned lead/contact; follow-up task assigned to actor; lead ownership rechecked under lock | Allowed | **KEEP**. |
+| GET /api/crm/leads/:id/buyer-matching | No named action call | Buyer-matching repository applies manager/agent lead scope | Allowed | **OPEN POLICY MAPPING:** D-05 has no buyer.matching.read row; PR #209 proposes reusing lead.read.*. Owner/policy mapping remains required. |
+| POST /api/crm/leads/:id/buyer-requirement | buyer_requirement.update | Purchase lead; agent current-owner / manager agency scope | Allowed | **KEEP**. |
+| POST /api/crm/leads/:id/shortlist | buyer_shortlist.add | Scoped purchase lead; canonical currently eligible property | Allowed | **KEEP**. |
+| PATCH /api/crm/leads/:id/shortlist/:itemId | buyer_shortlist.update | Shortlist item belongs to scoped lead; eligibility and showing evidence rechecked | Allowed | **KEEP**. |
+| GET /api/crm/tasks | No named action call | Task assignee OR current owner of linked lead; mandatory linked-lead join | Allowed | **GAP:** D-05 lists task.read.visible, but authz map lacks that key and handler relies on repository scope only. |
+| GET /api/crm/tasks/:id | No named action call | Same assignee/current-lead-owner predicate | Allowed | **GAP:** same missing named task-read action; repository scope still applies. |
+| PATCH /api/crm/tasks/:id/status | task.status.complete or task.status.cancel | Current task assignee only; open → completed/cancelled; no ordinary reopen | Allowed | **KEEP**. |
+| GET /api/crm/catalog | catalog.read | Shared developer/project/property supply; no buyer PII | Allowed | **KEEP**. |
+| POST /api/crm/catalog | catalog.manage | Manager-only create | Allowed | **KEEP**. |
+| PATCH /api/crm/catalog/:entity/:id | catalog.manage | Manager-only update with version/idempotency/audit checks | Allowed | **KEEP**; no GET-by-ID catalogue route is implemented. |
+
+### Action-map reconciliation
+
+- Current authz.mjs exposes 13 action keys. D-05 separately defines contact.read.via_assigned_lead and task.read.visible, but those two keys are absent from the action map. Their current repository SQL scope predicates still restrict returned records; this is a policy-to-code traceability gap, not evidence that reads are unscoped.
+- lead.read.assigned and lead.read.agency exist in the action map, but current GET /api/crm/leads list/detail handlers do not call them. The PR #209 draft adds these route-level checks; PR #209 is not merged and its full branch remains blocked by unrelated file/history issues.
+- GET /api/crm/leads/:id/buyer-matching has role/lead scope in the repository but no named D-05 action. Do not silently add a grant; owner must decide whether lead.read.* is sufficient or a separate buyer.matching.read capability is required.
+- lead.create is present in both D-05 and authz.mjs as manager-only; it is not a missing policy entry.
+- The Local Admin BFF allowlist is narrower than Event Core: contacts are not forwarded, there is no catalogue detail GET, and reserved MFA endpoints are not forwarded by the current login-only auth proxy. Local demo CRM routes are disabled when the Event Core proxy is configured; no fallback to local demo data is allowed.
+
+**No authorization grants or route code changed.** This matrix records source behavior and outstanding owner/policy mapping only. Tests and runtime acceptance remain NOT RUN.
