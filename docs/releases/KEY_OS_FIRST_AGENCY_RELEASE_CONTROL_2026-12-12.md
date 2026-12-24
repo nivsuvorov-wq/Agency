@@ -3131,3 +3131,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document review only. No tests, Actions, runtime, browser, database, migration, deployment or real-data access. No source, schema, package, route, permission, test, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the remaining repository document/configuration inventory; prioritize any remaining documents that still claim to be live source-of-truth, active backlog or current runtime status despite being dated snapshots. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (historical MVP integration register reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G113: historical MVP Integration Register and stale route-mounting claims reconciled. |
+| Current source | Event Core `server.mjs` blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` composes employee login and first-slice CRM handlers. Older “ingress/voice only” claims are stale against this exact source. |
+| Product / acceptance | Repository PUBLIC; product PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Source composition is not runtime acceptance; tests, PostgreSQL, browser/E2E, Actions and deployment remain NOT_RUN / NOT_ACCESSED. |
+| Updated register | `docs/integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md`; blob `188f25afee9650410e6331fad8d2772eae81711a`; current-main precedence section re-fetched and verified. |
+| Updated inventory | §13.1G113; commit `206ae4742780fe9de012fe60486d4f68a537013a`; blob `f63332b9288691270fcaf2262e17467044433d61`; re-fetched and verified. |
+| Acceptance boundary | Documentation/source read-back only. No source, SQL, manifest, config, route, permission, migration, test, PR, branch, ref or data changed. No tests, Actions, runtime, browser, database, migration or deployment was run. |
+| Next action | Continue §3C with the next unreconciled historical integration/readiness documents; prioritize explicit conflicts with current Implementation Catalog, Source Manifest and exact current source over generic old status wording. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
