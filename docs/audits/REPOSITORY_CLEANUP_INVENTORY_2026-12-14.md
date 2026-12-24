@@ -6779,3 +6779,38 @@ The approved business boundary is retained: the developer's legal team owns lega
 **Batch result:** PR #151 positions 671–680 classified. Keep the owner-approved developer-handoff rule and future-date validation; keep the lifecycle repository as deferred candidate source. Update D-INT-06 wording during the documentation-reconciliation pass. Do not claim active lifecycle API/UI/migration acceptance.
 
 **Next chronological action:** continue PR #151 Compare API positions 681–690, then proceed sequentially without revisiting earlier ranges.
+
+## 13.1G11. PR #151 commit-level purpose inventory — positions 681–690 of 717; developer handoff scope and source-status reconciliation (2026-12-24)
+
+**PR:** #151, CLOSED / UNMERGED by GitHub metadata; head `1fa2084685d6b5cb7eb2436139e1cf3542be9880` is a direct parent of octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. Compare API page 69, `per_page=10`, positions 681–690 of 717.
+
+**Current-main reference at source review:** `db11736285d4f1b8bd73943f69ef771d327265a5`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 681 | `0005ccfdf68b` | Records corrected developer handoff and optional signed evidence in donor master roadmap. | Roadmap has a later current-main blob. | **KEEP — donor roadmap/decision provenance; reconcile to current-main gates.** |
+| 682 | `e1abc1b2b980` | Marks attachment scanner work package source-complete in donor roadmap. | Roadmap has a later current-main blob. Current architecture still says production storage/scanner and runtime/HTTP/UI acceptance are incomplete. | **KEEP + UPDATE — “source-complete” applies to donor modules, not current-main runtime or production readiness.** |
+| 683 | `d5cbc900a8e9` | Marks signed-contract design superseded by implemented source scope on the donor feature branch. | Exact same-path design document blob remains on current main. Its header explicitly identifies the feature branch, but its “existing API route/source of truth” wording can be mistaken for current-main runtime status. | **KEEP + UPDATE — preserve branch provenance; add explicit current-main not-mounted/deferred status.** |
+| 684 | `5143a05f143a` | Reconciles signed-contract source and future-date guard in donor PR inventory. | PR #151 inventory has a later current-main blob. | **KEEP — dated source inventory; not runtime acceptance.** |
+| 685 | `9f827900e58d` | Records developer legal handoff boundary in agency workflow map. | Workflow map has a later current-main blob. | **KEEP — integrated decision provenance.** |
+| 686 | `d1a20b35351e` | Changes donor deal UI label so contract preparation is described as developer legal processing. | Local Admin app.js at current main does not contain the donor deal/attachment panel; final PR #151/merge app.js differs from this intermediate UI state. | **INTERMEDIATE DONOR UI COPY CHANGE NOT RETAINED IN CURRENT MAIN.** |
+| 687 | `c4e13e84b7d0` | Recommends reusing existing deal timeline as developer handoff checklist. | Standalone scope-correction doc absent from current main. Its recommendation is retained in the current developer-handoff minimum-slice document. | **KEEP AS DONOR DESIGN PROVENANCE; consolidated minimum-slice doc is current.** |
+| 688 | `8f38d03b0946` | Refreshes donor PR inventory head and verification status. | PR #151 inventory has a later current-main blob. | **KEEP — historical inventory provenance; not current control.** |
+| 689 | `2a6cd6f89582` | Aligns developer handoff with existing task authorization. | Exact same-path workflow-map blob remains on current main. | **KEEP — exact current-main business-boundary decision.** |
+| 690 | `293fa4f30d6b` | Defines the minimum developer handoff slice and recommends deal-scoped audit events instead of a new task aggregate/document workspace. | Exact same-path document remains on current main; status says design recommendation / implementation not started. Some “current branch already has” statements refer to donor branch source and must not be read as current-main mounted functionality. | **KEEP + UPDATE — useful product design; clarify donor/current-main source boundary.** |
+
+### Current-main reconciliation
+
+- All ten commits are one-parent commits and have changed files. Exact same-path current-main blobs: positions **683, 689 and 690**. Other results are later/evolved or donor-only documents/UI state.
+- The current developer-handoff minimum-slice document (position 690) recommends four deal-scoped handoff facts recorded in the existing append-only audit ledger, with authenticated actor, server timestamp, allowlisted event type and idempotency. It explicitly rejects a new generic workflow, legal workspace, document store or task aggregate. This is a design recommendation, not an implemented feature.
+- Current workflow map (position 689) confirms the business boundary: developer legal team owns legal preparation, review, execution process and registration; `contract_signed` is a manager-confirmed commercial milestone based on trusted developer status, with signed date required and file evidence optional. Existing lead-linked tasks must not be repurposed as deal-scoped legal checklists.
+- Current Local Admin app.js does not contain the donor deal/attachment panel or its label changes. The UI commit at position 686 is not retained in current main.
+- The signed-contract design document at position 683 is exact current main but describes the donor feature branch and says a lifecycle route exists there. It must be reconciled in the later documentation pass so its source-present claims cannot be mistaken for current-main route mounting. Current main first-slice runtime and CRM HTTP do not mount deal lifecycle; migrations 026/056/060 remain deferred (see §13.1G8 correction).
+- The roadmap's “scanner work package source-complete” is limited to donor-side source modules. Current-main attachment architecture contract still states runtime/HTTP/UI integration is incomplete, private storage disabled by default, and production S3/ClamAV acceptance absent.
+- No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were executed.
+
+**Acceptance boundary:** static Compare API commit/diff and parent review, current-main tree/blob comparison for app.js/runtime/docs, and current architecture/workflow/minimum-slice design inspection only. No tests, Actions, package installation, database, migration execution, runtime startup, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+**Batch result:** PR #151 positions 681–690 classified. Keep the developer handoff scope and minimum-slice design; update branch-provenance wording in the signed-contract design and roadmap. Do not mark the deal checklist, lifecycle API or donor UI as current-main implementation.
+
+**Next chronological action:** continue PR #151 Compare API positions 691–700, then proceed sequentially without revisiting earlier ranges.
