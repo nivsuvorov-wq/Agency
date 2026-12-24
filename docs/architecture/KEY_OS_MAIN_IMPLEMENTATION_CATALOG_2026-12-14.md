@@ -362,3 +362,14 @@ Credential lifecycle modules are source-present, not mounted:
 ### Current-main worker/scheduler packaging and runtime boundary — 2026-12-24
 
 The queue and scheduler source are separate entrypoints, not automatically started by Event Core HTTP. Current Event Core `package.json` has no `start:worker` or `start:scheduler` scripts; the entrypoint files are `src/background-worker.mjs` and `src/job-scheduler.mjs`. The worker registry contains only `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is a separate periodic routine. Neither workflow trigger-dispatch nor workflow-execution handler is registered. The scheduler materializes recurring schedules only and does not dispatch the workflow outbox. No approved process supervisor, health/readiness, metrics/alerting or deployment acceptance is established. Treat background jobs as **SOURCE PRESENT / SEPARATE ENTRYPOINTS / NOT OPERATIONALLY DEPLOYED / GENERAL WORKFLOW NOT OPERATIONAL**.
+
+### Current-main notification and reminder wiring correction — 2026-12-24
+
+Notification and reminder modules are present in the candidate source tree but are not part of the current first-slice runtime surface:
+
+- `crm-notification-repository.mjs` is not constructed/injected by `first-slice-crm-runtime.mjs`; `crm-http.mjs` has no notification route; the Local Admin BFF's 15 current CRM patterns and the 17 current authenticated-workspace callers contain no notification endpoint/caller.
+- `meeting-reminder-handler.mjs` is registered by the separate background worker and persists only an in-app reminder row. It does not call an email, push, SMS or messenger provider.
+- `crm-calendar-event-repository.mjs` contains queue enqueue logic but is not composed or routed by the current first slice. The previously proposed `scheduleReminders` option is not implemented by its current constructor.
+- Active migration manifest remains 001–025; calendar/reminder schema is deferred and the historical `036_calendar_reminder_notifications.sql` path is absent from current main.
+
+Classify notifications as **SOURCE PRESENT / NOT MOUNTED / NOT UI-WIRED / NOT ACCEPTED** and external-channel delivery as **NOT IMPLEMENTED**. Do not revive historical route matrices as current-main API evidence.
