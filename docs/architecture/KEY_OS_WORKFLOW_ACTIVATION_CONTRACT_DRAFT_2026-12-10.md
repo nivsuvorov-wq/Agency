@@ -253,3 +253,7 @@ This draft does not:
 - enable production automation.
 
 **Status:** `CONTRACT_DRAFT / OWNER_POLICY_REQUIRED / NO_RUNTIME / INTERNAL_ONLY`.
+
+## Current-main provenance note — 2026-12-24
+
+The `INTERNAL_ONLY` token above is the original document's product/release label, not current repository visibility. The repository is `PUBLIC`; the product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. This contract remains a policy/activation draft: it does not select an activation policy, create active schema, compose a repository, register a dispatcher/worker or authorize workflow execution. Current activation repository source is present, but migration 042 remains deferred outside active manifest 001–025 and the repository is not composed in the first-slice runtime. Use Release Control, Main Implementation Catalog and Source Manifest for current-main status. No tests, database, migrations or runtime were executed.
