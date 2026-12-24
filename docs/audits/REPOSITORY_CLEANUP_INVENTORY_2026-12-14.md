@@ -5502,3 +5502,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Verification:** static commit/diff/current-main source and document inspection only. No tests, Actions, PostgreSQL, migrations, browser, API runtime, S3, ClamAV or deployment was run.
 
 **Next chronological action:** inventory global PR #151 positions 681–690 from Compare API page 68, then continue sequentially through 717.
+
+
+## 13.1FJ. Global PR #151 commit positions 681–690 — signed-date hardening and final developer-handoff policy reconciliation
+
+**Inventory basis:** Compare API page 68, positions 681–690; reviewed all ten diffs and compared them with current-main deal lifecycle source/tests, signed-contract design, roadmap, PR inventory, ClamAV contract and Decision Register.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 681 | 5507b96 | Rewrites signed-contract V1 scope around one agency/developer legal handoff: signed date required, evidence optional, no mandatory file or review, minimal retention, lightweight handoff checklist. | **KEEP POLICY; DO NOT DUPLICATE DOCUMENT.** The policy is already represented in current-main roadmap, architecture and signed-contract design. The standalone scope-correction document itself is donor-only/not present in main; its unique operational checklist proposal should be reconciled with existing lifecycle/task primitives before any new object is added. |
+| 682 | e728cc9 | Corrects Event Core README to say manager review is optional, not legal approval or a prerequisite for signing. | **KEEP / UPDATE MAIN README IF PRESENTED AS CURRENT STATUS.** Current-main ClamAV contract already has the corrected policy, but Event Core README does not yet carry the same concise statement/status. |
+| 683 | c1715f8 | Aligns Twenty attachment transfer audit to optional internal completeness review and no signed-contract gate. | **DONOR-ONLY / NO DUPLICATE AUDIT.** The named transfer-audit document is not present at the recorded path in current main. Preserve its decision in canonical architecture/design docs already in main. |
+| 684 | b05e3c4 | Rejects signed_at values more than five minutes in the future, allowing limited clock skew. | **KEEP / PRESENT IN MAIN.** Current deal-lifecycle repository contains the future_signed_at guard. |
+| 685 | 1580e59 | Adds unit test for future signed date rejection. | **KEEP / PRESENT IN MAIN.** Current deal-lifecycle repository test includes the future-date case; not executed. |
+| 686 | 0cda7ef | Adds owner-approved signed-contract confirmation clarification to candidate DECISION_REGISTER.md. | **KEEP DECISION; UPDATE MAIN REGISTER REQUIRED.** Current main candidate DECISION_REGISTER.md does not contain this signed-contract clarification. The decision is already reflected in roadmap/architecture/design, but the authoritative decision register should be aligned rather than leaving the policy only in secondary docs. |
+| 687 | 4b06ae2 | Corrects ClamAV documentation: malware scan is technical, manager review optional, signed milestone depends on developer status and signed date. | **KEEP / PRESENT IN MAIN.** Current ClamAV contract explicitly says review is optional, not legal approval and does not gate signing. |
+| 688 | 79f68cd | Reconciles PR implementation inventory migration counts, signed milestone tests and optional evidence acceptance criteria. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN PR INVENTORY.** Current document records migrations 056/060, optional evidence and no manager-review gate, while keeping acceptance pending. |
+| 689 | a4b9f53 | Adds superseding developer-handoff decision to Twenty transfer audit and updates source status. | **DONOR-ONLY / POLICY ALREADY IN MAIN.** The named transfer audit is not present at its recorded path in current main; preserve the policy in canonical docs, not as a second competing audit. |
+| 690 | 170a0fb | Updates signed-contract design status to source implementation present and acceptance pending. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN DESIGN.** Current design document records the optional evidence rule, future-date validation and unexecuted acceptance boundary. |
+
+### Current-main reconciliation
+
+- Current main already enforces signedAt and optional clean same-deal evidence in the deal-lifecycle repository; future dates beyond five minutes are rejected. The corresponding unit test is present. This remains source/unit-test evidence, not an active end-to-end CRM workflow: current crm-http has no lifecycle route, migrations 056/060 are deferred and Local Admin UI is absent.
+- The single-agency/developer-handoff policy is already consistent across the main roadmap, canonical attachment architecture, signed-contract design and PR-level inventory. The developer's legal team owns legal processing; KEY OS records commercial progress; manager confirmation is not legal review; evidence is optional; sensitive document retention is minimized.
+- The main Decision Register remains the one specific alignment gap from this batch: it lacks the signed-contract clarification added in the donor commit. This should be updated in a later controlled documentation-only pass, using the existing D-INT-06 row without changing its unrelated qualification decisions.
+- The Event Core README is another concise status/policy alignment candidate. The canonical ClamAV contract already contains the correct wording; do not introduce a duplicate technical specification.
+- The standalone scope correction and Twenty transfer audit are donor documents absent from current main at the referenced paths. Their substantive policy is already represented in main; do not add duplicate audit artifacts merely to reproduce the donor commits.
+- No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** positions 681–690 classified. Keep future-date validation/tests and policy corrections already represented in main; record Decision Register and Event Core README alignment; retain standalone scope/transfer audits as donor provenance rather than duplicate current-main docs. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 691–700 from Compare API page 69.
