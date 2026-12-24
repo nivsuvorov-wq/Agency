@@ -10058,3 +10058,18 @@ Release Control §13.1G170 is authoritative.
 
 Disposition: KEEP current policy/source and specialist traces; do not invent or grant missing actions. Record OPEN policy-to-code gaps. No code, route, policy, permission, package, workflow or test changed; no acceptance executed.
 
+
+
+## 13.1G171 — Native-field projection and specialist security document reconciliation (2026-12-24)
+
+Release Control §13.1G171 is authoritative.
+
+- Current lead projections: agents receive contact name/phone/email only through assigned leads; manager lead list/detail omits contact ID and PII. Direct contact detail is Event Core-only, agent-only and assigned-lead scoped; no contact list/search or BFF path. Manager contact detail remains open.
+- Agent task projection includes contact_id/lead_id and task description, not contact name/phone/email; scope is assignee OR current lead owner. Interaction notes are free text and assigned-lead scoped. Manager task/interaction-note access is not a current first-slice grant. Free-text content/retention remains open.
+- Catalogue response exposes developer phone/email to agents and managers; FIELD-05 is OPEN. Global search matches those fields but remains unmounted/unexposed; no current route/UI capability.
+- Generic record/lead-relations sources remain dormant and contain broader manager contact PII, interaction notes, task descriptions and deal metadata; not approved for route wiring.
+- FIELD-01 attachment review feedback is resolved at source. FIELD-02 property attachment scope and FIELD-03 former booking-agent read-only deal access are owner-approved/source-fixed but related attachment/deal routes remain unmounted. FIELD-04/05, non-uploader deletion and free-text retention remain open.
+- Updated the CRM Route Role Action Matrix to supersede its older FIELD-02/03 open wording and the Showing/Attachment/Finance contract trace to make its feature-branch-only status explicit. Other specialist security docs already had current-main corrections.
+
+Disposition: KEEP source/security evidence; UPDATE the two stale document boundaries only. No code, route, field, policy, permission, test, SQL, database or deployment change.
+
