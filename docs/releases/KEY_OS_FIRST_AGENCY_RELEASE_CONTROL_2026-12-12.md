@@ -1056,3 +1056,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 641–650 from Compare API page 64, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 32)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 641–650 in §13.1FF. Positions 631–640 are in §13.1FE. |
+| Evidence examined | Compare API page 64; all ten commit diffs; current-main OOXML validator/tests, Local Admin app, canonical attachment architecture, PR-level implementation inventory and ClamAV contract. |
+| Changes made | Added §13.1FF to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Local ZIP CRC/size validation and tests are present in main. Position 643 fixes the donor upload response mismatch but is not in main. Position 650 updates PR-head inventory only. Multiple donor docs/tests still require manager approval for signing, contrary to current product policy. |
+| Dispositions | Keep ZIP hardening/tests; retain upload response fix as donor-only; treat status addenda as provenance only; reject mandatory review gate; keep AI outside V1. |
+| Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 651–660 from Compare API page 65, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
