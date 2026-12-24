@@ -284,3 +284,10 @@ This delivers to the in-app Inbox only. Email, push, SMS, and messenger delivery
 ### Verification status
 
 PostgreSQL assertions cover create/reschedule, both reminder offsets, idempotent delivery, stale-version fencing, declined attendee suppression, and cancellation. The suite has been added to the existing PostgreSQL acceptance runner but has **not been executed**. Treat runtime behavior as unverified until the disposable PostgreSQL 16 acceptance runner passes.
+
+
+## Current-main correction — worker/scheduler invocation and workflow handler boundary (2026-12-24)
+
+The historical instruction above to use `npm run start:scheduler` must not be used as a current package command. Current-main Event Core `package.json` has no `start:worker` or `start:scheduler` scripts. The source entrypoints are `src/background-worker.mjs` and `src/job-scheduler.mjs` under the canonical candidate Event Core package; direct Node invocation is technically possible from that package directory, but no approved deployment/supervision contract is established.
+
+The current worker handler allowlist remains `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is separate. Neither `crm.workflow.trigger.dispatch.v1` nor `crm.workflow.execute.v1` is registered. The scheduler materializes recurring schedules only; it does not dispatch the transactional workflow outbox or execute workflow steps. Do not infer generic workflow automation from queue, scheduler, execution repository or contract source presence. See the current-main Runtime Configuration Contract and Implementation Catalog for the exact process/configuration boundary.
