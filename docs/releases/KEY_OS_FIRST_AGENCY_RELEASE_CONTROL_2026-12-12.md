@@ -3179,3 +3179,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No database ledger/grants, tests, Actions, runtime, browser, migration, bootstrap or deployment. No source, SQL, manifest, config, policy, route, permission, PR, branch, ref or data changed; no deletion. |
 | Next action | Continue §3C with the next unreconciled finance/commercial policy and implementation documents, comparing Finance source presence and wiring against the actual Event Core composition and preserving the distinction between expected commission, receivables, cash receipt and payout. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #145/#151 historical reconciliation corrected for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G116: PR #145/#151 technical reconciliation and preservation register corrected against live PR status and merge ancestry. |
+| PR #145 | CLOSED / MERGED to its feature base at `6942d8a799cf8239c103b4f951b240ebb8510f81`; later carried into main through #170 merge `8e0378f2fd2e69969d521d8608109c8f33f4ebe2`. |
+| PR #151 | CLOSED / UNMERGED; 717 commits / 141 changed paths; head is an ancestor of main through #160 octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`; selected content only was retained/evolved/deferred. |
+| Updated historical documents | Technical Reconciliation blob `da2ebaa7b37a04a57b404e5e18927a608dc84177`; Preservation & Integration Register blob `2de1962b23f74af4ec929a7684edc762628f6ae9`. Both re-fetched and verified. |
+| Updated inventory | §13.1G116; commit `6802984026e86205b19a7dcce838d39a7a951da6`; blob `78f6b6554db8dfa276ea5d0fede551624dc9b7f0`. Re-fetched and verified. |
+| Acceptance boundary | Live PR metadata and static document/ancestry read-back only. No PR action, branch/ref change, source, SQL, migration, test, Actions, runtime, browser, database or deployment. No object deleted. |
+| Next action | Continue §3C with finance/commercial policy and implementation documents; compare Finance source presence and wiring against actual Event Core composition, preserving the distinctions between expected commission, receivables, cash receipt and payout. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
