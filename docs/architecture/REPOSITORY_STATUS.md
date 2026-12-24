@@ -116,14 +116,17 @@ D-01 закрывает только вопрос владельца backend. О
 
 ## 5. CI and test scope
 
-Active workflow:
-- `.github/workflows/key-os-source-tree-ci.yml` — единственный канонический CI. Проверяет parity committed source tree и normalized ZIP, lockfile checksums, unit/build и обе PostgreSQL 16 acceptance suites. Запускается на pull request и push в main по изменениям candidate/release/workflow.
-- Checkout/setup-node/upload-artifact actions закреплены полными commit SHA; Node compatibility matrix: 22.23.4, 24.x и 26.x; PostgreSQL 16.15 закреплён digest. Последний post-merge CI run [#41246338819](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246338819) завершился SUCCESS: 12/12 jobs; он также подтвердил естественное завершение Event Core test runner без `--test-force-exit`. Source integrity/unit/build и обе PostgreSQL 16 acceptance suites проходят для всех трёх Node lines; точный ZIP текущего source tree пересобирается детерминированно и прикладывается как Actions artifact.
-- Concurrency не отменяет уже выполняющиеся acceptance runs.
+Active GitHub Actions inventory (current main, statically reviewed 2026-12-24): seven workflow files are present under `.github/workflows/`. The broad candidate workflow is `key-os-source-tree-ci.yml`; specialist workflows are `key-os-lead-assignment-spike.yml`, `key-os-first-crm-cycle-integration.yml`, `local-admin-auth-ui.yml`, `finance-repository-contract.yml` and `cfo-cockpit-finance-kernel.yml`. `event-core-unit-tests.yml` is a legacy feature-branch-scoped workflow and is not a general pull-request check.
 
-Historical bootstrap assets (archive-overlay, materialization and refresh workflows, temporary patches and lockfiles) сохранены в `archive/ci-bootstrap/` для provenance, но удалены из активного workflow path. Ни один из них не является действующим workflow.
+- `key-os-source-tree-ci.yml` is the broad candidate PR/push workflow plus manual dispatch. It uses read-only contents permission, a Node 22.23.4/24/26 matrix and five job groups across the matrix (15 jobs). Its authored checks cover source/release integrity, lockfile checksums, unit/build and disposable PostgreSQL acceptance; it also uploads a 30-day source-tree artifact. A workflow definition is not evidence that the current commit passed.
+- The five specialist workflows cover isolated lead-assignment and first-cycle proofs, Local Admin auth/UI checks, Event Core finance repository contracts and the separate CFO Cockpit finance-kernel demo. They do not imply those spike/finance surfaces are mounted in the first-slice CRM runtime.
+- The legacy `event-core-unit-tests.yml` is scoped to pushes on `feature/key-os-phase2-won-milestone-ui` plus manual dispatch; it is not a general PR check. It uses version tags for checkout/setup-node rather than full commit-SHA pins. Keep it classified as legacy until its purpose is explicitly retired.
+- Six of the seven current workflows use full commit-SHA action pins where reviewed; the legacy feature-branch workflow is the exception. All seven declare read-only contents permissions in the reviewed definitions; no deployment job or repository-write permission was identified.
+- Historical full main verification run [#41285356326](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285356326) recorded 12/12 jobs successful on its exact commit and matrix. It is historical evidence only, not a fresh run of the current seven-workflow inventory. No Actions were triggered for the 2026-12-24 inventory.
 
-Acceptance uses disposable PostgreSQL 16 and synthetic credentials/data. Workflows do not deploy, do not connect to production databases and do not run production migrations. Passing CI is evidence only for the commands actually run.
+Historical bootstrap assets (archive-overlay, materialization and refresh workflows, temporary patches and lockfiles) are preserved in `archive/ci-bootstrap/` for provenance and are not active workflows.
+
+Acceptance workflows use disposable PostgreSQL and synthetic credentials/data; they do not deploy, connect to production databases or run production migrations. Passing CI is evidence only for the commands actually run.
 
 ## 6. Historical audit evidence
 
