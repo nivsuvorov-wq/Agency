@@ -8978,3 +8978,31 @@ Static source searches and review of `http-server.mjs`, `server.mjs`, worker/sch
 - No source, SQL, response projection, route, permission, database record, retention policy or owner decision was changed. No test, Actions, runtime, browser, PostgreSQL, migration, export, erasure or deployment was run.
 
 **Disposition:** KEEP the current command-level minimization where present; classify catalogue update audit JSON and replay snapshots as additional stores containing developer business contact data; keep property history append-only. **DEFER** redaction, purge, archival, export and retention changes until explicit owner policy and complete downstream dependency review. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G109. Cross-domain retention, export and erasure policy boundary — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the current retention/deletion/export position across CRM records, audit events, catalogue replay/history, workflow outbox/evidence, attachments and employee/security data. Static source/document review only; no personal-data operation or database access.
+
+| Data domain | Current source/policy evidence | Disposition |
+|---|---|---|
+| Leads, contacts and tasks | First-slice route/policy matrix denies client-data deletion and broad export. Lead archive is not implemented; hard-delete RESTRICT/history constraints are not an archive or erasure workflow. | **KEEP / NO ARCHIVE OR ERASURE WORKFLOW** — no hard-delete workaround, restore behavior or retention duration inferred. |
+| CRM audit ledger | Migrations 005/006 create append-only audit events; no audit reader/export route is exposed. Privileged DB owner/superuser remains outside trigger protection. No retention, legal hold, archival or purge policy is approved. | **KEEP / WRITE-ONLY FIRST-SLICE SURFACE; RETENTION OPEN** — do not equate append-only with approved permanent retention. |
+| Catalogue commands and history | §13.1G108 confirms developer update audit snapshots and `key_catalog_commands.response_snapshot` can contain phone/email; `key_property_history` is append-only and stores full property snapshots. No expiry/cleanup contract is present in migration 023 or the repository. | **RETENTION / ACCESS POLICY REQUIRED** — include replay snapshots and history tables in the data inventory, not only canonical entity tables. |
+| Workflow outbox and evidence | §13.1G96 confirms DELETE/TRUNCATE protection for outbox/evidence receipts and no approved duration, legal hold, archival/export, purge schedule or cleanup runbook. Generic workflow execution remains deferred/unmounted. | **KEEP / RETENTION UNDECIDED** — no cleanup or worker activation. |
+| Attachments and signed evidence | Attachment schema/routes/storage/scanner remain deferred or source-only. The source tombstone and signed-contract evidence guard are not an active upload/deletion workflow or general retention schedule. | **KEEP DORMANT / NOT AVAILABLE** — no file collection, object purge or erasure operation. |
+| Employee identity/security data | Login rate-limit retention is a bounded technical configuration; employee provisioning/offboarding is not fully wired. This does not define retention for audit, CRM, replay, workflow or commercial records. | **DOMAIN-SPECIFIC CONTROL ONLY** — do not generalize one security TTL into a product retention policy. |
+| Export / erasure | No general-purpose CRM export, data-subject export, account-wide erasure, legal-hold, or coordinated backup/object/audit deletion workflow is established. | **DENY BY DEFAULT / NOT IMPLEMENTED** — no export route or erasure authority inferred. |
+| Legal and data-governance ownership | Decision Register D-09/D-10 remain open; the architecture requires purpose, lawful basis, minimum data, access scope, controller/processor allocation and retention/deletion decisions before sensitive collection. No retention owner, reviewer or schedule is selected. | **OWNER / LEGAL POLICY REQUIRED** — no universal duration or legal interpretation invented. |
+
+### Cross-domain conclusion
+
+Retention must be defined separately for canonical CRM records, append-only audit events, catalogue idempotency snapshots, property history, workflow outbox/execution receipts, security/rate-limit records and any future attachment objects. A single global duration would ignore different purposes, evidence obligations, access boundaries and backup/deletion dependencies. No current source establishes a complete export/erasure path or proves that a delete request can be propagated across these stores and independent backups.
+
+The existing deny-by-default export/deletion boundary remains controlling. Do not weaken append-only controls, add purge jobs, activate attachments or delete records to simulate erasure. First obtain explicit owner/legal policy, identify each copy/replica/snapshot, define legal-hold and backup-expiry semantics, and map an auditable execution procedure.
+
+### Acceptance boundary and decision
+
+Static review of the current role matrix, decision register, attachment architecture, audit/replay/property-history sources and earlier G96/G100/G108 evidence only. No tests, Actions, runtime, browser, database, migration, export, erasure, backup, object storage, provider console or production data was accessed. No source, schema, policy, route, permission, credential, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP existing deny-by-default boundaries; **DEFER** all general export/erasure/purge and retention implementation pending owner/legal decisions and complete cross-store/backup dependency review. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
