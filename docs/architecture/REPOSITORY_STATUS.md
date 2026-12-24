@@ -1020,3 +1020,14 @@ No new action grant, route, BFF, package or workflow change. No tests/Actions, N
 - G171 updated current-main boundaries in the CRM Route Role Action Matrix and branch-specific Showing/Attachment/Finance trace. Native Field Classification, Route Scope Trace and Negative Test Inventory already contain current corrections.
 
 No field, route, policy, permission, source, schema, test, database or deployment changed. No acceptance was executed.
+
+
+## 50. Current Local Admin UI, BFF and specialist route-matrix correction — 2026-12-24 (G174)
+
+- Current Local Admin app.js calls the same first-slice routes the BFF explicitly allows: lead list/create/detail, assignment GET/POST, interaction POST, task list/status, catalogue GET/POST/PATCH, Buyer Matching GET/requirement POST/shortlist POST/PATCH. Event Core crm-http implements the assignment and interaction handlers. These paths are source-mounted, BFF-exposed and UI-called; runtime/PostgreSQL/browser acceptance remains NOT_RUN.
+- Assignment POST is manager-only with lead.assign/reassign, CSRF and transactional lead/task version/recipient checks. Interaction POST is agent-only on a currently assigned lead with interaction.record_and_followup, CSRF and atomic interaction/next-task/audit. No interaction GET route exists. Buyer Matching write actions were owner-accepted through PR #178; the separate Buyer Matching read-action gap from G170 remains.
+- Four specialist docs had stale route statements (assignment POST absent, interaction POST absent, or Buyer Matching writes blocked/pre-PR178 open). G174 appended current-main corrections to CRM Route Role Action Matrix, Authorization Negative Test Inventory, Authorization Matrix Audit and UI/BFF/Event Core Caller Matrix. Local Admin Event Core Route Contract Matrix was already current.
+- Local Admin auth UI retains hidden MFA enrollment/verify panels and an MFA footnote, but beginEnrollment has no caller and login immediately invokes showAuthenticated. BFF auth allowlist exposes POST login only; Event Core MFA endpoint is the intentional 404 mfa_deferred seam. These panels/labels are unreachable legacy UI scaffolding, not an enabled MFA flow. No logout UI/BFF route is mounted.
+- In Event Core proxy mode, app.js replaces the page-wrap with the CRM workspace and CSS hides the legacy sidebar/topbar; old Local JSON demo views are not the authenticated CRM UI. Local JSON remains demo-only.
+
+No UI, route, BFF, action, policy, source, test, database or deployment changed. No tests, HTTP, browser, PostgreSQL or runtime acceptance was executed.
