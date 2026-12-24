@@ -4193,3 +4193,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue the remaining candidate source-adjacent documentation and evidence inventory; compare dated reports against current Catalog/Release Control, then review the remaining source and SQL inventory by subsystem without executing it. |
 | Explicitly not authorized | No tests/Actions, Node/npm, package installation, build, ZIP extraction, DB/migration, runtime/browser/deployment, evidence rewrite, branch/ref/PR manipulation or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (G165: exact recursive tree and source-manifest count reconciliation)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Exact main | `eed6b01ac111b137192d99faffe593ad78affed0`; recursive Git tree returned `truncated=false`. |
+| Whole-tree counts | 917 blobs total; candidate 559 (Event Core 465, Local Admin 74); docs 252 (audits 44); archive 29; spikes 36; releases/internal 12; .github 8; root files 8. |
+| Candidate subcounts | Event Core server source modules 130; Event Core server test files 147; Event Core server SQL files 100; Local Admin source modules 8; Local Admin tests 20. These exact values match Source Manifest inventory fields. |
+| Manifest reconciliation | Source Manifest audited_commit remains the dated snapshot `29241533427ff03d88a3906ab22f3d7b5ca5c465`, not the current main SHA. Its recorded 917/559/465/74/130/147/100/252/29/36/12/8 counts nevertheless still match the exact current recursive tree. docs/INDEX and README already say the manifest is a dated snapshot, not live-generated; do not rewrite its provenance merely because counts still match. |
+| Active migration registry | Current Event Core manifest contains exactly 25 unique contiguous entries, 001–025; every referenced SQL file exists in the current tree. This verifies file/manifest presence only, not database application or acceptance. |
+| Disposition | KEEP Source Manifest as dated snapshot; no file-count correction required. Preserve exact current tree counts in Release Control and Repository Cleanup Inventory. No source, SQL, manifest, database or test changed. |
+| Acceptance boundary | Git tree and JSON/path existence checks only. No tests/Actions, Node/npm, package installation, PostgreSQL, migration, runtime, browser or deployment. |
+| Next action | Continue the remaining source-adjacent documentation/configuration review and final cross-directory disposition; reconcile every remaining candidate/operations document with current catalog, then inspect remaining root/source references for stale current-state claims. |
+| Explicitly not authorized | No code/SQL/manifest change, tests/Actions, database/migration, runtime/browser/deployment, branch/ref/PR manipulation or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
+
