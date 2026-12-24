@@ -2355,3 +2355,20 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to repository cleanup inventory. No source, SQL, manifest, workflow, test, archive, PR, branch or ref was changed. |
 | Next action | Inspect PR #85 and continue ascending; retain the catalog ordering follow-up in the security/HTTP boundary review. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PRs #81–#100 completion reconciled; next PR #101)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA at start of this reconciliation | `48a8779479c716b98b780042e9bb03c3d9dee368`. |
+| Current main after inventory correction | `ba587925f74596cb1b8da80b313292776101a5b9`. |
+| Completed | PRs #81–#100 are reconciled in inventory §§13.1G37–G51. The newer PR #83 checkpoint that said “next PR #84” is superseded: PRs #84–#88 are covered in §13.1G39 and PRs #89–#100 in §§13.1G40–G51. Duplicate appended PR #81/#82/#83 headings were consolidated into the original G37/G38 entries; the commit-level details are retained. |
+| Current-main result | #81 is closed-unmerged and superseded by #95. #82–#97, #99–#100 are merged and their changed paths are represented on current main. #98 is closed-unmerged; its proposed archive JSX change was not adopted and its data-contract path was independently developed on main. PRs #96–#100 establish the CFO Cockpit finance workstream and its calculation kernel, adapters, view model, expense ledger and snapshot validation, but do not establish production accounting, bank import, tax or payout operations. |
+| Inventory record | §§13.1G37–G51 retained as the unique ascending PR81–100 record; duplicate G37–G39 appendices consolidated in commit `ba587925f74596cb1b8da80b313292776101a5b9`. |
+| Acceptance | Static GitHub PR/commit/diff/merge/ancestry/tree/blob/path-history and document inspection only. Historical CI evidence is preserved where reported by PR records; no tests or Actions were run or rerun in this inventory. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
+| Next action | Inspect PR #101 and continue ascending. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
