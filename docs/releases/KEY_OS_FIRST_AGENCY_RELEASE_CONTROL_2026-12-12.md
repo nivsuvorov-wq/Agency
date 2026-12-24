@@ -2850,3 +2850,25 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document/source-reference review only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, KMS, signing service, provider, backup/restore or deployment. No source, SQL, manifest, dependency, key, credential, queue/database record, PR, branch, ref or provider resource changed. |
 | Next action | Continue §3C with the remaining operational ownership, access review, audit-read controls and data lifecycle policies; reconcile the remaining historical documents without starting RC-0.3. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (finance and analytics source availability reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G98: reconciled finance source/API maps, finance journal draft, commission-recognition policy, management analytics/KPI framework, marketing attribution design and FIN capability rows. |
+| Finance | Finance repositories/read model and schema primitives exist, but current first-slice runtime does not compose them; CRM HTTP and Local Admin BFF expose no finance routes. Finance/journal API claims in historical branch documents are not current-main availability. |
+| Commission | Recognition-event matrix, agent-month close, cross-month receipt tiers, guarantee allocation and own-client evidence remain owner-review decisions. No statutory accounting, final accrued commission, agent debt or automatic withholding is authorized. |
+| Marketing / analytics | Campaign/spend/analytics and sales/KPI modules remain source-only/partial and not mounted. No accepted campaign → lead → reconciled receipt → ROMI path, manager scorecard or agent ranking. |
+| CFO Cockpit | Separate isolated root application/kernel, not connected to Event Core Finance ledger or current live CRM data. |
+| Updated finance source map | Commit `6e1586d8aef00c0002ca4638641b9cf6b748f555`; blob `e56d3db9df659b9fdf36e58fc8928926a80cc4fc`. Re-fetched and verified. |
+| Updated finance journal contract | Commit `ea6afc49baee778631e58791fbe4b75691a5bb65`; blob `a0c4eb4c10be57eddded2b43c3feb3e2fdf7b29a`. Re-fetched and verified. |
+| Updated analytics framework | Commit `a3cb0c51a0b8a71b89b38fedfb15b5554edac5c2`; blob `3b8a980804afbe8b492a7def5ec18356b1270bfc`. Re-fetched and verified. |
+| Updated marketing attribution draft | Commit `a373d259fc78ca0f42cf79b04c643b67f0408da5`; blob `071a2f3e3453689794b6bc99232c141f32e8b085`. Re-fetched and verified. |
+| Updated capability register | Commit `257a782e7744413f1815d420357a1f9ad280bed6`; blob `d94a36c2b13a3bc2437fe7e7ba0a027211dd37c7`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G98; commit `59e5e37763acb4803f6a39434b9de4ea475b32fc`; blob `fc5f49b35b53dc0dc7d0a6f4fd2f7664a4bf8c84`. Re-fetched and verified. |
+| Acceptance boundary | Static document/source inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, bank import, payment, reconciliation or deployment. No source, SQL, schema, finance record, credential, provider, PR, branch, ref or business policy changed. |
+| Next action | Continue §3C with strategy/management reporting, sales analytics and operating-process documents; distinguish draft targets and metrics from mounted sources and owner-approved rules. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/worker/scheduler/backup/storage/bank/payment/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
