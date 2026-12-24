@@ -3820,3 +3820,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G148; Release Control remains authoritative. |
 | Next action | Continue §3C through remaining architecture contracts and the audit directory, especially workflow/calendar/deal documents whose branch-local implementation may be mistaken for current main. |
 | Explicitly not authorized | No feature implementation, matching-policy changes, schema/routes, tests/Actions, runtime/database/migration/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (G149: infrastructure, provider selection and disaster recovery docs reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G149: Infrastructure Design, Provider Selection Matrix, Railway Staging Readiness Audit, Disaster Recovery Runbook and Runtime Configuration Contract reviewed against current Event Core/Local Admin composition. |
+| Provider status | Railway is a preferred candidate only. No provider/account, contract/DPA, paid resource, production topology, independent backup provider, alternate recovery compute or DNS/control-plane provider is selected/provisioned. |
+| Current runtime boundary | Event Core source mounts password login and bounded CRM handlers, but has no accepted readiness, production supervision, structured observability, backup/restore or deployment. Local Admin is loopback-only; optional Event Core BFF is not a public cloud topology. |
+| Recovery boundary | DR Runbook remains a draft/non-executable A/B/C scenario. No replication/WAL/PITR, independent backup, object/file copy, DNS failover, recovery compute, on-call roster or restore/failover rehearsal is evidenced. RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not accepted SLOs. |
+| Storage/config | S3 storage factory is not instantiated; AWS SDK dependencies are absent from current package metadata. No bucket/scanner/retention or document route is accepted. MFA is deferred for all first-slice roles; no MFA config is required. Active 15-variable login config has no production values; credential relay is separate and unconfigured. Worker/scheduler supervision and login-bucket cleanup scheduling remain open. |
+| Document disposition | KEEP all five documents with their current-main addenda. No text correction was required in this pass. Infrastructure and DR checklists remain planning prompts only; do not execute or provision. |
+| Updated inventory | §13.1G149; commit `8e01fe6baff2ad5acea794464e5abbbb103681f4`; blob `f0b9c130c73ad3e62b0aa13455bb7fd32d4c8cd2`; read-back verification pending. Repository Status §37 commit `13aaf8a0d6ffb8d883c711b93ff2f89caa7eee04`; blob `1412c24e747dee5676dfc190f1807d6765ece306`. |
+| Acceptance boundary | Static document/source review only. No tests/Actions, package installation, runtime, browser, database, migration, backup/restore, provider operation or deployment was run. |
+| Next action | Continue §3C through remaining architecture contracts and audit directory, especially workflow/calendar/deal documents whose branch-local implementation may be mistaken for current main. |
+| Explicitly not authorized | No provider/resource/secret/backup/storage/DNS/production action, tests/Actions, runtime/database/migration/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
