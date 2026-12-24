@@ -4591,3 +4591,33 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 551–560 classified. Keep stale-scan recovery and worker wiring, recovery unit tests, bounded OOXML validation and tombstone-first deletion; keep position 555 as donor-only PostgreSQL acceptance work; reject the concurrency increase; retain positions 559–560 as no-diff history. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 561–570 from Compare API page 56.
+
+
+## 13.1EX. Global PR #151 commit positions 561–570 — recovery migration guard, ZIP local-header consistency and documentation status drift
+
+**Inventory basis:** Compare API page 56, positions 561–570; all ten single-parent diffs reviewed. Compared current-main recovery service/unit tests, OOXML validator, active migration manifest, attachment deployment note, server `.env.example` and donor implementation roadmap.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 561 | `d9cbceb` | Updates ClamAV attachment guide to describe content validation and background stale-scan recovery, while retaining S3/ClamAV/E2E gates. | **KEEP / ALREADY REPRESENTED**. Current-main `docs/CLAMAV_ATTACHMENT_SCANNING.md` includes the bounded validation, recovery and remaining integration gates. |
+| 562 | `f1989bf` | Adds a `to_regclass('key_crm_attachments')` guard so the worker safely skips recovery before attachment schema is installed. | **KEEP**. Current-main recovery module includes the guard and returns `{ recovered: 0, skipped: true }` if the relation is absent. This is necessary because migration 058 remains deferred. |
+| 563 | `26849c0` | Updates recovery unit test for the migration-presence query. | **KEEP / ALREADY REPRESENTED**. Current-main unit test asserts the relation check and recovery SQL ordering. |
+| 564 | `2c270f7` | Adds consistency checks between ZIP central-directory metadata and local file headers (flags, compression method, CRC and sizes where applicable), plus filename consistency. | **KEEP**. Current-main OOXML validator includes these checks and additional safeguards (duplicate local offsets/ranges and Unix file type validation). |
+| 565 | `635a8fc` | Adds a unit test proving recovery safely skips when attachment migrations are absent. | **KEEP / ALREADY REPRESENTED**. Current-main recovery unit test includes this case. |
+| 566 | `17f99ca` | Renames a test from “encrypted and traversal ZIP entries” to “traversal ZIP entries”; the shown diff removes the encrypted claim from the test title. | **KEEP THE ACCURATE TEST SCOPE**. Do not claim that this specific test covers encrypted ZIP entries unless a separate fixture/assertion proves it. Inspect the complete test suite before asserting encryption coverage. |
+| 567 | `41f3745` | Adds background-worker recovery settings to Event Core `.env.example`. | **NOT PRESENT IN CURRENT-MAIN `.env.example`**. The worker currently uses bounded code defaults (60-second recovery interval, 900-second stale age); donor sample settings are not integrated. This is optional configuration documentation, not a blocker to the code defaults. |
+| 568 | `5b5318f` | Adds content validation/recovery section to Event Core README. | **NOT PRESENT IN CURRENT-MAIN Event Core README**. Keep as donor documentation; if later ported, preserve its explicit candidate/not-production-enabled qualification. |
+| 569 | `17a66e5` | Adds roadmap §6L describing content validation, recovery, deletion ordering, tests and acceptance. It states concurrency default 2/max 16 and claims PostgreSQL acceptance coverage was added. | **KEEP WITH STATUS CORRECTION REQUIRED**. Both claims conflict with current main: current scanner/processing cap is one per process, and current `tests/postgres-acceptance.mjs` lacks the donor stale-scan/attachment gate assertion. The migration remains deferred. The roadmap must distinguish donor-authored tests from current-main acceptance evidence. |
+| 570 | `cbeddc5` | Updates ClamAV deployment guide to document concurrency default 2/max 4 and recovery settings. | **DO NOT PORT CONCURRENCY CLAIM**. Current-main guide correctly states one full validation/scan pipeline per Event Core process. Recovery settings are already documented in the current-main ClamAV guide, even though they are not duplicated in the server `.env.example`. |
+
+### Current-main reconciliation
+
+- Stale-scan recovery is implemented in current-main source, called by the background worker and protected by a missing-table guard. Unit tests cover successful recovery, bounds and missing-migration skip. This does not establish worker deployment, PostgreSQL acceptance, or production operation.
+- The current-main validator has stronger local/central ZIP header consistency checks than the minimum diff at position 564. Keep the current implementation; no further source change is implied by this donor commit.
+- Current-main ClamAV deployment documentation is aligned to the one-scan-per-process memory policy and describes recovery settings. The server `.env.example` does not expose those settings; code defaults are already bounded and configurable through environment variables. Decide later whether duplicating optional settings in the sample file improves operator clarity.
+- The donor roadmap's §6L overstates current-main acceptance: the donor branch added PostgreSQL assertion source, but that assertion is absent from current-main `tests/postgres-acceptance.mjs`. Its default-two/max-sixteen concurrency description is also stale against current main. Mark these as donor-only claims and correct the roadmap status before treating it as an authoritative current implementation record.
+- Content validation and recovery still do not close the overall attachment release gate. Current-main server/runtime composition, attachment HTTP/BFF/UI, active schema migrations, AWS SDK dependencies/lockfile and provisioned private S3/ClamAV remain absent/unaccepted. Keep uploads unavailable.
+
+**Batch result:** positions 561–570 classified. Keep the recovery migration guard, unit tests, ZIP local-header validation and current-main deployment-guide content; mark positions 567–568 as donor-only documentation; correct roadmap §6L's concurrency and PostgreSQL acceptance claims; do not port the 2/4 concurrency text. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 571–580 from Compare API page 57.
