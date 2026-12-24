@@ -961,3 +961,16 @@ No source, SQL, manifest, DB, test, runtime or deployment changed/executed.
 - The current manifest 001–025 is the sole active sequence. Its 25 file references exist; applied database ledger remains UNKNOWN / NOT VERIFIED. The PR168 registry is not adopted, and the 080 Tochka registry remains a .draft file.
 
 No SQL, tests, Actions, Node/npm, package installation, database, migration, runtime, browser, provider, KMS, ClamAV, S3 or deployment was accessed or executed. No source/schema/configuration changed.
+
+
+## 45. Event Core and Local Admin source/test composition — 2026-12-24 (G167)
+
+- Current tree inventory: Event Core server src 130 modules / tests 147 files; Local Admin src 8 modules / tests 20 files. These counts match the Source Manifest snapshot.
+- Event Core server composition mounts employee login/session, first-slice CRM, external-form ingress and server-side voice transcription. First-slice CRM composes lead/task/contact scope, interaction, lead assignment, manager manual lead intake, employee directory, catalogue and Buyer Matching. This is source-level composition only; no runtime/DB acceptance is established.
+- CRM HTTP has scoped lead/task/assignment/interaction, agent directory, contact detail through an assigned lead, catalogue and Buyer Matching. Contact list remains 404. No lead status-transition route/UI, calendar/showing runtime, deal lifecycle route, Finance API/workspace or attachment upload route is mounted.
+- Many additional Event Core modules remain source-only/dormant: workflow/action effects, worker/scheduler, notifications/global search/operations, calendar/showing, deal/document lifecycle, Finance/marketing, attachment storage/scanning, generic metadata/relations/record pages, KPI and Tochka statement import. Consult the Implementation Catalog for exact per-capability status; source or test presence is not runtime availability.
+- Login/session is composed; employee credential provisioning/issue/reset/email, logout flow and MFA are not a complete mounted employee lifecycle. MFA is deferred for all first-slice roles. Local Admin proxy exposes login only.
+- Local Admin is loopback-only. When configured with Event Core URL/origin it uses the allowlisted BFF proxy and disables Local JSON demo APIs; without both it uses synthetic LocalJsonRepository/KeyOsService. Local Admin server does not construct its dormant PostgresRepository and is not a second canonical CRM writer.
+- Event Core test inventory includes 122 *.test.mjs, 2 *.acceptance.mjs, 21 PostgreSQL assertion helpers and 2 PostgreSQL acceptance entry files. Default npm test selects *.test.mjs only; Argon2 and PostgreSQL acceptance use separate commands. Local Admin has 20 *.test.mjs files. These are authored tests, not evidence of a current passing run.
+
+No tests/Actions, Node/npm, package installation, server, HTTP, browser, PostgreSQL, database, migration, worker, scheduler, provider or deployment was run. No source, schema, route, policy, package or workflow changed.
