@@ -280,3 +280,13 @@ No command above was executed during this audit. The commands are a prepared run
 **Release:** `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
 Current next action and gate authorization are defined only in Release Control. This audit does not authorize Gate A execution or calendar feature work.
+
+## Current-main reconciliation — 2026-12-24 (repository inventory and migration acceptance boundary)
+
+This section supplements the dated historical audit above; it does not change its reference-only status or become an execution plan.
+
+- Current repository tree baseline is `97e4b8e91ecd13a058a4f54a9223581036359200`, 917 tracked blobs, `truncated=false`. Current per-capability/source counts are maintained in the Implementation Catalog and Source Manifest. The 911 / 242 / 467 / 102 figures in the historical opening inventory describe the earlier source snapshot and must not be presented as current counts.
+- Active migration manifest on current main is 001–025. No database application is verified; migrations remain registered, not proven applied.
+- The current-main PostgreSQL acceptance harness is explicitly stale against that manifest. The migration-runner audit records the concrete mismatch: rollback fixture and expected ledger logic still treat 023 as the final migration, expect only one migration after rollback, and treat version 024 as unknown although 024–025 are registered. The harness must remain NOT RUN / NOT VALIDATED as acceptance until its assertions are reconciled and separately authorized. Do not execute it as part of this inventory.
+- PR #199/#203/#204 contain candidate corrections, but candidate PR content is not current-main implementation or acceptance evidence. Do not copy candidate fixes without a separately authorized review and integration decision.
+- No test, Actions workflow, package installation, runtime, browser, database, migration, S3, ClamAV or deployment operation was performed in this reconciliation.
