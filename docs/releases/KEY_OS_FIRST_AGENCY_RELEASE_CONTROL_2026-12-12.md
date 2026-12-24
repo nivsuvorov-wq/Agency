@@ -2763,3 +2763,18 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document inspection only. No roles/grants/credentials/SQL/migrations/database/tests/Actions/runtime/browser/deployment changed or accessed. No object was deleted. |
 | Next action | Continue §3C with the next unreviewed security policy and production trust-boundary documents, checking current source wiring and preserving historical provenance. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (operations, infrastructure and Local Admin artifacts reconciled)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide file/document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Main SHA at start of this batch | `33e2249d7dc9314a7ac5d9c372dbd15601699ed1`. |
+| Completed | Inventory §13.1G97: operations/process drafts, infrastructure/provider/recovery proposals, Local Admin manifest/README, and legacy PostgreSQL runbook/checkpoint cluster. |
+| Corrections | Local Admin manifest no longer claims the catalogue route gate is missing; it now records current source routing and explicitly distinguishes login, deferred MFA, absent logout and absent CSRF restore. The old Local Admin PostgreSQL runbook is marked historical/not current execution instructions. Operations drafts and process contracts carry current product status without being promoted to approved regulation or runtime. |
+| Operational boundary | Railway remains a preferred candidate only; no provider/resource is approved or provisioned. RPO ≤ 60m / RTO ≤ 4h remain untested design targets. No backup/restore, failover, alerting, readiness/liveness or supervised worker topology is accepted. Event Core health is process-only; PostgreSQL acceptance harness has stale 001–023 expectations against active 001–025 manifest and must not be run. |
+| Acceptance | Static document/source inspection only. No tests, Actions, package installation, server, browser, PostgreSQL, migration, bootstrap, backup/restore, S3, ClamAV, failover or deployment. |
+| Next action | Continue §3C finance, analytics, marketing and strategy document clusters. Separate owner-approved business rules, draft models, source-only calculation code, active route wiring and executed acceptance. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration, bootstrap, backup/restore, S3, ClamAV, failover or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
