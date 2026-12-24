@@ -451,3 +451,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Retain candidate research documents pending content review; do not treat roadmap links as proof of integration. Later repair must either port reviewed artifacts or correct/remove dangling references without erasing historical decisions. No feature implementation is authorized. Positions 391–717 remain. |
 | Next action | Inventory global PR #151 commit positions 391–400 from Compare API page 4, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 6)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 391–400 in §13.1EG. Positions 381–390 are in §13.1EF; positions 371–380 in §13.1EE. |
+| Evidence examined | Compare API page 4 positions 391–400: ten consecutive single-parent commits. Checked current-main tree for Avito, booking lifecycle and signed-contract design artifacts; reviewed the current-main finance-independent booking and publication decisions. |
+| Changes made | Added per-commit dispositions and Avito/booking lifecycle reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EG. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Avito design, booking transaction lifecycle audit and signed-contract confirmation design are present in main. Avito is explicitly deferred by the later decision. Booking audit's initial “no lifecycle” conclusion is superseded; migration 026 and existing lifecycle must be reused. Provider-neutral checklist remains absent despite roadmap reference. |
+| Blockers / decisions | Avito remains deferred. Signed-contract confirmation is a design slice, not accepted implementation. Preserve the existing deal lifecycle and attachment boundary; no second aggregate/document store. No tests, Actions, runtime, browser, database or deployment. Positions 401–717 remain. |
+| Next action | Inventory global PR #151 commit positions 401–410 from Compare API page 5, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
