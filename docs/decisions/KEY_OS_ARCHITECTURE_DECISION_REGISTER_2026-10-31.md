@@ -206,3 +206,18 @@ This register remains the authority for the status of individual owner decisions
 - This register does not supersede Release Control as the sole active work order and does not authorize tests, Actions, runtime, database, migrations or deployment.
 
 Static documentation reconciliation only. No owner decision was created, expanded or inferred by this addendum.
+
+
+### D-12 — current-main voice transcription implementation status (2026-12-24)
+
+D-12 remains **OPEN**. The current source implements a bounded Event Core HTTP endpoint, but the security, product and privacy decision is not closed.
+
+- `server.mjs` mounts `POST /api/voice/transcribe`; `http-server.mjs` authenticates before reading a bounded raw audio body (20 MiB max).
+- `getVoicePrincipal()` accepts a static `VOICE_API_TOKEN` bearer or, only when `VOICE_TRUST_PROXY_AUTH=true`, an `X-Authenticated-User` header. The latter requires a loopback Event Core bind; this does not itself authenticate the proxy or strip spoofed inbound headers. A same-host proxy must validate the existing KEY OS session, strip caller-supplied identity headers and inject the authenticated identity. Remote/container proxying requires a separate source/network allowlist review.
+- The service-token path has no application-level source-IP allowlist. It must remain server-to-server on a trusted private network; never expose the token in browser code.
+- Audio is transmitted to OpenAI Audio Transcriptions. The handler returns transcript/model metadata and does not persist or log the audio/transcript. No provider request was made in this review; `.env.example` contains only a placeholder for `OPENAI_API_KEY`.
+- Rate limiting is in-memory per principal (default 12/minute), not a distributed quota. Provider timeout is 45 seconds; provider response is bounded at 64 KiB.
+- Current Local Admin BFF/server has no voice route and current app.js has no `KEYVoiceCloudConfig`; no current browser/device workflow is mounted.
+- Consent, purpose, lawful basis, provider processing terms, retention/deletion, disclosure, CSRF/Origin/session integration and browser/device acceptance remain open.
+
+**Current disposition:** HTTP HANDLER SOURCE-MOUNTED / OPTIONAL SERVER-TO-SERVER PATH / NO LOCAL ADMIN UI / AUTHENTICATION AND PRIVACY GATES OPEN / NOT ACCEPTED. Keep `VOICE_TRUST_PROXY_AUTH=false` until the same-host session/CSRF boundary is implemented and verified. Do not close D-12 or enable production transcription by inference. No source, secret, route, provider, test, Actions, runtime, browser or deployment was changed or executed.
