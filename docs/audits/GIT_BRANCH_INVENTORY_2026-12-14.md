@@ -462,3 +462,58 @@ Main-based open Draft PRs are all divergent from current main:
 Declared-base comparison for the other stacked open Draft PRs remains ahead-only except #196. PRs #181, #182, #183, #184, #186, #187, #201, #202 and #204 are ahead of their current declared base tips with 0 behind (ahead counts respectively 25, 10, 7, 32, 5, 67, 4, 5, 63). PR #196 head remains 12 ahead / 0 behind its PR-declared base SHA 5f0a11e7982396900639e705b3b7581c93ce03bf, but that base branch has since advanced: relative to the current branch tip feat/showing-feedback-runtime-http-ui it is 12 ahead / 64 behind. Treat #196 as stale against its moving dependency base; do not merge it as a clean stack layer.
 
 All 13 open PRs remain Draft. Counts are metadata, not acceptance. No PR, branch, ref, merge, close, force-push, deletion, base update or rebase was performed. Reconcile dependencies and exact current-main diff before any future review.
+
+
+## Live ref/PR refresh — 2026-12-25 (G176)
+
+**Exact current main:** bfef6bfaf934bdd956cce42bbeb80b236cc13721. Parent: bc48a3e9113947f67772ac09b362905afbe2ab1b. Three commits after the G175 branch snapshot are documentation-only; no application-source path changed.
+
+### Complete branch-ref check
+
+- Re-read all three GitHub branch API pages: 100 + 100 + 33 = 233 unique refs.
+- All 233 live branch names occur in the complete reference table. All 232 non-main branch head SHAs match the recorded 12-character SHA exactly. Only main advanced (the older full-table row recorded b7d78df2212d; G175's live snapshot then recorded bbb20b86; current main is bfef6bf).
+- No branch was missing, renamed or newly created in this refresh. Existing classifications remain valid as provenance classifications; they do not imply that every historical branch should be rebased or moved to main.
+
+### Current open PRs
+
+All 13 open PRs remain Draft and their head SHAs match the live branch refs. PR inventory remains 199 total: 139 merged, 47 closed-unmerged, 13 open.
+
+| PR | Head SHA | Base branch | Current disposition |
+|---:|---|---|---|
+| #209 | 39092d3fe46b01df102567e5f7e288f722eb6015 | main | BLOCK RAW MERGE. Head catalogue repository has five duplicate exported declarations; preserve six other security/projection donor paths for reconstruction. |
+| #192 | 3cf3d645c3740c1e82610371075d03fb690b0284 | main | KEEP / REBASE-RECONCILE. Distinct Buyer Matching inventory-eligibility and cross-agent negative coverage; 5 ahead / 1,667 behind main; tests NOT RUN. |
+| #180 | 6663555eb02ea5367760bbfea0358dee077df6ae | main | KEEP / POSTPONE. Sparse migration-ledger foundation; 6 ahead / 1,667 behind main; tests NOT RUN; not mergeable alone. |
+| #181 | aafa7f2de07fe6604a221ca4841bd3de3585952f | #180 | KEEP as stack dependency; 25 ahead / 0 behind declared base. |
+| #182 | 937e85d625ec9227d33ec930c91cbe91970de846 | #181 | KEEP as stack dependency; 10/0. |
+| #183 | f1615e1fb336d5b235a0cbd77f5fcd38d3bda63a | #182 | KEEP as stack dependency; 7/0. |
+| #184 | d8064c432c20067ba9574026b6f83593ed6f5dce | #183 | KEEP as stack dependency; 32/0. |
+| #186 | 9301f89eef353dff551d00b3d21f3901a85ebb04 | #184 | KEEP as stack dependency; 5/0. |
+| #187 | 46ac0477d9e039ab09196a54566a116ea48d295a | #186 | KEEP as stack dependency; 67/0. |
+| #196 | 22bb434f40483f7e3779d371de961d10d7413e92 | #187 | BLOCKED / DIRTY; 12 ahead / 64 behind current #187 base. Preserve distinct event-level behavior and conflict notes. |
+| #201 | ccc5b80388419752fab5d36e373048470dc8deee | #187 | KEEP as AP-01 preparation; 4/0. |
+| #202 | 1a9a4b2ff7e6ec27c0f5de50e38b5b4c1c4f1e0b | #201 | KEEP as AP-01 preparation; 5/0. |
+| #204 | c7ff22afe283654e3153607a6a588fc01f4af2e0 | #202 | KEEP as final AP-01 deferral candidate; 63/0 to declared base, 224/1,667 against main. Active migration manifest remains 001–025. |
+
+### Main-based candidate comparison and merge boundary
+
+| PR | Ahead | Behind | Changed files in main comparison | Decision |
+|---:|---:|---:|---:|---|
+| #209 | 9 | 1,433 | 7 | BLOCK RAW MERGE; five duplicate catalogue-repository declarations. |
+| #192 | 5 | 1,667 | 8 | Preserve donor changes; reconcile from current main; tests NOT RUN. |
+| #180 | 6 | 1,667 | 2 | Preserve as migration-runner prerequisite; tests NOT RUN. |
+| #204 | 224 | 1,667 | 58 | Preserve entire dependent stack; AP-01 stays deferred. |
+| #196 | 115 | 1,682 | 38 | Preserve separately; stale/dirty against moving base. |
+
+The compare counts above are graph ancestry, not a measure of changed-file count or acceptance. #209's exact branch file was re-fetched: real-estate-catalog-repository.mjs is 4,611 lines and contains declarations at 889, 1774, 2679, 3564 and 4461; current main's file is 287 lines with one declaration at 137. This is a concrete static parse blocker, so the raw PR must not be merged.
+
+### Unassociated and historical refs
+
+- 22 backup/* refs still resolve to 21 unique SHAs; prior full comparison classified all 21 as ancestors of main. KEEP as provenance; no restore or merge.
+- 15 divergent non-backup unassociated refs retain the semantic dispositions in UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md; two behind-only refs are historical ancestors. No unassociated branch has newly appeared.
+- 47 closed-unmerged PR heads remain preserved until their unique content is mapped. Merged-PR-head technical deletion candidates remain candidates only; no deletion was performed.
+
+### G176 disposition
+
+KEEP all 233 refs and all 13 open PRs in their present positions while unique changes are mapped. Do not force every branch to main: historical refs and stacked candidates have independent ancestry. Do not merge any candidate solely because GitHub reports mergeable. No branch/ref/PR operation, test, Actions, database, migration, runtime, browser or deployment was executed.
+
+**Next:** reconstruct #209's six unaffected donor paths as a fresh current-main candidate without the duplicated catalogue file; then reconcile #192 and #180. Handle #181–#204 as a dependent stack and #196 as a separate conflict-resolution task. All candidate tests remain NOT RUN.
