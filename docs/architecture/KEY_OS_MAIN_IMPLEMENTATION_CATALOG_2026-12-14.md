@@ -497,3 +497,16 @@ The current Event Core server mounts a separate signed provider-ingress path; th
 - The route/role/UI matrix and caller matrix already record these boundaries; their earlier feature-branch contact search, contact-linked leads and generic record-page claims are not current-main capabilities.
 
 **Status:** CONTACT_DETAIL = EVENT_CORE_AGENT_ONLY / NOT_IN_BFF / NO_STANDALONE_UI; CONTACT_LIST_SEARCH = NOT_IMPLEMENTED; CONTACT_EDIT = SOURCE_ONLY / NOT_MOUNTED; MANAGER_CONTACT_ACCESS = NOT_AVAILABLE. Preserve current least-privilege scope; do not broaden contact routes or BFF allowlists without an approved UX, role policy, projection and acceptance plan. No source, route, BFF, UI, permission, test, Actions, runtime, browser or database was changed or executed.
+
+
+### Current-main metadata and object-capability registry boundary — 2026-12-24
+
+- `object-field-metadata-repository.mjs`, `record-page-layout-repository.mjs`, `record-page-widget-config-repository.mjs`, `object-capability-registry.mjs`, `object-capability-registry-v2.mjs` and `object-capability-client-metadata-v2.mjs` are source-present.
+- None is composed into `first-slice-crm-runtime.mjs`; current `crm-http.mjs` exposes no metadata/custom-value/page-layout/widget-config or capability-metadata route.
+- Current Local Admin BFF and app.js expose no matching route, editor or record-page metadata consumer.
+- V1 and v2 registries coexist; no canonical version is selected. V2 has no runtime consumer; the client-safe projection is a pure source helper, not an endpoint.
+- Registry declarations deliberately contain no role grants, record scope or authorization. UI capability metadata cannot grant access or replace named server-side authorization.
+- The 2026-12-12 Metadata Write Contract Trace is a branch-specific static trace using feature-branch SHAs. Its MATCHED payload rows do not describe current-main routes/UI; the current-main correction is appended to that trace.
+- ADM-01 remains SOURCE_PRESENT / CONTRACT_ONLY / NOT_MOUNTED / NOT_RELEASE_ACCEPTED. Keep v1/v2 and write repositories as dormant source until one version is selected and its adapters, field policy, permission boundary and UI consumer are accepted.
+
+No source, schema, route, BFF, UI, registry selection, permission, test, Actions, runtime, browser, database, migration or deployment was changed or executed.
