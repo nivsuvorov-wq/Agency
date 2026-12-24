@@ -145,7 +145,7 @@ Buyer Matching and catalogue are source-wired through main; calendar is not. Dea
 
 ### P1 — docs have multiple generations
 
-The current application-source baseline is `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. The later repository-stabilization inventory snapshot `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` contains 915 tracked files / 250 docs / 559 candidate / 465 Event Core / 74 Local Admin; the older source-baseline inventory was 911 / 242 / 561 / 467 / 74 respectively. These are different dated snapshots, not competing current counts. The canonical current per-capability source/wiring state is in the Implementation Catalog and machine-readable Source Manifest. Older route/wiring audits from Dec 11–12 are provenance only unless explicitly refreshed.
+The application-source baseline is `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. The Dec 14 repository-stabilization snapshot `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` contains 915 tracked files / 250 docs / 559 candidate / 465 Event Core / 74 Local Admin; the older source-baseline inventory was 911 / 242 / 561 / 467 / 74 respectively. A later complete current-main tree snapshot, commit `61335b66846b5f31e3b340d62eecc0e7f08200ed` (2026-12-24), contains 917 tracked files / 252 docs / 559 candidate / 465 Event Core / 74 Local Admin / 29 archive. These are dated inventory snapshots, not competing source baselines. The canonical current per-capability source/wiring state is in the Implementation Catalog and machine-readable Source Manifest. Older route/wiring audits from Dec 11–12 are provenance only unless explicitly refreshed.
 
 ### P1 — shortlist cannot complete its intended lifecycle
 
