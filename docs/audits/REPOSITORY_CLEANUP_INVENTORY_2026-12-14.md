@@ -8666,3 +8666,36 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - No source, SQL, migration manifest, package dependency, config, key, credential, workflow, PR, branch, ref, queue row, database record, provider resource or deployment was changed. No object was deleted.
 - No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, KMS, signing service, provider, backup/restore or deployment was executed.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G98. Finance, commission, marketing and analytics documentation — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile historical finance/API/marketing route maps, commission-recognition and agent-accrual policy drafts, management analytics/KPI framework, attribution design and capability register against the current-main implementation catalog and actual first-slice runtime/BFF/HTTP source. Static inspection only.
+
+| Document / capability | Current-main evidence | Disposition |
+|---|---|---|
+| `KEY_OS_FINANCIAL_SOURCE_TO_API_MAP_DESIGN_DRAFT_2026-12-13.md` | Header identifies historical branch `feature/key-os-phase2-won-milestone-ui` and HEAD `8512df7aff507a84615f8cbaefe72b48ea88128b`. Its finance/marketing endpoint tables and BFF route assertions are not current-main evidence. | **KEEP / HISTORICAL CANDIDATE MAP** — current-main addendum now supersedes route availability claims. |
+| `KEY_OS_FINANCIAL_JOURNAL_API_CONTRACT_DRAFT_2026-12-13.md` | WP-0.4cb/cc says journal GET and BFF allowlist were implemented, but current main has no finance composition in first-slice runtime, no finance route in CRM HTTP and no finance allowlist in current BFF. | **KEEP / CANDIDATE-BRANCH PROVENANCE** — journal is NOT_MOUNTED / NOT_AVAILABLE on current main. |
+| Finance Core | Main implementation catalog §4.8 says source/schema primitives not mounted. Runtime blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`, CRM HTTP blob `78342539c6dfb989189b54251260a24f052ea433`, BFF blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` confirm no finance route composition/allowlist. | **SOURCE + SCHEMA PRIMITIVES / NOT_MOUNTED** — do not claim a live finance workspace, journal or payment workflow. |
+| Commission recognition and agent accrual | `KEY_OS_COMMISSION_RECOGNITION_AND_AGENT_ACCRUAL_POLICY_DRAFT_2026-12-13.md` remains DRAFT / OWNER REVIEW REQUIRED / NOT A STATUTORY ACCOUNTING POLICY. Recognition event by partner/deal, partial-right recognition, agent-month close, cross-month receipt tiers, guarantee allocation and own-client evidence remain unresolved. | **KEEP AS DRAFT** — no final accrued commission, agent debt, automatic withholding or statutory accounting claim. |
+| Management analytics/KPI | `KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md` remains design draft; sales analytics/KPI repositories are not mounted in current first-slice runtime. Ownership-at-event history, qualification/loss lifecycle, metric denominators, plan approval/version/period closure and financial completeness remain gates. | **KEEP AS DESIGN ONLY** — no accepted manager scorecard, agent ranking or automated performance action. |
+| Marketing attribution | `KEY_OS_MARKETING_ATTRIBUTION_ENGINE_DRAFT_2026-12-10.md` is conceptual. Current campaign/spend/analytics modules are source-only/partial and no complete campaign → lead → reconciled receipt → ROMI path is mounted. | **KEEP AS DESIGN ONLY** — period CPL/cost proxies are not causal attribution; no campaign ROI/ROAS/ROMI claim. |
+| Root CFO Cockpit | Separate root application/kernel/adapters; not connected to Event Core Finance ledger or current live CRM data. | **KEEP ISOLATED / NOT_LEDGER_CONNECTED** — not a canonical finance source of truth. |
+
+### Specific source/document contradictions corrected
+
+1. Historical finance source maps and journal contract described routes and BFF forwarding from a different branch/source snapshot. Current-main runtime/HTTP/BFF source and the canonical implementation catalog establish that Finance is not mounted. The old route list is retained as provenance, not current API contract.
+2. Older capability register rows FIN-01–FIN-08 implied Finance API/workspace, marketing, analytics and KPI availability. A current-main addendum now supersedes those statuses.
+3. Journal WP-0.4cb/cc implementation records remain valuable candidate implementation evidence, but must not be used to claim that `GET /api/crm/finance/journal` is available on current main.
+4. Financial recognition and marketing attribution remain separate owner policy decisions. Reconciled cash, contractual commission basis, agent accrual, payout, marketing spend and recognized contribution must not be collapsed into one metric.
+
+### Documentation updates and verification
+
+- Updated `docs/finance/KEY_OS_FINANCIAL_SOURCE_TO_API_MAP_DESIGN_DRAFT_2026-12-13.md` with current-main correction. Commit `6e1586d8aef00c0002ca4638641b9cf6b748f555`; blob `e56d3db9df659b9fdf36e58fc8928926a80cc4fc`. Re-fetched and verified.
+- Updated `docs/finance/KEY_OS_FINANCIAL_JOURNAL_API_CONTRACT_DRAFT_2026-12-13.md` to classify WP-0.4cb/cc endpoint as candidate-branch provenance, not current-main availability. Commit `ea6afc49baee778631e58791fbe4b75691a5bb65`; blob `a0c4eb4c10be57eddded2b43c3feb3e2fdf7b29a`. Re-fetched and verified.
+- Updated `docs/analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md` with current-main not-mounted status. Commit `a3cb0c51a0b8a71b89b38fedfb15b5554edac5c2`; blob `3b8a980804afbe8b492a7def5ec18356b1270bfc`. Re-fetched and verified.
+- Updated `docs/architecture/KEY_OS_MARKETING_ATTRIBUTION_ENGINE_DRAFT_2026-12-10.md` with current-main design-only status. Commit `a373d259fc78ca0f42cf79b04c643b67f0408da5`; blob `071a2f3e3453689794b6bc99232c141f32e8b085`. Re-fetched and verified.
+- Updated `docs/architecture/KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md` with current-main FIN-01–FIN-08 status correction. Commit `257a782e7744413f1815d420357a1f9ad280bed6`; blob `d94a36c2b13a3bc2437fe7e7ba0a027211dd37c7`. Re-fetched and verified.
+- No source, SQL, migration, package dependency, finance record, bank statement, credential, provider, PR, branch, ref, deployment or business policy was changed. No object was deleted.
+- No tests, Actions, runtime, browser, PostgreSQL, migration, bank import, payment, reconciliation or deployment was executed.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
