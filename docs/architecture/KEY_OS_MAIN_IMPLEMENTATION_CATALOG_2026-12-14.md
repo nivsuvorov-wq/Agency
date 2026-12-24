@@ -420,3 +420,11 @@ No general CRM import/export or data-portability capability is present in the in
 - Legacy CRM data migration has no approved source dataset, mapping, canonical ID strategy or reconciliation policy.
 
 **Status:** GENERAL_IMPORT_EXPORT = NOT_IMPLEMENTED / NO_ROUTE / NO_UI; LEGACY_DATA_MIGRATION = NOT_AUDITED / NO_APPROVED_SOURCE. No tests, Actions, data export/import, database, migration or deployment were executed.
+
+### Current-main import/export and data-portability status — 2026-12-24 (G127)
+
+OPS-05 is **MISSING / NOT_IMPLEMENTED / NOT_AUTHORIZED** in the current first-slice API/BFF/UI. Event Core CRM HTTP has no import/export, CSV/XLSX, bulk job, file-generation or portability route; Local Admin's 15-pattern BFF allowlist and authenticated UI have no such route/control. The BFF is JSON-only (upstream JSON parse, 262,144-byte response cap), not a streaming/binary export transport. No CSV parser, spreadsheet staging/preview/mapping, duplicate-review workflow, row-error report, import history or idempotent batch commit was found in app source. XLSX support in the attachment content validator is file-type validation, not spreadsheet import.
+
+The attachment repository's `createDownload` method is a source-only narrow signed-URL primitive with parent-scope/availability checks and a download audit row; it is not composed in the current first-slice runtime, has no HTTP/BFF route and requires the disabled-by-default storage adapter. It is not a current download feature or a general data export. Form webhook ingress is a single provider-specific submission path, not bulk import; catalogue CRUD/search is not a property-feed importer.
+
+Infrastructure portability design (containers, standard PostgreSQL/migrations, S3-compatible storage, independent backup/export copy) is architecture guidance, not an implemented user-level data export or verified exit/recovery process. External consumers of legacy `responsible_id` remain unverified. Any future import/export requires a named source/use case, canonical external IDs, staging/preview, explicit duplicate review, idempotency, scoped row/field projections, audit/provenance, retention and lawful-purpose decisions. No source, schema, route, UI, policy or data changed; no tests, Actions, import/export, database, migration, runtime, browser or deployment was run.
