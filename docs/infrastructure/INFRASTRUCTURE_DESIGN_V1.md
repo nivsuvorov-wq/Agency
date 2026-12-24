@@ -154,3 +154,8 @@ No production deployment or real client data until:
 ## Source integration checkpoint — 2026-12-13
 
 Since the original 2026-11-01 runtime audit, the repository now contains a clean-main Event Core auth/CRM candidate slice (PR #163), manager/admin MFA and Local Admin API client/proxy (PR #164), and a bounded exact-money Finance repository guard (PR #165). This is source-level integration only. No local Node/PostgreSQL acceptance, deployment-image validation, restore rehearsal or production security approval is claimed. The runtime remains internal-only and the original deployment gates remain in force.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This document remains an infrastructure proposal, not an approved deployment plan. The 2026-12-13 source-integration checkpoint above is historical and must not be used as the current runtime inventory. Current repository visibility is `PUBLIC`; product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Current auth/CRM source composition and acceptance boundaries are recorded in `docs/architecture/REPOSITORY_STATUS.md`, while current source presence and wiring are recorded in the main implementation catalog and source manifest. No hosting provider, production topology, production database, real-data processing, deployment, backup provider or recovery objective has been approved by this document. The original Railway preference remains a candidate only; it is not an authorization or evidence of provisioning.
