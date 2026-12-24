@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction === undefined ? (async (p, action) => (p.role === 'agent' && action === 'lead.read.assigned') || (p.role === 'manager' && action === 'lead.read.agency')) : overrides.authorizeAction, realEstateCatalogRepository: overrides.realEstateCatalogRepository, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -62,6 +62,44 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
     assert.equal(calls.at(-1)[0], expected);
     assert.equal(calls.at(-1)[1], agentId);
   }
+});
+
+test('lead list and detail require the role-specific named read action before repository access', async () => {
+  const agentActions = [];
+  const agent = harness({ authorizeAction: async (p, action) => { agentActions.push([p.role, action]); return action === 'lead.read.assigned'; } });
+  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId]) assert.equal((await agent.handler({ method: 'GET', url })).status, 200);
+  assert.deepEqual(agentActions, [['agent', 'lead.read.assigned'], ['agent', 'lead.read.assigned']]);
+
+  const managerActions = [];
+  const manager = harness({ resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }), authorizeAction: async (p, action) => { managerActions.push([p.role, action]); return action === 'lead.read.agency'; } });
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads?limit=20' })).status, 200);
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + unassignedLeadId })).status, 200);
+  assert.deepEqual(managerActions, [['manager', 'lead.read.agency'], ['manager', 'lead.read.agency']]);
+
+  const denied = harness({ authorizeAction: async () => false });
+  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId]) assert.equal((await denied.handler({ method: 'GET', url })).status, 403);
+  assert.equal(denied.calls.length, 0);
+  const missing = harness({ authorizeAction: null });
+  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId]) assert.equal((await missing.handler({ method: 'GET', url })).status, 403);
+  assert.equal(missing.calls.length, 0);
+  const unavailable = harness({ authorizeAction: async () => { throw Object.assign(new Error('policy_unavailable'), { status: 503 }); } });
+  assert.equal((await unavailable.handler({ method: 'GET', url: '/api/crm/leads?limit=20' })).status, 503);
+  assert.equal(unavailable.calls.length, 0);
+});
+
+test('catalogue list response omits internal actor IDs but preserves approved contact and edit-version fields', async () => {
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => action === 'catalog.read',
+    realEstateCatalogRepository: { async list() { return [{ id: 'developer-1', name: 'Developer', phone: '+70000000000', email: 'sales@example.test', created_by: agentId, updated_by: agentId, version: 3 }]; } }
+  });
+  const response = await manager.handler({ method: 'GET', url: '/api/crm/catalog/developers?limit=100' });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.items[0].created_by, undefined);
+  assert.equal(response.body.items[0].updated_by, undefined);
+  assert.equal(response.body.items[0].phone, '+70000000000');
+  assert.equal(response.body.items[0].email, 'sales@example.test');
+  assert.equal(response.body.items[0].version, 3);
 });
 
 test('contact detail is delegated to the contact-scoped repository; listing/search remains disabled', async () => {
@@ -586,7 +624,7 @@ test('buyer matching read route passes trusted principal and returns requirement
   const calls = [];
   const buyerMatchingRepository = {
     async get(p, id) { calls.push(['get', p.userId, p.role, id]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'shortlist-1' }] }; },
-    async suggest(p, id, options) { calls.push(['suggest', p.userId, p.role, id, options.limit]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'property-1', matchingV2: { disposition: 'qualified' } }] }; },
+    async suggest(p, id, options) { calls.push(['suggest', p.userId, p.role, id, options.limit]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'property-1', project_name: 'ЖК Центр', unit_number: '10', developer_name: 'Застройщик', city: 'Воронеж', price: '10000000.00', currency: 'RUB', matchingV2: { disposition: 'qualified' }, matchingV2SqlMetrics: { internal: true }, matching_v2_sql_metrics: { internal: true }, applicable_count: 1 }] }; },
     async save() {}, async addProperty() {}, async updateItem() {}
   };
   const agent = harness({ buyerMatchingRepository });
@@ -595,6 +633,9 @@ test('buyer matching read route passes trusted principal and returns requirement
   assert.equal(response.body.requirement.city, 'Воронеж');
   assert.equal(response.body.shortlist[0].id, 'shortlist-1');
   assert.equal(response.body.suggestions[0].matchingV2.disposition, 'qualified');
+  assert.deepEqual(Object.keys(response.body.suggestions[0]).sort(), ['city', 'currency', 'developer_name', 'id', 'matchingV2', 'price', 'project_name', 'unit_number']);
+  assert.equal(response.body.suggestions[0].matchingV2SqlMetrics, undefined);
+  assert.equal(response.body.suggestions[0].applicable_count, undefined);
   assert.deepEqual(calls, [['get', agentId, 'agent', leadId], ['suggest', agentId, 'agent', leadId, 20]]);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching?limit=500' })).status, 400);
 });
