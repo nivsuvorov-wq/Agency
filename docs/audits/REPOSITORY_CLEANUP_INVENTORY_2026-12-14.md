@@ -8137,3 +8137,31 @@ This pass establishes the full-tree baseline and dispositions the seven workflow
 - No application source, SQL, manifest, workflow, tests, PR, branch or ref changed. No test, Actions, package installation, runtime, browser, database, migration, S3, ClamAV or deployment was run.
 
 **Batch result:** historical contradictions about MFA policy and route mounting are now explicitly superseded; runtime configuration remains a requirements inventory, not production provisioning. Continue with the remaining identity/session contract and API/action authorization documents.
+
+## 13.1G88. Public repository metadata, root governance files and archive exposure (2026-12-24)
+
+**Baseline:** current main aa96ce96ca0ab512a8e328d0297f21a1d6addb24; recursive tree truncated=false, 917 blobs. Root contains eight files: .editorconfig, .env.example, .gitignore, AGENTS.md, CHANGELOG.md, CONTRIBUTING.md, README.md, Манифест.md.
+
+| Object | Finding | Disposition |
+|---|---|---|
+| README.md | States repository is public and product is internal / not production-ready. Archive note now explicitly says archive/ and releases/internal/ are publicly visible, not access-controlled, historical and not active delivery; no secrets or real customer data belong there. | **KEEP / UPDATE APPLIED** — archive-visibility clarification committed and re-read. |
+| AGENTS.md | Correctly establishes Release Control as the only task order, requires provenance/dependency checks before cleanup, and distinguishes public source visibility from production readiness. | **KEEP**. |
+| CONTRIBUTING.md | Requires focused short-lived branches and PR review; prohibits pushing experiments directly to main. It does not override the explicit §3C allowance for documentation-only inventory/Release Control updates. | **KEEP**; AGENTS/Release Control remain controlling. |
+| .env.example and candidate app .env.example files | Values are placeholders. Candidate Local Admin example contains an explicitly local-only HMAC placeholder that must be replaced with a generated secret; Event Core database URLs use replace_me. | **KEEP**; never use example values outside local development. |
+| .gitignore | Ignores .env/.env.* (with example exceptions), PEM/key/P12/PFX files, secrets directories, dependencies/build output, local DBs, uploads/storage, logs and temp files. | **KEEP**. |
+| .editorconfig | Repository-wide editor formatting defaults; no status conflict found. | **KEEP**. |
+| Манифест.md | 1,314-line product/master-prompt vision document; it explicitly points readers to current implementation records and is not an implementation source of truth. No contradictory repository-private status found in inspected passages. | **KEEP AS VISION / NON-AUTHORITATIVE**. |
+| docs/INDEX.md | Curated navigation, explicitly not a full file register; links to the PR register, cleanup inventory, migration safety documents and current canonical sources. | **KEEP**. |
+| CHANGELOG.md | Historical entries include “private repository foundation” and a 905-file snapshot. Added a top note stating current repository visibility PUBLIC, product INTERNAL_PRODUCT / NOT_PRODUCTION_READY, and that historical visibility/counts refer to their original snapshots; current tree is 917 files. | **KEEP / UPDATE APPLIED** — historical entries retained rather than rewritten. |
+| GitHub repository metadata description | Live metadata reports visibility=public, private=false, but description is still the misspelled generic “Агенство недвижимости”; it omits KEY OS and the non-production status. | **UPDATE REQUIRED OUTSIDE CURRENT CONNECTOR** — GitHub actions available here are read-only for repository metadata; no metadata-write action is exposed. Suggested description: “KEY OS — открытая кодовая база внутренней операционной системы агентства недвижимости: CRM, показы, сделки и управленческая аналитика. Продукт находится в разработке и не готов к production.” |
+
+### Public-surface scan boundary
+
+- Searched tracked text for common credential markers (ghp_, github_pat_, AKIA, sk_live_, sk-proj_, Slack tokens, Google API keys, OpenSSH/PEM headers). No matching token families were found; 35 text files returned generic private-key phrase matches, but regex inspection found zero complete PEM private-key blocks in those files.
+- Scanned 12 text files in archive/legacy-business-materials/: no email addresses, PEM blocks or explicit passport/INN/SNILS/client-ID terms found. Numeric strings that resemble phone numbers also match dates, KPI values and financial figures; they were not classified as contact details without stronger evidence.
+- archive/ has 29 tracked files; its README explicitly warns that archived content may be historical, unverified or not approved. releases/internal/ has 12 tracked artifacts, including binary ZIP snapshots and checksums. These ZIP payloads were NOT inspected in this pass. Because the repository is public, their contents are public regardless of the directory name; retain as provenance, but do not assume they are access-controlled or confidential.
+- This was a targeted static scan, not a complete secret-scanning attestation for every byte in every binary artifact. No files or artifacts were deleted.
+
+**Changes made:** documentation-only updates to README.md and CHANGELOG.md; no source, SQL, environment file, workflow, archive, release artifact, PR, branch or ref was changed. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment were run.
+
+**Next action:** continue the remaining documentation/configuration clusters and source-to-document claims. The GitHub metadata description remains a manual settings action because no write capability is exposed by the connected GitHub integration; do not claim it was changed.
