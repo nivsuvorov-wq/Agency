@@ -5629,3 +5629,58 @@ The current runtime configuration reader requires explicit values for HTTPS Orig
 **Acceptance boundary:** static commit metadata/diff, current-main tree/blob, manifest, runtime configuration, server entrypoint and wiring-test source inspection only. No tests, Actions, PostgreSQL, migration execution, browser, runtime startup, environment-secret inspection or deployment was performed. Historical CI run references were not rerun.
 
 **Next action:** continue PR #160 Compare API positions 61–80 in order, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the wider repository inventory.
+
+
+## 13.1FS. PR #160 commit-level purpose inventory — positions 81–100 of 336; MFA runtime boundary correction (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 5, `per_page=20`, positions 81–100. All 20 commits are single-parent commits.
+
+**Current-main reference at source review:** `045f148c3fac482049ddaf0c12543de268fe8504`.
+
+### Correction — MFA route seam is mounted, but MFA functionality is deferred
+
+The current candidate server passes `authRuntime.handleMfaRequest` to `createKeyHttpServer`, and the HTTP server recognizes `/api/auth/mfa/*`. However, current `employee-login-runtime.mjs` deliberately implements `handleMfaRequest` as a fixed non-enumerating 404 response with `error: 'mfa_deferred'`. The comment explicitly says not to initialize MFA keys, challenge storage or TOTP services as login prerequisites.
+
+Therefore:
+- Employee login and CRM handlers are composed and mounted in the candidate Event Core server.
+- The MFA HTTP seam is present, but no working MFA enrollment/verification endpoint is enabled.
+- TOTP primitive, AES-256-GCM secret envelope, MFA repository and schema exist as candidate components, but are not composed into an active MFA service in this runtime.
+- Migration 018 is registered in the manifest, not proven applied. No encryption-key provider/KMS provisioning, recovery flow or production MFA acceptance is established by this source inspection.
+
+This qualifies the broader wording in §13.1FQ: “MFA handler passed to HTTP server” means only that the deferred 404 handler is injected, not that MFA is operational.
+
+### Commit inventory
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 81 | `bf088fa260a5` | Updates D-05 draft with lead-assignment repository gates and scope distinctions. | Document has since evolved. | **KEEP — superseded documentation revision.** |
+| 82 | `e1909e93bf8f` | Updates employee-auth status with manager assignment repository and validation details. | Document has since evolved. | **KEEP — current main is authoritative.** |
+| 83 | `a0bb97a79918` | Requires trusted manager principal for assignment commands: active manager, server-session auth method and valid session hash. | Repository blob is exact on current main. | **KEEP — exact current-main blob; critical authorization invariant.** |
+| 84 | `d39acdd48b01` | Updates assignment unit-test principal fixture to use trusted server-session claims. | Test file subsequently evolved. | **KEEP — integrated/evolved test source.** |
+| 85 | `db3274c1ba80` | Updates PostgreSQL assignment acceptance fixture to use trusted manager session principal. | PostgreSQL harness subsequently evolved. | **KEEP — evolved acceptance source; NOT_RUN here.** |
+| 86 | `8992a1cdda4f` | Adds negative tests rejecting assignment without trusted server session. | Assignment tests subsequently evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 87 | `4855e3a84a9b` | Documents trusted manager session contract and CI status. | Employee-auth status document has since evolved. | **KEEP — historical status revision.** |
+| 88 | `b3abce6f0e71` | Reconciles stale D-05 policy rows and flags unresolved owner decision conflicts. | D-05 document subsequently evolved. | **KEEP — current D-05 document remains authority; owner decisions stay open unless explicitly resolved there.** |
+| 89 | `025bd681d900` | Adds user-bound AES-256-GCM envelope for TOTP secrets, with explicit key provider and authenticated context. | Source exists on current main with later changes. | **KEEP — integrated/evolved cryptographic component; not a provisioned key-management service.** |
+| 90 | `4db77e6b7660` | Adds encryption/decryption and user-isolation tests for TOTP secret envelope. | Test file subsequently evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 91 | `f0de66b0dd14` | Binds encryption key identifier into AEAD additional authenticated data. | Source blob is exact on current main. | **KEEP — exact current-main blob; key-rotation context integrity.** |
+| 92 | `1a385dfaaf04` | Adds tests proving the envelope authenticates the key identifier. | Test blob is exact on current main. | **KEEP — exact current-main blob; NOT_RUN here.** |
+| 93 | `c488fcbc499a` | Adds audited employee TOTP state schema, encrypted envelope storage and replay counter. | Migration exists on current main with later constraint changes; manifest registers 018. | **KEEP — integrated/evolved and registered; not proven applied.** |
+| 94 | `a774df2115c1` | Tightens exact JSON envelope key validation and self-attributed update constraints. | Migration has since evolved further. | **KEEP — integrated/evolved schema hardening.** |
+| 95 | `68235a638f34` | Adds fail-closed MFA enrollment and TOTP replay repository. | Repository exists on current main with later changes. | **KEEP — integrated/evolved candidate component; not active in login runtime.** |
+| 96 | `2bc41a1fe7cc` | Adds unit tests for MFA enrollment persistence and replay guards. | Test file subsequently evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 97 | `6bb3958728ea` | Adds PostgreSQL acceptance assertions for MFA enrollment, encrypted storage and replay state. | Assertion module subsequently evolved. | **KEEP — evolved acceptance source; NOT_RUN here.** |
+| 98 | `61c2938b1e0c` | Includes MFA state schema and assertions in PostgreSQL acceptance harness. | Harness subsequently evolved. | **KEEP — evolved acceptance integration; NOT_RUN here.** |
+| 99 | `f69e87a48cfb` | Documents encrypted enrollment and replay-state candidate, explicitly separating primitive from complete MFA enforcement. | Employee-auth status document subsequently evolved. | **KEEP — current main status is authoritative.** |
+| 100 | `376a79bbd5df` | Passes request context/request ID into enrollment authorization callback. | MFA repository has since evolved; current method accepts request ID in its transactional flow. | **KEEP — integrated/evolved audit-context control.** |
+
+### Slice conclusion
+
+- Exact commit-result blobs on current main: positions **83, 91, 92**.
+- Other source and tests are integrated/evolved; documents are superseded by later status revisions.
+- Trusted manager session binding is enforced in the current assignment repository.
+- TOTP generation, encrypted secret envelope, MFA persistence and replay repository are present as source components. They are not active as a working MFA endpoint: the mounted handler currently returns `mfa_deferred` / 404.
+- Migration 018 is registered, not proven applied. No database or key-management system was accessed.
+- No tests or Actions were run.
+
+**Next action:** continue PR #160 Compare API positions 101–120.
