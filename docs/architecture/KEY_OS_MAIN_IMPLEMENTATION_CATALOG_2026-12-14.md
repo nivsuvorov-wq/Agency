@@ -263,7 +263,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 - Проведена статическая инвентаризация/чтение исходников всех **130 Event Core server modules**, **8 Local Admin source modules** и **5 root finance/object-capability modules**; отдельно проверены entrypoints, runtime composition, CRM HTTP handler, BFF router/proxy, UI callsites и ключевые repositories.
 - Прочитаны все **100 SQL-файлов** Event Core по текущему manifest; активный manifest содержит 25 зарегистрированных миграций (001–025), включая 024–025. Ни одна миграция не исполнялась.
 - Проинвентаризированы все **147 Event Core server test files**, **20 Local Admin test files** и **5 root finance test files**; тесты не запускались. В них есть unit/contract и PostgreSQL assertion harnesses, но наличие теста не является результатом прохождения.
-- Все **911 tracked paths** перечислены через полный Git tree. Из 242 документов прочитаны ключевые актуальные документы; `archive/` (30), `releases/internal/` (12) и `spikes/` (36) проинвентаризированы, но не проходили построчную функциональную проверку и не включены в current runtime.
+- Все **917 tracked paths** перечислены через полный Git tree. В текущем срезе `docs/` — 252 файла; `archive/` — 29, `releases/internal/` — 12, `spikes/` — 36. Ключевые актуальные документы прочитаны; архивы, внутренние release-артефакты и spikes не включены в current runtime.
 - Исторический автоматический push-trigger после документационного коммита `ecc23b9` создал 15 GitHub check jobs, завершившихся до назначения runner (пустые steps и runner); это не является результатом тестирования приложения. В текущей инвентаризации GitHub Actions не запускались.
 - PostgreSQL, browser, staging, deployment и production acceptance не выполнялись.
 - Application-source baseline каталога: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`; repository-tree baseline: `97e4b8e91ecd13a058a4f54a9223581036359200` (917 blobs). Управляющие коммиты после source baseline не меняли application source. PR #175 объединён; BFF route gap каталога закрыт на уровне source. Миграции 024–025 зарегистрированы в manifest/runner, но не применялись к базе.
@@ -287,7 +287,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 - **Workflow engine:** typed definitions, graph validation/normalization/compiler, version pinning, execution repository, queue/outbox, trigger dispatch, activation/deactivation and key-management contracts.
 - **CRM platform:** global search, saved views, filter groups, object capability registry v1/v2, field/relation metadata, record page layout/widgets, marketing campaign/spend/analytics.
 - **Attachments and bank statement ingestion:** MIME/OOXML validation, quarantine, ClamAV, S3-compatible private storage, Tochka read-only adapter, immutable archive, import/reconciliation contracts.
-- **Migration/runtime safety:** active migration manifest 001–023, checksum/runner, PostgreSQL disposable-target safety, loopback and server wiring.
+- **Migration/runtime safety:** active migration manifest 001–025, checksum/runner, PostgreSQL disposable-target safety, loopback and server wiring.
 
 ### Важные ограничения интерпретации
 
