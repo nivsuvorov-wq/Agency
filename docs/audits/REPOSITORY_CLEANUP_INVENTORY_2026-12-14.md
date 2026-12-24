@@ -6165,3 +6165,48 @@ Acceptance boundary: static Compare API commit/diff review, current-main tree/bl
 Batch result: PR #160 positions 241–260 classified. Keep the authenticated CRM workspace, trusted identity endpoint, manager-only manual lead/contact command, active-agent directory and Local Admin proxy routes. Workflow and tests remain unexecuted.
 
 Next chronological action: classify PR #160 Compare API positions 261–280, then continue sequentially through all 336.
+
+## 13.1G1. PR #160 commit-level purpose inventory — positions 261–280 of 336; manager lead intake, idempotency and trusted audit actor (2026-12-24)
+
+PR #160, CLOSED / MERGED. Compare API page 14, per_page=20, positions 261–280. All 20 commits are single-parent commits and form a linear parent sequence in this slice.
+
+Current-main reference at source review: caba02fde332a83be577927928ed2565d41e542e.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 261 | 63f811ef9a3d | Adds CRM HTTP tests for manager-only manual lead creation and employee-directory authorization, including CSRF and named-action checks. | crm-http.test.mjs has a later blob. | KEEP — integrated/evolved test source; NOT_RUN here. |
+| 262 | 3b5aa92534ca | Adds manager lead-creation UI and initial agent-assignment controls to the authenticated workspace. | app.js has a later blob. Current create form sends requestId, requestType, contact, source, channel and interest only; it does not send assignedTo. Manager assignment remains a separate operation through /api/crm/leads/:id/assignment. | KEEP — lead-intake UI integrated; initial-assignment-in-create portion superseded by separate assignment workflow. |
+| 263 | 9edb49968b12 | Styles manager lead-intake and assignment controls. | Stylesheet has a later blob; current UI has lead-intake and separate assignment controls. | KEEP — integrated/evolved UI styling. |
+| 264 | 7d7795d3a171 | Adds proxy tests for manager lead intake and employee-directory routes. | event-core-auth-proxy.test.mjs has a later blob. | KEEP — integrated/evolved test source; NOT_RUN here. |
+| 265 | 91ab6b5c5484 | Repairs malformed Local Admin lead-route allowlist matchers. | Proxy has a later blob and the current allowlist has explicit exact route patterns. | KEEP — integrated/evolved routing correction. |
+| 266 | 732319b78277 | Restores the complete explicit CRM proxy route allowlist after a malformed/duplicated lead matcher. | Proxy has a later blob; current route map contains the explicit CRM allowlist. | KEEP — integrated/evolved routing correction. |
+| 267 | 2f1945ffbd35 | Makes CRM create authorization and query failures fail closed rather than accidentally allowing writes. | crm-http.mjs has a later blob; current manual lead handler initializes createAllowed=false, catches authorization errors as denial and returns 403 when not authorized; infrastructure failures remain fail-closed. | KEEP — integrated/evolved security correction. |
+| 268 | ee3c8b73e092 | Adds an authz policy test for manager lead.create capability. | authz.test.mjs has a later blob. | KEEP — integrated/evolved test source; NOT_RUN here. |
+| 269 | 6aae12db3f3f | Adds explicit positive manager / negative agent tests for lead.create. | authz.test.mjs has a later blob; current policy still assigns lead.create to manager only. | KEEP — integrated/evolved least-privilege test source; NOT_RUN here. |
+| 270 | f2afca5f4c93 | Validates trusted manager actor and contact identity before manual lead transaction. | manual-lead-repository.mjs has a later blob; current repository requires an active server-session manager principal, valid user UUID and session hash, and rejects unsupported command keys. | KEEP — integrated/evolved trust-boundary validation. |
+| 271 | 16e77742bc72 | Corrects the contact email validation regular expression. | Manual lead repository has a later blob and retains the corrected email validation. | KEEP — integrated/evolved input validation. |
+| 272 | fe015ba6113d | Documents manager lead intake and assignment workflow in Local Admin README. | README has a later blob. It now documents the explicit lead/agent routes; cross-document contacts and permission claims remain tracked in §13.1G0. | KEEP — documentation evolved; later cross-document reconciliation remains. |
+| 273 | e049488004b2 | Separates manual-lead validation errors from interaction validation errors. | manual-lead-repository.mjs has a later blob; current repository emits KEY_MANUAL_LEAD_VALIDATION_ERROR and crm-http maps it to invalid_lead_payload. | KEEP — integrated/evolved API error contract. |
+| 274 | 38de16ffe93d | Preserves the existing interaction validation error contract while separating manual-lead validation. | crm-http.mjs has a later blob and retains distinct error mappings for manual lead vs interaction payloads. | KEEP — integrated/evolved compatibility correction. |
+| 275 | 4522cee2e426 | Binds manual lead request idempotency key to a canonical payload hash; same request ID with a different payload becomes a conflict. | manual-lead-repository.mjs has a later blob and retains SHA-256 payload binding plus 409 conflict behavior. | KEEP — integrated/evolved idempotency protection. |
+| 276 | acea2bfd90a6 | Enforces manager role on lead intake and employee-directory routes. | crm-http.mjs has a later blob; current code explicitly requires manager for POST /api/crm/leads and GET /api/crm/agents. | KEEP — integrated/evolved role boundary. |
+| 277 | e1e9d4f5b3fe | Adds tests for manual lead idempotency payload binding. | manual-lead-repository.test.mjs has a later blob. | KEEP — integrated/evolved test source; NOT_RUN here. |
+| 278 | f7edea6e0587 | Corrects SQL string quoting for the manual-lead payload-hash JSON value. | manual-lead-repository.mjs has a later blob; current SQL uses a correctly quoted JSONB expression with parameterized hash. | KEEP — integrated/evolved SQL correction. |
+| 279 | dabc196e456f | Derives audit actor from the trusted manager principal rather than a caller-supplied actor ID. | manual-lead-repository.mjs has a later blob; current repository derives actorId from principal.userId, rechecks active manager row under lock and writes audit event in the same transaction. | KEEP — integrated/evolved audit trust-boundary correction. |
+| 280 | 502e5c4b3fed | Passes the trusted principal into the manual lead command rather than a raw actor ID. | crm-http.mjs has a later blob and passes principal to the repository; request JSON cannot set actorId. | KEEP — integrated/evolved principal propagation. |
+
+### Current-main reconciliation
+
+- All 20 commits have changed files and one parent. All 20 reviewed commit-result blobs are later than the corresponding current-main blobs; no exact blob matches and no empty commits in this slice.
+- Manager lead creation is purchase-only in the current repository contract. The HTTP handler accepts requestId, requestType, contact, source, channel and interest; it rejects unsupported fields. The repository requires an active manager server-session principal, rechecks that manager under a row lock, creates contact and lead in one transaction, records audit data, and binds idempotency requestId to a SHA-256 payload hash.
+- Existing phone/email identity is not silently merged or attached. The repository rejects a matching phone/email with contact_identity_conflict (409). There is no existing-contact linking capability in this route.
+- The named lead.create action is manager-only and the HTTP handler independently enforces manager role. The active-agent directory is also manager-only.
+- The manager UI currently creates a lead/contact first. Assignment is a separate manager command using the existing assignment preview/command route. Position 262's initial assignment control within the creation flow is not present in current form payload or repository contract; do not infer atomic create-and-assign functionality.
+- The Local Admin README and route-role matrix contain cross-document permission/contact claims that exceed the current source; see the addendum in §13.1G0. Do not expand source permissions or add existing-contact linking without an explicit owner decision.
+- No tests, Actions, runtime, browser, database, migrations or deployment were executed.
+
+Acceptance boundary: static Compare API commit/diff review, current-main tree/blob and source inspection only. No tests, Actions, package installation, database, migration execution, runtime startup, browser or deployment was performed. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+Batch result: PR #160 positions 261–280 classified. Keep manager-only manual lead creation, payload-bound idempotency, trusted principal/audit actor, active-agent directory and separate assignment route. Do not restore initial assignment inside the create form or infer existing-contact linking.
+
+Next chronological action: classify PR #160 Compare API positions 281–300, then continue sequentially through all 336.
