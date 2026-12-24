@@ -1223,3 +1223,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 661–670 from Compare API page 67, using §13.1FC mapping. Continue through 717 without restarting prior audits. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 36)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Canonical mapping | Compare API page 65 = positions 641–650; page 66 = 651–660; page 67 = 661–670; page 68 = 671–680. Use the exact ordered SHA sequence, not duplicate/mislabelled historical headings. |
+| Last completed step | Classified global PR #151 positions 671–680 in §13.1FI. |
+| Evidence examined | Compare API page 67; all ten commit diffs; current-main lifecycle repository/tests, runtime composition, CRM HTTP handler, PostgreSQL acceptance, deferred migrations 056/060, Local Admin app and canonical product-policy docs. |
+| Key findings | Optional evidence semantics are present in current-main repository source, but deal-lifecycle HTTP/runtime/UI integration is absent. Migration 060 and PostgreSQL/UI acceptance changes remain deferred candidate work. Developer legal handoff and optional internal review are already reflected in current-main policy documents. |
+| Changes made | Added §13.1FI to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application source, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Verification | Static commit/diff/source/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 681–690 from Compare API page 68, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
