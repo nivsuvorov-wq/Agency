@@ -9197,3 +9197,27 @@ Historical candidate-branch route and UI tables in these design packages must no
 **Acceptance boundary:** static source/document read-back only. No bank/provider, storage, database, migration, test, Actions, runtime, browser, payment, payout or deployment. No source, schema, route, UI, ledger, metric, policy, credential, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP the bank/journal/marketing designs as proposals and source provenance with the current-main corrections; do not activate their candidate-branch endpoints or create a second ledger. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G120. KPI, marketing and automation trace — branch provenance versus current-main availability (2026-12-24)
+
+**Scope:** reconcile the 2026-12-12 KPI/marketing/automation contract trace and Topnlab domain-workflow gap audit against the current-main implementation catalog, source manifest, route matrix and cross-module source-wiring audit. Static source/document review only.
+
+| Artifact | Finding | Disposition |
+|---|---|---|
+| KPI, marketing and automation contract trace | It is explicitly a feature-branch static trace. KPI full-target idempotency and decimal-string spend validation fixes are branch-level source provenance; the listed tests were authored but NOT_RUN. Current-main KPI/marketing routes and UI are not mounted. | **UPDATED** with current-main route/product-status precedence; commit `138f7a90e3fb3459fbf6ef9164385e1f9eb6796d`; blob `5e7ae3f6a474a23fbd3911abb27c274406ffc529`; re-fetched and verified. |
+| Topnlab domain/workflow gap audit | Its claim that BFF/Event Core expose manager analytics/KPI routes and dashboards describes the inspected feature branch, not current main. Donor recommendation for a governed presentation layer remains design guidance only. | **UPDATED** with current-main analytics/marketing availability correction; commit `449bc00116f8169726c6cfe91e930c42ce68b5bd`; blob `dd372b4956c906bcf62a03c5366d65ba1713b57e`; re-fetched and verified. |
+| Management Analytics and KPI Framework | Already explicitly marked DESIGN DRAFT; sales analytics/KPI repositories source-only/not mounted; marketing modules source-only/partial; no scorecard/ranking/ROMI/forecast/automated action approved. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Master Capability Register | Its 2026-12-24 corrective evidence supersedes historical FIN-04–FIN-07 branch-era status rows: sales/showing analytics and KPI not mounted; marketing ROMI not end-to-end; CFO Cockpit isolated. | **KEEP / CORRECTIVE EVIDENCE PRESENT**. |
+| Main Implementation Catalog §§4.8–4.10 | Explicitly records Finance not mounted, marketing campaign/spend/analytics and sales/KPI repositories source-only/not mounted, and no campaign → lead → receipt → ROMI operational loop. | **KEEP / CURRENT SOURCE MAP**. |
+| Cross-module source wiring audit | Current-main addendum supersedes branch-level construction/injection statements and says Finance/calendar/deal/attachments/workflow are not composed. Its branch-era analytics table is likewise historical, not proof of mainline mounting. | **KEEP / MAIN RECONCILIATION PRESENT**. |
+| Route-role-UI wiring matrix | Current-main correction says main BFF/UI exposes only auth/CRM/catalogue/Buyer Matching; branch analytics/KPI/marketing panels and routes are not current-main capabilities. | **KEEP / MAIN RECONCILIATION PRESENT**. |
+| Marketing attribution integration spec | Found in the candidate Event Core tree and referenced by candidate README/server README; no current-main marketing webhook route or attribution integration is mounted. | **KEEP AS CANDIDATE CONTRACT / NOT CURRENT-MAIN API**. |
+
+### Consolidated disposition
+
+The feature branch contains real source-level work and tests, but these artifacts are provenance, not current-main delivery evidence. The current first-slice application does not provide operational KPI plans/performance, marketing spend/attribution, campaign analytics or a governed scorecard. No metric target, ranking, incentive, ROMI/CAC/ROAS or automated performance action is approved. Preserve the existing domain repositories and designs; do not rebuild them or revive their routes without a separately authorized integration and acceptance plan.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, runtime, browser, database, migration, campaign, bank, payment, financial data or deployment. No source, schema, route, BFF, UI, KPI target, scoring rule, policy, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP both documents with current-main corrections and preserve feature-branch provenance. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
