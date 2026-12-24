@@ -1385,3 +1385,17 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Inventory correction | §13.1G0 now explicitly withdraws the false mismatch and records the migration-007 alignment. No source, SQL or database was changed or queried. |
 | Next action | Continue PR #160 positions 281–300; do not treat phone normalization as a confirmed source/schema bug. |
 | Acceptance | Static source/manifest/migration inspection only. No tests, Actions or database operations. |
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 281–300)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1G2 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 281–300. Inventory commit: `5073c290983330aae219dd4437b0d01e28448665`. |
+| PR #160 coverage | Positions 1–300 of 336 classified. Continue sequentially; do not restart. |
+| Findings | Current application phone normalization matches registered migration 007; previous claimed mismatch is withdrawn. Manual-lead and webhook repositories share canonical submission/contact advisory-lock namespaces. Manager revalidation and active-agent directory are transactional/source integrated. Current PostgreSQL acceptance source checks lead/contact atomicity, idempotency, phone identity equivalence, audit rollback and active-agent directory, but was not run. |
+| Acceptance | Static source, migration manifest, SQL and acceptance-source inspection only. No tests, Actions, PostgreSQL, migration execution, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #160 Compare API positions 301–320, then positions 321–336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
