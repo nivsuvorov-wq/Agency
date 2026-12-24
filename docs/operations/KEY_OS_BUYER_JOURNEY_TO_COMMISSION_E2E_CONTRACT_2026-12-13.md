@@ -3,7 +3,7 @@
 **Date:** 2026-12-13  
 **Status:** PROCESS / DOMAIN CONTRACT DRAFT; owner-confirmed business boundaries are separated from proposed controls.  
 **Product boundary:** agency working with buyers and developer inventory; first operating scale up to 10 people.  
-**Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+**Release boundary:** PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 ## 1. Purpose and governing boundary
 
@@ -164,3 +164,8 @@ Use `../audits/KEY_OS_BUYER_TO_COMMISSION_TRACEABILITY_MATRIX_2026-12-13.md` as 
 ## 12. Acceptance execution sequence
 
 The dependency-ordered acceptance program is maintained in `../audits/KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`. It starts with source/migration provenance (AP-00) and does not authorize implementation or production release. The process contract remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## Current product and acceptance boundary — 2026-12-24
+
+This remains a process/domain contract draft with owner-confirmed business boundaries separated from proposed controls. Repository visibility is PUBLIC; product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No source, schema, migration, API, UI, permission, Finance calculation, production data or deployment is approved by this document. AP-00/01 and downstream acceptance remain governed by the active Release Control and buyer-to-commission execution plan; authored scenarios are not executed acceptance.
