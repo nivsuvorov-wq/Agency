@@ -5,6 +5,8 @@
 **Product boundary:** agency working with developers; first operating slice up to 10 people.  
 **Release:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
 
+**Current repository/product status (2026-12-24):** repository `PUBLIC`; product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The release label above is historical. The buyer-only business boundary is owner-confirmed, but detailed schema/API/UI, permissions, provider mapping, migration and acceptance remain gated as stated below. Public source does not authorize real customer data or production deployment.
+
 ## 1. Approved business scope
 
 The agency works with buyers seeking developer inventory. The first-release request is `purchase` only.
