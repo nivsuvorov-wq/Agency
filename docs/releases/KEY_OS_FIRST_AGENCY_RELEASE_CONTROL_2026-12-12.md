@@ -601,3 +601,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Attachment pipeline remains MODULES PRESENT / RUNTIME NOT COMPOSED / HTTP+BFF+UI NOT WIRED / SCHEMA DEFERRED / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT RUN. Do not claim a usable attachment feature. No tests, Actions, runtime, browser, database or deployment. Positions 501–717 remain. |
 | Next action | Inventory global PR #151 commit positions 501–510 from Compare API page 7, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 17)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 491–500 in §13.1EQ. Positions 481–490 are in §13.1EP; 471–480 in §13.1EO; 461–470 in §13.1EN; 451–460 in §13.1EM. |
+| Evidence examined | Compare API page 7: positions 491–500 are ten consecutive single-parent commits. Current main HEAD before this checkpoint: 644913f31406e84db7e791ebdb6dbb99e4f7f0e6; PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880 is its ancestor (main ahead 4,393 / behind 0). Compared recursive trees: main 917 blobs, PR branch 673; 513 same-path/same-blob, 91 changed at same path, 69 feature-only, 313 main-only; 46 feature-only blobs are exact copies moved elsewhere in main, leaving 23 unmatched research documents. |
+| Changes made | Added §13.1EQ to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md with per-commit dispositions, ancestry/tree comparison, the 23 unmatched research documents, candidate replacement map and attachment runtime/dependency reconciliation. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | PR #151 is CLOSED / NOT MERGED; PR #152 is merged into the PR #151 branch. PR #151 HEAD is nevertheless in current-main ancestry through later integration. Main preserves 45 migration/preflight blobs under sql/deferred/pr151/ and the duplicate archive ZIP under archive/skills/. Attachment storage-key validation is present; attachment runtime/routes/BFF/UI are not mounted; active migrations remain 001–025; AWS SDK packages are absent from current-main package.json/lockfile despite dynamic imports in the storage factory. |
+| Blockers / decisions | Do not merge or cherry-pick PR #151 wholesale. Do not activate deferred migrations or claim attachment/showing/developer-handoff flows accepted. The 23 unmatched research documents and 91 changed-path files require semantic mapping. Correct stale attachment architecture/ClamAV UI claims and missing donor-audit links in later documentation-only slices. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment. Positions 501–717 remain. |
+| Next action | Inventory global PR #151 commit positions 501–510 from Compare API page 8, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
