@@ -3195,3 +3195,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Live PR metadata and static document/ancestry read-back only. No PR action, branch/ref change, source, SQL, migration, test, Actions, runtime, browser, database or deployment. No object deleted. |
 | Next action | Continue §3C with finance/commercial policy and implementation documents; compare Finance source presence and wiring against actual Event Core composition, preserving the distinctions between expected commission, receivables, cash receipt and payout. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (Finance architecture and compensation wiring reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G117: Finance architecture, API contracts, CFO data contract and agent compensation policy reconciled against current source wiring. |
+| Finance Core | Migration 012/repository/read-model primitives exist; current first-slice runtime does not compose them and CRM HTTP has no Finance routes. |
+| Local Admin / CFO | Current BFF, Local Admin server and app.js expose no Finance workspace. Root CFO Cockpit remains isolated and not ledger-connected. |
+| Exact money | CFO data contract identifies Number-based kernel/adapters; isolated decimal-string primitive is not wired. Do not connect PostgreSQL NUMERIC values to this path. |
+| Compensation | Owner-approved policy only; legal/contract review and open refund/direct-deduction questions remain. No operational agent payout workflow. |
+| Updated architecture plan | `docs/architecture/KEY_OS_UNIFIED_FINANCE_DOMAIN_DECISION_AND_PLAN_2026-11-01.md`; commit `5ca5ab40ef4f655d503425407f670ddd29e4aa0c`; re-fetched and verified. |
+| Updated inventory | §13.1G117; commit `c32af37a3d65068b8cf8a97ec6f75f79ef2d051d`; blob `e5355704bfde07dfcaec0001c5bc7b5b0683fe9a`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, database, migration, financial data, runtime, browser, bank, payment, payout or deployment. No source, schema, route, permission, UI, ledger, policy, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the next unreconciled finance/operations source-of-truth artifacts, checking whether historical CFO, marketing and bank-import plans remain isolated proposals or have been superseded by later main-source corrections. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
