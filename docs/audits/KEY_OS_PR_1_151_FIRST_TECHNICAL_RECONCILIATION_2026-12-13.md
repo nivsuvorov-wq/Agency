@@ -660,3 +660,17 @@ server-side TCP endpoint addresses (`inet_server_addr()` and `inet_client_addr()
 loopback or RFC1918 private. Null/Unix-socket and public addresses are refused. Unit cases
 cover the private Docker bridge path and public-address rejection. This is a compatibility
 correction, not a relaxation to arbitrary remote hosts; no actual connection was made.
+
+
+## Current-main PR #145/#151 integration correction — 2026-12-24
+
+The older body sections describing PR #145 as not merged and PR #151 as open Draft are historical snapshots and are superseded by current GitHub metadata and the Repository Cleanup Inventory.
+
+- **PR #145:** CLOSED / MERGED into its declared base branch `feature/local-admin-task-status-actions` at merge `6942d8a799cf8239c103b4f951b240ebb8510f81` (1,527 commits / 160 changed paths). It was not merged directly into main. Its branch/merge head was later carried into main through PR #170, which merged at `8e0378f2fd2e69969d521d8608109c8f33f4ebe2`. Current inventory §13.1G74 records 132 paths present exact/evolved and 28 migration/preflight files retained under `sql/deferred/pr151/`; do not describe PR #145 as still open or as a wholesale clean main import.
+- **PR #151:** CLOSED / UNMERGED (717 commits / 141 changed paths), head `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Its head is a direct parent of the four-parent octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848` through PR #160. This ancestry does not mean all PR #151 paths or capabilities were retained.
+- Current inventory §§13.1G74 and 13.1G83 are authoritative for PR #151 path dispositions and its 23 PR-branch research documents; §§13.1G80–G82 classify Compare API positions 691–717. Keep the 23 documents in reachable branch history; do not restore/delete them wholesale.
+- Current main manifest is 001–025. Buyer Matching V1/V2 source and migrations 024/025 are in main; candidate migration 062 and the old Phase A sequence are not active. Attachment, calendar/showing, general workflow and deal-lifecycle capabilities must be read from the current Implementation Catalog; source presence does not mean they are mounted.
+- Current repository/product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Historical INTERNAL_ONLY labels in this 2026-12-13 reconciliation are not current status labels.
+- Tests, Actions, PostgreSQL acceptance, browser/E2E, runtime and deployment remain NOT_RUN / NOT_ACCESSED unless a separate exact-SHA record proves otherwise.
+
+This addendum corrects status and integration precedence only. It does not merge, close, delete or rewrite any PR/branch and does not change source, SQL, manifest, permissions or owner policy.
