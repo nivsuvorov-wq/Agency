@@ -10004,3 +10004,16 @@ Release Control §13.1G169 is authoritative. Static inspection used the complete
 - Test/package references remain source declarations. Candidate output files are historical evidence only; no dependency install, test, build, migration, bootstrap, database connection or acceptance was performed.
 
 Disposition: KEEP all scripts, package files, lockfiles and SQL unchanged as historical/source assets. Treat legacy migrator and Local Admin DB scripts as unsafe/non-authoritative; use current-main migration runner and Release Control only when the separately approved acceptance gate is reached. No MERGE/DELETE, package update, SQL promotion or runtime operation. Database ledger remains UNKNOWN / NOT VERIFIED.
+
+
+## 13.1G170 — candidate test-file composition and declared test selection (2026-12-24)
+
+Release Control §13.1G170 is authoritative. Static inspection used the complete recursive main tree at `503a17bbc70b3f2ebf5195d5140897643f875ec8`. Candidate contains 178 test-related blobs: 147 Event Core server tests/helpers, 11 Event Core UI test/helper files, and 20 Local Admin tests.
+
+- Event Core server: 122 `*.test.mjs` files are selected by the default `node --test tests/*.test.mjs` command. Two `*.acceptance.mjs` suites are separate Argon2/login runtime acceptance. Twenty-one PostgreSQL assertion helpers and two PostgreSQL acceptance entry files are not selected by the default glob; they belong to the separate database acceptance workflow. This matches the G167 source/test composition boundary.
+- Local Admin: all 20 test files match the declared `tests/*.test.mjs` glob. The presence of integration-named tests does not establish that a database was available or that gated DB assertions ran; the historical logs and current acceptance boundary remain controlling.
+- Event Core UI: 11 files are present under `apps/event-core/tests`. The declared root `npm test` chain explicitly invokes cleanup, static-analysis, runtime-smoke, lead/task, agent-command, voice-controller, event-result-sheet, server-unit, voice-intelligence and cloud-client checks. It does not invoke `test_voice_controller_cloud.cjs`; the accompanying `_release_path.cjs` is its helper. The candidate CRM_TEST_OUTPUT.txt confirms cloud-client output but contains no cloud-controller test output. This is a concrete declared-suite coverage gap, not evidence that the file is broken. The test is preserved and should be considered for explicit inclusion only in a separately authorized test-maintenance change.
+- BRANCH_MANIFEST includes `test_voice_controller_cloud.cjs`; the file is therefore part of the preserved candidate snapshot even though the default npm test chain omits it. No attempt was made to run it independently.
+- The 178-file count is an inventory count, not a count of tests executed or assertions passed. Existing historical evidence reports only its own dated candidate execution; no current test was run.
+
+Disposition: KEEP all test and helper files. Record `test_voice_controller_cloud.cjs` as an UPDATE candidate for future test-script reconciliation, but do not modify package scripts or run tests during inventory. No source, package, lockfile, SQL, database or runtime changed.
