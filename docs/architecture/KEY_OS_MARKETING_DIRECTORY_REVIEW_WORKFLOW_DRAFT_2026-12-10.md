@@ -1,6 +1,8 @@
 # KEY OS — Marketing Directory Review Workflow
 
-**Status:** DRAFT / PROPOSAL / INTERNAL_ONLY  
+**Status:** DRAFT / PROPOSAL / INTERNAL_ONLY
+
+**Current repository/product status (2026-12-24):** repository `PUBLIC`; product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The `INTERNAL_ONLY` label above is historical. This remains a proposed human-review workflow; no taxonomy, reviewer permission, persistent mapping, database migration or production exposure is approved. Keep the existing marketing diagnostics read-only; do not simulate approvals in client state.  
 **Date:** 2026-12-10  
 **Scope:** review workflow for source, channel, UTM and marketing-spend label candidates.  
 **This document does not approve a canonical taxonomy, employee permissions, persistent mappings, database migration, or production exposure.**
