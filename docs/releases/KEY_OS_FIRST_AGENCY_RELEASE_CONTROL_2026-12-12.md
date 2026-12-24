@@ -616,3 +616,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Do not merge or cherry-pick PR #151 wholesale. Do not activate deferred migrations or claim attachment/showing/developer-handoff flows accepted. The 23 unmatched research documents and 91 changed-path files require semantic mapping. Correct stale attachment architecture/ClamAV UI claims and missing donor-audit links in later documentation-only slices. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment. Positions 501–717 remain. |
 | Next action | Inventory global PR #151 commit positions 501–510 from Compare API page 8, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 18)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 501–510 in §13.1ER. Positions 491–500 are in §13.1EQ; 481–490 in §13.1EP; 471–480 in §13.1EO; 461–470 in §13.1EN; 451–460 in §13.1EM. |
+| Evidence examined | Compare API page 8: positions 501–510 are ten consecutive single-parent commits. Current main before this checkpoint: b6f05056153aeb918d1da69a396bef82e2b541b5; PR #151 HEAD remains an ancestor (main ahead 4,400 / behind 0). Read current-main ClamAV scanner, content validator, scan recovery, attachment repository, S3 adapter/runtime factory, tests, migration 058, server composition, CRM runtime/HTTP, BFF and Local Admin source. |
+| Changes made | Added §13.1ER to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md with per-commit dispositions and current-main attachment scanner/runtime/schema/dependency reconciliation. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Scanner, content-validation, S3-compatible adapter and attachment repository modules are source-present. They are not mounted into server/first-slice runtime; attachment HTTP/BFF/UI routes are absent; migrations 034/058/059 are deferred; AWS SDK packages are missing from current-main package.json/lockfile despite dynamic imports; no S3/ClamAV providers are provisioned. |
+| Blockers / decisions | Attachment capability remains SOURCE MODULES PRESENT / NOT MOUNTED / SCHEMA DEFERRED / AWS SDK DEPENDENCIES MISSING / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN. Do not claim upload/download/review capability. Do not enable S3 or apply migrations. Positions 511–717 remain. |
+| Next action | Inventory global PR #151 commit positions 511–520 from Compare API page 8, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
