@@ -142,3 +142,10 @@ The calendar reminder PostgreSQL helper remains invalid as currently wired due t
 ## 9. Execution boundary
 
 This was a static source audit only. No production code, SQL, migrations, tests, lockfiles or workflow files were changed. No unit tests, PostgreSQL, browser, worker, scheduler or GitHub Actions were run. The standing prohibition on GitHub Actions and PR creation before January 2027 remains in force.
+
+## Current-main post-show and follow-up correction — 2026-12-24 (G157)
+
+This audit is a feature-branch source trace. Its held-showing/calendarEventId and buyer-no-show/recontact paths are not current-main capabilities. Current main does mount the generic POST /api/crm/leads/:id/interactions command with the named interaction.record_and_followup action; it calls crmRepository.recordInteractionAndCreateTask and atomically records a lead interaction plus a next task. The current payload does not accept calendarEventId and does not verify a showing event. Current first-slice runtime does not compose calendar-event or showing-feedback repositories, and crm-http has no calendar/showing/no-show recontact route. Calendar migrations 035/036 remain deferred.
+
+Current main's generic interaction repository writes audit records but does not append workflow outbox rows; the calendar/showing feedback repository is source-only and not composed. No general workflow dispatcher/worker execution path is active. The task-status command exposes completion/cancellation only; it does not link a no-show recontact call to the original task or atomically complete that task while creating a next task. The lead lifecycle status-transition route also remains absent. Therefore the branch's two showing-specific paths, outbox publication and full showing → no-show → recontact → next-task journey remain NOT CURRENT-MAIN / NOT ACCEPTED. No code, schema, route, BFF, UI or workflow behavior changed; static review only.
+
