@@ -496,3 +496,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Signed-contract workflow remains SOURCE PARTIAL / SCHEMA DEFERRED / HTTP NOT WIRED / UI NOT PORTED / ACCEPTANCE NOT RUN. Do not activate migrations or claim end-to-end availability. No tests, Actions, runtime, browser, database or deployment. Positions 441–717 remain. |
 | Next action | Inventory global PR #151 commit positions 441–450 from Compare API page 5, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 11)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 431–440 in §13.1EK. Positions 421–430 are in §13.1EJ; 411–420 in §13.1EI; 401–410 in §13.1EH; 391–400 in §13.1EG; 381–390 in §13.1EF; 371–380 in §13.1EE; 361–370 in §13.1ED; 351–360 in §13.1EC; 341–350 in §13.1EB. |
+| Evidence examined | Compare API page 5 positions 431–440: ten consecutive single-parent commits. Checked current-main master roadmap, PR inventory, saved-view audit, recursive filter test and current Local Admin UI. |
+| Changes made | Added per-commit dispositions and clarified the master-roadmap / Release-Control boundary in `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EK. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Master donor roadmap, PR inventory, saved-view audit and sibling-group regression test are present in main. Recursive filter UI implementation from PR positions 438/439 is absent from current-main Local Admin `app.js`; backend test source exists but has not been run. Release Control remains the active execution control for the full-repository reconciliation. |
+| Blockers / decisions | WP-02 recursive filter UI round-trip remains open. Do not mark saved views complete. Continue Release Control, not a fresh audit. No tests, Actions, runtime, browser, database or deployment. Positions 441–717 remain. |
+| Next action | Inventory global PR #151 commit positions 441–450 from Compare API page 5, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
