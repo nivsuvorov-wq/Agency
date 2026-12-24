@@ -1688,3 +1688,9 @@ For current main provenance and migration safety, use `docs/audits/KEY_OS_AP00_B
 The prior current-main note stating that Event Core `server.mjs` still prints `INTERNAL_ONLY, not production approved` is superseded. Current source blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` prints that employee login, deferred MFA and CRM handlers are mounted, and labels the product “internal product, not production-ready, production use not approved”. Current repository/product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 This is a documentation status correction only. It does not alter the roadmap's feature dispositions, make any donor workflow operational, authorize production use, or change any source, schema, migration, route, permission or deployment resource.
+
+## Current-main import/export status correction — 2026-12-24 (G127)
+
+Import/export remains a candidate P1 gap, not an implemented capability or current authorization. Current Event Core CRM HTTP and Local Admin BFF/UI have no CSV/XLSX import/export, bulk job, file-generation or data-portability route. The BFF is JSON-only; no CSV parser, staging/preview/mapping, duplicate-review, row-error, import-history or idempotent batch-commit pipeline was found. The attachment repository's signed-URL method is source-only/unmounted and is not a general export. The infrastructure portability/independent-copy design is not an implemented application export or verified recovery/exit process.
+
+Keep the roadmap sequence conditional: first name the real source and owner-approved use case; then define canonical external IDs, staging/preview, no-auto-merge duplicate review, idempotent upsert, row-level errors, scope/field authorization, audit/provenance, lawful purpose and retention/deletion. The legacy `responsible_id` external-consumer inventory remains open. No implementation is authorized by donor parity notes alone.
