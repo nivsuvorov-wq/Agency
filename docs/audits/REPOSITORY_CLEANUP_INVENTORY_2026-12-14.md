@@ -7825,25 +7825,25 @@ All seven changed paths exist in current main, but every PR-head blob differs fr
 
 ## 13.15. Current-main revalidation of PRs #180–#209: AP-01, showing workflow and Buyer Matching hardening (2026-12-24)
 
-**Current comparison baseline:** main `dc653124d0de68a4891655e6a238559026beac1b`. This section supersedes the older behind-counts and “next action” statements in §§13.3–13.10 wherever they differ. It continues the owner-directed PR #180–#209 reconciliation; do not restart PR #151–153 or use the stale chronological checkpoint ending at PR #121 as the active task queue.
+**Current comparison baseline:** main `9681894029d1958a4c07312a629645c7ee1614d2` (comparison API re-run after the documentation checkpoint). This section supersedes the older behind-counts and “next action” statements in §§13.3–13.10 wherever they differ. It continues the owner-directed PR #180–#209 reconciliation; do not restart PR #151–153 or use the stale chronological checkpoint ending at PR #121 as the active task queue.
 
 ### Live ancestry and status revalidation
 
 | PR / branch | Current main compare (ahead / behind) | Current disposition |
 |---|---:|---|
-| #180 sparse migration ledger | 6 / 1075 | Open / Draft; source carried in #204; provenance, not independent merge. |
-| #181 schema/repository foundation | 31 / 1075 | Open / Draft; stacked donor; root migration numbering superseded. |
-| #182 runtime/HTTP | 41 / 1075 | Open / Draft; stacked donor; calendar runtime/API not present in main. |
-| #183 BFF allowlist | 48 / 1075 | Open / Draft; stacked donor. |
-| #184 calendar UI | 80 / 1075 | Open / Draft; stacked donor. |
-| #186 shortlist handoff | 85 / 1075 | Open / Draft; functionality carried into #187. |
-| #187 showing/feedback workflow | 152 / 1075 | Open / Draft; primary showing-workflow donor, not accepted release. |
-| #196 alternative event-feedback branch | 115 / 1090 | Open / Draft; 12 ahead / 64 behind #187; stale/regressive alternative. |
-| #201 calendar migration preparation | 156 / 1075 | Open / Draft; SQL carried by #204. |
-| #202 attachment migration preparation | 161 / 1075 | Open / Draft; SQL carried by #204. |
-| #204 consolidated AP-01 | 224 / 1075 | Open / Draft; sole attachment-first AP-01 reconciliation candidate; do not merge. |
-| #192 Buyer Matching V2 hardening | 5 / 1075 | Open / Draft; preserve row-lock and role/test hardening as donor. |
-| #209 lead-read/action enforcement | 9 / 841 | Open / Draft; raw branch blocked by malformed catalogue repository; reconstruct selectively. |
+| #180 sparse migration ledger | 6 / 1081 | Open / Draft; source carried in #204; provenance, not independent merge. |
+| #181 schema/repository foundation | 31 / 1081 | Open / Draft; stacked donor; root migration numbering superseded. |
+| #182 runtime/HTTP | 41 / 1081 | Open / Draft; stacked donor; calendar runtime/API not present in main. |
+| #183 BFF allowlist | 48 / 1081 | Open / Draft; stacked donor. |
+| #184 calendar UI | 80 / 1081 | Open / Draft; stacked donor. |
+| #186 shortlist handoff | 85 / 1081 | Open / Draft; functionality carried into #187. |
+| #187 showing/feedback workflow | 152 / 1081 | Open / Draft; primary showing-workflow donor, not accepted release. |
+| #196 alternative event-feedback branch | 115 / 1096 | Open / Draft; 12 ahead / 64 behind #187; stale/regressive alternative. |
+| #201 calendar migration preparation | 156 / 1081 | Open / Draft; SQL carried by #204. |
+| #202 attachment migration preparation | 161 / 1081 | Open / Draft; SQL carried by #204. |
+| #204 consolidated AP-01 | 224 / 1081 | Open / Draft; sole attachment-first AP-01 reconciliation candidate; do not merge. |
+| #192 Buyer Matching V2 hardening | 5 / 1081 | Open / Draft; preserve row-lock and role/test hardening as donor. |
+| #209 lead-read/action enforcement | 9 / 847 | Open / Draft; raw branch blocked by malformed catalogue repository; reconstruct selectively. |
 
 Branch-to-branch comparisons: #180 → #204 is 218 ahead / 0 behind; #187 → #204 is 72 ahead / 0 behind; #187 → #196 is 12 ahead / 64 behind (merge base `5f0a11e7982396900639e705b3b7581c93ce03bf`); #192 → #209 is divergent, 243 ahead / 5 behind (merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`). Thus #204 is a true descendant of the #180–#187 stack, while #196 and #209 are separate alternatives; #209 does not inherit #192.
 
@@ -7901,3 +7901,8 @@ PR status check for the surrounding block: #205, #206 and #208 are CLOSED / MERG
 - All comparisons and findings above are static GitHub metadata, ancestry, tree/blob, SQL schema and source/test inspection. No Node tests, PostgreSQL 16 acceptance, migrations, browser/E2E, Actions, runtime, S3, ClamAV or deployment were run.
 - No PR was merged/closed; no branch/ref was changed/deleted; no source, SQL, manifest, workflow or configuration was edited. #204 and #192 remain Draft donors; #209 remains blocked/open; #196 remains stale/open.
 - **Next action:** continue the user-directed #180–#209 reconciliation by preparing a clean, file-level #209 reconstruction specification from current main, preserving #192's authorization/eligibility tests and #204's schema-correct property availability/locking. Keep AP-01 deferred and do not activate calendar/attachment migrations.
+
+
+### Comparison-baseline refresh — 2026-12-24
+
+The PR ancestry table in §13.15 was re-run against main `9681894029d1958a4c07312a629645c7ee1614d2` after the documentation-only checkpoint. Ahead counts and branch-to-branch ancestry are unchanged; behind counts now read #180–#187/#201/#202/#204/#192 = 1081, #196 = 1096, and #209 = 847. The raw #209 catalogue branch blob remains `5be866fe02cd06a4ec4c4de906419bda255513a7` (297310 bytes / 1 lines). This refresh is static only; no branch or source changed.
