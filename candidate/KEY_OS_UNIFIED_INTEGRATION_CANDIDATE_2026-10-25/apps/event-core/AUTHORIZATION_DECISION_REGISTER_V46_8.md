@@ -51,3 +51,15 @@ Do not mount CRM routes until:
 ## Current decision
 
 No business policy is inferred or treated as approved by this register. Keep release status `INTERNAL_ONLY`; preserve V45.9 as the rollback baseline.
+
+
+## Current-main precedence — 2026-12-24 (G163)
+
+This V46.8 register is a dated draft of earlier authorization decisions. Its statement that CRM routes are not mounted and its instruction to resolve AUTH-01–AUTH-03 before mounting any route are historical; current main has since mounted a limited first-slice CRM HTTP runtime and employee login/session source. That does not mean the complete authorization model is approved.
+
+- Current route/action/role/source boundaries are in the Main Implementation Catalog, D-05 minimum action policy, authorization matrix and current route-scope trace.
+- Current gaps remain: some named read actions are not explicitly invoked by handlers; contact detail is narrow agent-only through an assigned lead and is not exposed by Local Admin BFF; task read relies on repository predicates without a separate named read action; Buyer Matching read/action mapping is incomplete. Do not infer access from role names or route presence.
+- MFA is deferred for all first-slice roles; /api/auth/mfa/* returns 404 mfa_deferred. The old register does not authorize mandatory MFA or broader role grants.
+- Current product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Gate A and runtime/security/browser/PostgreSQL acceptance remain NOT_RUN.
+
+Disposition: KEEP this register as historical decision provenance. Do not use its old no-route statements as current routing truth or execute its old gate sequence. No permission, route, source or test was changed/run.
