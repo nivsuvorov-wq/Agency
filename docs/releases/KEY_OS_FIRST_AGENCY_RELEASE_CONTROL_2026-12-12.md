@@ -2065,3 +2065,19 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Release Control checkpoint only. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
 | Next action | Continue with PR #59 and subsequent ascending PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #59 bounded voice response and immutable CI artifacts)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; closed PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA before this checkpoint | 50e470182ff8526a06367a23480883df561abdb6. |
+| Completed | PR #59, six single-parent commits, five changed paths; added §13.1G16 to the repository inventory. PR is MERGED through `62c86f451549712b0fe45a38bd4fb4b387431375`. |
+| Current-main result | Exact current-main blobs for `voice-transcription.mjs` and `voice-transcription.test.mjs`; README, source-tree CI workflow and REPOSITORY_STATUS have later current-main blobs. |
+| Security/operational boundary | Provider response streaming hard-limited to 64 KiB; oversized/unneeded bodies cancelled; default provider timeout 45 seconds; process-local limiter capped at 10,000 principals with expiry pruning. It is not a distributed quota. Active CI workflow permissions remain `contents: read`; current source ZIP is built and uploaded per commit/Node line, while versioned release archives remain immutable. |
+| Historical CI evidence | Post-merge run `41246025122` verified SUCCESS, 12/12 jobs, exact head SHA `62c86f451549712b0fe45a38bd4fb4b387431375`. This is historical evidence only. |
+| Acceptance | Static PR/Compare API, current-main source/workflow and historical Actions run/job inspection only. No tests or Actions were run or rerun. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
+| Next action | Continue with PR #60 and subsequent ascending PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
