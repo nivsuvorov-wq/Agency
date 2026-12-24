@@ -242,3 +242,10 @@ Local Admin now leaves the actual contract-signing date blank until the manager 
 - Victory inspected: DocumentRequirement model + migration, per-deal Builder/TemplateRegistry, six document states, per-kind SLA and actor timestamps, optional client-document linkage. This is a separate application and its Topnlab client is an integration adapter. It is not proprietary Topnlab CRM source.
 - KEY OS inspected: existing deal attachment pipeline is already connected to deal cards. Missing domain layer is typed requirement/checklist, conditional templates, per-document responsibility, evidence links and external handoff acknowledgement.
 - Design proposal: docs/architecture/KEY_OS_DEAL_DOCUMENT_CHECKLIST_DESIGN_2026-12-12.md. No implementation made. No document taxonomy or workflow gate inferred from donor code. Tests/CI/PostgreSQL/browser acceptance NOT_RUN.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This audit describes the feature/key-os-phase2-won-milestone-ui branch snapshot, not the current main composition. Main currently composes employee login/session, CRM, lead assignment, catalogue and Buyer Matching. It does not compose Finance repositories/read models, calendar/showing repositories, deal lifecycle, attachment storage/scanning or generic workflow execution into first-slice-crm-runtime.mjs/server.mjs. Main Local Admin's BFF allowlist has no Finance/calendar/showing/deal/attachment/workflow route family.
+
+The root CFO Cockpit is a separate local UI/view-model surface and is not connected to an Event Core Finance runtime. Calendar/showing source is not mounted; deal-lifecycle source is present but migration 061 is deferred and there is no HTTP route; attachment modules are source-only with no S3/ClamAV runtime composition. Use the current implementation catalog and source manifest for current status. Branch-specific wiring statements above are historical. No tests, runtime, browser, PostgreSQL, S3, ClamAV or deployment acceptance was run.
