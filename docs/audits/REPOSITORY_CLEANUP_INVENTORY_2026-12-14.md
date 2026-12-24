@@ -8116,3 +8116,24 @@ This pass establishes the full-tree baseline and dispositions the seven workflow
 **Verification:** architecture audit update committed as `1a18f313b0a6f3b077bb6ba901c6e3466b620d4d`, resulting blob `11d6e8a63b0718c6c24a8ba8cd96cbe7b69ef17f`, and re-read successfully. Migration-runner audit, PostgreSQL harness, docs index and Gate A matrix were read only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment were run. No source, SQL, manifest, workflow, PR, branch or ref changed.
 
 **Batch result:** historical architecture inventory is now explicitly reconciled with current main; the stale migration harness is clearly classified as NOT RUN / NOT VALIDATED, and its unsafe old command sequence remains historical only. Next: continue static document/configuration inventory; do not start test execution or migration repair without owner authorization.
+
+
+## 13.1G88. Employee authentication, trusted-principal boundary and runtime configuration reconciliation (2026-12-24)
+
+| Object | Current-main evidence | Disposition |
+|---|---|---|
+| `docs/security/KEY_OS_EMPLOYEE_AUTH_IMPLEMENTATION_STATUS_2026-11-01.md` | Already has a 2026-12-24 reconciliation: login and CRM handlers are source-mounted; MFA is deferred for all roles; reserved MFA route returns 404; production values/acceptance incomplete. Historical PR #131 and mandatory-MFA statements are explicitly superseded. | **KEEP** — current status sufficiently reconciled; do not rewrite historical implementation narrative. |
+| `docs/security/KEY_OS_D04_TRUSTED_PRINCIPAL_HTTP_BOUNDARY_PROPOSAL_2026-11-01.md` | Historical §12 still said MFA mandatory for managers/admins and earlier source baseline said CRM unmounted. Those claims conflict with later owner policy and current main wiring. | **UPDATE** — appended current-main reconciliation: MFA deferred for all roles; route returns 404; source-mounted is not production acceptance; enumerated remaining topology/security gates. Historical sections retained. |
+| `docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md` | Source-derived variable contract is useful, but closing paragraph still labels product INTERNAL_ONLY and says route wiring is not present. | **UPDATE** — clarified current PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY labels, current source mounting, and that env examples do not approve/provision production values. |
+| `docs/security/KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md` | Research/evaluation only; no provider selection or owner approval evidenced by the search excerpt. | **DEFER** — retain as research; do not treat any IdP as selected. |
+| `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` | D-03/D-04/D-05 proposal states several decisions remain open; current source/wiring must be read from implementation status/catalogue, not draft. | **DEFER** — retain as contract/reference; reconcile in a later focused pass after reading full document and dependencies. |
+| `candidate/.../apps/local-admin/docs/security/ROLE_AUTHORIZATION_DRAFT.md` and candidate authentication architecture/checklist | Candidate-only drafts describe earlier local JSON adapter / unconnected repository policy; they are not current-main source evidence. | **KEEP AS CANDIDATE REFERENCE** — do not promote or merge based on presence. |
+
+### Verified updates
+
+- Runtime configuration contract: commit `eda745eb75b281681e7831d0f896b0ed3762db6a`, blob `9c2a98cc3e630ab5a01ad50864cbd2d6e0097af5`; re-read and addendum verified.
+- D-04 trusted-principal proposal: commit `6a1ba43a5ef677d387e280a019cd6a09ecf558dc`, blob `96a59122e706d27398c9f5abef4207bd31880db2`; re-read and addendum verified.
+- Employee auth implementation status was read; no edit needed.
+- No application source, SQL, manifest, workflow, tests, PR, branch or ref changed. No test, Actions, package installation, runtime, browser, database, migration, S3, ClamAV or deployment was run.
+
+**Batch result:** historical contradictions about MFA policy and route mounting are now explicitly superseded; runtime configuration remains a requirements inventory, not production provisioning. Continue with the remaining identity/session contract and API/action authorization documents.
