@@ -2220,3 +2220,20 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only inventory and Release Control checkpoint. PR #71's existing source/test code was inspected, not changed. No source, SQL, manifest, workflow, test, PR, branch or ref was changed in this batch. |
 | Next action | Inspect PR #80 and its four commits / four changed paths, then continue ascending. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #80 reconciled; next PR #81)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `2e856d474dca00800405a47437514e610aabe6af`. |
+| Current main after inventory checkpoint | `832992b1daa5bb91834abcac52c6adb599672220`. |
+| Completed | PR #80, four single-parent commits and four changed paths; added §13.1G36 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. PR #80 is CLOSED / MERGED through one-parent squash commit `ad2811ba2dad3a3231d7e9bca5f43e32ff610016`, verified as an ancestor of current main. |
+| Current-main result | All four PR paths are present. The context passport, root README and docs index have evolved blobs; the diagnostic-register change remains an exact blob match. No changed content is absent. The passport preserves owner-confirmed role/operating context while distinguishing dated assumptions and unresolved legal, aggregator and finance questions. |
+| Inventory record | §13.1G36 added to the repository inventory in commit `832992b1daa5bb91834abcac52c6adb599672220`. |
+| Acceptance | Static GitHub PR/commit/diff/merge/ancestry/tree/blob and document inspection only. No tests or Actions were run; no packages were installed; no runtime, browser, database, migrations, S3, ClamAV or deployment was used. |
+| Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
+| Next action | Inspect PR #81 and continue ascending. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
