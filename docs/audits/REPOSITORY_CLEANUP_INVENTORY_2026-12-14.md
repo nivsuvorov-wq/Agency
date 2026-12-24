@@ -5310,3 +5310,36 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Correction note:** the immediately preceding session-33 draft misidentified positions 641–650 by carrying forward the preceding ten-commit batch. This section replaces that draft using the exact ancestry after position 640; the authoritative sequence is c76a481 through 609061b.
 
 **Next chronological action:** inventory global PR #151 positions 651–660 from the exact ordered ancestry after 609061b, then continue sequentially through 717.
+
+
+## 13.1FG. Global PR #151 commit positions 651–660 — private S3 runtime factory, incomplete server wiring and lockfile mismatch
+
+**Inventory basis:** GitHub Compare API base 27124329e1b2cd1e0f994f1a0991fbcebb117a45...head 1fa2084685d6b5cb7eb2436139e1cf3542be9880, page 65, per_page=10, total 717 commits. All ten commit diffs were inspected. The final candidate-branch versions of the storage factory, server, package manifest/lockfile, environment example and wiring tests were read at commit 609061bd060bcea108390984ab9e695fa50181fe and compared with current-main blobs.
+
+| Position | Commit | Change / evidence | Current-main reconciliation and disposition |
+|---:|---|---|---|
+| 651 | c76a481 | Adds fail-closed S3 attachment-storage runtime factory, initially with eager AWS SDK imports. | **KEEP / FINAL FORM PRESENT IN CURRENT MAIN CANDIDATE SNAPSHOT.** The current-main factory blob is 6add43e9c3e949ccfc0dc1ad1132223c26d388f7, matching the lazy-loaded result of position 653, not this intermediate version. |
+| 652 | 50120d0 | Wires S3 storage factory into candidate Event Core server, passes storage into CRM runtime, requires ClamAV when enabled, and closes the client on shutdown. | **DONOR-ONLY / NOT WIRED IN CURRENT MAIN.** Current-main candidate server blob 92da6c7c5535bd75a90c0d3ae30365bcc936d84 has no S3 factory import, initialization, storage injection or close call. The candidate branch version is 3bd29d904019ad9c4712b4182fc4105c6d2e6c70 before the later await correction. |
+| 653 | 93fd622 | Converts factory to async and lazy-loads AWS SDK modules only when storage is explicitly enabled. | **KEEP / PRESENT IN CURRENT MAIN CANDIDATE SNAPSHOT.** Current-main factory blob exactly matches 6add43e9c3e949ccfc0dc1ad1132223c26d388f7. This preserves disabled-by-default behavior without requiring SDK loading when disabled. |
+| 654 | abb4792 | Awaits optional S3 runtime initialization in server composition. | **DONOR-ONLY / DEPENDS ON POSITION 652.** Current-main server does not call the factory, so this await/wiring change is absent. |
+| 655 | 662609e | Adds AWS SDK client and presigner dependencies to candidate server package.json. | **DONOR-ONLY / BLOCKED BY LOCKFILE MISMATCH.** At the PR #151 head, package.json declares both AWS packages but package-lock.json root dependencies still contain only argon2 and pg; neither AWS package is present in the lockfile. A clean npm ci cannot accept this manifest/lockfile pair. The current-main candidate manifest and lockfile both remain on the old pg/argon2 set. Do not hand-edit the lockfile; regenerate it in a registry-connected trusted environment and refresh the checksum manifest before any adoption. |
+| 656 | 273c414 | Adds S3 environment variables and deployment guidance to candidate .env.example. | **DONOR-ONLY / NOT IN CURRENT MAIN.** Current-main candidate .env.example contains no KEY_ATTACHMENT_S3 settings. Keep the settings disabled by default; do not imply that a bucket, credentials or provider are provisioned. |
+| 657 | e82fb9d | First adds assertions for S3/ClamAV wiring to server-wiring test. | **INTERMEDIATE TEST REVISION / SUPERSEDED.** The patch inserts escaped newline sequences into the assertion line; later commits 659–660 revise the same test. Do not treat this intermediate form as the final test. |
+| 658 | 0cf07f8 | Adds fail-closed configuration tests for disabled storage, missing bucket/region, credential pairing, TLS endpoint and invalid booleans. | **KEEP / PRESENT IN CURRENT MAIN CANDIDATE SNAPSHOT.** Current-main test blob exactly matches cea5a74501a5d97aa5331d9cb460f0e4f5427ced. These tests are source-present, not executed. |
+| 659 | 3249082 | Reworks server-wiring assertions but over-escapes regular expressions. | **INTERMEDIATE TEST REVISION / SUPERSEDED BY 660.** The patch doubles regex escapes, so patterns would match literal backslashes rather than the intended source syntax. Do not port this intermediate version. |
+| 660 | 609061b | Repairs the server-wiring test expressions and asserts the final candidate server composition, including attachmentStorage injection and ClamAV requirement. | **FINAL DONOR TEST / NOT IN CURRENT MAIN.** The final candidate test blob is a89e85bc91c5f92e5e4a500a8ddaa10d7036ec4c; current-main server-wiring test remains 10a70bdb5089a5ac6a2be8d33e1dd784de589853 and tests only the pre-S3 server composition. Do not count the candidate test as current-main integration coverage. |
+
+### Current-main reconciliation
+
+- The S3 factory and its lazy-loading correction (651/653) are present in the tracked candidate snapshot. The fail-closed configuration test (658) is also present. None of these facts proves the S3 storage is wired into the current-main server.
+- The decisive integration gap is position 652/654: current-main candidate server.mjs still constructs CRM runtime without attachmentStorage and has no S3 runtime initialization or shutdown handling. The current-main server-wiring test confirms the older composition.
+- The candidate PR head does wire the S3 runtime, but position 655 leaves package.json and package-lock.json inconsistent. This is a concrete clean-install blocker; do not run npm ci or tests in this pass.
+- The candidate environment example (656) and final server-wiring test (660) are not present in current main. Positions 657 and 659 are superseded malformed test revisions; only 660 is the final candidate form.
+- Keep storage disabled by default. No bucket, credentials, production S3 endpoint, ClamAV daemon or end-to-end acceptance is established by these source changes.
+- No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Verification:** static commit/diff/current-main blob comparison and candidate-head file inspection only. No tests, npm install/ci, GitHub Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
+
+**Batch result:** positions 651–660 classified. Retain the lazy-loaded fail-closed storage factory and configuration test already present in the candidate snapshot. Keep server wiring, env settings and final wiring test donor-only until the current-main integration decision is made and the package lockfile is correctly regenerated. Treat the manifest/lock mismatch as a blocking defect in the PR #151 candidate head.
+
+**Next chronological action:** classify global PR #151 commit positions 661–670 from Compare API page 66, preserving the exact base/head SHA sequence.
