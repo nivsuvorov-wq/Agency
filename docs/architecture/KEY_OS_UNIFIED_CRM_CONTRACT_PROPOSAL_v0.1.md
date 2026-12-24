@@ -382,3 +382,7 @@ Generic lead update не может менять assignee, lifecycle status ил
 - Phone/email collision warns for manual review; contact merge is manual only, never automatic.
 
 These are approved business rules. Backend/identity, detailed task handoff, contact review/merge implementation and exchange preview fields remain technical/policy gates.
+
+## Current-main provenance clarification — 2026-12-24
+
+This document remains a historical unified-CRM proposal, not the active source/capability register. Owner-approved invariants incorporated here (single agency/legal entity, buyer-oriented first release, task visibility and assignment boundaries, manual contact identity review) remain useful, but implementation and acceptance status must be read from the current Main Implementation Catalog, Source Manifest, Decision Register and Release Control. Current product status: repository PUBLIC / product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. The proposal does not authorize additional CRM routes, permissions, schema or runtime behavior.
