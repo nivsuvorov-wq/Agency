@@ -4370,3 +4370,32 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain calendar repository and timeline projection source as SOURCE PRESENT / SCHEMA DEFERRED; classify timeline UI and multi-property composer as NOT PORTED; retain the source-contract tests as unrun and currently inconsistent with UI source; retain the donor audit as candidate-only and flag its missing roadmap reference. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 471–480 from Compare API page 6.
+
+
+
+### 13.1EO — Permission donor audit, interaction global search and catalogue deep links (global PR #151 positions 471–480)
+
+**Scope:** Compare API page 6 positions 471–480, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `49679a9ef7cc68134925bf1f8e07af57af7759c5`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 471 | `0610deb85ffbca9a2a3f8a378e3e10cd47dde18f` | Creates the Twenty permission-model transfer audit, separating role flags, object permissions, field permissions and row-level predicates. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `KEY_OS_TWENTY_PERMISSION_MODEL_TRANSFER_AUDIT_2026-12-12.md` is absent from the current-main tree. |
+| 472 | `698a4db3b4f8666507ccddddce58c06844ece2e7` | Records permission donor findings and changes the next roadmap work package to global search. | KEEP WITH BROKEN-REFERENCE FLAG — master roadmap section 6G is present but links to the absent permission audit. Existing manager/agent policy remains unchanged; no role expansion is authorized. |
+| 473 | `097ba5bab1e21a7130c3755b3f2544a2f6d1905d` | Adds canonical interactions to the existing global-search SQL union under lead-owner visibility. | SOURCE PRESENT — current-main `crm-global-search-repository.mjs` contains the interaction search branch and current lead-owner predicate. |
+| 474 | `0cf5e701953142eed5ec43c5e2748afe1534e52b` | Adds an interaction result label and opens the existing interaction record view from global search. | KEEP AS CANDIDATE / UI NOT PORTED — current-main Local Admin `app.js` has no global-search result label/handler for interaction. |
+| 475 | `df978614de1a6c8a00eb7bab39583e9c1a5dc0c3` | Adds source-contract tests for interaction search scope and UI navigation. | TEST PRESENT / SOURCE MISMATCH — `crm-global-search-interactions.test.mjs` exists and expects UI patterns absent from current-main `app.js`. Test was not run. |
+| 476 | `9067696a9492e569d0e92a421dd842b35f639b02` | Creates the Twenty global-search donor transfer audit. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `KEY_OS_TWENTY_GLOBAL_SEARCH_TRANSFER_AUDIT_2026-12-12.md` is absent from the current-main tree. |
+| 477 | `8290ac76bb919f2570f07611717fdd6f3616acb7` | Records the interaction search transfer and future relevance/ranking candidates in the master roadmap. | KEEP WITH SOURCE/UI QUALIFICATION — roadmap section 6H is present, but its interaction UI transfer claim is not reflected in current-main `app.js`; the audit link is also absent. |
+| 478 | `559c2627dcb9559d28e5a9630c36b8bfb9f22816` | Adds catalogue query/record URL state, preserves selection on reload and creates browser-history entries for catalogue navigation. | KEEP AS CANDIDATE / UI NOT PORTED — current-main `app.js` has no `crmCatalogQuery`, `crmCatalogRecord`, `catalogRecordId` or selection-preserving `loadRealEstateCatalog` signature. |
+| 479 | `a6db7832c5b028d2c3e2bb4caa29b55b9119574b` | Adds source-contract tests for catalogue URL state, selection restoration and browser history. | TEST PRESENT / SOURCE MISMATCH — `crm-catalog-navigation.test.mjs` exists and expects patterns absent from current-main `app.js`. Test was not run. |
+| 480 | `23fc0bb9cba87ca6847f6a22f7cba1dd5a95b213` | Creates the Twenty record-navigation/deep-link transfer audit. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `KEY_OS_TWENTY_RECORD_NAVIGATION_TRANSFER_AUDIT_2026-12-12.md` is absent from the current-main tree. |
+
+**Cross-file reconciliation:** interaction search is present in the backend SQL union, but its Local Admin result label and navigation are absent. Catalogue navigation remains on the older in-memory flow; the PR-branch URL/query/record restoration changes are absent from current-main `app.js`. Both source-contract test files are present and expect the missing UI patterns; do not treat test-file presence as implementation or passing evidence. The permission/global-search/record-navigation donor audits referenced by roadmap sections 6G–6I are absent from current main, leaving unresolved documentation links.
+
+**Permission boundary:** retain current manager/agent SQL record scope, custom-field visibility, both-endpoint relation checks and named action policy. Do not copy Twenty Enterprise related-record paths, add generic RLS/policy engines, broaden admin/operations roles or introduce team/branch scopes without an approved agency policy.
+
+**Search/navigation boundary:** retain the explicit canonical-object search union and server-side visibility. Interactions are a valid backend search source; relevance ranking, FTS and cursor pagination remain deferred until justified by real volume. Catalogue deep links should reuse the existing URL/history state model, not create a second router.
+
+**Batch result:** retain interaction search backend source; classify interaction UI and catalogue deep-link UI as NOT PORTED; retain source-contract tests as present but unrun and inconsistent with current UI; keep the three donor audits as candidate-only and flag their missing roadmap references. No code, tests, Actions, runtime, browser, database, migrations or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 481–490 from Compare API page 6.
