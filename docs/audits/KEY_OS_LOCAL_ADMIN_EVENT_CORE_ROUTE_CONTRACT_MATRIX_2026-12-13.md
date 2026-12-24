@@ -1,4 +1,8 @@
-# Local Admin ↔ Event Core HTTP Route Contract Matrix
+
+
+## Current repository/product status precedence — 2026-12-24 (G155)
+
+The `INTERNAL_ONLY / NOT PRODUCTION APPROVED` release label in the original header is historical. Current repository visibility is PUBLIC; product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. The matrix remains specialist source evidence for deferred RC-0.3 only; RC-0.3 is DEFERRED BY OWNER and this document is not an execution authorization. Its 2026-12-14 current-main caller/BFF snapshot and later Release Control updates govern over the older nine-caller rows. No route, role, permission or source is changed by this status note.# Local Admin ↔ Event Core HTTP Route Contract Matrix
 
 **Date:** 2026-12-13  
 **Status:** STATIC SOURCE REVIEW / NOT RUNTIME ACCEPTANCE  
