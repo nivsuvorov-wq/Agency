@@ -7821,3 +7821,83 @@ All seven changed paths exist in current main, but every PR-head blob differs fr
 **Batch acceptance boundary:** PR metadata, commit lists/subjects, changed-file lists, merge/base/head ancestry, current-main recursive tree/blob comparisons, targeted source/manifest and documentation inspection only. No tests, Actions, runtime, database, migrations, S3, ClamAV, browser or deployment. No source, SQL, manifest, workflow, test, PR, branch or ref was changed.
 
 **Batch result:** PRs #121–#209 have been reconciled at PR metadata, changed-path, commit-history and current-main blob/provenance level, with explicit exceptions noted above. This does **not** close the repository-wide inventory: PR #151 positions 691–717 remain pending; the 23 branch-only PR151 research documents require supersession review; 19 non-backup branches without current PR association still require semantic disposition. Continue those pending streams before declaring the full repository inventory complete.
+
+
+## 13.15. Current-main revalidation of PRs #180–#209: AP-01, showing workflow and Buyer Matching hardening (2026-12-24)
+
+**Current comparison baseline:** main `dc653124d0de68a4891655e6a238559026beac1b`. This section supersedes the older behind-counts and “next action” statements in §§13.3–13.10 wherever they differ. It continues the owner-directed PR #180–#209 reconciliation; do not restart PR #151–153 or use the stale chronological checkpoint ending at PR #121 as the active task queue.
+
+### Live ancestry and status revalidation
+
+| PR / branch | Current main compare (ahead / behind) | Current disposition |
+|---|---:|---|
+| #180 sparse migration ledger | 6 / 1075 | Open / Draft; source carried in #204; provenance, not independent merge. |
+| #181 schema/repository foundation | 31 / 1075 | Open / Draft; stacked donor; root migration numbering superseded. |
+| #182 runtime/HTTP | 41 / 1075 | Open / Draft; stacked donor; calendar runtime/API not present in main. |
+| #183 BFF allowlist | 48 / 1075 | Open / Draft; stacked donor. |
+| #184 calendar UI | 80 / 1075 | Open / Draft; stacked donor. |
+| #186 shortlist handoff | 85 / 1075 | Open / Draft; functionality carried into #187. |
+| #187 showing/feedback workflow | 152 / 1075 | Open / Draft; primary showing-workflow donor, not accepted release. |
+| #196 alternative event-feedback branch | 115 / 1090 | Open / Draft; 12 ahead / 64 behind #187; stale/regressive alternative. |
+| #201 calendar migration preparation | 156 / 1075 | Open / Draft; SQL carried by #204. |
+| #202 attachment migration preparation | 161 / 1075 | Open / Draft; SQL carried by #204. |
+| #204 consolidated AP-01 | 224 / 1075 | Open / Draft; sole attachment-first AP-01 reconciliation candidate; do not merge. |
+| #192 Buyer Matching V2 hardening | 5 / 1075 | Open / Draft; preserve row-lock and role/test hardening as donor. |
+| #209 lead-read/action enforcement | 9 / 841 | Open / Draft; raw branch blocked by malformed catalogue repository; reconstruct selectively. |
+
+Branch-to-branch comparisons: #180 → #204 is 218 ahead / 0 behind; #187 → #204 is 72 ahead / 0 behind; #187 → #196 is 12 ahead / 64 behind (merge base `5f0a11e7982396900639e705b3b7581c93ce03bf`); #192 → #209 is divergent, 243 ahead / 5 behind (merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`). Thus #204 is a true descendant of the #180–#187 stack, while #196 and #209 are separate alternatives; #209 does not inherit #192.
+
+PR status check for the surrounding block: #205, #206 and #208 are CLOSED / MERGED; #207 is CLOSED / SUPERSEDED; #209 remains OPEN / DRAFT. No status change or PR action was performed.
+
+### AP-01 / #187–#204: exact migration reconciliation
+
+- Current main manifest and #204 manifest are byte-identical, blob `9656df2ba9514deec38ba4bfa5d6ba17945ec453`, containing exactly migrations 001–025. #187's manifest blob `b90bb7a7` adds 028/030/032/033/035 to the active list; #204 removes those active entries and preserves the immutable 001–025 range.
+- #204 contains exactly six AP-01 SQL files under `sql/deferred/ap01/`: 028 attachments (`e747a06c`), 029 calendar events/attendees (`62c5b08c`), 030 showing integrity (`e27636f6`), 032 calendar/property links (`7cb7e677`), 033 command idempotency (`d71591bb`), and 035 per-property feedback (`fe3a41f1`). No AP-01 file is registered in the active manifest. Migration 034 remains intentionally unused because Buyer Matching V2 metadata already exists in active migration 025.
+- #204 is the latest descendant of #187 and carries the #180 sparse-ledger runner, #201 calendar SQL, #202 attachment SQL, #187 showing/UI/API donor, attachment repository/scan-recovery fixes and concurrency fixture. #201/#202 remain provenance, not independent merge candidates.
+- The current-main core CRM/employee-auth runtime is mounted, but the calendar feature is still not operational in main: `first-slice-crm-runtime.mjs` does not compose `createCrmCalendarEventRepository`; `crm-http.mjs` has no calendar/feedback HTTP route family; Local Admin BFF has no calendar allowlist; Local Admin UI has no calendar workspace. Do not confuse core CRM wiring with calendar runtime acceptance.
+- #204 remains OPEN / DRAFT, 63 commits / 27 changed paths. Its branch-side Release Control replacement and deletion of `docs/releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_SNAPSHOT_2026-12-14.md` are unrelated collateral changes and must be excluded from any future clean integration. Preserve current main Release Control and the history archive.
+- Remaining AP-01 gates: production orphan-object reconciliation worker and alerting; owner decision on non-uploader deletion; no attachment/deal-lifecycle HTTP/runtime wiring; quarantine PUT URL cannot be revoked immediately after reassignment before TTL. Parent-first attachment locking and concurrency assertions are authored, not proven: Node, PostgreSQL 16, Event Core, Local Admin, browser/E2E and Actions remain NOT RUN.
+
+**Decision:** KEEP #204 as the single Draft AP-01 reconciliation candidate. Keep every AP-01 migration deferred; do not merge, register or execute them independently of the attachment-first sequence.
+
+### #187 / #196 overlap
+
+- #187 already implements the event-level buyer reaction + next-task command linked to the exact showing, using the existing atomic CRM interaction/task path. #196 does not add a distinct event-level capability.
+- #196's direct deltas weaken #187: it removes current lead-owner enforcement on showing creation/reassignment; drops the manager's read-only feedback visibility; removes the event-linked follow-up task projection; adds a manager-selectable showing-agent dropdown contrary to the lead-owner invariant; and queries `key_tasks.calendar_event_id` rather than the approved interaction-linked relationship.
+- **Decision:** retain #196 as historical provenance only; no merge/cherry-pick/force-push/deletion. Any later manager-agent reassignment concept requires a separate owner decision and schema/authorization review.
+
+### #192 / #209: preserve the hardening, correct the schema predicate, rebuild the catalogue file
+
+**#192 hardening that must survive a clean #209 reconstruction:**
+
+- `addProperty` checks the property, its project and its developer together, and locks all three rows with `FOR SHARE OF p,pr,d` before inserting a shortlist item.
+- The project must be active/completed; the developer must be active; the property must be externally available. This closes the race where a project/developer becomes ineligible between a preliminary check and shortlist insertion.
+- Preserve #192's tests for project/developer ineligibility, unsupported roles before DB access across every Buyer Matching operation, active-agent/manager named capabilities, PostgreSQL assertions, SQL parity and Local Admin request sequence.
+
+**Schema correction required before carrying that hardening forward:** active migration 023 defines `key_properties.external_availability` with values available/unavailable/unknown and does **not** define a `key_properties.status` column. The current-main Buyer Matching repository, #192 source and #209 source use `p.status='available'` in one or more property queries; these predicates do not match migration 023. #204's Buyer Matching repository corrects the property predicate and projections to `p.external_availability='available'` while retaining `FOR SHARE OF p,pr,d` and the project/developer checks. Therefore the clean #209 reconstruction must combine **#192's lock/eligibility semantics and tests with #204's schema-correct `external_availability` predicate**; do not copy #192's `p.status` predicate verbatim. #204's source blob `609b47bb` is the current donor for that combined behavior. The #204 test file does not retain the full dedicated #192 addProperty eligibility test, so carry that test and update its fixture/assertions to the external-availability schema.
+
+**#209 changes worth preserving selectively:**
+
+- `crm-http.mjs`: role-specific named lead-read actions (`lead.read.assigned` for agents, `lead.read.agency` for managers) before repository access; manager contact-detail remains agent-only; authorization-service 503 propagates; Buyer Matching suggestion response is allowlisted.
+- `buyer-matching-repository.mjs`: minimized requirement and shortlist read projections. These changes are independent of #192's addProperty lock and can be layered over the #204/#192 source.
+- `task-scope-repository.mjs`: list projection reduces task output to approved fields rather than exposing internal IDs, descriptions and actor metadata.
+- `real-estate-catalog-repository.mjs` and tests: intended read projection excludes `created_by`/`updated_by` while retaining approved UI fields/version; final commit adds project-name search. Preserve the intent, not the branch file.
+
+**Raw #209 catalogue source is blocked:**
+
+- Current main file: 18,661 bytes / 287 lines, blob `c38551a3`. #209 head file: 297,310 bytes / 4,611 lines, blob `5be866fe`.
+- #209 file contains five duplicate `export function createRealEstateCatalogRepository` declarations at lines 889, 1774, 2679, 3564 and 4461. Its leading `catalogReadOptions` block is also truncated at `const p='` (line 145), followed by pool validation and a top-level `return Object.freeze`; this is a static module-parse blocker, not merely a style/duplication concern.
+- The commit sequence includes repeated “reapply PR 209 CRM response hardening on current main” commits; `dfec576` adds 4,327 lines to the catalogue file, and `39092d3` adds project-name search. The `count`/`listPage` methods appear in only one duplicate block and are not called by the current PR #209 `crm-http` route, which still calls `.list`.
+- **Decision:** BLOCK RAW PR #209; do not merge or cherry-pick the catalogue file. Rebuild that file from current main with one clean repository implementation and only the required read projection/search contract. Preserve the #209 catalogue projection tests and ensure the test/source pair imports a parseable module.
+
+**#209 / #192 combination:**
+
+- #209's `addProperty` still uses the property-only lock and `p.status='available'`; it does not carry #192's multi-row addProperty lock. It does retain a multi-row lock in the separate update-item path, which does not substitute for the addProperty check.
+- #209's Buyer Matching test file is shorter than #192's and omits the dedicated project/developer-ineligibility test. The generic `FOR SHARE OF p,pr,d` test helper is used by the update-item path; do not treat it as proof that addProperty hardening is present.
+- **Clean reconstruction order:** start from current main; take #204's schema-correct external-availability + parent-row lock implementation; retain #192's role/eligibility/PostgreSQL/UI tests with schema-correct fixtures; then layer #209's named lead-read gates, task/catalogue/Buyer Matching read projections and response tests. Rebuild the catalogue repository from current main, not from the 4,611-line branch blob. No code or branch was changed in this inventory pass.
+
+### Acceptance boundary and next action
+
+- All comparisons and findings above are static GitHub metadata, ancestry, tree/blob, SQL schema and source/test inspection. No Node tests, PostgreSQL 16 acceptance, migrations, browser/E2E, Actions, runtime, S3, ClamAV or deployment were run.
+- No PR was merged/closed; no branch/ref was changed/deleted; no source, SQL, manifest, workflow or configuration was edited. #204 and #192 remain Draft donors; #209 remains blocked/open; #196 remains stale/open.
+- **Next action:** continue the user-directed #180–#209 reconciliation by preparing a clean, file-level #209 reconstruction specification from current main, preserving #192's authorization/eligibility tests and #204's schema-correct property availability/locking. Keep AP-01 deferred and do not activate calendar/attachment migrations.
