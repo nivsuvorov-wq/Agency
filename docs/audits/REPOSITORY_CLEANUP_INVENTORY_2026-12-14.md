@@ -9052,3 +9052,18 @@ Static source/document inspection only. No tests, Actions, runtime, browser, dat
 - No source, schema, SQL, manifest, permission, role, policy, route, test, PR, branch, ref or data was changed. No tests, Actions, runtime, browser, database, migration or deployment was performed.
 
 **Disposition:** KEEP README/AGENTS as root authority; retain historical labels in dated evidence but use current status precedence for present state. No owner decision is expanded. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G112. Root documentation map and machine-readable manifest snapshot boundary (2026-12-24)
+
+**Scope:** reconcile README, documentation index, project passport, working agreement, product guardrails and machine-readable source manifest. Static document review only.
+
+- Root README, AGENTS, docs/WORKING_AGREEMENT.md and docs/product/KEY_OS_PRODUCT_GUARDRAILS.md are aligned on current status, Release Control authority, source/runtime/acceptance distinctions and restrictions on production use, tests/Actions and real data.
+- docs/INDEX.md correctly describes itself as curated navigation rather than a complete file listing; it points to Release Control, Implementation Catalog, Source Manifest and Repository Cleanup Inventory for their distinct roles.
+- docs/PROJECT_CONTEXT_PASSPORT.md carries a dated technical context update and correctly labels the product PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; its statements that source modules exist with differing wiring levels do not establish that all modules are mounted.
+- The machine-readable KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json is a snapshot, not a live view: snapshot_date=2026-12-24, audited_commit=29241533427ff03d88a3906ab22f3d7b5ca5c465, tracked_files=917, docs_files=252. Later documentation-only commits and inventory sections do not automatically refresh those counts. The JSON is retained as provenance; no regeneration was attempted.
+- Updated root README to state the manifest's snapshot boundary and direct users to Release Control, Cleanup Inventory and exact current-main source reads for present truth. Commit a02adba940d72bac9964ed92515d52e8436829da; blob 4b000a10582873d52f754469339a3d878c53634d; re-fetched and verified.
+- Updated docs/INDEX.md with the same distinction between dated Source Manifest and live task/source authority. Commit a96fb502541185a801b1ef987b42d569d5331546; blob 3abfcb8b84cc7de9b868cee9290e82d73af5a23c; re-fetched and verified.
+- No project passport, source manifest JSON, source code, schema, package, route, permission, test, PR, branch, ref or data was changed.
+
+**Disposition:** KEEP README/AGENTS/INDEX/Working Agreement/Product Guardrails as coherent navigation and governance documents; KEEP the machine-readable manifest as a dated snapshot rather than overwriting provenance. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
