@@ -4032,3 +4032,30 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the no-show recontact design and implementation evidence, but classify the end-to-end feature as PARTIAL / NOT ACCEPTED in current main. Migration 055 remains deferred; API command, task projection and UI affordance require explicit reconciliation before this slice can be considered integrated. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 351–360 from Compare API page 4.
+
+
+
+### 13.1EC — Showing calendar UI, manager correction and downstream integrity (global PR #151 positions 351–360)
+
+**Scope:** Compare API page 4 positions 351–360, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `d2f7a4e89d67a14f82f13bdfddb6aac8c303766b`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 351 | `a739421b2f793e1e5d915716ab61027a76a45682` | Restricts the buyer-no-show recontact UI action to the event-time responsible agent, removing manager-side task creation. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate Local Admin file has no recontact control to constrain. The least-privilege rule remains the intended contract. |
+| 352 | `7efc6a11c2ebd779c76ece1db101d1767f61b28b` | Displays showing purpose and attendance outcome in calendar cards. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate Local Admin file has no matching showing-result label or calendar card projection. |
+| 353 | `f7ba7ccf062c0be01aceeba4893b10f960fb23fe` | Documents the showing/recontact workflow in the implementation-slice record, including calendar, Inbox and Tasks UI behavior. | KEEP AS BRANCH IMPLEMENTATION EVIDENCE — the document records static source review only; its UI completion claims do not match the current-main candidate UI read-back. |
+| 354 | `30e1c2607cffb3f2c9d6115f57bb542651ddbab2` | Updates the roadmap to include calendar and Inbox integration for no-show recontact and attendance. | KEEP WITH QUALIFICATION — roadmap text is a historical PR-branch checkpoint, not proof that those UI actions are present in current main. |
+| 355 | `d65f1e8e414d728bba8d976d0ca0547e880cbbe2` | Hides attendance capture until the showing's end time. | KEEP AS CANDIDATE / UI NOT PORTED — current-main UI has no attendance action. Backend time-boundary enforcement remains in the calendar repository; no browser acceptance is claimed. |
+| 356 | `b984414b5af6b6b9461e9632f88d1c7ff285ebb2` | Adds manager-only correction UI with mandatory reason and preserves agent restrictions. | PARTIAL SOURCE PRESENT — current-main calendar repository supports manager correction with a required reason and audit metadata, but the Local Admin correction affordance is absent from the current-main UI file. |
+| 357 | `7c5a747a8297477efff8f37ca4110ddf59f62e77` | Records the manager correction UI audit and rechecks the event → attendance → follow-up chain and KPI boundaries. | KEEP — research/audit evidence; no tests, browser or runtime validation. |
+| 358 | `d5c30e9ee03db0c963d96701fb177480e851d6c4` | Updates roadmap with the manager correction path and confirms the existing KPI boundary. | KEEP WITH QUALIFICATION — backend source is present, but UI and deferred migration prerequisites remain unresolved. |
+| 359 | `9a351470b77ddef03993e41b7d44972148277b7e` | Prevents changing attendance after a linked interaction or active event-linked task exists. | KEEP SOURCE — current-main calendar repository contains the downstream check for linked interactions and non-cancelled event tasks and returns `showing_outcome_already_used`; dependent schema remains deferred. |
+| 360 | `558ff3d5d0dec513310bfdb06042c26e839faf05` | Documents the downstream integrity guard and why attendance history must freeze after dependent business actions. | KEEP — preserves the audit rationale and the correction boundary. |
+
+**Cross-file reconciliation:** current-main candidate `crm-calendar-event-repository.mjs` contains the manager correction path and the downstream integrity guard from position 359. The current-main candidate Local Admin `app.js` does not contain the showing-purpose/result labels, attendance/recontact controls, manager correction prompt or no-show task handler from positions 351/352/355/356. The recontact API/task path and migration 055 remain unresolved as recorded in §13.1EB. Thus backend attendance correction and downstream protection are SOURCE_PRESENT, while the corresponding UI and complete no-show recontact path are not integrated in the current-main candidate.
+
+**KPI boundary:** the branch audit correctly retains `meetings_logged` as outbound interaction count; it must not be interpreted as held-showing volume. No new showing KPI or causal conversion metric is authorized by these commits.
+
+**Batch result:** retain the backend downstream integrity guard and the decision/audit documents. Treat calendar UI integration as candidate-only and not ported. No source, schema, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 361–370 from Compare API page 4.
