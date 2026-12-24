@@ -9437,3 +9437,21 @@ OPS-05 is **MISSING / NOT_IMPLEMENTED / NOT_AUTHORIZED** in the current first-sl
 A future slice requires a named source/use case, canonical external IDs, staging/preview, explicit duplicate review (never auto-merge contacts), idempotent commit, row-level errors, provenance, permission-aware row/field projection, access audit, lawful purpose and retention/deletion rules. Do not build a generic ETL platform or raw database export during inventory.
 
 **Acceptance boundary:** static source/document read-back only. No tests, Actions, parser, import, export, browser, server, database, migration, backup, storage, provider, recovery drill or deployment was run. No source, schema, route, UI, data, policy, PR, branch, ref or object changed; no object was deleted. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+## 13.1G128. Narrow CFO snapshot parser and Tochka statement-preparation helpers — import/export scope clarification (2026-12-24)
+
+This section supplements §13.1G127 and records two narrow source-level data-ingress helpers so they are not confused with a user-facing import/export platform.
+
+| Component | Current source behavior | Boundary |
+|---|---|---|
+| CFO JSON snapshot parser | `src/finance/cfoCockpitSnapshot.mjs` parses and validates versioned `cfo-register-snapshot/v1` JSON with a 2 MiB limit, then maps records through adapters. The parser explicitly does not persist, upload or transmit. | **LOCAL VALIDATION HELPER ONLY** — no file-input UI, authenticated upload, storage, network transfer or export endpoint. CFO UI takes optional `financeRegisters` prop; source registers are not connected. |
+| Tochka transport adapter | `tochka-bank-statement-adapter.mjs` requires an injected transport implementing `initStatement` and `getStatement`; source explicitly includes no HTTP client, token handling, persistence or payment/movement mutation. Status is `awaiting_account_and_api_transport` or `transport_configured_not_live_verified`. | **INJECTED TRANSPORT CONTRACT ONLY** — no verified bank API connection or credentials. |
+| Tochka archive storage | `tochka-statement-archive-storage.mjs` requires an injected S3-compatible client/commands/bucket and is disabled by default. It exposes write-once raw statement storage and read/head only; no delete/list or presigned URL. | **PROVIDER-DEPENDENT SOURCE ONLY** — no S3 SDK/client/credentials/bucket provisioned or verified. |
+| Tochka import pipeline | `tochka-statement-import-pipeline.mjs` orchestrates a read-only prepare/review flow with injected adapter, archive storage, identity lookup and movement matcher. Status explicitly sets `databasePersistenceEnabled=false`, `cashMovementCreationEnabled=false`, `reconciliationEnabled=false`, `fuzzyMatchingEnabled=false`. | **PREPARE/REVIEW SOURCE ONLY** — no persisted import batch, movement creation, reconciliation or active HTTP route. |
+| Tochka persistence planner | `tochka-statement-registry-persistence-contract.mjs` builds a deterministic transaction plan without a pool/client dependency and returns `persistenceEnabled=false`. | **PURE PLAN / NOT A WRITER** — no active schema or repository persistence. |
+
+Relevant source identities re-fetched: CFO snapshot parser `a33bda3d18fdb08828a34f173b159bace544eedb`; CFO UI `e4438d8b9d47115a33cacb167d6004f1a67ea936`; Tochka adapter `eba2f720c4503fcda11b69681a4440a1561436be`; archive storage `3b53813a66bfa3c1fac84057bf0b445c1e231bb2`; import pipeline `57d9191fabc38b0d02a313ec151c028a57641fd4`; persistence planner `3c0a06f787ebaf5b46ed794f2db0d0a0d0f6b14b`.
+
+**Disposition:** KEEP these narrow source helpers as design/review primitives; do not describe them as user-level import, general CRM portability, or finance integration. No code, schema, credentials, provider, data or route was changed.
+
+**Acceptance boundary:** static source/README review only. No tests, parser invocation, bank API, S3, storage, network, database, migration, import, export, payment, reconciliation or deployment.
