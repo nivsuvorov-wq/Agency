@@ -4393,3 +4393,18 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source, README, workflow path, sidecar text and recursive tree inspection only. No tests/Actions, Node/npm, package installation, network integration, browser, ZIP extraction, PostgreSQL, database, migration, provider or deployment. |
 | Next action | Continue G175 with a final current-main coverage reconciliation across candidate subtrees, docs per-file register, workflow/config inventory, branch/PR provenance and all G156–G174 checkpoints. Identify any remaining unreviewed files and produce the final KEEP / UPDATE / MERGE / POSTPONE / DELETE disposition. Do not claim completion until every tracked file is accounted for. |
 | Explicitly not authorized | No code/UI/test/SQL/package/config/workflow change, test/Actions, database/migration/bootstrap, runtime/browser/provider/deployment, branch/ref/PR manipulation, module promotion, merge or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G175: final tracked-tree and provenance reconciliation)
+
+| Field | Current record |
+|---|---|
+| State | **REPOSITORY INVENTORY COMPLETE AS OF THIS MAIN SHA.** Product/release acceptance remains incomplete. |
+| Baseline | Exact main before this checkpoint: 10aa372eebd603bfc1e560c120df245f10ade513; recursive tree complete (truncated=false). |
+| File coverage | 917 tracked blobs accounted: candidate 559, docs 252, archive 29, releases/internal 12, spikes 36, .github 8, root CFO/UI/Finance files 13 and root governance/config files 8. Candidate is 465 Event Core + 74 Local Admin. The Source Manifest's dated 917-file counts still match; its audited_commit remains 29241533427ff03d88a3906ab22f3d7b5ca5c465. |
+| Docs register | Historical §12 per-file register has 250 unique paths at its exact snapshot commit. Current docs/ has 252; direct comparison found exactly two later research docs missing from that snapshot and no stale/extra register paths. Added current-main supplement in Repository Cleanup Inventory §13.1G175: lead closure/work-state proposal (partially approved research) and lead lifecycle decision reconciliation (partial conceptual approval; implementation remains gated). Historical 250-file register/counts were not rewritten. |
+| Live refs | 233 unique branches, 199 unique PRs, 13 open PRs: #209, #204, #202, #201, #196, #192, #187, #186, #184, #183, #182, #181, #180. Direct-main open PRs: #209, #192, #180; the other ten remain on dependent branches. No ref or PR operation performed. |
+| Final disposition | KEEP all 917 tracked files and provenance. UPDATE only the two-file docs register supplement. MERGE none. POSTPONE RC-0.3, Gate A, database/migration acceptance, dormant modules, deferred SQL, test-suite reconciliation, CFO integration and runtime/provider acceptance. DELETE none. The 15 static default-suite mismatches and omitted test_voice_controller_cloud.cjs remain identified, not repaired. |
+| Completion boundary | Repository inventory is complete at the file/family/provenance level for this main SHA. This does not certify tests, runtime, database state, security acceptance or production readiness. No source, test, SQL, package, configuration, workflow, branch, ref or PR changed. |
+| Next action | Return to the next active Release Control task without repeating repository inventory. Keep RC-0.3 DEFERRED BY OWNER. If main changes, update the exact tree/PR snapshot before relying on these counts. |
+| Explicitly not authorized | No feature implementation, test/Actions, database/migration/bootstrap, runtime/browser/provider/deployment, branch/ref/PR manipulation, module promotion, merge or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
