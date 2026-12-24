@@ -8780,3 +8780,26 @@ The current-main route inventory and current-main addenda were re-read alongside
 - No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, backup/restore, storage, KMS, provider, export or deployment was executed.
 
 **Disposition:** §13.1G100 is a static reconciliation block. Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G101. Product governance and role-policy records — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile Product Guardrails, Working Agreement, Architecture Decision Register and historical Role/Permission/Record-Scope draft against current-main source wiring and later owner decisions. Static documentation review only.
+
+| Document / control | Current evidence | Disposition |
+|---|---|---|
+| Product Guardrails | Business/evidence/simplicity, human governance, privacy, honest source/runtime distinction and acceptance principles remain consistent with current status. | **KEEP / CURRENT STANDARD** — no content change required. |
+| Working Agreement | Release Control is sole work-order authority; one active task, bounded diffs, explicit acceptance labels, no unauthorized Actions/runtime/DB/deployment and no deletion without dependency proof. | **KEEP / CURRENT STANDARD** — consistent; no parallel master plan created. |
+| Architecture Decision Register | Per-decision owner state remains useful; historical technical/status snapshots predate later current-main corrections and specialist decisions. | **UPDATED** with 2026-12-24 precedence/current-main reconciliation. No new owner decision inferred. |
+| Role/Permission/Record-Scope matrix v0.1 | Opening claim that no CRM routes are mounted describes the 2026-10-31 snapshot. Current main source-mounts the first-slice CRM handler, but only explicit D-05 owner-approved actions/scopes are grants; broader matrix remains draft. | **UPDATED** to supersede stale route-unmounted claim without converting draft role descriptions into permissions. |
+| Authority hierarchy | Release Control controls task order; decision register records individual owner decisions; Guardrails and Working Agreement govern process; implementation catalog/source manifest establish source/wiring state. | **KEEP / NO AUTHORITY CHANGE** — Release Control remains sole active work order. |
+
+### Documentation updates and verification
+
+- Updated docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md. Commit 74cd258faa4417fd69748056cbe6ef54eddd7968; blob b39a7cf7ab507b6010b74f940bdb5426d8ae6b78. Re-fetched and verified.
+- Updated docs/architecture/KEY_OS_ROLE_PERMISSION_RECORD_SCOPE_MATRIX_DRAFT_v0.1.md. Commit 19f847669b2972b8c9b7470628b5bacda2a11582; blob 86b349cb302f4dcfa785374915ebacd63a852a6b. Re-fetched and verified.
+- Product Guardrails and Working Agreement were inspected and retained unchanged.
+- Updated this inventory with §13.1G101 and verified the resulting file.
+- No source, SQL, migration, package dependency, route, permission, business rule, personal data, PR, branch, ref, credential or deployment resource was changed. No object was deleted.
+- No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, export or deployment was executed.
+- Product status remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; RC-0.3 remains DEFERRED BY OWNER.
