@@ -10559,3 +10559,39 @@ Release Control §G184 is authoritative.
 - Closed historical superseded donors #185, #191, #193–#195, #197–#200 and #203 remain closed; no branches deleted.
 
 Disposition: KEEP #213 as canonical Draft candidate; KEEP original donor branches for provenance; CLOSE only duplicate reconstructed PRs #210–#212/#214 and superseded #196; DELETE none; MERGE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
+
+
+### 13.1G183 final synchronization snapshot — 2026-12-25
+
+- Main checkpoint at record: `b6d3cc6bcb2ed9088bf10081ab6349ed1de353e9`.
+- Sole active candidate: Draft PR #213, branch `reconcile/ap01-stack-current-main-2026-12-25-g182`, head `a53a111b57e5e94a8af9688d927afc48ff50562c`.
+- Compare at record: 9 commits ahead / 0 behind / 57 changed paths.
+- PR #214 and PR #196 closed as superseded; branches preserved.
+- Current Release Control and archive are present in the candidate. Active manifest remains 001–025; AP-01 SQL remains deferred.
+- No tests, Actions, PostgreSQL, SQL, runtime or browser acceptance executed. PR #213 remains Draft.
+
+
+## 13.1G185 — BRANCH-SYNC-01: original donor PRs #180/#192/#209 superseded (2026-12-25)
+
+Release Control §G185 is authoritative. Canonical AP-01 candidate remains Draft PR #213.
+
+### Original donor PR closures
+
+| PR | Closure result | What is carried into #213 | Exclusion / compatibility note |
+|---|---|---|---|
+| #180 | Closed — SUPERSEDED BY #213; branch preserved | Sparse numeric migration-version helper, strict monotonic IDs, immutable 001–025 filename prefix, filename-derived ledger writes. Source blob is byte-identical to #213. | #213 tests supersede the old 028/030/032 test sequence with attachment-first 028/029/030/032/033/035, all deferred. |
+| #192 | Closed — SUPERSEDED BY #213; branch preserved | Buyer Matching add eligibility, role/capability and cross-agent scope coverage, direct unassigned-lead API regression, required-criteria/evidence UI and error mapping. | Adapted to current `external_availability` field plus active/completed project and active developer checks under row locks. Its request-sequence test additions are excluded because they reference loader functions absent from current-main UI source. |
+| #209 | Closed — SUPERSEDED BY #213; branch preserved | Named `lead.read.assigned` / `lead.read.agency` route gates, minimal Buyer Matching/catalogue/task projections, API and catalogue tests. | Original branch's `real-estate-catalog-repository.mjs` expands to ~297 KB of repeated declarations. Not copied. #213 carries the bounded clean implementation from reconstructed #210 and its tests. |
+
+### Duplicate reconstructed PRs
+
+- #210, #211 and #212 closed as superseded by #213; branches preserved unchanged.
+- #214 closed as duplicate of #213; branch preserved. Its extra `crm-ui-request-sequence.test.mjs` changes are excluded from canonical candidate.
+- #196 closed as superseded by #187/#213; branch preserved. Its older calendar repository patch is regressive and no unique source delta remains.
+
+### Remaining AP-01 donor refs
+
+- #181–#184, #186–#187, #201/#202/#204 remain open Draft source/dependency branches. Their useful code is represented in #213; verify no residual delta remains before closing these donors. Do not merge individual stack members.
+- Original donor branches #180/#192/#209 are retained even though their PRs are closed. No branch was deleted or rewritten.
+
+Disposition: KEEP #213 as the sole AP-01 current-main Draft candidate; KEEP original donor branches for provenance; CLOSE #180/#192/#209 and duplicate candidates #210–#212/#214/#196 as superseded; MERGE none; DELETE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
