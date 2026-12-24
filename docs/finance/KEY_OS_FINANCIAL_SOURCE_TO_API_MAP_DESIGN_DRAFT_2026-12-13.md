@@ -322,3 +322,26 @@ No approved revenue recognition event or complete management P&L projection is p
 - No cash-to-profit substitution.
 - No ROMI/contribution margin until owner-approved policies and evidence gates are met.
 - No tests, GitHub Actions, SQL execution, PostgreSQL, migration, server, browser, runtime, deployment or real bank statement import performed in WP-0.4bz.
+
+
+## Current-main reconciliation — 2026-12-24
+
+The original inventory above was captured from `feature/key-os-phase2-won-milestone-ui` at HEAD `8512df7aff507a84615f8cbaefe72b48ea88128b`. Its listed finance/marketing HTTP routes, BFF forwarding and UI references are **not evidence of current-main runtime availability**.
+
+Direct current-main recheck against:
+- `KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` §§4.8–4.11 and its current-main reconciliation;
+- `first-slice-crm-runtime.mjs` blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`;
+- `crm-http.mjs` blob `78342539c6dfb989189b54251260a24f052ea433`;
+- Local Admin BFF `event-core-auth-proxy.mjs` blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`;
+
+confirms:
+
+1. Current first-slice runtime does not compose `createFinanceRepository`, `createFinanceReadModel`, marketing repositories, sales analytics or KPI repositories.
+2. Current CRM HTTP handler has no finance, marketing, analytics or KPI route families.
+3. Current Local Admin BFF allowlist does not expose the finance/marketing route families described in the historical branch snapshot.
+4. Finance schema/repository/read-model source remains present, but not mounted in the current first-slice application. Marketing and analytics modules likewise remain source-only/partial and do not form an accepted campaign → lead → reconciled receipt → ROMI path.
+5. Root CFO Cockpit is a separate isolated application/kernel and is not connected to the Event Core ledger or live agency data.
+
+**Correct current-main status:** FINANCE CORE = SOURCE + SCHEMA PRIMITIVES / NOT MOUNTED; MARKETING = SOURCE ONLY / NOT END-TO-END; SALES ANALYTICS/KPI = SOURCE ONLY / NOT MOUNTED; CFO COCKPIT = ISOLATED / NOT LEDGER-CONNECTED. The route tables above remain historical candidate-source documentation, not current API contracts.
+
+No route, UI, repository composition, SQL, migration, ledger, financial data, test, Actions, runtime, browser or deployment was changed or executed.
