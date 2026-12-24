@@ -225,3 +225,18 @@ The old “actual production CRM is not identified” statement in §Important i
 - Do not connect real forms or real client data until provider contract, consent/purpose, data minimization, retry/replay, rate-limit, retention/deletion, monitoring and staging acceptance are approved.
 
 This corrects the CRM ownership and source-composition wording only. It does not upgrade the webhook to provider-accepted or production-ready status. No source, secret, route, data, test, Actions, database, migration or deployment was changed or executed.
+
+
+## Current-main migration and runtime precedence — 2026-12-24 (G162)
+
+The numbered migration instructions in the historical body above describe an earlier manual 001–020 acceptance sequence. They are not the current canonical migration instructions and must not be used as a current execution plan.
+
+- Current active schema authority is server/sql/migrations.manifest.json, a contiguous sequence 001–025. Current canonical runner is src/migration-runner.mjs and package command npm run migrate; it uses DATABASE_MIGRATION_URL, a dedicated migration role distinct from DATABASE_URL, explicit non-production environment/database confirmation, manifest ordering, checksum history and transaction/rollback controls.
+- Migration application state for any target database remains UNKNOWN / NOT VERIFIED. Do not execute the runner or apply any migration without a separately authorized target/ledger reconciliation.
+- scripts/migrate-event-core.mjs is a legacy alternate runner using the old key_event_core_schema_migrations history table and old KEY_EVENT_CORE_ALLOW_MIGRATIONS/DATABASE_URL contract. It is not exposed by current package scripts and is not the canonical runner. Keep as historical source provenance; do not invoke or route it.
+- scripts/run-postgres16-acceptance.mjs wraps tests/postgres-acceptance.mjs. That suite manually applies selected SQL only through 020 and omits active manifest migrations 021–025; it does not exercise the canonical runner. It is not complete current-manifest acceptance.
+- scripts/run-migration-runner-postgres16-acceptance.mjs is a separate runner test harness, but its rollback fixture still assumes 023 is the final migration and expects 22 ledger rows; this conflicts with the active 001–025 manifest. It is NOT_RUN and must be reconciled before any separately authorized execution.
+- The root source-tree workflow currently calls the former manual Event Core acceptance path, not the latter canonical-runner acceptance harness. Therefore a future green run of that job alone would not prove the manifest runner or all 25 migrations are accepted.
+- Current runtime source/wiring and product status are defined by the Implementation Catalog and Release Control. Calendar/showing routes remain absent; deal lifecycle 026/061 and document register 066 remain deferred; Finance Core has persistence primitives but no finance API/workspace; attachments are not wired; MFA is deferred. Source presence is not acceptance.
+
+No script, package, SQL, manifest, database or runtime was changed or executed by this clarification. Current product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
