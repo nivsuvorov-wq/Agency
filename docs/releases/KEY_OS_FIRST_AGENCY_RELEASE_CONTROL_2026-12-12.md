@@ -1158,3 +1158,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/current-main blob comparison and candidate-head file inspection only. No tests, npm install/ci, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 661–670 from Compare API page 66, preserving the exact base/head SHA sequence. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 36: PR #151 positions 641–650)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 641–650 in §13.1FG. |
+| Evidence examined | Compare API page 65 with `per_page=10`; all ten commit diffs; raw PR-head and current-main S3 runtime factory/tests, Event Core server/CRM runtime, package manifest/lockfile, environment sample and server-wiring tests. |
+| Changes made | Added §13.1FG to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, package manifests/lockfiles, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | The fail-closed S3 runtime factory and its disabled/configuration tests are already present in current main. Server/runtime wiring and S3 env settings remain donor-only. The PR-head package.json adds AWS SDK dependencies but its package-lock still lacks them; this is a build/install reproducibility blocker. Position 649 is an over-escaped intermediate test revision, repaired by 650. |
+| Dispositions | Keep existing factory/tests; defer server/runtime wiring; require package.json/lockfile reconciliation before any install/build; keep 650 as final donor test repair and mark 649 superseded. |
+| Verification | Static commit/diff/raw PR-head/current-main file comparison only. No package install, tests, Actions, PostgreSQL, S3, ClamAV, browser, runtime or deployment was run. |
+| Next action | Inventory global PR #151 positions 651–660 from Compare API page 66, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
