@@ -955,3 +955,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Exact main/branch blob reads for the identity-warning migration/repository/tests, preflight source/tests/workflow, interaction repository, handoff source, workflow-step migration/repository/contract. Static only; no tests or database operations. |
 | Next action | Review finance branches and PR145 A1 documentation branches, then archive/session/security branch group. Continue to the 47 closed-unmerged PRs after branch-level review. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 53 — Finance and PR145 branch review)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide inventory; non-PR-head branch review. |
+| State | ACTIVE |
+| Last completed step | Reviewed Finance UI/evidence-gate and PR145 A1 catalogue-review branches; added §13.13 to repository inventory (inventory commit `5fc3342066a6132adcf84cdfbbd72861d3c0889e`). |
+| CFO Cockpit UI branch | 5 unique commits; adds a 4,999-line UI file absent from main. Keep as historical donor; reconcile against current adapters/kernel/snapshot before any reuse. |
+| Finance evidence-gate branch | 1 unique commit; adds required evidence_ref/reconciled_by for reconciled movements and purpose for other inflow/outflow. Current main adapter has the fields but lacks these validations. Keep as candidate control; requires current-source reconciliation and tests. |
+| PR145 A1 review branches | Both refs carry the exact same 8,839-byte review document blob. Current main lacks the document. Useful historical blocker evidence, but migration-runner statements are stale; retain one canonical review and the second as duplicate provenance pending retention review. |
+| Dispositions | No branch merge or update. No catalogue or Finance code/migration/test changes. |
+| Changes made | Added §13.13 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PR, branch or ref was changed. |
+| Verification | Current-main/branch Finance tree and file reads; finance adapter commit diff; exact PR145 review blob comparison and current-main index check. Static only. |
+| Next action | Inspect archive/session/security branch group, including normalized ZIP/checksum provenance and CI workflow permissions. Then close out the remaining non-PR-head refs and proceed to 47 closed-unmerged PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
