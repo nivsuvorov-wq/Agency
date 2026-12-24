@@ -7960,3 +7960,64 @@ All 23 files were read from PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be98
 - No tests, Actions, runtime, browser, PostgreSQL, migration execution, S3, ClamAV or deployment were run. No source, SQL, manifest, PR, branch or ref was changed in this review.
 
 **Batch result:** PR #151 positions 691–717 are already covered by §§13.1CR, 13.1BT–BU and 13.1CS. All 23 branch-only research documents now have semantic dispositions; retain them in history, do not restore/delete wholesale, and use current-main canonical documents as the active references. The remaining §3C stream is the 19 non-backup branches without current PR association and any other unclassified repository objects.
+
+
+## 13.1G80. PR #151 Compare API inventory — positions 691–700 of 717 (2026-12-24)
+
+**Source order:** GitHub Compare API `27124329e1b2cd1e0f994f1a0991fbcebb117a45...1fa2084685d6b5cb7eb2436139e1cf3542be9880`, page 70, `per_page=10`. This is the PR compare ordering; do not substitute a first-parent walk, because the PR includes the separately merged PR #152 history.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 691 | `20c8c77573e9` | Refreshes the PR #151 implementation-inventory snapshot and head reference. | PR151 inventory document is evolved on main. | **KEEP** current live-metadata version; dated counts are not current. |
+| 692 | `9dec6e93be68` | Connects the donor roadmap to the developer-handoff minimum slice. | Roadmap is evolved on main. | **KEEP** the minimum-slice link and owner boundary; roadmap wording must distinguish design from active runtime. |
+| 693 | `9c3002e53e7d` | Removes a stale duplicated PR count from the inventory. | PR151 inventory is evolved on main. | **KEEP**; use live GitHub metadata, not copied counts. |
+| 694 | `a264226d51da` | Corrects S3 runtime-wiring and lockfile release-gate statements in the inventory. | PR151 inventory is evolved on main; later current-main boundary clarifies that S3 factory is not composed and AWS SDK lockfile repair remains separate. | **KEEP + reconcile**; do not claim S3 runtime acceptance. |
+| 695 | `e8c4a0f8518e` | Adds migration `061_deal_developer_document_handoff.sql` extending the existing append-only deal lifecycle with requested/received/handed-to-developer milestones. | Original candidate path is absent, but the exact SQL blob `4779db1a` is preserved at `sql/deferred/pr151/061_deal_developer_document_handoff.sql`. It is not in the active manifest. | **KEEP DEFERRED**; do not register or execute independently. |
+| 696 | `80de55599130` | Extends `deal-lifecycle-repository.mjs` with explicit handoff statuses and transition edges. | Current source is evolved; later PR151 position 710 produces the exact current-main blob. | **KEEP** the source transition model as dormant candidate code; no active route. |
+| 697 | `a724326510ac` | Adds unit tests for requested/received/handed-to-developer transitions and no-database-touch behavior. | Test file is evolved; later position 711 is the exact current-main blob. | **KEEP** test source; no execution is claimed. |
+| 698 | `c5866f5bcfb8` | Adds schema assertions tying handoff statuses to migration 061 and repository transitions. | Current `schema.test.mjs` is evolved and contains no migration-061 assertion; the deferred SQL is not active. | **KEEP AS BRANCH ACCEPTANCE PROVENANCE**; do not add a test that assumes migration 061 is active. |
+| 699 | `8a28805b20d6` | Changes Local Admin UI copy/control to expose developer-handoff stages. | Current `app.js` is evolved and does not contain a deal-lifecycle/handoff panel. | **NOT RETAINED AS CURRENT UI**; keep in PR history only. |
+| 700 | `6670854b8b03` | Adds the developer-handoff V1 operating-model document. | Current path is evolved; later position 706 is the exact current-main blob. | **KEEP** the owner boundary and operational sequence as documentation, not proof of implementation. |
+
+**Batch result:** ten single-parent commits classified. The handoff SQL is preserved only under `sql/deferred/pr151/`; source and tests exist in current main but remain unwired. No tests, Actions, PostgreSQL, migration, browser or deployment were run.
+
+## 13.1G81. PR #151 Compare API inventory — positions 701–710 of 717 (2026-12-24)
+
+**Source order:** same PR #151 Compare API, page 71, `per_page=10`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 701 | `9504e11afb39` | Updates the donor roadmap with the developer-handoff implementation sequence. | Roadmap is evolved on main. | **KEEP** as roadmap provenance; implementation gates remain. |
+| 702 | `bc94ac318009` | Requires explicit handoff before developer contract preparation; exports immutable lifecycle status/transition constants. | Current lifecycle repository is evolved and contains the later consolidated transition graph. | **KEEP** the rule in dormant source; no mounted API. |
+| 703 | `cf5f51bdfc2a` | Replaces the earlier no-DB-touch handoff test with explicit transition assertions for new and legacy deals. | Current lifecycle test is evolved; later position 711 is exact. | **KEEP** the transition test source; NOT_RUN. |
+| 704 | `10f2e0139b5d` | Requires the handoff sequence in the Local Admin deal UI before contract preparation. | Current app.js is evolved and has no deal-handoff panel. | **NOT RETAINED AS CURRENT UI**; keep donor provenance only. |
+| 705 | `023b56a89686` | Adds schema assertions that mortgage approval and document receipt cannot bypass handoff. | Current schema test is evolved and does not include migration 061. | **KEEP AS DONOR TEST PROVENANCE**; no active schema acceptance. |
+| 706 | `f6f8a92cd615` | Clarifies legacy `documents_preparation` handling and the required request/receipt/handoff path. | Exact current-main blob `bac3b18b` in `KEY_OS_DEVELOPER_DOCUMENT_HANDOFF_V1_2026-12-12.md`. | **KEEP**; this is the current documented V1 boundary. |
+| 707 | `14d989281104` | Records inherited CI baseline blocker for handoff work in the donor roadmap. | Roadmap is evolved on main. | **KEEP** as historical CI provenance; no current CI result inferred. |
+| 708 | `cadf550921b3` | Refreshes PR151 file/commit inventory against live metadata. | PR151 inventory is evolved on main. | **KEEP**; current metadata says 717 commits / 141 files, closed/unmerged. |
+| 709 | `1f46b51a9b9d` | Corrects the saved-view filter audit after the recursive filter-tree UI fix. | Audit document is evolved on main and says the previous single-child limitation was corrected in current source. | **KEEP**; this is a separate CRM parity correction, not part of developer handoff. |
+| 710 | `94d5b956ee6c` | Deep-freezes lifecycle transition arrays as well as the status/transition maps. | Exact current-main source blob `5f5b8f20` in `deal-lifecycle-repository.mjs`; includes the handoff states and immutable transition graph. | **KEEP** source-level implementation; still dormant/unwired. |
+
+**Current-main boundary correction:** the earlier §13.1G11 description of the lifecycle source focused on signed-date/evidence behavior and did not call out the handoff states. Current main does contain the complete immutable handoff transition graph (exact blob from position 710) and its unit test (exact blob from position 711). It does **not** contain an active migration 061: the SQL is deferred under `sql/deferred/pr151/`, active manifest remains 001–025, `first-slice-crm-runtime.mjs` does not import the lifecycle repository, `crm-http.mjs` has no lifecycle route, `server.mjs` does not compose it, and Local Admin app.js has no handoff UI. This is source/test presence only, not an operational capability.
+
+**Batch result:** ten single-parent commits classified. Keep the immutable handoff transition model and exact V1 design document; keep migration 061 deferred; do not treat the donor UI or schema assertions as active. No tests, Actions, PostgreSQL, migration, browser or deployment were run.
+
+## 13.1G82. PR #151 Compare API inventory — positions 711–717 of 717; PR #152 merge ancestry (2026-12-24)
+
+**Source order:** same PR #151 Compare API, page 72, `per_page=10`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 711 | `953840b039e7` | Adds assertions that lifecycle transition maps and every transition array are frozen. | Exact current-main test blob `5785005e` in `deal-lifecycle-repository.test.mjs`. | **KEEP** test source; NOT_RUN. |
+| 712 | `31db828fa4cd` | Appends the signed-contract/handoff verification refresh to PR151 inventory. | PR151 inventory document is evolved on main. | **KEEP** as dated donor-branch inventory. |
+| 713 | `adb76dbac679` | Prioritizes inherited CI and AWS SDK lockfile correction in the roadmap. | Roadmap is evolved on main. | **KEEP**; the lockfile defect must be fixed through normal dependency/lockfile reconciliation, not by deleting declared runtime dependencies. |
+| 714 | `0367f35d609c` | Updates authz module documentation to describe employee-login runtime and CRM HTTP composition. | Current `authz.mjs` has an evolved blob `aa21ef6f` and retains the current-main wiring description. | **KEEP** current-main wording; runtime acceptance remains separate. |
+| 715 | `ba0eabcf0583` | Reverts the authz module comment to the stale “no CRM HTTP route is wired yet” statement. | Not retained; current main remains on the evolved position-714 wording. | **DO NOT REAPPLY** this stale documentation reversion. |
+| 716 | `3d9f864cac66` | Clarifies CI evidence and the AWS SDK lockfile repair requirement; preserves declared S3 dependencies and distinguishes a proven clean-install lockfile mismatch from an unproven cause of all CI failures. | PR151 inventory document is evolved on main and retains the lockfile/CI clarification. | **KEEP**; no test/CI rerun is implied. |
+| 717 | `1fa2084685d6` | Two-parent merge commit “Merge PR #152”; integrates the 22-commit developer-handoff V1 PR into the PR151 feature branch. | This merge commit is an ancestor of current main (Compare API: 4,741 ahead / 0 behind at the source check). PR #151 itself remains CLOSED / NOT MERGED by GitHub metadata. | **KEEP HISTORY / NO REAPPLICATION**; the current tree already contains selectively retained/evolved source and deferred migration content. |
+
+**Final PR151 tail reconciliation:** positions 691–716 are 26 single-parent commits; position 717 is one two-parent merge commit. Across positions 691–717, the 061 migration is preserved byte-for-byte under `sql/deferred/pr151/`; the immutable lifecycle repository and its transition tests are present in current main; the V1 developer-handoff document is present; Local Admin handoff UI is not present; no active migration/route/runtime is present. PR #152 was merged into the PR151 feature branch, and its merge commit is in current main history; this does not mean PR #151 was merged as a PR or that all branch UI/SQL became active.
+
+**Acceptance boundary:** Compare API pages 70–72, commit metadata/diffs/parents, current-main tree/blob comparison, deferred migration path, active manifest, runtime imports, CRM HTTP and Local Admin source inspection only. No tests, Actions, package installation, database, migration execution, runtime startup, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+**Batch result:** PR #151 positions 691–717 classified. The 717-commit Compare API inventory is now complete. The PR151 branch remains CLOSED / NOT MERGED; its head/PR152 merge commit is in current main ancestry, but only selected source/docs are retained and migration 061 remains deferred. Continue with the 23 branch-only PR151 research documents and 19 non-backup branches without current PR association; do not declare the repository inventory complete yet.
