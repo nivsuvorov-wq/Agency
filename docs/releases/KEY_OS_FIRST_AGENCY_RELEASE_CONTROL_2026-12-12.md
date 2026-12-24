@@ -1008,3 +1008,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser, runtime or deployment was run. |
 | Next action | Inventory global PR #151 positions 621–630 from Compare API page 63, using §13.1FC mapping. Continue through 717 without restarting prior audits. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 30)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 621–630 in §13.1FD. Positions 611–620 are in §13.1FC. |
+| Evidence examined | Compare API page 62; all ten commit diffs; current-main attachment intent response, CRM HTTP/proxy/UI, canonical attachment architecture and donor proxy snapshots. |
+| Changes made | Added §13.1FD to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Donor deal upload UI expects intent.item.id, but the repository returns attachment.id under attachment; this is a concrete API contract mismatch. Current main has no attachment HTTP/proxy/UI integration. Proxy position 628 is malformed; 629 restores an explicit allowlist. Documentation positions 621–624 repeat the rejected mandatory manager-review signing gate. |
+| Dispositions | Keep donor UI only after API contract repair and integration review; reject broken proxy 628; retain 629 as donor repair only; remove mandatory manager-review signing semantics; preserve conditional evidence UI only after policy decoupling. |
+| Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 631–640 from Compare API page 63, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
