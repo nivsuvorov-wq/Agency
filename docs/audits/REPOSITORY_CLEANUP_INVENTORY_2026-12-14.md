@@ -10031,3 +10031,16 @@ Release Control §13.1G168 is authoritative. Static inspection compared current 
 
 Disposition: KEEP source and tests as provenance. Mark the five tests UPDATE/POSTPONE candidates pending authorized test reconciliation; no SQL, source, route, package, workflow or test changed.
 
+
+
+## 13.1G169 — Test evidence level and route-to-BFF consistency (2026-12-24)
+
+Release Control §13.1G169 is authoritative.
+
+- Static server-wiring tests, fake-pool first-slice runtime tests, mocked crm-http tests and synthetic Local Admin BFF/Node HTTP tests are source/contract/in-process evidence only. They are not live PostgreSQL, browser, deployed-server or production acceptance.
+- Calendar, showing feedback, deal lifecycle/document register, Finance, attachment and employee credential tests cover isolated modules using fake pools/pure dependencies; they do not prove current runtime composition or route/BFF/UI exposure.
+- Global-search test checks repository SQL and UI only, not HTTP/BFF route. Credential-runtime test validates a pure composition object, not server wiring. Logout handler is unmounted; MFA remains deferred. Worker/scheduler are standalone entrypoints without package start scripts or current supervision contract; attachment recovery is only stale-claim reset.
+- Current BFF and Event Core HTTP expose the bounded first-slice route family; no calendar/showing, deal/document, Finance, attachment, workflow or global-search routes are exposed. BFF excludes contact list/detail, logout and MFA; contact list is 404.
+
+Disposition: KEEP tests as source/contract regression assets and classify their evidence level accurately. No code, tests, routes, BFF, package or workflow changed; no acceptance executed.
+
