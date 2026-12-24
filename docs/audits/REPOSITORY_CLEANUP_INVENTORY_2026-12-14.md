@@ -10317,3 +10317,30 @@ Release Control §G179 is authoritative. Exact current-main baseline used: `fff1
 - No test, Node/npm, GitHub Actions, PostgreSQL, database, migration, runtime, browser, provider or deployment was executed. No original branch/PR was rewritten; no merge, close, force-push or deletion.
 
 Disposition: KEEP original #192 as historical donor; KEEP Draft PR #211 for review; UPDATE only Release Control §G179 and this inventory section. MERGE none. DELETE none. Continue with #180 sparse migration-ledger donor, keeping the dependent AP-01 chain intact and all migration execution deferred.
+
+
+## 13.1G180 — BRANCH-SYNC-01: PR #180 sparse migration ledger reconstruction (2026-12-25)
+
+Release Control §G180 is authoritative. Exact current-main baseline used: `aba2f11200959da0a4362af52a8a657eabc2eac6`.
+
+### Donor reconciliation
+
+- Original PR #180 remains open Draft and unchanged (head `6663555eb02ea5367760bbfea0358dee077df6ae`, old base SHA `bc3a40db8b4572a26bc199c6ab3586837301e5d8`). It is six commits ahead / 1,679 behind current main and not a merge candidate.
+- Its generic sparse numeric migration-ledger source change remains relevant, but its original 028/030/032 test sequence is obsolete.
+- PR #204 carries the superseding attachment-first AP-01 sequence: 028 attachments, 029 calendar, then deferred 030/032/033/035; active manifest stays 001–025. No AP-01 migration is registered or executed.
+- Reconstructed the two-file foundation on current main in `reconcile/pr180-sparse-ledger-current-main-2026-12-25`; opened Draft PR #212: https://github.com/nivsuvorov-wq/Agency/pull/212. Head `d0ec96754814f20c6a4d27045fbe3ef80ff7a494`; 2 commits ahead / 0 behind; exactly 2 changed files. GitHub reported mergeable=false at creation.
+
+### Per-file disposition
+
+| Path | Reconciliation result |
+|---|---|
+| `apps/event-core/server/src/migration-runner.mjs` | KEEP current-main behavior except ADD numeric `migrationVersion(filename)`; validate unique strictly increasing migration IDs and immutable 001–025 filename prefix; compare applied ledger rows to filename-derived versions; write pending rows using numeric filename IDs rather than array indexes. Source logic matches the sparse-ledger foundation carried by #180/#204. |
+| `apps/event-core/server/tests/migration-runner.test.mjs` | UPDATE static/unit fixture source to test future sparse IDs [28, 29, 30, 32, 33, 35], preserving 001–025 ledger numbering and idempotent rerun. Add static assertions that AP-01 files remain under `sql/deferred/ap01/` and are not registered in the active manifest. This is authored coverage only; not executed. |
+
+### Explicitly excluded
+
+- No migration SQL, active manifest, AP-01 source file, runtime repository, calendar/attachment behavior or deployment configuration changed.
+- No database or PostgreSQL acceptance schema was created or accessed; no migrations or tests were run.
+- Original #180 and dependent #181–#204 refs remain unchanged. No branch rebase, merge, close, force-push or deletion.
+
+Disposition: KEEP original #180 as donor/provenance; KEEP Draft PR #212 for review; UPDATE only Release Control §G180 and this inventory section. MERGE none. DELETE none. BRANCH-SYNC-01's three isolated donors (#209/#192/#180) now have current-main Draft candidates (#210/#211/#212). Next reconcile #181–#204 as one dependent AP-01 stack; #196 remains separate. RC-0.3 remains DEFERRED BY OWNER.
