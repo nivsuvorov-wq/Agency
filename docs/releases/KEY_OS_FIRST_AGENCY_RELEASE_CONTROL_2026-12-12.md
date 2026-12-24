@@ -1277,3 +1277,17 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #160 Compare API positions 221–240, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 221–240)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1FZ to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 221–240. Inventory update commit: `d6e107859ae7916264dbeba550fd8e13251aa995`. |
+| PR #160 coverage | Positions 1–240 of 336 classified. Continue sequentially; do not restart. |
+| Findings | Local Admin/Event Core bridge is integrated in source: loopback-only proxy, exact HTTPS Origin, bounded bodies/responses, explicit auth/CRM allowlists, and authenticated CRM principal endpoint. Authenticated mode disables demo JSON. The local auth UI still contains unreachable MFA panels; backend and proxy support login only under the deferred-MFA policy. |
+| Acceptance | Static commit and source inspection only. No tests, Actions, runtime startup, browser, network, database or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, HTML, JS, config, workflow, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 241–260, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
