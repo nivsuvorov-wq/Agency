@@ -182,3 +182,14 @@ Superseding corrections:
 - Active Event Core server mounts ingress/voice only; CRM and employee-auth remain unmounted.
 
 The full route × method × role × action/read-policy × repository predicate × field projection matrix is still partial. Outstanding owner decisions include FIELD-05, attachment deletion by a non-uploader, free-text handling, calendar read policy, analytics/KPI/reporting read scope, buyer matching action/shortlist transition policy, and Issues #49/#50. No permission grants are inferred. Static review only; no tests, CI/Actions, PostgreSQL, server, browser, migration or deployment acceptance.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This file remains a partial static audit, not an authorization certification. Its dated branch snapshot and historical conclusions must not be read as current-main status.
+
+- Current main has employee login and CRM handler composition/source mounting in the internal Event Core candidate. The earlier closing statement that the active server mounts ingress/voice only and leaves employee-auth/CRM unmounted is superseded. Source mounting does not establish runtime startup, actual HTTP/session/CSRF behavior, PostgreSQL acceptance or production approval.
+- The current D-05 policy is in `KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` including owner-approved first-slice actions and later catalogue/Buyer Matching decisions. Do not infer additional capabilities from role names, UI visibility, a route's existence or repository presence.
+- MFA is deferred for every role in the first slice; password login issues the normal server-side session. The reserved MFA route returns 404. Older MFA requirements in historical source/audit text are superseded.
+- The route/action and native-field records cited above are still partial evidence. The full route × method × role × action/read-policy × SQL predicate × field projection certification remains incomplete. The open items recorded in the current route-scope trace and Release Control remain open; no permissions are inferred by this addendum.
+- Product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. All tests/CI, actual-server HTTP, PostgreSQL, browser and deployment acceptance remain NOT_RUN unless separately evidenced in a later authoritative record.
