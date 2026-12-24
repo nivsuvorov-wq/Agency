@@ -9310,3 +9310,27 @@ The branch-level notification repository SQL scope and role checks remain useful
 **Acceptance boundary:** static source/document read-back only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, email, push or deployment was executed. No source, schema, route, repository composition, BFF, UI, permission, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP notification and reminder source as historical/current source foundations; UPDATE stale caller and authorization matrices to mark route claims as branch-only. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+## 13.1G123. Notification inbox and calendar reminder delivery — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile notification read-model, calendar reminder producer/handler, worker/scheduler, schema, CRM runtime/HTTP, Local Admin BFF/UI and historical route/design documents. Static source and document review only.
+
+| Artifact / layer | Current-main evidence | Disposition |
+|---|---|---|
+| `crm-notification-repository.mjs` | Source derives assignment/task, due-task, workflow, meeting, first-response, showing and manager operations/KPI notification candidates. It reads per-actor `key_notification_receipts` and exposes `list` / `markRead` methods. | **KEEP AS SOURCE / NOT COMPOSED OR ROUTED**. |
+| Notification runtime and HTTP | Current `first-slice-crm-runtime.mjs` does not construct/inject the repository. Current `crm-http.mjs` has no notification dependency or `/api/crm/notifications` route. | **NOT MOUNTED**. Historical HTTP contract is not current API availability. |
+| Local Admin BFF/UI | Current BFF has 15 explicit CRM patterns; current authenticated workspace has 17 direct `crmRequest()` callers. Neither includes notifications. | **NOT ROUTED / NOT UI-WIRED**. Historical caller-matrix notification paths are superseded. |
+| Calendar event repository | Contains direct queue enqueue for two reminder offsets per attendee, keyed by event/version/recipient/offset. It is not constructed by current first-slice runtime and calendar routes are absent. Current constructor has no `scheduleReminders` option despite the earlier design proposal. | **KEEP AS SOURCE PROVENANCE / PRODUCER NOT MOUNTED**. |
+| Reminder handler and worker | Worker registers `calendar.meeting_reminder.v1`. Handler re-reads event version, status, future start and attendee response; stale jobs no-op; successful delivery inserts a deduplicated row into `key_calendar_reminder_notifications`. | **SOURCE PRESENT / NOT OPERATIONALLY REACHABLE OR ACCEPTED**. This is in-app inbox persistence only. |
+| Scheduler | Materializes recurring schedule rows only. Calendar event repository enqueues reminder jobs directly; scheduler is not the reminder producer or outbox dispatcher. | **KEEP / BOUNDARY CLARIFIED**. |
+| Schema and migrations | Active manifest remains 001–025. Calendar event/reminder migrations are deferred; `sql/036_calendar_reminder_notifications.sql` is absent at its historical path. Notification repository also references workflow/calendar tables outside the active first-slice schema. | **DEFERRED / NOT DATABASE-READY**. Do not apply or move SQL. |
+| External channels | No email, push, SMS or messenger delivery adapter is invoked by the reminder handler or notification read model. | **NOT IMPLEMENTED**. |
+| Historical documents | Queue design §§18 and older notification caller/route matrices describe earlier candidate snapshots; current-main corrections are appended to the queue design, caller matrix, master capability register and implementation catalog. | **KEEP HISTORY / UPDATE CURRENT-MAIN PRECEDENCE**. |
+
+### Consolidated disposition
+
+The repository contains useful notification and reminder source, but no current first-slice notification inbox API/UI. A worker handler being registered does not establish a reachable producer: the calendar repository is not composed, its schema is deferred, and the worker has no accepted deployment/supervision contract. The reminder handler writes an in-app row only; no external delivery channel exists. Do not enable the producer, mount notification routes, activate calendar migrations or provision providers during this inventory.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, database, migration, worker, scheduler, browser, provider, KMS, runtime or deployment was run. No source, SQL, manifest, route, BFF, UI, policy, credential, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP notification repository, reminder handler, queue and scheduler source as bounded provenance; UPDATE historical delivery/route claims with the current-main boundaries above. CRM-11 and OPS-01 remain **NOT ACCEPTED / NOT OPERATIONAL**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
