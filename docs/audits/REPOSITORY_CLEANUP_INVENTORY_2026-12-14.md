@@ -10222,3 +10222,8 @@ Release Control §G175 is authoritative. Exact baseline: fefa06fff0c05d2a3fae48b
 ### Completion boundary
 
 The 917-file tree is now accounted for by exact top-level counts, candidate sub-inventories, the 252-file docs register plus two-file supplement, root workflow/config inventory, archive/release/spike inventories, and live branch/PR counts. This closes the repository inventory as of the stated main SHA; it does not certify tests, runtime, database state, security acceptance or production readiness. No source, test, SQL, package, configuration, workflow, branch, ref or PR changed. No test/Actions, Node/npm, HTTP, browser, archive extraction, database, migration, worker, scheduler, provider or deployment was run. RC-0.3 remains DEFERRED BY OWNER.
+
+
+### 13.1G175 supplement — manifest snapshot content drift (2026-12-24)
+
+A final tree-to-manifest comparison at main 57ff47f0f95b140476db4f43175275ecfb8b1cc2 against the manifest audited_commit 29241533427ff03d88a3906ab22f3d7b5ca5c465 confirms identical 917-path sets (zero additions, zero removals) and 176 changed blob contents: 152 docs, 15 candidate files, 7 spikes, README and CHANGELOG. The only candidate source-code blob among those changes is lead-assignment-repository.mjs; its diff changes only a comment clarifying runtime-wrapper injection. All other candidate changes are documentation/README/manifest text. The 250-file docs register plus its two research additions matches all 252 current docs paths exactly once. Source Manifest remains a dated summary snapshot, not a per-file hash mirror. No source behavior or tracked path changed; no tests/Actions/runtime/DB/deployment executed.
