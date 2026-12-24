@@ -784,3 +784,15 @@ This addendum supersedes the older §32 snapshot where it differs from current m
 - The active Release Control and current Implementation Catalog remain authoritative for feature wiring and acceptance. Source composition and a manifest-backed runner do not prove tests, migration application, browser acceptance, deployment or production readiness.
 
 No application source, SQL, manifest, runtime configuration, policy or data was changed by this correction.
+
+## 33. Current-main assignment and legacy assignee compatibility reconciliation — 2026-12-24
+
+This addendum supersedes older §31–§32 snapshots and any earlier rows in this history that describe assignment schema/route as absent or imply that assignment writes the legacy field.
+
+- Active migration manifest is 001–025. Migration 017 is active and creates lead/task assignment versions, append-only assignment history and idempotency command receipts.
+- Current first-slice runtime composes `createLeadAssignmentRuntime`; Event Core `server.mjs` mounts the CRM handler. CRM HTTP provides manager assignment preview/command at `/api/crm/leads/:id/assignment`; Local Admin's BFF allowlist includes GET/POST for that path.
+- The assignment command updates `responsible_user_id` and task `assigned_to`, writes assignment history, command receipt and audit rows in one transaction. It does not update `responsible_id` and does not append a workflow outbox event. The old schema-reconciliation statement that migration 017/assignment tables were missing is superseded.
+- Targeted current-main source search under Event Core `server/src` and Local Admin `src` returned no `responsible_id` references. Migration 001 defines the legacy text field; migration 004 preflight reads it and migration 004 performs the one-time valid-UUID-to-user backfill into `responsible_user_id` while preserving the original field.
+- Issue #45 remains OPEN. External BI, scheduled reports, spreadsheets, exports, warehouse, integrations, scripts, ad-hoc SQL and operator procedures have not been verified by their owners. Repository search is not sufficient to close this compatibility gate.
+
+**Disposition:** current assignment source/schema/route = SOURCE PRESENT AND COMPOSED / ACCEPTANCE NOT ESTABLISHED; legacy field = PRESERVE UNCHANGED / EXTERNAL CONSUMER INVENTORY OPEN. No migration, route, test, database, production data or deployment operation was run.
