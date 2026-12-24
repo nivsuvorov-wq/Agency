@@ -345,3 +345,15 @@ This correction supersedes the earlier candidate-snapshot Notifications row and 
 **Correct current-main disposition:** Notifications inbox/read-receipt API and UI = **SOURCE ONLY / NOT MOUNTED**; calendar API/UI = **NOT MOUNTED**; reminder handler = **REGISTERED IN WORKER SOURCE / SCHEMA PREREQUISITES DEFERRED**; external notification delivery = **NOT IMPLEMENTED / NOT ACCEPTED**. Earlier branch route/field/role traces remain useful historical source evidence only.
 
 No route, BFF, UI, repository composition, migration, test, Actions, database, worker, provider or deployment was changed or executed.
+
+## Current-main notification route correction — 2026-12-24
+
+This correction supersedes notification route/caller claims in the historical snapshot sections above.
+
+- Current `first-slice-crm-runtime.mjs` does not construct or inject `createCrmNotificationRepository`.
+- Current `crm-http.mjs` does not accept a notification repository dependency and does not recognize `/api/crm/notifications` as a CRM path.
+- Current Local Admin BFF has 15 explicit CRM route patterns; none is a notification route. The current authenticated workspace has 17 direct `crmRequest()` call sites; none calls a notification endpoint.
+- The source repository and its actor-scoped read-receipt primitive remain in the candidate tree, but repository presence and historical UI/BFF route maps do not establish current-main availability.
+- Calendar reminder handler and queue sources are separately present, but calendar routes/repository are not composed into the current first-slice runtime and calendar/reminder migrations are outside active manifest 001–025.
+
+**Disposition:** notification inbox, mark-read and calendar reminder UX are **NOT CURRENT-MAIN ROUTES / NOT UI-WIRED / NOT ACCEPTED**. Do not rely on the historical notification GET/POST contract as an available API. External email/push/SMS/messenger delivery is not implemented. No source, route, BFF, UI, schema, policy or data was changed; static review only.
