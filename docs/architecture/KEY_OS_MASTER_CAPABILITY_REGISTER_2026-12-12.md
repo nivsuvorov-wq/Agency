@@ -364,3 +364,7 @@ ADM-01 remains **SOURCE_PRESENT / CONTRACT_ONLY / NOT_MOUNTED / NOT_RELEASE_ACCE
 - The branch-level metadata write trace remains useful for payload and validation review, but its `uiEditable` enforcement, record-value concurrency/idempotency and multi-select/JSON editor gaps remain unresolved. Its listed tests were authored but NOT_RUN.
 
 **Current-main disposition:** KEEP registry versions and metadata repositories as dormant source; KEEP the write-contract trace as historical provenance with its new current-main correction. Do not mount metadata APIs or a metadata editor until one registry version is selected, adapter parity and permission/field-policy contracts are reconciled, and explicit acceptance is authorized.
+
+### CRM-07 global search current-main status correction — 2026-12-24 (G137)
+
+CRM-07 remains **SOURCE_PRESENT / NOT_MOUNTED / NOT_BFF_OR_UI_WIRED / NOT_RELEASE_ACCEPTED**. The search repository spans CRM and catalogue source tables, but first-slice runtime does not compose it; Event Core HTTP, Local Admin BFF and current UI do not expose/call `/api/crm/search`. Dormant manager SQL is unfiltered across CRM contacts/tasks/interactions/deals and would exceed current role policy; interaction result subtitle includes notes; developer phone/email search matching remains a FIELD-05 discovery side channel. Preserve the existing Source Manifest `SOURCE_ONLY_NOT_MOUNTED` status. Required closure: role/action/row scope, result-field minimization, free-text policy, FIELD-05 searchability, ranking/pagination, UI/BFF parity and acceptance.
