@@ -6872,7 +6872,7 @@ Compare base/head: **15 commits ahead, 0 behind**, merge base equals the base SH
 | 7 | `ddb9e580e993` | Changes CRM HTTP principal-resolution mapping: preserve 401/403; map unexpected dependency failures to 503 `crm_temporarily_unavailable`. | `crm-http.mjs` has a later blob and retains this fail-closed mapping. | **KEEP — behavior present in evolved current main.** |
 | 8 | `e9f0d9b5f824` | Adds Event Core server unit/contract tests to source-tree CI independently of the normalized-archive comparison gate. | Workflow has a later blob; current main has evolved Local Admin, Event Core and server test/build steps. | **KEEP — CI intent integrated/evolved; workflow NOT_RUN here.** |
 | 9 | `d0c17ad56c03` | Adds Local Admin unit/contract tests, Event Core regression/build and Event Core server tests before archive verification. | Workflow has a later blob and contains corresponding test/build stages. | **KEEP — CI intent integrated/evolved; workflow NOT_RUN here.** |
-| 10 | `03023ff7c3e9` | Removes installed `node_modules` directories before comparing normalized archive and source trees, preventing dependency-install artifacts from creating false mismatches. | Current-main workflow has a later blob but contains no `node_modules` pruning step. | **KEEP AS HISTORICAL CI PROVENANCE — NOT RETAINED in current main.** |
+| 10 | `03023ff7c3e9` | Removes installed `node_modules` directories before comparing normalized archive and source trees, preventing dependency-install artifacts from creating false mismatches. | Current workflow has a later blob and performs equivalent pruning with `find "$ROOT" -type d -name node_modules -prune -exec rm -rf {} +` before reproducible archive creation; the exact original step placement evolved. | **KEEP — archive hygiene intent integrated/evolved.** |
 | 11 | `91c366612c94` | Changes object-level authorization checker exceptions from 403 to 503, separating unavailable authorization infrastructure from a genuine negative permission decision. | `authz.mjs` has a later blob and throws 503 when the authoritative checker fails; explicit false remains 403. | **KEEP — behavior present in evolved current main.** |
 | 12 | `3fb2e5cf5bbc` | Updates authorization tests to distinguish missing/false/malformed checks (403) from checker exceptions (503). | `authz.test.mjs` has a later blob. | **KEEP — regression-test intent present/evolved; NOT_RUN here.** |
 | 13 | `6d0a1fb38f8c` | Temporarily adds a branch-specific archive-rebuild workflow with `contents: write`, restricted to the auth-fix PR head branch. | The final PR commit removes this helper; it is not part of the final PR tree/current main. | **TEMPORARY HELPER — removed in final PR state; do not restore.** |
@@ -6896,7 +6896,7 @@ Compare base/head: **15 commits ahead, 0 behind**, merge base equals the base SH
 
 **Cross-control reconciliation:** PR #151 positions 691–700 remain unclassified in that PR's local sequence, as stated by §13.1G11. The later Release Control checkpoints record the closed-unmerged structural pass and explicitly select PR #24, then PR #25 and PR #29, as the active sequence. This section supersedes the inventory's immediate “next chronological action” pointer to PR #151 691–700; retain that range as pending and return to it after the active closed-unmerged PR sequence. PR #25 was subsequently completed in the latest Release Control checkpoint and is now separately inventoried in §13.1G13.
 
-**Next chronological action:** classify PR #29, in accordance with the latest Release Control checkpoint. After PR #29, resume PR #151 at positions 691–700 and continue the remaining repository-wide objects.
+**Next chronological action (superseded):** PR #29 is now inventoried in §13.1G14; the latest Release Control checkpoint has progressed through PR #56 and selects PR #57 next. Continue from PR #57; retain PR #151 positions 691–700 as pending for the later repository-wide pass.
 
 ## 13.1G13. Closed-unmerged PR #25 commit-level purpose inventory — 9 positions; two-agent lead isolation acceptance and temporary archive regeneration (2026-12-24)
 
@@ -6931,7 +6931,7 @@ Compare base/head: **15 commits ahead, 0 behind**, merge base equals the base SH
 
 **Cross-control verification:** an earlier limited inspection examined `assertContactScope` but missed the separate `assertLeadScopeIsolation` later in the same file. Full-file inspection confirms the latter exists and is invoked by the PostgreSQL acceptance runner. The earlier contrary coverage-gap note in this section is withdrawn.
 
-**Next chronological action:** PR #29 has since been inventoried in §13.1G14. Continue with PR #30 as directed by the latest Release Control checkpoint; after the current PR sequence, resume PR #151 at positions 691–700.
+**Next chronological action (superseded):** the latest Release Control checkpoint has progressed through PR #56 and selects PR #57 next. Continue from PR #57; retain PR #151 positions 691–700 as pending for the later repository-wide pass.
 
 ### Mainline housekeeping commit recorded during this session
 
@@ -6979,7 +6979,7 @@ Commit `5b3a13756b9f3c6ac0e1aa82886405ccfaa23324` (`docs(inventory): checkpoint 
 
 **Batch result:** PR #29 is CLOSED / UNMERGED. Keep the manager-wide lead list/detail behavior and full-queue PostgreSQL acceptance as integrated/evolved in current main; preserve PR #29 as provenance. Do not restore temporary privileged archive workflows or branch archives. No cherry-pick or merge.
 
-**Next chronological action:** continue with PR #30, as directed by the latest Release Control checkpoint. After the active PR sequence, resume PR #151 at positions 691–700 and continue the remaining repository-wide objects.
+**Next chronological action (superseded):** the latest Release Control checkpoint has progressed through PR #56 and selects PR #57 next. Continue from PR #57; retain PR #151 positions 691–700 as pending for the later repository-wide pass.
 
 ## 13.1G15. PR #57 commit-level inventory — Node.js compatibility matrix (2026-12-24)
 
@@ -7004,3 +7004,28 @@ Compare base/head: **2 commits ahead, 0 behind**, merge base equals the base SHA
 **Disposition:** **KEEP — MERGED / ACTIVE CI CONFIGURATION PROVENANCE.** The Node 22/24/26 matrix is present in current main and has been expanded. No cherry-pick, revert or workflow permission change is required.
 
 **Next action:** continue with PR #58 and subsequent ascending PRs; use its recorded CI run as historical evidence only.
+
+## 13.1G15. Merged PR #57 commit-level inventory — Node.js CI compatibility matrix (2026-12-24)
+
+**PR:** #57, “ci: validate canonical KEY OS candidate on Node 22, 24 and 26”, MERGED 2026-10-31; 2 single-parent commits, 1 final changed path; merge commit `7d24de71081f8970d049390e4ae9e410f33f51a5` is a separate one-parent squash-style merge record already present in the mainline commit census.
+
+**Current-main reference at source review:** `cb8212a84bb01e58874122b3a5646461e48a7f3e`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 1 | `daa9a893e522` | Adds a Node.js matrix `22.23.4`, `24`, `26` to the canonical source-integrity/unit/build job and Local Admin PostgreSQL 16 acceptance job; switches setup-node to `${{ matrix.node-version }}`. Its first diff places `strategy` at the wrong YAML indentation level. | Workflow has a later blob; current main retains the matrix with correct job-level indentation. | **KEEP — matrix intent integrated; this intermediate YAML is superseded by position 2.** |
+| 2 | `036b4d1085a5` | Corrects the job-level YAML indentation for both matrix blocks introduced by position 1. | Workflow has a later blob and retains valid job-level matrices. | **KEEP — final corrective CI configuration.** |
+
+### Current-main reconciliation
+
+- Both commits have one parent and modify only `.github/workflows/key-os-source-tree-ci.yml`. Neither commit-result blob is an exact match to the current-main workflow blob; current main has a later version.
+- Current main uses the Node matrix `22.23.4`, `24`, `26` in the baseline/source-integrity job and Local Admin PostgreSQL 16 job; Event Core PostgreSQL 16 and the session-resolver spike also have their own Node matrices.
+- Position 1's malformed indentation is an intermediate commit state, not the final merged configuration. Position 2 fixes it before merge.
+- PR #57's merge SHA `7d24de71081f8970d049390e4ae9e410f33f51a5` is a separate one-parent squash-style merge record, not one of the two PR commit-list entries. The mainline commit census already records it as the PR #57 merge.
+- PR #58 subsequently records a historical successful Node-matrix run (#41245380978, 12/12 jobs). That record is historical CI evidence; no Actions run was started or rerun in this inventory pass.
+
+**Acceptance boundary:** static PR metadata, two-commit parent/diff inspection, final changed-file list and current-main workflow source comparison only. No tests or Actions were run. No source, SQL, manifest, workflow, PR, branch or ref was changed.
+
+**Batch result:** PR #57 is MERGED. Keep the three-version Node.js CI matrix and its indentation correction. The first commit's malformed YAML is only an intermediate state; the final merged configuration is represented in evolved current main.
+
+**Next chronological action:** inspect PR #58's exact commit sequence and final changed-file list, then continue ascending according to Release Control. Keep PR #151 positions 691–700 pending for the later repository-wide pass.
