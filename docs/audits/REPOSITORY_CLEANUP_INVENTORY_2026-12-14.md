@@ -5359,3 +5359,43 @@ The identity-warning migration, developer-handoff migration 061 and workflow-ste
 **Verification:** current-main and branch directory/file reads; exact A1 review blob comparison across both branches; current-main index check; commit patch for finance evidence gate; current finance adapter markers. Static only.
 
 **Next action:** inspect the remaining archive/session/security branch group (`ops/rebuild-normalized-archive-v1`, `security/voice-proxy-boundary`, `spike/opaque-session-proof-v3`, `spike/postgres-trusted-session-resolver`) at file/tree level, including archive ZIP/checksum provenance and CI workflow permissions. Do not run or merge those workflows.
+
+
+## 13.1FO. PR #160 commit-level purpose inventory — positions 1–20 of 336 (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API base `cc2896037fc4eaa385b1113c9f3d8b7511ffdbd5`, head `a89fae5b59904e1966e12a7aa82e78404bbfd518`; Compare API confirms 336 commits. This section classifies the first 20 in compare order. All 20 are single-parent commits; none is an internal merge boundary.
+
+**Current-main reference at source review:** `40cffce88cdbdb64eaef00239bda969dab0bd5a7`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 1 | `1166d6d5e631` | Adds native `argon2@0.45.1` dependency and `test:argon2` script to Event Core package metadata. | Dependency and expanded test script remain in current package.json, which has since gained additional scripts and description metadata. Package-lock also evolved. | **KEEP — integrated, evolved.** |
+| 2 | `452ff7b91d3d` | Introduces explicit-parameter Argon2id adapter; avoids reliance on package defaults. | Current adapter has later PHC parsing/validation fixes; its final blob matches commit 18, not this initial implementation. | **KEEP — superseded by later adapter commits.** |
+| 3 | `a86bf3508696` | Adds native Argon2id runtime acceptance test with deliberately low test-only parameters. | Test blob is exact on current main. | **KEEP — exact current-main blob.** Test has not been executed in this inventory. |
+| 4 | `653c4c980fa4` | Adds temporary PR-only lockfile-bootstrap workflow with `contents: write`. | Workflow is subsequently modified and removed at position 8; path absent from current main. | **HISTORICAL / DO NOT RESTORE.** |
+| 5 | `af8a281c2101` | Corrects PHC regex escaping and makes dummy-hash generation self-contained. | Adapter subsequently changes PHC ordering acceptance and strict output validation; final current blob matches position 18. | **KEEP — superseded by later adapter commits.** |
+| 6 | `419d2a64f6c6` | Generates lockfile entries for native Argon2 dependency. | Current package-lock blob differs after later dependency/script evolution. | **KEEP — dependency lock is integrated in evolved form; no lockfile transplant.** |
+| 7 | `68c302403990` | Temporarily extends lockfile-bootstrap workflow to isolated branch pushes. | Same temporary workflow is removed at position 8. | **HISTORICAL / DO NOT RESTORE.** |
+| 8 | `cf8c0135f7ea` | Removes temporary Argon2 lockfile-bootstrap workflow. | Workflow path is absent from current main. | **KEEP AS HISTORICAL CLEANUP DECISION; no live file.** |
+| 9 | `2cb02b387787` | Adds CI matrix for native Argon2id runtime across supported Node versions. | Current source-tree CI file has a different blob, but retains the Argon2id native runtime matrix/job and runs the test script. | **KEEP — integrated and subsequently evolved.** No Actions run performed here. |
+| 10 | `2f9d499dcd5f` | Adds temporary checksum-manifest bootstrap workflow with write permission. | Workflow is removed at position 13; path absent from current main. | **HISTORICAL / DO NOT RESTORE.** |
+| 11 | `03c9e4b70f1f` | Adds dated SHA-256 manifest for three candidate lockfiles. | Manifest blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 12 | `88f6f62fde08` | Changes source-tree CI checksum verification to the 2026-11-01 lockfile manifest. | CI workflow blob is exact on current main. | **KEEP — exact current-main blob.** This is configuration evidence, not proof the workflow ran successfully. |
+| 13 | `549b14303046` | Removes temporary checksum-manifest bootstrap workflow. | Workflow path is absent from current main. | **KEEP AS HISTORICAL CLEANUP DECISION; no live file.** |
+| 14 | `e605479a0e40` | Temporarily relaxes adapter hash-output check while isolating native PHC output behavior. | Strict PHC validation is restored at position 18; current adapter matches position 18. | **HISTORICAL DEBUG STEP — do not reintroduce relaxed validation.** |
+| 15 | `533ee7f7d5e0` | Adds temporary console output of generated PHC string to acceptance test. | Diagnostic line is removed at position 19; current test matches the cleaned version. | **HISTORICAL DEBUG STEP — no diagnostic logging retained.** |
+| 16 | `461dd1652fc5` | Broadens credential-repository PHC regex to accept both `m,t,p` and `m,p,t` parameter orderings. | Credential repository blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 17 | `819d513fe673` | Applies dual-order PHC regex to the Argon2id adapter. | Adapter is subsequently tightened at position 18; current adapter matches position 18. | **KEEP — superseded by final validated adapter.** |
+| 18 | `8c129d6c5d14` | Restores strict validation that native hash output is a valid Argon2id PHC string while accepting the supported parameter ordering. | Adapter blob is exact on current main. | **KEEP — exact current-main blob; final adapter state in this slice.** |
+| 19 | `d56d3aed3dcb` | Removes temporary PHC diagnostic console output. | Acceptance-test blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 20 | `98770a3ce8f3` | Adds additive SQL constraint migration accepting both Argon2id PHC parameter orders. | Same migration exists in current main with later blob SHA; content preserves the dual-order constraint. Manifest includes migration 015 among 001–025. Registration does not prove execution. | **KEEP — integrated/evolved and registered; application NOT VERIFIED.** |
+
+### Slice conclusion
+
+- Exact commit-result blobs still present on current main: positions **3, 11, 12, 16, 18, 19**.
+- Integrated but subsequently evolved: positions **1, 2, 5, 6, 9, 17, 20**.
+- Temporary workflows/diagnostics removed in the same commit sequence: positions **4, 7, 8, 10, 13, 14, 15**.
+- No unique application feature is identified as missing from current main in this 20-commit slice. This is a commit-purpose classification, not a runtime or security acceptance decision.
+- No tests or Actions were run. No dependency installation, migration execution, database access or deployment occurred.
+
+**Next action:** continue PR #160 Compare API positions 21–40 in order; preserve the same distinction between historical commit purpose, current-main blob equality, and actual acceptance.
