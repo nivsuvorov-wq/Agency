@@ -3029,3 +3029,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No health request, process, metrics/alert endpoint, provider console, backup, restore, database, test, Actions or deployment was accessed or executed. No source, config, secret, policy, provider, PR, branch, ref or data changed; no object deleted. |
 | Next action | Continue §3C with the remaining data-access, privacy and operational evidence-retention artifacts; identify which existing controls are source-level versus owner-approved policy and which require external evidence. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (field classification and authorization traceability reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G107: native field classification and authorization negative-test status/source hashes revalidated. |
+| Source status | Six Event Core source blobs re-fetched; hashes match the existing specialist traces. |
+| Field policy | FIELD-05 developer phone/email visibility remains unresolved; task description and interaction-note boundaries remain as documented; no masking or visibility expansion inferred. |
+| Authorization | Named lead-read, contact-read, task-read and Buyer Matching read action-mapping gaps remain. Repository SQL scope predicates are present; no unscoped access is asserted. |
+| Donor boundary | PR #209 remains donor-only; its field projections/action gates are not current-main implementation. |
+| Updated specialist docs | Native Field Data Classification commit `cdbfabf49bc052f89cbfc4875cad295ee07ca2d9`, blob `7c6ea952bd4ed9756db15eca97bcb9cc3df538ec`; Authorization Negative-Test Inventory commit `b9815a0e358adbf391707af10ad64ba23dfd4d6a`, blob `bf146713db2b4d172b96b4dc25d734ac41b3d092`. Both re-fetched and verified. |
+| Updated inventory | §13.1G107; commit `defa4f14a4bf5eb5bbeaf8b34f9d7efc456dad0f`; blob `1c25c22eb3fb3e861dc916d77735b05a5bdd6d2f`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, access probe or deployment. No source, route, permission, field projection, policy, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the remaining data-flow and privacy artifacts; reconcile audit metadata, free-text content and retention rules against current routes and field projections without changing owner policy. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
