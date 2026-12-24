@@ -9355,3 +9355,31 @@ The companion current-main corrections to Master Capability Register, Implementa
 No source, schema, route, BFF, UI, worker registry, permission, policy or data was changed. No tests, Actions, worker, scheduler, database, migration, browser, provider, email, push, runtime or deployment was run.
 
 **Disposition:** KEEP historical documents with dated current-main corrections; do not treat their old inbox claims as shipped capability. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+## 13.1G125. Workflow trigger outbox, notification recipient semantics and calendar reminder producer chain — current-main reconciliation (2026-12-24)
+
+**Scope:** compare enabled workflow trigger registry, domain audit writers, transactional outbox call sites, outbox relay, notification read-model recipient predicates, reminder queue producer/handler, deferred migration assets and current runtime composition. Static source/document review only.
+
+| Chain / artifact | Current-main evidence | Disposition |
+|---|---|---|
+| Five registered workflow trigger types | Manual lead, CRM interaction/task and lead-assignment repositories insert corresponding canonical audit rows. They do not call `appendAuditOccurrence` / `appendFromAuditEvent`. | **AUDIT_EVENT_SOURCE_PRESENT / OUTBOX_APPEND_NOT_WIRED**. Supersedes historical "all five outbox-wired" claim. |
+| `task.reassigned` | Assignment repository writes this audit event, but it is absent from the five-entry trigger registry and migration 040's allowed event types. | **AUDIT_ONLY / NOT_A_WORKFLOW_TRIGGER**. |
+| Outbox append call sites | `crm-workflow-trigger-outbox-repository.mjs` implements append/relay. The only other source call site found is `crm-showing-feedback-repository.mjs`, which appends property-feedback events but is not composed by current first-slice runtime; deferred migration 064 extends the 040 allowlist for those event types. | **SOURCE_PRESENT / ISOLATED UNMOUNTED CALLER**. |
+| Outbox schema and relay | Migration 040 is deferred under `sql/deferred/pr151/`; `enqueuePending` has no current runtime caller. Worker has neither trigger-dispatch nor workflow-execute handler. | **NOT_ACTIVE / NOT_DISPATCHED**. |
+| Notification read model | 14 concurrent query branches derive audit-backed assignment/task changes, task due signals, workflow notifications, calendar invitations/reminders, first-response SLA, showing follow-up and manager operations/KPI signals. | **DERIVED PROJECTION / NOT_EVENT_DELIVERY**. |
+| Agent recipient semantics | Authenticated actor UUID scopes current/prior lead assignee, task assignee, attendee, reminder actor, workflow recipient and showing responsible agent as applicable. | **SOURCE PREDICATES PRESENT / NO ROUTE OR UI**. |
+| Manager recipient semantics | Manager-only branch includes agent task-status changes; manager mode broadens due-task, first-response and showing predicates and may add operations/KPI summaries when optional repositories are injected. Read receipts remain actor-scoped. | **SOURCE PREDICATES PRESENT / TEAM-WIDE PROJECTION**. |
+| Read receipt mutation | `markRead` writes under `principal.userId`, but accepts a syntactically valid notification key without checking current inbox membership. | **ACTOR_SCOPED / MEMBERSHIP_CHECK ABSENT**; bounded abuse-hardening caveat. |
+| Notification schema | Query branches require deferred 030 receipts, 031 policies, 032 workflow notifications, 035 calendar events/attendees, 036 reminders and 054 showing columns. `Promise.all` makes list all-or-nothing if any dependency is missing. | **SCHEMA_INCOMPLETE / CANNOT RUN ON ACTIVE 001–025 ALONE**. |
+| Calendar reminder producer | Calendar repository enqueues 24h and 1h jobs per attendee on create and update, in the same transaction. Repository is not composed by current first-slice runtime and calendar HTTP/BFF routes are absent. | **SOURCE_PRESENT / NOT_REACHABLE_FROM_FIRST_SLICE**. |
+| Reminder handler | Worker registers `calendar.meeting_reminder.v1`; handler revalidates event version/status/start and attendee response, then inserts a deduplicated in-app reminder row. No external provider is called. | **SOURCE_REGISTERED / IN_APP_ONLY / SCHEMA DEFERRED**. |
+| Calendar schema chain | 035/036 and showing extension 054 are deferred under `sql/deferred/pr151/`; calendar property source also requires active catalogue 023 and deferred 057. | **DEFERRED / NOT ACCEPTED**. |
+| Historical documents | Workflow runtime audit, baseline §15.1, producer matrix, dispatch draft and Twenty roadmap had overbroad outbox-wired wording. Current-main corrections appended to each. | **KEEP HISTORY / CURRENT-MAIN ADDENDA TAKE PRECEDENCE**. |
+
+### Consolidated disposition
+
+Do not treat audit rows as transactional outbox rows. The current first slice records selected domain events in the append-only audit ledger, but it does not append those events to the workflow outbox. Do not treat an unmounted property-feedback repository as a current workflow producer. The notification repository is a derived inbox projection whose schema is not active and whose route/UI are absent. Calendar reminder jobs have a source producer and registered handler, but neither a mounted calendar producer nor external message delivery is established.
+
+**Acceptance boundary:** source/document read-back only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, KMS, runtime or deployment was run. No source, SQL, manifest, route, BFF, UI, policy, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** UPDATE historical outbox claims to AUDIT_ONLY / OUTBOX_NOT_WIRED; KEEP outbox and notification modules as source provenance; KEEP calendar reminder producer/handler as unmounted/in-app-only source. Active manifest remains 001–025. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
