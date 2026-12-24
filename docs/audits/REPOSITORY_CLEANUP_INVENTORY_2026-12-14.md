@@ -9742,3 +9742,35 @@ The feature-branch transfer plan and metadata write trace must not be used as ev
 **Control linkage:** mirrors the already-recorded Release Control checkpoint G136: internal release snapshots and checksum/CI consumption reconciled for §3C. The detailed checkpoint remains authoritative for the previous evidence acquisition; this entry closes the missing inventory cross-reference only.
 
 **Inventory integrity:** G134 has two separate current-main addenda and G135 was used by parallel saved-view and archive work. Existing entries are preserved; this synchronization uses the next recorded unoccupied inventory identifier, §13.1G136.
+
+## 13.1G137. Global search source, manager scope, free-text projection and route parity — current-main reconciliation (2026-12-24)
+
+
+
+## Current-main global search source, scope, field projection and route parity — 2026-12-24 (G137)
+
+**Conclusion:** `crm-global-search-repository.mjs` is source-present but NOT composed, NOT routed, NOT BFF-allowlisted and NOT UI-called in current main. It is not a current user-facing capability. Its dormant SQL has material authorization/field-projection issues that must be resolved before activation.
+
+### Current composition and route boundary
+
+- Active `first-slice-crm-runtime.mjs` does not import or construct `createCrmGlobalSearchRepository`.
+- Current `crm-http.mjs` path gate does not recognize `/api/crm/search` and contains no search dispatch branch. Local Admin `event-core-auth-proxy.mjs` has no search route pattern; current `app.js` has no authenticated global-search caller or result-navigation handler.
+- The current BFF/handler pair therefore cannot expose this repository. Historical route matrices and branch-era UI callsite counts are not current-main evidence.
+
+### Dormant SQL scope and projection
+
+- Query normalization uses NFKC, trims/collapses whitespace, requires 2–100 characters and rejects control characters; limit defaults to 50 and is capped at 60. Results are ordered by `sort_at DESC, kind, id`, not by relevance. There is no cursor/continuation contract in this repository method.
+- Agent CRM scope is encoded per branch: leads by current responsible agent; contacts by existence of any lead assigned to that agent; tasks by task assignee OR current lead owner; interactions and deals by current lead owner. The contact branch returns name plus phone/email in the subtitle. These predicates are source-only and not runtime accepted.
+- Manager scope is represented by `agent=false`, which removes the CRM row predicates for leads, contacts, tasks, interactions and deals. This would make manager search agency-wide across contact PII, task records and interaction history. It conflicts with current first-slice policy: manager lead list/detail omit contact ID/PII; task reads are agent-only; private interaction history is not a manager grant. The manager result projection also exposes contact name/phone in lead titles, contact phone/email in contact subtitles, contact names in task/deal/interaction titles, and interaction notes in interaction subtitles.
+- The interaction branch both matches on `i.notes` and returns notes in the subtitle. This is free-text content exposure, not just an internal match predicate; current free-text visibility/retention policy remains open.
+- Developer search matches `d.phone,d.email` but the returned developer result row omits those values. This still creates a match/no-match discovery side channel; FIELD-05 must decide both display and searchability. Project/property branches are not assignment-filtered, consistent with the broad catalogue read source but not independently accepted as search behavior.
+
+### Test and documentation parity
+
+- `crm-global-search-interactions.test.mjs` is source-present. It asserts the repository interaction branch and UI patterns for an interaction result label/navigation. Those expected UI patterns are absent from current `app.js`; this is a static source-contract mismatch, not a test result. No test was run.
+- Historical `KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX` row `GET /api/crm/search`, old caller matrix entry, and negative-test statements that manager search is agency-wide describe a feature-branch surface. They are superseded for current main by this correction.
+- Main Source Manifest already classifies the combined advanced search/saved views/metadata/record pages capability as `SOURCE_ONLY_NOT_MOUNTED`; preserve that status. CRM-07 must not be labelled runtime-present or release-accepted.
+
+**Disposition:** KEEP the repository and interaction test as dormant source/provenance; do not delete or mount them. Before activation require an owner-approved manager/agent search policy, named read action, per-object row scope, minimal result fields, removal or explicit approval of free-text notes in result subtitles, FIELD-05 decision covering searchability, relevance/pagination/performance contract, UI/BFF/HTTP parity and positive/negative acceptance. No source, route, BFF, UI, role, field policy, schema or data was changed. Static review only; no tests, Actions, runtime, browser, DB, migration, preflight or production data used.
+
+**Inventory integrity:** G136 synchronizes the existing internal-release snapshot checkpoint into this inventory. G134 and G135 have parallel duplicate/out-of-order historical entries; preserve all of them. This is the next unique G137 entry; no prior identifiers are renumbered.
