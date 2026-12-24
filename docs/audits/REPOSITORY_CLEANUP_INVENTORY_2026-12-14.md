@@ -9174,3 +9174,26 @@ Static source/document inspection only. No tests, Actions, runtime, browser, dat
 **Acceptance boundary:** static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, finance operation, payment, real customer data or deployment.
 
 **Disposition:** KEEP both documents with their current-main and attribution clarifications. Do not automate contact-level exclusivity, reservation or payout without the relevant owner/legal/finance decisions. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G119. Bank statement import, unified journal and marketing attribution drafts — current-main availability correction (2026-12-24)
+
+**Scope:** reconcile finance/bank/marketing design documents that contain historical candidate-source implementation claims against the current-main implementation catalog, source manifest and exact runtime composition. Static source/document review only.
+
+| Artifact | Current-main evidence | Disposition |
+|---|---|---|
+| Bank statement import and reconciliation design | WP-0.4cf–cj contain adapter, pipeline and pure draft-builder source history; registry SQL is a deferred `.sql.draft`, not an active migration. Current first-slice runtime, CRM HTTP, Local Admin BFF/UI do not expose Finance or bank import. The pure builder returns `not_persisted`; no durable batch/line records, provider route or live bank connection is accepted. | **UPDATED** with explicit current-main availability boundary; commit `54603a2206b0e4125d9d1ca3e91bbb35c7858637`; blob `8fb74b578cf51c117ff505fd02851ac24b7a159f`; re-fetched and verified. |
+| Unified financial journal and traceability design | WP-0.4cb/cc journal and traceability routes are candidate-branch history. Current Event Core Finance modules are not composed, no Finance/journal HTTP route exists, and Local Admin has no Finance BFF/UI. | **UPDATED** with current-main API availability correction; commit `a6e4c0457f1fc6d218699c8088540d89cbaa7d70`; blob `51ab10d9d9e0b956c6243825f041b139ba0c5ad2`; re-fetched and verified. |
+| Marketing Attribution Query Engine draft | Remains a design-only query-engine specification. Current catalog/manifest classify marketing campaign/spend/analytics as source-only/partial and not mounted; no campaign → lead → reconciled receipt → ROMI path is accepted. | **UPDATED** with current-main and product-status precedence; commit `6384cce4b4348bfad26fc98d32d85a2cd910e270`; blob `d72c2711292e169e32c1948be53a4005bab88125`; re-fetched and verified. |
+| Working Product First finance reassessment | Already has a 2026-12-24 current-main correction: no Local Admin Finance UI, no Finance API routes, CFO Cockpit isolated, Number-based adapter/kernel not exact-money integrated. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Financial source-to-API map and journal API contract | Both already have 2026-12-24 current-main addenda marking candidate routes as historical and not available on main. | **KEEP / CURRENT-MAIN CORRECTIONS PRESENT**. |
+| Management Analytics and KPI Framework | Already has 2026-12-24 correction: sales/KPI and marketing modules are source-only/not mounted; no agent scorecard, ranking, campaign ROI/ROMI or forecast is approved. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Master Capability Register | Already has current-main finance/analytics/marketing correction; no new policy approved, no operational finance/marketing path accepted. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+
+### Cross-document conclusion
+
+Historical candidate-branch route and UI tables in these design packages must not be interpreted as current-main API availability. Current source truth remains the Implementation Catalog and exact server/BFF/UI composition. No real bank data, financial data, payment execution, reconciliation, payout, ROMI calculation or operational analytics is authorized or accepted.
+
+**Acceptance boundary:** static source/document read-back only. No bank/provider, storage, database, migration, test, Actions, runtime, browser, payment, payout or deployment. No source, schema, route, UI, ledger, metric, policy, credential, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP the bank/journal/marketing designs as proposals and source provenance with the current-main corrections; do not activate their candidate-branch endpoints or create a second ledger. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
