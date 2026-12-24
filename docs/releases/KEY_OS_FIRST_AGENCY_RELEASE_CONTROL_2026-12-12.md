@@ -1291,3 +1291,14 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, HTML, JS, config, workflow, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 241–260, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative correction — 2026-12-24 (Local Admin README catalog-routing statement)
+
+| Field | Verified current-main state |
+|---|---|
+| Main SHA | `b454adcbabf8920413cdd19d53cbe7fe7188508d` |
+| Current source | Local Admin `src/server.mjs` includes `url.pathname.startsWith('/api/crm/catalog/')` in its Event Core proxy route gate. `src/event-core-auth-proxy.mjs` allowlists catalog routes. Event Core `crm-http.mjs` exposes the catalog API. |
+| Stale documentation | Local Admin README's “Important integration gap” paragraph still claims the server route gate excludes catalog routes. That claim is false against current main and must be corrected during the documentation reconciliation pass. Its separate statement that a distinct contacts API path is not proxied remains accurate. |
+| Correction | §13.1FZ's prior “current README is authoritative” disposition for position 237 was incorrect. The README is KEEP + UPDATE; do not recreate catalog code or route wiring. |
+| Next action | Continue PR #160 Compare API positions 241–260. |
