@@ -8422,3 +8422,34 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - No tests, GitHub Actions, package installation, runtime, browser, PostgreSQL, migration, bootstrap, backup/restore, S3, ClamAV or deployment were run.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
 - Continue §3C with deployment/configuration, backup/restore, observability and operational-support source/document clusters. Do not execute operational drills or acceptance without explicit authorization.
+
+
+## 13.1G94. Deployment, health, shutdown and observability — current-main reconciliation (2026-12-24)
+
+**Scope:** compare current Event Core and Local Admin entrypoints/package scripts with the historical Railway staging audit and infrastructure proposal. Static inspection only.
+
+| Object | Current evidence | Disposition |
+|---|---|---|
+| Event Core `server/package.json` | Blob `d407ca49e56e169a0174d76f748d4348edbcf04f`; scripts include `start`, unit tests, PostgreSQL acceptance, Argon2 acceptance, manager bootstrap, `migrate` and migration acceptance. | **KEEP** — source scripts are not evidence of executed/accepted procedures. |
+| Local Admin `package.json` | Blob `4b0679bc26b31da864cd211bd7561ef427b7d9fe`; start/dev/test and separate internal migration scripts. | **KEEP** — package metadata does not establish a production process model. |
+| Event Core `server.mjs` | Blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a`; composes employee login and CRM; default host is loopback; basic startup log; SIGTERM/SIGINT closes HTTP server and PostgreSQL pool. | **KEEP / NOT_DEPLOYMENT_ACCEPTED** — no bounded shutdown deadline or supervisor contract evidenced. |
+| Event Core `http-server.mjs` | Blob `79417a779fe8019febd2e472e51d3df87b077138`; `GET /health` returns `{ok:true}`; no separate DB readiness/liveness dependency contract. | **KEEP / LIVENESS-ONLY** — health response does not prove database or application readiness. |
+| Local Admin `server.mjs` | Blob `c8ed169b618a1cb29562671b5e221e1fff5419f5`; rejects non-loopback binds, optional Event Core BFF, SIGINT/SIGTERM closes server. | **KEEP / LOCAL-ONLY** — not a public cloud deployment target. |
+| `docs/infrastructure/INFRASTRUCTURE_DESIGN_V1.md` | Blob `bb1c534206d892359efe36e89fa3b3c2527d767b`; explicitly proposed; Railway is candidate only; current-main reconciliation says no provider/topology/production DB/recovery objective approved. | **KEEP / PROPOSAL** — not a deployment plan. |
+| `docs/infrastructure/RAILWAY_STAGING_READINESS_AUDIT_2026-11-01.md` | Blob `c5b3c9e8ffdac67001bd94fe7d56a7b70ea25c7c`; old audit incorrectly says current runtime lacks CRM/auth composition. New 2026-12-24 addendum supersedes those source-state statements. | **KEEP / UPDATED** — current source wiring and remaining deployment blockers now distinguished. |
+
+### Current operational boundary
+
+1. **Health:** Event Core has a basic `/health` response, not a DB-aware readiness contract. A successful response cannot be treated as proof that the service can safely serve authenticated CRM requests.
+2. **Shutdown/supervision:** both inspected servers register SIGTERM/SIGINT close handlers. Event Core also closes the PostgreSQL pool after calling `server.close()`. No bounded drain timeout, forced-shutdown policy, supervisor restart/backoff, worker lease recovery or missed-schedule handling was established by this pass.
+3. **Observability:** startup messages and generic request error responses are present. No complete structured/redacted logging, metrics, tracing, alert routing, incident runbook or access-review workflow is evidenced in these entrypoints.
+4. **Process topology:** Event Core package exposes one API `start` command; no worker/scheduler start script is listed in that package. Do not infer the broader repository has no worker source; this finding is limited to the inspected production entrypoint/package contract. Workflow execution remains separately classified as partial and not end-to-end.
+5. **Migration:** unlike the 2026-11-01 Railway audit's historical claim, current Event Core package now exposes a manifest-backed migration runner. AP-01 remains blocked; no migration execution or DB role acceptance is claimed.
+6. **Deployment decision:** Railway remains a preferred candidate only for future synthetic staging. Neither current entrypoint is approved for production deployment. No deployment provider, resource, secret, DB, storage bucket or real-data flow was provisioned.
+
+### Documentation update and verification
+
+- Updated `docs/infrastructure/RAILWAY_STAGING_READINESS_AUDIT_2026-11-01.md` with a 2026-12-24 current-main runtime reconciliation. Commit `bbc352229ec17e249e3fc700a9d42ae1bbad30e1`; blob `4631f05b8eda889ec39a2095edbf134b8e53282b`. Re-fetched and verified.
+- No application source, SQL, config, manifest, workflow, PR, branch, ref, deployment or provider resource changed. No object was deleted.
+- No tests, Actions, runtime, browser, PostgreSQL, migration, backup/restore or deployment was executed.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
