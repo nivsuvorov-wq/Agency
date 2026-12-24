@@ -357,3 +357,12 @@ This correction supersedes notification route/caller claims in the historical sn
 - Calendar reminder handler and queue sources are separately present, but calendar routes/repository are not composed into the current first-slice runtime and calendar/reminder migrations are outside active manifest 001–025.
 
 **Disposition:** notification inbox, mark-read and calendar reminder UX are **NOT CURRENT-MAIN ROUTES / NOT UI-WIRED / NOT ACCEPTED**. Do not rely on the historical notification GET/POST contract as an available API. External email/push/SMS/messenger delivery is not implemented. No source, route, BFF, UI, schema, policy or data was changed; static review only.
+
+
+## Current-main notification route and status correction — 2026-12-24
+
+The §10 notification-repository SQL-scope follow-up is a static analysis of source code, not evidence that the notification repository is mounted in current main. Current `first-slice-crm-runtime.mjs` does not compose it; current `crm-http.mjs` has no notification read/receipt route; Local Admin BFF/server/app.js expose no notification route or inbox UI.
+
+The source repository references calendar/workflow/receipt tables outside active manifest 001–025 (calendar 035/036 and workflow 032 are deferred; `key_notification_receipts` is not defined by the active migration set). The meeting reminder worker handler is registered but requires deferred calendar/reminder schema and has no active calendar producer; it writes an in-app row only, not email/push/provider delivery.
+
+The old `INTERNAL_ONLY` product label in the 2026-12-12 header is historical. Current status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. This correction does not change the traced CRM caller matrix, permissions or source; no server, browser, test, database or worker was run.
