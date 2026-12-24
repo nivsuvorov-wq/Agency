@@ -391,7 +391,7 @@ Deletion candidates are not an active task queue and are not authorized for remo
 | `feature/key-os-twenty-workspace-foundation` | 0 | 5415 | Ancestor-only; provenance pointer. |
 | `integration/pr-1-151-preservation-2026-12-13` | 0 | 7093 | Ancestor-only; provenance pointer. |
 
-The 22 `backup/*` refs remain ancestor-only (19 unique head SHAs; no unique commits ahead of main). These refs and all other non-PR-head refs remain preserved. The comparison baseline is explicitly recorded above; do not treat these behind counts as a live measurement after further main advancement.
+The 22 `backup/*` refs remain ancestor-only (21 unique head SHAs; no unique commits ahead of main). These refs and all other non-PR-head refs remain preserved. The comparison baseline is explicitly recorded above; do not treat these behind counts as a live measurement after further main advancement.
 
 **Disposition:** no branch/ref changes or deletions. The branch-level security and content findings are recorded in §13.14 of the repository cleanup inventory.
 
