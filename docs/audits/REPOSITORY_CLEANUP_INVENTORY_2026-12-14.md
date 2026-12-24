@@ -10017,3 +10017,17 @@ Release Control §13.1G170 is authoritative. Static inspection used the complete
 - The 178-file count is an inventory count, not a count of tests executed or assertions passed. Existing historical evidence reports only its own dated candidate execution; no current test was run.
 
 Disposition: KEEP all test and helper files. Record `test_voice_controller_cloud.cjs` as an UPDATE candidate for future test-script reconciliation, but do not modify package scripts or run tests during inventory. No source, package, lockfile, SQL, database or runtime changed.
+
+
+## 13.1G168 — Dormant module caller map and stale default-suite tests (2026-12-24)
+
+Release Control §13.1G168 is authoritative. Static inspection compared current server/first-slice composition, CRM HTTP, Local Admin server/BFF, package scripts, test files and exact tree paths.
+
+- Active Event Core composition is bounded to employee login/session, first-slice CRM, external-form ingress and voice transcription. Local Admin is loopback-only; Event Core proxy mode disables Local JSON demo APIs, while unconfigured mode uses synthetic LocalJsonRepository. Local Admin PostgresRepository is not constructed.
+- Calendar/showing, deal lifecycle/document register, Finance, attachment/storage/scanning, global search, workflow/outbox/effect, metadata/relations/record pages, worker/scheduler and credential lifecycle remain source-only/dormant unless current catalog says otherwise. Historical branch call graphs in Buyer Journey and Finance UI/BFF audits have current-main corrections; Master Readiness is explicitly superseded in docs/INDEX.
+- Event Core npm test selects 122 tests via tests/*.test.mjs. Root source-tree CI invokes this command across Node 22.23.4/24/26 after lockfile checks.
+- Five included test files are statically stale: crm-calendar-event-properties (top-level SQL 057 absent; deferred/pr151 only; calendar route/UI expectations), crm-calendar-event-idempotency (top-level SQL 074 absent; deferred/pr154 only; calendar route/UI expectations), crm-showing-feedback-source (top-level SQL 063/064 absent; deferred/pr154 only; expects runtime/HTTP/BFF/UI composition), crm-attachment-scan-gate (top-level SQL 058 absent; deferred/pr151 only), deal-assignment-finance-contract (top-level SQL 026/028/066–068/072–073 absent; deferred only; expects deal/document/finance runtime and routes). These tests are in the default glob and will fail if reached; no test execution was performed.
+- G159's stale lockfile sidecar remains the earlier root CI blocker. Repairing only the sidecar will not resolve the stale default-suite tests. Do not move donor SQL into active root or promote features to satisfy stale assertions.
+
+Disposition: KEEP source and tests as provenance. Mark the five tests UPDATE/POSTPONE candidates pending authorized test reconciliation; no SQL, source, route, package, workflow or test changed.
+
