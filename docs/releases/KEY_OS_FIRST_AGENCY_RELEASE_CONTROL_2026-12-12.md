@@ -2609,3 +2609,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Changes made | Documentation-only. No application source, SQL, manifest, workflow, PR, branch or ref changed. |
 | Next action | Continue with route-level evidence and unresolved scope/field decisions. Preserve policy/source/acceptance distinctions; do not infer permissions. |
 | Not authorized | No tests/Actions, package installation, runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merge/closure or branch/ref changes/deletions. RC-0.3 remains deferred by owner. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (architecture contract/audit cluster reconciled)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main. |
+| State | ACTIVE — architecture/document clusters remain. |
+| Main SHA at start of this batch | 7c42ee58ca308a209697faf8ed64772cd9f53f5f. |
+| Completed | Reconciled current-main claims in showing feedback contract, calendar/showing and booking/deal audits, Finance UI/BFF audit, catalogue/Buyer Matching audit, Buyer Matching V2 contract, donor-to-implementation register, PR145 extraction map and PostgreSQL migration dependency map. Added §13.1G88 to repository cleanup inventory. |
+| Key corrections | Main does not support calendarEventId in the interaction command or mount calendar/showing routes; #187 contains both feedback grains and #196 overlaps. Main does not mount Finance routes/runtime. Deal-lifecycle source/unit test are present, but migration 061 and UI/runtime are deferred. Catalogue/Buyer Matching are mounted with active migrations 023–025 and authored tests, not accepted. |
+| Acceptance | Static source, route, runtime composition, migration manifest and documentation inspection only. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only updates to architecture contracts/audits and inventory. No application source or configuration changed. |
+| Next action | Continue the remaining architecture and audit document clusters, then finance/security/operations/research/strategy documents and the 29 archive assets. Preserve dated snapshots; add current-main notices only where their claims could be mistaken for present status. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
