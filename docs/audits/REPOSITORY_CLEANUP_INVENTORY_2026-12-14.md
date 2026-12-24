@@ -9231,3 +9231,34 @@ The feature branch contains real source-level work and tests, but these artifact
 - The artifact remains outside active manifest 001–025; pure planner returns persistenceEnabled=false. No writer, bank route, scheduler or statement persistence is mounted. No SQL, source, manifest or policy changed.
 
 **Disposition:** KEEP the registry contracts as design-only provenance and retain the SQL under deferred/pr154. Do not apply or move it. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G122. Workflow automation, queue, scheduler and process-runtime documentation — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the workflow automation design, outbox/execution contracts, background queue design, runtime configuration, capability register and current-main runtime audits. Static source/document review only.
+
+| Artifact | Current-main evidence | Disposition |
+|---|---|---|
+| Workflow automation engine draft | Its "Existing Job Scheduler" delay/resume diagram is a proposed future integration point. Current scheduler only materializes recurring schedules; no workflow wake/resume service exists. | **UPDATED** with explicit current-main scheduler/runtime correction; commit `27917e7b32bb3f0504f2c2323bbdb8b9d4f67704`; blob `7aa67a78638e5f5fb118c1e06db0f04305826f21`; re-fetched and verified. |
+| Workflow runtime integration design | Current-main addendum preserves source-level execution/wake/step/effect foundations but marks worker handler, orchestration, safe action recovery and provider adapter execution incomplete. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Workflow trigger outbox contract | Five selected producer paths write transactional outbox events; `enqueuePending()` has no active runtime caller/dispatcher. Worker registers neither trigger-dispatch nor workflow-execute job. Retention and service identity remain unresolved. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Workflow execution repository contract | Execution/step/effect/wake source and tests exist, but migrations are deferred, both workflow job types are unregistered, no outbox caller exists, and KMS/provider execution and receipt retention are not operational. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Background job queue design | Historical `npm run start:scheduler` instruction is superseded. Current package has no worker/scheduler scripts; only noop and meeting-reminder handlers are registered. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Runtime configuration contract | Confirms separate source entrypoints but no package scripts, accepted supervisor/deployment manifest, readiness/metrics/alerting contract or operational acceptance. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Workflow runtime end-to-end audit | Current-main section independently confirms two distinct missing job handlers, no dispatcher loop, deferred workflow migrations and no worker/scheduler acceptance. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Master Capability Register | OPS-01/02/03 corrective section records scheduler/worker, workflow and outbox gaps; generic workflow expansion remains deferred. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+
+### Consolidated runtime disposition
+
+- **Producer layer:** selected CRM producer paths are source-wired to transactional outbox writes.
+- **Outbox dispatch:** repository primitive exists, but no active dispatcher loop calls it.
+- **Trigger dispatch:** `crm.workflow.trigger.dispatch.v1` is not registered.
+- **Workflow execution:** `crm.workflow.execute.v1` is not registered.
+- **Scheduler:** recurring-schedule materialization only; not outbox relay, workflow executor or delay/resume runner.
+- **Worker operations:** queue lease/retry/recovery and meeting reminders exist as source; no accepted process supervision, readiness, metrics/alerts or deployment contract.
+- **Workflow migrations:** deferred outside active manifest 001–025. No migration application or PostgreSQL acceptance claimed.
+- **Policy/security:** worker service identity, dead-letter/alert operations, retention, provider/KMS custody and safe action recovery remain gates.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, KMS, runtime or deployment was executed. No source, schema, route, worker registry, scheduler, queue policy, permission, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP the workflow/queue/runtime documents as bounded design and implementation-gate references; UPDATE the workflow automation draft to prevent the scheduler diagram being mistaken for current functionality. Generic workflow automation remains **NOT_OPERATIONAL / NOT_ACCEPTED**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
