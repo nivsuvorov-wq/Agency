@@ -8841,3 +8841,32 @@ The current-main route inventory and current-main addenda were re-read alongside
 - No source, SQL, manifest, config, route, permission, data, PR, branch, ref or object was deleted.
 
 **Disposition:** §13.1G102 is a static operational-readiness reconciliation. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G103. Worker/scheduler process packaging and operational boundary — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the Event Core background worker and recurring scheduler source, package scripts, optional environment configuration, workflow-handler coverage and deployment/operations evidence. Static GitHub source/document review only.
+
+| Area | Verified current-main evidence | Disposition |
+|---|---|---|
+| Event Core package commands | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package.json`, blob `d407ca49e56e169a0174d76f748d4348edbcf04f`, defines HTTP `start` and test/migration/bootstrap scripts. It does **not** define `start:worker` or `start:scheduler`. | **CORRECT DOCUMENTATION** — historical npm-script claims and `npm run start:scheduler` instruction are not valid for current package. |
+| Worker entrypoint | `src/background-worker.mjs`, blob `8fbb935134a12d2b8a69ff61265b57c0b5584244`, creates a separate PostgreSQL pool, claims queue jobs with bounded concurrency, recovers expired leases, runs attachment scan recovery, heartbeats leases, applies bounded retry and handles SIGTERM/SIGINT. | **SOURCE PRESENT / SEPARATE ENTRYPOINT** — not launched by HTTP server; direct Node invocation is not deployment acceptance. |
+| Worker handler registry | Current static allowlist contains `system.noop.v1` and `calendar.meeting_reminder.v1`. Attachment scan recovery is a separate periodic routine. Neither `crm.workflow.trigger.dispatch.v1` nor `crm.workflow.execute.v1` is registered; unknown handlers are failed permanently. | **NARROW SOURCE CAPABILITY** — no general CRM workflow dispatch or execution runtime. |
+| Scheduler entrypoint | `src/job-scheduler.mjs`, blob `edfdc16440244745bc562e09cc7347a501e24ec8`, polls and calls `materializeDue`; it handles SIGTERM/SIGINT and closes its pool. | **SOURCE PRESENT / SEPARATE ENTRYPOINT** — materializes recurring schedules only; not an outbox dispatcher or workflow step runner. |
+| Environment | Both processes require `DATABASE_URL` and use the `PGSSL` behavior shared with Event Core. Worker optional bounds/defaults: poll 1,000 ms (100–30,000), batch 10 (1–50), lease 60 s (10–900), concurrency 4 (1–20), max backoff 15 min (1,000 ms–24 h), attachment recovery 60 s (5–300), stale threshold 900 s (60–86,400); generated worker ID if absent. Scheduler defaults: poll 5,000 ms (500–60,000), batch 25 (1–100). | **SOURCE-DERIVED CONFIG** — optional settings default in source; not provisioned/approved production values. |
+| Environment sample | `.env.example`, blob `ae749e5735808b4058dc4df768ae9faa17b72fce`, contains no `KEY_JOB_*` or `KEY_SCHEDULER_*` settings. | **KEEP** — omission is consistent with optional source defaults; do not treat sample as a worker deployment profile. |
+| Supervision / observability | Source logs startup, polling failures, selected queue events and shutdown; no dedicated health/readiness endpoint, metrics exporter or alert-delivery path was evidenced in reviewed process sources. Runtime configuration contract and DR runbook leave supervision, health, alerting and accountable operational ownership open. No approved process supervisor/deployment manifest was identified in the reviewed paths. | **NOT ESTABLISHED** — no process uptime, liveness, restart policy, capacity, alert delivery or recovery SLA acceptance. |
+| Workflow orchestration | The outbox producer and workflow execution repositories/contracts exist, but the worker handler registry and scheduler do not connect them into an autonomous workflow runtime. | **NOT OPERATIONAL AS GENERAL WORKFLOW** — keep dispatch, execution, provider adapter and wake scheduling deferred. |
+
+### Documentation corrections
+
+- Updated `docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md` with the exact package-script, entrypoint, environment and handler boundary. Commit `e72a0e2e3a3a848cf6343cdea2a3df84ae10b307`; blob `5b7764bf786f66c9c86cc520daf0dd947876d718`; re-fetched and verified.
+- Updated `docs/architecture/KEY_OS_BACKGROUND_JOB_QUEUE_DESIGN_v0.1.md` to supersede the invalid current-main `npm run start:scheduler` instruction and restate the narrow worker/scheduler roles. Commit `ebd3daa6ae9c9f9704132ad4b5f1bed092007578`; blob `98112e8f0d30c50352ced919fe575e1efe2fac61`; re-fetched and verified.
+- Updated `docs/audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md` to correct the stale claim that package scripts exist. Commit `08d1e55670c9462ec198e5443ed04167c248da3c`; blob `2a897f3ee7560bc37819e63aa72d2eaffe89cff8`; re-fetched and verified.
+- Updated `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` with current package, handler and deployment status. Commit `dcad2363c93ccc8a17ef6dd910fba572ecb4baa5`; blob `7257f47d7e78ea3a21087a84fb46a04d277fa9db`; re-fetched and verified.
+
+### Acceptance boundary and decision
+
+Static package/source/config/document inspection only. No Node process, test, build, GitHub Actions, PostgreSQL, migration, worker, scheduler, browser, deployment or network probe was run. No source, package script, dependency, SQL, manifest, environment sample, credential, policy, PR, branch, ref or data was changed. No object was deleted.
+
+**Disposition:** KEEP worker and scheduler source as bounded separate-process foundations; correct the invalid npm-script claims; **DEFER operational deployment and general workflow execution** until process supervision, health/readiness, metrics/alerting, service identity, restart/recovery and owner/on-call controls are explicitly accepted. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
