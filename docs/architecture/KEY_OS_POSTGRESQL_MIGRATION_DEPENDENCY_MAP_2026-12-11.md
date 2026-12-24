@@ -405,3 +405,8 @@ The numbered rows in this document are historical branch-derived proposals, not 
 - Do not use the historical branch-derived order as an executable chain. Keep active manifest 001–025 as the only current migration sequence until the full deferred dependency registry is reconciled and explicitly approved.
 
 Static inspection only; no migration, database, test, Actions, runtime or deployment operation was performed.
+
+## Current-main deal lifecycle base migration correction — 2026-12-24 (G154)
+
+The active manifest remains 001–025. Migration 011 creates the base key_deals table and is active. Migration 026_deal_lifecycle.sql is not in the active manifest; it remains under sql/deferred/pr151/. Migration 061_deal_developer_document_handoff.sql is a later extension and is also deferred under sql/deferred/pr151/. Migration 066_deal_document_register.sql remains under sql/deferred/pr154/. The lifecycle repository depends on the 026 event table; the document register depends on its 066 schema. Source presence, migration-runner presence and numeric filenames do not make these deferred DDL files active or applied. No target database ledger was inspected and no migration was executed.
+
