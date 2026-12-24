@@ -93,3 +93,34 @@ Record date, scenario, participants, source/target provider and site, start/decl
 ## 8. Failback
 
 Never reintroduce the old primary as writable while standby is primary. Rebuild/reseed old site from current primary, verify replication, schedule controlled cutover, fence active primary, promote target and validate. Keep rollback plan and record final role assignment.
+
+
+
+## Current-main and operational-readiness reconciliation — 2026-12-24
+
+This runbook remains a **draft / non-executable scenario**, not an approved failover procedure. Its A/B/C topology, provider roles, replication assumptions, WAL archive, object/file replication, DNS switching and recovery compute are conceptual. No primary/standby/independent-backup provider or account, recovery compute, DNS/control-plane provider, replication topology or operational owner/on-call roster has been selected or provisioned.
+
+### Current product boundary
+
+The original business-validation checklist is a future target, not a current-main smoke-test inventory:
+
+- Current first-slice Event Core source mounts password login and a bounded CRM handler. This is source composition only; no runtime, HTTP, browser or PostgreSQL acceptance is established.
+- Current first-slice route surface does not expose Finance APIs or attachment/document storage routes. Finance Core and attachment/scanner materials must not be listed as currently testable recovery capabilities.
+- Current employee-auth policy defers MFA for every first-slice role. The historical checklist line requiring MFA must not be used to re-enable MFA; the owner decision remains controlling.
+- Logout, browser session/CSRF restoration and complete employee offboarding are not wired. A recovery exercise must not claim session revocation or restoration acceptance until those paths are implemented and separately verified.
+- Audit write-side source exists, but an audit reader/export route is not part of the current first-slice surface.
+
+### Operational gates before this document can be executed
+
+1. Select and approve the hosting, database, independent backup, object/file (if enabled), recovery-compute and DNS/control-plane providers and their account boundaries.
+2. Assign accountable service owner, incident commander, infrastructure operator, application verifier and communications owner; define on-call coverage and protected contact/credential registers.
+3. Approve severity/declaration authority, incident communications, evidence preservation, security-incident escalation, credential compromise and break-glass access/revocation procedures. The identity/session contract lists break-glass as an open decision; this runbook does not define or authorize it.
+4. Provision independent backups and WAL/PITR only after topology and retention decisions; verify encryption, credential separation, integrity monitoring and access logging.
+5. Define approved RPO/RTO measurement start/end points and obtain owner approval. The listed RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not demonstrated or accepted service objectives.
+6. Replace provider-generic steps with versioned provider-specific fencing, promotion, restore, DNS and failback instructions. Add explicit abort conditions and two-person approval where required.
+7. Build a synthetic-data exercise matrix limited to capabilities actually mounted in the selected release; add Finance, attachments, external providers and other deferred domains only after their separate acceptance.
+8. Conduct and record an isolated restore and full failover rehearsal, including actual data-loss window, service-restoration time, integrity checks, access controls, deviations and corrective-action owners.
+
+Until these gates are closed, the checklists in §§3–8 are planning prompts only. Do not execute failover, backup, restore, DNS, provider, credential or production-data operations based on this draft.
+
+**Current disposition:** KEEP AS FUTURE RECOVERY DESIGN / NOT APPROVED / NOT EXERCISED. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No provider, operational role, break-glass permission, RPO/RTO commitment or production procedure is approved by this addendum.
