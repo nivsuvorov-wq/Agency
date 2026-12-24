@@ -4145,22 +4145,22 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 
 
-### 13.1EG — Avito publication decision and booking-to-signed-contract lifecycle (global PR #151 positions 391–400)
+### 13.1EH — Avito publication decision and booking-to-signed-contract lifecycle (global PR #151 positions 401–410)
 
-**Scope:** Compare API page 4 positions 391–400, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `a376758f9dd79abedfa3c438702bfdc09f46762f`.
+**Scope:** Compare API page 41 positions 401–410, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `a376758f9dd79abedfa3c438702bfdc09f46762f`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
-| 391 | `3781005fdf59b608e969e68d62e26e487a0fbc45` | Adds the provider-neutral publication checklist and its present/partial/absent coverage to the roadmap. | KEEP ROADMAP ENTRY WITH BROKEN-REFERENCE FLAG — `docs/research/KEY_OS_PROPERTY_PUBLICATION_PROVIDER_NEUTRAL_CHECKLIST_2026-12-11.md` is absent from current main (also recorded in §13.1EF). |
-| 392 | `3f60be8963ad1587b246035994af4399f4bcb0b6` | Creates the Avito feed-first publication integration design. | KEEP / PRESENT IN MAIN / DEFERRED — the design document exists in current main. It is future reference only; no live Avito account/template/API validation or implementation is established. |
-| 393 | `cf46f65c5937d8c7aa8503a0e95f0c6f43bd5391` | Records Avito as the first publication channel and defines the feed-first architecture and discovery gates. | KEEP AS SUPERSEDED DECISION HISTORY — position 395 later explicitly defers Avito; the current roadmap preserves both chronology and the later deferral. |
-| 394 | `5eec932af578ef6aac1e3c4acbc5d4d5a3692ebd` | Creates the booking/transaction lifecycle audit and identifies the distinction between booking, signed contract and won. | KEEP / PRESENT IN MAIN — the booking lifecycle audit exists in current main; its initial lifecycle-gap conclusion is corrected by position 399. |
-| 395 | `bf8c26e9c7f82c04cb104f0fed3e75d177ce47a9` | Explicitly defers Avito and prioritizes booking-to-signed-contract lifecycle work. | KEEP — later owner-directed scope decision supersedes the earlier channel-first sequence. Avito remains a future reference, not an active blocker. |
-| 396 | `ed436ea18001304782473f0d2dcabea6e0c06d27` | Adds the deal-attachment boundary to the booking audit: reuse existing secure deal attachments; technical scan state is not legal signature confirmation. | KEEP / PRESENT IN MAIN — the audit preserves the correct separation between attachment verification and legal confirmation. |
-| 397 | `276ead0868ad6170fbca5c7f30ec338c47c52a75` | Records the existing deal-attachment reuse decision in the roadmap. | KEEP — no second document store or contract aggregate. |
-| 398 | `1e7989a49f5a0b11cdfe63352fa1b2f3dd379805` | Creates the signed-contract confirmation design using the existing append-only deal lifecycle event. | KEEP / PRESENT IN MAIN — design document exists; implementation remains separately gated. |
-| 399 | `1dab0f279e13f6bc165069dfc277f8f783dae1a4` | Corrects the booking audit after discovering that migration 026 and deal lifecycle repository already exist. | KEEP — explicit supersession of the earlier incorrect “no lifecycle exists” finding; extend the existing lifecycle rather than creating another. |
-| 400 | `576d359265e8aa58376c10e7918afc2ec065a758` | Updates roadmap with the corrected evidence-backed signed-contract confirmation slice and its gates. | KEEP — preserves one canonical deal/lifecycle and the rule that booking alone does not mean won. |
+| 401 | `3781005fdf59b608e969e68d62e26e487a0fbc45` | Adds the provider-neutral publication checklist and its present/partial/absent coverage to the roadmap. | KEEP ROADMAP ENTRY WITH BROKEN-REFERENCE FLAG — `docs/research/KEY_OS_PROPERTY_PUBLICATION_PROVIDER_NEUTRAL_CHECKLIST_2026-12-11.md` is absent from current main (also recorded in §13.1EG). |
+| 402 | `3f60be8963ad1587b246035994af4399f4bcb0b6` | Creates the Avito feed-first publication integration design. | KEEP / PRESENT IN MAIN / DEFERRED — the design document exists in current main. It is future reference only; no live Avito account/template/API validation or implementation is established. |
+| 403 | `cf46f65c5937d8c7aa8503a0e95f0c6f43bd5391` | Records Avito as the first publication channel and defines the feed-first architecture and discovery gates. | KEEP AS SUPERSEDED DECISION HISTORY — position 395 later explicitly defers Avito; the current roadmap preserves both chronology and the later deferral. |
+| 404 | `5eec932af578ef6aac1e3c4acbc5d4d5a3692ebd` | Creates the booking/transaction lifecycle audit and identifies the distinction between booking, signed contract and won. | KEEP / PRESENT IN MAIN — the booking lifecycle audit exists in current main; its initial lifecycle-gap conclusion is corrected by position 399. |
+| 405 | `bf8c26e9c7f82c04cb104f0fed3e75d177ce47a9` | Explicitly defers Avito and prioritizes booking-to-signed-contract lifecycle work. | KEEP — later owner-directed scope decision supersedes the earlier channel-first sequence. Avito remains a future reference, not an active blocker. |
+| 406 | `ed436ea18001304782473f0d2dcabea6e0c06d27` | Adds the deal-attachment boundary to the booking audit: reuse existing secure deal attachments; technical scan state is not legal signature confirmation. | KEEP / PRESENT IN MAIN — the audit preserves the correct separation between attachment verification and legal confirmation. |
+| 407 | `276ead0868ad6170fbca5c7f30ec338c47c52a75` | Records the existing deal-attachment reuse decision in the roadmap. | KEEP — no second document store or contract aggregate. |
+| 408 | `1e7989a49f5a0b11cdfe63352fa1b2f3dd379805` | Creates the signed-contract confirmation design using the existing append-only deal lifecycle event. | KEEP / PRESENT IN MAIN — design document exists; implementation remains separately gated. |
+| 409 | `1dab0f279e13f6bc165069dfc277f8f783dae1a4` | Corrects the booking audit after discovering that migration 026 and deal lifecycle repository already exist. | KEEP — explicit supersession of the earlier incorrect “no lifecycle exists” finding; extend the existing lifecycle rather than creating another. |
+| 410 | `576d359265e8aa58376c10e7918afc2ec065a758` | Updates roadmap with the corrected evidence-backed signed-contract confirmation slice and its gates. | KEEP — preserves one canonical deal/lifecycle and the rule that booking alone does not mean won. |
 
 **Cross-file reconciliation:** current-main tree contains the Avito integration design, booking transaction lifecycle audit and signed-contract confirmation design. The provider-neutral publication checklist from position 390 is absent while the roadmap references it. The Avito selection at position 393 is superseded by the explicit deferral at position 395; do not treat Avito as current active work.
 
@@ -4170,4 +4170,4 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the Avito design as deferred reference, retain the corrected booking lifecycle and signed-contract design as current product evidence, and keep the provider-neutral checklist as an unresolved missing artifact. No application code, schema, SQL, config, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 401–410 from Compare API page 5.
+**Next chronological action:** classify global PR #151 commit positions 411–420 from Compare API page 42.
