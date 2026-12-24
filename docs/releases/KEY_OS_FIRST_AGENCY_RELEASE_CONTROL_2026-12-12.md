@@ -2907,3 +2907,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document/source-map review only. No tests, Actions, runtime, browser, PostgreSQL, migration, DB-role probe, export, erasure, backup, storage, scanner or deployment. No source, SQL, manifest, config, credential, policy, PR, branch or ref changed. |
 | Next action | Continue §3C with the remaining operational ownership and incident/break-glass materials, plus configuration and workflow/scheduler deployment contracts; reconcile historical status claims against current main. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, worker/scheduler, backup/storage, bootstrap, KMS or deployment activity; no PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (product governance and role-policy records reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository document/configuration inventory and reconciliation against current main. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G101: Product Guardrails, Working Agreement, Architecture Decision Register and Role/Permission/Record-Scope draft reconciled. |
+| Product governance | Product Guardrails remain current. Working Agreement remains current and mandates one active work item with Release Control as sole task-order authority. Both retained unchanged. |
+| Decision register | Updated current-main and owner-decision precedence; later owner decisions supersede only the exact policy they cover. No adjacent permission/business approval inferred. Commit 74cd258faa4417fd69748056cbe6ef54eddd7968; blob b39a7cf7ab507b6010b74f940bdb5426d8ae6b78. |
+| Role matrix | Updated stale 2026-10-31 claim that CRM routes are unmounted. Current source mounting does not convert the wider draft into grants; only explicit D-05 actions/scopes remain authorized. Commit 19f847669b2972b8c9b7470628b5bacda2a11582; blob 86b349cb302f4dcfa785374915ebacd63a852a6b. |
+| Updated inventory | §13.1G101; commit e1c1d5ccef3612d22dfa8c0edb3039d82ae92d85; blob a9addbfbe6d0e4e0bbd301e47810a401a564f223. Re-fetched and verified. |
+| Acceptance boundary | Static document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, export or deployment. No source, schema, route, permission, business rule, data, PR, branch, ref or deployment resource changed. |
+| Next action | Continue §3C with the remaining incident response, break-glass, operational ownership and deployment/configuration contracts; preserve the current owner restrictions and do not restart completed audits. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/export/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
