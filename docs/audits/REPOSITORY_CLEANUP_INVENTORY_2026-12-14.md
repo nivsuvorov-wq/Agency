@@ -5216,3 +5216,65 @@ PR #168 changed 14 paths: **3 current-main blobs exactly match the PR head, 9 di
 **Disposition:** Keep PR #160 and #168 as merged historical integration parents; do not restore older PR-head blobs over current main. Keep the 023 migration/manifest and migration runner as current source; retain the old 020 and registry files only as donor provenance. Keep the two merged branch refs until branch/ancestry/dependency inventory authorizes any cleanup. Continue per-commit classification of PR #160's 336 commits and reconcile the changed-file deltas before refreshing AP00/AP01 and the main implementation catalog.
 
 **Next action:** classify PR #160's 336 commits in bounded chronological batches, beginning with the first 20 Compare API commits; then finish PR #168's 43 commit-purpose rows and reconcile its 14 files against the catalogue implementation.
+
+
+## 13.11. Live branch-ref census and first non-PR-head branch classification (2026-12-24)
+
+**Exact comparison baseline:** current main `1e5429a19cede03e025d4400364ee1b3fa250f23`. Branch API was paginated through all pages (`per_page=100`): page counts 100 + 100 + 33; page 4 empty. Pull request API was paginated through all records: 100 + 99; page 3 empty.
+
+### Live repository counts
+
+| Object | Live count | Meaning |
+|---|---:|---|
+| Branch refs | 233 | All branch pages fetched; no fourth page. |
+| Pull requests | 199 | All PR pages fetched; no third page. |
+| Open PRs | 13 | All currently open items remain in the dependency queue. |
+| Merged PRs | 139 | Closed with a merge timestamp. |
+| Closed-unmerged PRs | 47 | Require historical disposition; do not infer deletion. |
+| Branch heads matching a current PR head SHA | 190 | Exact SHA match, not branch-name similarity. |
+| Unmatched refs including `main` | 43 | `main` is naturally not a PR head and is excluded from orphan-branch analysis. |
+| Non-main refs without a current PR-head SHA match | 42 | 20 backup refs + 22 other refs. |
+| Unique non-main unmatched head SHAs | 41 | One duplicated backup head SHA across two refs. |
+
+### Ancestry classification of all non-PR-head refs
+
+- **20 backup refs / 19 unique head SHAs:** every unique head is an ancestor of current main (Compare API `ahead_by=0`). Two refs — `backup/post-auth-foundation-integration-2026-12-13` and `backup/pre-crm-runtime-integration-2026-12-13` — point to the exact same SHA `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`. These are historical snapshot pointers, not unique unmerged commit lines. **Disposition: KEEP AS BACKUP PROVENANCE PENDING RETENTION REVIEW; no unique commits to cherry-pick; do not delete yet.**
+- **5 non-backup refs are also ancestor-only** (`ahead_by=0)): `docs/reconcile-key-os-policy-implementation-2026-10-31`, `docs/record-http-acceptance-and-password-policy-review-2026-11-01`, `feature/key-os-phase2-won-milestone-ui`, `feature/key-os-twenty-workspace-foundation`, and `integration/pr-1-151-preservation-2026-12-13`. Their commits are already in main history; retain as historical pointers pending content/dependency review.
+- **17 refs have unique divergent history** relative to main. Current ahead counts and dispositions to be refined after path-level review:
+
+| Branch | Ahead | Initial content class / disposition |
+|---|---:|---|
+| `architecture/canonical-source-mapping-main-2026-10-31` | 27 | Source-tree CI, loopback voice-proxy guard, architecture/identity drafts, normalized archive/checksum. Keep evidence; do not merge branch wholesale. |
+| `chore/repair-event-core-server-lockfile` | 1 | Adds only a branch-scoped privileged lockfile-repair workflow (`contents: write`); no lockfile change. Keep blocked/provenance; do not run. |
+| `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | 4 | Four policy/operating-contract document updates. Keep as versioned documentation donor; reconcile against current approved policies before reuse. |
+| `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | 6 | Six policy/architecture/status document updates, overlapping v2. Keep as a later alternative; compare unique decisions before deduplication. |
+| `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | 5 | Adds privacy-safe legacy contact-identity preflight spike and synthetic tests/CI. Keep isolated; no auto-linking or production import. |
+| `feature/key-os-developer-handoff-v1` | 6 | Adds migration 061, lifecycle/test/UI and handoff V1 docs; already reconciled as donor material in PR #151/#152. Keep deferred; migration absent from active main. |
+| `feature/key-os-workflow-step-persistence-rebased` | 4 | Adds migration 044, workflow-step repository and draft contract/roadmap. Keep as deferred workflow-engine candidate; not a first-slice dependency and not in active manifest. |
+| `finance/cfo-cockpit-ui-v5-2026-11-01` | 5 | Adds a 4,999-line CFO Cockpit UI source file; exact path is absent from current main. Keep as separate historical finance UI donor; no integration decision. |
+| `finance/cfo-movement-evidence-gate-2026-11-01` | 1 | Adds a verifier/evidence gate to the cash-movement adapter. Keep as finance-control donor; reconcile exact current adapter contract before reuse. |
+| `fix/contact-identity-warning-no-auto-merge-2026-10-31` | 8 | Adds manual-review warning migration 010, repository changes and rollback/identity tests. Keep as donor; no automatic contact merge. |
+| `fix/interaction-command-lead-owner-scope-2026-10-31` | 2 | Adds current-lead-owner scope to interaction command and tests. Keep as security/policy donor; compare with later main interaction authorization before reuse. |
+| `integration/pr145-phase-a-a1-catalogue-2026-12-13` | 3 | Adds static review of PR #145 A1 catalogue blockers. Keep as audit evidence. |
+| `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | 2 | Same A1 static-review document carried on a second integration branch. Keep only until exact blob identity/dependency check confirms whether this is a duplicate pointer. |
+| `ops/rebuild-normalized-archive-v1` | 31 | Contains opaque-session spike, auth-store outage 503 handling, source-tree CI/archive rebuild workflows and normalized ZIP/checksum updates. Keep as donor/provenance; no archive refresh or workflow run. |
+| `security/voice-proxy-boundary-2026-10-31` | 33 | Contains loopback-only proxy guard, archive refresh workflows, security/docs updates and normalized ZIP. The guard source blob is identical to current main; its `server.mjs` is older than main. Keep provenance; do not merge the stale branch tree. |
+| `spike/opaque-session-proof-v3` | 10 | Isolated PostgreSQL opaque-session spike; overlaps files carried by `ops/rebuild-normalized-archive-v1`. Keep as experimental donor, not active auth runtime. |
+| `spike/postgres-trusted-session-resolver` | 9 | Separate candidate PostgreSQL session resolver in Event Core. Keep as alternative spike; compare contract/security behavior before selecting either session design. |
+
+### Important branch/PR association correction
+
+Branch-name matches are not sufficient. `architecture/canonical-source-mapping-main-2026-10-31` currently points to SHA `b572e1f4`, while closed PR #9's recorded head is `701ba8c0`; `security/voice-proxy-boundary-2026-10-31` points to `5f4f0658`, while merged PR #10's recorded head is `50b7194a`. These are not exact current PR-head matches; their branch tips must be reviewed as separate refs, while retaining the PR association for provenance.
+
+### First deep-review findings
+
+1. **Loopback proxy guard:** `runtime-safety.mjs` on the security branch has the exact same blob as current main (`a8f80f32`); the branch's `server.mjs` is a smaller/older blob than current main. This guard is already present in main; the whole security branch is not a missing feature.
+2. **Normalized archive/opaque session branch:** `ops/rebuild-normalized-archive-v1` has 31 unique commits and 15 changed paths, including a standalone opaque PostgreSQL session spike, authz outage-to-503 behavior, CI workflows and a binary ZIP/checksum refresh. The spike is not an active runtime. Keep branch as provenance; do not run its publishing workflows or treat its ZIP as the current normalized artifact.
+3. **Lockfile workflow:** `chore/repair-event-core-server-lockfile` has one unique commit and one new workflow with `contents: write`; it runs `npm install --package-lock-only`, `npm ci` and dependency checks on that branch. No package lock is changed by the branch commit itself. Keep blocked; do not dispatch or merge the workflow.
+4. **Architecture branch:** its 27 unique commits include the loopback guard now present in main, a source-tree CI/release refresh workflow, architecture and identity-boundary proposals, and a normalized ZIP/checksum update. Preserve the document evidence individually; reject wholesale replacement of current main/Release Control.
+
+**Verification:** full branch pagination and exact head SHAs; full PR pagination and exact head-SHA matching; Compare API ancestry for all 41 unique unmatched non-main head SHAs; complete changed-path/commit-message lists for all 17 divergent refs; targeted main/branch blob comparisons for the loopback guard, server entrypoint, lockfile workflow and selected finance/CRM source files. Static only.
+
+**Not completed:** file-level dependency review of all 17 divergent branches; exact blob deduplication for the two PR145 integration branches; closed-unmerged PR reconciliation; branch retention/deletion decisions. No refs were changed or deleted.
+
+**Next action:** continue the divergent branch review in dependency order, starting with contact identity warning/preflight, lead-owner interaction scope, developer handoff and workflow-step persistence. Then reconcile finance and PR145 review branches, followed by session/archive branches. Preserve all refs until each unique tree path and dependency is checked.
