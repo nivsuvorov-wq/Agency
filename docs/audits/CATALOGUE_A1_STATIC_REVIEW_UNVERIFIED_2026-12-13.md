@@ -117,3 +117,8 @@ A1 можно считать принятым только после:
 - В suite нет A1 catalog repository assertions и нет импорта `createRealEstateCatalogRepository`.
 
 **Решение:** A1 extraction должен включить явное обновление PostgreSQL acceptance suite и отдельный набор catalog assertions. Не создавать «универсальный migration runner» только ради MVP, но вести versioned manifest с точным порядком, checksum, типом migration/preflight и повторяемостью. Preflight SQL не запускать автоматически.
+
+
+## Current-main status precedence correction — 2026-12-24 (G155)
+
+The original review remains explicitly UNVERIFIED as a historical branch note and must not be used as current catalogue evidence. Current main has a distinct catalogue source/migration path: migration 023 `real_estate_catalog` is in the active manifest 001–025, and catalogue repository, bounded HTTP/BFF/UI composition and Buyer Matching source are recorded in the Main Implementation Catalog and Source Manifest. This does not validate the historical A1 branch, its migration numbers, schema assumptions or proposed extraction sequence. Current Buyer Matching migrations 024/025 are active source assets, but tests, PostgreSQL and browser acceptance remain NOT_RUN; applied database state is UNKNOWN / NOT VERIFIED. Do not follow the old recommendation to manually add a catalogue migration or use this report as a migration plan. Use current Release Control and main catalog/manifest. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No code, SQL, manifest, database or acceptance operation was changed/run.
