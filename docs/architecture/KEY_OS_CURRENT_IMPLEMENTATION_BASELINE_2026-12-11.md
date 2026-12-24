@@ -758,77 +758,46 @@ The exact status transition graph is still **UNCONFIRMED / NOT IMPLEMENTED**. Th
 
 **Open product decisions:** whether showing events must select only shortlist properties; per-property feedback schema for multi-property showings; shortlist status transition graph; whether `interested` should require prior `presented` and what evidence should support that transition.
 
-## 15. Per-property feedback design boundary — 2026-12-11
+## 15. Per-property feedback design boundary — reconciled 2026-12-14
 
-Source audit confirms a structural mismatch: a showing can contain multiple canonical properties through `key_calendar_event_properties`, while the feedback UI and `POST /leads/:leadId/interactions` submit one event-level reaction and notes. Migration 054 additionally enforces one linked interaction per event with `key_interactions_one_event_reaction_uq`. This is intentional for the lead-level showing summary and must not be weakened to simulate per-property feedback.
+A showing may contain multiple canonical properties through `key_calendar_event_properties`. The overall buyer reaction and next task are event-level CRM data and must not be copied to each property. Per-property reactions are a separate append-only record keyed by the exact showing/property pair.
 
-The target has since been implemented at source level: migration 063, dedicated versioned feedback repository, server-side showing/property/actor checks, HTTP GET/POST, runtime composition, workflow outbox event registrations and Local Admin per-property controls. The existing interaction/task remains the event-level summary/follow-up; no synthetic interaction/task fan-out occurs. See section 16 for current implementation detail and unverified acceptance gaps.
+The candidate implementation uses migration `035_calendar_event_property_feedback.sql`, not migrations 063–065. The latter paths and their outbox/buyer-history contracts are not part of the active candidate manifest. Do not renumber or recreate them by inference.
 
-Showing creation may include a canonical property not yet in shortlist; feedback binds to the event/property junction, not shortlist membership. Shortlist status auto-sync remains intentionally absent pending approval of the status transition graph.
+## 16. Per-property showing feedback — candidate implementation
 
-**Status:** source implementation present; tests and all runtime acceptance remain NOT_RUN.
+Migration 035 creates the append-only, versioned feedback table with a composite FK to the exact event/property junction. Database guards require a completed, held and ended showing and the responsible agent; the history rejects update, delete and truncate. The repository enforces lead/event/property linkage, actor scope, idempotent replay and reasoned corrections. It appends audit events.
 
-## 16. Per-property showing feedback — source implementation slice
+The Event Core runtime composes the repository; HTTP exposes the responsible-agent GET history and protected POST command; the Local Admin BFF has explicit GET/POST allowlist entries; the calendar UI records a separate reaction for each linked property and renders version history. The event-level summary + next-task form remains a separate CRM interaction/task transaction.
 
-Migrations 063/064 and `crm-showing-feedback-repository.mjs` now implement append-only, versioned reactions tied by composite FK to the exact event/property junction; 064 extends the outbox SQL allowlist for the new event types. The command verifies completed + held + ended showing, same lead, responsible agent and exact attached property; corrections require a reason and idempotency replays require an identical payload. Audit/outbox events are registered; notes and correction free text are excluded from audit payloads. Runtime, Event Core HTTP GET/POST, Local Admin BFF explicit allowlist and Local Admin per-property controls are wired. Existing event-level interaction + next-task remains distinct and is not fanned out. A database trigger and calendar repository guard prevent attendance/event-state correction from invalidating the held-showing evidence after property feedback exists.
+Property-feedback workflow-outbox publication is deliberately deferred. Do not add outbox assertions or imply that per-property feedback triggers automation.
 
-Repository unit tests, static integration guards, BFF allowlist/CSRF coverage, workflow registry coverage and an integrated PostgreSQL fixture are authored/wired. **NOT_RUN**. Migration, PostgreSQL, browser, Actions and runtime acceptance are unverified. Local Admin submits property rows sequentially; each is independently transactional/idempotent, so a failed multi-property save may be partially committed and can be safely resumed by reopening the form. An integrated calendar/catalogue/buyer-matching PostgreSQL fixture remains outstanding. Shortlist auto-sync is not implemented.
+## 17. Buyer shortlist projection — not implemented in this candidate
 
+The active `buyer-matching-repository.mjs` does not currently project the latest property reaction or a cross-showing feedback history into shortlist items. The calendar's responsible-agent panel is the current place to inspect per-showing feedback and its correction history.
 
-## 17. Per-property feedback → buyer shortlist read model — source implementation slice
+Any future shortlist projection must be a separate bounded task with lead/property scoping and data minimization. It must not be treated as already implemented based on older documentation or stale source tests.
 
-The buyer matching repository read model now enriches each shortlist item with the latest per-property reaction recorded on any linked showing for the same lead and canonical property. The lateral lookup is scoped by calendar event lead ID and property ID, and selects the newest feedback version deterministically. It returns reaction, timestamp and source event ID; it does not expose free-text feedback notes in the shortlist projection.
+## 18. PostgreSQL acceptance — wired, not executed
 
-Local Admin renders the latest reaction on the corresponding shortlist card and gives a non-mutating next-step prompt:
-- interested → clarify terms/readiness for booking;
-- considering → clarify objections and unresolved conditions;
-- not interested → capture the reason and prepare alternatives;
-- wants another showing → coordinate a repeat showing.
+The candidate PostgreSQL acceptance harness now applies migration 035 after 033 and invokes `assertCrmShowingFeedback` in the disposable schema. The fixture covers independent property reactions, idempotent replay, changed-payload conflict, reasoned correction, exact event/property linkage, responsible-agent scope, immutable history, audit events and database guards against invalidating held-showing evidence.
 
-No shortlist status is changed, and no task or interaction is created from this derived prompt. The event-level summary/follow-up remains separate. Shortlist cards without a per-property reaction explicitly show that feedback has not yet been recorded.
+The repository unit tests cover replay, correction, unlinked properties and rejection of non-held or not-yet-ended showings. Migration-runner upgrade coverage includes sparse migration IDs 028, 030, 032, 033 and 035.
 
-A source-level static guard was added to crm-showing-feedback-source.test.mjs. It asserts the lead/property-scoped query, deterministic latest-version selection, UI reaction labels and non-mutating next-step guidance. NOT_RUN. No PostgreSQL migration, tests, browser, server, Actions or runtime acceptance was executed. The source query depends on migrations 063/064 being applied in the eventual acceptance schema; no persistent database was changed.
+All these tests remain **NOT_RUN** until an approved runner and disposable PostgreSQL 16 target are available. No database or production environment was changed.
 
-**Status:** source present / integration NOT_RUNTIME_VERIFIED / INTERNAL_ONLY.
+## 19. Explicitly deferred
 
+- Workflow-outbox publication for per-property feedback.
+- Latest-reaction and cross-showing history projection in buyer shortlist.
+- No-show recontact task automation (migration 031).
+- Reminder delivery, automatic shortlist transitions and booking/commission side effects.
 
-## 18. Per-property feedback history — source implementation slice
+These are not hidden prerequisites for the current migration 035 contract.
 
-The existing responsible-agent GET endpoint for a completed showing now returns both the latest feedback projection and the complete append-only version history for every linked property. The history is built with a correlated lateral aggregate and ordered newest-first by version. Each entry contains version, reaction, notes, timestamp, actor ID and correction rationale. The API remains scoped to the showing's responsible agent; no broader manager/team history permission was introduced.
+## 20. Current status
 
-Local Admin renders a collapsed history section per property, with each version's reaction, date, notes and correction reason. The current feedback form continues to edit only the latest state by appending a correction; previous versions remain immutable. The existing per-property feedback command and event-level summary/task remain separate.
-
-Static integration coverage now checks the history projection and UI rendering. The integrated PostgreSQL fixture is extended to call the real repository list method after a correction and assert two versions in newest-first order, including correction rationale. These tests are authored/wired but **NOT_RUN**. No migration, PostgreSQL, browser, server, Actions or runtime acceptance was executed. The feature remains INTERNAL_ONLY.
-
-**Known limitation:** the history is shown in the calendar's per-showing feedback panel. The buyer shortlist card still shows only the latest reaction across showings; a cross-showing aggregate history/timeline in the buyer workspace is not implemented.
-
-
-## 19. Cross-showing buyer feedback history — source implementation slice
-
-The buyer-matching read model now includes an ordered history for each shortlisted property across completed, held showing events belonging to the same lead. Entries expose only showing identity/title, scheduled start, immutable feedback version, reaction and creation timestamp. Free-text notes, correction rationale and actor identifiers are intentionally excluded from this broader buyer-workspace projection; they remain available only in the existing responsible-agent showing-feedback panel.
-
-The query remains behind the buyer-matching repository's lead lock/scope check (agent: assigned lead; manager: manager scope), and each history lookup is constrained by the exact lead and shortlist property. The UI renders a collapsed per-property history without changing shortlist state or creating tasks/interactions. This is a source-level authorization and data-minimization decision, not a new team-wide feedback endpoint.
-
-Static source coverage and the disposable-PostgreSQL fixture are now authored. The fixture creates a second held showing for the same lead/property, verifies chronological history and correction versions, creates a second lead showing the same property, and asserts that the other lead's reaction is excluded. It also checks that notes, correction rationale and actor identifiers are absent from the buyer projection. All tests remain **NOT_RUN**. No PostgreSQL migration/test execution, browser, server, Actions or runtime acceptance was performed. Product remains **INTERNAL_ONLY**.
-
-
-## 20. Buyer journey — source reconciliation update (2026-12-11)
-
-The active source confirms the 6Z.14–6Z.16 per-property feedback implementation:
-- Per-showing feedback is keyed by event + canonical property, requires the responsible agent and a completed/held/ended showing, and is append-only with reasoned corrections and idempotent replay protection.
-- Buyer shortlist cards expose latest reaction plus a cross-showing history scoped to the same lead and property. The buyer projection omits notes, correction rationale and actor IDs; the agent's showing panel retains the detailed history.
-- The integrated PostgreSQL fixture covers multi-property separation, correction versions, repeated showings, cross-lead isolation and projection data minimization; authored/wired, **NOT_RUN**.
-- Shortlist status validation is not a full state machine. `presented` requires a matching held showing; `interested` requires an active requirement and eligible available property. The remaining status transitions are not governed by an approved predecessor matrix. Keep this as an owner policy gate, not an inferred implementation task.
-
-Next source audit: showing creation/property-link path, then booking transaction and inventory re-check. No runtime, DB, browser, test or migration execution occurred. Product remains **INTERNAL_ONLY**.
-
-
-## 20. Buyer feedback history lookup index — migration 065
-
-Added 065_buyer_feedback_history_lookup_index.sql, a property-leading composite index on the append-only feedback table ordered by property, event, creation time, version and ID. This complements migration 063's event-leading unique/index path: calendar history reads remain efficient by event/property, while buyer shortlist history can begin with the exact canonical property and then constrain the event lead.
-
-The PostgreSQL acceptance harness now references migration 065 in the same isolated showing-feedback schema after 063/064. Static coverage asserts the index definition. This is a query-shape optimization hypothesis only: no EXPLAIN/ANALYZE, benchmark, migration execution or test run has occurred. The index is source-present and unapplied; verify planner use and write amplification before production rollout. Product remains INTERNAL_ONLY.
-
+Per-property showing feedback is source-wired in the candidate PR stack and remains **INTERNAL_ONLY / ACCEPTANCE_PENDING**. The static source test has been rewritten to assert the active 035/runtime/HTTP/BFF/UI contract rather than future 063–065 features. Unit tests, PostgreSQL acceptance, browser walkthrough and GitHub Actions remain unverified.
 
 ## 21. Showing creation and booking — source trace (2026-12-11)
 
@@ -1029,78 +998,3 @@ Repaired truncated `listPage()` and restored standalone `count()` in `real-estat
 The account-balance read model and manager GET `/api/crm/finance/accounts/balances` route were already present in this candidate; no duplicate endpoint or balance implementation was added. The read model calculates a per-account, per-currency confirmed balance from the immutable opening baseline plus reconciled movements. An internal transfer contributes only when both legs are reconciled. Pending inflows/outflows and movements without a usable account remain separate; currencies are never combined.
 
 Extended `tests/finance-postgres-assertions.mjs` to exercise the actual read model against the disposable PostgreSQL acceptance client: reconciled paired transfer legs, pending account inflow/outflow, a separate EUR account, and an unallocated USD movement. Expected balances and pending/unallocated amounts are asserted independently. Source test authored but NOT_RUN; PostgreSQL, CI, browser and deployment acceptance remain NOT_VERIFIED. No production migration or data was touched.
-
-
-## 39. Current-main identity lifecycle correction — 2026-12-24
-
-This section supersedes §§32 and 32.1 above where they state that logout and browser session/CSRF restoration are source-wired. The 2026-12-24 current-main identity/session contract re-read is more recent and explicitly traces the active runtime, HTTP server, BFF and browser auth UI.
-
-- Login remains source-mounted through Event Core employee-login runtime.
-- Logout is **NOT WIRED**: the isolated employee-logout-http.mjs handler is not returned by login runtime; Event Core server does not import/pass it; HTTP server has no logout dispatch; Local Admin BFF route allowlist and Local Admin auth-route handling do not include /api/auth/logout; browser auth-ui.js has no sign-out action.
-- Browser session restore/CSRF rehydration is **NOT WIRED**: CSRF token is held in an in-memory module variable; no cookie restore or authenticated bootstrap endpoint rehydrates it after a hard reload.
-- Session store primitives revokeCurrentSession(), revokeAllSessions() and rotateSession() exist, but current HTTP surface does not expose them. Current runtime does not supply the authorization callback required by revokeAllSessions().
-- Employee credential repository source supports password reset/deactivation operations and session revocation/audit at repository level. This does not establish a complete administrator-facing employee lifecycle route or operational offboarding workflow.
-- MFA remains deferred for every first-slice role. The reserved route returns 404 mfa_deferred.
-
-**Corrected status:** LOGIN SOURCE-MOUNTED; LOGOUT NOT_WIRED; SESSION RESTORE NOT_WIRED; ADMIN REVOKE-ALL / OFFBOARDING HTTP NOT_WIRED; RUNTIME AND BROWSER ACCEPTANCE NOT_RUN. Do not rely on §§32–32.1 as current evidence for logout or reload restoration. This correction does not change owner policy or authorize implementation/testing.
-
-### Secret and runtime-configuration boundary
-
-The current runtime requires explicit Origin allowlist, Argon2id parameters, HMAC login-rate-limit secret and policy, session idle/absolute lifetimes, and login body-size limit. The .env.example file contains local sample values only. No production secret set, external secret manager, rotation cadence, key version overlap/rollover procedure, emergency revocation/recovery procedure or named operational owner was evidenced. Runtime configuration validation is not a secrets lifecycle. Production secret provisioning and rotation remain release gates.
-
-No tests, Actions, runtime, browser, PostgreSQL, migration, deployment or secret operation was performed. Product status remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
-
-
-## Current-main worker and notification availability correction — 2026-12-24
-
-This baseline is a dated source snapshot. The following entries in its initial tables are superseded for current main:
-
-- The Event Core package does not define npm scripts `start:worker` or `start:scheduler`. Worker and scheduler are separate Node entrypoint files; they are not automatically launched by HTTP and no accepted process supervisor/deployment configuration exists.
-- Worker source registers `system.noop.v1` and `calendar.meeting_reminder.v1`; this handler registry does not establish a deployed worker or generic workflow execution.
-- `crm-notification-repository.mjs` is source-present but not composed into `first-slice-crm-runtime.mjs`; current CRM HTTP, Local Admin BFF/server and app.js expose no notification route or inbox UI.
-- The notification repository queries calendar/workflow/receipt tables absent from active manifest 001–025. Calendar events/attendees and reminder notifications are deferred (035/036); workflow notification schema is deferred (032); `key_notification_receipts` is not defined in the active migration set.
-- The reminder handler writes only an in-app row to deferred schema; no email/push/provider adapter is present. Calendar event producer/runtime is not composed.
-- Current repository/product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Historical INTERNAL_ONLY labels are not current status.
-
-Use the current Implementation Catalog and Release Control for present wiring and task order. This addendum does not change any source, schema, route, permission or owner policy. No tests, Actions, runtime, browser, database, migration or deployment were run.
-
-## Current-main workflow producer and notification source correction — 2026-12-24 (G125)
-
-This correction supersedes §§15.1 and the earlier statement that all five enabled workflow triggers have same-transaction outbox producers. Current source inspection shows:
-
-- `manual-lead-repository.mjs`, `crm-repository.mjs` and `lead-assignment-repository.mjs` write canonical audit rows for the five registry events, but do not import/call the outbox repository or insert `key_workflow_trigger_outbox` rows.
-- `task.reassigned` is an audit event but is not in the five-entry workflow trigger registry or migration 040 allowlist.
-- The only outbox call site found outside the outbox repository/tests is `crm-showing-feedback-repository.mjs`; it is not composed by the current first-slice runtime and requires deferred outbox migration 040 plus deferred allowlist extension 064.
-- Outbox `enqueuePending` has no current runtime caller; worker has no trigger-dispatch or workflow-execute handler. Generic workflow trigger delivery remains NOT_OPERATIONAL.
-- Notification repository is a 14-branch derived read model, not an event dispatcher. It depends on deferred migrations 030/031/032/035/036 and showing columns from 054; its `Promise.all` means missing one dependency rejects the list. It is not composed or routed in current main.
-- Calendar event repository does enqueue 24h/1h reminder jobs on create/update in the same transaction, but it is not composed/routed by the current first slice. Worker handler only revalidates and inserts a deduplicated in-app reminder row; no external channel exists.
-
-**Correct status:** registered workflow triggers = AUDIT_EVENT_SOURCE_PRESENT / OUTBOX_APPEND_NOT_WIRED; property-feedback outbox = SOURCE_PRESENT / UNMOUNTED / DEFERRED_SCHEMA; notifications = SOURCE_PRESENT / NOT_MOUNTED / SCHEMA_INCOMPLETE; calendar reminder producer = SOURCE_PRESENT / NOT_REACHABLE_FROM_FIRST_SLICE; reminder handler = SOURCE_REGISTERED / IN_APP_ONLY. Active manifest remains 001–025. This is a static current-main correction; no source, SQL, route, policy or owner decision changed. No tests, Actions, worker, scheduler, database, migration, browser or deployment were run.
-
-## Current-main import/export surface correction — 2026-12-24 (G127)
-
-No general import/export capability is present in the inspected current Event Core/Local Admin application surface. CRM HTTP has no CSV/XLSX, bulk import/export or generated-file route; Local Admin's explicit BFF allowlist and authenticated UI have no corresponding route/control. No CSV parser, staging/preview/mapping, duplicate-review/merge, row-error report, import history or idempotent batch-commit pipeline was found. The local demo list endpoints return JSON pages, not data packages. XLSX attachment validation is not spreadsheet parsing.
-
-The attachment repository has a narrow `createDownload` signed-URL source method with parent-scope and availability checks plus audit, but it is not mounted in the first-slice runtime/HTTP/BFF and storage is disabled by default. Infrastructure portability guidance is not an implemented CRM export or verified recovery process. OPS-05 remains MISSING / NOT_IMPLEMENTED / NOT_AUTHORIZED. External consumers of legacy `responsible_id` and general retention/legal-hold/erasure policy remain separate open gates. Static review only; no code, route, data, tests, migration, database, export, import or deployment was run.
-
-## Current-main lead assignment and legacy-field correction — 2026-12-24 (G128)
-
-Migration 017 is part of active manifest 001–025 and creates lead/task assignment versions, append-only assignment history and idempotency command receipts. Current first-slice runtime composes the manager assignment runtime; CRM HTTP exposes the assignment preview/command route and Local Admin BFF allowlists it. The command writes `responsible_user_id`, task `assigned_to`, assignment history, command receipt and audit rows in one transaction. It does not dual-write `responsible_id` and does not append workflow outbox rows.
-
-Targeted source search under Event Core `server/src` and Local Admin `src` returned no `responsible_id` matches. Legacy text is defined in migration 001, read by migration 004 preflight, and used as a one-time backfill source in migration 004; it is preserved unchanged. Issue #45 remains OPEN because external BI/report/export/spreadsheet/warehouse/integration/SQL/operator consumers have not been checked by accountable owners. No production migration or legacy-field change is authorized.
-
-## Current-main global search status correction — 2026-12-24 (G137)
-
-The baseline table's `ЕСТЬ / НЕ ПРОВЕРЕНО` for global search means source code exists; it must not be interpreted as a mounted capability. Current main does not compose `crm-global-search-repository.mjs`, Event Core HTTP has no `/api/crm/search` route, Local Admin BFF has no allowlist pattern and current UI has no authenticated search caller. Correct runtime status is **SOURCE_PRESENT / NOT_MOUNTED / NOT_BFF_OR_UI_WIRED / NOT_ACCEPTED**.
-
-Dormant manager query removes CRM row predicates and exposes contact/task/interaction results beyond the current first-slice manager policy; interaction subtitles contain notes. Developer phone/email are search predicates but omitted from results, creating a FIELD-05 match/no-match side channel. The source interaction test expects UI patterns absent from current app.js and remains unrun. No runtime, test or policy acceptance is claimed.
-
-
-## Current repository/product status clarification — 2026-12-24
-
-The dated baseline and its feature-branch source findings are historical; the current-main notices above control. Any remaining `INTERNAL_ONLY` product label in the historical snapshot is not the current repository-visibility label. Repository is PUBLIC; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. For current capability and wiring status use the Main Implementation Catalog and Source Manifest; Release Control remains the sole active work order.
-
-## Current-main calendar and deal lifecycle boundary — 2026-12-24 (G154)
-
-The feature-branch baseline rows for Calendar/Showings, Deals/Lifecycle and Deal Document Register are historical branch evidence, not current-main capabilities. Current main's active Event Core manifest is 001–025. Migration 011 supplies the base key_deals table; lifecycle base migration 026 and handoff extension 061 remain deferred under sql/deferred/pr151/. Calendar event/reminder migrations 035/036 and deal document register migration 066 under sql/deferred/pr154/are also deferred. The current first-slice runtime does not compose calendar, deal-lifecycle or deal-document-register repositories; crm-http.mjs has no calendar, deal-lifecycle or deal-document routes, and Local Admin BFF/current UI has no matching paths. Calendar reminder handler source registration is not a calendar producer/runtime. Current status: BASE DEAL SCHEMA SOURCE/ACTIVE; DEAL LIFECYCLE, BOOKING, CALENDAR/SHOWING AND DOCUMENT REGISTER NOT MOUNTED / NOT ACCEPTED. This supplements §§39–G137 and does not change any business rule or migration. No database, migration, test, Actions, runtime or browser was run.
-
