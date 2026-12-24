@@ -334,3 +334,9 @@ Before code implementation, approve these choices:
 5. First code slice is immutable registry + consistency tests, with no route behavior changes.
 
 No implementation, tests, GitHub Actions, migrations, runtime validation or deployment were performed for this proposal.
+
+## Current-main contact object capability status — 2026-12-24 (G134)
+
+The shared CRM adapter, generic contact query, contact-leads widget and generic record route described in this registry remain target/design specifications, not current first-slice capability. Current main composes only the narrow `contact-scope-repository.mjs` for Event Core-only agent detail through an assigned lead; the route is not exposed by Local Admin BFF/UI. No generic `/api/crm/records`, contact list/search or contact-leads route is mounted.
+
+The dormant generic record and lead-relations repositories must not be treated as approved implementation. Their manager branches can project contact PII and, for lead relations, interaction notes/task descriptions; this conflicts with the current manager lead/contact separation. Before activating this registry path, require explicit owner policy, named action mapping, role/field projections, direct/list/related query scope parity and negative acceptance. This addendum changes implementation status only; it does not approve manager contact access or a generic contacts workspace.
