@@ -745,7 +745,7 @@ It is a traceability archive only. It is not a second Release Control and must n
 |---|---|
 | Active gate / item | §3C — owner-directed repository-wide inventory completion |
 | State | ACTIVE |
-| Last completed step | Classified global PR #151 positions 551–560 in §13.1EW. Positions 541–550 are in §13.1EV; 531–540 in §13.1EU. |
+| Last completed step | Classified global PR #151 positions 541–550 in §13.1EV. Positions 541–550 are in §13.1EV; 531–540 in §13.1EU. |
 | Evidence examined | Compare API page 55; all ten commit diffs; current-main stale-scan recovery module, background worker, attachment repository, content validator, scanner, recovery unit tests, PostgreSQL acceptance harness, migration manifest and deployment note. |
 | Changes made | Added §13.1EW to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
 | Key findings | Current main contains stale-scan recovery and background-worker scheduling, recovery unit tests, bounded OOXML XML-part memory and tombstone-first deletion. Donor PostgreSQL acceptance assertion at 555 is absent from current-main acceptance harness. Position 557's concurrency default of four conflicts with current-main one-scan safety cap. Positions 559–560 are empty/no-diff commits. |
@@ -795,7 +795,7 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Last completed step | Classified global PR #151 positions 571–580 in §13.1EY. Positions 561–570 are in §13.1EX; 551–560 in §13.1EW. |
 | Evidence examined | Compare API page 57; all ten commit diffs; current-main attachment repository, S3 adapter, scanner, scan-gate tests and S3 adapter tests. |
 | Changes made | Added §13.1EY to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
-| Key findings | Current main contains scan-safe deletion and ETag-bound HEAD/GET/promotion controls with tests. Donor positions 573–576 raise concurrency to two; current main retains one active full processing pipeline per process. |
+| Key findings | Current main contains scan-safe deletion and ETag-bound HEAD/GET/promotion controls with tests. Donor positions 563–566 raise concurrency to two; current main retains one active full processing pipeline per process. |
 | Dispositions | Keep positions 571–572 and 577–580; reject the concurrency increase and its matching test/documentation expectations at 573–576. |
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 581–590 from Compare API page 58, then continue sequentially through 717. |
@@ -845,4 +845,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Dispositions | Keep source/unit tests/OOXML bound/one-scan cap/tombstone ordering; defer donor PostgreSQL test pending schema and authorization; no-op for empty commits 559–560. |
 | Verification | Static source/commit inspection only. No tests, Actions, PostgreSQL, migrations, worker, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 561–570 from Compare API page 56, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 25: PR #151 index reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Correction | Reconciled the attachment sequence against exact Compare API pages and SHA order. Canonical mapping: §13.1EU = 531–540 (page54); §13.1EV = 541–550 (page55); §13.1EW = 551–560 (page56); §13.1EX = 561–570 (page57); §13.1EY = 571–580 (page58); §13.1EZ = 581–590 (page59). Removed duplicate/mislabelled tables and shifted position labels to the verified global commit sequence. The two-scan intermediate commits are 563–566, not 573–576. |
+| Last completed step | Classified global PR #151 positions 581–590 in §13.1EZ. |
+| Evidence examined | Rechecked Compare API pages 54–59 with `per_page=10`; confirmed commit SHA sequence for each ten-commit range. Verified position 590 (`9c24409`) has the same tree SHA as its parent and is an empty/no-diff commit. |
+| Changes made | Rebuilt §13.1EU–EZ with the correct SHA-to-position mapping, removed duplicate EY/EZ tables, moved the scan-safe deletion/concurrency proposal batch into §13.1EX, and moved the single-scan/OOXML batch into §13.1EZ. Corrected the concurrency range to 563–566. No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Current findings | Current main preserves one full attachment-processing pipeline per process. Positions 563–566 are an intermediate two-scan proposal and are superseded by later single-scan commits. ETag-bound object promotion, object-replacement protection, OOXML root checks and single-scan tests are present in source. Attachment runtime/HTTP/UI/schema/provider gates remain open. |
+| Next action | Inventory global PR #151 commit positions 591–600 from Compare API page 60, then continue sequentially through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
