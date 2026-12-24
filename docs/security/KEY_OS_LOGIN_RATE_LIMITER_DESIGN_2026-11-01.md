@@ -71,3 +71,14 @@ Do not mount login routes until:
 - end-to-end tests cover hostile Origin, CSRF, session and abuse-control behavior.
 
 KEY OS remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+## Current-main reconciliation — 2026-12-24
+
+The opening current-status note supersedes the original pre-mount stop condition below for internal source composition only:
+
+- The shared PostgreSQL-backed limiter, migration 016, tests and employee-login runtime composition are present in current main. Password login is source-mounted in the internal Event Core candidate; this does not establish runtime or production acceptance.
+- The original instruction “Do not mount login routes until…” is historical. The remaining gates still apply before external/production exposure: approved thresholds and HMAC secret provisioning/rotation, trusted client-IP/proxy model, cleanup scheduling/ownership, monitoring/alerting, PostgreSQL acceptance and actual HTTP Origin/CSRF/session/abuse tests.
+- pruneExpired() remains a bounded maintenance method with no scheduled cleanup job. Do not infer automatic cleanup from the method's presence.
+- No limiter thresholds, HMAC production secret, proxy topology or maintenance schedule have been approved or provisioned. No tests, Actions, runtime, database, migration or deployment were run.
+
+**Disposition:** KEEP as the rate-limiter design and operations checklist. Treat original pre-mount wording as historical; keep production stop conditions.
