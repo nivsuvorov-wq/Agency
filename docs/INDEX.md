@@ -73,3 +73,8 @@
 
 - [Archive README](../archive/README.md) — происхождение и назначение архивных материалов.
 - Датированные документы и audit snapshots сохраняются для provenance. Старый статус, branch SHA или рекомендация не считаются текущими без сверки с Release Control и current `main`.
+
+
+## Примечание о Source Manifest — 2026-12-24
+
+KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json is a dated machine-readable snapshot with its own snapshot_date and audited_commit, not a live mirror regenerated on every documentation commit. Its tracked-file counts and provenance fields must be interpreted at that exact audited commit. Later document-only inventory and Release Control updates do not automatically refresh the JSON. Use Release Control for active work order, Repository Cleanup Inventory for later repository/PR provenance, and exact current-main source reads plus Implementation Catalog for present wiring.
