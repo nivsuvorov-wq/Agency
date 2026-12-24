@@ -7532,3 +7532,19 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch result:** all 17 divergent non-PR-head branches now have a file-level disposition. The five ancestor-only refs and 22 backup refs have no unique commits ahead of main and remain preserved pending owner retention decisions. PR #204 remains OPEN / DRAFT (63 commits, 27 changed paths); its AP-01 SQL remains deferred and active manifest remains 001–025.
 
 **Next action:** continue the existing Release Control PR inventory with PR #81; then resume the still-open closed-unmerged PR and remaining repository-object reconciliation without restarting earlier completed ranges.
+
+
+## 13.1G37. PR #81 — minimum deal and cash register specification (2026-12-24)
+
+- PR #81: CLOSED / UNMERGED on 2026-11-01; three single-parent commits and three changed paths. Base SHA `ad2811ba2dad3a3231d7e9bca5f43e32ff610016`; head `2e86583874748e2279670a9a9f085dfd3bea4893`. The branch is three commits ahead / 7,317 behind current main; merge base remains the PR base.
+- Linear commit sequence: `cccc2bbb` creates the minimum deal/cash-register specification and finance README link; `4428e7c` refines the finance README link; `2e86583` adds the finance section to the docs index.
+- All three paths are represented in current main with evolved blobs:
+  - `docs/finance/MINIMUM_DEAL_AND_CASH_REGISTER_SPEC.md`: PR blob `1c152ebb`, current-main blob `1c2ca7da`. Current version is 170 lines versus 166 on the PR branch. It preserves the three-register structure but adds separate commission receipts before refunds, refunds/storno, net actual receipts, protection against double-deducting refunds, operation categories and agent/expense IDs, manual handling of partial receipts pending an owner rule, and clearer monthly commission-tier treatment. The PR branch is a less complete predecessor.
+  - `docs/finance/README.md`: PR blob `8de43ae1`, current-main blob `a4303f98`. Current main expands the CFO Cockpit/finance model source map and preserves the unapproved status of the minimum register.
+  - `docs/INDEX.md`: PR blob `3e88d09a`, current-main blob `f8256ef0`. Current main has a curated navigation map subordinate to Release Control; do not restore the PR-era index.
+- **Decision: KEEP CURRENT MAIN; KEEP PR #81 AS HISTORICAL PROVENANCE; NO CHERRY-PICK / NO MERGE.** The branch contains no missing path or unique operational capability. The minimum register remains a project specification, **NOT OWNER-APPROVED**; it is not a live spreadsheet, accounting system, verified financial model or evidence of actual deals/cash movements.
+- **Acceptance:** static PR metadata, exact three-commit ancestry/diffs, current-main tree/blob and document comparison only. No tests, Actions, finance import, bank data, runtime or deployment was used.
+
+**Batch result:** PR #81 is reconciled. All three paths are present in current main in evolved form; no branch content needs reapplication. Preserve the closed branch pending the repository-wide retention decision.
+
+**Next chronological action:** inspect PR #82 and continue ascending; retain the separate pending review of the remaining closed-unmerged PR set.
