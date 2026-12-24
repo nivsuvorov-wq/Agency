@@ -543,3 +543,7 @@ Opaque reference и UUID не являются security boundary. Любой end
 Это утверждение разрешает только high-level product design. Точные CRM-поля и enum, критерии переходов, KPI-формулы, permissions, legacy mapping, миграция, API/UI mutations и automation остаются неутверждёнными. Не выполнять stage mutation, Kanban drag/drop, миграцию или автоматическое продвижение стадии до закрытия оставшихся D-INT-06 gates.
 
 **Связанные доказательства:** decision brief `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md` §15 и `docs/research/KEY_OS_SHOWING_PROCESS_AND_EXISTING_PRIMITIVES_AUDIT_2026-12-12.md` §1.
+
+## Current-main implementation boundary — 2026-12-24 (G162)
+
+The owner-approved high-level funnel direction recorded above is product-design guidance only. It does not mean the proposed work_state, commercial_status, lifecycle event graph, transitions or commands are implemented. Current main has no dedicated lead status-transition route or UI; manual create accepts only its initial legacy status allowlist, and descriptive lead PATCH does not mutate status. The owner-approved dimensions and high-level funnel do not approve enum values, field mapping, permissions, lifecycle transition graph, migration or Kanban mutations. Current implementation boundary is Release Control §13.1G157 and the Main Implementation Catalog. Keep this proposal as design provenance; do not implement from it without an explicit active Release Control item.
