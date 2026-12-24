@@ -141,3 +141,13 @@ See `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md` 
 The Local Admin agent path is lead record → «Подбор» tab → `renderBuyerMatching()`. Existing controls include budget min/max, payment_methods, mortgage_preferred, desired_move_in and notes; the save handler uses the existing buyer-matching PUT endpoint. The repository persists only these existing requirement fields. No dedicated financial readiness or provenance record exists.
 
 The budget range participates in property suggestions; payment method and mortgage preference do not. Suggestion score is a property criteria match (city, district, budget, rooms, area), not financial readiness or likelihood to buy. The UI copy should state this explicitly. See `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_LOCAL_ADMIN_UI_AUDIT_2026-12-12.md` for line-level source findings and a minimal UI-only proposal. Static inspection only; no runtime validation and no code change.
+
+### Contact identity and deduplication current-main correction — 2026-12-24 (G131)
+
+The previous summary that manual intake simply normalizes and serializes contact identity is incomplete. Two composed writers differ materially:
+
+- Provider ingress auto-attaches a lead to one matching contact; phone/email resolving to different contacts returns 409 without a durable review case. Differing non-empty contact fields are stored in `raw_metadata.contactConflicts` (PII duplication).
+- Manual purchase intake rejects any existing phone/email match before creating a contact/lead. It creates no provisional contact or review case.
+- The safer contact-point/review-case implementation remains isolated under `spikes/contact-identity-review`; it is not the canonical writer, migration or mounted queue.
+
+Therefore contact identity remains PARTIAL / INCONSISTENT / NOT RELEASE ACCEPTED. The approved no-silent-attach/manual-review invariant is not satisfied consistently. A-19–A-22 remain NOT RUN; do not claim end-to-end deduplication acceptance.
