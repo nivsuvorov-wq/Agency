@@ -195,3 +195,18 @@ The active first-slice runtime does not compose generic record or relation repos
 However, activation would require a new field-policy review: dormant `crm-record-scope-repository.mjs` includes contact name/phone/email in an active-manager-wide projection; `lead-relations-scope-repository.mjs` and `record-relation-repository.mjs` also return contact phone/email for manager principals. This is broader than the current owner-approved manager lead projection, which omits contact PII. Agent visibility must continue to be checked independently on both relation endpoints. Dormant relation add/remove also lacks an append-only audit event in the inspected repository; created-link metadata alone does not retain removals.
 
 Do not treat these as live leaks or as approved manager access. Keep them SOURCE_ONLY / NOT_COMPOSED / NOT_ROUTED. Before exposure require explicit owner approval for manager contact PII, exact source/target scope, relation mutation action, immutable audit/retention, schema migration ordering and response minimization. No data, code or policy was changed.
+
+## Current-main contact relationship and linked-record projection classification — 2026-12-24 (G134)
+
+| Data path | Fields / scope | Current status | Classification / handling |
+|---|---|---|---|
+| Agent contact detail | `id,name,phone,email,created_at,updated_at`; active agent with at least one currently assigned lead | Event Core-only route; not BFF/UI standalone | Direct contact PII; narrow assigned-lead scope. Attribution and raw metadata excluded. |
+| Shared contact | Same contact linked to leads assigned to different agents | Source-authored PostgreSQL acceptance: each assigned agent can read contact; unrelated agent cannot; each lead remains separately scoped | Shared identity by current EXISTS rule; do not infer cross-lead visibility from shared contact visibility. |
+| Manager lead list/detail | Lead fields and assignment metadata; no contact ID/name/phone/email | Composed and routed | Preserve minimized projection; agency-wide lead read does not grant contact data. |
+| Agent task read | Task fields include `contact_id` and `lead_id`; no contact name/phone/email | Composed and routed; task assignee OR current lead owner | Stable linkable identifier / personal-data-linked metadata, not anonymous. Task visibility does not grant linked lead/contact detail. |
+| Lead relations repository | Manager branch can return contact name/phone/email, interaction notes, task descriptions and deal metadata | Source-only; not composed/routed | Dormant overbroad projection. Do not mount before explicit manager/field policy and minimization. |
+| Generic record scope | Manager contact list/detail projection and related contact name/phone/email; task descriptions and interaction notes | Source-only; not composed/routed | Dormant overbroad projection. Related-field queries must receive the same field/record policy as direct reads. |
+
+The direct Event Core contact-detail route still lacks the named `contact.read.via_assigned_lead` action gate; repository SQL role/assignment scope exists. Record this as action-map consistency gap, not as absent row scope. The Local Admin BFF does not expose the route.
+
+**Policy boundary:** no manager contact detail/search, interaction-note or task-description visibility is inferred from manager agency-wide lead access. Generic record and lead-relations source modules remain dormant; their manager projections are not approved. No source, field mask, permission or data was changed. Test specifications were not run; database migration application state remains unknown.
