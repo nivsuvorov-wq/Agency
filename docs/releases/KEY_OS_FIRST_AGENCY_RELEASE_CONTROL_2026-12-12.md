@@ -1221,3 +1221,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, browser, API runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 681–690 from Compare API page 68, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 34)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Canonical mapping | §13.1FC controls: page 65 = positions 641–650; page 66 = positions 651–660; page 67 = positions 661–670. The existing §13.1FG block that labels page-65 S3-factory SHAs as positions 651–660 is misnumbered and must not be treated as a separate batch. |
+| Last completed step | Classified global PR #151 positions 651–660 in §13.1FH. Positions 641–650 are covered by the page-65 sequence; 631–640 by §13.1FF; 621–630 by the canonical page-63 sequence. |
+| Correction to prior checkpoint | The earlier checkpoint that labelled page 65 as positions 651–660 is superseded. Page 65 is 641–650; page 66 is 651–660. Use exact SHA sequence and §13.1FC mapping. |
+| Evidence examined | Compare API page 66; all ten commit diffs; current-main product/architecture/PR151 inventory docs, deal lifecycle repository/tests, CRM HTTP/runtime, active migration manifest and deferred migrations 056/060. |
+| Changes made | Added §13.1FH to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Developer-handoff scope and optional signed-contract evidence are reflected in current-main docs and repository/unit-test source. The repository is not composed in the active runtime, HTTP endpoint is absent, and migrations 056/060 remain deferred. Page-65 S3 factory section was misnumbered; current main still lacks server S3 wiring/dependencies/provider. |
+| Dispositions | Keep product rule and optional-evidence repository/unit test; retain HTTP route/test as donor-only; preserve deferred migrations; do not claim S3 wiring from donor documentation. |
+| Verification | Static source/diff/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 661–670 from Compare API page 67, using §13.1FC mapping. Continue through 717 without restarting prior audits. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
