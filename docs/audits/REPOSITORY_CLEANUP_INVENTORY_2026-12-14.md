@@ -7431,12 +7431,18 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 - The substantive specification was refined and re-based by PR #95, not merged from this PR. PR #95's exact current-main spec blob is `1c2ca7da91c4b5d6aad3d61ec40e09723730f036`; current finance README is evolved and retains the spec link. Current `docs/INDEX.md` is a curated technical index and no longer contains PR #81's finance reading-order item; the spec remains discoverable through the finance README. Do not restore the old index blob.
 - **Decision: KEEP PR #81 as superseded provenance; no cherry-pick.** Its useful content is carried in the refined PR #95 specification. The specification remains a draft, not owner-approved, a live workbook, a financial model or authority to calculate/payout commissions. Legal recipient/entity, tax treatment, partial receipts, refunds after agent payout and related contract questions remain unresolved.
 
+
+**Commit-level supplement:** the three linear commits are `cccc2bbb` (create the specification and finance README link), `4428e7c` (refine the finance README link) and `2e86583` (add the finance reading-order item to the index). Current main represents all three paths in evolved form: the spec blob is `1c2ca7da` versus PR blob `1c152ebb` and expands the three-register structure with separate gross receipts/refunds/net receipts, anti-double-deduction handling and manual partial-receipt review; finance README blob is `a4303f98` versus PR blob `8de43ae1`; curated index blob is `f8256ef0` versus PR blob `3e88d09a`. PR #95 is the actual refined integration point.
+
 ## 13.1G38. PRs #82–#83 — session context and technical PR route documentation (2026-12-24)
 
 - PR #82: CLOSED / MERGED; three single-parent documentation commits, three paths (`docs/INDEX.md`, `docs/WORKING_AGREEMENT.md`, `docs/architecture/REPOSITORY_STATUS.md`). Merge `aa25eca93a4af3394827ece324b8adf2ad78f9f3` is an ancestor of current main (7,311 ahead / 0 behind).
 - PR #83: CLOSED / MERGED; one single-parent documentation commit, the same three paths. It rebased the context/PR map after #69/#71 and superseded the stale queue snapshot from #82. Merge `d1cb0da8973115d0a2ba5c7668dc237fceaa7` is an ancestor of current main (7,308 ahead / 0 behind).
 - All six PR path entries are present with evolved current-main blobs. Later PR #86 removed duplicated context-loading text; later repository-status and index updates supersede both old PR snapshots. The surviving Working Agreement keeps one context-loading procedure and Release Control as the sole active queue.
 - **Decision: KEEP** current evolved index, Working Agreement and repository status. Historical PR queue details are provenance only; do not restore the earlier versions or create another queue.
+
+
+**Commit-level supplement:** PR #82's three commits are `bf92b2f` (context-loading rules), `94037f1` (Working Agreement entrypoint) and `06497b5` (technical PR map); merge `aa25eca93a4af3394827ece324b8adf2ad78f9f3`. PR #83 is one single-parent commit `045b9d4d32e3090bd1183907f34ef0dcf1178eaf); merge `d1cb0da8973115d0a2ba5c766c808dc237fceaa7`. For #82, current blob pairs are INDEX `85479dbd → f8256ef0`, Working Agreement `592065fb → ab51b86f`, Repository Status `8b1c5aa1 → 697e3281`; for #83 they are INDEX `574c04ba → f8256ef0`, Working Agreement `184af9b0 → ab51b86f`, Repository Status `61e74d9f → 697e3281`. All are evolved; no path is missing.
 
 ## 13.1G39. PRs #84–#88 — mutation-integrity ordering, route guards and D-04 source status (2026-12-24)
 
@@ -7533,111 +7539,3 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 
 **Next action:** continue the existing Release Control PR inventory with PR #81; then resume the still-open closed-unmerged PR and remaining repository-object reconciliation without restarting earlier completed ranges.
 
-
-## 13.1G37. PR #81 — minimum deal and cash register specification (2026-12-24)
-
-- PR #81: CLOSED / UNMERGED on 2026-11-01; three single-parent commits and three changed paths. Base SHA `ad2811ba2dad3a3231d7e9bca5f43e32ff610016`; head `2e86583874748e2279670a9a9f085dfd3bea4893`. The branch is three commits ahead / 7,317 behind current main; merge base remains the PR base.
-- Linear commit sequence: `cccc2bbb` creates the minimum deal/cash-register specification and finance README link; `4428e7c` refines the finance README link; `2e86583` adds the finance section to the docs index.
-- All three paths are represented in current main with evolved blobs:
-  - `docs/finance/MINIMUM_DEAL_AND_CASH_REGISTER_SPEC.md`: PR blob `1c152ebb`, current-main blob `1c2ca7da`. Current version is 170 lines versus 166 on the PR branch. It preserves the three-register structure but adds separate commission receipts before refunds, refunds/storno, net actual receipts, protection against double-deducting refunds, operation categories and agent/expense IDs, manual handling of partial receipts pending an owner rule, and clearer monthly commission-tier treatment. The PR branch is a less complete predecessor.
-  - `docs/finance/README.md`: PR blob `8de43ae1`, current-main blob `a4303f98`. Current main expands the CFO Cockpit/finance model source map and preserves the unapproved status of the minimum register.
-  - `docs/INDEX.md`: PR blob `3e88d09a`, current-main blob `f8256ef0`. Current main has a curated navigation map subordinate to Release Control; do not restore the PR-era index.
-- **Decision: KEEP CURRENT MAIN; KEEP PR #81 AS HISTORICAL PROVENANCE; NO CHERRY-PICK / NO MERGE.** The branch contains no missing path or unique operational capability. The minimum register remains a project specification, **NOT OWNER-APPROVED**; it is not a live spreadsheet, accounting system, verified financial model or evidence of actual deals/cash movements.
-- **Acceptance:** static PR metadata, exact three-commit ancestry/diffs, current-main tree/blob and document comparison only. No tests, Actions, finance import, bank data, runtime or deployment was used.
-
-**Batch result:** PR #81 is reconciled. All three paths are present in current main in evolved form; no branch content needs reapplication. Preserve the closed branch pending the repository-wide retention decision.
-
-**Next chronological action:** inspect PR #82 and continue ascending; retain the separate pending review of the remaining closed-unmerged PR set.
-
-
-## 13.1G47. PR #96 — CFO Cockpit finance workstream selection (2026-12-24)
-
-- PR #96: CLOSED / MERGED; three single-parent documentation commits and three paths (`docs/INDEX.md`, `docs/finance/CFO_COCKPIT_REBUILD_SPEC.md`, `docs/finance/README.md`). Merge `b1967660132cc21acab45934de6ff3c227a0c0fe` is an ancestor of current main (7,298 ahead / 0 behind).
-- Selects CFO Cockpit as the finance-dashboard workstream, retains version 4 as an archived UI reference, and defines a rebuild specification covering canonical data sources, deal/cash/expense/partner registers, metrics, MVP screens and implementation sequence. It explicitly rejects demo values as financial facts and leaves tax/net-profit automation and partial receipts/refunds gated.
-- All three current-main paths are evolved. The current index is a curated technical map; finance workstream detail remains in the finance README and rebuild specification.
-- **Decision: KEEP** current evolved finance specification and README. Workstream selection is not evidence that the dashboard is production-ready, connected to real bank/client data or authorized for payouts.
-
-## 13.1G48. PR #97 — CFO Cockpit calculation kernel v0.1 (2026-12-24)
-
-- PR #97: CLOSED / MERGED; 13 single-parent commits and five paths. Merge `b48dc966887d943a59571bd93e59b2b47c5a6d28` is an ancestor of current main (7,297 ahead / 0 behind).
-- Adds a UI-independent finance kernel with cash-summary, deal-ledger and monthly agent-compensation calculations; 21 synthetic-data regression scenarios; a dedicated finance-kernel workflow; and linked specification/README updates. The initial contract blocks calculation when evidence is insufficient, distinguishes expected from received commission, handles refunds and internal transfers, and treats guarantee as a floor rather than an additive amount.
-- All five paths are present with evolved current-main blobs: workflow, rebuild spec, finance README, kernel and kernel tests. No changed path is absent.
-- PR records historical Actions run #1 as successful, 21/21 tests. This is exact historical PR evidence, not a rerun in this inventory.
-- **Decision: KEEP** current kernel, tests, workflow and evolved documentation. At this stage the kernel was not connected to the archived JSX or real data; it did not provide tax, P&L, expense-obligation accounting or real payout execution.
-
-## 13.1G49. PR #98 — CFO Cockpit demo-metric cleanup proposal (2026-12-24)
-
-- PR #98: CLOSED / UNMERGED; ten single-parent commits, two changed paths, no merge. Its head `87f16a8a46e567e5fa22f4c4d9c5a769cb362fc8` is not an ancestor of current main; compare shows 7,297 commits ahead / 10 commits behind, with PR #97 merge `b48dc966887d943a59571bd93e59b2b47c5a6d28` as merge base.
-- The branch attempted to edit archived `KEYCFOCockpit-4.jsx` to remove unsupported demo tax, cash, net-profit, ROMI, plan-target and payout claims, and added a proposed `CFO_COCKPIT_DATA_CONTRACT.md`.
-- Neither PR #98 blob was merged. The current archived JSX retains its pre-PR #98 blob from the canonical archive history; the PR's cleanup patch is absent. The current data-contract path exists but is independently represented by later main commits beginning with `417e81f3e02bfec3b7c4bdb1e435c0edd69e6a42` and subsequent finance-integrity updates; its current blob differs from PR #98's proposed blob. Do not treat file-path presence as acceptance of PR #98.
-- PR's own close rationale is retained: the archived JSX remains an immutable UI reference; the active rebuild direction is the current spec/kernel, and the duplicate data-contract proposal was not imported from this branch.
-- **Decision: KEEP branch as closed-unmerged provenance; NO CHERRY-PICK.** Preserve the archive reference. Current finance source-of-truth and data-contract documents govern; no PR #98-specific changes are integrated.
-
-## 13.1G50. PR #99 — CFO kernel agent isolation and unallocated-movement gates (2026-12-24)
-
-- PR #99: CLOSED / MERGED; ten single-parent commits and four paths. Merge `581654710791274b9a88006df3c7665c3cf0ed9d` is an ancestor of current main (7,296 ahead / 0 behind).
-- Isolates each agent's compensation calculation from other agents' receipts; blocks automatic calculation on unallocated/unreconciled receipts or refunds, payouts without an agent ID, and payouts without a compensation month; scopes malformed-payout review to the relevant period. Adds regression tests and specification/README updates.
-- All four paths (kernel, tests, rebuild spec, finance README) are present with evolved current-main blobs.
-- PR records historical Actions run #12 as successful, 25/25 tests. This is not a test rerun in this inventory.
-- **Decision: KEEP** current evolved kernel/tests and documentation. These are deterministic calculations and evidence gates, not a bank import, accounting ledger or production payout workflow.
-
-## 13.1G51. PR #100 — CFO kernel expense-obligation ledger (2026-12-24)
-
-- PR #100: CLOSED / MERGED; ten single-parent commits and four paths. Merge `02592588c7f81fe4c5f332f590ea1562059ede78` is an ancestor of current main (7,295 ahead / 0 behind).
-- Adds `calculateExpenseLedger` for planned, accrued, paid and cancelled obligations; supports partial payments and carried balances; validates currency/period, payment reconciliation and expense allocation; excludes contradictory statuses, FX mismatches and unallocated payments from confirmed totals; separates direct deal expenses from general overhead. Adds regression coverage and finance documentation updates.
-- Current-main comparison: kernel and test blobs are exact PR matches; rebuild spec and finance README are evolved. All four paths are present.
-- PR records historical Actions run #19 as successful, 34/34 tests. This is historical exact-PR evidence only; no tests or Actions were run in this inventory.
-- The kernel is not an accounting P&L, does not establish tax treatment, and is not connected to production bank import or real payouts. **Decision: KEEP** the exact kernel/test implementation and current evolved documentation.
-
-**Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge metadata, ancestry comparisons, current-main recursive tree/blob comparisons and targeted path-history inspection for PRs #96–#100. The four merged PRs contain 36 single-parent commits; PR #98's ten commits remain closed-unmerged provenance. No tests or GitHub Actions were run or rerun; historical CI evidence is noted only from the PR records. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, workflow, config, PR, branch or ref was changed.
-
-**Batch result:** PRs #96, #97, #99 and #100 are reconciled. PR #98 remains closed-unmerged with no PR-specific content integrated; its proposed data-contract path was independently developed on main and its archive JSX change was not adopted. Continue with PR #101.
-
-
-## 13.1G38. PR #82 — session context and technical PR integration map (2026-12-24)
-
-- PR #82: CLOSED / MERGED 2026-11-01; three single-parent commits and three changed paths. Linear commits: `bf92b2f` (session context loading rules), `94037f1` (Working Agreement entrypoint), `06497b5` (technical PR dependency/integration map). Merge commit `aa25eca93a4af3394827ece324b8adf2ad78f9f3` is an ancestor of current main (7,318 commits ahead / 0 behind at verification).
-- All three paths remain in current main with later/evolved blobs:
-  - `docs/INDEX.md`: PR blob `85479dbd`; current main `f8256ef0`. Current index is a curated navigation map, identifies Release Control as the only active queue, and links the current catalog, manifest, inventory, audits and decisions. Do not restore the PR-era index or its old reading order.
-  - `docs/WORKING_AGREEMENT.md`: PR blob `592065fb`; current main `ab51b86f`. Current version is a shorter technical operating agreement: one active Release Control item, no parallel backlogs/repeated audits, explicit authorization boundaries, verification states and no unapproved branch/PR/ref operations. The PR's long business-first priority list and session-loading section are historical context; the current index, Release Control and agreement carry the operative session-start and source-of-truth rules in their evolved form. Do not overwrite the current agreement with the larger PR branch version.
-  - `docs/architecture/REPOSITORY_STATUS.md`: PR blob `8b1c5aa1`; current main `697e3281`. The PR's §11.10 queue snapshot is tied to main `ad2811ba` and old #69/#71 candidate heads; it is historical, not a current PR queue or readiness authority. Current main's much later status document and Release Control supersede it.
-- **Decision: KEEP CURRENT MAIN; KEEP PR #82 AS MERGED HISTORY; NO CHERRY-PICK / NO RESTORATION.** No unique path is missing. The PR's useful process principles are represented in evolved current documentation; its stale queue and old status assertions must not be reintroduced.
-- **Acceptance:** static PR metadata, exact commit ancestry, changed-file list and current-main blob/document comparison only. No tests or Actions were run; no source, SQL, manifest, workflow, runtime or deployment was changed.
-
-**Batch result:** PR #82 is reconciled; all three paths remain in main in evolved form. No content reapplication is required.
-
-**Next chronological action:** inspect PR #83 and continue ascending; retain the remaining closed-unmerged PR review as a separate unfinished inventory stream.
-
-
-## 13.1G39. PR #83 — session-context and PR-queue documentation refresh (2026-12-24)
-
-- PR #83: CLOSED / MERGED 2026-11-01; one single-parent commit `045b9d4d32e3090bd1183907f34ef0dcf1178eaf`, three changed paths. Merge commit `d1cb0da8973115d0a2ba5c766c808dc237fceaa7` is an ancestor of current main (7,319 commits ahead / 0 behind at verification).
-- The PR rebases the PR #82 context-loading/technical-queue material onto the post-#69/#71 main and updates three documentation paths. All three are present in current main with later/evolved blobs:
-  - `docs/INDEX.md`: PR blob `574c04ba`; current main `f8256ef0`. Current index replaces the PR-era reading order with a curated map, explicitly establishes Release Control as the sole active queue, and links current catalog/manifest/inventory evidence.
-  - `docs/WORKING_AGREEMENT.md`: PR blob `184af9b0`; current main `ab51b86f`. Current agreement retains the operative controls in a concise form: one active Release Control item, verify current main/evidence/open PRs, no parallel backlogs, explicit test/CI status, and no unauthorized merge/ref/production actions. The branch's expanded business-first workflow and session-context checklist are historical; do not overwrite the current agreement with the larger branch version.
-  - `docs/architecture/REPOSITORY_STATUS.md`: PR blob `61e74d9f`; current main `697e3281`. The branch refreshes the old #69/#71 state and records a dated technical queue; current main is much later and has a substantially evolved status history. Use Release Control and current live GitHub state, not the PR's 2026-11-01 queue snapshot.
-- **Decision: KEEP CURRENT MAIN; KEEP PR #83 AS MERGED HISTORY; NO CHERRY-PICK / NO RESTORATION.** No missing changed path or unique runtime capability. The context-loading principles are represented in evolved current controls; the PR-era queue is historical.
-- **Acceptance:** static PR metadata, commit ancestry, changed-file list and current-main blob/document comparison only. No tests, Actions, runtime, database, migrations or deployment were run.
-
-**Batch result:** PR #83 is reconciled. All three paths remain in current main in evolved form; no reapplication is required.
-
-**Next chronological action:** inspect PR #84 and continue ascending. Preserve the remaining closed-unmerged PR review as a separate pending stream.
-
-
-## 13.1G40. PR #84 — mutation request-integrity ordering before task action authorization (2026-12-24)
-
-- PR #84: CLOSED / MERGED 2026-11-01; two single-parent commits and two changed paths. Commits: `2e4e73481d28e3908bd241ad8234b3c7368a11a4` (move request-integrity verification before action policy) and `1ecb5e1641e7554e1b9f55f8c52dd8e20bb50068` (regression test). Merge commit `28fa8f47c4ab4db8b3f7193500aedbf294d7c731` is an ancestor of current main (7,320 commits ahead / 0 behind at verification).
-- Changed paths and current-main comparison:
-  - `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs`: PR blob `ed25ecf6`; current main `78342539`. The current task-status PATCH handler retains the intended order: validate request integrity, then call named `task.status.complete/cancel` authorization, then write through the scoped repository. Current main has evolved error handling that preserves a 503 from the integrity dependency rather than converting every thrown error into a generic rejection.
-  - `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs`: PR blob `441fc03d`; current main `66ab0e62`. The regression assertion remains: a rejected integrity guard results in zero calls to the action authorizer, and no repository write occurs.
-- **Decision: KEEP CURRENT MAIN; KEEP PR #84 AS MERGED HISTORY; NO REAPPLICATION.** The task-status request-integrity ordering and regression assertion are present in current main. This is candidate-handler behavior only; it does not prove that the CRM handler is mounted or that the host's CSRF/Origin guard is configured in production.
-
-### Adjacent current-main ordering finding — separate follow-up, not part of PR #84
-
-Static inspection of current `crm-http.mjs` also finds two catalog write branches where `authorizeAction(principal, 'catalog.manage')` is called before `verifyMutationRequest`: item `PATCH /api/crm/catalog/{developers|projects|properties}/{id}` (around lines 79–82) and collection `POST /api/crm/catalog/{developers|projects|properties}` (around lines 113–116). The manual-lead create, assignment, interaction, buyer-requirement/shortlist and task-status mutation paths inspected in the same file place request-integrity verification before action authorization. The catalog ordering is a separate consistency gap to audit before any catalog route activation; PR #84 did not change those branches. No source fix is authorized or applied in this inventory step.
-
-**Acceptance:** static PR metadata, two-commit ancestry/diff, current-main source/test reads and mutation-order inspection only. No tests, Actions, runtime, browser, database or deployment was run.
-
-**Batch result:** PR #84 is reconciled. Both changed paths are present in current main in evolved form; the task-status ordering remains. A separate catalog write-order follow-up is recorded without changing code.
-
-**Next chronological action:** inspect PR #85 and continue ascending; keep the adjacent catalog ordering item in the existing security/HTTP boundary follow-up inventory.
