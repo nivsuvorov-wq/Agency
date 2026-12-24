@@ -151,3 +151,11 @@ The lifecycle contract's proposed role table says both managers and agents can v
 - Do not infer contact, phone/email, notes, tasks or full history access from manager lead-read scope.
 
 Until decided, do not implement a manager exchange queue or manager claim/override. Update the lifecycle role table and Issue #50 together when the owner decides.
+
+## Current-main assignment and legacy-field gate correction — 2026-12-24 (G128)
+
+- **G8 / Issue #45 remains OPEN.** Current Event Core source uses `responsible_user_id`; targeted application-source search found no runtime reads/writes of legacy `responsible_id` after lead creation. This does not inspect external BI, scheduled reports, spreadsheets, CSV/XLSX exports, warehouses, integrations, scripts, ad-hoc SQL or operator procedures. Preserve the legacy field unchanged until accountable external operators complete the worksheet and owner reviews evidence.
+- **G9 / Issue #34 implementation status has advanced.** Migration 017 is in active manifest 001–025 and provides lead/task assignment versions, history and command receipts. `lead-assignment-repository.mjs` is composed by first-slice runtime; CRM HTTP exposes GET/POST assignment route; Local Admin BFF allowlist includes the assignment path. The command writes `responsible_user_id`, assignment history and audit, not legacy `responsible_id` and not workflow outbox.
+- Source wiring does not close G9's release acceptance. Keep actual HTTP + PostgreSQL concurrency/rollback, action-policy, CSRF/Origin, idempotency-retention, DB grants and deployment-boundary evidence as separate acceptance gates. Do not infer production readiness from a mounted handler.
+
+This addendum supersedes the older G9 wording that assignment command/schema/route are wholly absent. G8 remains a hard stop for any change to the legacy field. No issue was closed and no schema, route, policy or data was changed by this correction.
