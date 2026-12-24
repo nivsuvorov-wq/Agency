@@ -134,6 +134,11 @@ No implementation or owner policy has been inferred from donor code.
 
 ## 9. V1 implementation delta — 2026-12-12
 
-The active KEY OS branch now implements a narrower manual per-deal register in migration 066 and `deal-document-register-repository.mjs`. It records manually created items with `needed → requested → received → handed_off → acknowledged` states, an optional responsible employee/due date, append-only item events, and links to existing clean deal attachments. It does not implement the template registry, conditional applicability, `verified/rejected` states, automated SLA, formal receipt artifact model or any lifecycle gate described as future design options above.
+A donor/candidate branch introduced a narrower manual per-deal register in migration 066 and `deal-document-register-repository.mjs`. Current main retains the repository source, but migration 066 is deferred outside active manifest 001–025 and the module is not composed into the first-slice runtime or mounted in CRM HTTP/BFF/UI. It is therefore SOURCE_PRESENT / NOT_MOUNTED / NOT_DATABASE_OPERATIONAL, not an active user workflow. The candidate design records manually created items with `needed → requested → received → handed_off → acknowledged` states, an optional responsible employee/due date, append-only item events, and links to existing clean deal attachments. It does not implement the template registry, conditional applicability, `verified/rejected` states, automated SLA, formal receipt artifact model or any lifecycle gate described as future design options above.
 
 The V1 register does not replace the deal-wide append-only lifecycle (migration 061), and it does not duplicate attachment storage or developer legal processing. Missing document items remain visible operational work, not a blocker to signing, registration or completion. Source presence is not runtime acceptance; tests, PostgreSQL and browser acceptance remain NOT_RUN.
+
+
+## Current-main status clarification — 2026-12-24
+
+The historical wording “active KEY OS branch” above must not be read as current-main runtime status. Current main has the document-register repository source only; migration 066 remains deferred and no first-slice route/BFF/UI composition exists. Migration 061 deal lifecycle is also deferred. No document checklist can currently be treated as database-operational or accepted. Tests, PostgreSQL and browser acceptance remain NOT_RUN. Repository is PUBLIC; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
