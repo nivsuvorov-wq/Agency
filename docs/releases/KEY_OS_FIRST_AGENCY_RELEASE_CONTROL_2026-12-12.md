@@ -4642,3 +4642,20 @@ At main `b6d3cc6bcb2ed9088bf10081ab6349ed1de353e9`, the sole active candidate is
 | Next active item | Synchronize G185 RC/inventory into #213, recheck candidate head/mergeability and live open-PR list, then review the remaining AP-01 donor PRs (#181–#184, #186–#187, #201/#202/#204) for any source delta not represented in #213. After that, continue with independent open PR families outside AP-01. |
 
 G185 closes the original #180/#192/#209 donor PRs as superseded without deleting their branches. Their relevant deltas are represented in #213; duplicate open PR paths are reduced. The remaining dependent AP-01 PRs stay open until the canonical candidate passes acceptance gates.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G186: BRANCH-SYNC-01 / AP-01 donor stack consolidated)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. No AP-01 SQL activation or migration execution. |
+| Canonical candidate | Draft PR #213 only: https://github.com/nivsuvorov-wq/Agency/pull/213. Branch `reconcile/ap01-stack-current-main-2026-12-25-g182`; latest verified head `9795145185ef28fd08917093f73b2d9ce84a584c`; main `500890f642fe61dcf0f7a8f03a7862667e58911a`; compare 14 ahead / 5 behind, 60 changed paths; GitHub mergeable=true / clean. G185 RC/inventory text is synchronized on the branch. |
+| AP-01 donor PR closure | #181–#184, #186–#187, #201/#202/#204 closed as SUPERSEDED BY #213. Their original branches remain preserved. No individual stack member merged. |
+| Original donor closure | #180/#192/#209 closed as superseded by #213; their original branches remain preserved. #196 closed as superseded by #187/#213. |
+| Duplicate candidate closure | #210/#211/#212 closed as superseded by #213; #214 closed as duplicate. All reconstructed branches remain preserved; no branch deletion. |
+| Open PR inventory | Live GitHub open-PR list now contains exactly one PR: #213. This is an administrative consolidation result, not a claim that all 233 branch refs are synchronized. |
+| Migration state | Active manifest remains exactly 001–025. AP-01 SQL 028/029/030/032/033/035 remains deferred only in #213. No migration executed. |
+| Verification boundary | Static source, tests-as-text, manifest/tree and PR metadata review only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. |
+| Next active item | Begin branch-ref reconciliation outside the closed PR stack: inventory all live branch refs against current main and #213, identify branches whose changes are (a) already contained, (b) represented only by closed donor PRs, (c) contain unique unreviewed changes, or (d) backup/stale. Do not delete, force-push or rewrite branch refs. First produce a per-branch disposition and only fast-forward/update branches where the exact ancestry proves it safe. |
+
+G186 consolidates the entire AP-01 PR stack into one Draft current-main candidate and closes all duplicate/stacked PRs without deleting branches. The live PR queue is now unambiguous: #213 only. Full repository branch synchronization remains incomplete and is the next active phase.
