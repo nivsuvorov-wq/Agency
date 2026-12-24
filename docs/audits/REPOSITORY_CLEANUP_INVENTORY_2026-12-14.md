@@ -10735,3 +10735,39 @@ The counts below are ahead commits / changed paths against main at `0a9476e6b877
 At the same snapshot, candidate #213 head was `6f7eec24d5797678dc8f4eaf11962fc9205953be`, main was `0a9476e6b877929e61cd7f70dcb8ac82d7c4b94d`, and compare was 18 ahead / 2 behind / 60 changed paths; GitHub reported mergeable=true. This does not authorize merge.
 
 No branch ref was deleted, force-pushed, rebased or merged during this inventory. The 193 PR-linked refs, including 63 refs tied to closed-unmerged PRs, remain to be reviewed separately. First-pass unlinked-branch content comparison is not a complete file/dependency audit. Next: review the 20 unique unlinked refs in bounded domain groups, then continue with PR-linked branches. Keep all refs until exact dependencies and residual deltas are documented.
+
+
+## 13.1G188 — BRANCH-SYNC-02: security/auth/CRM branch family (2026-12-25)
+
+Release Control §G188 is authoritative.
+
+### Merged branch refs — KEEP as provenance
+
+- `auth/argon2id-runtime-2026-11-01` → PR #131 merged; compare main vs branch showed ahead=0, so its head is an ancestor of current main. No unique commit delta.
+- `security/argon2id-package-selection-2026-11-01` → PR #129 merged; ahead=0. No unique commit delta.
+- `security/approved-session-principal-policy-2026-11-01` → PR #90 merged.
+- `security/shared-task-version-status-transition-2026-11-01` → PR #93 merged.
+- `security/testable-crm-http-boundary-2026-11-01` → PR #92 merged.
+- `security/voice-proxy-boundary-2026-10-31` → PR #10 merged.
+- `security/voice-response-bounds-2026-11-01` → PR #59 merged.
+- `fix/crm-http-explicit-action-authorization-2026-11-01` → PR #71 merged; `fix/crm-interaction-lead-owner-lock-2026-11-01` → #69 merged; `fix/crm-request-integrity-before-action-2026-11-01` → #84 merged; `fix/event-core-relational-integrity-2026-10-31` → #15 merged; `fix/task-visibility-owner-rule-2026-10-31` → #35 merged; `fix/catalogue-bff-route-current-main` → #175 merged.
+- Keep merged branch refs unchanged. A squashed/older merge head can show ahead/behind against current main even when its changes were integrated; do not infer missing code from compare counts alone.
+
+### Closed-unmerged and orphan branches — disposition
+
+| Branch | PR | Evidence | Disposition |
+|---|---:|---|---|
+| `auth/employee-login-service-2026-11-01` | #130 closed unmerged | Credential reader/login service files exist on main but differ. Branch requires manager/admin MFA gate; current main explicitly defers MFA for every role and requires expectedRole in the service path. | KEEP provenance; superseded by current-main owner policy. No port. |
+| `fix/auth-store-outage-status-v1` | #24 closed unmerged | Old authz/CRM HTTP and shorter postgres-session-resolver snapshots differ from current main; current main has expanded resolver and 503 boundary. | KEEP provenance; superseded. No port. |
+| `fix/interaction-command-lead-owner-scope-2026-10-31` | none | Two-file older CRM repository implementation; main/PR #69 uses current trusted principal, named action and lead-row-lock contract. | KEEP provenance; no unique delta proven. |
+| `fix/crm-interaction-audit-atomicity-v1` | #30 closed unmerged | 19-path mixed snapshot based on opaque-session spike, including authz, CRM, acceptance tests, session resolver spike and release ZIP. Current main contains later transaction/authz implementation. | KEEP provenance/artifact; no cherry-pick. |
+| `fix/contact-identity-warning-no-auto-merge-2026-10-31` | none | Adds `010_contact_identity_warnings_manual_review.sql`; current main already reserves 010 for `010_task_assignment_version.sql`. Current repository uses `KEY_CONTACT_IDENTITY_CONFLICT` fail-closed/manual-review contract, not warning-table insertion. | POSTPONE; do not activate or renumber. |
+| `fix/local-admin-catalog-bff-routing` | #172 closed unmerged | Superseded by merged #175 catalogue BFF route. | KEEP provenance; no port. |
+
+### Scope boundary
+
+- This pass is source/provenance classification only. No branch refs updated, no files changed outside RC/inventory, no force-push/delete.
+- The contact-identity warning migration is the only explicit blocker surfaced here: it conflicts with the immutable 001–025 sequence. Keep it separate until owner-approved schema evolution.
+- PR #213 remains the sole open integration candidate; this auth/CRM branch family is not being folded into it without a proven missing delta.
+
+Disposition: KEEP merged/closed branch refs as historical provenance; POSTPONE contact-identity warning migration; MERGE none; DELETE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
