@@ -5596,3 +5596,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 691–700 classified. Keep the current-main handoff repository/unit-test source and developer-handoff scope; treat migration 061 and the UI/schema test as deferred/donor work; preserve position 693's live-metadata rule; reject position 694's S3 wiring claim as a current-main fact; reconcile the lifecycle-event vs audit-event vs document-register model and registration semantics before activation. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 positions 701–710 from Compare API page 71, using the canonical position map in §13.1FC.
+
+
+## 13.1FM. Global PR #151 positions 701–710 — explicit developer handoff milestones and lifecycle/schema conflict
+
+**Inventory basis:** ten consecutive single-parent commits immediately after position 700 (293fa4f3), reviewed individually. Candidate source, SQL and UI were compared with current-main blobs, deferred migrations and the canonical deal-document-register design.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 701 | 20c8c77 | Refreshes the PR implementation inventory snapshot and code-review reference. | **KEEP AS DATED PR SNAPSHOT.** Do not treat its draft/open status or intermediate commit counts as live metadata; PR #151 is CLOSED / NOT MERGED with 717 commits and 141 changed files. |
+| 702 | 9dec6e9 | Roadmap links the developer handoff minimum-slice document and clarifies the sequence/registration decision. | **KEEP AS DONOR ROADMAP CONTEXT.** Current main roadmap is historical donor reference; the active model must follow Release Control and the later canonical document-register decision. Registration semantics remain unresolved. |
+| 703 | 9c3002e | Removes hard-coded PR count snapshot and directs readers to live metadata. | **KEEP / GOOD METADATA PRACTICE.** The same document still contains stale draft/open statements elsewhere; reconcile those separately against live PR state. |
+| 704 | a264226 | Updates PR inventory to claim active S3 runtime wiring, while noting lockfile/provider gates. | **KEEP AS PR-HEAD CLAIM ONLY; CORRECT MAIN STATUS.** Current-main server/runtime/package state does not wire S3; storage remains disabled and provider/ClamAV unprovisioned. |
+| 705 | e8c4a0f | Adds candidate migration 061 with documents_requested, documents_received and documents_handed_to_developer lifecycle states. | **DEFER / NOT ACTIVE.** Migration is not in the active manifest and remains deferred. It conflicts with the later manual deal-document-register model; do not apply without owner selection of one coherent model. |
+| 706 | 80de555 | Extends candidate deal-lifecycle repository with explicit handoff statuses and transition graph. | **KEEP AS SOURCE-LEVEL CANDIDATE.** Current-main candidate repository contains these statuses, but runtime/HTTP/UI composition is absent and schema migration 061 is deferred. This is not an operational workflow. |
+| 707 | a724326 | Adds repository unit test for the new handoff statuses. | **KEEP / SOURCE PRESENT, NOT RUN.** The test proves only source-level transition acceptance when executed; no test run is claimed. |
+| 708 | c5866f5 | Adds schema test for migration 061 and the new status transitions. | **DONOR-ONLY / NOT PRESENT IN CURRENT MAIN TEST FILE.** Current-main schema test lacks the migration-061 assertions. |
+| 709 | 8a28805 | Adds handoff stage labels/transitions to candidate Local Admin. | **DONOR-ONLY / NOT IN CURRENT MAIN UI.** Current-main Local Admin has no deal lifecycle panel or these handoff stages. |
+| 710 | 6670854 | Adds V1 developer-handoff operating-model document, reusing deal lifecycle events and avoiding a second document aggregate. | **KEEP AS FEATURE-BRANCH DESIGN, NOT ACCEPTANCE.** The document says tests are authored but not executed and migration is unapplied. Its model must be reconciled with the later canonical manual deal-document register before implementation. |
+
+### Current-main reconciliation and cross-PR model decision
+
+- Current-main candidate deal-lifecycle repository and unit test contain the new handoff statuses, but migration 061 is deferred, the schema test is absent, the active CRM runtime does not compose the lifecycle repository, the CRM HTTP route is absent and Local Admin has no handoff UI. Source presence is not an operational agent workflow.
+- The candidate migration 061 and V1 handoff document reuse the append-only lifecycle aggregate. This conflicts with the later PR154 canonical manual deal-document register design (three deal-scoped tables: requirements/items, attachment links and append-only item events; migration 066). Migration 066 is also deferred and not active.
+- Do not activate migration 061 or 066 until the owner selects one coherent V1 model and confirms registration semantics. Do not mix lifecycle status milestones, four-event audit-ledger proposal and manual document-register aggregate into parallel competing systems.
+- The handoff document's source status is branch-scoped. It does not prove HTTP/runtime/UI integration or database acceptance. Migration 061 is not active; tests and migration were not run.
+- Position 704's S3 runtime statement is PR-head evidence only and conflicts with current-main server/runtime/package state. Preserve the PR claim but correct any current-main readiness statement.
+- No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment were run. No application code, SQL, active configuration, branches, refs or PRs were changed.
+
+**Batch result:** positions 701–710 classified. Keep lifecycle source/tests as candidate-only; defer migration 061 and schema/UI integration; reconcile lifecycle statuses against the canonical manual document register and registration semantics before activation; correct S3 and PR status claims.
+
+**Next chronological action:** inventory global PR #151 positions 711–717 from the exact ordered ancestry after 6670854b, then close the PR #151 chronological pass and continue the wider repository inventory.
