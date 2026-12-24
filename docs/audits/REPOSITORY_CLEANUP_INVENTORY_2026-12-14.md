@@ -8699,3 +8699,25 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - No source, SQL, migration, package dependency, finance record, bank statement, credential, provider, PR, branch, ref, deployment or business policy was changed. No object was deleted.
 - No tests, Actions, runtime, browser, PostgreSQL, migration, bank import, payment, reconciliation or deployment was executed.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G99. Strategy, lead lifecycle and management intelligence documents — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the historical readiness/roadmap hierarchy, agency workflow map, lead lifecycle contract and WP-10M management analytics target against the active Release Control and current-main implementation catalog. Static document/source review only.
+
+| Document / subject | Current evidence | Disposition |
+|---|---|---|
+| Master readiness and implementation control | Header explicitly marks the feature-branch snapshot superseded/reference-only; active Release Control and Implementation Catalog are authoritative. | **KEEP / HISTORICAL NAVIGATION** — do not use its old priorities, phase order or status rows as current work instructions. |
+| Agency Workflow Map | Domain process map and design/review material originating from PR #151; it contains useful operating semantics but is not a current runtime map. It also predates some later owner scope clarifications. | **KEEP / DOMAIN REFERENCE** — use only where consistent with later owner decisions and current Release Control; no route/runtime claim. |
+| Lead lifecycle contract | Four dimensions remain distinct: operational work status, qualification, commercial outcome and archive. §17's purchase/sale draft is superseded by §18 buyer-only owner clarification. Current main does not establish a mounted full lifecycle mutation workflow or accepted transition graph. | **UPDATED** with current-main and owner-scope reconciliation; preserve semantics as contract, not implementation. |
+| WP-10M management intelligence | Document identifies itself as target architecture / owner review required. Current main does not mount a management analytics product, sales/KPI/marketing read models or Finance Core; CFO Cockpit is isolated. Metric governance, fairness, freshness, retention and export decisions remain open. | **UPDATED** with current-main availability boundary; **DESIGN ONLY**. |
+| Master readiness / roadmap authority | Historical readiness documents contain older phase plans and feature-branch statuses. Release Control remains the sole active work order; no new roadmap or execution phase is authorized by this review. | **KEEP / SUPERSEDED FOR CONTROL** — no return to old audits or RC-0.3. |
+
+### Documentation updates and verification
+
+- Updated docs/architecture/KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md with §18 buyer-only scope precedence and current-main lifecycle-not-mounted status. Commit 323c11574d69e72a88197c49c390d874d6038058; blob ddba278d24f498cb24023568faed39e1275c4c5d. Re-fetched and verified.
+- Updated docs/architecture/KEY_OS_WP_10M_AGENCY_BUSINESS_INTELLIGENCE_MANAGEMENT_ANALYTICS_DRAFT_2026-12-13.md with current-main availability and metric-governance boundary. Commit 77f07a75f7925f0dcc3108c454c31a4ce3f44000; blob 1475442ede85d3c403bed380937e3a9f737f31fd. Re-fetched and verified.
+- Updated this inventory with §13.1G99 and verified the resulting file.
+- No source, SQL, migration, package dependency, query, UI, metric, permission, policy, data, PR, branch, ref, credential or deployment resource was changed. No object was deleted.
+- No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, export or deployment was executed.
+- Product status remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; RC-0.3 remains DEFERRED BY OWNER.
