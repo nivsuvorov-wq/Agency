@@ -9113,3 +9113,18 @@ Static source/document inspection only. No tests, Actions, runtime, browser, dat
 **Acceptance boundary:** static source/document fetch and read-back only. No DB ledger/grant inspection, test, Actions, runtime, browser, migration, bootstrap, provider, deployment or production data. No source, SQL, manifest, config, policy, route, permission, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP the acceptance plan with its new status-precedence addendum; preserve AP-00/AP-01 as provenance/design documents; keep AP-01 blocked and do not infer database readiness from the runner. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G116. PR #145/#151 technical reconciliation and preservation register — status correction (2026-12-24)
+
+**Scope:** reconcile the historical PR #1–151 technical reconciliation and preservation/integration register with current GitHub PR metadata and current-main ancestry.
+
+- Re-fetched PR metadata: #145 CLOSED / MERGED into feature base at `6942d8a799cf8239c103b4f951b240ebb8510f81`; #151 CLOSED / UNMERGED, 717 commits / 141 changed paths; #160 CLOSED / MERGED to main at `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`; #170 CLOSED / MERGED to main at `8e0378f2fd2e69969d521d8608109c8f33f4ebe2`.
+- Updated `KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md` with a current-main status/ancestry addendum. Current blob `da2ebaa7b37a04a57b404e5e18927a608dc84177`; addendum re-fetched and verified.
+- Updated `KEY_OS_PR_001_151_PRESERVATION_INTEGRATION_REGISTER_2026-12-13.md` to distinguish its live PR-status notice from stale historical body rows and to preserve the distinct scope of PR #151 changed-file count versus cumulative branch-head inventory. Current blob `2de1962b23f74af4ec929a7684edc762628f6ae9`; addendum re-fetched and verified.
+- PR #145 was merged to an intermediate feature branch, then carried into main by #170; it was not directly merged to main and its entire donor tree was not activated. PR #151 is closed unmerged but its head is an ancestor of main through #160; selected blobs only were retained, evolved or deferred.
+- The 23 research documents listed in §13.1G83 are PR #151-specific branch-only documents; the preservation register's 25-document count refers to a broader cumulative head-tree scope. Do not conflate these counts with the 141 changed paths in the PR diff.
+
+**Acceptance boundary:** live PR metadata and static documentation/ancestry read-back only. No PR action, branch/ref change, source, SQL, migration, test, Actions, runtime, browser, database or deployment. No object was deleted.
+
+**Disposition:** KEEP both documents as historical provenance with current-main precedence addenda. Do not follow stale body instructions or merge sequences. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
