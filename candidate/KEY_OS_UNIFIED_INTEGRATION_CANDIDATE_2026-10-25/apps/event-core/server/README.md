@@ -211,3 +211,17 @@ The checked-in `.env.example` files are templates, not automatically loaded by
 npm scripts. Use Node's `--env-file` flag as shown. Keep real `.env` files out
 of version control.
 
+
+
+## Current-main external form ingress reconciliation — 2026-12-24
+
+The old “actual production CRM is not identified” statement in §Important integration gap is superseded: Event Core is now the canonical CRM/backend owner. The external form provider remains unidentified; the route below writes to Event Core's canonical `key_leads` repository and does not synchronize to a third-party CRM.
+
+- Current `server.mjs` mounts `POST /webhooks/forms/:provider` using `createIngressHandler`, `FORM_PROVIDER_ID` (default `external-form`) and `FORM_WEBHOOK_SECRET`. HMAC-SHA256 is checked over the exact raw body using `X-Key-Signature` or `X-Webhook-Signature`.
+- `POST /internal/leads` remains disabled and returns `410 direct_ingress_disabled`; the reserved `INTERNAL_API_TOKEN` does not enable direct lead creation.
+- New provider submissions are persisted transactionally with a unique `(provider, submission_id)` identity; duplicate retries return the existing lead. Contact identity conflicts return 409 for manual review; persistence failures return retryable 503.
+- This is not the manager's manual purchase intake. The webhook normalizer and repository insert do not set `request_type` or capture consent. Migration 022 permits NULL for unresolved external/legacy leads and only permits non-null `purchase`; never infer purchase from `interest_type`, property, free text or campaign metadata.
+- No provider-specific signature/envelope/retry contract, timestamp/replay window, application rate limiter, source/channel allowlist, consent/legal-basis record or duplicate-delivery E2E acceptance has been established. The HTTP server applies the generic 256 KiB JSON request limit.
+- Do not connect real forms or real client data until provider contract, consent/purpose, data minimization, retry/replay, rate-limit, retention/deletion, monitoring and staging acceptance are approved.
+
+This corrects the CRM ownership and source-composition wording only. It does not upgrade the webhook to provider-accepted or production-ready status. No source, secret, route, data, test, Actions, database, migration or deployment was changed or executed.
