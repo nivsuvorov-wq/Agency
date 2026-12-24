@@ -4819,3 +4819,34 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 571–580 classified. Keep deletion guard, one-scan cap, ETag-bound read/promotion and adapter/repository tests; reject donor concurrency increases; record two concrete defects in current-main source-contract test for later repair. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 581–590 from Compare API page 58.
+
+
+## 13.1EZ. Global PR #151 commit positions 581–590 — conditional promotion tests, architecture reconciliation and final one-scan cap
+
+**Inventory basis:** Compare API page 58, positions 581–590; reviewed all ten commit diffs and current-main validator/repository/storage/scanner tests plus the current attachment architecture contract. The donor transfer audit referenced by position 585 is not retrievable at its former path on current main; keep its donor evidence separate from the current canonical architecture document.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 581 | 3c35b7d | Adds source-contract assertions for CopySourceIfMatch and HEAD/GET ETag equality. | **KEEP / PRESENT IN MAIN.** Current test contains these assertions; not executed. |
+| 582 | 25cf98b | Extends S3 adapter tests for required sourceETag and invalid promotion rejection. | **KEEP / PRESENT IN MAIN.** Current test checks ETag precondition and rejects missing ETag; not executed. |
+| 583 | e978a2d | Adds repository test proving object replacement between HEAD and GET cannot be scanned or promoted and leaves the record quarantined. | **KEEP / PRESENT IN MAIN.** Current repository test covers replacement ETag; not executed. |
+| 584 | 80ea634 | Rewrites the canonical files-and-attachments architecture contract with the content-validation, ClamAV, ETag-bound promotion and recovery design. | **KEEP / CANONICAL CURRENT-MAIN DOCUMENT.** Its §12 explicitly distinguishes source modules from missing runtime/HTTP/UI wiring, deferred migrations and unprovisioned providers. Use it as the architecture reference; do not infer production readiness from its detailed candidate lifecycle. |
+| 585 | 41479ba | Refreshes the Twenty file-storage transfer audit to reflect donor-pattern implementation. | **KEEP AS DONOR-ONLY EVIDENCE; DO NOT DUPLICATE INTO MAIN.** The current-main fetch at the recorded docs/research path returned 404. The canonical architecture document already captures the unique implementation and status findings. Reconcile/merge only if the donor document is intentionally reintroduced and its provenance/path is confirmed. |
+| 586 | f6d8ab9 | Handles zero-length ZIP entries and validates OOXML root element plus exact required PartName/content type. | **KEEP / PRESENT IN MAIN.** Current validator includes the empty-entry handling and root/part checks. |
+| 587 | 0a367f8 | Corrects escaped regular expressions for OOXML Types/document/workbook roots. | **KEEP / PRESENT IN MAIN.** Current source has the corrected regex character classes and word boundaries. |
+| 588 | 80676a7 | Adds a concurrency test for the full buffered validation/scan pipeline, initially with a limit of two. | **KEEP WITH CURRENT-MAIN CAP.** Current test is reconciled to one active attachment, not two. Not executed. |
+| 589 | e724f23 | Reduces repository-level full-pipeline concurrency from two to one. | **KEEP / PRESENT IN MAIN.** Current repository cap is one active attachment per process, bounding 50 MiB buffer/validation memory. |
+| 590 | 9c6917b | Reduces ClamAV scanner default and maximum concurrency from two to one. | **KEEP / PRESENT IN MAIN.** Current scanner default/max is one, aligned with repository-level cap. |
+
+### Current-main reconciliation
+
+- Current main contains ETag-bound object identity from HEAD through GET and conditional CopySourceIfMatch promotion, with focused adapter/repository tests. This is a strong source-level control against scanning one object version and promoting a replacement.
+- Current main contains the corrected OOXML checks for empty ZIP entries, local/central header consistency, required package roots/parts and size/expansion limits. These checks are not equivalent to full document rendering, active-content sanitization or legal authenticity validation.
+- Current-main architecture contract accurately states that the detailed attachment lifecycle is candidate source, not a wired feature: runtime composition, HTTP endpoints and Local Admin UI are absent; schema migrations 034/056/058/059/060 remain deferred; AWS SDK dependencies and S3/ClamAV provisioning are missing; acceptance is not run.
+- The donor research audit at position 585 was not found on current main at the referenced path. Do not silently assume it is integrated or create a second canonical audit. Its useful source-transfer findings are represented in the architecture contract; retain the donor audit as provenance until a path/branch reconciliation is completed.
+- The current one-at-a-time processing cap is the final selected source state. Earlier candidate values 2, 4 and 16 are historical intermediate states and must not be reintroduced into current config/docs/tests.
+- Previously recorded test-source defects in §13.1EY remain unresolved: the attachment scan-gate test still points at the absent active-root migration path and contains an obsolete promoteObject regex. This batch does not repair or run tests.
+
+**Batch result:** positions 581–590 classified. Keep ETag protections/tests, canonical architecture contract, OOXML hardening/tests and one-scan cap; retain position 585 as donor-only evidence pending provenance reconciliation. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 591–600 from Compare API page 59.
