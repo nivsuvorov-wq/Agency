@@ -1172,3 +1172,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 671–680 from Compare API page 67, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 35: PR #151 positions 661–670)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 661–670 in §13.1FH of REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. |
+| Evidence examined | Compare API page 66 (base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, head 1fa2084685d6b5cb7eb2436139e1cf3542be9880; 717 total commits); all ten commit diffs; current-main roadmap, attachment architecture, PR #151 implementation inventory, lifecycle repository/test and CRM HTTP handler/test. |
+| Key findings | Positions 662–666 align current-main documentation with the single-agency developer-handoff boundary. Positions 667–668's optional signed-contract evidence rule is present in current-main lifecycle repository/test source. Positions 669–670's HTTP-boundary optional-evidence change/tests are absent from the corresponding current-main CRM HTTP handler/test inspected. Position 661's research addendum incorrectly claims active S3 server wiring; current-main server.mjs has no S3 factory wiring, as recorded in §13.1FG. |
+| Dispositions | Keep the product-boundary corrections and repository-level optional-evidence rule; correct the S3 integration status in the research inventory; keep HTTP-boundary change/tests donor-only until the actual current-main lifecycle route is located and reconciled. |
+| Changes made | Added §13.1FH to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md (commit 7335dd975c7449a624d154e79fa4559e77a87632). No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Verification | Static commit/diff/current-main source and documentation inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 671–680 from Compare API page 67, preserving the exact base/head SHA sequence. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
