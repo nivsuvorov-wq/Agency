@@ -399,3 +399,18 @@ WP-0.4cj integrity follow-through: the pure transaction planner revalidates the 
 ## 20. Working Product First priority correction — WP-0.4ck
 
 WP-0.4ck pauses further bank statement persistence infrastructure after WP-0.4cj. The product is an agency operating system with management finance control, not a banking system. Current Local Admin finance UI, Event Core finance repository/read model/routes and campaign financial components are retained as the working foundation. Priority is P0 daily finance usability and correct balances/cash-flow/obligations/agent compensation, P1 minimal one-account read-only Tochka import with manual exceptions, and P2 governed P&L/ROMI/budget/forecast. Root CFO Cockpit is not assumed integrated. Statement registry writer, migration 080, HMAC lifecycle and extended provenance are parked. Payment/transfer UI wording clarifies that KEY OS only records already executed bank/cash movements. Test AUTHORED / NOT_RUN; no runtime/DB/migration/browser/bank/storage acceptance. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+## Current-main availability and bank-import execution boundary — 2026-12-24
+
+The WP-0.4cf through WP-0.4cj sections above record source scaffolding and draft-only artifacts from a historical candidate branch. WP-0.4ck's statement that a current Local Admin Finance UI and Event Core Finance routes are retained as the working foundation is **not true of current main**.
+
+- Current Event Core `first-slice-crm-runtime.mjs` blob `c86e4663618bb48519ed4fb0397c5236093d2d3e` does not compose Finance or bank-import modules; `crm-http.mjs` blob `78342539c6dfb989189b54251260a24f052ea433` has no Finance/bank-import route family.
+- Current Local Admin BFF `event-core-auth-proxy.mjs` blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` has no Finance route allowlist; current `public/app.js` blob `6d307723149e45587b94b9a38478612254d819e3` has no Finance workspace.
+- The Tochka adapter/import pipeline and registry planner remain source/draft artifacts. The registry SQL is a `.sql.draft` under `sql/deferred/pr154/drafts/`, not an active migration; the current active manifest remains 001–025. No durable statement batch/line records, provider import route, scheduler or operational bank connection is accepted.
+- The pure registry draft builder explicitly returns `not_persisted`; it does not create provenance links or change cash/reconciliation state. No HMAC key lifecycle or persistent writer is configured.
+- The root CFO Cockpit remains isolated and is not connected to Event Core Finance. No real bank statement, credential, provider account or payment capability is approved.
+
+**Correct current-main status:** bank statement import = **SOURCE / DRAFT ARTIFACTS ONLY / NOT PERSISTED / NOT MOUNTED / NOT ACCEPTED**. WP-0.4ck's priority text remains historical owner direction, not a current operational Finance UI or route inventory. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+No bank, storage, database, migration, test, Actions, runtime, browser, payment or deployment operation was performed. No schema, source, route, credential or financial record changed.
