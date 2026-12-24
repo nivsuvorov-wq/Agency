@@ -4204,3 +4204,30 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the corrected manual V1 decision and existing lifecycle repository design; classify authorization/HTTP wiring as NOT PORTED, migrations 056/060 as DEFERRED, and attachment retention code as SOURCE_PRESENT / SCHEMA DEFERRED. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 411–420 from Compare API page 5.
+
+
+
+### 13.1EI — Signed-contract validation, manual V1 correction and manager-only UI boundary (global PR #151 positions 411–420)
+
+**Scope:** Compare API page 5 positions 411–420, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `8bc4c67aab83b1335ad831591414cb476ec5ee78`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 411 | `7669e3f4dd4417f73b0436b8b368adb130d6eba1` | Corrects the HTTP signed-date validation regex. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-http.mjs` has no deal-lifecycle route or signed-date payload validator to correct. |
+| 412 | `1acdffe014d2de4b13508d3efc87fb087b3a382e` | Adds HTTP tests for mandatory evidence/date in the signed-contract request. | KEEP AS CANDIDATE / NOT PORTED — current-main `crm-http.test.mjs` contains no signed-contract lifecycle payload tests; its HTTP adapter lacks the route. |
+| 413 | `88831207a6ec1427cfcd827d487e1d5b9e7dbc2a` | Adds PostgreSQL assertions for manager confirmation, evidence identity, idempotency and attachment retention. | KEEP AS CANDIDATE / NOT PORTED — current-main `deal-postgres-assertions.mjs` has no signed-contract confirmation assertions. |
+| 414 | `f4228dc96f5ce7b87a7e86448b4e107ed3a04711` | Adds tests asserting manager permission and denying agents for `deal.contract.confirm_signed`. | KEEP AS CANDIDATE / NOT PORTED — current-main `authz.test.mjs` has no such permission assertions, and current `authz.mjs` does not register the action. |
+| 415 | `3a18ad18801cd343b65498cee5212c20fd7c3271` | Rewrites the signed-contract design to manual V1, deferring AI/OCR and requiring manager review. | KEEP / PRESENT IN MAIN — current signed-contract design contains the manual V1 decision and explicit AI deferral; earlier AI workflow sections remain historical and are superseded. |
+| 416 | `873b7e3162cf7163a05d1a2ae2fc170fdf6e2d81` | Adds the manual V1 scope correction and implementation gates to the roadmap. | KEEP / PRESENT IN MAIN — roadmap includes the later manual-V1 correction, which supersedes its earlier AI-assisted workflow section. |
+| 417 | `921e17777609d38e1c8d09be6068de675605d7c4` | Enforces manager role at the deal lifecycle repository boundary in addition to the named authorization callback. | SOURCE PRESENT — current-main `deal-lifecycle-repository.mjs` requires `principal.role === 'manager'` and a successful callback. Runtime callback and action registration remain absent as recorded in §13.1EH. |
+| 418 | `fb2eaa497aaf9c608c35d10bc0c38842115743d3` | Removes `contract_signed` from the generic lifecycle-stage selector and adds a manager-review prerequisite hint. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate Local Admin `app.js` has no matching deal lifecycle selector or contract-signing UI. |
+| 419 | `0f2b6767c0d8115ac05c8e22f31a5af02d1f0b2e` | Clarifies the prerequisite as technical upload validation rather than generic security wording. | KEEP AS CANDIDATE / UI NOT PORTED — the corresponding lifecycle UI hint is absent from current-main candidate `app.js`. |
+| 420 | `e3d1925157cb86254900ba7bec4b30f66892dcd4` | Adds PostgreSQL assertions that a manager without the named confirmation permission is denied. | KEEP AS CANDIDATE / TEST NOT PORTED — current-main `deal-postgres-assertions.mjs` lacks the denial assertion. No tests were run. |
+
+**Cross-file reconciliation:** the current-main design and roadmap correctly state manual manager review and defer AI. The current-main lifecycle repository contains the manager-role guard and optional evidence/signed-date contract. However, the current-main candidate lacks the corresponding HTTP route/payload, named action registration, runtime authorization callback, Local Admin lifecycle UI, and HTTP/PostgreSQL/authz tests. This remains a repository-level partial implementation, not a usable signed-contract confirmation workflow.
+
+**Security and scope boundary:** do not restore the superseded AI review flow. The first release is agent upload (only when secure attachment handling is available), manager manual review, manager-only signed confirmation, and optional attachment evidence. No AI provider, AI queue/worker, AI review record or AI-specific state is authorized. Do not expose `contract_signed` through a generic stage selector.
+
+**Batch result:** retain the manual V1 policy and manager-role repository guard. Classify HTTP, named action/runtime wiring, UI and acceptance tests as NOT PORTED; schema remains DEFERRED. The signed-contract confirmation slice remains NOT ACCEPTED end-to-end. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 421–430 from Compare API page 5.
