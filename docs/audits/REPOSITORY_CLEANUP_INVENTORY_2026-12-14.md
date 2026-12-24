@@ -9037,3 +9037,18 @@ Each changed document was re-fetched after write and its addendum marker verifie
 Static source/document inspection only. No tests, Actions, runtime, browser, database, migration, deployment or real-data access. No source, schema, manifest, route, permission, business rule, data, PR, branch or ref changed; no object was deleted.
 
 **Disposition:** KEEP historical labels as historical evidence; use current status anchors and active Release Control for present truth. Do not bulk-rewrite old dated audit conclusions. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G111. Root instructions and security-policy status precedence — current-main reconciliation (2026-12-24)
+
+**Scope:** verify root repository guidance and reconcile stale historical product-status labels in the role/permission and relational-integrity specialist documents. Static document/source read-back only.
+
+- Root `README.md` is current and correctly identifies the repository as `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`, names Release Control as the sole work-order authority, points to the main implementation catalog/source manifest and warns that source presence does not prove runtime acceptance.
+- Root `AGENTS.md` is current and aligned: one active Release Control item, no competing backlog, no speculative feature work, no unapproved tests/Actions/runtime/database/migrations/deployment, no branch/PR mutations without authorization, and explicit separation of public repository visibility from internal/not-production-ready product status.
+- `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` already has a current-main addendum and correctly states `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; no update required.
+- `docs/audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md` has a current-main reconciliation: manifest 001–025, runner source present, no migration applied/accepted, AP-01 still blocked. Its historical `INTERNAL_ONLY` labels remain dated proposal history; no status rewrite required.
+- Updated `docs/architecture/KEY_OS_ROLE_PERMISSION_RECORD_SCOPE_MATRIX_DRAFT_v0.1.md` to distinguish its historical `INTERNAL_ONLY` label from the current product status. Commit `f2d23d868a9fa7641bbe4465c9ecd2ac3288e2ae`; blob `133024b908480d3b338c8760d83bce2659ae29e7`; re-fetched and verified.
+- Updated `docs/audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md` to distinguish historical `INTERNAL_ONLY / NOT PRODUCTION APPROVED` labels from current product status and preserve the NOT_RUN acceptance boundary. Commit `dff3fe25a8e985ad68944a6e3ec972b7b0ebd3f1`; blob `0fd58823069010a22e98d2d7574f8312ac7a38d1`; re-fetched and verified.
+- No source, schema, SQL, manifest, permission, role, policy, route, test, PR, branch, ref or data was changed. No tests, Actions, runtime, browser, database, migration or deployment was performed.
+
+**Disposition:** KEEP README/AGENTS as root authority; retain historical labels in dated evidence but use current status precedence for present state. No owner decision is expanded. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
