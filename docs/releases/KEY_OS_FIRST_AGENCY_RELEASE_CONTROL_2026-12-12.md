@@ -3380,3 +3380,22 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, runtime or deployment. No source, SQL, manifest, route, BFF, UI, policy, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the next unreconciled current-main capability and source/configuration wiring; do not repeat workflow/notification review. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (attachment subsystem and storage runtime reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G126: attachment repository, storage/scanner source, worker recovery, dependencies, migrations, UI/BFF and retention boundaries reconciled. |
+| Attachment availability | Repository/storage/validator/scanner source exists, but Event Core runtime/HTTP, Local Admin BFF/UI and attachment schema are not wired. Upload/download remain unavailable. |
+| Schema/dependencies | Migrations 034/056/058/059/060 remain deferred outside 001–025. AWS SDK packages are absent from package.json and package-lock. No private S3 or clamd provider provisioned. |
+| Worker recovery | Separate periodic recovery checks table existence and skips safely if absent; it only resets stale scan claims to quarantined and does not scan/promote. |
+| Retention | No approved general retention/legal-hold/export/erasure schedule or active cleanup/reconciliation worker. |
+| Updated document | ClamAV guide commit `74d4a6a052436f1e75eea79b44c621a048b1d922`; re-fetched and verified. |
+| Updated inventory | §13.1G126; commit `7288b29ecb9264292b17a72852009898fca8cf0a`; blob `0b221a120f54659b0c30a22b6c4b2201130a1654`; re-fetched and verified. |
+| Integrity note | Inventory contains duplicate §13.1G123 heading; §13.1G124 is present before the later duplicate; §13.1G125 is assigned to supplemental notification corrections. Existing entries preserved; G126 uses next unoccupied identifier. Heading normalization remains pending. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, package installation, worker, scheduler, database, migration, S3, ClamAV, browser, upload/download or deployment. No source, dependency, lockfile, schema, route, UI, provider, object, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the import/export and data portability surface. Reconcile current-main export/import source, authorization, privacy/retention constraints and any dormant donor contracts; distinguish absent general-purpose platform from any narrow existing download/export endpoints. |
+| Explicitly not authorized | No tests/Actions, package installation, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
