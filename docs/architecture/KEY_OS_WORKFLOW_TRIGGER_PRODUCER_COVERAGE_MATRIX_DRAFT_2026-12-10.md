@@ -114,3 +114,16 @@
 - No duplicate queue, audit or scheduler subsystem.
 
 **Статус:** all five current trigger producers instrumented in Event Core source; migration/repository and guarded PostgreSQL assertions added; tests not run and migration not applied. Retention duration and cleanup schedule are not hard-coded; DELETE/TRUNCATE remain blocked until owner policy is approved. No dispatcher runtime/worker or workflow execution wiring. Manual lead/import and standalone task producer coverage remain incomplete.
+
+## Current-main correction — 2026-12-24 (G125)
+
+This draft's `SOURCE_CONFIRMED` rows establish domain audit-event writes only; they do **not** establish transactional outbox append. Direct current-main source re-read:
+
+| Registry event | Domain audit write | Outbox append in producer transaction | Current-main status |
+|---|---|---|---|
+| `lead.created.manual` | `manual-lead-repository.mjs` | Not found | AUDIT_ONLY |
+| `lead.assigned` / `lead.reassigned` | `lead-assignment-repository.mjs` | Not found | AUDIT_ONLY |
+| `interaction.recorded` / `task.created` | `crm-repository.mjs` | Not found | AUDIT_ONLY |
+| `task.reassigned` | `lead-assignment-repository.mjs` | Not registered / no outbox | AUDIT_ONLY; intentionally outside registry |
+
+The only current source outbox append call site found outside the outbox repository/tests is `crm-showing-feedback-repository.mjs`; it is not composed by current first-slice runtime and requires deferred migrations 040/064. The active migration manifest is 001–025; migration 040 is deferred. This matrix must not be used to claim trigger dispatch or end-to-end automation.
