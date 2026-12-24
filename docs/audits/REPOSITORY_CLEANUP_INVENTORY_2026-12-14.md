@@ -8382,3 +8382,43 @@ The following current-state corrections were applied without deleting or rewriti
 - No operational source, SQL, config, manifest, workflow, PR, branch, ref, role, credential or deployment resource was changed. No object was deleted.
 - No tests, Actions, runtime, browser, PostgreSQL, migration, backup/restore, S3, ClamAV or deployment was executed.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G94. Security-document status corrections and current identity lifecycle boundary (2026-12-24)
+
+**Static baseline before this inventory update:** main `fb868a2a5a8c3559845584eff7d9928934a066c7`; tree `e27f8d2d0c8cfda5c43d35d4fa19f4c164456277`. This is a §3C documentation reconciliation, not RC-0.3 implementation or acceptance.
+
+### Documents reconciled
+
+| Document | Change / disposition |
+|---|---|
+| `KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` | Header now distinguishes login+CRM source mounting from logout/session-restore gaps and carries current PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY status. Its 2026-12-24 addendum states MFA deferred and logout/CSRF restoration not wired. |
+| `KEY_OS_D04_TRUSTED_PRINCIPAL_HTTP_BOUNDARY_PROPOSAL_2026-11-01.md` | Header release boundary updated; historical MFA/route-unmounted sections remain historical, with current-main addendum controlling. |
+| `KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` | Current D-05 table explicitly includes manager-only, purchase-only `lead.create`; current-main addenda record 13 named actions, repository-scoped contact/task read invariants, the lead-read handler gap and the unmerged PR #209 candidate. No permission grants were widened. |
+| `KEY_OS_ARGON2ID_NODE_PACKAGE_SELECTION_2026-11-01.md` | Product label corrected; Argon2id source/package decision is current, target-hardware parameter benchmark and production acceptance remain open; historical MFA gate is superseded. |
+| `KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md` | Marked historical research; owner-selected native KEY OS employee accounts supersede external IdP shortlist/PoC for first slice. |
+| `KEY_OS_LOGIN_RATE_LIMITER_DESIGN_2026-11-01.md` | Current status already records source/runtime composition; stale trailing INTERNAL_ONLY statement corrected. Thresholds, HMAC secret lifecycle, cleanup ownership and PostgreSQL acceptance remain open. |
+| `KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` and `KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` | Auth capability now distinguishes login/CRM source mounting from isolated logout module and absent CSRF rehydration; manifest work order remains §3C. |
+| `KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md` | §20 is the current identity/lead-read correction; tests remain authored/not-run. |
+| `KEY_OS_EMPLOYEE_AUTH_IMPLEMENTATION_STATUS_2026-11-01.md` and `KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md` | Already contain current-main/MFA and logout/session-bootstrap gap notices; keep without further edit. |
+
+### Current source boundary retained
+
+- Password login and CRM handlers are source-mounted; MFA remains deferred for all first-slice roles.
+- Logout handler and current-session revoke primitive are source-present but no logout handler is composed or dispatched by Event Core HTTP, Local Admin BFF or UI.
+- CSRF token is in-memory only; no `__Host-key_os_csrf` cookie or page-reload restoration exists.
+- Session rotation/revocation primitives do not establish an exposed logout, rotation or offboarding flow.
+- `lead.read.assigned` / `lead.read.agency` exist in the 13-key action map but are not invoked by current lead list/detail handlers. Repository role/SQL scoping remains the current read boundary; PR #209 remains OPEN / DRAFT / UNMERGED.
+- D-05 read-scope entries `contact.read.via_assigned_lead` and `task.read.visible` are enforced as repository scope contracts but are not separate keys in the current action map. Buyer Matching read-action naming remains an owner decision.
+- Specialist route/caller matrices remain unchanged because RC-0.3 is DEFERRED BY OWNER. Current source evidence is recorded in §13.1G90–G91 and the negative-test inventory §20.
+
+### Additional configuration correction
+
+The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/event-core-unit-tests.yml` is corrected in current main. The workflow remains push-scoped to the historical Phase 2 branch plus manual dispatch; triggers and executable commands were not changed. Do not treat this as general main/PR CI or as executed acceptance.
+
+### Verification boundary and next action
+
+- Documentation/header corrections only; no application source, SQL, role grant, field projection, workflow trigger, package, environment value, PR, branch or ref was changed in this batch.
+- No tests, GitHub Actions, package installation, runtime, browser, PostgreSQL, migration, bootstrap, backup/restore, S3, ClamAV or deployment were run.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+- Continue §3C with deployment/configuration, backup/restore, observability and operational-support source/document clusters. Do not execute operational drills or acceptance without explicit authorization.
