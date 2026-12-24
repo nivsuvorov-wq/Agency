@@ -70,7 +70,7 @@ Do not mount login routes until:
 - the actual HTTP login route maps limiter failure to fail-closed 503;
 - end-to-end tests cover hostile Origin, CSRF, session and abuse-control behavior.
 
-KEY OS remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+Historical release label superseded: current product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 ## Current-main reconciliation — 2026-12-24
 
