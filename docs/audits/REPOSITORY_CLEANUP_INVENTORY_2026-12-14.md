@@ -9619,3 +9619,40 @@ The current design exposes only an agent-scoped contact detail primitive directl
 **Disposition:** KEEP the existing agent-scoped contact-detail primitive and route/caller matrices; UPDATE the main implementation catalog. No standalone contact workspace or manager contact endpoint is authorized by this inventory. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
 
 **Inventory integrity note:** duplicate/out-of-order G123, G125 and G128 identifiers remain from prior entries; existing records are preserved. This entry uses the next unoccupied identifier, §13.1G133.
+
+## 13.1G134. Generic record browser, contact relations and metadata-driven relation runtime — current-main reconciliation (2026-12-24)
+
+
+
+## Current-main generic record and relation runtime reconciliation — 2026-12-24 (G134)
+
+**Conclusion:** generic record browsing and metadata-driven relations are **SOURCE-PRESENT / DEFERRED-SCHEMA / NOT-COMPOSED / NOT-ROUTED / NOT-RELEASE-ACCEPTED**. Historical branch-level route matrices must not be used as evidence that these capabilities exist on current main.
+
+### Active schema and migration boundary
+
+- Current active Event Core migration manifest is exactly 001–025. It contains `023_real_estate_catalog.sql`, but does not contain `022_object_relation_metadata.sql` or `023_record_relations.sql`.
+- The latter files exist only under `apps/event-core/server/sql/deferred/pr151/`. The duplicate numeric prefix 023 is therefore not an active migration identity collision: only the real-estate catalogue file is in the current manifest; the relation DDL remains deferred.
+- Relation source queries reference `key_relation_metadata` and `key_record_relations`; those tables are not created by the active manifest. No migration was applied or inspected through a live database.
+
+### Runtime, route and caller boundary
+
+- Current `server.mjs` composes `createFirstSliceCrmRuntime` and injects its `handleCrmRequest` into the HTTP server.
+- Current `first-slice-crm-runtime.mjs` composes lead scope, task scope, contact scope, manual lead intake, employee directory, catalogue and buyer matching. It does not import/compose `createCrmRecordScopeRepository`, `createLeadRelationsScopeRepository`, `createRecordRelationRepository`, object/relation metadata repositories, page-layout/widget repositories or the generic filter-group query path.
+- Current `crm-http.mjs` recognizes only the first-slice route families (me, agents, leads, tasks, contacts, catalogue and buyer matching). It has no `/api/crm/records`, `/api/crm/leads/:id/relations`, `/api/crm/records/:object/:id/relations` or `/api/crm/contacts/:id/leads` route. The contact collection remains 404.
+- Current Local Admin BFF has no allowlist entries for those generic-record/relation routes, and the current authenticated UI has no verified caller path for them. The generic record browser and relation widgets are not a current-main user-facing capability.
+
+### Dormant source and latent policy blockers
+
+- `crm-record-scope-repository.mjs` has typed contacts/tasks/interactions/deals list/detail projections and related-field query logic. Its contact projection includes name/phone/email; manager scope is an active-manager agency predicate. This is dormant source, not a current API exposure.
+- `lead-relations-scope-repository.mjs` has manager/agent branches and returns contact phone/email plus interactions, tasks and deals. Manager branch does not require the agent assignment predicate. It is not imported by the active runtime or dispatched by current HTTP.
+- `record-relation-repository.mjs` supports relation reads and add/remove in source. Its manager visibility predicate is active-manager-wide and its related contact projection includes phone/email. Its agent path checks the relevant object scope. The source add/remove methods do not write a `key_audit_events` row; relation-link creation records `created_by/created_at`, but removal has no retained audit event in this repository. This requires explicit review before any route exposure.
+- The dormant relation/query sources therefore cannot be activated solely by adding routes: manager contact PII visibility, agent cross-object scope, relation mutation permissions, auditability, relation cardinality, schema/deferred migration prerequisites and safe projection must first be reconciled with owner decisions. Current manager lead visibility does not grant contact PII visibility.
+- Existing historical matrices that label generic record, contact search, contact-leads and relation routes `SOURCE_TRACED` describe an earlier feature-branch surface, not the current first-slice runtime. The current-main corrections in the implementation catalog and UI/BFF caller matrix control.
+
+### Disposition
+
+Keep the repositories, metadata helpers, tests and deferred SQL as isolated source/proof; do not delete them or move their migrations into the active manifest as part of inventory. Mark generic record browser, contact search/lead widget, record relations and lead relations **NOT CURRENT-MAIN / NOT MOUNTED / NOT ACCEPTED**. Do not expose routes, BFF patterns or UI callers; do not apply deferred migrations. Before any future activation require owner-approved role/field policy (especially manager contact PII), full source/target row scope, named actions, relation-write audit/retention, active migration identity/dependency reconciliation and runtime acceptance.
+
+**Acceptance boundary:** static current-main source, manifest and document review only. No tests/Actions, runtime, browser, PostgreSQL, migration/preflight, real contact data, route/BFF/UI/policy change, deployment, PR/branch/ref mutation or deletion was performed.
+
+**Inventory integrity:** G132 and G133 were already present on current main before this pass. This section follows G133 and does not renumber prior entries.
