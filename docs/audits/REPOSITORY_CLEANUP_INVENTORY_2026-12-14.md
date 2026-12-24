@@ -8938,3 +8938,20 @@ Static inspection of `server.mjs`, `http-server.mjs`, migrations 005/006, `.env.
 Static source searches and review of `http-server.mjs`, `server.mjs`, worker/scheduler entrypoints and current infrastructure/DR documents only. No health request, process start, metrics endpoint, alert channel, provider console, backup, restore, WAL archive, DNS, external account, database, test, Actions or deployment was accessed or executed. No source, configuration, secret, policy, provider, PR, branch, ref or data was changed; no object was deleted.
 
 **Disposition:** KEEP current source and future recovery documentation; **DEFER operational readiness claims** until an accountable owner, selected independent backup domain, automated backup/monitoring, restore evidence, readiness checks and alert delivery are implemented and accepted. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G107. Native field classification and authorization negative-test status — current-main reconciliation (2026-12-24)
+
+**Scope:** revalidate the current source identities and precedence of native field classification, route-scope and authorization negative-test documents after the operational/privacy review. Static GitHub source/document review only.
+
+- Re-fetched current Event Core source blobs: `crm-http.mjs` `78342539c6dfb989189b54251260a24f052ea433`; `authz.mjs` `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`; `task-scope-repository.mjs` `3f636b3876635db22982fa0a597e3a2db3e7e253`; `real-estate-catalog-repository.mjs` `c38551a3b3eca2f28321aec28105c1ce346ba8d3`; `contact-scope-repository.mjs` `f38cd2706bc135202a717a52a73814ac5be762f8`; `first-slice-crm-runtime.mjs` `c86e4663618bb48519ed4fb0397c5236093d2d3e`. These match the hashes already documented in the specialist source traces.
+- Native field findings remain unchanged: FIELD-05 developer phone/email visibility is unresolved; task descriptions are returned by the agent-scoped API but unused by current UI; interaction notes are accepted but not returned; no interaction read route exists; generic record/global-search routes remain unmounted; manager lead projections omit contact PII; contact detail remains agent-only and assigned-lead scoped.
+- Authorization action-mapping gaps remain as recorded in §13.1G91 and specialist §20: lead list/detail do not call named lead-read actions; contact-read and task-read action names are not registered; Buyer Matching read has no explicit named D-05 action. Existing repository predicates still scope the corresponding data; do not describe these traceability gaps as proven unscoped access.
+- PR #209 remains a donor candidate, not current-main source. Its proposed field projections and named action gates must not be counted as merged or accepted.
+- Updated `KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md` with current source-hash and product-status precedence. Commit `cdbfabf49bc052f89cbfc4875cad295ee07ca2d9`; blob `7c6ea952bd4ed9756db15eca97bcb9cc3df538ec`; re-fetched and verified.
+- Updated `KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md` with current product-status precedence and unchanged §20 gaps. Commit `b9815a0e358adbf391707af10ad64ba23dfd4d6a`; blob `bf146713db2b4d172b96b4dc25d734ac41b3d092`; re-fetched and verified.
+- Historical `INTERNAL_ONLY / NOT_RELEASE_READY` wording is superseded for current status by `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; no policy, field visibility or permission decision is changed. All tests remain NOT_RUN.
+
+**Acceptance boundary:** source-hash and documentation read-back only. No tests, Actions, runtime, browser, PostgreSQL, migration, access probe, production data or deployment. No source, route, permission, field projection, policy, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP both specialist documents as current source-policy references with the dated corrections; preserve FIELD-05 and the remaining action-map questions as owner/policy gates. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
