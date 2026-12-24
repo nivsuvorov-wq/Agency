@@ -301,3 +301,17 @@ Operational dispatch measures include unassigned inventory/age, assignment delay
 Workload panels use factual counts with an explicit as-of cutoff. They are not an agent quality/productivity score, not a capacity-equivalence model and not a basis for automatic distribution. Historical agent comparisons require assignment-at-event history and cohort maturity; current owner must not rewrite earlier ownership. Missing calendar/event/denominator yields unknown or not_comparable, not zero.
 
 No composite capacity score, round-robin or AI lead scoring is enabled by this design.
+
+
+## Current-main integration status — 2026-12-24
+
+This document remains a design draft. Its source inventory and proposed management metrics do not establish that the analytics/KPI modules are mounted in the current first-slice application.
+
+Current-main implementation catalog §4.9–4.10 and source composition recheck classify:
+- sales analytics and agent KPI repositories as source-only/not mounted;
+- marketing campaign/spend/analytics repositories as source-only/partial, without an accepted end-to-end attribution and financial reconciliation path;
+- root CFO Cockpit as a separate isolated UI/calculation kernel, not connected to Event Core finance or live CRM data.
+
+The proposed metric dictionary, cohort ownership-at-event history, qualification/loss reason lifecycle, plan approval/version governance, compensation and contribution calculations remain owner-review design inputs. Do not expose a manager scorecard, agent ranking, campaign ROI/ROMI, forecast or automated performance action from these drafts. Missing/incomparable data must remain explicitly unknown/provisional, not zero.
+
+No schema, migration, route, repository composition, KPI target, scoring rule, ranking, UI, financial calculation or operational process was changed or approved. No tests, Actions, PostgreSQL, browser, runtime or deployment was executed.
