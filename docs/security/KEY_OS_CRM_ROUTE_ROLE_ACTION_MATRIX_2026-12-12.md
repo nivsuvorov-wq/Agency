@@ -235,3 +235,9 @@ The current first-slice route list above is the controlling API surface. Additio
 - Dormant `lead-relations-scope-repository` manager projection includes contact PII, interaction notes and task descriptions; dormant `crm-record-scope-repository` manager contact and related-field projections include contact name/phone/email. These projections conflict with the current manager contact/interaction separation and are **NOT APPROVED FOR ROUTE WIRING**.
 
 No new route, role grant or named action is created by this correction. Keep both repositories source-only until owner policy, field projection, SQL scope and acceptance are reconciled.
+
+## Current-main global search route correction — 2026-12-24 (G137)
+
+The `GET /api/crm/search` row in the historical route inventory above is **not a current-main route**. Current `first-slice-crm-runtime.mjs` does not compose `crm-global-search-repository.mjs`; `crm-http.mjs` neither recognizes nor dispatches `/api/crm/search`; Local Admin BFF has no search allowlist pattern; current UI has no authenticated search caller. Mark the route **NOT MOUNTED / NOT BFF-EXPOSED / NOT UI-CALLED / NOT ACCEPTED**.
+
+The dormant repository's manager branch removes CRM row-scope predicates and returns contact PII/task/interaction result rows; interaction subtitles include notes. This conflicts with current manager contact/task/private-history boundaries and open free-text policy. Agent branch has object-specific predicates, but that is not route acceptance. Developer phone/email search matching remains a FIELD-05 discovery side channel. Do not mount or create a read grant before explicit policy, field projection and negative acceptance. Main Source Manifest already records the advanced search bundle as SOURCE_ONLY_NOT_MOUNTED.
