@@ -1,8 +1,8 @@
 # KEY OS — D-04 trusted principal and HTTP boundary proposal
 
 **Date:** 2026-11-01  
-**Status:** OWNER-APPROVED CONTRACT / IMPLEMENTATION PENDING  
-**Release boundary:** `INTERNAL_ONLY / NOT PRODUCTION APPROVED`  
+**Status:** OWNER-APPROVED CONTRACT / LOGIN+CRM SOURCE MOUNTED; LOGOUT+SESSION RESTORE NOT WIRED / RUNTIME ACCEPTANCE PENDING  
+**Release boundary:** `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`  
 **Scope:** Minimum trusted identity and HTTP security contract required before protected CRM routes can be mounted.
 
 > This document turns inspected source facts into a reviewable proposal. It does not silently decide owner-controlled security policy, authorize route wiring, or approve production use. Items marked **OWNER DECISION REQUIRED** remain open until explicitly accepted.
