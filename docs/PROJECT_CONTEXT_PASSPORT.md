@@ -167,3 +167,8 @@
 ## 10. История изменений
 
 - **2026-11-01, v1.0:** создан паспорт. Зафиксированы единственный собственник, самостоятельное управление на старте, отсутствие личной работы собственника по сделкам, отсутствие юрлица и прямых договоров с застройщиками, план старта через Нмаркет.ПРО, политика вознаграждения, ограничения старых финансовых моделей и открытые вопросы.
+
+
+## Technical status clarification — 2026-12-24 (G160)
+
+The 2026-12-14 technical-context paragraph above is a source-presence overview, not a statement that every named module is operational. Read it with the current-main Implementation Catalog and Release Control: calendar/showing runtime and routes are not mounted; deal lifecycle and document-register migrations remain deferred and no deal lifecycle route is mounted; Finance Core persistence primitives do not constitute a finance API/workspace; CFO Cockpit is a separate root application and not an Event Core financial runtime. Buyer Matching/catalogue source and UI wiring also remain subject to the Catalog's exact capability and acceptance status. Source presence, composition, migration registration, applied database state and user acceptance are separate facts. Current product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; no production data, migrations or deployment are authorized by this passport.
