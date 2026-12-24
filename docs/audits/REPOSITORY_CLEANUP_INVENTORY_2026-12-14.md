@@ -6096,3 +6096,47 @@ Therefore the TOTP enrollment and challenge services in this commit slice are re
 - No tests or Actions were run.
 
 **Next action:** continue PR #160 Compare API positions 241–260 in order, then sequentially through all 336.
+
+## 13.1G0. PR #160 commit-level purpose inventory — positions 241–260 of 336; authenticated workspace, manager lead intake and employee directory (2026-12-24)
+
+PR #160, CLOSED / MERGED. Compare API page 13, per_page=20, positions 241–260. All 20 commits are single-parent commits and form a linear parent sequence in this slice.
+
+Current-main reference at source review: 90752e48f5455f4090d525391b1e956b46782b4d.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 241 | f44ea15f388b | Adds authenticated GET /api/crm/me to the Local Admin proxy allowlist. | Proxy has a later blob and still forwards the principal lookup as an authenticated CRM GET. | KEEP — integrated/evolved. |
+| 242 | 23c1fcb59412 | Adds a proxy test for the authenticated current-user route. | Proxy test file has a later blob. | KEEP — integrated/evolved test source; NOT_RUN here. |
+| 243 | 26fbd3f4b092 | Exposes an ephemeral authentication capability (CSRF token) to the CRM UI after login. | auth-ui.js has a later blob; token remains in module memory and is exposed through a narrow getter, not persistent browser storage. | KEEP — integrated/evolved session/CSRF handoff. |
+| 244 | 7fd6628238de | Adds the authenticated CRM workspace for agents and managers. | app.js has a later blob and still contains the Event Core workspace, lead/task views, assignment, buyer matching and catalog views. | KEEP — integrated/evolved authenticated workspace. |
+| 245 | d1563927a5bf | Adds layout/styling for the authenticated CRM workspace. | Stylesheet has a later blob. | KEEP — integrated/evolved UI styling. |
+| 246 | 81c18dcfed70 | Corrects the proxy identity route matcher after an over-escaped path pattern. | Proxy has a later blob; current matcher resolves the identity route. | KEEP — integrated/evolved routing correction. |
+| 247 | 7c994649936c | Adds Local Admin server routing for the authenticated identity lookup. | Server has a later blob and forwards /api/crm/me in authenticated mode. | KEEP — integrated/evolved BFF route. |
+| 248 | 9cf85d6a0868 | Documents the authenticated CRM workspace and the bridge from Local Admin to Event Core. | README has a later blob. Its catalog-routing paragraph was stale and has since been corrected in the documentation reconciliation pass. | KEEP — documentation now reconciled. |
+| 249 | 78be3e0186b9 | Adds browser-workspace JavaScript syntax checks to the Local Admin auth UI workflow. | Exact workflow blob remains on current main. | KEEP — exact current-main blob; workflow NOT_RUN. |
+| 250 | 179c73e7653d | Adds the named lead.create capability to the first-slice action policy for managers. | authz.mjs has a later blob and retains lead.create: ['manager']. | KEEP — integrated/evolved manager-only capability. |
+| 251 | 13f5479ddb1b | Adds transactional manual lead/contact creation with input validation, normalized identity, idempotency and audit values. | manual-lead-repository.mjs has a later blob; current CRM handler calls it for manager POST /api/crm/leads. | KEEP — integrated/evolved transactional repository. |
+| 252 | 0fc9145877ab | Adds a manager-scoped active-agent directory repository with minimal assignable-agent fields. | employee-directory-repository.mjs has a later blob; current CRM handler exposes it only after manager authorization. | KEEP — integrated/evolved manager-only directory. |
+| 253 | 3eb44ec7efe2 | Parameterizes manual lead audit/source values rather than interpolating SQL literals. | Manual lead repository has a later blob and retains parameterized SQL values. | KEEP — integrated/evolved SQL-safety correction. |
+| 254 | 2fca8f6a02c4 | Aligns phone normalization with the canonical generated phone identity key by preserving the full digit sequence. | Manual lead repository has a later blob and retains canonical digit normalization. | KEEP — integrated/evolved identity correction. |
+| 255 | 0f1fedd91fe2 | Adds manager lead-intake and active-agent-directory routes to the Event Core CRM handler. | crm-http.mjs has a later blob; current source includes manager-only POST /api/crm/leads and GET /api/crm/agents. | KEEP — integrated/evolved API routes. |
+| 256 | 0e4af4b43bde | Composes manual lead and employee directory repositories into the first-slice CRM runtime. | first-slice-crm-runtime.mjs has a later blob and still injects both repositories into the handler. | KEEP — integrated/evolved runtime composition. |
+| 257 | 64bec40ea1ac | Expands the Local Admin proxy allowlist for lead intake and active-agent directory requests. | Proxy has a later blob; current allowlist includes GET /api/crm/agents and POST /api/crm/leads. | KEEP — integrated/evolved BFF allowlist. |
+| 258 | dd69047a42f0 | Adds Local Admin server routing for employee-directory requests through Event Core. | Server has a later blob and routes /api/crm/agents in authenticated mode. | KEEP — integrated/evolved route. |
+| 259 | c65b9163d09d | Adds unit tests for transactional manual lead creation and contact identity behavior. | manual-lead-repository.test.mjs has a later blob. | KEEP — integrated/evolved test source; NOT_RUN here. |
+| 260 | d936fcbf8033 | Adds tests that the employee directory is manager-only and returns only active agents/minimal fields. | employee-directory-repository.test.mjs has a later blob. | KEEP — integrated/evolved test source; NOT_RUN here. |
+
+### Current-main reconciliation
+
+- All 20 commits have changed files and one parent. Exact commit-result blob match: position 249 (Local Admin auth UI workflow). The other 19 changed-file results have later current-main blobs. No empty commits in this slice.
+- Authenticated Local Admin workspace uses the ephemeral CSRF capability from the login flow and fetches trusted current-user identity from GET /api/crm/me. The current Event Core handler returns only the authenticated principal ID and role; it does not accept a browser-supplied actor identity.
+- Manager lead creation is protected by the named lead.create capability, which current action policy assigns to manager only. The transactional repository creates the contact and lead together, uses parameterized SQL, canonical phone identity and request idempotency, and records audit data. There is no separate standalone contacts route through the BFF; contact creation is part of the manual lead command.
+- The active-agent directory is manager-scoped and returns only active agents with minimal fields. Event Core owns the repository and authorization; Local Admin proxies the explicit GET /api/crm/agents route.
+- Local Admin UI and BFF now contain manager lead-intake and employee-directory paths. The README catalog-routing statement has been corrected; the separate contacts-path limitation remains accurate.
+- The Local Admin workflow includes browser script syntax checks and npm test, but was not run. Event Core tests and PostgreSQL acceptance were also not run in this review.
+
+Acceptance boundary: static Compare API commit/diff review, current-main tree/blob and source inspection only. No tests, Actions, package installation, database, migration execution, runtime startup, browser or deployment was performed. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+Batch result: PR #160 positions 241–260 classified. Keep the authenticated CRM workspace, trusted identity endpoint, manager-only manual lead/contact command, active-agent directory and Local Admin proxy routes. Workflow and tests remain unexecuted.
+
+Next chronological action: classify PR #160 Compare API positions 261–280, then continue sequentially through all 336.
