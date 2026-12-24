@@ -8490,3 +8490,35 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - Added retention/deletion boundary to `docs/architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md`. Commit `382937584c30aac6368983794199e679c9fd2bca`; blob `94c6c98b75470864ce5be91e4606602810c7d2ca`. Re-fetched and verified.
 - No source, SQL, migration manifest, config, workflow, PR, branch, ref, storage provider, object, account or real data was changed. No object was deleted.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G96. Audit ledger, database least privilege and identity security controls — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the append-only audit ledger, AP-01 database migration/runtime identities, identity/session trust contract and current security configuration against current-main source. Static inspection only.
+
+| Object / control | Current evidence | Disposition |
+|---|---|---|
+| Event Core audit migration 006 | Blob `2140691a150d1cf635019782c18d7f0c6d8afdef`; active manifest includes `006_audit_append_only.sql`. Row triggers reject UPDATE/DELETE and statement trigger rejects TRUNCATE on `key_audit_events`. | **KEEP / SOURCE GUARD PRESENT** — not absolute immutability; table owner/superuser can alter or disable triggers. |
+| Audit hardening report | Updated current-main addendum corrects old “CRM routes unmounted” statement and distinguishes trigger protection from role grants and governance. | **KEEP / UPDATED** — no source change. |
+| AP-01 migration runner | Blob `5047cf5c413094a6c487e6f6573d59c265fee8e5`; runner uses `DATABASE_MIGRATION_URL`, distinct from runtime `DATABASE_URL`, requires explicit non-production confirmation and restricted migration role, validates manifest/checksum ledger and PostgreSQL version. | **KEEP / SOURCE PRESENT / NOT EXECUTED** — runner presence does not prove any migration applied or role provisioned. |
+| Runtime DB identity | Event Core `server.mjs` creates its API pool from `DATABASE_URL`. No current active SQL role/grant provisioning was found in the reviewed foundation/migration set. | **MISSING / NOT ACCEPTED** — effective runtime owner, membership, inherited/default privileges and table/sequence/function grants remain unknown. |
+| Audit governance | Append-only trigger exists, but audit payload allowlist, authorized readers/export, monitoring, retention, backup and restore remain separate requirements. | **POLICY / OPERATIONS OPEN** — do not equate trigger with full audit governance. |
+| Identity/session contract | Current-main §13 in `KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` records password login/session source wiring, MFA deferral, unwired logout, absent browser CSRF restoration, and unexposed rotate/revoke-all methods. | **KEEP / CURRENT-MAIN CORRECTION** — no full logout, recovery or offboarding flow. |
+| Runtime configuration | G92 reconciled the exact 15 required auth environment variables. Production Origin/TLS/proxy, Argon2id target parameters, rate-limit operations, session lifetime approval and secret provisioning/rotation remain open. | **KEEP / DEPLOYMENT GATE** — never store secret values in Git or audit output. |
+| Architecture decision register D-09/D-10 | Recommends separate activity, external-event and audit records; allowlisted audit payloads; non-owner runtime role; separate migration owner; and retention/backup/restore policy. These remain recommendations, not proof of implementation. | **KEEP / HISTORICAL POLICY INPUT** — current owner decisions and active Release Control supersede stale statuses. |
+
+### Security boundary
+
+1. **Append-only ≠ tamper-proof.** Migration 006 blocks ordinary UPDATE/DELETE/TRUNCATE paths through triggers. It does not protect against a privileged owner/superuser who can alter schema objects or disable triggers.
+2. **Migration role ≠ runtime role.** The runner's explicit migration credential is a source-level control. The API process still uses `DATABASE_URL`; no actual effective grants were queried. A separate non-owner runtime role must be provisioned and proven with exact credentials before acceptance.
+3. **Application authorization ≠ database least privilege.** D-05 action checks and SQL record scoping constrain employee actions. Database grants must independently constrain the shared API service identity. Neither layer substitutes for the other.
+4. **Session source wiring ≠ lifecycle completion.** Opaque session issue/resolve and CSRF verification are composed, but logout, CSRF-token rehydration after hard reload, revoke-all, employee deactivation and offboarding are not exposed as complete flows. MFA remains deferred by owner.
+5. **Secrets and proxy trust remain unaccepted.** Environment validation is present; production secret-manager provisioning/rotation, exact HTTPS Origins, TLS termination, trusted proxy/header stripping, rate-limit alerting and recovery procedures remain unverified.
+6. **Audit retention is unresolved.** The audit table's append-only contract does not define a retention schedule, lawful deletion exception, export process or backup/restore lifecycle. Do not invent a retention duration.
+
+### Documentation update and verification
+
+- Updated `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/AUDIT_APPEND_ONLY_HARDENING_REPORT.md` with current-main reconciliation. Commit `855018df1433668f5cfd97338633d0d9cd3b53cf`; blob `c0236cbb6e9456423ae5e8011c9b5e264b25a05f`. Re-fetched and verified.
+- AP-01 migration proposal current-main addendum and identity/session contract current-main security reconciliation were read and retained; no further changes required in this block.
+- No role, grant, credential, SQL, migration, database, test, Actions, runtime, browser, deployment or production resource was changed or accessed. No object was deleted.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
