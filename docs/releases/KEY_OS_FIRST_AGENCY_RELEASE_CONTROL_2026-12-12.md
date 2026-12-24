@@ -897,3 +897,23 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | PR #181 live metadata/file list/body; current-main and branch Release Control blob/line comparisons; archive presence/absence; current canonical document-register status. Static only; no tests, Actions, runtime, browser, database, migrations or deployment. |
 | Next action | Continue #204 attachment/runtime/security file-level reconciliation. Then inventory the 41 branches without PR-head matches and the remaining 47 closed-unmerged PRs, preserving all refs until ancestry/content/dependencies are checked. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 50 — PR #204 attachment/security and harness reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide inventory; finish open-PR file-level reconciliation, then inventory non-PR-head branches and closed-unmerged PRs. |
+| State | ACTIVE |
+| Main | Current main before this documentation update: `704bc704725b3154c7f35e4907588dfa01ac35b2`. PR #204 head: `c7ff22afe283654e3153607a6a588fc01f4af2e0`; compare: 224 ahead / 890 behind, diverged; merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`. |
+| Last completed step | Completed the remaining PR #204 attachment/security and migration-harness file reconciliation; added §13.10 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` (inventory commit `7a0eba676b98cdb5617f3f22688a20d8a1d207d1`). |
+| #204 attachment findings | Parent-first authorization locking is implemented in the PR head for deal/lead and relevant lead/contact/property/showing scopes before attachment-row operations. Former booking agent has deal-scoped read-only attachment access; agent projections omit manager-only metadata. Current main's candidate copy does not contain the complete lock protocol. |
+| Scan-recovery correction | PR #204 changes retryable/stale recovery audit action from `scan_rejected` to `quarantined`; actual malware/content rejection remains `scan_rejected`. Current-main candidate recovery source still has the old action. |
+| Concurrency evidence | New PostgreSQL race assertions cover reassignment-vs-download/delete, reassignment-vs-contract confirmation and confirmation-vs-delete. They are authored only; no PostgreSQL execution or concurrency acceptance occurred. |
+| Migration harness | Main candidate PostgreSQL harness still assumes the 001–023 recovery endpoint and synthetic version 24 despite manifest 001–025. PR #204 corrects recovery to the manifest suffix and moves unknown-history probe above registered versions. Unit/PostgreSQL acceptance remains NOT RUN. |
+| Residual security gates | Cleanup worker/alerting for private orphan objects absent; non-uploader deletion policy unresolved; attachment/deal-lifecycle HTTP/runtime wiring absent in main; quarantine PUT URL cannot be revoked before TTL expiry. Parent-first locking is source-addressed but not concurrency-proven. |
+| Dispositions | #204 remains the single Draft AP-01 reconciliation candidate; do not merge. Preserve source/harness corrections as donor material. All AP-01 SQL remains deferred; active manifest stays 001–025. #201/#202 provenance only; #203 redundant; #197/#198 superseded corrections carried by #204. |
+| Changes made | Added §13.10 to the repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs changed. |
+| Verification | PR #204 live metadata and 27 changed paths; current-main/PR-head blob reads for attachment repository, scan recovery, tests, migration harness, manifest, lifecycle source and AP-01 documents; current Compare API result. Static only. |
+| Next action | Start complete paginated inventory of non-PR-head branch refs. Record exact head SHA, PR-head association, ancestry/merge base, unique commits and unique tree paths before assigning keep/update/merge/postpone/delete. Then reconcile remaining closed-unmerged PRs. No branch/ref deletion. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
