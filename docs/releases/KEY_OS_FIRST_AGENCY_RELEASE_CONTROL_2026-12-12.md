@@ -1322,3 +1322,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Next action | Inventory global PR #151 positions 711–717 from the exact ordered ancestry after 6670854b, then close the PR #151 chronological pass and continue the wider repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 40)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Canonical mapping | Compare API page 71 (URL parameter page=70) = positions 701–710; page 72 (URL parameter page=71) = positions 711–717. Use the fixed base/head SHA sequence and exact commit order. |
+| Last completed step | Classified global PR #151 positions 701–710 in §13.1FM. |
+| Evidence examined | Compare API page 71; ten commit diffs and changed-file paths; current-main lifecycle repository/tests, schema tests, active migration manifest, deferred migration 061, Local Admin, runtime/HTTP composition and handoff V1 design. |
+| Key findings | Handoff statuses and transition tests are already present in main, but migration 061 remains deferred, schema assertion is absent, and lifecycle HTTP/runtime/UI integration is not complete. Main's transition graph is stricter than the donor diff; retain main's graph. |
+| Dispositions | Keep current-main lifecycle source/tests; do not activate migration 061; retain candidate schema/UI changes as donor-only; use the existing lifecycle, not a second handoff aggregate; registration semantics remain an open release decision. |
+| Changes made | Added §13.1FM to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application source, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Verification | Static commit/diff/source/test/manifest/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 711–717 from canonical Compare API page 72 (URL parameter page=71), then reconcile the complete PR inventory with current main. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
