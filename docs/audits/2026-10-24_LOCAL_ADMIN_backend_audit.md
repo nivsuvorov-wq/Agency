@@ -345,3 +345,8 @@ a.kill();b.kill();
 ```
 
 Фактический результат: обрыв загрузки (в том числе тела больше 64 КБ) процесс не роняет; повреждённый файл: код выхода 1, файл не затёрт; два экземпляра на один файл: создано 20 лидов, в файле 13 (потеряно 7).
+
+
+## Current repository/product provenance notice — 2026-12-24 (G155)
+
+This report is a dated audit of the named October 2026 ZIP/candidate artifact, not a current-main implementation, security or release assessment. Its `INTERNAL_ONLY` label is historical; current repository visibility is PUBLIC and product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Do not execute its embedded repair instructions or infer that its audited files are part of the current application. Current source/wiring truth is in the Main Implementation Catalog and Source Manifest; current work order is Release Control §3C. Historical observations remain provenance only. No current source, schema, runtime, test or deployment state is changed by this notice.
