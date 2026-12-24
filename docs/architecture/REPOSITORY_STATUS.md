@@ -919,3 +919,14 @@ No scripts, builds, tests, package installs, Actions, database, migrations, boot
 - Candidate server, Local Admin, implementation status, gate matrix and lead-lifecycle proposal received G162 current-main/status precedence addenda. Old migration instructions and INTERNAL_ONLY labels are not current release authority.
 
 No scripts, packages, SQL, manifest, workflow, lockfile, test, database, runtime or deployment were changed/executed.
+
+
+## 45. Candidate Event Core documentation status reconciliation — 2026-12-24 (G163)
+
+- V46.8 Authorization Decision Register is historical; its claim that CRM routes are not mounted is superseded by current limited auth/CRM composition. Current named-action/read-scope/Buyer Matching gaps remain, and MFA is deferred. Do not treat its old pre-mount gate list as current route status.
+- V46 Release Decision records historical owner-reported QA for the localStorage prototype only; it is not current Event Core acceptance or release approval.
+- Marketing Attribution Spec is a V46 app-side design; Event Core is current canonical backend owner. External provider contract and Yandex Metrica counter/configuration remain unverified; no live analytics connector is accepted.
+- First Slice Local Runtime is static source composition, not runtime acceptance. G163 adds explicit NOT_RUN and current exclusions. Action Executor Contract is a pure future contract with no provider call/worker; ClamAV attachment document already records source-only/unwired status, deferred schema, missing AWS SDK and unprovisioned providers.
+- Acceptance_TESTS is a checklist, not evidence of execution. Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.
+
+No source, route, policy, test, database, worker, provider or deployment changed or was executed.
