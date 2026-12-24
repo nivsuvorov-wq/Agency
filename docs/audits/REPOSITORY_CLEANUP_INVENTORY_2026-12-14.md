@@ -4059,3 +4059,30 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the backend downstream integrity guard and the decision/audit documents. Treat calendar UI integration as candidate-only and not ported. No source, schema, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 361–370 from Compare API page 4.
+
+
+
+### 13.1ED — Existing Sales Analytics extension for showings (global PR #151 positions 361–370)
+
+**Scope:** Compare API page 4 positions 361–370, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `68207c1db0d57b0de34ee4426b621095d7d2ebca`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 361 | `8a14bba7235d622322392a95f698c2f0ea251b31` | Records the attendance-correction consistency guard: freeze a changed result after linked interaction or active event task exists. | KEEP — confirms the backend guard already recorded at position 359; no new implementation scope. |
+| 362 | `fad7db6d30700fe013278610de9b9b1532a0be80` | Audits existing Sales Analytics, Widget Aggregation, Marketing Analytics and KPI panels as the reporting path for showing measures. | KEEP AS RESEARCH — correctly rejects a separate dashboard and preserves the legacy `meetings_logged` definition. |
+| 363 | `98be6fd3872ad902604648c575bc925cf4375c9c` | Records the existing-analytics reuse plan and reporting limits in the roadmap. | KEEP — cross-document scope control; no new analytics subsystem. |
+| 364 | `daa7d26c0eddd34dc1d7a619cc4e1ce6e25f4f76` | Adds operational showing measures and responsible-agent breakdown to the existing Sales Analytics query. | SOURCE PRESENT / SCHEMA DEFERRED — current-main candidate `crm-sales-analytics-repository.mjs` contains the showing CTEs and summary fields, but requires migration 054/055 columns that remain deferred. |
+| 365 | `3d0a9e98b1f5d8583f1b825992ac50a3bfd1c685` | Passes showing summary, agent rows and previous-period comparisons through existing Widget Aggregation. | SOURCE PRESENT / SCHEMA DEFERRED — current-main candidate `crm-widget-aggregation-repository.mjs` contains the showing projection and comparison keys; data readiness still depends on deferred schema. |
+| 366 | `b0f14d65f80a25c7c229d52985194c6bb5a1aebf` | Renders showing metrics, agent rows and comparisons inside the existing Local Admin Sales Analytics panel. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate `apps/local-admin/public/app.js` does not contain the showing metric labels or showing report rendering. |
+| 367 | `90d3560829bf39a1791bfde33a79bad87bbd5f33` | Updates the analytics contract from proposal to branch implementation and defines the reporting cohort and metric semantics. | KEEP WITH QUALIFICATION — backend source is present in current main, but schema activation and UI are not; document must not be read as runtime/deployed status. |
+| 368 | `8e279c19c7e567bb56489f7f3221ec6b1ad80fd4` | Records the operational analytics slice and its boundaries in the roadmap. | KEEP WITH QUALIFICATION — retain design and implementation evidence while preserving unapplied migration and no-acceptance status. |
+| 369 | `609fa211305aaf10ed9e1ea1df0c31fc6369c988` | Scopes event-task rollup to the selected appointment cohort and renames the held follow-up denominator. | SOURCE PRESENT / SCHEMA DEFERRED — current-main candidate Sales Analytics query contains the scoped task rollup and `held_follow_up_denominator`; it reads deferred event/task columns. |
+| 370 | `a52e69ff32b9995b5cdc92533cdc812e951b0ff4` | Aligns Widget Aggregation comparison keys with the renamed denominator. | SOURCE PRESENT — current-main candidate Widget Aggregation uses `held_follow_up_denominator`; no separate KPI or target is created. |
+
+**Cross-file reconciliation:** current-main candidate backend files contain the showing analytics query and Widget Aggregation projection. Current-main candidate Local Admin `app.js` does not contain the UI rendering added at position 366. The backend query depends on `event_purpose`, `attendance_result` and `calendar_event_id` supplied by deferred migrations 054/055. Thus analytics backend source is present but not operationally accepted; dashboard UI is not ported. Do not call this a complete analytics feature.
+
+**Metric safeguards:** cohort is based on appointment `starts_at`, not lead receipt; explicit attendance results determine held/no-show/other-not-held; event-time responsible agent is the attribution source. `meetings_logged` remains outbound `channel='meeting'` interactions and is not changed into a held-showing KPI. No numeric targets, incentives or causal showing-to-booking claims are authorized.
+
+**Batch result:** retain the reuse audit and the existing-reporting backend extension. Classify backend as SOURCE_PRESENT / SCHEMA DEFERRED, UI as NOT PORTED, and end-to-end analytics as NOT ACCEPTED. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 371–380 from Compare API page 4.
