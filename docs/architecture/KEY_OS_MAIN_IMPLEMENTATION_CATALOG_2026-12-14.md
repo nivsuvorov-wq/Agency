@@ -458,3 +458,15 @@ The contact repository is composed, but the current contact capability is narrow
 - The HTTP route relies on repository-level active-agent and assigned-lead checks; it does not explicitly invoke a named `contact.read.via_assigned_lead` action. This is a D-05 action-matrix consistency gap, not evidence that the SQL assignment scope is absent.
 
 **Correct status:** contact repository = COMPOSED; direct Event Core detail = AGENT_ONLY / ASSIGNED_LEAD_SCOPED / MINIMIZED; contact list/search = NOT_IMPLEMENTED; Local Admin contact workspace/BFF = NOT_MOUNTED; manager direct contact detail = NOT_AVAILABLE; named action wiring = GAP_REQUIRES_RECONCILIATION. Do not count the historical contact browser/widget as current capability.
+
+### Contact identity / deduplication current-main reconciliation — 2026-12-24 (G131)
+
+| Surface | Current source state | Release interpretation |
+|---|---|---|
+| Provider ingress | Composed in `server.mjs`; auto-attaches to one existing phone/email match; cross-contact mismatch returns 409; no durable review case; differing field values enter `raw_metadata.contactConflicts`. | PARTIAL; violates no-silent-attachment review invariant. |
+| Manual purchase intake | Composed in first-slice runtime and manager POST route; any phone/email match returns 409 before contact/lead insertion; no review case. | PARTIAL; no safe preserved enquiry/review path. |
+| Normalization | Migration 007 and provider app use Russian 10/11-digit leading 7/8 phone key; not universal/international policy. Email application trims/lowercases, SQL unique index lowercases only. | POLICY / LEGACY DATA GAP. |
+| Contact update | SQL update method exists in `crm-record-command-repository.mjs`; not composed/routed in current first slice; no shared collision review. | SOURCE ONLY / NOT MOUNTED. |
+| Review spike | Provisional contact, multi-valued contact points and all-candidate review case; isolated proof, no canonical migration/writer cutover. | KEEP AS PROOF, NOT SHIPPED. |
+
+CRM-04 = PARTIAL / INCONSISTENT / NOT RELEASE ACCEPTED. A-19–A-22 remain NOT RUN. No index retirement, auto-merge, dual-write, writer switch or production migration is authorized.
