@@ -2546,3 +2546,16 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue with the next unreviewed document/configuration cluster, comparing each current claim against source, manifest and runtime wiring; do not repeat PR, branch or workflow inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (documentation snapshot and branch-count reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide file/document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — not complete. |
+| Completed in this batch | Corrected the stale 19-unique-SHA statement in `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` to 21, matching the 22 live backup refs / 21 unique SHAs in cleanup inventory §13.1G84. Updated the reference-only end-to-end audit to distinguish the historical Dec 14 915/250 snapshot from the verified Dec 24 917/252 snapshot. |
+| Canonical inventory | Implementation Catalog and Source Manifest agree on the verified snapshot `61335b66846b5f31e3b340d62eecc0e7f08200ed`: 917 total / 559 candidate / 465 Event Core / 74 Local Admin / 252 docs / 29 archive. The full tree was not truncated. |
+| Verification | Re-fetched each modified file from `main` and confirmed the expected corrected text/blob. No application source or runtime configuration changed. |
+| Next action | Continue auditing remaining architecture/audit documents and repository configuration for stale implementation claims; retain explicitly historical snapshots with clear dates rather than rewriting their evidence. |
+| Acceptance boundary | Static GitHub tree/blob/content inspection only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. No PR merge/closure, branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
