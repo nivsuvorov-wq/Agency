@@ -5854,3 +5854,52 @@ Therefore the TOTP enrollment and challenge services in this commit slice are re
 - No tests or Actions were run.
 
 **Next action:** continue PR #160 Compare API positions 161–180.
+
+## 13.1FW. PR #160 commit-level purpose inventory — positions 161–180 of 336; temporary MFA challenge integration (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 9, `per_page=20`, positions 161–180. All 20 commits are single-parent.
+
+**Current-main reference at source review:** `54bca4ec3c8047acfe2f24fbc441feadae5acf93`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 161 | `5919d06c7c47` | Repairs malformed line break in login-service test during MFA challenge integration. | Test file later evolved under the owner decision that defers MFA. | **KEEP — historical formatting correction only.** |
+| 162 | `e0389fb8f237` | Repairs malformed line break in login-runtime acceptance fixture for challenge TTL. | Acceptance fixture later evolved; challenge TTL is not required by current runtime. | **KEEP — historical formatting correction only.** |
+| 163 | `0b4f026f0e97` | Makes challenge repository and explicit TTL mandatory dependencies of login service. | Current login service has later blob and does not require either dependency. | **SUPERSEDED BY 2026-12-12 OWNER POLICY — do not restore.** |
+| 164 | `68df4e4bc1c6` | Wires challenge repository and TTL into employee-login runtime. | Current runtime has later blob and does not import/compose challenge repository. | **SUPERSEDED — retain historical implementation only.** |
+| 165 | `39cb2a4dfcd4` | Changes login tests to expect limited manager enrollment/pre-auth challenge. | Current tests evolved back to normal password-session behavior for every role. | **SUPERSEDED TEST EXPECTATION — do not restore.** |
+| 166 | `eecce631c8e8` | Adds migration 019 to PostgreSQL acceptance harness and applies it twice. | Current harness has evolved; it still applies migration 019 twice and runs `assertEmployeeMfaState`, but this is schema acceptance source only, not live MFA service acceptance. | **KEEP — evolved schema acceptance source; NOT_RUN here.** |
+| 167 | `71c83726555b` | Completes one-time enrollment challenge after MFA has been enabled and tightens challenge repository state checks. | Current challenge repository exists with later blob, but is not composed into login runtime. | **KEEP AS DORMANT CANDIDATE COMPONENT.** |
+| 168 | `54ec3c0fbc61` | Adds password-preauthenticated MFA enrollment service over challenge repository and enrollment service. | Exact service blob remains on current main; it is not imported by active login runtime. | **KEEP — exact current-main blob, dormant.** |
+| 169 | `e407f5172e9f` | Adds HTTPS/Origin-gated MFA enrollment and login HTTP handler. | Exact handler blob remains on current main, but active server does not inject it; injected MFA handler returns `mfa_deferred`. | **KEEP — exact current-main blob, dormant.** |
+| 170 | `b23962022d62` | Adds explicit MFA encryption-key and TOTP policy configuration requirements. | Current runtime config has later blob and does not require MFA key/TOTP/challenge settings under the deferred policy. | **SUPERSEDED CONFIGURATION — do not restore.** |
+| 171 | `5aab95d0049c` | Composes full MFA enrollment/login services and encryption dependencies into employee-login runtime. | Current runtime has later blob and intentionally excludes those dependencies. | **SUPERSEDED BY OWNER POLICY — do not restore.** |
+| 172 | `82c7ba9f5a3c` | Adds tests for explicit MFA runtime configuration. | Current config tests evolved and no longer require MFA-specific settings. | **SUPERSEDED CONFIG TESTS — do not restore.** |
+| 173 | `e1afd8d2fb48` | Supplies MFA encryption/challenge dependencies to login-runtime acceptance fixture. | Current acceptance fixture has later blob and tests the deferred-MFA runtime. | **SUPERSEDED ACCEPTANCE FIXTURE.** |
+| 174 | `72737d231840` | Adds bounded MFA pre-auth HTTP routes and request-body limits. | Current HTTP server has later blob; route seam is deliberately delegated to the deferred handler returning 404. | **SUPERSEDED ROUTE BEHAVIOR — do not restore.** |
+| 175 | `2350b584da76` | Injects full MFA HTTP handler into Event Core server. | Current `server.mjs` injects only `authRuntime.handleMfaRequest`, which is the fixed deferred 404 handler. | **SUPERSEDED BY OWNER POLICY — do not restore.** |
+| 176 | `6e28a508aa65` | Moves MFA routes ahead of CRM dispatch to avoid route shadowing. | Current HTTP server retains a dedicated MFA path dispatch, but the injected handler is deferred. | **KEEP THE ROUTING ORDER IN CURRENT HTTP SERVER; do not restore the full MFA handler.** |
+| 177 | `c11565537f8d` | Adds unit tests for one-time TOTP login challenge service. | Test file exists with later blob; service is not composed into active login runtime. | **KEEP AS DORMANT TEST SOURCE; NOT_RUN here.** |
+| 178 | `5b6200722b17` | Adds HTTP tests for MFA pre-auth route boundaries. | Exact test blob remains on current main, but it tests the dormant handler module, not active route behavior. | **KEEP — exact current-main test blob; NOT_RUN here.** |
+| 179 | `6f4ee15b5ea2` | Repairs formatting in MFA-specific runtime configuration. | Current runtime config is later and excludes MFA-specific settings. | **HISTORICAL PATCH — do not restore deferred config.** |
+| 180 | `2a5440060d68` | Repairs credential-reader formatting while adding MFA state to login lookup. | Current credential reader has later blob and does not select MFA state for password-login decisions. | **SUPERSEDED BY OWNER POLICY — do not reintroduce MFA login gating.** |
+
+### Current-main reconciliation and disposition
+
+- The 2026-12-12 owner policy defers MFA for every role in the first slice. Current password login issues a normal server-side session after successful password verification, regardless of role or legacy MFA state. Current `employee-login-runtime.mjs` does not import or compose `employee-mfa-enrollment-service`, `employee-mfa-preauth-service`, `employee-mfa-login-service`, `employee-auth-challenge-repository` or `employee-mfa-http`.
+- The current runtime's `handleMfaRequest` is a fixed `404 { error: 'mfa_deferred' }` response. `server.mjs` injects that deferred handler into the HTTP server. The presence of `employee-mfa-http.mjs` and its unit tests does not mean the handler is active.
+- Migration 019 is present in `migrations.manifest.json`; current PostgreSQL acceptance source applies migration 019 twice and calls `assertEmployeeMfaState`. This is authored schema acceptance only. It does not test the dormant MFA enrollment/login HTTP services and was not run in this review. Migration application to any persistent database remains unknown.
+- The temporary challenge TTL, MFA encryption-key and TOTP-policy settings added at positions 153/170 are absent from current `first-slice-runtime-config.mjs`; do not re-add them without a new owner decision.
+- The current source still contains useful dormant cryptographic, challenge-storage and enrollment components. Keep them as candidate evidence, but do not mount, compose, configure or describe them as operational MFA under the current owner policy.
+
+**Acceptance boundary:** static commit/diff and current-main source, manifest, HTTP/runtime and test-harness inspection only. No tests, Actions, PostgreSQL, migration execution, runtime startup, KMS, secret inspection, browser or deployment was performed. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+### Slice conclusion
+
+- Exact commit-result blobs on current main: positions **168, 169, 178**.
+- All other surviving files are later versions or intermediate challenge integration states; no challenge integration from this slice remains in the active login runtime.
+- Preserve dormant MFA components and schema/test evidence, but keep the owner-authorized password-only first-slice login behavior and deferred 404 route.
+- Migration 019 is registered and referenced by the PostgreSQL acceptance source; neither test execution nor application to a persistent database is established.
+- No tests or Actions were run.
+
+**Next action:** continue PR #160 Compare API positions 181–200 in order, then sequentially through all 336. Do not revive the superseded MFA challenge integration.
