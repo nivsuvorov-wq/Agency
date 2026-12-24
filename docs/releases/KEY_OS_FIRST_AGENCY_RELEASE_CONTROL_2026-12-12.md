@@ -2977,3 +2977,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static GitHub source/document inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, deployment or network probe. No source, package script, dependency, SQL, manifest, configuration, policy, PR, branch, ref or data changed; no object deleted. |
 | Next action | Continue §3C with operational ownership, access review and observability/alert-delivery contracts; verify the accountable owner, escalation, service identity and evidence-retention boundaries without creating policy or starting processes. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (employee credential lifecycle and key-custody boundary reconciled)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Main SHA at start of this batch | `79ee14ec5fec272eb7297a0536d2b3ba48ab6f74`. |
+| Completed | Inventory §13.1G104: employee credential provisioning/activation/reset, email relay, bootstrap, signing-key control plane and identity-lifecycle wiring reviewed. |
+| Current identity boundary | Login and CRM are source-mounted. Provision/issue/public activation-reset modules and email adapters are source-present but not imported by active server or dispatched by HTTP; Local Admin BFF/UI has no employee panel or lifecycle endpoints. Logout/session restore/offboarding remain unwired. |
+| Configuration boundary | Credential delivery would require relay URL/token/public origin and rate-limit injection; no relay is configured. These optional values are not in the active login runtime contract. Migration 014 is present in active manifest but unapplied/unaccepted. |
+| Key custody / incident | Key-management document is a pure administrative contract, not KMS implementation. No approved break-glass path, incident procedure, on-call contact, KMS provider, dual-control execution or recovery evidence. |
+| Updated documents | Employee-auth implementation status, native-auth decision, identity/session contract, implementation catalog, source manifest, Local Admin README/manifest and runtime configuration contract. |
+| Acceptance | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, bootstrap, email, KMS, secret rotation, backup/restore or deployment. |
+| Next action | Continue §3C with remaining architecture/source clusters and branch/document disposition; preserve owner-approved identity decisions without treating unmounted lifecycle modules as delivered. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/bootstrap/email/KMS/secret rotation/backup/restore/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
