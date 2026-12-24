@@ -5538,3 +5538,44 @@ The current login runtime still requires explicit environment configuration: all
 **Batch result:** PR #160 positions 41–60 classified. Retain the employee-login service/runtime, pool-precedence fix, acceptance suite, HTTP injection/body-limit seam, route-wiring tests, named action authorizer and first-slice CRM composition. Do not restore the transient duplicate runtime unit test. Preserve the employee-auth status document but flag its stale route narrative for later reconciliation.
 
 **Next chronological action:** classify PR #160 Compare API positions 61–80, then continue sequentially through all 336.
+
+
+## 13.1FR. PR #160 commit-level purpose inventory — positions 61–80 of 336 (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 4, `per_page=20`, positions 61–80. All 20 commits are single-parent commits.
+
+**Current-main reference at source review:** `45916c8fe43bef999fb482518b92664a85b71c0c`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 61 | `3aae8616a15d` | Updates employee-auth status with D-05/CRM composition but describes login and CRM as not mounted. | The document has since evolved. Its old route-status statement is superseded by current source and the correction in §13.1FQ. | **KEEP AS HISTORICAL DOC REVISION; current main is authoritative.** |
+| 62 | `27e6d877917e` | Adds isolated RFC 6238 TOTP generation/verification primitive with explicit parameters and bounded secret. | Source blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 63 | `31a3753d70fc` | Adds RFC 6238 SHA-1 vector and bounds tests. | Test file later expanded with SHA-256/SHA-512 vectors and boundary correction. | **KEEP — superseded by later test revisions.** |
+| 64 | `c1903370f8f6` | Adds RFC 6238 SHA-256 and SHA-512 vectors. | Test file subsequently changed by position 66; current blob differs. | **KEEP — integrated/evolved test source.** |
+| 65 | `12541bf3e680` | Documents isolated TOTP primitive and MFA integration gates. | Employee-auth status document has since evolved. | **KEEP — current main document is authoritative; TOTP/MFA gates remain distinct.** |
+| 66 | `9831e9e284dc` | Corrects TOTP clock-window boundary test to use the previous time counter correctly. | Test blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 67 | `5d037b6f5f10` | Adds PostgreSQL acceptance assertion proving reassigned lead lock denies interaction from former owner. | PostgreSQL acceptance harness has since evolved. | **KEEP — acceptance source evolved; NOT_RUN here.** |
+| 68 | `512c40d947b5` | Updates D-05 policy draft with transactional lead-owner enforcement findings. | Policy document has since evolved; current source/contract must be used rather than this intermediate snapshot. | **KEEP — superseded documentation revision.** |
+| 69 | `1ebfe490c965` | Commit has no changed files; records a documentation/checkpoint step only. | No file delta to reconcile. | **NO SOURCE CHANGE — retain commit history; no separate file disposition.** |
+| 70 | `b9460780852a` | Adds canonical manager lead-assignment repository with transactional reassignment, task handoff and audit behavior. | Repository exists on current main with later changes; current first-slice CRM runtime composes the assignment runtime. | **KEEP — integrated/evolved.** |
+| 71 | `7dd946d16fa4` | Adds unit contracts for lead assignment repository. | Test file has since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 72 | `89518f95695e` | Adds migration 017 for assignment versioning, assignment history and task handoff schema. | Migration blob is exact on current main; manifest registers 017. | **KEEP — exact current-main blob; registered, not proven applied.** |
+| 73 | `0db4e713bcd2` | Adds migration 017 and lead-assignment repository to PostgreSQL acceptance harness. | Harness has since evolved. | **KEEP — evolved acceptance integration; NOT_RUN here.** |
+| 74 | `096ff9f32a59` | Adds PostgreSQL acceptance for atomic lead assignment, handoff and rollback behavior. | Harness has since evolved. | **KEEP — acceptance source evolved; NOT_RUN here.** |
+| 75 | `adf92e03d751` | Fixes acceptance fixture to supply an explicit lead UUID rather than rely on an incompatible legacy value. | Harness has since evolved. | **KEEP — historical fixture correction.** |
+| 76 | `5e1cbb393f94` | Commit has no changed files despite its audit-trigger quoting fix message. | No source delta is present in the commit object. | **NO SOURCE CHANGE — retain history; do not infer a code fix from message alone.** |
+| 77 | `7a4a0853af72` | Repairs PostgreSQL dollar-quoted audit-trigger function body in assignment acceptance. | Harness has since evolved. | **KEEP — historical test-fixture correction.** |
+| 78 | `787e690f7a40` | Attaches rejection handling immediately to reassignment-race promise to avoid a Node 26 unhandled-rejection window. | Harness has since evolved. | **KEEP — integrated/evolved acceptance source.** |
+| 79 | `593d4ff9b848` | Adds trusted-auth runtime composition for manager assignment commands using principal resolver and named D-05 action policy. | Current assignment repository contains `createLeadAssignmentRuntime`; current first-slice CRM runtime composes it. | **KEEP — integrated/evolved and composed.** |
+| 80 | `23db167ee3a1` | Adds unit test proving assignment runtime resolves trusted principal and enforces injected named action policy. | Test file has since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+
+### Slice conclusion
+
+- Exact commit-result blobs on current main: positions **62, 66, 72**.
+- TOTP primitive is present as source; this slice does not itself wire MFA into production or prove MFA readiness.
+- Lead-assignment repository, migration 017, runtime composition and CRM HTTP integration are present in current main. The active Event Core candidate server mounts the composed CRM handler. Migration 017 is registered; whether it has been applied to any database is unknown.
+- The documentation at position 61 is stale relative to current mounted login/CRM source; §13.1FQ records the correction. Do not copy its former “not mounted” statement forward.
+- Commits 69 and 76 have no file changes. Their commit subjects are not evidence of code changes.
+- PostgreSQL acceptance and unit-test files are source artifacts only. No tests or Actions were run.
+
+**Next action:** continue PR #160 Compare API positions 81–100.
