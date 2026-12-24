@@ -1,7 +1,7 @@
 # KEY OS — unified CRM calendar pagination contract
 
 **Date:** 2026-12-11  
-**Status:** implementation contract / source audit  
+**Status:** HISTORICAL FEATURE-BRANCH CONTRACT / CURRENT MAIN NOT MOUNTED / ACCEPTANCE NOT RUN  
 **Owner:** Event Core  
 **Scope:** unified calendar feed (tasks, interactions, deals, calendar events)  
 **Verification:** source-only; runtime checks remain frozen
@@ -110,3 +110,10 @@ The contract above is now implemented in source across both Event Core repositor
 - Existing 42-day range and row-level authorization remain in place. The former 500-row per-source and merged caps are removed.
 
 This is source-level implementation, not runtime acceptance. No tests, PostgreSQL, Actions, browser automation, workers or deployment were run. The buyer journey and calendar remain NOT_ACCEPTED until frozen verification gates are reopened and end-to-end acceptance passes.
+
+## Current-main route and migration correction — 2026-12-24 (G154)
+
+This document's §§1–8 describe the feature-branch calendar implementation and must not be read as a current-main route contract. Current main composes only the first-slice CRM runtime. The active Event Core migration manifest is 001–025; calendar event/reminder migrations 035/036 and showing/property extensions 054/057 remain deferred. The current first-slice runtime does not compose the calendar-event repository, and current crm-http.mjs has no GET /api/crm/calendar route. Local Admin BFF has no calendar allowlist/caller, and the current authenticated app.js does not expose this unified calendar feed.
+
+The reminder handler's presence in background-worker.mjs is not a mounted calendar capability: the calendar producer/runtime is not composed, its schema is deferred, and the server does not start a supervised worker/scheduler process. There is no accepted calendar pagination, manager assignee scope, cross-family cursor consistency or browser behavior on current main. Keep the pagination contract as branch-level design evidence only; do not expose or implement the route based on this document. Current-main calendar status is SOURCE PRESENT IN DONOR/BRANCH CODE / NOT COMPOSED / NOT ROUTED / NOT BFF-OR-UI WIRED / NOT ACCEPTED. No code, schema, route, BFF, UI, migration or policy changed; static review only.
+
