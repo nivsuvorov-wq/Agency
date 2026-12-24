@@ -181,3 +181,7 @@ See `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
 A shared Local Admin property picker is now wired into buyer matching manual shortlist addition, deal booking, and calendar showing creation. It uses authenticated catalogue search with available-only scope, 25-row page size, offset pagination, stale-response sequencing, and selection state independent of the current result page. Calendar supports multiple selections; buyer matching and booking use single selection. Booking carries the selected property's canonical project ID. The three prior eager `limit=100` property reads were removed.
 
 Source implementation only; acceptance remains blocked by the January verification freeze. The main catalogue's project options and browser-history persistence remain follow-up work.
+
+## Current-main status note — 2026-12-24
+
+This file is the initial static donor-to-implementation register and backlog input, not the current implementation inventory or task order. Its maturity labels and source-path assumptions are a 2026-12-11 snapshot. Use KEY_OS_MAIN_IMPLEMENTATION_CATALOG, KEY_OS_MAIN_SOURCE_MANIFEST and Release Control §3C for current main/runtime status. In particular, catalogue and Buyer Matching are now composed in the first CRM runtime; Finance routes, calendar/showing, attachments, deal lifecycle and general workflow execution remain unmounted or deferred as described in those current sources. The donor strategy remains a reference, not an instruction to copy Twenty/Topnlab wholesale.
