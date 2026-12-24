@@ -4156,3 +4156,22 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue candidate source-adjacent document and operational-script inventory: verify the remaining candidate README/docs against the current Implementation Catalog and Release Control, then inspect the candidate evidence outputs and baseline manifest without rerunning tests or rewriting historical evidence. |
 | Explicitly not authorized | No test/Actions, Node/npm, package install, Docker, DB/migration, runtime/browser/deployment, script invocation, code/SQL/package/workflow changes, PR/branch/ref manipulation or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (G163: candidate Event Core documentation status reconciliation)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G163: checked Event Core server acceptance/runtime/action-executor docs, attachment scanning contract, V46 release decision, V46.8 authorization register, marketing attribution spec and the candidate's current decision/gate notes. |
+| Authorization register | AUTHORIZATION_DECISION_REGISTER_V46_8 is a dated draft. Its no-CRM-route statement and pre-mount gate list are superseded by limited current-main auth/CRM composition. Current named-action, contact/task read-scope and Buyer Matching gaps remain; MFA is owner-deferred. Added current-main precedence; KEEP historical decisions. |
+| V46 release decision | RELEASE_DECISION_AND_NEXT_GATE records owner-reported manual QA and automated test claims for the historical localStorage prototype only. It is not current Event Core release acceptance. Added exact scope and status notice; KEEP. |
+| Marketing attribution | The V46 app-side attribution model is not a live CRM connector. Event Core is current canonical backend owner; external form provider, provider-specific signature/retry/consent acceptance and Yandex Metrica counter remain unverified. Added correction; KEEP. |
+| Runtime and action executor | FIRST_SLICE_LOCAL_RUNTIME accurately records source composition but lacked a clear acceptance boundary; G163 adds NOT_RUN and current route/module exclusions. ACTION_EXECUTOR_CONTRACT is explicitly a pure contract with no provider call, worker orchestration or deployment; KEEP without edit. |
+| Attachment boundary | CLAMAV_ATTACHMENT_SCANNING already has a current-main addendum: modules source-present but uncomposed; routes/BFF/UI and migrations deferred; AWS SDK absent; S3/ClamAV unprovisioned; upload unavailable. Its startup-banner wording correction is already present. KEEP. |
+| Acceptance checklist | ACCEPTANCE_TESTS is a checklist, not execution evidence. No checkboxes were treated as passed. Current Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED. |
+| Updated documents | G163 addenda committed to AUTHORIZATION_DECISION_REGISTER_V46_8.md, RELEASE_DECISION_AND_NEXT_GATE.md, MARKETING_ANALYTICS_INTEGRATION_SPEC.md and server/docs/FIRST_SLICE_LOCAL_RUNTIME.md. |
+| Acceptance boundary | Static document/source review only. No tests/Actions, Node, PostgreSQL, HTTP, browser, provider, Metrica, database, migration, worker, scheduler or deployment. |
+| Next action | Continue candidate documentation inventory for remaining Event Core and Local Admin source-adjacent reports; reconcile all remaining status statements against the Implementation Catalog, Source Manifest and Release Control, then review the remaining candidate evidence outputs and branch manifest as dated provenance. |
+| Explicitly not authorized | No source/permission/route change, test/Actions, database/migration, runtime/browser/provider/deployment, workflow/package change, PR/branch/ref manipulation or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
+
