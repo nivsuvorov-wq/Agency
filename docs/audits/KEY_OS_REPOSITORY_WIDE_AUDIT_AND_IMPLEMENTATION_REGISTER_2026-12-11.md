@@ -1,3 +1,5 @@
+> **CURRENT-STATE NOTICE (2026-12-24):** This is a historical audit of feature/key-os-phase2-won-milestone-ui at the 2026-12-11 source snapshot. Its 448-candidate-file / five-workflow / old SQL counts and branch-level implementation claims are not a current-main inventory. Current repository visibility is PUBLIC; product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Use the current-main Implementation Catalog, Source Manifest, Repository Cleanup Inventory and Release Control §3C for present status. Sections 27.x preserve later donor-branch implementation evidence; source presence there is not proof that those features are in current main or runtime-accepted.
+
 # KEY OS — Repository-wide audit baseline and implementation register
 
 **Audit snapshot:** 2026-12-11  
@@ -647,3 +649,16 @@ Additional edge correction: whitespace-only city is excluded from searchable cri
 **Source change:** added a property-leading composite index (property_id,event_id,created_at DESC,version DESC,id DESC) for the correlated buyer shortlist history and latest-reaction lookups. The existing event-leading (event_id,property_id,version DESC) index remains for showing-panel reads and event/property integrity paths.
 
 **Harness wiring:** the disposable PostgreSQL acceptance scenario references migration 065 after 063/064; a static source assertion checks the index definition. **NOT_RUN**. No EXPLAIN/ANALYZE or representative-volume benchmark has been run. Treat planner selection and write amplification as open validation gates; migration remains unapplied and product INTERNAL_ONLY.
+
+## Current-main reconciliation — 2026-12-24
+
+This audit remains useful as historical provenance and as a record of source-level findings, but it must not be used as the current implementation register or backlog.
+
+- Current main tree contains 917 tracked blobs (559 candidate, 252 docs, 29 archive, 36 spikes, 12 release artifacts; seven workflow files plus PR template). The earlier 448 candidate / five workflow counts describe the audited feature branch and are superseded.
+- The repository is PUBLIC; the product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. The original INTERNAL_ONLY label describes the product release boundary at that time, not repository visibility.
+- Current main has the contiguous active Event Core migration manifest 001–025 and a manifest-backed migration runner. The old audit's 001–061 feature-branch SQL inventory, duplicate numeric prefixes and source-only migration claims are historical; later donor SQL remains deferred unless explicitly listed in the active manifest.
+- PR #160 and #168 are CLOSED / MERGED into main through the recorded octopus integration. PR #151 is CLOSED / UNMERGED by PR metadata, but its head/PR #152 merge commit is in current main ancestry; only selected source/docs are retained. Migration 061 remains under sql/deferred/pr151/ and is not active; deal lifecycle has no mounted HTTP/runtime route.
+- The current main implementation catalog and source manifest distinguish source presence, composition, tests, runtime, browser, database and deployment acceptance. No test/Actions/PostgreSQL/browser/runtime/deployment acceptance is claimed by this addendum.
+- Calendar/showing and attachment donor migrations remain deferred under the current AP-01/Release Control boundary. Do not infer activation from old sections 27.x or from branch-only migration assets.
+
+**Disposition:** KEEP this audit as dated historical source/provenance evidence. Do not treat its old status tables as current; no source or migration change is authorized by this addendum.
