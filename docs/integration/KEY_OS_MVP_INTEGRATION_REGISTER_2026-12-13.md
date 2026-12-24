@@ -5,6 +5,8 @@
 **Target:** establish one verified integration line from `main` for Phase A MVP.  
 **Related:** `docs/strategy/KEY_OS_PRODUCT_STRATEGY_AND_PHASED_ROADMAP_2026-12-13.md`, `docs/audits/KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md`.
 
+> **HISTORICAL SNAPSHOT NOTICE (2026-12-24):** The initial `private` visibility and `NO CODE MERGED` status below describe the 2026-12-13 snapshot only. The repository is now public, and PR #160 subsequently merged the integration line into `main`. Section 9 and the later acceptance follow-ups supersede the original integration state. This register remains supporting historical evidence; current work order is Release Control §3C.
+
 ## 1. Integration objective
 
 Preserve the work already performed, identify the authoritative implementation of each MVP capability, and integrate only changes that pass dependency, security, migration, and acceptance gates. A branch being mergeable in GitHub is not evidence that it is product-ready.
