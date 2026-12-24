@@ -143,3 +143,12 @@ Inspected test inventory:
 - End-to-end catalogue → requirement → suggestions → shortlist → booking: **NOT_ACCEPTED**.
 
 No tests, PostgreSQL, browser, worker, scheduler or server were run.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This 2026-12-11 audit is a branch snapshot and its original test-inventory conclusion is no longer current. Main now composes the canonical real-estate catalogue and Buyer Matching repositories in first-slice-crm-runtime.mjs; the corresponding HTTP handlers and Local Admin catalogue BFF route are present. Active schema migrations are 023 (catalogue), 024 (Buyer Matching) and 025 (Buyer Matching V2 requirement metadata). Focused repository/evaluator/HTTP/source-guard test files are present, but they have NOT_RUN in this inventory.
+
+The full flow is still not release-accepted: booking/deal lifecycle is not mounted; PostgreSQL, browser and end-to-end acceptance have not run. Main buyer-matching read code still uses SELECT * FROM key_buyer_requirements rather than the explicit projection proposed in #209. #192 remains OPEN / DRAFT for inventory eligibility and project/developer/property status revalidation; #209 remains OPEN / DRAFT for named lead-read authorization and projection, and its real-estate-catalog-repository.mjs candidate blob is corrupted and must not be used as an integration source.
+
+Use the current implementation catalog and machine-readable source manifest for main status. Do not retain the old NO_FOCUSED_TEST_FOUND statement as a current-main fact. No tests, PostgreSQL, browser, Actions or deployment acceptance was run.
