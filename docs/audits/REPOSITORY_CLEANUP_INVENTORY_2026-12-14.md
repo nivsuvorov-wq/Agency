@@ -4459,3 +4459,78 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the scanner, validator, storage and repository modules as candidate implementation; retain their tests as unrun evidence; defer migrations and do not claim end-to-end availability. The donor audit remains candidate-only; roadmap §6J needs later status correction. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 501–510 from Compare API page 7.
+
+
+### 13.1EQ — Lead-tab deep links, attachment key validation and attachment donor audit (global PR #151 positions 491–500)
+
+**Scope:** Compare API page 7, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline at this reconciliation: 644913f31406e84db7e791ebdb6dbb99e4f7f0e6.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 491 | 0ba2af096a2bd9cd6bde7318acdd5f038e518e81 | Updates donor roadmap with record-navigation transfer. | KEEP WITH BROKEN-REFERENCE FLAG — roadmap navigation work remains useful, but the referenced Twenty record-navigation audit is absent from the current-main tree. |
+| 492 | 941d7f4e4e64b206dbaf0d7d747ee483b0f28cd9 | Adds the selected lead-record tab to canonical URL state and browser history. | KEEP AS CANDIDATE / UI NOT PORTED — current-main Local Admin app.js does not contain the crmRecordTab parameter, writer or restore path. |
+| 493 | 51a3b045266bea029008afec048cff65c77a735f | Adds source-contract tests for lead record-tab deep links and role allowlists. | TEST PRESENT / SOURCE MISMATCH — the test file exists but expects source patterns absent from current-main app.js. Test remains NOT_RUN. |
+| 494 | ad688552f92fec3072e9f5c060a679865e75b33c | Restricts S3-compatible attachment storage object keys to canonical attachment UUIDs and blob/quarantine suffixes. | SOURCE PRESENT — current-main s3-compatible-attachment-storage.mjs validates canonical keys and same-attachment promotion constraints. |
+| 495 | 0a6d4c23916419f3bce0dfd963afb9620941ffd2 | Adds tests for canonical storage keys, traversal rejection and promotion constraints. | TEST PRESENT — current-main s3-compatible-attachment-storage.test.mjs contains the corresponding assertions. Tests remain NOT_RUN. |
+| 496 | 9a9653c19c529e4e8e6032418eec85682a73387f | Temporarily replaces the attachment architecture document with the literal text test. | SUPERSEDED / DO NOT RETAIN AS FINAL STATE — position 500 restores the full document. Preserve this commit as historical evidence only. |
+| 497 | f4f632302fd6ef0d4b3e75a9468f09d6bba00efe | Creates the Twenty file-storage transfer audit and records the scanner-to-available gap at that review point. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — the audit file is absent. Its claim that scanner code is absent is stale: scanner/content-validation modules now exist in main, but are not composed into the active runtime. |
+| 498 | 803fd517d80b215dace2b642099df9dd90b8b5cb | Adds the lead-record tab deep-link correction to the record-navigation audit. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — the audit is absent from main; the deep-link UI change remains NOT PORTED. |
+| 499 | 17e6ed802007dc1c04c2787b5b534f463aec12d9 | Adds the file-storage donor audit and next scanner work package to the master roadmap. | KEEP WITH BROKEN-REFERENCE / STATUS-DRIFT FLAG — the roadmap link points to an absent audit and its no-scanner status is superseded by current source modules. Runtime and deployment gaps remain. |
+| 500 | 60813b257942f856d852e0b891eb016f1ac7d073 | Restores and reconciles the attachment architecture document with the newer donor implementation. | KEEP / PRESENT IN MAIN — the full architecture document is restored. Its security pipeline is useful, but its statements that attachment endpoints and Local Admin upload/list/download/review UI are implemented conflict with current-main server, HTTP, BFF and app.js source and must be corrected. |
+
+**Current-main ancestry and tree reconciliation (2026-12-24):**
+
+- PR #151 is CLOSED / NOT MERGED as a pull request; PR #152 is merged into the PR #151 feature branch. This does not mean their code is absent from main.
+- Current main 644913f31406e84db7e791ebdb6dbb99e4f7f0e6 is 4,393 commits ahead of PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880 and zero commits behind it. PR #151 HEAD is therefore an ancestor of current main through later integration. Do not classify the PR as wholly missing or propose a blind merge.
+- Recursive tree comparison: current main has 917 blobs; PR #151 HEAD has 673. At the same path and same blob: 513. Same path but changed blob: 91. Present only at the PR branch path: 69. Present only in current main: 313.
+- Of the 69 feature-only paths, 46 have exact-blob equivalents elsewhere in main: 45 SQL migrations/preflight files were moved under sql/deferred/pr151/ and one archive ZIP was deduplicated into archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip. The remaining 23 feature-only files are research documents without exact-blob copies in main.
+- The 91 same-path/different-blob files require file-level semantic comparison; do not overwrite current main with the older PR version. The 313 main-only paths are later main additions, not missing PR content.
+
+**Unmatched PR-branch research documents (23; retain as provenance pending semantic mapping, do not delete):**
+
+- KEY_OS_MANAGEMENT_ANALYTICS_INTEGRATION_AUDIT_2026-12-12.md
+- KEY_OS_MANAGEMENT_METRIC_DICTIONARY_2026-12-12.md
+- KEY_OS_POST_SHOWING_FOLLOW_UP_MINIMUM_SLICE_2026-12-12.md
+- KEY_OS_PROPERTY_PUBLICATION_DOMAIN_DESIGN_2026-12-11.md
+- KEY_OS_PROPERTY_PUBLICATION_PROVIDER_NEUTRAL_CHECKLIST_2026-12-11.md
+- KEY_OS_SHOWING_IMPLEMENTATION_SLICE_2026-12-12.md
+- KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT_2026-12-12.md
+- KEY_OS_SHOWING_MINIMAL_CRM_EXTENSION_DESIGN_2026-12-12.md
+- KEY_OS_SHOWING_MINIMAL_DOMAIN_CONTRACT_2026-12-12.md
+- KEY_OS_SHOWING_PERMISSION_AND_STATE_TRANSITIONS_2026-12-12.md
+- KEY_OS_SHOWING_POSTGRESQL_MIGRATION_CONTRACT_2026-12-12.md
+- KEY_OS_SIGNED_CONTRACT_V1_SCOPE_CORRECTION_2026-12-11.md
+- KEY_OS_TOPNLAB_DOMAIN_API_DEEP_AUDIT_2026-12-11.md
+- KEY_OS_TOPNLAB_DOMAIN_CAPABILITY_AUDIT_2026-12-11.md
+- KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANSFER_AUDIT_2026-12-12.md
+- KEY_OS_TWENTY_ENGINEERING_AUDIT_2026-12-11.md
+- KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDIT_2026-12-12.md
+- KEY_OS_TWENTY_FILE_STORAGE_TRANSFER_AUDIT_2026-12-12.md
+- KEY_OS_TWENTY_GLOBAL_SEARCH_TRANSFER_AUDIT_2026-12-12.md
+- KEY_OS_TWENTY_PERMISSION_MODEL_TRANSFER_AUDIT_2026-12-12.md
+- KEY_OS_TWENTY_RECORD_NAVIGATION_TRANSFER_AUDIT_2026-12-12.md
+- KEY_OS_TWENTY_WORKFLOW_RUNTIME_DEEP_AUDIT_2026-12-11.md
+- TOPNLAB_DOMAIN_AND_INTEGRATION_RESEARCH_2026-12-11.md
+
+**Candidate replacement map (not a blanket claim of equivalent acceptance):**
+
+- Management analytics and metric semantics: docs/analytics/KEY_OS_MANAGEMENT_ANALYTICS_AND_KPI_FRAMEWORK_DRAFT_2026-12-13.md. This remains a draft; it does not authorize KPI schema/runtime changes.
+- Post-showing and no-show follow-up: docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CONTRACT_AUDIT_2026-12-11.md and docs/research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md. The current-main no-show workflow remains partial and not accepted.
+- Property publication: docs/research/KEY_OS_AVITO_PUBLICATION_INTEGRATION_DESIGN_2026-12-11.md. Avito remains deferred; no publication implementation is authorized.
+- Showing domain, permissions and acceptance: docs/architecture/CALENDAR_SHOWING_MVP_IMPLEMENTATION_PLAN_2026-12-14.md, docs/architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md and docs/architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md. These are not evidence that the full calendar/showing routes, migrations or UI are active in main.
+- Topnlab and Twenty donor research: docs/audits/KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md, docs/architecture/KEY_OS_TWENTY_CAPABILITY_PARITY_REGISTER_2026-12-10.md, docs/research/KEY_OS_TWENTY_OBJECT_BY_OBJECT_COVERAGE_AUDIT_2026-12-12.md, docs/research/KEY_OS_PROPERTY_CATALOG_TWENTY_TOPNLAB_TRANSFER_AUDIT_2026-12-11.md and docs/audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md. These are candidate replacements; each missing roadmap link still needs checking.
+- Permission and record-page evidence: docs/security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md and docs/research/KEY_OS_CRM_RECORD_PAGES_FIELDS_RELATIONS_AUDIT_2026-12-12.md. They do not replace the missing record-tab deep-link implementation.
+- Attachment architecture: docs/architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md and docs/security/KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md. Keep the security design, but correct unsupported route/UI availability claims.
+
+**Attachment current-main source reconciliation:**
+
+- Present: canonical S3 object-key validation, ClamAV client, content/OOXML validator, scanner runtime factory, S3-compatible storage adapter, scan recovery and CRM attachment repository source modules.
+- Not mounted: current server.mjs does not instantiate attachment storage/scanner or inject the attachment repository; first-slice-crm-runtime does not compose it; crm-http has no attachment routes; Local Admin event-core-auth-proxy and app.js have no attachment route/UI.
+- Schema remains deferred: 034, 058 and 059 are under sql/deferred/pr151/ and are not in the active migration manifest.
+- Runtime activation remains blocked: current-main package.json and package-lock.json declare only pg and argon2, while attachment-storage-runtime.mjs dynamically imports @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner. These packages must be declared and lockfile-generated before S3 can be enabled. No bucket, credentials or ClamAV daemon is provisioned.
+- docs/CLAMAV_ATTACHMENT_SCANNING.md currently claims Local Admin upload/list/download controls and a manager review queue are implemented. That claim conflicts with current-main route/runtime/UI source. Correct the document before treating it as an implementation record.
+- No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run in this inventory pass.
+
+**Batch result:** retain storage-key validation and its tests as source-level work; classify lead-tab deep links as NOT PORTED; retain donor research as provenance/candidate material; mark the temporary document replacement superseded; correct the attachment architecture/ClamAV availability claims. No code, SQL activation, branch or PR was changed.
+
+**Next chronological action:** classify global PR #151 commit positions 501–510 from Compare API page 8.
