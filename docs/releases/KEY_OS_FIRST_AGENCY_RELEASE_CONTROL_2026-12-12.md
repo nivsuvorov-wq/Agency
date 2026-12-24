@@ -861,3 +861,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Current findings | Current main preserves one full attachment-processing pipeline per process. Positions 563–566 are an intermediate two-scan proposal and are superseded by later single-scan commits. ETag-bound object promotion, object-replacement protection, OOXML root checks and single-scan tests are present in source. Attachment runtime/HTTP/UI/schema/provider gates remain open. |
 | Next action | Inventory global PR #151 commit positions 591–600 from Compare API page 60, then continue sequentially through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 24)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 561–570 in §13.1EX. Positions 551–560 are in §13.1EW. |
+| Evidence examined | Compare API page 56; all ten commit diffs; current-main recovery/validator source and tests, .env.example, Event Core README, donor implementation roadmap §6L, and ClamAV attachment contract. |
+| Changes made | Added §13.1EX to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Recovery guard and ZIP local-header consistency checks are present. Current .env.example lacks the documented recovery-worker settings; Event Core README lacks the concise validation/recovery section. Donor roadmap §6L has stale concurrency and PostgreSQL acceptance claims. Current ClamAV contract correctly retains one-scan policy and not-deployed boundary. |
+| Dispositions | Keep source/tests/ClamAV contract; correct roadmap §6L; record .env.example and README alignment tasks for a later controlled documentation/config update. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, worker, S3, ClamAV, browser or runtime was run. |
+| Next action | Inventory global PR #151 positions 571–580 from Compare API page 57, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
