@@ -326,3 +326,15 @@ The follow-up source review supersedes the earlier suggestion to decompose PR #1
 **Decision:** PR #145 remains open Draft and preserved for provenance, but no code from it is currently approved for extraction. Do not import its historical migrations 020–044 or its candidate runtime wholesale. The immediate work is path-and-commit ancestry reconciliation between current `main` and later source branches, then acceptance of the selected canonical implementation: migration manifest, Buyer Matching v2 (candidate migration 062), showing/property relation (candidate migration 057), deal lifecycle (candidate migration 061), document register (candidate migration 066), route/scope matrix and browser/PostgreSQL acceptance. Generic workflow engine, scheduler expansion and advanced metadata builder remain deferred.
 
 Detailed capability map and evidence limits are recorded in [the PR #145 Phase A extraction decision](KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md#pr-145--phase-a-extraction-and-supersession-decision-2026-12-13). No branch or file was deleted, no PR was closed, and no CI/test success is claimed.
+
+
+## Current-main correction to historical PR #145/#151 narrative — 2026-12-24
+
+The 2026-12-15 status notice at the top of this register remains the live PR-state reference. Later body sections (including the old “PR #145 remains open Draft” paragraph) are dated historical narrative and must not override that notice or the current Repository Cleanup Inventory.
+
+- PR #145 is CLOSED / MERGED into its declared feature base at `6942d8a799cf8239c103b4f951b240ebb8510f81`; it was later carried into main through PR #170 merge `8e0378f2fd2e69969d521d8608109c8f33f4ebe2`. This was not a direct PR #145 → main merge, and it does not mean all 160 paths or donor migrations became active.
+- PR #151 is CLOSED / UNMERGED; its 717-commit head is an ancestor of current main through the four-parent octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. Its content is selectively present/evolved/deferred, not wholesale integrated.
+- Do not conflate the PR #151 Compare API changed-file count (141) with the cumulative branch-head tree inventory. Inventory §13.1G83 lists 23 PR #151 branch-only research documents; the status notice's cumulative head-tree count uses a broader path scope. Preserve both records with their stated scopes rather than silently rewriting one count.
+- Use current Repository Cleanup Inventory §§13.1G74, G78 and G83–G82 plus Release Control for live path disposition and chronology. No branch or PR action is authorized by this correction.
+
+Historical PR counts and narrative remain preserved as provenance. No source, SQL, migration, branch, ref, permission, test or data was changed.
