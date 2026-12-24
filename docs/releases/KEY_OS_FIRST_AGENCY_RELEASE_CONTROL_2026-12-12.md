@@ -693,3 +693,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, database, migrations, scanner service, storage provider, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 511–520 from Compare API page 52, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 21)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 531–540 in §13.1EU. Positions 521–530 are in §13.1ET; 511–520 in §13.1ES; 501–510 in §13.1ER. |
+| Evidence examined | Compare API page 9: positions 531–540 are ten consecutive single-parent commits. Read current-main ClamAV scanner, content validator, attachment repository, scanner factory, scan-recovery module, standalone background-worker, unit/source tests, PostgreSQL acceptance harness, .env.example and donor roadmap. |
+| Changes made | Added §13.1EU to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. Corrected §13.1ER: current-main background-worker.mjs imports and invokes createAttachmentScanRecovery; worker launch/deployment is not verified. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Current main uses a one-scan process cap; content/OOXML validation source and unit tests are present. The standalone background-worker entrypoint runs stale-scan recovery in source, but server.mjs does not launch it and no worker process/deployment was verified. PostgreSQL scan-state acceptance is absent; migration 058 remains deferred. |
+| Blockers / decisions | Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / POSTGRES ACCEPTANCE ABSENT / S3+CLAMAV PROVIDERS UNPROVISIONED / WORKER LAUNCH UNVERIFIED / ACCEPTANCE NOT_RUN. Do not enable attachment endpoints or alter the one-scan cap. Positions 541–717 remain. |
+| Next action | Inventory global PR #151 commit positions 541–550 from Compare API page 10, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
