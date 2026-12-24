@@ -9774,3 +9774,10 @@ The feature-branch transfer plan and metadata write trace must not be used as ev
 **Disposition:** KEEP the repository and interaction test as dormant source/provenance; do not delete or mount them. Before activation require an owner-approved manager/agent search policy, named read action, per-object row scope, minimal result fields, removal or explicit approval of free-text notes in result subtitles, FIELD-05 decision covering searchability, relevance/pagination/performance contract, UI/BFF/HTTP parity and positive/negative acceptance. No source, route, BFF, UI, role, field policy, schema or data was changed. Static review only; no tests, Actions, runtime, browser, DB, migration, preflight or production data used.
 
 **Inventory integrity:** G136 synchronizes the existing internal-release snapshot checkpoint into this inventory. G134 and G135 have parallel duplicate/out-of-order historical entries; preserve all of them. This is the next unique G137 entry; no prior identifiers are renumbered.
+
+
+## Current-main precedence note — 2026-12-24
+
+This document remains a dated **2026-12-14 inventory snapshot**. Its 915-file count, PR/branch totals, source baseline, and statements such as `INTERNAL_ONLY / NOT RELEASE READY` describe that snapshot and must not be presented as current repository metadata or current product-status wording. The current repository is `PUBLIC`; the product is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not authorize real client data, production migrations or deployment.
+
+The 2026-12-24 source-manifest snapshot records 917 tracked files. For the current task order and later PR/branch changes, use Release Control; for current source presence and wiring, use the Main Implementation Catalog and Source Manifest. This note preserves the 2026-12-14 historical counts and does not retroactively alter the snapshot boundary or its 196-record provenance analysis.
