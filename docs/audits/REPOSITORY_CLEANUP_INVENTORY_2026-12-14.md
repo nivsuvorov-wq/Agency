@@ -4786,3 +4786,36 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Inventory-document hygiene noted:** the current inventory contains duplicate §13.1EW and §13.1EY headings, and Release Control has an older continuation-23 checkpoint appended after continuation 27. These are documentation-control defects, not new implementation evidence. Preserve the distinct evidence, consolidate duplicate sections and move the stale checkpoint into a clearly marked superseded-history note in a separate documentation-only reconciliation step; do not create another checkpoint from the stale state.
 
 **Next chronological action:** classify global PR #151 commit positions 611–620 from Compare API page 61.
+
+
+## 13.1EY. Global PR #151 commit positions 571–580 — active-scan deletion guard, bounded pipeline and ETag-bound promotion
+
+**Inventory basis:** Compare API page 57, positions 571–580; reviewed all ten commit diffs and current-main attachment repository, S3 adapter, scanner, source-contract/unit tests and deferred migration path.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 571 | c5762a1 | Rejects deletion while an attachment is in state scanning. | **KEEP / PRESENT IN MAIN.** Current repository returns 409 attachment_scan_in_progress before tombstoning/deleting. |
+| 572 | eb97f8a | Extends source-contract tests for content validation, clean-state gates, tombstone-before-cleanup and active-scan deletion. | **KEEP WITH TEST REPAIR REQUIRED.** Current test file contains the deletion guard and tombstone assertions, but has two static inconsistencies: it expects promoteObject without the now-required sourceETag argument, and it reads migration 058 from the active sql root even though the file exists only under sql/deferred/pr151. Running this test as written is expected to fail at file read and/or stale regex. No test was run. |
+| 573 | 124cb6d | Adds a repository-level active content-processing cap of two and wraps the whole validation/scan path in a counter/finally. | **KEEP THE DESIGN, NOT THE DONOR LIMIT.** Current main applies a stricter cap of one (MAX_ACTIVE_ATTACHMENT_PROCESSING=1); preserve the current safer limit. |
+| 574 | 0cc64d7 | Reduces ClamAV scanner concurrency from four to two. | **SUPERSEDED BY CURRENT MAIN.** Current scanner default/max is one. Do not port the donor value. |
+| 575 | 01e65eb | Adds source-contract assertions for repository concurrency cap two. | **DO NOT PORT THE LIMIT ASSERTION.** Current-main test correctly asserts cap one; retain only the general bounded-processing invariant. |
+| 576 | 5731d09 | Updates deployment documentation to default/max concurrency two and adds recovery settings. | **SUPERSEDED BY CURRENT MAIN.** Current ClamAV contract says one full content-validation/scan pipeline per process. Preserve one. |
+| 577 | df24d87 | Returns source ETag from S3 read and uses CopySourceIfMatch on quarantine-to-blob promotion. | **KEEP / PRESENT IN MAIN.** S3 adapter returns ETag and requires a valid sourceETag before conditional copy. |
+| 578 | 35e4cf6 | Captures ETag at HEAD, verifies the streamed object ETag matches the claim, then passes that ETag into promotion. | **KEEP / PRESENT IN MAIN.** Current repository checks ETag equality and calls promoteObject with sourceETag. This binds validation/scanning to the same object version and protects against replacement races. |
+| 579 | 530d277 | Adds adapter tests for ETag return and CopySourceIfMatch precondition. | **KEEP / PRESENT IN MAIN.** Current S3 adapter tests assert the conditional-copy header; not executed. |
+| 580 | 48baa44 | Updates repository scan fixtures/assertions to include ETag and pass it to promotion. | **KEEP / PRESENT IN MAIN.** Current repository scan tests include matching ETag and sourceETag evidence; not executed. |
+
+### Current-main reconciliation and defects
+
+- Current main contains the active-scan deletion guard, one-at-a-time full processing cap, ETag capture at HEAD, ETag equality check on GET/read, and conditional S3 copy using CopySourceIfMatch. These are source-level controls only; the S3 adapter remains disabled by default and the attachment runtime is not composed into the active server.
+- Current main's crm-attachment-scan-gate.test.mjs is not internally aligned with the current source/schema layout:
+  1. It reads ../sql/058_crm_attachment_scanning_state.sql, which does not exist. The migration is at sql/deferred/pr151/058_crm_attachment_scanning_state.sql and is intentionally absent from the active manifest.
+  2. It expects the exact repository call promoteObject({sourceKey:claimed.storageKey,destinationKey}), while current source calls promoteObject({sourceKey:claimed.storageKey,destinationKey,sourceETag:claimed.sourceETag}).
+  These are concrete test-source defects, not test results. Repair must follow the later integration decision; do not activate the deferred migration just to satisfy the test.
+- The current-main test correctly expects the repository processing cap to equal one and checks ETag conditions elsewhere. The source contract should be reconciled so it tests the current API rather than an earlier donor state.
+- The ETag mechanism provides an object-version precondition at scan/promotion time; it does not provision S3, guarantee provider-specific ETag semantics for every multipart/encrypted object, or replace a future full S3 E2E test. Provider behavior must be validated before enabling the feature.
+- No tests, S3 operations, database, migrations or deployment were run.
+
+**Batch result:** positions 571–580 classified. Keep deletion guard, one-scan cap, ETag-bound read/promotion and adapter/repository tests; reject donor concurrency increases; record two concrete defects in current-main source-contract test for later repair. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 581–590 from Compare API page 58.
