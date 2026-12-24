@@ -368,3 +368,8 @@ ADM-01 remains **SOURCE_PRESENT / CONTRACT_ONLY / NOT_MOUNTED / NOT_RELEASE_ACCE
 ### CRM-07 global search current-main status correction — 2026-12-24 (G137)
 
 CRM-07 remains **SOURCE_PRESENT / NOT_MOUNTED / NOT_BFF_OR_UI_WIRED / NOT_RELEASE_ACCEPTED**. The search repository spans CRM and catalogue source tables, but first-slice runtime does not compose it; Event Core HTTP, Local Admin BFF and current UI do not expose/call `/api/crm/search`. Dormant manager SQL is unfiltered across CRM contacts/tasks/interactions/deals and would exceed current role policy; interaction result subtitle includes notes; developer phone/email search matching remains a FIELD-05 discovery side channel. Preserve the existing Source Manifest `SOURCE_ONLY_NOT_MOUNTED` status. Required closure: role/action/row scope, result-field minimization, free-text policy, FIELD-05 searchability, ranking/pagination, UI/BFF parity and acceptance.
+
+
+## Current repository/product status clarification — 2026-12-24
+
+This is a historical capability snapshot from the named feature branch, not the live main capability register or release certificate. The `INTERNAL_ONLY` product label in the snapshot is historical. Repository visibility is PUBLIC; product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Current implementation truth is the Main Implementation Catalog and Source Manifest; Release Control remains the sole active work order.
