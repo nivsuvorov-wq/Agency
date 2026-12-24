@@ -347,3 +347,13 @@ This is a repository-license reading, not legal advice or confirmation of a quot
 The refresh does **not** change the preliminary direction: Twenty remains the stronger candidate as a ready-made general CRM platform; KEY OS remains valuable as a source of domain rules, transaction patterns and acceptance tests. It does strengthen one qualification: recent KEY OS work visible in open PRs narrows some backend gaps, but it does not close the active-runtime/UI integration gap and must not be counted as shipped.
 
 The next decision-grade step remains a bounded PoC, preceded by the Twenty Enterprise/license gate. No platform choice is made by this addendum.
+
+
+## Current-main and work-order precedence — 2026-12-24 (G158)
+
+This comparative review remains a dated preliminary decision-support artifact, not an active platform-selection instruction. Its 2026-12-09 implementation-gap comparison and later reference to open PR work describe the evidence available at those dates. Current source/wiring status must be taken from the Main Implementation Catalog and Source Manifest; current release and inventory work is governed only by Release Control §3C.
+
+- No decision to replace KEY OS with Twenty, adopt a hybrid, or begin a platform migration is recorded by this document. The bounded PoC and Enterprise/license review remain proposals, not approved work.
+- The current product remains PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. PR visibility or source in an open/merged branch does not establish deployed capability or acceptance.
+- No Twenty instance, Enterprise entitlement, commercial quote, legal review, provider contract, migration, import, production data transfer, runtime, browser, test or deployment was accessed or performed by this status reconciliation.
+- **Disposition: KEEP** as historical comparative research and decision provenance. Do not execute its old next-step sequence without a new owner decision in Release Control.
