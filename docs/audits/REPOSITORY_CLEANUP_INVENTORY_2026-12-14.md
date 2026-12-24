@@ -4410,7 +4410,7 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 
 ### 13.1ER — ClamAV scanner, quarantine promotion and runtime composition (global PR #151 positions 501–510)
 
-**Scope:** Compare API page 6 positions 501–510, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `644913f31406e84db7e791ebdb6dbb99e4f7f0e6`.
+**Scope:** Compare API page 51 positions 501–510, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `644913f31406e84db7e791ebdb6dbb99e4f7f0e6`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
@@ -4433,7 +4433,7 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 
 **Batch result:** retain the scanner, validator, storage and repository modules as candidate implementation; retain their tests as unrun evidence; defer migrations and do not claim end-to-end availability. The donor audit remains candidate-only; roadmap §6N.1 and the attachment architecture/ClamAV documents now record the current-main integration boundary. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed. The S3 runtime factory also dynamically imports AWS SDK packages absent from current-main package.json/lockfile; enabling S3 requires dependency reconciliation.
 
-**Next chronological action:** classify global PR #151 commit positions 511–520 from Compare API page 6.
+**Next chronological action:** classify global PR #151 commit positions 511–520 from Compare API page 52.
 
 
 ### 13.1EQ — Lead-tab deep links, attachment key validation and attachment donor audit (global PR #151 positions 491–500)
@@ -4515,184 +4515,7 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Next chronological action:** classify global PR #151 commit positions 501–510 from Compare API page 6.
 
 
-### 13.1ER — Attachment scanner, content validation and quarantined-object promotion (global PR #151 positions 501–510)
-
-**Scope:** Compare API page 8, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline: b6f05056153aeb918d1da69a396bef82e2b541b5.
-
-| Position | Commit | Purpose | Current-main disposition |
-|---:|---|---|---|
-| 501 | 58c19ba7a052384cfde845322aae03c5bfdf7298 | Documents the Twenty file-storage transfer audit and attachment lifecycle gaps. | KEEP AS CANDIDATE / NOT IN MAIN — the donor audit is absent. Its original scanner-gap statement is superseded by current source modules, but the donor comparison remains provenance. |
-| 502 | 100d3c955b907d0302b21f90e98d7697afd22554 | Updates the donor roadmap with the file-storage transfer audit. | KEEP WITH BROKEN-REFERENCE FLAG — the roadmap points to the absent donor audit; preserve the intended research question but repair the reference in a later documentation pass. |
-| 503 | 6415de2af419a1688e71c766f3a497a270dd58d9 | Clarifies attachment API completion and deletion semantics. | KEEP AS SOURCE CONTRACT WITH INTEGRATION QUALIFICATION — the current-main attachment repository contains upload intent, scan, download and tombstone/delete logic, but the repository is not mounted behind an HTTP route. |
-| 504 | 26314c08f1f68b221bbce2757cfecfb094d04611 | Adds the ClamAV INSTREAM scanner client. | SOURCE PRESENT — current-main clamav-scanner.mjs implements the clamd INSTREAM protocol, bounded input, timeout/concurrency controls and SHA-256 calculation. It is not configured in the active server composition. |
-| 505 | a0142bf8f96cf038947754aa5474ea1dfdf201e8 | Adds ClamAV streaming scanner tests. | TEST PRESENT / NOT_RUN — tests cover clean/infected verdicts, SHA-256, empty stream and concurrency. No test was executed. |
-| 506 | 76f696e7ca2060369dfaad125109241f1f56ba58 | Adds private quarantined-object read and clean-object promotion to storage. | SOURCE PRESENT — current-main s3-compatible-attachment-storage.mjs exposes readObject and ETag-conditional promoteObject with same-attachment key checks. S3 remains unprovisioned and unmounted. |
-| 507 | a058f7cb0a1dc7451c7e12ae016349faed461aa4 | Adds tests for quarantined-object streaming and promotion. | TEST PRESENT / NOT_RUN — corresponding storage and repository scan tests exist; no test was executed. |
-| 508 | 6f1a7d93b4ea8e656b0bf2def57cca549e9fb58e | Adds the explicit attachment scanning database state. | PRESERVED / DEFERRED — exact migration blob is at sql/deferred/pr151/058_crm_attachment_scanning_state.sql; it is not in the active migration manifest. |
-| 509 | d1d4702349d87bd3f969f2287f9bb4f85c002b7d | Gates attachment availability on successful scan, content validation and promotion. | SOURCE PRESENT / NOT MOUNTED — current-main crm-attachment-repository.mjs refuses completion without a scanner and keeps failures quarantined; no active HTTP route invokes it. |
-| 510 | 6fde49d32eac99184c1d86fdba459c2a85c5fe35 | Injects the scanner into the CRM runtime. | NOT WIRED IN CURRENT MAIN — first-slice-crm-runtime.mjs and server.mjs do not instantiate or inject the attachment repository/scanner. Retain the branch implementation as provenance; do not mark the feature active. |
-
-**Cross-file current-main verification:**
-
-- clamav-scanner.mjs, attachment-content-validator.mjs, attachment-scanner-runtime.mjs, attachment-scan-recovery.mjs, attachment-storage-runtime.mjs, s3-compatible-attachment-storage.mjs and crm-attachment-repository.mjs are present.
-- The scanner client uses clamd INSTREAM and computes SHA-256. Content validation checks actual file signatures, filename/MIME agreement and OOXML ZIP structure with entry/expanded-size limits. The repository currently buffers a bounded object (maximum 50 MiB) for validation before passing the bytes to the scanner; this is bounded and diskless, but not a direct S3-to-ClamAV stream.
-- Current-main background-worker.mjs imports createAttachmentScanRecovery and periodically invokes recoverStaleScans. Recovery is source-wired to the standalone worker entrypoint; server.mjs does not launch that worker, package.json has no worker script, and no deployment/process-manager configuration or running worker was verified. Status: RECOVERY SOURCE-WIRED / WORKER LAUNCH NOT VERIFIED.
-- server.mjs only composes createFirstSliceCrmRuntime({ pool, authRuntime }); first-slice-crm-runtime.mjs has no attachment composition. crm-http.mjs has no attachment routes; Local Admin event-core-auth-proxy.mjs and app.js have no attachment endpoints or upload/list/download/review controls.
-- Migration 034 and migrations 058/059 are preserved under sql/deferred/pr151/. Active migration manifest remains limited to migrations 001–025.
-- Current-main package.json and package-lock.json contain only pg and argon2 at the root. attachment-storage-runtime.mjs dynamically imports @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner. Those packages are not declared/locked in current main; storage activation therefore requires dependency and lockfile repair as well as runtime composition.
-- The source modules are not evidence of usable attachment functionality. No S3 bucket/credentials, ClamAV daemon, production retention policy, HTTP/BFF/UI wiring or end-to-end acceptance is present.
-- The current docs/CLAMAV_ATTACHMENT_SCANNING.md claim that Local Admin upload/list/download controls and a manager review queue are implemented is not supported by current-main app.js and route source. Correct this claim in a later documentation-only reconciliation.
-- No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
-
-**Batch result:** retain scanner, content-validation and storage adapter modules as candidate source; preserve migration 058 under deferred/pr151; classify the attachment feature as SOURCE MODULES PRESENT / NOT MOUNTED / SCHEMA DEFERRED / AWS SDK DEPENDENCIES MISSING / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN. Do not activate or advertise the feature. No application code, SQL activation, branch or PR was changed.
-
-**Next chronological action:** classify global PR #151 commit positions 511–520 from Compare API page 8.
-
-
-### 13.1ES — Optional ClamAV runtime wiring, scan-gate tests and timeout hardening (global PR #151 positions 511–520)
-
-**Scope:** Compare API page 8, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline before this checkpoint: b6f05056153aeb918d1da69a396bef82e2b541b5.
-
-| Position | Commit | Purpose | Current-main disposition |
-|---:|---|---|---|
-| 511 | 7c0968851f13cb780b74f20c1709ccda0871390b | Wires an optional ClamAV scanner into server.mjs and injects it into the CRM runtime. | NOT PORTED TO CURRENT MAIN — current server.mjs does not import/create the scanner and first-slice-crm-runtime does not accept or compose it. Keep as candidate integration evidence, not active runtime wiring. |
-| 512 | cd1099a57292a4a890b7fda3e3d6a5c502245115 | Adds ClamAV environment settings to .env.example. | NOT PORTED — current-main .env.example does not declare this CLAMAV_HOST configuration. The newer scanner factory uses KEY_ATTACHMENT_CLAMAV_* names; configuration contracts must be reconciled before activation. |
-| 513 | dc92235a4ef21ce9a6f1cca120c526f248f02420 | Hardens ClamAV socket error and close handling. | SOURCE PRESENT — current-main clamav-scanner.mjs includes response rejection handling and connection-close failure behavior. |
-| 514 | 44c609222c7e6e1114de0854eafb468744872eec | Removes a redundant S3 SDK command-constructor check. | SOURCE PRESENT — current-main s3-compatible-attachment-storage.mjs has the corrected command contract. |
-| 515 | 850be4df0960f8c4d6198fbbf93abfc1e7e8d99a | Adds server-wiring assertions for the optional scanner injection. | TEST NOT PORTED / NOT_RUN — the current-main server wiring test does not assert scanner creation/injection because the active server composition does not include it. |
-| 516 | 66aa05d6603e6c6120a8572274d847dc8cae8273 | Adds source-contract tests for the attachment scan gate. | TEST PRESENT / NOT_RUN — current-main crm-attachment-scan-gate.test.mjs checks scanner requirement, storage read/promotion and deferred migration text. It does not establish that the gate is reachable through active HTTP/runtime routes. |
-| 517 | 3c2c2d9df018c569c4f9ec11be724537c8afd9c0 | Adds schema-source assertions for migration 058. | TEST PRESENT / NOT_RUN — schema test references the deferred migration; no PostgreSQL execution was performed. |
-| 518 | 1fe2eb354b3e5dcc73c1414cd304cb9708daa639 | Raises the server-configured ClamAV timeout. | SOURCE PRESENT IN SCANNER CONTRACT — current-main scanner defaults to 120 seconds; the old server-level CLAMAV_HOST wiring itself is not present. |
-| 519 | 6e26ceca6756f79e7b479a6e7ac743092c582c88 | Raises the ClamAV scanner default timeout to 120 seconds. | SOURCE PRESENT — current-main clamav-scanner.mjs uses a 120,000 ms default. |
-| 520 | 27920796b3ec2b36e37c1310a0f49b0955a261cd | Documents private ClamAV deployment and attachment scan gates. | KEEP WITH STATUS QUALIFICATION — the security and daemon-operation guidance remains useful. The old statement that signing requires a clean attachment plus manager approval is superseded by the later owner-approved optional-evidence/developer-confirmed signing correction in positions 652–680. |
-
-**Current-main integration check:**
-
-- Current-main server.mjs imports only the ingress, voice, employee-login and first-slice CRM composition. It does not instantiate ClamAV, S3 storage, attachment repository or attachment scan recovery.
-- Current-main first-slice-crm-runtime.mjs does not compose the attachment repository. Current crm-http.mjs has no attachment routes. Local Admin proxy/UI has no attachment upload/list/download/review route or control.
-- The standalone attachment-scanner-runtime.mjs factory expects KEY_ATTACHMENT_CLAMAV_HOST / KEY_ATTACHMENT_CLAMAV_PORT / KEY_ATTACHMENT_CLAMAV_TIMEOUT_MS, but the active server does not call it. The PR branch's CLAMAV_HOST names are a separate historical configuration contract.
-- Current-main attachment scan-gate tests are source-text assertions; their presence is not runtime or PostgreSQL acceptance. They remain NOT_RUN.
-- Migration 058 remains at sql/deferred/pr151/058_crm_attachment_scanning_state.sql and is absent from the active migration manifest.
-- The current content validator/repository buffers at most 50 MiB before scanning. This is bounded and diskless, but must not be described as a direct S3-to-ClamAV stream.
-- S3 activation also requires the AWS SDK dependencies and lockfile, which are absent from current-main package.json/package-lock.json. No production bucket, credentials or ClamAV daemon is configured.
-- The manager-approved attachment evidence rule from the earlier branch stage is not the final product rule. Later positions 652–680 make the signed date mandatory, attachment optional and manager review optional; the manager confirms the developer-reported signing milestone, not legal validity.
-- No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
-
-**Batch result:** retain the scanner's source-level socket hardening, S3 command-contract correction and timeout defaults; keep the server injection and old env example as unported candidate work; retain source-contract tests as unrun; preserve migration 058 as deferred. Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / DEPENDENCIES AND PROVIDERS NOT READY / ACCEPTANCE NOT_RUN. Do not enable it or revive the superseded mandatory-attachment signing rule.
-
-**Next chronological action:** classify global PR #151 commit positions 521–530 from Compare API page 9.
-
-
-## 13.1EQ. Global PR #151 commit positions 491–500 — record-tab deep links, storage-key validation, attachment audit and document restoration
-
-**Inventory basis:** Compare API page 50, global PR #151 positions 491–500; ten consecutive single-parent commits. Reviewed each commit diff and current-main source/document state. This is a historical donor-branch commit inventory, not a claim that PR #151 itself was merged into main.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 491 | `0ba2af0` | Extends donor implementation roadmap §6I with catalogue record deep-link/history work and records static-only verification. | **KEEP** as dated roadmap history. Do not treat its narrative alone as proof of runtime acceptance. |
-| 492 | `941d7f4` | Adds `crmRecordTab` to lead-record URL state; validates allowed tabs; restores tab state; applies agent/manager tab allowlists; pushes browser history on tab changes and clears tab state on section navigation. | **KEEP** source change. Runtime/browser acceptance remains pending; verify current-main file before any further changes. |
-| 493 | `51a3b04` | Adds source-contract tests for URL write/read, role visibility and history behavior. | **KEEP** test. Not executed in this inventory pass. |
-| 494 | `ad68855` | Adds strict canonical UUID object-key validation for S3 HEAD/delete operations, accepting only `blob` or `quarantine` under the private attachment prefix. | **KEEP** security hardening. |
-| 495 | `0a6d4c2` | Adds tests for valid keys, traversal/foreign-prefix/unknown-suffix rejection and disabled-storage fail-closed behavior. | **KEEP** test. Not executed. |
-| 496 | `9a9653c` | Replaces the complete 109-line attachment architecture contract with the literal one-line text `test`. | **DO NOT RETAIN AS CONTENT / SUPERSEDED**. This is a destructive intermediate documentation commit. Position 500 restores and expands the document. Never cherry-pick or reproduce this state. |
-| 497 | `f4f6323` | Adds Twenty file-storage transfer audit. It distinguishes generic upload/storage patterns from KEY OS legal approval and identifies the need for trusted scanning and a fail-closed clean-state transition. | **KEEP** as dated donor audit. Historical implementation observations must not be presented as current without checking later main. |
-| 498 | `803fd51` | Updates the record-navigation audit with lead-record tab deep-link behavior and the source-contract test. | **KEEP** as dated audit history; static source verification only. |
-| 499 | `17e6ed8` | Adds roadmap §6J, retaining KEY OS's attachment aggregate and setting the scanner/clean-state lifecycle as the next work package. | **KEEP**, but update the roadmap's “next work package” against later current-main evidence before implementation is resumed. |
-| 500 | `60813b2` | Restores and expands the attachment architecture contract after position 496's destructive overwrite. | **KEEP RESTORATION, UPDATE REQUIRED**. Current-main source inventory later establishes that attachment runtime composition, HTTP/BFF/UI wiring and migrations are not accepted. The document's assertion that Event Core exposes attachment routes conflicts with the later current-main inventory and must be corrected before being used as an implementation status source. |
-
-### Reconciliation findings at current main
-
-- The lead-record tab URL/history change and its source-contract test are present in the donor sequence; keep the change and test, but do not claim browser/runtime acceptance.
-- Canonical S3 object-key validation is a valid security hardening step; retain its test alongside it.
-- Position 496 is an explicit transient documentation corruption, not an intentional deletion: position 500 restores the full architecture document. Preserve the incident in this inventory; do not revert the restored document.
-- The file-storage donor audit is useful as a dated comparison. Its early statement that no scanner modules exist was later superseded by scanner/content-validation modules, while the later §13.1EP current-main inspection confirms that the attachment runtime/API/BFF/UI/schema path is still not wired/accepted. Keep those facts separate: **modules present does not mean end-to-end feature available**.
-- The restored architecture document at position 500 contains claims that conflict with the later current-main source inspection recorded in §13.1EP (notably attachment routes). **Update required:** mark those routes as planned/source modules only unless each route is reverified in the current active server composition; align the status with §13.1EP. Do not infer production readiness.
-
-**Batch result:** positions 491–500 classified. Keep navigation source/test, storage-key validation/test, dated donor audits and roadmap history; mark position 496 as superseded destructive intermediate state; retain position 500 restoration but correct its stale route-availability claims. No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
-
-**Next chronological action:** classify global PR #151 commit positions 501–510 from Compare API page 51.
-
-
-### 13.1ET — ClamAV fail-closed recovery, absolute timeout and bounded concurrency (global PR #151 positions 521–530)
-
-**Scope:** Compare API page 9, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline before this checkpoint: b840e3e48dede03bbb150edb91a9c95922f59e62.
-
-| Position | Commit | Purpose | Current-main disposition |
-|---:|---|---|---|
-| 521 | 0f3c85d53c875fdfbe0f1a51659df2809f0bdc6a | Keeps ClamAV environment variables opt-in in the branch .env.example. | NOT PORTED — current-main .env.example contains no CLAMAV_HOST/PORT/TIMEOUT or KEY_ATTACHMENT_CLAMAV_* settings. The scanner factory is not composed by the active server. |
-| 522 | 3f1f8fe20a2078ceb09624370ff30e04ee19efb1 | Documents the candidate ClamAV integration in the Event Core server README. | NOT PRESENT IN CURRENT README — the current server README does not contain the attachment-scanning section. The dedicated docs/CLAMAV_ATTACHMENT_SCANNING.md carries a later current-main reconciliation (§9). |
-| 523 | 60c7878039fc5b032b3eda6d9144a3cf6c12fef6 | Adds the ClamAV scanner implementation section to the donor implementation roadmap. | PRESENT WITH HISTORICAL/CANDIDATE QUALIFICATION — current-main roadmap §6K records the candidate implementation, but it describes the integration branch and must not be read as proof of active runtime wiring or acceptance. |
-| 524 | a623eeadb465eff1e86554fd36cf7b3335556b44 | Adds repository scan-state transition tests. | TEST PRESENT / NOT_RUN — current-main crm-attachment-repository-scan.test.mjs covers clean, infected, scanner error, missing scanner and retryable quarantine behavior. |
-| 525 | c89f85002b6f38db77115c1b3eeb99ad1a1d2451 | Corrects the repository scan test's available-state SQL assertion. | TEST PRESENT / NOT_RUN — the current-main repository scan test contains the corrected state assertion. No test was executed. |
-| 526 | dc2859092c60a19ddded6b419d7d08c0088a9f5e | Returns invalid scanner outcomes to retryable quarantine with audit evidence and records verified_at. | SOURCE PRESENT — current-main crm-attachment-repository.mjs records the scan claim and fail-closes invalid scanner results back to quarantine. It is not reachable through active HTTP/runtime composition. |
-| 527 | 5c1fb3c072f770bd96969271a750f3eae4376165 | Adds an absolute ClamAV scan deadline in addition to socket inactivity timeout. | SOURCE PRESENT — current-main clamav-scanner.mjs has both an absolute deadline and socket timeout; default is 120 seconds. |
-| 528 | 0021c86510f39e1065145d31a813301727f86f4b | Adds PostgreSQL acceptance for the scanning-state constraint and append-only audit. | NOT PORTED — current-main tests/postgres-acceptance.mjs has no attachmentScanSchema/assertAttachmentScanGate block and does not apply migration 058. No real PostgreSQL scan-state acceptance is present in main. |
-| 529 | 3ecb44763f5948072c4b1fae8dc3437b5e334420 | Corrects the PostgreSQL acceptance assertion to match the append-only trigger SQLSTATE. | NOT PORTED WITH POSITION 528 — the corrected assertion is part of the absent attachment-specific PostgreSQL acceptance block. |
-| 530 | 728cddf7cde6201c4f2abad9bd240c3744925782 | Adds bounded concurrent ClamAV scans. | SOURCE PRESENT — current-main clamav-scanner.mjs enforces a one-scan process cap; attachment-scanner-runtime.mjs also requests maxConcurrentScans: 1. Excess requests fail closed with a retryable busy response. |
-
-**Current-main verification and documentation reconciliation:**
-
-- Current-main clamav-scanner.mjs contains the absolute/inactivity deadline, 120-second default, SHA-256 calculation and one-scan concurrency cap. Current-main crm-attachment-repository.mjs contains invalid-result recovery and fail-closed state transitions.
-- Current-main crm-attachment-repository-scan.test.mjs and crm-attachment-scan-gate.test.mjs are present, but are source/unit-level tests. The latter asserts source patterns and migration text; it is not PostgreSQL integration acceptance. Neither was run.
-- Current-main tests/postgres-acceptance.mjs does not contain the attachment scan-state acceptance function added in position 528. Migration 058 remains deferred. Do not claim a PostgreSQL scan-state test exists in main.
-- Current-main attachment-scanner-runtime.mjs uses KEY_ATTACHMENT_CLAMAV_HOST, KEY_ATTACHMENT_CLAMAV_PORT and KEY_ATTACHMENT_CLAMAV_TIMEOUT_MS. Current docs/CLAMAV_ATTACHMENT_SCANNING.md still documents CLAMAV_HOST/PORT/TIMEOUT in its application-configuration section. The active server does not call either configuration path. This env-name mismatch is a documentation/configuration reconciliation item, not permission to wire or enable the scanner.
-- Current-main .env.example has no attachment scanner or S3 settings. server.mjs and first-slice-crm-runtime.mjs do not instantiate the scanner, storage or recovery worker; crm-http.mjs has no attachment endpoints. The dedicated ClamAV document §9 correctly records the missing server/HTTP/BFF/UI composition, but its earlier statements about recovery running in the existing worker should also be checked against the actual worker registration.
-- The donor roadmap §6K is a historical candidate implementation record. Its statements about optional server wiring, PostgreSQL acceptance and configuration refer to branch work; they do not establish current-main runtime or database acceptance.
-- The signed-contract rule in this batch's historical scanner document requiring clean attachment evidence plus manager approval is superseded by positions 652–680: signed date is mandatory, attachment is optional, internal review is optional, and the manager records developer-confirmed signing rather than legal validity.
-- No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
-
-**Batch result:** retain scanner timeout/concurrency and repository fail-closed logic as source modules; retain source-level tests as NOT_RUN; classify the branch's PostgreSQL acceptance test as NOT PORTED; preserve migration 058 as deferred; record the CLAMAV env-name mismatch for documentation/configuration alignment. Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / POSTGRES ACCEPTANCE ABSENT / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN.
-
-**Next chronological action:** classify global PR #151 commit positions 531–540 from Compare API page 9.
-
-
-## 13.1ER. Global PR #151 commit positions 501–510 — attachment audit, ClamAV scanner, storage promotion, scan state and repository wiring
-
-**Inventory basis:** Compare API page 51, positions 501–510; all ten single-parent commit diffs reviewed. Compared the resulting design with current-main Event Core source and migration manifest. These commits describe the donor branch's implementation sequence; their presence in that sequence does not mean they are integrated into current main or operationally accepted.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 501 | `58c19ba` | Adds a second Twenty file-storage/attachment transfer audit, covering validated storage-driver patterns, pending-object isolation, size/type verification, promotion, stale-upload cleanup and the KEY OS delete-inside-transaction risk. | **MERGE / DEDUPLICATE** with the earlier file-storage donor audit at position 497 and its existing canonical audit counterpart. Preserve unique findings (especially deletion/outbox risk and storage validation); do not maintain two competing audits. |
-| 502 | `100d3c9` | Adds another §6J to the donor implementation roadmap, with more complete storage-driver and deletion-cleanup findings. | **MERGE / UPDATE** the existing §6J created at position 499. One canonical roadmap section only; reconcile its next-work-package statement with the current-main blocker state. |
-| 503 | `6415de2` | Corrects attachment route semantics: no cursor pagination; completion only verifies object size and leaves the record quarantined; delete currently performs synchronous storage deletion inside the DB transaction. | **KEEP** as an important correction to the architecture contract. Its statement that routes are present must still be checked against current-main server composition; source modules/route handlers alone do not prove active mounting. |
-| 504 | `26314c0` | Adds a ClamAV `INSTREAM` scanner with bounded stream size, timeout, SHA-256 calculation and clean/infected verdict mapping. | **KEEP AS CANDIDATE IMPLEMENTATION**. Not production-enabled. Requires configured and reachable clamd service, server composition, operational limits and independent verification. |
-| 505 | `a0142bf` | Adds scanner tests for clean result/hash, infected result and invalid/empty input. | **KEEP** test. Not executed. |
-| 506 | `76f696e` | Adds S3 quarantine-object read streaming and same-attachment quarantine-to-blob copy/promotion. | **KEEP AS CANDIDATE IMPLEMENTATION; REVIEW**. The diff does not show a source ETag/If-Match precondition on CopyObject; do not describe the promotion as conditional until that is implemented and verified. |
-| 507 | `a058f7c` | Extends storage tests for quarantine-only reads and same-ID promotion constraints. | **KEEP** test; add coverage for concurrent source mutation/ETag precondition if the adapter is retained. Not executed. |
-| 508 | `6f1a7d9` | Adds migration 058 with explicit `scanning` state and partial index. | **POSTPONE / DO NOT ACTIVATE** until migration ordering and dependency are reconciled. Current-main `migrations.manifest.json` still lists only 001–025; 058 is not active there. No database or migration was run. |
-| 509 | `d1d4702` | Injects scanner into attachment repository; moves completion through size verification, scanning state, scan result, quarantine promotion, clean/infected handling and audit. | **KEEP AS CANDIDATE; UPDATE REQUIRED**. It is not proof of a complete or accepted lifecycle. Review fail-closed behavior, promotion/DB commit recovery, cleanup retries, content validation, source identity and concurrency. The current-main attachment repository contains later validation/scanning code, but active runtime composition remains absent. |
-| 510 | `6fde49d` | Adds optional `attachmentScanner` to `createFirstSliceCrmRuntime` and passes it into the attachment repository. | **KEEP AS INTERMEDIATE WIRING ONLY**. This does not instantiate a scanner or configure it in the server entrypoint. Current-main `server.mjs` still calls `createFirstSliceCrmRuntime({ pool, authRuntime })`; current-main runtime signature does not accept scanner/storage dependencies and does not compose the attachment repository. |
-
-### Current-main reconciliation and blockers
-
-- Current-main contains attachment scanner/content-validation modules and an attachment repository with scanning-related code, but the inspected active `first-slice-crm-runtime.mjs` does not compose the attachment repository and the active `server.mjs` does not instantiate/configure ClamAV or S3. Therefore the donor branch's scanner injection at position 510 is not equivalent to an operational active service.
-- Current-main `migrations.manifest.json` remains at 001–025. Migration 058 from position 508 is not in the active manifest. No migration activation or database execution is authorized.
-- The scanner implementation at position 504 is a real source module, not a provisioned scanner service. Without clamd host/service and runtime wiring, scan completion must remain unavailable/fail-closed.
-- Position 506's promotion uses an S3 copy operation; the reviewed diff does not establish a conditional source identity guard. Position 507 tests same-ID path constraints but not concurrent source mutation. Treat conditional promotion as unresolved.
-- Positions 501 and 502 duplicate the file-storage audit and roadmap §6J already created at positions 497 and 499. Merge unique findings into the canonical records; do not retain parallel competing documents/sections.
-- Position 503 corrects the attachment contract's semantics but does not cure the later current-main discrepancy recorded in §13.1EP: active Event Core/BFF/UI composition remains unverified or absent. Keep feature status as **SOURCE MODULES PRESENT / ACTIVE RUNTIME NOT COMPOSED / MIGRATION NOT ACTIVE / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT RUN**.
-
-**Batch result:** positions 501–510 classified. Preserve scanner/storage/repository candidate work and tests; merge duplicate audit/roadmap records; postpone migration 058; keep position 510 as incomplete wiring, not acceptance. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
-
-**Next chronological action:** classify global PR #151 commit positions 511–520 from Compare API page 52.
-
-
-### 13.1EU — Scanner concurrency policy and actual-content/OOXML validation (global PR #151 positions 531–540)
-
-**Scope:** Compare API page 9, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline is refreshed at write time.
-
-| Position | Commit | Purpose | Current-main disposition |
-|---:|---|---|---|
-| 531 | 1b928f0097d43bdf24f222dc9698a23e9aac3738 | Adds configurable ClamAV scan concurrency to the branch server wiring, defaulting to two. | NOT PORTED AS CONFIGURATION — current-main scanner factory and scanner enforce a fixed one-scan process cap; no CLAMAV_MAX_CONCURRENT_SCANS environment setting or server injection exists. Keep the more conservative current-main cap; do not copy the branch's default-two setting without a capacity decision. |
-| 532 | e3135e9ac7c8ea41767593d31182d38b1bcd798b | Documents the branch concurrency environment variable. | NOT PORTED / SUPERSEDED BY CURRENT CONTRACT — current-main .env.example has no attachment scanner variables; docs/CLAMAV_ATTACHMENT_SCANNING.md describes one pipeline per process. |
-| 533 | 22587d476e2698d0260620ebe4d5a01c18ccb517 | Documents scanner concurrency operations and limits. | KEEP WITH HISTORICAL QUALIFICATION — the later single-scan policy supersedes this branch note's default-two setting. Retain the operational principles, not the old numeric default. |
-| 534 | 62f45f04dbb1071b10a4f965b8a72e8a14b4df5a | Adds a ClamAV concurrency test. | TEST PRESENT / NOT_RUN — current-main clamav-scanner.test.mjs includes the concurrency guard test. |
-| 535 | c3677b01fa979faf3a327dc6519b50bdde1eb984 | Corrects the ClamAV fixture's null terminator. | TEST PRESENT / NOT_RUN — current-main scanner test uses the corrected response fixture. |
-| 536 | 7087aa02318f82b1c52e4911a32f02e854fd865f | Records concurrency and PostgreSQL acceptance in the donor roadmap. | KEEP WITH STATUS-DRIFT FLAG — current-main roadmap §6K records default-two concurrency and says PostgreSQL scan acceptance was added; current-main scanner uses one, and current tests/postgres-acceptance.mjs does not contain the attachment scan-state acceptance block. |
-| 537 | 41bd7bedc3436980bc53fa4060477d21d4f8b074 | Adds actual file-content and OOXML structure validation. | SOURCE PRESENT — current-main attachment-content-validator.mjs checks allowed signatures, filename/MIME agreement, ZIP/OOXML structure, CRCs, paths, expansion and size limits. It is not PDF/image active-content sanitization or authenticity verification. |
-| 538 | 74b71559143ec0df56649a1d902ec78ea109182b | Integrates content validation before malware scanning in the attachment repository. | SOURCE PRESENT / NOT MOUNTED — current-main crm-attachment-repository.mjs buffers a bounded object, validates content, then scans the same bytes and compares byte count/SHA-256 before promotion. No active attachment HTTP route invokes it. |
-| 539 | ff0ae1e184bdb2b923f0392cbacca9c6fdcff6c8 | Adds MIME and OOXML validation tests. | TEST PRESENT / NOT_RUN — current-main attachment-content-validator.test.mjs covers supported file signatures and malformed/unsafe OOXML cases. |
-| 540 | 5e71e7bcf8468609ff1449a1fb8f1d8c3d343236 | Corrects content-validator fixture byte count and removes an unused malicious fixture. | TEST PRESENT / NOT_RUN — current-main validator test contains the corrected byte-length assertion and cleaned fixture. |
+### 13.1ER.1 — Current-main attachment source and worker reconciliation
 
 **Current-main source and worker reconciliation:**
 
