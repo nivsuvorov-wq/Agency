@@ -5763,3 +5763,29 @@ The canonical `docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12
 - No PR was merged/closed, no branch/ref was changed or deleted, and no code/tests/Actions/runtime/database/migrations were run.
 
 **Next action:** inspect each open PR's exact changed-file set and branch ancestry, beginning with the foundational #180 and main-based #192/#209, then map all remaining branches to PRs, bases, backups and unique work. After the open queue, reconcile the 47 closed-unmerged PRs and 139 merged PRs.
+
+
+## 14.2. Open PR branch ancestry and changed-file triage — first pass
+
+**Comparison basis:** live PR metadata and direct base-to-head / current-main-to-head comparisons on 2026-12-24. Main HEAD at inspection: bd977dc6eaa530dd27fd0b6765ee088ca7b4052f.
+
+| PR | Current-main comparison / changed-file evidence | Initial disposition |
+|---:|---|---|
+| 180 | Main-based branch; 6 commits ahead / 868 behind; diverged. Two candidate files: migration-runner.mjs and migration-runner.test.mjs. | **REBASE/RECONCILE BEFORE REVIEW.** Sparse-ID support must preserve exact active 001–025 prefix and deferred migration policy. Do not rely on mergeable flag while compare status is diverged. |
+| 192 | Main-based branch; 5 commits ahead / 868 behind; diverged. Eight candidate files: buyer-matching repository, authorization/CRM HTTP/repository tests, PostgreSQL assertions, SQL parity test, Local Admin app and UI sequence test. | **REBASE/RECONCILE BEFORE REVIEW.** Consolidates #191/#193/#194/#195, but its source/test changes must be reconciled with current main and active migration 025. |
+| 209 | Main-based branch; 9 commits ahead / 634 behind; diverged. Seven candidate files. The reported +4,327-line real-estate-catalog-repository diff is not unique current-main work: the PR-head blob and current-main blob are identical (SHA c38551a3b3eca2f28321aec28105c1ce346ba8d3). Six other files still need independent diff review. | **REBASE/RECONCILE; DO NOT ACCEPT RAW DIFF COUNTS.** fetch_pr mergeability and direct REST mergeability fields disagreed; the ancestry comparison is decisive and reports diverged. |
+| 196 | Base is #187; branch description records 12 commits ahead / 42 behind #187 and overlapping edits in calendar-event repository, CRM repository/HTTP, Local Admin and docs. | **BLOCKED / DIRTY / DO NOT MERGE.** Preserve as a distinct candidate until a deliberate file-by-file reconciliation against #187. |
+| 204 | 63 commits / 27 files; based on #202, which is based on #201, itself based on #187. Changes move AP-01 SQL into deferred/ap01, restore active migration manifest to 001–025, and reconcile attachment storage/runtime/tests. | **STACKED CANDIDATE.** Keep as the integration/reconciliation surface for its chain; do not merge independently or activate its deferred migrations. |
+| 201 | 4 commits / 2 files; base #187. Adds deferred calendar migration 029 and activation gates. | **STACKED / DEFERRED.** Do not merge without #187 and the attachment-first migration reconciliation. |
+| 202 | 5 commits / 2 files; base #201. Adds deferred attachment migration 028 and reconciliation evidence. | **STACKED / DEFERRED.** Do not merge without #201/#187; migration remains unregistered. |
+| 181–184, 186–187 | Dependent chain from #180 through migration, runtime, BFF and Local Admin calendar UI, then shortlist-to-showing and showing feedback. Each base branch points to the preceding PR head. | **STACKED FOUNDATION.** Review in dependency order; no child PR is independently mergeable into main. |
+
+### Dependency and merge constraints
+
+- Main stack: #180 → #181 → #182 → #183 → #184 → #186 → #187 → #201 → #202 → #204. The chain is a dependency graph, not an instruction to merge. Each PR remains draft; the foundation #180 is itself far behind main and must be reconciled first.
+- #196 is not a clean child of #187; its declared 12-ahead/42-behind divergence and overlapping files make it a separate blocked reconciliation.
+- #192 and #209 are independent main-based PRs, but their branch histories are deeply behind current main. The compare API reports them diverged; do not use stale `mergeable` flags as acceptance evidence.
+- For #209, the large real-estate catalogue file is byte-identical between current main and PR head despite the historical PR diff showing 4,327 additions. Count only the remaining unique deltas after rebasing/three-way reconciliation.
+- No PR was merged/closed, no branch/ref was changed/deleted, and no tests, Actions, runtime, database, migrations or deployment were run.
+
+**Next action:** continue the open-PR file-by-file review in dependency order, starting with the unique deltas in #180, then #192 and #209; afterwards reconcile #196 and the #181–#204 stack. Map each branch SHA to its PR/base/merge-base and unique tree delta before any keep/update/merge/postpone/delete decision.
