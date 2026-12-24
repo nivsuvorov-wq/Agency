@@ -3517,3 +3517,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Disposition | KEEP source as dormant provenance; do not delete, select a registry version, wire routes/BFF/UI, activate migrations or expand permissions as part of inventory. No source, schema, route, BFF, UI, registry, permission, test, PR, branch, ref or data changed. |
 | Next action | Continue §3C's remaining file-level inventory across `archive/`, `releases/`, `spikes/`, `docs/`, `.github/` and package/configuration surfaces. Reconcile exact current-main purpose, dependencies, references and provenance; do not reopen already completed G129–G134 or the finance, notification, attachment and workflow clusters. |
 | Explicitly not authorized | No tests/Actions, package installation, runtime/browser/database/migration/worker/scheduler/storage/provider/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (G134: generic record/relation current-main boundary reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G134: generic record browser, contact relations, relation metadata schema, current runtime/BFF/UI composition and latent contact-PII/audit blockers reconciled. G132 and G133 were already present and were not duplicated. |
+| Active migration boundary | Manifest is 001–025. `023_real_estate_catalog.sql` is active. `022_object_relation_metadata.sql` and `023_record_relations.sql` remain under `sql/deferred/pr151/`; neither relation DDL file is in the active manifest. |
+| Current runtime | `server.mjs` mounts `createFirstSliceCrmRuntime`. It does not compose generic record, lead-relation, record-relation, metadata, page-layout/widget or generic filter-group repositories. |
+| Current routes/callers | No generic `/api/crm/records`, lead-relations, record-relations or contact-leads route in current `crm-http.mjs`; no matching Local Admin BFF pattern or verified authenticated UI caller. Contact collection remains 404. |
+| Dormant policy blockers | Generic contact/relation source projections return phone/email to manager principals under active-manager-wide scope; dormant relation add/remove has no append-only audit event. Not a current exposure, but blocks activation pending owner-approved PII, scope, mutation and audit policy. |
+| Updated documents | Main Implementation Catalog `f4c5bf847115885e9782b8b63f226f66ece7a1f1`; Native Field Data Classification `80cf81a4ee42afe6069d6d095bb2fcae16fc58b7`; CRM Route Role Action Matrix `2c31551c65d1b3ad2c944480599b1f2d4bb24e55`; UI/BFF/Event Core Caller Matrix `e60428ac4caa7bffa387568428b92d8978495ccf`; Repository Status `a9270d8e16383285e5a6191ccd20fadbdb19fe11`. |
+| Updated inventory | §13.1G134; commit `fe112229a18f51095107a6ddec20317486945367`; blob `f08e17db194dfdd6ce48f8c573e6b50dc4ba4f1b`; read-back verification pending. |
+| Acceptance boundary | Static source, active manifest and document review only. No tests/Actions, runtime, browser, PostgreSQL, migration/preflight, real contact data, route/BFF/UI/policy change or deployment. No source/schema/data/branch/ref mutation or deletion. |
+| Next action | Continue §3C with the next unreconciled current-main capability; keep generic record/relation sources and deferred DDL dormant until owner policy, migration ordering, row scope, field minimization and relation audit are approved. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
