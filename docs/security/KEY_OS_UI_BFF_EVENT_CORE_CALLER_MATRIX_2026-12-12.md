@@ -396,3 +396,9 @@ The G133 contact route/caller correction is extended to cover linked-record repo
 - The uncomposed lead-relations repository has a manager branch returning contact PII, interaction notes and task descriptions. The uncomposed generic record repository has manager-wide contact projections and related contact field projections. Neither is a current caller/API capability; both are unsafe to wire without owner-approved manager and native/free-text field policy, named action gates and complete SQL scope/field-projection acceptance.
 
 **Disposition:** current first-slice caller matrix remains unchanged; dormant relationship/query sources are NOT_MOUNTED / NOT_BFF_EXPOSED / NOT_UI_CALLED. Historical generic record/contact widget caller descriptions remain design or branch provenance only. No caller, route, BFF, UI or policy was changed.
+
+## Current-main global search caller correction — 2026-12-24 (G137)
+
+The historical caller-table row for global search is superseded. Current Local Admin `app.js` has no authenticated global-search caller or interaction-result navigation; BFF `CRM_ROUTES` has no `/api/crm/search` pattern; current Event Core `crm-http.mjs` does not recognize or dispatch that route; first-slice runtime does not compose the search repository. Global search is **SOURCE_ONLY / NOT_MOUNTED / NOT_BFF_OR_UI_WIRED**.
+
+The dormant interaction test `crm-global-search-interactions.test.mjs` expects two UI patterns absent from current app.js. Its source assertions are mismatched and unrun. The repository's manager branch is broader than current contact/task/interaction read policy and includes interaction notes in result subtitles. Do not restore the historical UI route from branch-era source without policy, field-projection, BFF and acceptance reconciliation.
