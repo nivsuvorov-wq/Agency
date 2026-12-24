@@ -286,3 +286,7 @@ Still not implemented:
 The latest GitHub Actions checks were created but all jobs ended before executing a step (`runner_id=0`, zero steps). This is an infrastructure/runner allocation failure, not a passing or failing code-test result. Unit tests and PostgreSQL acceptance remain unexecuted.
 
 **Status:** `OUTBOX_AND_PRODUCERS_IMPLEMENTED / IMMUTABLE_VERSION_REPOSITORY_IMPLEMENTED / ACTIVATION_REPOSITORY_IMPLEMENTED / PURE_DISPATCH_PLANNER_IMPLEMENTED / ACCEPTANCE_PENDING / NO_ACTIVATION_OR_DISPATCH_RUNTIME / INTERNAL_ONLY`.
+
+## Current-main producer and dispatch correction — 2026-12-24 (G125)
+
+The earlier implementation-branch statement that all five registered trigger producers were wired to the outbox is superseded for current main. The three domain producer repositories write canonical audit rows but have no outbox append calls. The isolated showing-feedback outbox call is in a repository not composed by the current first-slice runtime and depends on deferred 040/064. The outbox relay has no runtime caller; worker does not register `crm.workflow.trigger.dispatch.v1` or `crm.workflow.execute.v1`. The active manifest remains 001–025. Keep this document as a design/implementation provenance artifact, not proof of a functioning dispatch engine.
