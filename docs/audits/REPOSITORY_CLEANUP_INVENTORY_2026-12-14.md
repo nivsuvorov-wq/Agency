@@ -6624,3 +6624,14 @@ This correction aligns the PR #168 completion checkpoint with the already record
 **Batch result:** PR #151 positions 651–660 classified. Retain the single-agency document boundary, conditional attachment retention and manager-confirmed signed-contract rule with required signed date and optional verified same-deal evidence. Do not require document approval or upload for the commercial milestone.
 
 **Next chronological action:** continue PR #151 Compare API positions 661–670, then proceed sequentially without revisiting earlier ranges.
+
+### Correction to §13.1G8 — signed-contract source is not mounted in the current first-slice runtime
+
+A deeper current-main composition check qualifies the source-level finding above:
+
+- `deal-lifecycle-repository.mjs` exists in the candidate source tree and contains the manager-only `contract_signed` rule: signed date is required; evidence attachment is optional; if supplied, it must be same-deal, available, clean, SHA-256 verified and scanned.
+- Current `first-slice-crm-runtime.mjs` does **not** import or compose `deal-lifecycle-repository.mjs`. Current `crm-http.mjs` does **not** expose deal-lifecycle routes. The active migration manifest ends at migration 025 and excludes PR #151's `026_deal_lifecycle.sql`, `056_deal_signed_contract_evidence.sql` and `060_deal_signed_contract_optional_evidence.sql`; these are preserved under `sql/deferred/pr151/`.
+- Therefore positions 657–660 represent a **candidate source-level business rule and tests**, not an active first-slice API/database capability. The rule is internally consistent in the candidate module but is not accepted as a live CRM workflow.
+- This narrows the prior §13.1G8 wording: "integrated/evolved business rule" means the source file survived in the current repository tree, **not** that it is mounted, migrated or operational. No code, migration or test was run.
+
+**Corrected disposition:** KEEP AS DEFERRED CANDIDATE SOURCE pending explicit Phase A scope and migration/runtime integration review. Do not describe signed-contract lifecycle as an active current-main feature.
