@@ -3,7 +3,7 @@
   "snapshot_date": "2026-12-24",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "7aa70f485c17fc58305cf6ca7a1921417920c220",
+  "audited_commit": "29241533427ff03d88a3906ab22f3d7b5ca5c465",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
@@ -53,7 +53,7 @@
   "capabilities": [
     {
       "id": "auth_sessions",
-      "status": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED",
+      "status": "LOGIN_AND_CRM_SOURCE_MOUNTED; MFA_DEFERRED; LOGOUT_AND_SESSION_RESTORE_NOT_WIRED; RUNTIME_NOT_ACCEPTED",
       "catalog_section": "§4.1",
       "evidence_register": {
         "acceptance_scope": "Gate A matrix; A-01 through auth/session checks",
@@ -106,7 +106,15 @@
         "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Exact-SHA runtime, DB migration, browser and security acceptance; CI is owner-locked.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
-      }
+      },
+      "evidence_status": "LOGIN_CRM_SOURCE_MOUNTED; LOGOUT_MODULE_ISOLATED; CSRF_RESTORE_ABSENT; ACCEPTANCE NOT UPGRADED",
+      "wiring_notes": [
+        "employee-logout-http.mjs and its unit test are source-present but are not constructed by employee-login-runtime.mjs, imported/passed by server.mjs, or dispatched by http-server.mjs.",
+        "Local Admin AUTH_ROUTES only allows POST /api/auth/login; Local Admin server and auth UI expose no logout route/control.",
+        "CSRF token is held in auth-ui.js module memory only; no __Host-key_os_csrf cookie or hard-reload rehydration path exists in current main.",
+        "Session store exposes revokeCurrentSession and rotateSession primitives; revokeAllSessions requires an authorization callback not supplied by current runtime."
+      ],
+      "next_blocker": "Complete owner-authorized logout and safe CSRF/session restoration wiring, then exact-SHA HTTP/browser/PostgreSQL/security acceptance. CI remains owner-locked; no test execution is implied."
     },
     {
       "id": "crm_leads_tasks_assignment_interactions",
@@ -878,7 +886,7 @@
       "interpretation": "Authored unit/contract/PostgreSQL assertion files are not proof of passing runtime acceptance.",
       "local_admin_test_files": 20
     },
-    "documents": "Repository-wide document inventory is in progress under Release Control §3C. PR #151 and live branch dispositions are complete; the remaining documentation/configuration tree is not yet fully reviewed. Historical documents and snapshots are provenance unless explicitly promoted by Release Control.",
+    "documents": "Repository-wide document inventory remains in progress under Release Control §3C. PR #151 and live branch dispositions are complete; archive/release/workflow and authentication/authorization document clusters have current-main dispositions. Remaining documentation/configuration and source/wiring clusters are not fully reviewed.",
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
@@ -900,7 +908,7 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "repository_inventory_snapshot": "8e0de7aca74782d9799739271e0665023cb6422f",
+  "repository_inventory_snapshot": "de97d3dbe886909dd14b346f9709473f5d4925ef",
   "source_baseline": {
     "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
     "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
