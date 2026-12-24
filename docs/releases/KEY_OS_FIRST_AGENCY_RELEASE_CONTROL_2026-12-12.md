@@ -2449,3 +2449,18 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 ### Comparison-baseline refresh — 2026-12-24
 
 The current-main comparison table in repository inventory §13.15 was refreshed against main `9681894029d1958a4c07312a629645c7ee1614d2` after the prior documentation-only checkpoint. The behind counts are now #180–#187/#201/#202/#204/#192 = 1081, #196 = 1096 and #209 = 847. No source or PR branch changed. Current main after the inventory refresh is `763ae7fec976283b76e6b57d52f4ee220fd01e87`.
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 final-range and research-document reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — not complete. |
+| Main SHA at start of this batch | `0956cba53a84ea35f39b12dfef954ad1838980c5`. |
+| Documentation update | Repository inventory §13.1G80 committed as `c888f5ef65b8ad607129af19b5df00103708d091`; no application source changed. |
+| Completed | Corrected the stale pending pointer for PR #151 positions 691–717: positions 688–694 are already in §13.1CR; positions 695–716 are PR #152 and already in §§13.1BT–BU; position 717 is the branch merge in §13.1CS. Reviewed and semantically dispositioned all 23 PR #151 branch-only research documents in §13.1G80. |
+| Key boundary | PR #151's full 717-position history is reconciled. The 23 research files remain reachable from the PR #151 head and are retained as provenance; no wholesale restore, archive or deletion. Current-main docs are active references only where their scope and implementation status are explicitly supported. |
+| Current remaining work | Inspect and disposition the 19 non-backup branches with no current PR association; then reconcile any remaining unclassified repository objects and update canonical docs that still overstate branch-only S3, showing, workflow or handoff integration. |
+| Acceptance | Static GitHub metadata, Compare API, commit/file content, current-main documentation and provenance review only. No tests, Actions, runtime, browser, PostgreSQL, migration execution, S3, ClamAV or deployment. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
