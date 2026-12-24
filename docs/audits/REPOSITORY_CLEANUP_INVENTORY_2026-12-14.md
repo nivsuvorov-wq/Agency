@@ -9940,3 +9940,18 @@ Release Control §13.1G162 is the authoritative work-order record. Static review
 - Active migration manifest contains 25 unique contiguous entries and every referenced SQL file exists. No database application/acceptance is inferred.
 - Disposition: KEEP counts and historical manifest provenance; no code, SQL, database, test or deployment change.
 
+
+
+## 13.1G166 — Local Admin design corpus and deferred SQL provenance (2026-12-24)
+
+Release Control §13.1G166 is authoritative. Static review reconciled the Local Admin design corpus and deferred SQL paths against the current Implementation Catalog, Source Manifest, AP-01 and PostgreSQL migration dependency map.
+
+- KEEP the 13 Local Admin architecture, repository, scaling, API, access policy, authentication, threat model, role policy, migration, tool-execution and PostgreSQL acceptance documents as 2026-10-23 design provenance. They describe the old standalone Local JSON sandbox and disconnected PostgresRepository/draft schema, not the current Event Core-owned CRM backend and Local Admin BFF. Their old organization/role/route/auth tables are not active implementation or current policy.
+- Local Admin auth/role and 001/002 migration drafts are not the current Event Core login/session path. The old Local Admin db:migrate:internal command remains unsafe to invoke directly because its migrator lacks host/database target validation; G162 records the exact boundary. Do not execute the old runbook or package command.
+- KEEP pure Event Core action-executor and key-management contracts as contracts only. ClamAV docs correctly mark scanner/storage uncomposed and providers absent; FIRST_SLICE_LOCAL_RUNTIME has the G163 current-main acceptance boundary.
+- Deferred SQL directory has 70 tracked entries: PR150=1, PR151=45, PR154=22, PR168=2 (68 .sql files, one .sql.draft, one registry Markdown file). These are donor/proposal assets outside the active manifest.
+- Reused prefixes 020/021/022/023/025/044/061 are not a single ordered chain. Exact comparisons confirm PR168 020_real_estate_catalog differs from active 023_real_estate_catalog; PR151 020_background_job_queue differs from active 021_background_job_queue; PR150 044 and PR151 045 workflow-step files differ; PR151 and PR154 025 booking-inventory variants differ; PR151 and PR154 061 files are unrelated developer-handoff vs finance-account schemas.
+- PR168 MIGRATION_REGISTRY.md is not adopted; its 001–020 sequence omits current main 020 and 021–025. Keep as donor provenance only. PR151 lead-lifecycle and PR154 phone-normalization preflight files are read-only/manual diagnostics. PR154 080 Tochka statement registry remains a .draft file.
+- Current manifest 001–025 is the only active migration sequence; G165 verified all 25 referenced files exist. This is file presence, not proof of application. Database ledger remains UNKNOWN / NOT VERIFIED.
+- Disposition: KEEP all reviewed Local Admin docs, pure contracts, deferred SQL and registry assets. No MERGE/DELETE or migration promotion. No SQL, tests, database or source changed.
+
