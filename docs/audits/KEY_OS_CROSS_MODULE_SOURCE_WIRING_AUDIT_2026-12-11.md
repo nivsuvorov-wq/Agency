@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-11  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Branch:** `feature/key-os-phase2-won-milestone-ui`  
-**Product status:** INTERNAL_ONLY  
+**Historical branch status (2026-12-11):** INTERNAL_ONLY. **Current repository/product status (2026-12-24):** PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. This audit's branch-specific wiring claims are superseded where its current-main reconciliation says otherwise.  
 **Scope:** static source inspection of current Event Core composition, CRM HTTP handler, selected repositories and readiness documents. This is not runtime, PostgreSQL, browser or production acceptance.
 
 ## 1. Executive result
