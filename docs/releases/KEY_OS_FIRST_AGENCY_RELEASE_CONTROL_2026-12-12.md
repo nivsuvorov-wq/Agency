@@ -1222,3 +1222,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/source/document/live-PR inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 691–700 from Compare API page 69, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 37: verified PR #151 page map)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Canonical mapping | New inventory §13.1FJ is controlling. Compare API page 63 = positions 631–640 (199cb63…e23d2c8); page 64 = 641–650 (b22a91a…ed4fd1b); page 65 = 651–660 (c76a481…609061b); page 66 = 661–670 (b0e60c1…036a8ea); page 67 = 671–680 (f782824…5e87b67); page 68 = 681–690 (5507b96…170a0fb). |
+| Correction to prior checkpoint | The later checkpoint that shifted pages 65–68 one range earlier was wrong. It is superseded by the direct Compare API page fetches recorded in §13.1FJ. Do not use page65=641–650 or page68=671–680. |
+| Last completed step | Classified global PR #151 positions 671–680 in canonical §13.1FI, identified by first SHA f782824 and last SHA 5e87b67. |
+| Evidence examined | Direct Compare API fetches for pages 63–68 with per_page=10, fixed base/head SHAs, all ten ordered SHAs per page; reviewed duplicate/mislabelled §13.1F* sections and their first-SHA identities. |
+| Changes made | Added §13.1FJ to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md (commit ae7978c676d7134672a2f5b8b6198a7d119fada3). No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Key findings | The chronological batches through 671–680 are complete. Several repeated/mislabelled §13.1FF–FI blocks exist; duplicate tables must not be counted as new commits. The exact SHA range, not the heading number alone, identifies each batch. |
+| Dispositions | Use §13.1FJ as the page map; preserve duplicate evidence pending a dedicated document-consistency pass; do not restart or recount completed ranges. |
+| Verification | Static Compare API pagination and document-index comparison only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 681–690 from Compare API page 68, beginning 5507b96 and ending 170a0fb; continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
