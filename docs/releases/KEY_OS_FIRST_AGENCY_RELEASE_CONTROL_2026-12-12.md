@@ -4618,3 +4618,27 @@ The #213 candidate retains the calendar-required shortlist `property_id`, named 
 | Next active item | Reconcile the remaining original open donors against #213/main: #209 read-policy branch, #192 Buyer Matching hardening branch and #180 sparse-ledger branch are now superseded by code carried into #213. Confirm their residual deltas are empty or documented, then move to the remaining independent open PR families outside this AP-01 chain. Keep original branches intact; no merge/delete. |
 
 G184 selects #213 as the sole current-main AP-01 candidate and removes duplicate open integration paths (#210–#212 and #214) without deleting their branches. #196 is confirmed superseded by #187 and remains closed. The repository is not fully synchronized: original donor PRs and the other open feature branches still require reconciliation.
+
+
+### G183 final synchronization snapshot — 2026-12-25
+
+At main `b6d3cc6bcb2ed9088bf10081ab6349ed1de353e9`, the sole active candidate is Draft PR #213, head `a53a111b57e5e94a8af9688d927afc48ff50562c`. Comparing main to that candidate returned **9 commits ahead / 0 behind / 57 changed paths**. The branch includes the G183 main checkpoint and preserves current Release Control/archive content. PR #214 and PR #196 are closed as superseded; both branches remain preserved. No tests, SQL or database operations were run. Any subsequent main-only Release Control update may put the Draft one documentation commit behind; this is not source acceptance or a reason to merge.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G185: BRANCH-SYNC-01 / original donor disposition)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. |
+| Canonical candidate | Draft PR #213 remains the single current-main AP-01 candidate. Latest verified head before this checkpoint: `ba46a53ced6b06576ba66784826f8ba9309dc71e`; compare was 8 ahead / 0 behind latest main `84ec90efd86bd20c96f7673349cd08d9061ef15e`, 57 changed paths, mergeable=true/clean. Candidate docs must be synchronized after this G185 main checkpoint. |
+| Original PR #180 | Closed as SUPERSEDED BY #213. Sparse migration-runner source is byte-identical in #213; candidate tests supersede old sequence with canonical attachment-first deferred 028/029/030/032/033/035. Original branch preserved unchanged. |
+| Original PR #192 | Closed as SUPERSEDED BY #213. Shortlist eligibility and Buyer Matching hardening carried with current `external_availability` field, active/completed project + active developer checks under row locks, role/scope/API tests and evidence UI. Branch-only request-sequence test additions intentionally excluded because referenced loader functions are absent from current-main UI source. Original branch preserved unchanged. |
+| Original PR #209 | Closed as SUPERSEDED BY #213. Named lead-read actions and minimal projections carried. The original branch's `real-estate-catalog-repository.mjs` expands to ~297 KB of repeated declarations; it was not copied. #213 uses the bounded clean implementation and tests. Original branch preserved unchanged. |
+| Duplicate reconstructed PRs | #210/#211/#212 closed as superseded by #213; #214 closed as duplicate; branches preserved. |
+| Superseded #196 | Closed as superseded by #187/#213 after all nine paths were compared; branch preserved. |
+| Remaining open stack | #181–#184, #186–#187, #201/#202/#204 remain open Draft donors/dependent source branches; #213 is their current-main consolidated candidate. Do not merge individual members. |
+| Migration boundary | Active manifest remains 001–025. AP-01 SQL remains under `sql/deferred/ap01/` only in #213. No migration executed. |
+| Verification boundary | Static source, tests-as-text, file-size, tree and manifest review only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. |
+| Next active item | Synchronize G185 RC/inventory into #213, recheck candidate head/mergeability and live open-PR list, then review the remaining AP-01 donor PRs (#181–#184, #186–#187, #201/#202/#204) for any source delta not represented in #213. After that, continue with independent open PR families outside AP-01. |
+
+G185 closes the original #180/#192/#209 donor PRs as superseded without deleting their branches. Their relevant deltas are represented in #213; duplicate open PR paths are reduced. The remaining dependent AP-01 PRs stay open until the canonical candidate passes acceptance gates.
