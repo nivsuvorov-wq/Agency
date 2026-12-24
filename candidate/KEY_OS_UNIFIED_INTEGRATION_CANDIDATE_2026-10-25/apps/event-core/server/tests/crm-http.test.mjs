@@ -814,17 +814,40 @@ test('catalogue list response omits internal actor IDs but preserves approved co
   assert.equal(response.body.items[0].version, 3);
 });
 
-test('catalogue list response omits internal actor IDs but preserves approved contact and edit-version fields', async () => {
-  const manager = harness({
-    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
-    authorizeAction: async (_principal, action) => action === 'catalog.read',
-    realEstateCatalogRepository: { async list() { return [{ id: 'developer-1', name: 'Developer', phone: '+70000000000', email: 'sales@example.test', created_by: agentId, updated_by: agentId, version: 3 }]; } }
-  });
-  const response = await manager.handler({ method: 'GET', url: '/api/crm/catalog/developers?limit=100' });
-  assert.equal(response.status, 200);
-  assert.equal(response.body.items[0].created_by, undefined);
-  assert.equal(response.body.items[0].updated_by, undefined);
-  assert.equal(response.body.items[0].phone, '+70000000000');
-  assert.equal(response.body.items[0].email, 'sales@example.test');
-  assert.equal(response.body.items[0].version, 3);
+
+
+// PR192 direct API regression retained in the combined AP-01 candidate.
+test('direct Buyer Matching API requests hide unassigned leads on reads and every mutation', async () => {
+  const calls = [];
+  const buyerMatchingRepository = {
+    async get(_principal, id) { calls.push(['get', id]); return null; },
+    async suggest(_principal, id) { calls.push(['suggest', id]); return null; },
+    async save(_principal, id) { calls.push(['save', id]); return null; },
+    async addProperty(_principal, id) { calls.push(['addProperty', id]); return null; },
+    async updateItem(_principal, id) { calls.push(['updateItem', id]); return null; }
+  };
+  const authorizeAction = async (_principal, action, resource) => {
+    if (action === 'lead.read.assigned') return true;
+    assert.ok(['buyer_requirement.update', 'buyer_shortlist.add', 'buyer_shortlist.update'].includes(action));
+    assert.equal(resource?.resourceId, unassignedLeadId);
+    return true;
+  };
+  const agent = harness({ buyerMatchingRepository, authorizeAction });
+  const base = '/api/crm/leads/' + unassignedLeadId;
+  const requests = [
+    { method: 'GET', url: base + '/buyer-matching' },
+    { method: 'POST', url: base + '/buyer-requirement', body: { city: 'Воронеж' } },
+    { method: 'POST', url: base + '/shortlist', body: { propertyId: 'f8b0d1e2-1234-4234-9234-123456789abc' } },
+    { method: 'PATCH', url: base + '/shortlist/' + taskId, body: { status: 'removed' } }
+  ];
+
+  for (const request of requests) {
+    const response = await agent.handler(request);
+    assert.equal(response.status, 404, request.method + ' ' + request.url + ' must not reveal an unassigned lead');
+    assert.equal(response.body.error, 'not_found');
+  }
+  assert.deepEqual(calls, [
+    ['get', unassignedLeadId], ['suggest', unassignedLeadId],
+    ['save', unassignedLeadId], ['addProperty', unassignedLeadId], ['updateItem', unassignedLeadId]
+  ]);
 });
