@@ -7548,3 +7548,47 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch result:** PR #81 is reconciled. All three paths are present in current main in evolved form; no branch content needs reapplication. Preserve the closed branch pending the repository-wide retention decision.
 
 **Next chronological action:** inspect PR #82 and continue ascending; retain the separate pending review of the remaining closed-unmerged PR set.
+
+
+## 13.1G47. PR #96 — CFO Cockpit finance workstream selection (2026-12-24)
+
+- PR #96: CLOSED / MERGED; three single-parent documentation commits and three paths (`docs/INDEX.md`, `docs/finance/CFO_COCKPIT_REBUILD_SPEC.md`, `docs/finance/README.md`). Merge `b1967660132cc21acab45934de6ff3c227a0c0fe` is an ancestor of current main (7,298 ahead / 0 behind).
+- Selects CFO Cockpit as the finance-dashboard workstream, retains version 4 as an archived UI reference, and defines a rebuild specification covering canonical data sources, deal/cash/expense/partner registers, metrics, MVP screens and implementation sequence. It explicitly rejects demo values as financial facts and leaves tax/net-profit automation and partial receipts/refunds gated.
+- All three current-main paths are evolved. The current index is a curated technical map; finance workstream detail remains in the finance README and rebuild specification.
+- **Decision: KEEP** current evolved finance specification and README. Workstream selection is not evidence that the dashboard is production-ready, connected to real bank/client data or authorized for payouts.
+
+## 13.1G48. PR #97 — CFO Cockpit calculation kernel v0.1 (2026-12-24)
+
+- PR #97: CLOSED / MERGED; 13 single-parent commits and five paths. Merge `b48dc966887d943a59571bd93e59b2b47c5a6d28` is an ancestor of current main (7,297 ahead / 0 behind).
+- Adds a UI-independent finance kernel with cash-summary, deal-ledger and monthly agent-compensation calculations; 21 synthetic-data regression scenarios; a dedicated finance-kernel workflow; and linked specification/README updates. The initial contract blocks calculation when evidence is insufficient, distinguishes expected from received commission, handles refunds and internal transfers, and treats guarantee as a floor rather than an additive amount.
+- All five paths are present with evolved current-main blobs: workflow, rebuild spec, finance README, kernel and kernel tests. No changed path is absent.
+- PR records historical Actions run #1 as successful, 21/21 tests. This is exact historical PR evidence, not a rerun in this inventory.
+- **Decision: KEEP** current kernel, tests, workflow and evolved documentation. At this stage the kernel was not connected to the archived JSX or real data; it did not provide tax, P&L, expense-obligation accounting or real payout execution.
+
+## 13.1G49. PR #98 — CFO Cockpit demo-metric cleanup proposal (2026-12-24)
+
+- PR #98: CLOSED / UNMERGED; ten single-parent commits, two changed paths, no merge. Its head `87f16a8a46e567e5fa22f4c4d9c5a769cb362fc8` is not an ancestor of current main; compare shows 7,297 commits ahead / 10 commits behind, with PR #97 merge `b48dc966887d943a59571bd93e59b2b47c5a6d28` as merge base.
+- The branch attempted to edit archived `KEYCFOCockpit-4.jsx` to remove unsupported demo tax, cash, net-profit, ROMI, plan-target and payout claims, and added a proposed `CFO_COCKPIT_DATA_CONTRACT.md`.
+- Neither PR #98 blob was merged. The current archived JSX retains its pre-PR #98 blob from the canonical archive history; the PR's cleanup patch is absent. The current data-contract path exists but is independently represented by later main commits beginning with `417e81f3e02bfec3b7c4bdb1e435c0edd69e6a42` and subsequent finance-integrity updates; its current blob differs from PR #98's proposed blob. Do not treat file-path presence as acceptance of PR #98.
+- PR's own close rationale is retained: the archived JSX remains an immutable UI reference; the active rebuild direction is the current spec/kernel, and the duplicate data-contract proposal was not imported from this branch.
+- **Decision: KEEP branch as closed-unmerged provenance; NO CHERRY-PICK.** Preserve the archive reference. Current finance source-of-truth and data-contract documents govern; no PR #98-specific changes are integrated.
+
+## 13.1G50. PR #99 — CFO kernel agent isolation and unallocated-movement gates (2026-12-24)
+
+- PR #99: CLOSED / MERGED; ten single-parent commits and four paths. Merge `581654710791274b9a88006df3c7665c3cf0ed9d` is an ancestor of current main (7,296 ahead / 0 behind).
+- Isolates each agent's compensation calculation from other agents' receipts; blocks automatic calculation on unallocated/unreconciled receipts or refunds, payouts without an agent ID, and payouts without a compensation month; scopes malformed-payout review to the relevant period. Adds regression tests and specification/README updates.
+- All four paths (kernel, tests, rebuild spec, finance README) are present with evolved current-main blobs.
+- PR records historical Actions run #12 as successful, 25/25 tests. This is not a test rerun in this inventory.
+- **Decision: KEEP** current evolved kernel/tests and documentation. These are deterministic calculations and evidence gates, not a bank import, accounting ledger or production payout workflow.
+
+## 13.1G51. PR #100 — CFO kernel expense-obligation ledger (2026-12-24)
+
+- PR #100: CLOSED / MERGED; ten single-parent commits and four paths. Merge `02592588c7f81fe4c5f332f590ea1562059ede78` is an ancestor of current main (7,295 ahead / 0 behind).
+- Adds `calculateExpenseLedger` for planned, accrued, paid and cancelled obligations; supports partial payments and carried balances; validates currency/period, payment reconciliation and expense allocation; excludes contradictory statuses, FX mismatches and unallocated payments from confirmed totals; separates direct deal expenses from general overhead. Adds regression coverage and finance documentation updates.
+- Current-main comparison: kernel and test blobs are exact PR matches; rebuild spec and finance README are evolved. All four paths are present.
+- PR records historical Actions run #19 as successful, 34/34 tests. This is historical exact-PR evidence only; no tests or Actions were run in this inventory.
+- The kernel is not an accounting P&L, does not establish tax treatment, and is not connected to production bank import or real payouts. **Decision: KEEP** the exact kernel/test implementation and current evolved documentation.
+
+**Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge metadata, ancestry comparisons, current-main recursive tree/blob comparisons and targeted path-history inspection for PRs #96–#100. The four merged PRs contain 36 single-parent commits; PR #98's ten commits remain closed-unmerged provenance. No tests or GitHub Actions were run or rerun; historical CI evidence is noted only from the PR records. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, workflow, config, PR, branch or ref was changed.
+
+**Batch result:** PRs #96, #97, #99 and #100 are reconciled. PR #98 remains closed-unmerged with no PR-specific content integrated; its proposed data-contract path was independently developed on main and its archive JSX change was not adopted. Continue with PR #101.
