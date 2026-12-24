@@ -4916,3 +4916,40 @@ PR #196's own reconciliation attempt was stopped without writing because of over
 - The stack remains dependent on #180–#187 and is deeply diverged from current main. No PR was merged/closed; no branch/ref was changed/deleted; no tests, Actions, package installation, database, migrations, runtime, browser, S3, ClamAV or deployment were run.
 
 **Next action:** inspect remaining #204 file-level deltas and reconcile its attachment/runtime/Release Control scope, then map all 233 branch refs and 47 closed-unmerged PRs. Preserve the archive snapshot and keep AP-01 SQL deferred.
+
+
+## 13.9. PR #181 collateral Release Control replacement and archive deletion — integration blocker (2026-12-24)
+
+**PR state:** #181 remains Open / Draft, 25 commits and 16 changed files; base is the #180 sparse-migration branch. Its PR description scopes the work to calendar/showing migrations and repository foundations, explicitly says the active manifest remains 001–025, the calendar is not runtime/BFF/UI-mounted, and no tests/PostgreSQL/browser/CI were run.
+
+### Unreported control-document replacement
+
+The live changed-file list contains two additional documentation changes not described in the PR's Included section:
+
+| Path | PR #181 change | Current main | PR #181 head |
+|---|---|---|---|
+| `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` | Modified: +1,813 / −131 | Current active Release Control, 883 lines at read-back; header `KEY OS — Release Control`, control version 2026-12-15, public repository status, §3C repository-wide inventory authority. | Different 1,866-line file; header `KEY OS — first-agency release control`, branch `feature/key-os-phase2-won-milestone-ui`, product status `INTERNAL_ONLY / NOT_RELEASE_READY`; asserts itself as the single ordered release backlog. |
+| `docs/releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_SNAPSHOT_2026-12-14.md` | Removed: 1,917 lines | Archive exists on main (1,918 lines at read-back), explicitly non-authoritative but retained for traceability. | Path absent from the PR #181 tree and descendant #204 tree. |
+
+This is not a routine documentation refresh. It replaces the active Release Control authority and removes the historical archive. The branch version does not contain the current §3C owner-directed repository-wide inventory checkpoint chain. The PR description does not disclose either collateral change.
+
+### Conflicting product/decision assertions in the branch Release Control
+
+The branch Release Control contains a section titled `§24. Owner-approved scope — manual deal-document register`. Current main's canonical `docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md` is explicitly **DESIGN PROPOSAL — NOT IMPLEMENTED**, and its section 10 lists unresolved owner decisions. The branch assertion is therefore not a valid authority for implementation or migration. Do not restore its “owner-approved” wording by merging the branch document.
+
+The branch control also contains older product status and source-integration claims. These require individual source-level reconciliation; they must not be copied wholesale into the current Release Control.
+
+### Stack inheritance and disposition
+
+PR #181 is an ancestor of #182, #183, #184, #186, #187, #201, #202 and #204. Therefore the collateral Release Control replacement and archive deletion are inherited by the downstream stack even where a later PR's own changed-file list does not repeat those paths. The #204 tree confirms the archive path is absent and carries the 1,866-line branch Release Control.
+
+**Disposition:**
+- **PR #181 technical scope:** keep as a dependent calendar/showing schema/repository donor; no independent merge, no migration registration or application.
+- **Release Control replacement:** **REJECT AS COLLATERAL SCOPE.** Preserve current main's active Release Control and §3C authority. Do not replace it with the branch's 1,866-line document.
+- **Archive deletion:** **REJECT.** Preserve the main archive snapshot as historical provenance. Its non-authoritative status does not authorize deletion.
+- **Unique branch-control evidence:** retain for section-by-section review only; move any still-valid source evidence into the proper specialist audit/supporting document or reconcile it into the current Release Control after verification. Do not merge the branch control wholesale.
+- **Downstream stack:** any future integration of #181–#204 must explicitly exclude/revert the Release Control replacement and archive deletion, and must preserve the current main inventory/checkpoint history.
+
+**Verification:** live PR #181 metadata and changed-file list; exact main/branch Release Control blob and line-count comparison; main archive presence and descendant #204 tree absence; canonical deal-document-register design status read-back. Static only. No tests, Actions, runtime, browser, database, migrations or deployment was run.
+
+**Next action:** continue the #204 file-level security/runtime reconciliation without changing source. After that, map the 41 branches not matched to PR head refs and reconcile the remaining 47 closed-unmerged PRs; no branch/ref deletion until ancestry and dependencies are checked.
