@@ -2307,3 +2307,19 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
 | Next action | Inspect PR #101 and continue ascending. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #82 reconciled; next PR #83)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `f2b40a4b7887e907f46a3a7b0b84f304c7a776c5`. |
+| Main after inventory update | `3f6b04050ccebf0bf3e9438910509703189bfed0`. |
+| Completed | PR #82: three single-parent commits / three paths; merge SHA `aa25eca93a4af3394827ece324b8adf2ad78f9f3` verified as an ancestor of current main. Added §13.1G38 to the repository cleanup inventory. |
+| Key result | The index, Working Agreement and repository status remain in current main with evolved blobs. PR-era session-context/PR-queue material is historical; Release Control remains the sole active queue. No restoration or cherry-pick is required. |
+| Acceptance | Static PR/commit/ancestry/diff/tree/blob/document inspection only. No tests, Actions, runtime, database, migrations or deployment. |
+| Changes made | Documentation-only update to the repository cleanup inventory. No source, SQL, manifest, workflow, test, archive, PR, branch or ref was changed. |
+| Next action | Inspect PR #83 and continue ascending. Keep the remaining closed-unmerged PR review open; do not restart completed ranges. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
