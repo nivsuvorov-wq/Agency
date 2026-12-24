@@ -8622,3 +8622,24 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - No source, SQL, migration manifest, package dependency, config, workflow, PR, branch, ref, credential, storage provider, object or employee account was changed. No object was deleted.
 - No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, S3, ClamAV, backup/restore or deployment was executed.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G96. Authentication lifecycle, secret management and historical baseline corrections — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile historical authentication implementation claims and current runtime configuration/secret lifecycle gates. Static document and source-reference review only.
+
+| Object | Finding | Disposition |
+|---|---|---|
+| `KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md` §§32–32.1 | Earlier sections say logout and browser CSRF/session restoration are source-wired. Current-main identity contract §13 explicitly contradicts those claims: logout is not connected through runtime, HTTP, BFF or UI; CSRF remains in memory and is not restored after hard reload. | **UPDATED** with §39 current-main correction; old statements retained as historical provenance, not current status. |
+| `KEY_OS_EMPLOYEE_AUTH_IMPLEMENTATION_STATUS_2026-11-01.md` | Historical MFA-mandatory and pre-runtime claims are superseded by later owner decision and 2026-12-24 runtime reconciliation. Current runtime mounts password login/CRM, MFA deferred for all roles; config requires explicit Origin, Argon2id, HMAC/rate-limit, session lifetime and body-size values. Production values remain unapproved. | **KEEP / HISTORICAL WITH CURRENT-MAIN ADDENDUM** — do not use old MFA or unmounted-login statements as current. |
+| Runtime secrets/configuration | Local .env sample values and fail-closed configuration validation exist. No production secret set, external secret manager, rotation cadence, key-version overlap, emergency revoke/recovery procedure or named operational owner was evidenced. | **NOT_ACCEPTED** — configuration validation is not secret lifecycle management. |
+| Login rate-limit identity | HMAC-keyed username/client buckets and bounded retention primitives are source-level controls; operational thresholds, trusted public client-key topology, HMAC secret provisioning/rotation, cleanup ownership and alert routing remain unresolved. | **SOURCE_PRESENT / OPERATIONS OPEN** — do not infer production abuse-control readiness. |
+| Session and account lifecycle | Session store and credential repository contain issue/revoke/rotate/reset/deactivation primitives; current HTTP does not expose logout, session restore, admin revoke-all or complete offboarding flow. | **NOT_WIRED / NOT_ACCEPTED** — repository methods alone are not operator workflows. |
+
+### Documentation update and verification
+
+- Updated `docs/architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md` §39 to supersede the contradictory logout/session-restore claims and record the production secret-lifecycle gap. Commit `9a8a01292f6f5160b3613d6d8520eb7bd0974cfa`; blob `a964b01011b3deac13b01106feb63d3418cedb0d`. Re-fetched and verified.
+- Existing current-main reconciliation in the employee-auth status was checked and retained; it already supersedes historical MFA/login/runtime claims.
+- No source, SQL, config, sample secret, credential, session, employee, workflow, PR, branch, ref, external secret manager or deployment resource was changed. No object was deleted.
+- No tests, Actions, runtime, browser, PostgreSQL, migration, key rotation, secret provisioning, backup/restore or deployment was executed.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
