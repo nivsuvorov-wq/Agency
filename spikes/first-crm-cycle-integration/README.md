@@ -53,3 +53,8 @@ The script refuses to connect unless both the database URL and explicit destruct
 - `../../contact-identity-review` — PR #52 contact identity proof
 - `../src/proposed-crm-repository.mjs` — isolated proposed interaction writer
 - `../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server` — canonical Event Core schema and task repository
+
+
+## Current-main status precedence — 2026-12-24 (G161)
+
+This directory remains an isolated integration compatibility proof, not the active Event Core runtime or an approved integration package. Its INTERNAL_ONLY label refers to the proof's intended internal scope, not repository visibility; the repository is PUBLIC and product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Current main has since integrated native login/CRM HTTP and manager assignment source, but this spike's contact-point schema, test callbacks and proposed lock/recipient policies have not been promoted as a whole. Current source/wiring and open policy gaps are defined by the Implementation Catalog, authorization matrix and Release Control. Preserve the spike and synthetic tests; do not run against real data or mount its repositories.
