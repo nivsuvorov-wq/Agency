@@ -3163,3 +3163,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, booking, reservation, inventory operation, production data or deployment. No source, schema, policy, route, permission, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the next historical integration/readiness document that contains current-main or owner-policy claims; do not treat historical recommendations as active tasks. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (buyer-to-commission AP-01 status precedence reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G115: buyer-to-commission acceptance plan's stale migration-runner/registry blocker corrected against current source. |
+| Current migration source | Manifest 001–025, blob `9656df2ba9514deec38ba4bfa5d6ba17945ec453`; runner blob `5047cf5c413094a6c487e6f6573d59c265fee8e5`; package blob `d407ca49e56e169a0174d76f748d4348edbcf04f`. |
+| AP-01 | Runner and main registry are present; former absence/020 collision wording is stale. AP-01 remains NOT ACCEPTED pending target ledger/checksum reconciliation, dependency/owner decisions, effective DB-role/grant verification and separately authorized PostgreSQL 16 fresh/upgrade acceptance. Migration application state UNKNOWN / NOT VERIFIED. |
+| Updated acceptance plan | `docs/audits/KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md`; commit `3094a336f96002e729a542f9f29812f990a4c2d5`; re-fetched and verified. |
+| Updated inventory | §13.1G115; commit `69529fc6fa92932e717e53a18e8b4b2033e5ec9e`; blob `1a28a1bdca07766af43a54aff637bc9003e72f58`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No database ledger/grants, tests, Actions, runtime, browser, migration, bootstrap or deployment. No source, SQL, manifest, config, policy, route, permission, PR, branch, ref or data changed; no deletion. |
+| Next action | Continue §3C with the next unreconciled finance/commercial policy and implementation documents, comparing Finance source presence and wiring against the actual Event Core composition and preserving the distinction between expected commission, receivables, cash receipt and payout. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
