@@ -56,6 +56,7 @@
     "login": "source-mounted in Event Core and proxied by Local Admin",
     "mfa": "deferred for all first-slice roles; Event Core reserved route returns 404 mfa_deferred; BFF does not proxy MFA",
     "logout": "not wired in Event Core HTTP, Local Admin BFF or UI",
-    "sessionRestore": "not implemented; no CSRF cookie/reload rehydration"
+    "sessionRestore": "not implemented; no CSRF cookie/reload rehydration",
+    "credentialProvisioning": "not wired; no manager/admin employee-access panel, provision/issue/activation/reset routes or configured email relay"
   }
 }
