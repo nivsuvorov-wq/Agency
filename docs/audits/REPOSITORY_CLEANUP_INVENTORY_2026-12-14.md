@@ -7078,3 +7078,35 @@ Compare base/head: **1 commit ahead, 0 behind**, merge base equals the base SHA.
 **Batch result:** PR #59 is MERGED. Keep the bounded voice provider response handling, tests, immutable archive model and per-commit CI artifacts. The two source/test blobs are exact current-main matches; documentation and workflow have later current-main revisions. Historical run #41246025122 is verified 12/12 but does not certify later source or production readiness.
 
 **Next chronological action:** continue with PR #60, then proceed ascending according to Release Control.
+
+## 13.1G17. PR #59 commit-level inventory — bounded voice provider responses and immutable CI source artifacts (2026-12-24)
+
+**PR metadata:** #59, "Bound voice provider response memory and publish immutable source artifacts"; MERGED; base `main` at `bc89a8eb4ca693fc1c2ecc1027bc9ccd35ac952c`; head ref `security/voice-response-bounds-2026-11-01` at `299107a033de920a7e8b1022d69b96c83f2f6b7f`; merge commit `62c86f451549712b0fe45a38bd4fb4b387431375`. PR reports 5 changed paths.
+
+Compare base/head: **6 commits ahead, 0 behind**, merge base equals the base SHA. All six commits are single-parent and form a linear sequence.
+
+| # | Commit | Purpose / source effect | Disposition |
+|---:|---|---|---|
+| 1 | `0eee5369df44` | Adds a 64 KiB hard cap for provider JSON responses, streaming read/cancellation, a 10,000-principal limiter-state ceiling with expiry pruning, and bounded timeout/configuration validation. | **KEEP — merged; current main retains exact source blob.** |
+| 2 | `b38980aa4dc0` | Adds tests for oversized streamed provider responses, body cancellation, limiter capacity and timeout/configuration behavior. | **KEEP — merged; current main retains exact test blob.** |
+| 3 | `ca47b8c1295a` | Documents bounded provider responses and the process-local limiter boundary. | **KEEP — documentation evolved in current main.** |
+| 4 | `ca1407927189` | Changes CI from comparing current source against a historical normalized ZIP to packaging the exact current source tree as an immutable per-commit artifact, with ZIP integrity and SHA-256 checks. | **KEEP — current main retains and expands this model.** |
+| 5 | `4333d5417175` | Removes obsolete extraction/diff of the historical normalized archive against current source. | **KEEP — current main treats versioned archives as immutable snapshots.** |
+| 6 | `299107a033de` | Clarifies immutable versioned archives and per-commit CI source snapshots. | **KEEP — documentation evolved in current main.** |
+
+### Current-main reconciliation
+
+- Current main at review: `45c9cde1c92f5796e73b68f7bed98b3419fec62f`. Merge commit `62c86f451549712b0fe45a38bd4fb4b387431375` is an ancestor of current main (7,324 commits ahead, 0 behind).
+- The five final changed paths compare as follows: `voice-transcription.mjs` and `voice-transcription.test.mjs` are exact current-main blobs; the Event Core server README, `.github/workflows/key-os-source-tree-ci.yml`, and `docs/architecture/REPOSITORY_STATUS.md` have later current-main blobs.
+- Current voice handler enforces a 20 MiB audio request bound, a 64 KiB streamed provider JSON bound (including Content-Length precheck and stream cancellation), a 45-second default provider timeout, validated limiter/timeout configuration and a hard ceiling of 10,000 active principal entries. Expired limiter entries are pruned. Provider timeout returns 504; provider 429 is preserved as 429; provider 5xx maps to 503; other provider failures map to 502. Audio and transcript are not persisted to the database or logged by this handler.
+- Current tests cover rate limiting, oversized streamed response cancellation, oversized Content-Length, stalled provider stream timeout, invalid configuration and the limiter-capacity boundary.
+- **Operational limitation remains:** the rate limiter is process-local, not distributed/shared. The server README explicitly retains a production TODO for gateway/distributed quotas and real HTTPS/browser/device acceptance. This PR does not establish production readiness.
+- Current `key-os-source-tree-ci.yml` treats versioned ZIPs under `releases/internal/` as immutable historical snapshots; it no longer compares the current candidate source tree to the older normalized ZIP. For each commit/Node line, CI builds a deterministic ZIP from the exact committed candidate tree, validates ZIP integrity, computes SHA-256 and uploads a 30-day Actions artifact. Current status records deterministic ZIP SHA-256 `1e99b5597a060de33a29c3c43e8942c462232d83328407a55d80313f691c637f`, identical across the three Node lines.
+- Current `REPOSITORY_STATUS.md` records PR #59 post-merge run `41246025122` as SUCCESS (12/12 jobs) and a later post-merge run `41246338819` as SUCCESS (12/12 jobs). These are historical CI records; this inventory did not rerun Actions or tests.
+- The old normalized ZIP and sidecar remain historical release artifacts. Do not overwrite them with branch rebuilds; promote a new versioned archive only after a separately accepted source snapshot.
+
+**Disposition:** **KEEP — MERGED / ACTIVE VOICE HARDENING AND CI ARTIFACT MODEL.** Current main contains the exact voice implementation/tests and later workflow/docs. Preserve the process-local limiter as a documented limitation; do not claim a distributed quota or production acceptance.
+
+**Acceptance boundary:** source, tests, README, workflow and status-doc inspection only. No tests, Actions, package installation, database, migrations, runtime, browser or deployment were executed.
+
+**Next action:** continue with PR #60 and subsequent ascending PRs.
