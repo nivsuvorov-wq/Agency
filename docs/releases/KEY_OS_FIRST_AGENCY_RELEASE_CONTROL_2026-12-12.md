@@ -1271,3 +1271,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Next action | Inventory global PR #151 positions 691–700 from the exact ordered ancestry after 170a0fb5, then continue through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 37)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Canonical mapping | Compare API page 67 = positions 661–670; page 68 = positions 671–680; page 69 = positions 681–690. Use exact SHA sequence where old duplicate headings disagree. |
+| Last completed step | Classified global PR #151 positions 681–690 in §13.1FJ. |
+| Evidence examined | Compare API page 68; ten commit diffs and changed-file paths; current-main lifecycle repository/test, Decision Register, ClamAV contract, signed-contract design, PR implementation inventory and live PR #151 metadata. |
+| Key findings | Future-date rejection and its unit test are already present in main. D-INT-06 remains ambiguously worded about “verified signed-contract evidence”; PR #151 inventory top-level status says draft/open despite live state CLOSED / NOT MERGED. The developer-handoff/optional-file rule is already reflected in canonical architecture docs. |
+| Dispositions | Keep current-main future-date validation/test; reconcile D-INT-06 and PR #151 metadata in a dedicated documentation pass; retain branch-only research/UI material as provenance; do not treat candidate UI or deferred migrations as main integration. |
+| Changes made | Added §13.1FJ to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application source, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Verification | Static commit/diff/source/document/live-PR inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 691–700 from Compare API page 69, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
