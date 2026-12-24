@@ -41,7 +41,7 @@ export function createAttachmentScanRecovery(pool) {
              RETURNING attachment.id, stale.uploaded_by
            )
            INSERT INTO key_crm_attachment_audit(attachment_id, actor_id, action, details)
-           SELECT id, uploaded_by, 'scan_rejected',
+           SELECT id, uploaded_by, 'quarantined',
                   jsonb_build_object('reason','stale_scan_recovered','retryable',true)
            FROM recovered
            RETURNING attachment_id`,
