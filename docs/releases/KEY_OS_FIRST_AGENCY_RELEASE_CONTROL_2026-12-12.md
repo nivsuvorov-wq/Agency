@@ -421,3 +421,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Showing analytics is SOURCE_PRESENT / SCHEMA DEFERRED in backend and NOT PORTED in UI; end-to-end acceptance remains NOT_RUN. Do not activate migrations or add KPI targets. No tests, Actions, runtime, browser, database or deployment. Positions 371–717 remain. |
 | Next action | Inventory global PR #151 commit positions 371–380 from Compare API page 4, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 4)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 371–380 in §13.1EE. Positions 361–370 are in §13.1ED; positions 351–360 in §13.1EC; positions 341–350 in §13.1EB. |
+| Evidence examined | Compare API page 4 positions 371–380: ten consecutive single-parent commits. Read current-main Sales Analytics, Widget Aggregation, Local Admin UI, finance decision document and recursive main tree for referenced analytics documents. |
+| Changes made | Added per-commit dispositions, missing-document checks and roadmap/source mismatch to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EE. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Backend showing analytics and denominator key are present in current-main candidate source; Local Admin showing report is absent. Migrations 054/055 remain deferred. The showing analytics contract, management analytics integration audit and metric dictionary referenced by the roadmap are absent from the current-main tree; the finance document's branch status addendum is also absent. Current-main roadmap text overstates UI integration and contains unresolved document references. |
+| Blockers / decisions | Do not treat PR-branch UI/docs as integrated. A later bounded documentation repair must reconcile roadmap claims and either port reviewed companion docs or remove/replace dangling references. Finance addendum requires separate current-source reconciliation. No tests, Actions, runtime, browser, database or deployment. Positions 381–717 remain. |
+| Next action | Inventory global PR #151 commit positions 381–390 from Compare API page 4, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
