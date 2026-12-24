@@ -3446,3 +3446,22 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, PostgreSQL, migration, preflight execution, production data, issue closure, route activation, browser, runtime or deployment. No schema, policy, route behavior or data changed. |
 | Next action | Continue §3C with the next unreconciled current-main capability; keep Issue #45 external verification open until actual reporting/integration/operator owners provide evidence. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (G131: contact identity and intake writers reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G131: contact schema/normalization, provider ingress, manual intake, dormant contact update source, isolated contact-review spike, writer divergence and release gates reconciled. |
+| Contact schema | One phone/email on `key_contacts`, global unique indexes. Active migration 007 aligns Russian 10/11-digit leading 7/8 phone key; not an approved universal normalization policy. Email app matching trims/lowercases; DB unique index lowercases stored values without trimming. |
+| Provider ingress | Composed and mounted. Auto-attaches to one existing phone/email match; cross-contact match returns 409 without a durable review case. Non-empty field conflicts are copied into `raw_metadata.contactConflicts`, including PII. |
+| Manual purchase intake | Composed and routed. Rejects any matching phone/email with 409 before contact/lead insertion; no provisional contact/review case. Collision behavior differs from provider ingress. |
+| Other writer source | `crm-record-command-repository.mjs::updateContactDetails` is source-present but not composed/routed in current first-slice runtime; no contact PATCH route in current CRM HTTP/BFF. |
+| Review spike | `spikes/contact-identity-review` has provisional contacts/contact points/all-candidate review cases and synthetic acceptance, but remains isolated; no canonical migration, backfill, writer cutover or review queue. PR #52 closed unmerged; PR #54/#55 evidence does not ship the spike. |
+| Status | CRM-04 = PARTIAL / INCONSISTENT ACROSS WRITERS / NOT RELEASE ACCEPTED. Owner invariant (warning + manual review; never auto-merge or silently attach) is not consistently met. A-19–A-22 NOT RUN. |
+| Updated documents | Contact identity design `bf249c16308ff1dcb54bf12160d19da7007862c9`; master capability register `af0de5b60f4dfef72eb886bc04bbef1d4104e51d`; main implementation catalog `2ce111150b4ce92e300c5a703439613abd9ea540`; buyer inquiry workflow audit `0906ca9d61850ec3b2aff4e7525e8bfe31eb2d18`; Repository Status `fe288a3ef227af2a468b8ead763504d56e5da924`. |
+| Updated inventory | §13.1G131; commit `a844327e1d2ace71896fefdf05356885669c50ca`; blob `63f7009128b9b7765024ebb3a9fe741e84ec0eca`; read-back verification pending. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, database, migration, preflight, real PII, index change, route, deployment or issue closure. No source/schema/policy/data changed. |
+| Next action | Continue §3C with the next unreconciled capability and current-main source/configuration wiring; keep contact identity design/cutover blocked pending owner-approved normalizer, full writer/reader inventory, review permissions/privacy and rollback. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
