@@ -936,3 +936,22 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Full branch and PR API pagination; exact SHA matching; Compare API ancestry for all 41 unique unmatched heads; changed-path and commit-message lists for all 17 divergent branches; targeted blob comparisons. Static only. |
 | Next action | Deep-review divergent branch groups in dependency order: contact identity warning/preflight; interaction lead-owner scope; developer handoff; workflow-step persistence. Then finance and PR145 review branches, then archive/session spikes. After that reconcile the 47 closed-unmerged PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 52 — identity and workflow branch reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide inventory; reconcile divergent non-PR-head branch trees and dependencies. |
+| State | ACTIVE |
+| Last completed step | Deep-reviewed contact identity warning/preflight, interaction lead-owner scope, developer handoff and workflow-step persistence branches; added §13.12 to repository inventory (commit `677299470dec914243ce59e336051fd0301230de`). |
+| Contact identity warning branch | 8 unique commits; adds manual-review warning migration 010 and legacy intake source/tests. Main already owns migration version 010, so branch migration cannot be activated unchanged. Keep donor only; no auto-merge. |
+| Contact identity preflight branch | 5 unique commits; preflight source, README, PostgreSQL acceptance and workflow blobs are identical to main; branch unit test is older than main. Superseded content; retain branch pointer pending retention review. No live DB scan. |
+| Interaction owner-scope branch | 2 unique commits; main already locks lead and checks current responsible owner before interaction writes. Keep provenance; no cherry-pick absent a specific missing assertion. |
+| Developer handoff branch | 6 unique commits; same deferred 061/lifecycle/UI donor reconciled in PR #151/#152. Lifecycle source partly present in main; migration 061 and UI absent. Do not activate. |
+| Workflow-step persistence branch | 4 unique commits; migration 044 absent from main/active manifest; branch repository is an older, smaller version than current main. Contract says PostgreSQL acceptance pending / no worker. Keep historical workflow-engine donor only. |
+| Dispositions | Preserve all refs pending final retention policy. No branch merge, update or deletion. Keep migrations 010/044/061 deferred and preserve active manifest 001–025. |
+| Changes made | Added §13.12 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Verification | Exact main/branch blob reads for the identity-warning migration/repository/tests, preflight source/tests/workflow, interaction repository, handoff source, workflow-step migration/repository/contract. Static only; no tests or database operations. |
+| Next action | Review finance branches and PR145 A1 documentation branches, then archive/session/security branch group. Continue to the 47 closed-unmerged PRs after branch-level review. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
