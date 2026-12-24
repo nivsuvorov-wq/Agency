@@ -147,3 +147,18 @@ No SQL or runtime source was changed. No disposable PostgreSQL is available; mig
 ## Immediate implementation slice
 
 Do not use this document to select implementation work. Follow Release Control. No calendar/showing or AP-01 feature work is authorized before Gate 0 exit.
+
+
+## Current-main reminder and calendar-runtime correction — 2026-12-24
+
+The earlier note that reminder-worker registration is "unverified" is superseded by direct current-main source inspection: `background-worker.mjs` registers `calendar.meeting_reminder.v1` using `createMeetingReminderHandler(pool)`. That is a real source registration, but it does **not** make calendar reminders operational.
+
+- The handler reads `key_calendar_events` and `key_calendar_event_attendees`, then inserts into `key_calendar_reminder_notifications`.
+- The required calendar event schema is in deferred candidate migration `035_crm_calendar_events.sql`; the reminder notification table is in deferred candidate migration `036_calendar_reminder_notifications.sql`. Neither is in the active migration manifest 001–025.
+- Current `first-slice-crm-runtime.mjs` does not compose the calendar-event repository; current `crm-http.mjs` has no calendar route family. Current Local Admin BFF and app.js contain no calendar or notification route/UI.
+- `crm-notification-repository.mjs` is source-present but not composed into the first-slice runtime or mounted as an HTTP route. The inbox/read-receipt path is therefore not a current-main user-facing capability.
+- The reminder handler writes only an in-app notification record; it does not send email, push or an external provider message. Worker process deployment and PostgreSQL acceptance remain unverified.
+
+**Correct status:** reminder handler = SOURCE_PRESENT / REGISTERED IN WORKER SOURCE; schema prerequisites = DEFERRED / NOT ACTIVE; calendar producer/runtime/UI = NOT_MOUNTED; inbox/read-receipt API/UI = NOT_MOUNTED; external notification delivery = NOT_IMPLEMENTED / NOT_ACCEPTED. Do not equate handler registration with a valid end-to-end reminder path.
+
+No migration, test, Actions, worker, scheduler, database, browser, provider, email, push or deployment was executed. No source, schema, route, BFF, UI or policy changed. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
