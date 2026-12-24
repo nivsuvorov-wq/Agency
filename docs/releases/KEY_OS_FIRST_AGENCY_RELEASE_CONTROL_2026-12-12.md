@@ -1197,3 +1197,13 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 161–180, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative correction — 2026-12-24 (PR #160 positions 141–142 PostgreSQL bootstrap fixture)
+
+| Field | Current record |
+|---|---|
+| Correction | The §13.1FV conclusion incorrectly stated that the first-manager bootstrap PostgreSQL assertion remains integrated in the current acceptance harness. Direct current-main reads show `tests/postgres-acceptance.mjs` and `scripts/run-postgres16-acceptance.mjs` do not import or invoke `assertFirstManagerBootstrap`. |
+| Actual state | `tests/first-manager-bootstrap-postgres-assertions.mjs` remains as a standalone fixture, but the temporary runner integration introduced at PR #160 positions 141–142 is absent from current main. Inventory §13.1FV was corrected accordingly in commit `38dc5155785c0aeb1b08e3e367ccc165b7fe84c0`. |
+| Disposition | Keep the assertion module as authored acceptance material; do not claim it is part of the current PostgreSQL acceptance run or that it passed. No test/runner/source code was changed. |
+| Next action | Continue PR #160 Compare API positions 161–180 in order. |
+| Acceptance | Static source read only. No tests, Actions, PostgreSQL, migration, runtime or deployment was run. |
