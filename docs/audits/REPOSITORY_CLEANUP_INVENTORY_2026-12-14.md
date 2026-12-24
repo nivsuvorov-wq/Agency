@@ -7029,3 +7029,24 @@ Compare base/head: **2 commits ahead, 0 behind**, merge base equals the base SHA
 **Batch result:** PR #57 is MERGED. Keep the three-version Node.js CI matrix and its indentation correction. The first commit's malformed YAML is only an intermediate state; the final merged configuration is represented in evolved current main.
 
 **Next chronological action:** inspect PR #58's exact commit sequence and final changed-file list, then continue ascending according to Release Control. Keep PR #151 positions 691–700 pending for the later repository-wide pass.
+
+## 13.1G16. PR #58 commit-level inventory — historical Node compatibility CI result (2026-12-24)
+
+**PR metadata:** #58, "docs: record Node 22/24/26 CI matrix results"; MERGED 2026-10-31; base `main` at `7d24de71081f8970d049390e4ae9e410f33f51a5`; head ref `docs/record-node-ci-matrix-2026-11-01` at `2a1e558d92d19281e02945d6e9616ea888f6fa97`; merge commit `bc89a8eb4ca693fc1c2ecc1027bc9ccd35ac952c`. PR reports one changed path.
+
+Compare base/head: **1 commit ahead, 0 behind**, merge base equals the base SHA. The single commit is one-parent.
+
+| # | Commit | Purpose / source effect | Disposition |
+|---:|---|---|---|
+| 1 | `2a1e558d92d1` | Updates `docs/architecture/REPOSITORY_STATUS.md` to record the Node 22.23.4/24.x/26.x matrix and historical post-merge CI run `41245380978` (SUCCESS, 12/12 jobs, including source integrity/unit/build and both PostgreSQL 16 acceptance suites). | **KEEP AS HISTORICAL CI EVIDENCE — current status document has later run records.** |
+
+### Current-main reconciliation
+
+- The PR merge commit `bc89a8eb4ca693fc1c2ecc1027bc9ccd35ac952c` is an ancestor of current main. Compare merge...main reports 7,322 commits ahead and 0 behind.
+- The PR's one changed path, `docs/architecture/REPOSITORY_STATUS.md`, has a later current-main blob (`697e3281f3445c26a8339d363ae2b1526eb1e8e3` versus PR result `1d00772c3f44b71707a39ee78357bade261731af`). Current status retains the Node 22.23.4/24.x/26.x compatibility matrix and records later CI runs, including `41246338819`; the earlier `41245380978` is no longer the latest status.
+- The PR's historical statement is preserved in the repository inventory's PR #58 record. Do not restore the old one-line status over the later current-main status document.
+- The current workflow matrix and current status document are configuration/evidence only. No tests, GitHub Actions, package installation, database, migrations, runtime, browser or deployment were executed in this inventory.
+
+**Disposition:** **KEEP — MERGED / HISTORICAL CI RESULT.** Preserve run `41245380978` in the inventory as dated evidence; retain the later current-main `REPOSITORY_STATUS.md` as authoritative current status.
+
+**Next action:** continue with PR #59 and subsequent ascending PRs.
