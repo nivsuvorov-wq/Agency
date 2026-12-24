@@ -1540,3 +1540,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #151 Compare API positions 651–660, then sequentially. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 651–660)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation against current main; PR #151 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `3041adde40cd3bc1e9a2b4c3104475076a8167d3`. |
+| Completed | Added §13.1G8 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #151 positions 651–660 of 717. |
+| Commit classification | Ten one-parent commits, all with changed files. All ten changed-file blobs have later current-main versions; no exact same-path blobs or empty commits. |
+| Business rule confirmed in current source | `contract_signed` requires manager authorization and a valid past signed date. Attachment evidence is optional; if supplied, it must be same-deal, available, clean, SHA-256 verified and scanned. Manager document review is not a prerequisite. |
+| Document/retention boundary | KEY OS records agency-side progress and optional evidence; developer legal team owns legal preparation/validation/registration. Attachment retention is conditional on an actual agency need. |
+| S3 boundary | Position 651 donor S3 wiring claim is not current-main evidence; see §13.1G7. |
+| Acceptance | Static Compare API, commit/diff, parent, current-main source and documentation inspection only. No tests, Actions, runtime, browser, DB, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #151 Compare API positions 661–670, then sequentially. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
