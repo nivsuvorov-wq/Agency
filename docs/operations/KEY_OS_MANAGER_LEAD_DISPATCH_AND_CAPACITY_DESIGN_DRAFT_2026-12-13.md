@@ -243,4 +243,4 @@ Every metric states period, cohort/event date, as-of cutoff, denominator, timezo
 
 This package is design-only. Do not create a new queue table, worker, scheduler, SLA engine, task ledger, notification service, round-robin allocator, AI score, workload threshold or agent self-claim path. Reuse canonical lead/task/activity/assignment/SLA sources after exact route and scope verification.
 
-No source, schema, migration, API, UI, tests, action policy or runtime integration was changed. No tests, GitHub Actions, PostgreSQL, browser, server, migration or deployment were run. Product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+No source, schema, migration, API, UI, tests, action policy or runtime integration was changed. No tests, GitHub Actions, PostgreSQL, browser, server, migration or deployment were run. Product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. This is a design draft, not runtime authorization.
