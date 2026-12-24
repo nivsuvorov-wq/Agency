@@ -325,3 +325,15 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Notification queries only return meetings for which the authenticated user is an attendee. Managers do not gain visibility into meetings merely by role.
 - Local Admin inbox copy now explains meeting invitations and the 24-hour reminder window.
 - Reminder generation is derived on inbox load/refresh. No background scheduler, push/email delivery, tests, migration application, or deployment is included; runtime behavior remains unverified.
+
+
+## Current-main notification and reminder availability correction — 2026-12-24
+
+The historical branch transfer notes above describing an extended derived CRM notification inbox, calendar invitation notifications and upcoming-meeting reminders must not be read as current-main runtime availability.
+
+- Current `crm-notification-repository.mjs` is source-present but is not composed by `first-slice-crm-runtime.mjs`; current `crm-http.mjs`, Local Admin BFF/server and app.js expose no notification route or inbox UI.
+- Its query set references notification/calendar/workflow tables not in active manifest 001–025. Calendar event/attendee and reminder tables are deferred under PR #151 (035/036); workflow notification schema is deferred (032); `key_notification_receipts` is not defined by the active migration set.
+- The worker registers `calendar.meeting_reminder.v1`, but its handler only inserts into the deferred in-app reminder table. The calendar event producer/runtime is not composed; no email, push or external provider delivery exists.
+- Current package has no worker/scheduler npm start scripts and no accepted process supervision. No worker, scheduler or notification delivery was started or tested.
+
+Preserve the branch transfer record as historical provenance. The current status is SOURCE PRESENT / NOT MOUNTED / SCHEMA NOT ACTIVE / NO USER-FACING INBOX / NO EXTERNAL DELIVERY / NOT ACCEPTED. No source, schema, route, BFF, UI or policy was changed.
