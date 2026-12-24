@@ -985,3 +985,14 @@ No tests/Actions, Node/npm, package installation, server, HTTP, browser, Postgre
 - The known stale lockfile sidecar is an earlier CI blocker. If repaired, the default suite still contains the stale tests above. Do not move deferred SQL to active root or fake runtime composition to satisfy them; reconcile test intent to current capability status first.
 
 No tests/Actions, Node/npm, package installation, server, HTTP, browser, PostgreSQL, database, migration, worker, scheduler, provider or deployment was run. No source/test/SQL/package/workflow changed.
+
+
+## 47. Test evidence level and route-to-BFF consistency — 2026-12-24 (G169)
+
+- server-wiring.test is a static source check. first-slice-crm-runtime.test exercises the handler/Node HTTP using fake pools and repositories. crm-http.test uses handler mocks. Local Admin event-core-bff-http-contract.test exercises a local BFF process against a synthetic Event Core HTTP server. These are source/contract/in-process evidence, not live PostgreSQL, browser, deployed-server or production acceptance.
+- Calendar availability, showing feedback, deal lifecycle/document register, Finance, attachment and credential tests validate isolated modules with fake pools/pure dependencies. They do not prove server import, first-slice composition, CRM HTTP dispatch, BFF allowlist, UI exposure or live acceptance.
+- crm-global-search-interactions.test checks repository SQL and UI patterns but no HTTP/BFF route; current global search is not mounted. employee-credential-runtime.test validates a pure object only; server.mjs does not instantiate it. employee-logout-http is unmounted. MFA remains deferred and proxy allowlist exposes login only.
+- background-worker.mjs and job-scheduler.mjs are standalone process entrypoints without package start scripts or a current supervision contract. Worker attachment recovery is a stale-claim reset, not a file scanner.
+- Current CRM HTTP/BFF share only the bounded first-slice route family. Neither exposes calendar/showing, deal/document, Finance, attachments, workflow or global search; BFF also excludes contact list/detail, logout and MFA. Contact list remains 404.
+
+Test evidence must be classified by level; module presence or unit tests do not establish runtime capability. No tests, HTTP process, browser, PostgreSQL, DB, migration, worker, scheduler or deployment was run.
