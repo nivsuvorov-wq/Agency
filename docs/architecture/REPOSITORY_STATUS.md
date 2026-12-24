@@ -830,3 +830,13 @@ This addendum supersedes older §31–§32 snapshots and any earlier rows in thi
 - Runtime Configuration Contract's current addenda supersede historical MFA configuration entries: MFA is deferred for all first-slice roles and is not a runtime prerequisite. The active 15-variable login configuration has no production values provisioned; credential-mail relay variables are separate and unconfigured. Worker/scheduler supervision and rate-limit cleanup scheduling remain open.
 
 **Disposition:** keep infrastructure/provider/DR/runtime configuration documents as design and source-derived inventories. Do not execute their checklists or provision providers, secrets, backup, storage, DNS, migration, restore or deployment. Static review only; no tests/Actions/runtime/browser/database/provider/backup/deployment operation was run.
+
+## 38. Current-main calendar and deal lifecycle availability correction — 2026-12-24 (G156)
+
+- The unified calendar pagination contract's historical GET /api/crm/calendar, BFF and UI claims describe a feature branch, not current main. Current first-slice runtime does not compose calendar repositories; current crm-http has no calendar route; Local Admin BFF/UI has no matching path. Reminder handler source registration is not a calendar producer/runtime.
+- Active Event Core manifest remains 001–025. Migration 011 creates the base key_deals table and is active. Lifecycle base migration 026 and developer-handoff extension 061 remain deferred under sql/deferred/pr151/. Calendar event/reminder migrations 035/036 remain deferred. Deal document register migration 066 remains deferred under sql/deferred/pr154/.
+- Deal/lifecycle/document repositories and calendar repositories are not composed into first-slice runtime or mounted as CRM HTTP/BFF/UI routes. Developer-confirmed booking, signed-contract→won, handoff, lifecycle transitions, document register and unified calendar are NOT_OPERATIONAL / NOT_ACCEPTED.
+- Buyer-to-commission and workflow producer documents now distinguish their historical INTERNAL_ONLY labels from the current product status PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Current root workflow's 2026-11-01 lockfile sidecar is stale for apps/event-core/server/package-lock.json after commit a7f3b73: expected SHA-256 starts 5eba221a, current computed hash starts 3cbada53. Other two lockfiles match. Do not edit the sidecar or run Actions without an authorized CI window.
+
+No source, schema, route, BFF, UI, business policy, migration, database or production data changed. No tests/Actions/runtime/browser/database/migration/deployment was run.
