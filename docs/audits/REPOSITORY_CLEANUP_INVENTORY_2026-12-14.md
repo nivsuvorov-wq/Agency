@@ -5500,3 +5500,35 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Verification:** static commit/diff/blob/document comparison only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
 
 **Next chronological action:** inventory global PR #151 positions 691–700 from Compare API page 69, preserving the exact base/head SHA sequence.
+
+
+## 13.1FK. Global PR #151 commit positions 691–700 — handoff policy, migration/source status and checklist design supersession
+
+**Inventory basis:** Compare API page 69, positions 691–700; reviewed all ten diffs and compared them with current-main roadmap, signed-contract design, workflow map, PR inventory, developer-handoff minimum-slice document and canonical deal-document-register design.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 691 | 0005ccd | Updates program roadmap migration inventory and signed-contract/attachment status; adds owner-approved developer-handoff summary. | **KEEP / SUBSTANTIVELY REFLECTED IN MAIN.** Current roadmap and PR inventory already describe optional evidence, developer handoff and source-vs-acceptance boundaries. Its 679-commit/138-file snapshot is historical and superseded by the later 717-commit/141-file metadata recheck. |
+| 692 | e1abc1b | Marks scanner/runtime lifecycle as source-complete while retaining provisioning and acceptance gates. | **KEEP AS HISTORICAL SOURCE-STATUS NOTE; DO NOT OVERSTATE CURRENT MAIN.** The current-main attachment modules exist, but S3 server wiring/dependencies/provider and runtime/HTTP/UI integration remain incomplete. |
+| 693 | d5cbc90 | Marks signed-contract design as implemented in source and records optional evidence/no-file confirmation. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN DESIGN.** Current signed-contract design states signed_at mandatory, evidence optional and manager review not a gate. |
+| 694 | 5143a05 | Adds source reconciliation and future-date guard to PR implementation inventory. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN INVENTORY.** Current inventory records optional evidence and the five-minute future-date validation, with acceptance still NOT_RUN. |
+| 695 | 9f82790 | Adds developer legal handoff boundary to the agency workflow map. | **KEEP / PRESENT IN CURRENT MAIN.** Current workflow map states developer legal ownership, manager-confirmed commercial milestone and minimum-data boundary. |
+| 696 | d1a20b3 | Changes lifecycle UI label from “Подготовка договора” to “Оформление у застройщика” to reflect the developer's legal processing. | **DONOR-ONLY / NOT IN CURRENT MAIN UI.** Current Local Admin app does not contain this label. Keep as a candidate copy correction if the lifecycle UI is later integrated. |
+| 697 | c4e13e8 | Proposes reusing existing lifecycle states/notes as the V1 handoff checklist, without a separate aggregate. | **SUPERSEDED INTERMEDIATE DESIGN.** Later owner-approved manual deal-document register design specifies a separate deal-scoped requirement/event model with linear statuses. Preserve this commit as historical scope evolution; do not treat it as the final model. |
+| 698 | 8f38d03 | Refreshes PR #151 metadata to 679 commits / 138 files and updates source status. | **HISTORICAL SNAPSHOT / SUPERSEDED.** Current PR inventory and live metadata recheck record 717 commits / 141 files. Keep only as dated PR-head evidence. |
+| 699 | 2a6cd6f | Records that generic tasks are lead-scoped and should not be repurposed as manager-owned document approval/checklist tasks. | **KEEP / PRESENT IN CURRENT MAIN WORKFLOW MAP.** Task creation/authorization coupling is a valid boundary; use deal-specific register primitives rather than weakening task ownership. |
+| 700 | 293fa4f | Adds developer-handoff minimum-slice design recommending four audit-ledger event types and a compact checklist/history. | **KEEP AS HISTORICAL DESIGN INPUT; SUPERSEDED BY CANONICAL DEAL DOCUMENT REGISTER DESIGN.** The file exists in current main but is marked design recommendation/not implemented. The later 2026-12-12 deal-document-register design and roadmap owner decision approve a manual deal-scoped register with statuses needed → requested → received → handed_off → acknowledged. Do not implement both models or create duplicate audit/checklist structures. |
+
+### Current-main reconciliation and superseding design
+
+- The developer legal handoff boundary is already reflected in current-main roadmap, workflow map, signed-contract design and PR inventory. The developer's legal team owns legal processing; KEY OS tracks agency-side progress; contract_signed is a manager-confirmed commercial milestone with signed_at; optional file evidence remains subject to technical security checks.
+- Position 696's UI label change is not present in current-main app.js. It is a small donor UI improvement, but it must be considered alongside the current main UI state rather than marked complete.
+- Positions 697 and 700 represent an earlier design phase. The current-main roadmap later records an owner-approved manual deal-document register, and docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md is the canonical design. It specifies per-deal manually created requirements, optional/required flag, append-only item events and statuses needed → requested → received → handed_off → acknowledged. The implementation is on a separate feature branch with migration 066 and is not accepted in main.
+- The minimum-slice design's four audit-ledger event proposal should therefore be marked superseded by the canonical register design, not merged into it. Position 699's task-scope warning remains valid: the lead-scoped task repository must not be stretched into a deal-level document register.
+- The current roadmap itself records migration 066 as AUTHORED / NOT_APPLIED, duplicate migration prefixes and no canonical active migration manifest; the register is not an active runtime capability. Do not claim it is implemented in main or apply migration 066.
+- Position 698's 679/138 counts are stale; use the later verified PR #151 state of 717 commits / 141 changed files for PR metadata, while remembering PR #151 is CLOSED / NOT MERGED.
+- No tests, Actions, runtime, browser, database, migrations or deployment were run.
+
+**Batch result:** positions 691–700 classified. Keep developer-handoff policy and task-authorization boundary; retain UI label as donor-only; mark lifecycle-only and four-event handoff designs as superseded by the canonical manual deal-document register design; keep 679/138 as historical metadata only. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 701–710 from Compare API page 70.
