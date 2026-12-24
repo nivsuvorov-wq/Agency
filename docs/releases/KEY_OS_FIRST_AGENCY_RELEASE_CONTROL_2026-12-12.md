@@ -1255,3 +1255,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 691–700 from Compare API page 69, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 681–690)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 681–690 in §13.1FJ. Positions 671–680 remain classified in §13.1FI. |
+| Evidence examined | Ten consecutive single-parent commits after 5e87b671; signed-contract scope/design docs, candidate Event Core README, candidate lifecycle repository/test, decision register, ClamAV document and PR inventory snapshots. |
+| Key findings | Developer legal teams own legal processing; manager confirmation is a commercial milestone; signed_at is mandatory and attachment optional. Future signed dates are rejected with five-minute clock-skew tolerance; source and test are present but unexecuted. PR inventory counts/status remain dated PR-branch evidence. |
+| Dispositions | Keep owner-approved developer-handoff policy; retain future-date guard/test as source artifacts; preserve candidate docs with scope labels; do not infer runtime, HTTP/UI, migration or production acceptance. |
+| Verification | Static commit/diff/current-main file inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Changes made | Removed duplicate draft sections from the inventory and added §13.1FJ. No application code, SQL, active configuration, branch, ref or PR was changed. |
+| Next action | Inventory global PR #151 positions 691–700 from the exact ordered ancestry after 170a0fb5, then continue through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
