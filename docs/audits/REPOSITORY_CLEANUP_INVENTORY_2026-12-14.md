@@ -10173,3 +10173,16 @@ Release Control §G174 is authoritative. Exact baseline: c5926cb11aa768c9de5ad6a
 ### Disposition
 
 KEEP all root CFO files, internal release artifacts, archive files, seven workflows, PR template and root configuration. No ZIP extraction or rehash, no checksum regeneration, no workflow edit, no config/package change, no file deletion or merge. No tests/Actions, Node/npm, HTTP, browser, database, migration, provider or deployment was run. No source or data was changed. RC-0.3 remains DEFERRED BY OWNER.
+
+
+## 13.1G174 — Current UI/BFF route reconciliation and MFA UI boundary (2026-12-24)
+
+Release Control §13.1G174 is authoritative.
+
+- Current Local Admin app.js calls assignment GET/POST, interaction POST, Buyer Matching GET and write routes, catalogue GET/POST/PATCH, lead create/read, tasks/status. Current BFF allowlist and Event Core crm-http contain the same first-slice paths. Assignment and interaction are source-mounted/BFF-exposed/UI-called; neither is runtime accepted. Assignment is manager + lead.assign/reassign + CSRF + transactional version/recipient checks; interaction is assigned-agent + interaction.record_and_followup + CSRF + atomic interaction/task/audit. No interaction GET route exists.
+- Buyer Matching write actions are owner-accepted through PR #178 and wired in source/BFF/UI; Buyer Matching GET still has no separate named read action. Runtime, PostgreSQL and browser acceptance remain NOT_RUN.
+- Corrected four stale specialist documents: CRM Route Role Action Matrix, Authorization Negative Test Inventory, Authorization Matrix Audit and UI/BFF/Event Core Caller Matrix. Their old assignment/interaction absence and pre-PR178 Buyer Matching write statements are superseded. Local Admin Route Contract Matrix was already current.
+- Local Admin auth-ui.js retains hidden MFA panels and a visible MFA footnote, but beginEnrollment has no caller and login directly shows authenticated state. BFF only forwards POST login; MFA endpoints remain 404/deferred. No logout UI/route. Mark the MFA UI as unreachable legacy scaffolding, not current capability.
+- In Event Core proxy mode app.js replaces page-wrap with CRM workspace and CSS hides legacy sidebar/topbar; the old Local JSON demo UI is separate and remains demo-only.
+
+Disposition: UPDATE specialist route/status documentation only; KEEP UI/source as-is pending authorized UI cleanup. No code, UI, route, BFF, policy, test, DB or deployment change; no acceptance executed.
