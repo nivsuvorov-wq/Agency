@@ -1,6 +1,6 @@
 # Employee authentication implementation status — 2026-11-01
 
-**Current repository/product status (2026-12-24):** Repository visibility is PUBLIC; product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Employee login and CRM handlers are source-mounted in the internal Event Core candidate. MFA is deferred for every role in the first slice; the reserved MFA route returns 404. Production configuration and acceptance remain incomplete. The dated implementation history below preserves earlier states and owner decisions.
+**Current repository/product status (2026-12-24):** Repository visibility is PUBLIC; product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Employee password login and CRM handlers are source-mounted in the internal Event Core candidate. Employee provisioning, activation/reset delivery, logout, session restoration and offboarding are not wired. MFA is deferred for every role; the reserved MFA route returns 404. Production configuration and acceptance remain incomplete. The dated implementation history below preserves earlier states and owner decisions.
 
 **Historical status as of 2026-11-01:** INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Event Core remains the sole canonical backend; Local Admin is client-only.## Owner-approved model
 
@@ -112,3 +112,16 @@ The 2026-12-13 source update removes the manager/admin challenge branch from `em
 The historical statement above that PR #131 remains Draft is superseded. PR #131 is CLOSED / MERGED into `integration/mvp-code-2026-12-13` through merge commit `897c22193676e0069c78fb6baf0ffb22313d8c58`; that integration branch is the head of PR #160 and entered current main through octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`.
 
 Current main's `server.mjs` composes the employee login runtime and mounts password login, the reserved MFA handler and CRM routes. The MFA handler returns `404 mfa_deferred` for every role under the owner decision. The runtime requires explicit Argon2 parameters, HMAC/rate-limit policy, session lifetimes, HTTPS Origin allowlist and login body limit. `.env.example` contains local-only sample values; production values remain unapproved. Migration 015/016 and the PostgreSQL acceptance assertions are present in source/manifest but have not been applied or run in this audit. No test, Actions, runtime, browser, database or deployment was executed.
+
+
+## Current-main credential lifecycle wiring correction — 2026-12-24
+
+The owner-approved identity model still requires administrator-provisioned accounts and employee-set passwords through one-time activation. Current main does **not** expose that lifecycle:
+
+- `employee-credential-runtime.mjs`, `employee-provision-http.mjs`, `employee-credential-issue-http.mjs`, `employee-credential-public-http.mjs`, the credential repository and email-relay adapters are source-present with tests, but none is imported/composed by active `server.mjs`.
+- Active `http-server.mjs` receives only login, reserved-MFA and CRM handlers; it has no employee provision, activation, reset or credential-issue dispatch.
+- Local Admin BFF auth allowlist exposes `POST /api/auth/login` only. Current UI has no manager/admin employee-access panel and no activation/reset UI.
+- The public completion handler requires a mandatory rate-limit dependency; the credential issue handler requires an explicitly configured email relay. No mail relay endpoint/token/public origin is provisioned in the current runtime; no credential email delivery has been accepted.
+- Migration 014 and credential tables are source/manifest-present, but migrations have not been applied or PostgreSQL-accepted. The first-manager bootstrap script is local-only and was not executed.
+- Consequently, current app workflows do not support account provisioning, one-time activation, password reset, credential delivery, deactivation or offboarding. These are not delivered capabilities despite the underlying modules/tests.
+- No tests, Actions, runtime, browser, PostgreSQL, migration or email relay were run. Keep the owner-approved native-account policy, but mark its lifecycle implementation **PARTIAL SOURCE / NOT MOUNTED / NOT ACCEPTED**.
