@@ -1119,3 +1119,17 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 101–120, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — PR #160 commits 21–40
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide inventory and main reconciliation |
+| State | ACTIVE |
+| Last completed step | Classified PR #160 commit positions 21–40 in inventory §13.1FP. Positions 1–20 are in §13.1FO. |
+| Evidence | Compare API pages 3–4; all 20 commit diffs; current main server.mjs/http-server.mjs, employee-login-runtime, runtime config, rate limiter, CSRF verifier, auth status and .env.example. |
+| Key findings | Main mounts password login and CRM handlers using the composed employee-login runtime. MFA is deferred for every role by owner decision; /api/auth/mfa/* returns 404 mfa_deferred. Required Argon2/rate-limit/session/origin settings have local sample values only; production values remain unapproved. Positions 37–39 are superseded intermediate route-unmount guards. |
+| Verification | Static source review only. No tests, npm install, Actions, database, migrations, runtime, browser or deployment was run. |
+| Next action | Inventory PR #160 positions 41–60 from Compare API pages 5–6, then continue sequentially through all 336 commits. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no database/migrations; no runtime, browser or deployment; no branch/ref deletion. RC-0.3 remains DEFERRED BY OWNER. |
