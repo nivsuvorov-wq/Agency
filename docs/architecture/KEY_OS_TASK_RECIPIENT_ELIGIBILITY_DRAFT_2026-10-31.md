@@ -87,3 +87,8 @@ No migration, source change, route activation, production data migration or depl
 ## Related lifecycle boundary
 
 Task status transition permissions and the allowed state graph are tracked separately in [Issue #47](https://github.com/nivsuvorov-wq/Agency/issues/47). Recipient eligibility does not grant status mutation rights. The lead handoff must preserve task status and only change the executor for the exact open-task set.
+
+
+## Current-main implementation boundary — 2026-12-24
+
+Current main includes migration 017 and source-wired lead assignment/selected task-recipient handoff through Event Core HTTP and Local Admin BFF. This does not resolve the recipient-role policy: eligible role set remains OPEN, and the recommended active-agent-only option is NOT APPROVED. Keep this document as a policy proposal, not an implementation authorization. Preserve atomic explicit per-task selection; no silent bulk transfer. Issue #45 legacy `responsible_id` compatibility remains OPEN. Runtime, PostgreSQL, browser and production security acceptance remain NOT_RUN. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
