@@ -4005,3 +4005,30 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** KEEP the owner rule and design/implementation provenance; KEEP migration 055 deferred; do not describe recontact task creation as delivered. The smallest reconciliation target is the current-main command/read/authz/runtime contract after the migration activation gate, not a new task aggregate.
 
 **Next chronological action:** classify global PR #151 commit positions 351–360 from Compare API page 3.
+
+
+
+### 13.1EB — Buyer no-show recontact task, notification and Local Admin UI (global PR #151 positions 341–350)
+
+**Scope:** Compare API page 3 positions 341–350, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `5d310871a1782749bb9e558155a0643061c8c7dd`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 341 | `ab480ff412684ebcc7e92f2af50b0aa92844ce74` | Adds the agent-only HTTP command `POST /api/crm/calendar/events/:eventId/recontact-task`, with mutation protection, named authorization and idempotent task creation. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-http.mjs` has no recontact-task route; current `crm-repository.mjs` has no matching task-creation command. |
+| 342 | `af14cf19e8f890073d110e63970307f9bfcfc0fb` | Adds the `showing_buyer_no_show_recontact` inbox projection when a completed showing has `buyer_no_show` and no active event-linked task. | PARTIAL SOURCE PRESENT — current-main candidate `crm-notification-repository.mjs` contains the projection and excludes cancelled tasks, but it queries `key_tasks.calendar_event_id`, which depends on deferred migration 055. |
+| 343 | `acea79672eddeaa8df6139726547302cbd9b56ad` | Adds `calendar_event_id` to individual task-read projections. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `task-scope-repository.mjs` does not expose this field. |
+| 344 | `9be445f6d8e60ded2a8b3f1c7dd22876a3727831` | Changes the event-task unique index so a cancelled task does not block a replacement. | KEEP / DEFERRED — the rule is in `sql/deferred/pr151/055_crm_showing_recontact_tasks.sql`; migration 055 is not in the active migration set. |
+| 345 | `9d8f838a9d1c22c578926182aff6e4013f22f83e` | Allows a new recontact task when the previous event-linked task was cancelled. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-repository.mjs` has no event-linked task creation/query path to reconcile. |
+| 346 | `808207aedca3e16e630f276c620c8f724d60c4fb` | Keeps the no-show reminder active after cancellation of its follow-up task. | PARTIAL SOURCE PRESENT — current-main candidate notification query excludes cancelled tasks, but its schema dependency remains deferred with migration 055. |
+| 347 | `6de9cf8627764f47567aec893bab0a689ffaaa3b` | Records the implemented buyer no-show recontact slice, its transactional safeguards and its limits. | KEEP AS IMPLEMENTATION EVIDENCE — explicitly records static review only; migration 055 and acceptance remain incomplete. |
+| 348 | `587125dc2e0bd8d9bedb2374d63e9c4e36f9c6b8` | Updates the roadmap from a no-show audit proposal to a branch implementation checkpoint. | KEEP, WITH SCOPE QUALIFICATION — this is a PR-branch implementation record, not evidence that the full command/UI/schema slice is active in the current-main candidate. |
+| 349 | `db36bec74644bbbf27a4559e951078cc1b22ea48` | Adds calendar UI actions for attendance recording and buyer-no-show recontact. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `apps/local-admin/public/app.js` does not contain the corresponding attendance/recontact controls. |
+| 350 | `aa790ab15c7010f6e1f0deb0f1d506b85625e717` | Adds the Local Admin recontact-task prompt, due-time selection, API call and notification/calendar refresh. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `app.js` does not contain `createBuyerNoShowRecontactTask` or the matching notification click handler. |
+
+**Cross-file dependency finding:** the notification projection from positions 342/346 is present in the current-main candidate source, while the task command (341/345), task detail projection (343), migration 055 activation (344), and Local Admin controls/handler (349/350) are absent or deferred. Do not treat this as a complete usable no-show workflow. If the current notification repository is exercised against the active schema without migration 055, its reference to `key_tasks.calendar_event_id` is an unresolved schema dependency. This is a static source/schema comparison, not a runtime failure claim.
+
+**Business-rule boundary:** only an explicit `buyer_no_show` result creates this recontact obligation. `other_not_held` remains distinct and does not silently trigger the same task. The agent responsible at event time creates the task and chooses its due time; managers' notification visibility does not grant them authority to create or assign on the agent's behalf.
+
+**Batch result:** retain the no-show recontact design and implementation evidence, but classify the end-to-end feature as PARTIAL / NOT ACCEPTED in current main. Migration 055 remains deferred; API command, task projection and UI affordance require explicit reconciliation before this slice can be considered integrated. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 351–360 from Compare API page 4.
