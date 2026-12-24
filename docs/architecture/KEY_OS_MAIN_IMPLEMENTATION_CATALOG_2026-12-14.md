@@ -470,3 +470,18 @@ The contact repository is composed, but the current contact capability is narrow
 | Review spike | Provisional contact, multi-valued contact points and all-candidate review case; isolated proof, no canonical migration/writer cutover. | KEEP AS PROOF, NOT SHIPPED. |
 
 CRM-04 = PARTIAL / INCONSISTENT / NOT RELEASE ACCEPTED. A-19–A-22 remain NOT RUN. No index retirement, auto-merge, dual-write, writer switch or production migration is authorized.
+
+
+### Current-main external form ingress boundary — 2026-12-24
+
+The current Event Core server mounts a separate signed provider-ingress path; this is not the employee-entered purchase-only CRM route and is not a verified provider integration.
+
+- `server.mjs` composes `createIngressHandler({ repository: createLeadRepository(pool), providerSecrets: { [FORM_PROVIDER_ID || 'external-form']: FORM_WEBHOOK_SECRET } })`. `http-server.mjs` mounts `POST /webhooks/forms/:provider`; `POST /internal/leads` returns `410 direct_ingress_disabled` even with the reserved internal bearer.
+- The webhook verifies HMAC-SHA256 over the exact raw body using `X-Key-Signature` or `X-Webhook-Signature`, then normalizes selected fields and writes to canonical Event Core `key_leads`. New submission response is 202; duplicate provider/submission identity is 200; invalid signature is 401; contact identity conflict is 409; persistence failure is retryable 503.
+- The repository uses a transaction-scoped advisory lock plus unique `(provider, submission_id)` key. This is source-level idempotency; provider retry semantics and real duplicate-delivery acceptance remain NOT_RUN.
+- The normalizer does **not** set `request_type` or capture a consent record. The insert omits `request_type`; migration 022 allows NULL for unresolved historical/external leads and only permits non-null `purchase`. Never infer purchase from `interest_type`, property code, free text or UTM.
+- Provider identity is taken from the route, but the configured provider map currently contains one `FORM_PROVIDER_ID` and one `FORM_WEBHOOK_SECRET` (default ID `external-form`). No actual provider-specific signature/event/retry contract is verified.
+- No signed timestamp/replay window or application-level webhook rate limiter is present; request body is bounded by the generic 256 KiB JSON limit. Source/channel and interest fields are normalized strings, not a provider-specific allowlisted schema.
+- The Event Core README's old statement that the final CRM is unidentified is historical: Event Core is now the canonical CRM owner. The external form provider remains unidentified, and no outbound sync to a third-party CRM is implemented.
+
+**Status:** EXTERNAL_FORM_WEBHOOK = SOURCE_MOUNTED / HMAC_AUTHENTICATED / TRANSACTIONAL_IDEMPOTENCY_SOURCE_PRESENT / PROVIDER_E2E_NOT_ACCEPTED / REQUEST_TYPE_NULL_UNRESOLVED / CONSENT_AND_REPLAY_POLICY_OPEN. Manual purchase intake remains a distinct manager-only path requiring `requestType='purchase'`. No real provider, client data, tests, Actions, runtime, database or deployment was used in this review.
