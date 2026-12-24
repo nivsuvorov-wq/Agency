@@ -13,6 +13,8 @@ const principal = { userId: agentId, role: 'agent', active: true };
 function harness(overrides = {}) {
   const calls = [];
   const crmCalls = [];
+  const calendarCalls = [];
+  const feedbackCalls = [];
   const leadRepository = {
     async listAssignedLeads(p, opts) { calls.push(['lead-list', p.userId, opts]); return [{ lead_id: leadId }]; },
     async getAssignedLead(p, id) { calls.push(['lead-get', p.userId, id]); return id === leadId ? { lead_id: id } : null; },
@@ -34,7 +36,20 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  const calendarEventRepository = {
+    async list(p, options) { calendarCalls.push(['list', p.userId, options]); return [{ id: 'calendar-event-1' }]; },
+    async create(p, body) { calendarCalls.push(['create', p.userId, body]); return { id: 'calendar-event-1', duplicate: body.requestId === 'calendar-replay' }; },
+    async update(p, id, body) { calendarCalls.push(['update', p.userId, id, body]); return { id, duplicate: body.requestId === 'calendar-replay' }; },
+    async recordAttendance(p, id, body) { calendarCalls.push(['attendance', p.userId, id, body]); return { id, duplicate: false }; },
+    async respond(p, id, body) { calendarCalls.push(['response', p.userId, id, body]); return { id, duplicate: false }; },
+    ...overrides.calendarEventRepository
+  };
+  const showingFeedbackRepository = {
+    async list(p, id) { feedbackCalls.push(['list', p.userId, id]); return { eventId: id, items: [{ property_id: taskId }] }; },
+    async record(p, lead, event, property, body) { feedbackCalls.push(['record', p.userId, lead, event, property, body]); return { id: 'feedback-1', duplicate: body.idempotencyKey === 'feedback-replay' }; },
+    ...overrides.showingFeedbackRepository
+  };
+  return { calls, crmCalls, calendarCalls, feedbackCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, calendarEventRepository, showingFeedbackRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -641,4 +656,87 @@ test('buyer matching returns not found for a lead outside the repository scope',
   const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
   assert.equal(response.status, 404);
   assert.equal(response.body.error, 'not_found');
+});
+
+
+test('calendar list validates range and delegates trusted role scope to the repository', async () => {
+  const { handler, calendarCalls } = harness({ authorizeAction: async (_p, action) => action === 'calendar.read' });
+  const response = await handler({ method: 'GET', url: '/api/crm/calendar/events?from=2026-12-14T00%3A00%3A00.000Z&to=2026-12-21T00%3A00%3A00.000Z' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calendarCalls[0], ['list', agentId, {
+    from: '2026-12-14T00:00:00.000Z', to: '2026-12-21T00:00:00.000Z', assigneeId: null
+  }]);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/calendar/events?from=bad&to=2026-12-21' })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/calendar/events?from=2026-12-14&to=2027-03-01' })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/calendar/events?from=2026-12-14&to=2026-12-21&assigneeId=' + otherId })).status, 403);
+});
+
+test('calendar create and update require CSRF protection, named capability and preserve replay HTTP status', async () => {
+  const eventUrl = '/api/crm/calendar/events';
+  const createBody = { leadId, startsAt: '2026-12-20T10:00:00Z', endsAt: '2026-12-20T11:00:00Z', title: 'Meeting', requestId: 'calendar-replay' };
+  const denied = harness({ authorizeAction: async () => false });
+  assert.equal((await denied.handler({ method: 'POST', url: eventUrl, body: createBody })).status, 403);
+  const { handler, calendarCalls } = harness({ authorizeAction: async (_p, action) => ['calendar.event.create', 'calendar.event.update'].includes(action) });
+  const created = await handler({ method: 'POST', url: eventUrl, body: createBody });
+  assert.equal(created.status, 200, 'idempotent create replay must return HTTP 200');
+  assert.equal(calendarCalls[0][0], 'create');
+  const updated = await handler({ method: 'PATCH', url: eventUrl + '/' + taskId, body: { expectedVersion: 1, title: 'Updated', requestId: 'calendar-replay' } });
+  assert.equal(updated.status, 200);
+  assert.equal(calendarCalls[1][0], 'update');
+  const noGuard = harness({ verifyMutationRequest: async () => false, authorizeAction: async () => true });
+  assert.equal((await noGuard.handler({ method: 'POST', url: eventUrl, body: createBody })).status, 403);
+});
+
+test('calendar attendance and attendee response are separate protected commands', async () => {
+  const { handler, calendarCalls } = harness({ authorizeAction: async (_p, action) => ['calendar.event.attendance', 'calendar.event.respond'].includes(action) });
+  const attendance = await handler({ method: 'POST', url: '/api/crm/calendar/events/' + taskId + '/attendance', body: { expectedVersion: 2, attendanceResult: 'held', requestId: 'attendance-1' } });
+  assert.equal(attendance.status, 200);
+  assert.equal(calendarCalls[0][0], 'attendance');
+  const response = await handler({ method: 'POST', url: '/api/crm/calendar/events/' + taskId + '/response', body: { response: 'accepted', requestId: 'response-1' } });
+  assert.equal(response.status, 200);
+  assert.equal(calendarCalls[1][0], 'response');
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/calendar/events/' + taskId + '/attendance', body: ['held'] })).status, 400);
+});
+
+
+test('showing feedback routes require mutation integrity and named lead capability', async () => {
+  const agent = harness({ authorizeAction: async (_p, action, resource) => action === 'interaction.record_and_followup' && resource.resourceType === 'lead' && resource.resourceId === leadId });
+  const eventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const propertyId = 'e8b0d1e2-1234-4234-9234-123456789abc';
+  const list = await agent.handler({ method: 'GET', url: '/api/crm/calendar/events/' + eventId + '/property-feedback' });
+  assert.equal(list.status, 200);
+  assert.equal(agent.feedbackCalls[0][0], 'list');
+  const body = { reaction: 'interested', notes: 'Подходит', idempotencyKey: 'feedback-http-001' };
+  const denied = harness({ authorizeAction: async () => false });
+  assert.equal((await denied.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/calendar-events/' + eventId + '/properties/' + propertyId + '/feedback', body })).status, 403);
+  const created = await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/calendar-events/' + eventId + '/properties/' + propertyId + '/feedback', body });
+  assert.equal(created.status, 201);
+  assert.equal(agent.feedbackCalls[1][0], 'record');
+  assert.equal(agent.feedbackCalls[1][2], leadId);
+  assert.equal((await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/calendar-events/' + eventId + '/properties/' + propertyId + '/feedback?extra=1', body })).status, 400);
+  const noCsrf = harness({ verifyMutationRequest: async () => false, authorizeAction: async () => true });
+  assert.equal((await noCsrf.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/calendar-events/' + eventId + '/properties/' + propertyId + '/feedback', body })).status, 403);
+});
+
+test('interaction route accepts only a constrained reaction linked to a completed showing command', async () => {
+  const calendarEventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const { handler, crmCalls } = harness({
+    leadRepository: {
+      async getAssignedLead() { return { lead_id: leadId, contact_id: contactId }; }
+    },
+    authorizeAction: async (_p, action) => action === 'interaction.record_and_followup'
+  });
+  const body = {
+    idempotencyKey: 'showing-feedback-http-1', channel: 'meeting', direction: 'outbound',
+    occurredAt: '2026-12-14T12:00:00.000Z', outcome: 'interested', notes: 'Liked the layout',
+    calendarEventId, nextTask: { title: 'Send alternative', dueAt: '2026-12-15T12:00:00.000Z' }
+  };
+  const response = await handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions', body });
+  assert.equal(response.status, 201);
+  assert.equal(crmCalls[0].calendarEventId, calendarEventId);
+  assert.equal(crmCalls[0].channel, 'meeting');
+
+  const invalid = await handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions', body: { ...body, idempotencyKey: 'showing-feedback-http-2', outcome: 'free-form' } });
+  assert.equal(invalid.status, 400);
+  assert.equal(crmCalls.length, 1);
 });
