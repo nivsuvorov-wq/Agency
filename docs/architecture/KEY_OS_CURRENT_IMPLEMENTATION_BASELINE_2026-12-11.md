@@ -1049,3 +1049,17 @@ This section supersedes §§32 and 32.1 above where they state that logout and b
 The current runtime requires explicit Origin allowlist, Argon2id parameters, HMAC login-rate-limit secret and policy, session idle/absolute lifetimes, and login body-size limit. The .env.example file contains local sample values only. No production secret set, external secret manager, rotation cadence, key version overlap/rollover procedure, emergency revocation/recovery procedure or named operational owner was evidenced. Runtime configuration validation is not a secrets lifecycle. Production secret provisioning and rotation remain release gates.
 
 No tests, Actions, runtime, browser, PostgreSQL, migration, deployment or secret operation was performed. Product status remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+## Current-main worker and notification availability correction — 2026-12-24
+
+This baseline is a dated source snapshot. The following entries in its initial tables are superseded for current main:
+
+- The Event Core package does not define npm scripts `start:worker` or `start:scheduler`. Worker and scheduler are separate Node entrypoint files; they are not automatically launched by HTTP and no accepted process supervisor/deployment configuration exists.
+- Worker source registers `system.noop.v1` and `calendar.meeting_reminder.v1`; this handler registry does not establish a deployed worker or generic workflow execution.
+- `crm-notification-repository.mjs` is source-present but not composed into `first-slice-crm-runtime.mjs`; current CRM HTTP, Local Admin BFF/server and app.js expose no notification route or inbox UI.
+- The notification repository queries calendar/workflow/receipt tables absent from active manifest 001–025. Calendar events/attendees and reminder notifications are deferred (035/036); workflow notification schema is deferred (032); `key_notification_receipts` is not defined in the active migration set.
+- The reminder handler writes only an in-app row to deferred schema; no email/push/provider adapter is present. Calendar event producer/runtime is not composed.
+- Current repository/product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Historical INTERNAL_ONLY labels are not current status.
+
+Use the current Implementation Catalog and Release Control for present wiring and task order. This addendum does not change any source, schema, route, permission or owner policy. No tests, Actions, runtime, browser, database, migration or deployment were run.
