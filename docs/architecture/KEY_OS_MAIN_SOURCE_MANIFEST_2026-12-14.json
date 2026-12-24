@@ -3,7 +3,7 @@
   "snapshot_date": "2026-12-24",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "61335b66846b5f31e3b340d62eecc0e7f08200ed",
+  "audited_commit": "97e4b8e91ecd13a058a4f54a9223581036359200",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
@@ -878,14 +878,15 @@
       "interpretation": "Authored unit/contract/PostgreSQL assertion files are not proof of passing runtime acceptance.",
       "local_admin_test_files": 20
     },
-    "documents": "Documentation inventory refreshed as part of repository stabilization; detailed content review status is limited to cited evidence.",
+    "documents": "Repository-wide document inventory is in progress under Release Control §3C. PR #151 and live branch dispositions are complete; the remaining documentation/configuration tree is not yet fully reviewed. Historical documents and snapshots are provenance unless explicitly promoted by Release Control.",
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Follow Release Control §3C: complete repository-wide inventory and reconciliation against current main; this is the owner-directed active workstream. RC-0.3 remains DEFERRED BY OWNER.",
-    "PR #151 direct history 1–694, stacked PR #152 commits 695–716 and merge position 717 are reconciled; do not restart or recount them.",
-    "PR #160 and PR #168 are merged into main through b6681b8cfafb1d1744c2ad120d2dc7727b3cf848. Continue per-commit purpose classification of PR #160's 336 commits, then finish PR #168's 43 commit rows and reconcile current-main file deltas.",
-    "After PR160/168 commit-level reconciliation, refresh the repository branch/PR/ref inventory and reconcile remaining candidate/archive/spike/release trees and documentation/configurations. No tests, Actions, migrations, production or deployment without separate authorization."
+    "Follow docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md §3C. The owner-directed active workstream is the remaining repository-wide file/document/configuration inventory and reconciliation against current main.",
+    "PR #151 Compare API positions 1–717 and all 23 branch-only research documents are reconciled; do not restart or recount this stream.",
+    "All 17 live non-backup unassociated refs (15 divergent and two behind-only) and all 22 backup refs / 21 unique SHAs are reconciled; do not reopen branch review unless live refs change. No branch deletion is authorized.",
+    "Continue the file-level audit of archive/, releases/, spikes/, docs/, .github/ and package/configuration surfaces. Distinguish source presence, runtime wiring, migration registration/application, authored tests and executed acceptance. Update canonical docs only when exact current-main evidence supports the correction.",
+    "No tests, GitHub Actions, package installation, runtime, browser, PostgreSQL, migration execution, S3, ClamAV, production access or deployment without separate owner authorization."
   ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
@@ -899,7 +900,7 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "repository_inventory_snapshot": "e0a91188d1e740fd0d1305c575a5fd3e77ce5303",
+  "repository_inventory_snapshot": "14724818735e2c137d48e06cf14df30a2c9cc505",
   "source_baseline": {
     "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
     "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
