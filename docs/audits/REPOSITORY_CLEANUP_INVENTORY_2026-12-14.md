@@ -4681,3 +4681,32 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 571–580 classified. Keep scan-safe deletion and ETag-bound scanning/promotion with tests; reject the concurrency increase and its corresponding test/documentation expectation. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 581–590 from Compare API page 58.
+
+## 13.1EZ. Global PR #151 commit positions 581–590 — conditional-promotion tests, OOXML root validation and final single-scan cap
+
+**Inventory basis:** Compare API page 58, positions 581–590; all ten single-parent diffs reviewed. Compared current-main S3 adapter/repository/validator/scanner, focused source-contract and storage tests, and current-main attachment architecture contract.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 581 | `3c35b7d` | Adds source-contract assertions that promotion uses `CopySourceIfMatch` and that the repository checks GET ETag against HEAD ETag. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main `crm-attachment-scan-gate.test.mjs` asserts both invariants. |
+| 582 | `25cf98b` | Adds S3 adapter tests rejecting promotion without a source ETag. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main S3 adapter tests require a source ETag and assert the conditional-copy parameter. |
+| 583 | `e978a2d` | Adds repository test proving object replacement between HEAD and GET cannot be scanned or promoted and leaves the record quarantined. | **KEEP / ALREADY REPRESENTED**. Current-main repository scan test includes an object-replacement test; static source-contract coverage also binds HEAD/GET/promotion ETags. |
+| 584 | `80ea634` | Rewrites the attachment architecture contract to describe the hardened candidate lifecycle, ETag-bound promotion, validation, recovery and remaining integration gates. | **KEEP / CURRENT-MAIN ARCHITECTURE RECORD UPDATED**. Current-main `docs/architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md` has the revised architecture and a §12 current-main reconciliation. Preserve the distinction between candidate source and unintegrated runtime/UI/schema. |
+| 585 | `41479ba` | Refreshes the Twenty attachment donor-transfer audit to reflect transferred candidate patterns and remaining production gates. | **KEEP AS DONOR AUDIT UPDATE**. Retain its source snapshot and explicit branch provenance; do not treat its candidate-branch inventory as current-main integration evidence. |
+| 586 | `f6d8ab9` | Adds OOXML package-root checks for [Content_Types].xml, expected main document/workbook part and root element; handles valid zero-length ZIP entries. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main validator includes zero-length entry handling and required OOXML root/part checks. |
+| 587 | `0a367f8` | Corrects over-escaped regular expressions in the OOXML root checks. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main validator uses the corrected word-character and word-boundary regex semantics. |
+| 588 | `80676a7` | Adds an intermediate source test expecting two simultaneous validation/scan operations. | **SUPERSEDED BY POSITION 589**. Do not retain the two-operation expectation; position 589 deliberately lowers the cap to one. |
+| 589 | `e724f23` | Changes repository-wide active content-processing cap from two to one. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main repository defines `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; its scan-gate test asserts the same. |
+| 590 | `9c6917b` | Changes ClamAV scanner default and maximum concurrency from two to one per process. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main scanner defaults `maxConcurrentScans=1` and validates a maximum of one. |
+
+### Current-main reconciliation
+
+- Current main contains the conditional object identity chain: HEAD requires an ETag; GET must return the same ETag; promotion passes that ETag; S3 CopyObject includes CopySourceIfMatch. Keep these four elements together as a single TOCTOU protection invariant.
+- Current main contains OOXML package-root and required-part checks, zero-length entry handling and corrected regular expressions. This validates package structure only; it is not full document rendering, active-content sanitization, malware scanning or legal authenticity review.
+- The current-main architecture contract was updated to reflect candidate-side hardening while clearly separating source presence from current-main runtime/HTTP/UI/schema integration. Keep §12 as the current-main integration reconciliation; do not collapse candidate implementation into a claim of released capability.
+- The concurrency sequence is deliberately convergent: an intermediate two-operation test at 588 is superseded by the one-operation repository cap at 589 and matching scanner cap at 590. Current main follows the final single-operation policy. Do not port position 588's intermediate expectation.
+- The donor-transfer audit at 585 remains useful for provenance and donor-pattern rationale; its source-level findings are not a substitute for checking each current-main file or active integration path.
+
+**Batch result:** positions 581–590 classified. Keep ETag conditional-promotion tests, object-replacement protection, architecture/audit updates, OOXML root checks and final one-scan cap; mark the two-operation test as superseded. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 591–600 from Compare API page 59.
