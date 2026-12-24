@@ -5847,7 +5847,7 @@ Therefore the TOTP enrollment and challenge services in this commit slice are re
 ### Slice conclusion
 
 - Exact commit-result blobs on current main: positions **143, 144, 145, 146**.
-- First-manager bootstrap acceptance at 141–142 remains in the current harness in evolved form; no acceptance was executed here.
+- The standalone `first-manager-bootstrap-postgres-assertions.mjs` file remains on current main, but the current `tests/postgres-acceptance.mjs` and `scripts/run-postgres16-acceptance.mjs` contain no import or invocation of `assertFirstManagerBootstrap`. The temporary harness integration introduced at positions 141–142 is therefore not present in the current runner; retain the assertion module as an unintegrated acceptance fixture. No acceptance was executed here.
 - MFA enrollment repository, enrollment service, login challenge service, challenge repository and migrations 018/019 exist as source artifacts. They are not active in the current login runtime.
 - The current owner decision deliberately defers MFA for every role. Current password login issues a normal server-side session regardless of role; the /api/auth/mfa/* route seam returns mfa_deferred / 404.
 - Do not interpret presence of migrations 018/019 in the manifest as database application. No database was accessed.
