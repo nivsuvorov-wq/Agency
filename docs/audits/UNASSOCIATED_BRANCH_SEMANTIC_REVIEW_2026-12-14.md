@@ -81,3 +81,13 @@ The 15 divergent branch dispositions below remain valid and were rechecked again
 - Re-fetched key branch and main source files and compared blob SHAs/sizes.
 - Confirmed PR #145's actual title/state via GitHub.
 - No Node tests, PostgreSQL acceptance, browser/E2E, CI, or production checks were run.
+
+
+## G190 — finance and workflow branch review (2026-12-25)
+
+- The workflow-step migration 044 from the unlinked rebased donor is byte-identical to main's `sql/deferred/pr150/044_crm_workflow_execution_steps.sql`; the donor repository implementation is older than main (29,583 vs 52,044 bytes). Do not port.
+- PR #151's workflow/action-effect migrations 045–061 are preserved under `sql/deferred/pr151/`; they remain outside the active manifest. PR #152's developer-handoff migration 061 is also preserved byte-identically in deferred PR151. Main's deal lifecycle repository and tests implement the handoff guard on new and legacy contract-preparation paths; the unlinked developer-handoff v1 donor is older.
+- CFO Cockpit UI v5 remains a unique 263 KB file absent from main; preserve it as a separate finance workstream. Do not mix it into the CRM release.
+- The CFO movement-evidence donor adapter is older than current main (7,802 vs 8,841 bytes); no port.
+- PR #98 demo labels/archive proposal remains closed unmerged; its body explicitly preserves the archive JSX and directs work to the CFO rebuild spec/kernel. PR #81 minimum-deal/cash-register draft is superseded by merged #95.
+- PR #150 and #152 are merged; #151 is closed unmerged but its head is an ancestor of main. All corresponding migration artifacts remain deferred, not active.

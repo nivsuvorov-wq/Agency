@@ -4753,3 +4753,24 @@ The #14 cursor acceptance script is the only concrete unique test artifact ident
 Current snapshot: main `a2219317880464f9b6c26ffae748252cd604fd69`; PR #213 head `715d1e1ebae81ac92a0663b45cf98bdfb849961e`; compare **22 ahead / 9 behind / 60 changed paths**. No branch refs were changed. No tests, Actions, PostgreSQL, SQL, runtime or browser acceptance executed.
 
 Next active item: BRANCH-SYNC-03 — review finance and workflow branches using the existing provenance register. Preserve all branch refs; do not merge, rebase, force-push or delete during inventory.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G190: BRANCH-SYNC-03 / finance and workflow families)
+
+| Family | Verified disposition |
+|---|---|
+| Workflow persistence #150 | Merged branch head is an ancestor of main. Migration 044 is preserved byte-for-byte at `sql/deferred/pr150/044_crm_workflow_execution_steps.sql`; it is not in the active manifest. |
+| Workflow engine #151 | Closed-unmerged branch head is an ancestor of main. Its workflow/action-effect migrations 045–061 are retained under `sql/deferred/pr151/`; none are registered or executed. |
+| Developer handoff #152 | Merged branch head is an ancestor of main. Migration 061 is preserved byte-for-byte under `sql/deferred/pr151/061_deal_developer_document_handoff.sql`. Current main repository and tests are newer than the unlinked v1 donor; main requires handoff before contract preparation on new and legacy paths. |
+| Unlinked workflow/developer donors | The unlinked workflow persistence branch carries the same 044 migration blob as deferred PR150 but an older repository (29.6 KB vs 52.0 KB). The unlinked developer-handoff branch carries the same 061 blob as deferred PR151 but older repository/tests/docs. KEEP as provenance; no port. |
+| CFO Cockpit UI v5 | Unique 263,106-byte `src/finance/cfoCockpit/KEYCFOCockpit.jsx` is absent from main. KEEP as a separate finance workstream; do not merge into the CRM release. |
+| CFO movement evidence | Donor adapter is older (7,802 bytes) than current main (8,841 bytes). SUPERSEDED BY MAIN; no port. |
+| CFO demo labels PR #98 | Closed unmerged. Its archive JSX and duplicate data-contract proposal are not adopted; current direction is the canonical CFO rebuild spec/kernel. KEEP branch as historical provenance. |
+| Minimum deal/cash register PR #81 | Superseded by merged PR #95, which rebased and refined the specification. KEEP original branch; no port. |
+| Other finance PRs | CFO kernel/register/data-source/status PR family #96–#115 and decimal contract #135 are recorded as merged. KEEP their branch refs as historical provenance; no deletion. |
+
+Active migration manifest remains exactly 001–025. Migrations 044 and 045–061 remain deferred under PR150/PR151 directories. No SQL activation, migration execution, tests, Actions, PostgreSQL, runtime or browser acceptance occurred.
+
+Snapshot: main `2d90e70d6e24fd7a3c0f9431a1125878407d3046`; candidate PR #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 11 behind / 60 changed paths. PR #213 remains Draft. No branch refs changed.
+
+Next active item: BRANCH-SYNC-04 — reconcile documentation/architecture and isolated spikes using the existing provenance register, then perform the backup-ref review. Preserve every ref; do not merge or delete during inventory.

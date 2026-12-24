@@ -549,3 +549,21 @@ No branch/ref/PR was changed. No candidate was merged or closed. No tests, Actio
 | #39, #55, #85, #87, #137/#158, #141, #142, #144/#170, #163, #178 | Merged CRM/task/Local Admin PR heads listed in the existing inventory. | KEEP; do not delete or force-update |
 
 Only #14 yielded a concrete unique test artifact in this pass. It remains separate from #213 and is not run or integrated. Current snapshot: main `a2219317880464f9b6c26ffae748252cd604fd69`, PR #213 head `715d1e1ebae81ac92a0663b45cf98bdfb849961e`, compare 22 ahead / 9 behind / 60 changed paths. No refs changed and no tests/SQL executed.
+
+
+## 13.1G190 — finance and workflow branch family (2026-12-25)
+
+| Branch / PR | Evidence | Disposition |
+|---|---|---|
+| PR #150 `feature/key-os-workflow-step-persistence-final` | Merged head is an ancestor of main; migration 044 is present byte-identically at `sql/deferred/pr150/044_crm_workflow_execution_steps.sql`. | KEEP as historical; migration deferred |
+| PR #151 `feature/key-os-workflow-steps-integrated` | Closed-unmerged head is an ancestor of main; workflow/action-effect migrations 045–061 are preserved under `sql/deferred/pr151/`. | KEEP as historical; all migrations deferred |
+| PR #152 `feature/key-os-developer-handoff-v1-current` | Merged head is an ancestor of main; migration 061 is byte-identical to `sql/deferred/pr151/061_deal_developer_document_handoff.sql`. Current main repository/tests enforce handoff before contract preparation on new and legacy paths. | KEEP as historical; handoff source is current |
+| Unlinked `feature/key-os-workflow-step-persistence-rebased` | Its 044 migration is byte-identical to deferred PR150; repository is older (29,583 bytes vs current main 52,044), docs are stale. | KEEP as superseded/deferred provenance |
+| Unlinked `feature/key-os-developer-handoff-v1` | Its 061 migration is byte-identical to deferred PR151; source/test/docs are older than current main; current tests cover new and legacy paths. | KEEP as superseded/deferred provenance |
+| Unlinked `finance/cfo-cockpit-ui-v5-2026-11-01` | Unique 263,106-byte `src/finance/cfoCockpit/KEYCFOCockpit.jsx` is absent from main. | KEEP as separate finance workstream; do not mix into CRM |
+| Unlinked `finance/cfo-movement-evidence-gate-2026-11-01` | Donor adapter 7,802 bytes; current main adapter 8,841 bytes. | KEEP as historical; superseded by main |
+| PR #98 `cfo-cockpit/demo-data-and-finance-labels-2026-11-01` | Closed unmerged; proposed archive JSX/data contract not adopted. Current direction is CFO rebuild spec/kernel. | KEEP as historical |
+| PR #81 `finance/minimum-deal-cash-register` | Superseded by merged PR #95, which rebased/refined the finance specification. | KEEP as historical |
+| PR #96–#115 and #135 | Finance kernel/register/data-source/status and decimal-contract family recorded as merged. | KEEP as provenance; no deletion |
+
+Active manifest remains 001–025. Migrations 044 and 045–061 are deferred only. No SQL, tests or runtime operations executed.
