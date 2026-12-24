@@ -351,3 +351,16 @@ The historical CRM-04 row's generic contact browser/contact-leads widget descrip
 ### CRM-04 contact identity status correction — 2026-12-24 (G131)
 
 CRM-04 remains **PARTIALLY_IMPLEMENTED / INCONSISTENT_ACROSS_WRITERS / NOT_RELEASE_ACCEPTED**. Provider ingress uses migration-007-compatible Russian phone normalization but auto-attaches to one matched contact and places field conflicts (including submitted/existing PII) in lead `raw_metadata`; cross-contact phone/email matches return 409 without a durable review case. Manual purchase intake rejects any matching phone/email with 409 and creates no provisional contact/review case. The isolated `spikes/contact-identity-review` proof supports provisional contacts and all-candidate review but is not mounted, does not backfill/alter canonical indexes, and its normalizers are not production-approved. The source-only contact update method is not composed/routed. Preserve global unique indexes and current schema until one versioned normalizer, all-writer inventory, preflight, additive migration, single-writer cutover, review permissions/privacy and rollback are approved. Never auto-merge or silently attach.
+
+
+### ADM-01 current-main implementation correction — 2026-12-24
+
+ADM-01 remains **SOURCE_PRESENT / CONTRACT_ONLY / NOT_MOUNTED / NOT_RELEASE_ACCEPTED**. The earlier metadata-write MATCHED trace is a feature-branch static trace, not current-main availability.
+
+- Current first-slice runtime does not compose the object-field metadata, record-page layout or widget-config repositories.
+- Current CRM HTTP has no metadata/custom-value/page-layout/widget-config route family; Local Admin BFF and app.js have no matching allowlist or UI.
+- Object Capability Registry v1 and v2 plus the v2 client-safe projection are source-present, but neither registry is selected as canonical or consumed by current runtime/UI. The projection is not an HTTP endpoint.
+- Registry capability declarations are UI metadata only. They contain no role grants, record scope or authorization decisions and must not be used as permission.
+- The branch-level metadata write trace remains useful for payload and validation review, but its `uiEditable` enforcement, record-value concurrency/idempotency and multi-select/JSON editor gaps remain unresolved. Its listed tests were authored but NOT_RUN.
+
+**Current-main disposition:** KEEP registry versions and metadata repositories as dormant source; KEEP the write-contract trace as historical provenance with its new current-main correction. Do not mount metadata APIs or a metadata editor until one registry version is selected, adapter parity and permission/field-policy contracts are reconciled, and explicit acceptance is authorized.
