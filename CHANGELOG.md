@@ -1,5 +1,7 @@
 # Changelog
 
+> **Current status (2026-12-24):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Historical visibility labels and file counts below describe earlier snapshots only. The current tree snapshot is 917 tracked files (559 candidate, 252 docs, 30 archive, 36 spikes, 12 internal release files); see the current source manifest and Repository Cleanup Inventory for authoritative counts.
+
 ## Unreleased
 - Establish private repository foundation and working conventions.
 - Add repository map, security defaults and source-package provenance notes.
