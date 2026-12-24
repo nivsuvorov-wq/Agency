@@ -2145,3 +2145,19 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
 | Next action | Continue with PR #62 and subsequent ascending PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #62 natural test-shutdown CI evidence)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; closed PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA before this checkpoint | 57592537c20f8792e9c4d99f194906cc17555403. |
+| Completed | PR #62, one single-parent documentation-only commit, merged through `c34b26efcfa9c2a2b2a5ebced14fccce233b46cd`. Added §13.1G19 to the repository inventory. |
+| Historical CI evidence | PR #62 records run `41246338819`; verified with PR #61 as SUCCESS, 12/12 jobs, exact head SHA `4ebd76be5dd6d72760c65b5fcc6118198152093a`. It is one run recorded in two adjacent PRs, not two independent runs. |
+| Cross-document discrepancy | PR #60/#62 recorded ZIP hash `529a74...` for PR #59 run `41246025122`; later current-main status doc shows `1e99b5...` beside the same run reference. Preserve both and reconcile the hash-to-run association later; no artifact remains in the 30-day Actions listing. |
+| Current status | Later current-main `REPOSITORY_STATUS.md` retains PR #61 and newer CI runs; it remains the status authority pending the explicit hash clarification. |
+| Acceptance | Static PR/Compare API, ancestry and status-document inspection only. No tests or Actions were run or rerun. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
+| Next action | Continue with PR #63 and subsequent ascending PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
