@@ -1,6 +1,8 @@
 # KEY OS — Marketing Directory Data Model
 
-**Status:** DRAFT / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY  
+**Status:** DRAFT / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY
+
+**Current repository/product status (2026-12-24):** repository `PUBLIC`; product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The `INTERNAL_ONLY` label above is historical. This remains a conceptual directory model only; taxonomy, uniqueness, reviewer permissions, persistence schema, historical remapping and production use are not approved. No canonical directory tables, alias tables, constraints, APIs or migration files are authorized.  
 **Date:** 2026-12-10  
 **Scope:** conceptual model for marketing source/channel/campaign identity, aliases, temporal mapping and analytics attribution.  
 **Not approved:** canonical taxonomy, uniqueness rules, reviewer permissions, persistence schema, historical remapping or production use.
