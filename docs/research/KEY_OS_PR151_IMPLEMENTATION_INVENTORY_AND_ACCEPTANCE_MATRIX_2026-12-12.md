@@ -3,9 +3,11 @@
 **Review date:** 2026-12-12  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Branch:** `feature/key-os-workflow-steps-integrated`  
-**PR:** #151 — draft, open, not merged  
-**Code review reference:** `1580e59dfceef6149df37994e5d1598a9fc21c46` (signed-date validation hardening; subsequent commits update documentation only)  
+**PR:** #151 — closed, unmerged (closed 2026-12-13; not merged into main)  
+**Historical review checkpoint:** `1580e59dfceef6149df37994e5d1598a9fc21c46` (not the final PR head; see final head and live metadata below)  
 **Base:** `feature/key-os-twenty-workspace-foundation` at `27124329e1b2cd1e0f994f1a0991fbcebb117a45`
+
+**Scope note:** This document inventories the PR #151 donor branch relative to its feature-branch base; it is not a description of current default `main`. “Source-present” below refers to the reviewed PR head unless explicitly labelled current main. PR #151 was closed without merging into main.
 
 ## 1. Executive result
 
@@ -22,7 +24,9 @@ PR #151 remains a large mixed-scope integration. Consult the live PR metadata fo
 | Project documentation | 49 | Audits, designs, contracts, implementation inventory and roadmap updates |
 | Candidate documentation | 4 | Server and candidate architecture/security documentation |
 | Other candidate files | 4 | Decision register, package manifest, README and environment example |
-| **Total** | **139** | **Large mixed-scope integration PR; not a single validated release unit** |
+| Categorized subtotal | 139 | Static area breakdown from the reviewed snapshot. |
+| Unclassified against live PR file count | 2 | The current live PR reports 141 changed files; two files are not assigned to an area in this table and require reconciliation. |
+| **Live PR total (2026-12-24)** | **141** | PR-level metadata only; not a single validated release unit. |
 
 **Core finding:** PR #151 combines two very different kinds of work:
 - useful agency-facing CRM completion: showing operations, follow-up, reporting, signed-contract outcome semantics;
@@ -34,11 +38,12 @@ This is a static source/documentation inventory. It is not a code-quality sign-o
 
 ## 2. PR and verification status
 
-- PR #151: `open`, `draft=true`, `merged=false`, `mergeable=true` (latest metadata check).
-- Current PR head: `a264226d51da2dca69623a38fe184e0d147af0f0`; base SHA: `27124329e1b2cd1e0f994f1a0991fbcebb117a45`.
-- Live PR metadata reports 694 commits and 139 changed files. The PR description's earlier 144-commit / 19-file summary is stale and must be reconciled before merge.
-- All three current pull-request workflows fail on this exact PR #151 head: committed source tree CI, Local Admin auth UI, and first CRM cycle compatibility audit. The same three workflows fail on stacked PR #152, so these failures predate PR #152.
-- GitHub job-step responses contain no step data and job-log downloads return storage 404; exact failure causes cannot be established through the connected GitHub interface.
+- PR #151: `closed`, `draft=false`, `merged=false`, closed at 2026-12-13T22:07:55Z; it was not merged into default `main`.
+- Final PR #151 head: `1fa2084685d6b5cb7eb2436139e1cf3542be9880` on `feature/key-os-workflow-steps-integrated`; base: `27124329e1b2cd1e0f994f1a0991fbcebb117a45` on `feature/key-os-twenty-workspace-foundation`.
+- Live PR #151 metadata checked 2026-12-24: 717 commits, 141 changed files, 15,808 additions and 317 deletions. These are PR-level counts, not evidence that the changes are integrated into main or runtime-validated.
+- PR #152: `closed`, `merged=true`, merged at 2026-12-13T22:01:48Z; its 22 commits / 9 files were merged into `feature/key-os-workflow-steps-integrated` at base `a264226d51da2dca69623a38fe184e0d147af0f0`. This was a merge into the PR #151 feature branch, not into default `main`.
+- Historical CI check: three workflows were recorded failing on the earlier PR #151 branch baseline `a264226d51da2dca69623a38fe184e0d147af0f0` and on stacked PR #152. Job-step responses contained no step data and job-log downloads returned storage 404; exact causes could not be established. This is not a current CI result for final PR #151 head `1fa2084685d6b5cb7eb2436139e1cf3542be9880`.
+- No workflow status for the final PR #151 head was established in this metadata refresh. No GitHub Actions workflow was triggered.
 - Unit, PostgreSQL and browser acceptance remain unverified; no live migration or deployment is claimed.
 - Server package declares Node `>=22`; scripts include:
   - `npm test` → `node --test --test-concurrency=1 tests/*.test.mjs`
