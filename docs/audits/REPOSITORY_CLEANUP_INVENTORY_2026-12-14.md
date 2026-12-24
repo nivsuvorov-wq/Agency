@@ -6046,3 +6046,52 @@ Therefore the TOTP enrollment and challenge services in this commit slice are re
 **Batch result:** PR #160 positions 201–220 classified. Retain the role-bound session issuance guard and loopback Local Admin auth proxy; keep MFA challenge hardening as dormant candidate evidence; keep the browser login path but flag MFA UI remnants for alignment. Record positions 202–206 as empty commits.
 
 **Next chronological action:** classify PR #160 Compare API positions 221–240, then continue sequentially through all 336.
+
+## 13.1FZ. PR #160 commit-level purpose inventory — positions 221–240 of 336; Local Admin proxy hardening and authenticated CRM bridge (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 12, `per_page=20`, positions 221–240. All 20 commits are single-parent.
+
+**Current-main reference at source review:** `ad1b3ca5648e1a5ad8b031e83762106ffd159cb6`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 221 | `04578898e985` | Adds visual styling for Local Admin authentication/MFA screens. | CSS has later blob; HTML still contains legacy MFA panels. | **KEEP — integrated/evolved styling; stale MFA panels remain a UI follow-up.** |
+| 222 | `9b433d2075be` | Prevents initialization of local demo JSON repository in Event Core proxy mode. | Current Local Admin server has later blob and preserves separate Event Core vs local-demo modes. | **KEEP — integrated/evolved data-isolation guard.** |
+| 223 | `29cf5b70720b` | Adds Local Admin Event Core proxy-mode integration test. | Test file has later blob. | **KEEP — evolved integration-test source; NOT_RUN here.** |
+| 224 | `b4bd527c1429` | Ensures CSS honors hidden authentication-step panels. | CSS has later blob. | **KEEP — integrated/evolved UI behavior.** |
+| 225 | `d46af9496cdc` | Documents local Event Core authentication mode and operational boundaries. | README has later blob. | **KEEP — current README is authoritative.** |
+| 226 | `34a24a977c47` | Requires browser Origin for proxied authentication requests. | Local Admin server has later blob and continues to require Origin for non-GET proxy requests. | **KEEP — integrated/evolved request-integrity boundary.** |
+| 227 | `3704fb3ec12a` | Adds integration assertion that missing browser Origin is rejected. | Test file has later blob. | **KEEP — evolved integration-test source; NOT_RUN here.** |
+| 228 | `737b03d3cd66` | Makes Local Admin fail closed when runtime mode cannot be determined. | App.js has later blob and retains explicit authenticated vs local-demo separation. | **KEEP — integrated/evolved mode-selection guard.** |
+| 229 | `503093bddefa` | Adds Local Admin authentication UI GitHub Actions workflow. | Workflow exists on current main with later blob. | **KEEP — workflow definition; NOT_RUN.** Do not infer CI success from its presence. |
+| 230 | `79ee67ca3b08` | Bounds streamed Event Core proxy responses and cancels oversized upstream bodies. | Proxy has later blob; bounded streamed response handling remains. | **KEEP — integrated/evolved resource-boundary hardening.** |
+| 231 | `385748b8c6f7` | Adds tests for bounded upstream authentication responses. | Proxy test file has later blob. | **KEEP — evolved test source; NOT_RUN here.** |
+| 232 | `e0ec23e328f9` | Adds integration checks for authentication UI and browser-only secret handling. | Integration test has later blob. Current auth UI keeps CSRF token in module memory and does not persist it in local storage. | **KEEP — evolved test source; NOT_RUN here.** |
+| 233 | `6d91c1e7dc90` | Hides demo workspace while authenticated Event Core mode is active. | Auth UI has later blob; authenticated shell visibility is controlled by runtime mode. | **KEEP — integrated/evolved demo-isolation guard.** |
+| 234 | `085a36368b03` | Expands proxy from auth-only to explicit authenticated CRM API allowlist. | Current proxy has later blob and maintains explicit method/path/query allowlists for CRM endpoints. | **KEEP — integrated/evolved CRM BFF allowlist.** |
+| 235 | `8ffed2845c13` | Routes authenticated CRM requests through Local Admin server to Event Core. | Current server has later blob and proxies CRM API only when Event Core mode is configured. | **KEEP — integrated/evolved.** |
+| 236 | `01189c9a3ab3` | Adds tests for authenticated CRM proxy boundaries. | Test file has later blob. | **KEEP — evolved test source; NOT_RUN here.** |
+| 237 | `aaae866de645` | Documents authenticated CRM API bridge and required Event Core origin. | README has later blob. | **KEEP — current README is authoritative.** |
+| 238 | `5f0a7d6f7cf2` | Rejects ambiguous/duplicate query parameters in proxy allowlist. | Proxy has later blob and retains exact query-key allowlists plus duplicate-key rejection. | **KEEP — integrated/evolved input validation.** |
+| 239 | `40de7717c9a4` | Adds authenticated CRM principal endpoint exposing current session identity. | Current `crm-http.mjs` has later blob and retains `/api/crm/me`. | **KEEP — integrated/evolved principal endpoint.** |
+| 240 | `e9190b9b4725` | Adds tests verifying authenticated CRM identity endpoint behavior. | CRM HTTP tests have later blob. | **KEEP — evolved test source; NOT_RUN here.** |
+
+### Current-main reconciliation
+
+- Local Admin server distinguishes `EVENT_CORE_AUTH` from `LOCAL_DEMO_ONLY`. When Event Core proxy is configured, it does not initialize/use the local JSON repository for authenticated requests; demo API calls return `demo_api_disabled`. The browser app has a separate authenticated Event Core workspace and does not read demo records in that mode.
+- The Event Core proxy is loopback-only, uses exact HTTPS Event Core Origin configuration, requires browser Origin for non-GET requests, bounds request and streamed response sizes, forwards only an explicit auth/CRM path-method-query allowlist, and does not persist credentials or CSRF tokens.
+- The CRM allowlist now includes the authenticated principal endpoint `/api/crm/me`, lead reads, manager assignment preview/command, interactions, tasks/status and catalog/buyer-matching operations. Event Core derives the principal from the server session; the browser cannot supply an actor ID as authority.
+- The Local Admin server's outer route list still recognizes legacy MFA URLs, but the proxy allowlist accepts only `POST /api/auth/login` for authentication. The backend MFA handler is `mfa_deferred` / 404. The UI's enrollment/verification panels and functions remain unreachable remnants as recorded in §13.1FY; do not treat them as operational MFA.
+- `.github/workflows/local-admin-auth-ui.yml` exists as a workflow definition, but it was not run in this review. Its presence does not establish a passing check or actual browser/network acceptance.
+- No test, Actions workflow, server startup, browser session, network proxy or deployment was executed. Current source inspection cannot establish that the Event Core environment variables or trusted Origin are provisioned in any deployed environment.
+
+**Acceptance boundary:** static commit/diff, current-main tree/blob, Local Admin server/proxy/UI, Event Core CRM route and workflow-source inspection only. No tests, Actions, runtime startup, browser, network, database, migration or deployment was performed. No source, HTML, JS, config, workflow, PR, branch or ref was changed.
+
+### Slice conclusion
+
+- All changed files from positions 221–240 remain present on current main but have later blobs; this slice has no exact commit-result blob match.
+- The Local Admin/Event Core bridge is integrated in source with bounded, explicit allowlists and a separate authenticated workspace; tests/workflow were not run.
+- The current Local Admin MFA panels are stale/unreachable under the owner-authorized deferred-MFA policy.
+- No tests or Actions were run.
+
+**Next action:** continue PR #160 Compare API positions 241–260 in order, then sequentially through all 336.
