@@ -190,3 +190,16 @@ Append-only enforcement must cover UPDATE, DELETE and TRUNCATE. Donor 074/slot 0
 No CREATE ROLE, GRANT, REVOKE or ALTER DEFAULT PRIVILEGES statements were found in the inspected main foundation or selected donor SQL. The Event Core server source uses one DATABASE_URL for the application pool; a separate migration identity is not evidenced. Effective deployment grants are therefore UNKNOWN, not assumed safe or unsafe.
 
 AP-01 requires a restricted migration role separate from a non-owner runtime role; runtime cannot perform DDL, disable triggers, escalate privileges or TRUNCATE; append-only tables deny UPDATE/DELETE/TRUNCATE. Acceptance must inspect actual role memberships, schema/table/sequence/function/default privileges and prove both allowed operations and denied escalation/mutation paths. See proposal §15.7.
+
+## Current-main buyer-to-commission source and policy correction — 2026-12-24
+
+The 2026-12-13 matrix remains a historical process/source trace. Its current-state notice directs readers to the Implementation Catalog, and the following specific rows are now superseded by current main:
+
+- **Buyer Matching:** it is not donor-only/missing. Current main contains Buyer Matching V1/V2 source and migrations 024/025 in the active 001–025 manifest; the first-slice runtime and CRM HTTP/BFF have the bounded Buyer Matching composition. This is source/runtime wiring evidence only; tests, PostgreSQL and browser acceptance remain NOT_RUN. Migration 062 and the proposed 021–040 donor sequence are not active.
+- **Calendar/showing:** the showing/calendar and feedback capability in #187 remains an OPEN / DRAFT candidate, not an active first-slice route/runtime. Do not mark the showing, multi-property event or feedback steps accepted.
+- **Deal lifecycle / booking:** a deal-lifecycle repository exists as source, but the deal/booking HTTP/runtime/UI path is not mounted. The owner-approved boundary is that the developer owns inventory availability and reservation confirmation; KEY OS records developer-confirmed booking evidence and agency-side deal progress. No KEY OS reservation, hold, lock, release or inventory mutation is permitted.
+- **Attachments:** source-only; storage/scanner composition, HTTP/UI, active schema and provider provisioning remain absent/deferred. Upload is unavailable.
+- **Finance:** Finance repositories, read models, calculation/UI components and some schema are source-present, but the current Event Core server/first-slice runtime, CRM HTTP and Local Admin BFF do not mount a Finance API/workspace. The matrix's older statement that Finance operations are manager-mounted is stale. No finance role or segregation-of-duties rule is inferred.
+- **General workflow:** outbox, scheduler and execution foundations do not establish an operational dispatcher/step runner; see current Implementation Catalog and §§13.1G103/G106.
+
+Current product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. The buyer-to-commission business sequence remains a process contract, not an accepted application journey. Keep expected commission, actual cash receipt, reconciliation, agent accrual and payout as distinct events. No source, schema, permission, route, finance policy or business rule is changed by this correction.
