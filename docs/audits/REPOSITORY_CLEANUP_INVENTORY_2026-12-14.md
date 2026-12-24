@@ -7691,3 +7691,39 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge metadata/ancestry, current-main recursive tree/blob comparisons and targeted migration-manifest inspection for PRs #111–#120. All ten PRs are CLOSED / MERGED and contain 42 single-parent commits. Historical CI evidence is noted only from PR records; no tests or Actions were run or rerun. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, manifest, workflow, config, PR, branch or ref was changed.
 
 **Batch result:** PRs #111–#120 are reconciled. Every changed path is present on current main; exact and evolved blobs are identified above. Candidate migrations 011/012 are in the active candidate manifest but were not executed in production. Continue with PR #121.
+
+
+## 13.15. PR #209 fresh-head revalidation against current main (2026-12-24)
+
+**Comparison basis:** current main `21e482282699317447e7eeb48c1c34bc255d435e`; PR #209 head `39092d3fe46b01df102567e5f7e288f722eb6015`; branch merge base `3bb43771c6ed0badaaba47c29d27da4315289632`. PR #208 merge `5942cbbdbd8544e19a1263db88944985de4cf303` is an ancestor of current main (877 ahead / 0 behind); #208 remains a completed historical checkpoint and is not re-audited here.
+
+### Live PR state and divergence
+
+- PR #209 remains OPEN / DRAFT; 9 commits, 7 changed paths, +4,547 / −23. All nine commits are single-parent and form a linear chain. The current live compare is **841 commits ahead / 9 commits behind** (diverged) relative to main, merge base `3bb43771c6ed0badaaba47c29d27da4315289632`.
+- The PR body says it was rebuilt from `3bb43771` and reports a 7-ahead / 0-behind comparison. That comparison is stale. The current base metadata is `97e1389072b29b454dd03606bc438c1714fdd5f4`, while the actual common ancestor with current main is `3bb43771`.
+- Commit sequence: `5448e82a`, `ac0ad340`, `2867aae1`, `051b0ab5` (four successive CRM response-hardening reapplications); `c199a8f7`, `dac30991` (two response-projection test reapplications); `dfec576b` (catalogue pagination/minimized projection); `dc48352b` (catalogue projection test); `39092d3f` (include project names in catalogue property search).
+
+### Current-main path comparison
+
+All seven changed paths exist in current main, but every PR-head blob differs from the current-main blob:
+
+| Path | PR #209 blob | Current-main blob | PR size / main size |
+|---|---|---|---|
+| `src/buyer-matching-repository.mjs` | `4c32a423` | `63d9734e` | 24,478 / 24,454 bytes |
+| `src/crm-http.mjs` | `bb274706` | `78342539` | 31,151 / 29,812 bytes |
+| `src/real-estate-catalog-repository.mjs` | `5be866fe` | `c38551a3` | 297,310 / 18,661 bytes |
+| `src/task-scope-repository.mjs` | `840d0c83` | `3f636b38` | 8,316 / 8,478 bytes |
+| `tests/buyer-matching-repository.test.mjs` | `1ff55c16` | `c36e1af0` | 10,590 / 9,042 bytes |
+| `tests/crm-http.test.mjs` | `4f35e7a5` | `66ab0e62` | 41,596 / 34,869 bytes |
+| `tests/real-estate-catalog-repository.test.mjs` | `aad0e584` | `83062a04` | 6,407 / 5,276 bytes |
+
+### Confirmed blocker and salvageable intent
+
+- **Hard blocker:** PR-head `real-estate-catalog-repository.mjs` is 4,611 lines / 297,310 bytes and contains five exported declarations named `createRealEstateCatalogRepository` (lines 889, 1774, 2679, 3564 and 4461). Current main has one such declaration in a 287-line / 18,661-byte module. The repeated exported binding makes the PR-head ES module invalid at parse/link time. No conflict markers were found; this is repeated source content, not a merge-conflict marker. Commit `dfec576b` introduced the +4,327 / −3 expansion.
+- The PR-head catalogue configuration does contain separate `readSelect` projections that omit `created_by`/`updated_by`, while mutation `select` projections retain those internal fields. That design is appropriate; the duplicated module structure is not. The catalogue test asserts the intended projection.
+- The six other path deltas are coherent candidate changes: role-specific named lead-read checks before lead list/detail and Buyer Matching repository access; agent-only contact detail; preservation of 503 authorization dependency failures; task-list projection limited to `id,title,due_at,priority,status`; task-detail removal of unused `description`; Buyer Matching requirement/shortlist SQL projection and suggestion response allowlist; removal of catalogue actor IDs from collection responses while preserving approved phone/email/version fields.
+- Current main still has the corresponding gaps: `crm-http.mjs` does not enforce `lead.read.assigned` / `lead.read.agency` at the lead list/detail and Buyer Matching read boundaries; Buyer Matching requirement read uses `SELECT *`; task list/detail queries still select `description` and other non-UI fields; catalogue read projections include `created_by`/`updated_by`. Thus the donor changes address real least-privilege/data-minimization gaps, but they must be reconstructed on current main rather than merged as-is.
+- **Additional policy reconciliation required:** D-05's action matrix separately names `contact.read.via_assigned_lead`, while current `authz.mjs` registers `lead.read.assigned` and `lead.read.agency` but no contact-specific action. PR #209 gates contact detail with `lead.read.assigned`. The assigned-lead repository scope is still required, but the action-name mapping must be reconciled with the D-05 contract before calling contact-read authorization complete.
+- PR body explicitly says tests are authored but NOT RUN; no Node command, GitHub Actions, PostgreSQL, server, browser, migration or deployment was run. No source path was changed in this revalidation.
+
+**Disposition:** KEEP PR #209 OPEN / DRAFT as the single donor replacing closed/superseded #207. **BLOCK raw merge and cherry-pick.** Preserve the branch and its useful six non-catalogue changes as review material. A future candidate must be rebuilt from current main, reconstruct the catalogue repository as one implementation, resolve the contact-read action mapping, re-check all seven paths and then run the authorized test/CI acceptance after the agreed Actions capacity reset. Do not close/delete the branch or alter owner policy in this inventory pass.
