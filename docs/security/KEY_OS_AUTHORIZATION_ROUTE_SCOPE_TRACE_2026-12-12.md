@@ -178,3 +178,14 @@ This section supersedes stale statements in §§3, 5 and 10 about attachment pro
 Current BFF/source/runtime distinction: 76 BFF route patterns and 125 actual UI `crmRequest` callsites are statically traced. Assignment and other unapproved mutation families remain BFF-blocked and UI-gated. The active server still mounts ingress/voice only and leaves employee-auth/CRM unmounted. See Release Control §§47.24, 47.31, 47.37–47.41 and the current native-field classification.
 
 No permission grant or additional field visibility was inferred. Tests are authored but NOT_RUN; no CI/Actions, PostgreSQL, server, browser, migration or deployment acceptance was performed.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This remains a partial static route/repository trace based on its dated snapshot. Do not treat the original branch label or closing runtime statement as current.
+
+Current main composes employee login and CRM handlers in the internal Event Core candidate. The earlier statement that the active server mounts ingress/voice only and leaves employee-auth/CRM unmounted is superseded. This confirms source-level composition/mounting only; it is not evidence of successful runtime startup, real browser cookie/session/Origin/CSRF enforcement, PostgreSQL behavior, end-to-end acceptance or production readiness.
+
+The D-05 owner-approved action policy and subsequent catalogue/Buyer Matching decisions remain the authority for capability grants. This trace is not a blanket grant: route presence, BFF allowlisting and UI callsites do not independently confer permission. Repository/SQL scope and field projection remain independent requirements. Existing open items—including FIELD-05 developer contact visibility, non-uploader attachment deletion, free-text content/retention, calendar read policy and analytics/KPI/reporting read scope—remain unresolved unless a later owner decision and source reconciliation explicitly closes them.
+
+MFA is deferred for all first-slice roles; the reserved MFA route returns 404. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Tests remain NOT_RUN; no runtime, browser, database, migration or deployment acceptance is claimed by this addendum.
