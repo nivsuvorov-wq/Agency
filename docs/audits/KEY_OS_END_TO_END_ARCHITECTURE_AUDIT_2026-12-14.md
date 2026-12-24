@@ -99,7 +99,7 @@ Open PR dependency structure:
 - #186 — shortlist-to-showing handoff; sibling follow-up on #184.
 - #187 — per-property feedback history and correction semantics; stacked on #186, adds deferred migration 035.
 
-#187 records versioned feedback for each property in a held showing. The distinct event-level reaction + next-task behavior formerly proposed in #185 is carried by #196; #196 is currently DIRTY (12 commits ahead / 42 behind #187) and must be reconciled before review. #186 carries the chosen shortlist property into the showing form; #187 builds on that path.
+#187 contains two complementary feedback grains: overall showing reaction plus next task through the existing atomic interaction/task command linked to calendarEventId, and append-only versioned feedback for each exact property. These are not duplicates. #185 is superseded by #187. #196 is BLOCKED / DIRTY and overlaps the same event-level interaction and property-feedback files; preserve its unique UI contract test and reconcile only unique behavior/tests against #187. #186 carries the chosen shortlist property into the showing form; #187 builds on that path.
 
 PRs #180–#187 and #196/#201/#202/#204 remain Draft candidates. Node, PostgreSQL, browser/E2E and CI acceptance are not established. Do not merge intermediate migration states independently; #204 carries the attachment-first AP-01 disposition and keeps 028/029 plus dependent candidates deferred.
 
