@@ -3082,3 +3082,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document/source review only. No tests, Actions, runtime, database, migration, export, erasure, backup, storage, provider or production data accessed. No source, schema, policy, route, permission, credential, PR, branch, ref or data changed; no object deleted. |
 | Next action | Continue §3C with the remaining document/configuration inventory and reconcile stale operational/security status claims, preserving the existing deny-by-default policy and owner gates. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (repository status and historical release labels reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G110: repository visibility/product status, migration manifest count and Event Core startup-banner wording reconciled across five reference documents. |
+| Current status | Repository `PUBLIC`; product `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. |
+| Migration manifest | Active list is 001–025, blob `9656df2ba9514deec38ba4bfa5d6ba17945ec453`; 001–023 references are historical. |
+| Startup banner | Current server blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` does not print `INTERNAL_ONLY`; old notes claiming so are corrected. |
+| Updated documents | Repository Status; Files and Attachments Architecture; Donor Implementation Master Roadmap; Route/Role/UI Wiring Matrix; Master Readiness and Implementation Control. All five were re-fetched and verified. |
+| Updated inventory | §13.1G110; commit `ff8237635b5cf33e8e301b36e09273e125614271`; blob `1c5007dd212f95fee8b1ddfa27e63090ac576786`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, database, migration, deployment or real-data access. No source, schema, manifest, route, permission, business rule, data, PR, branch or ref changed. |
+| Next action | Continue §3C with the remaining repository document/configuration inventory; prioritize files that still make current-main claims about product wiring, migration state, runtime acceptance or owner policy. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
