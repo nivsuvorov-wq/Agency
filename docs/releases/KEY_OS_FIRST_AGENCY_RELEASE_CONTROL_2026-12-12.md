@@ -526,3 +526,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | WP-02 filter-tree UI must remain OPEN / NOT PORTED until main source is reconciled; do not mark it fixed based on branch test/docs. Record-page feature remains schema-deferred. No tests, Actions, runtime, browser, database or deployment. Positions 451–717 remain. |
 | Next action | Inventory global PR #151 commit positions 451–460 from Compare API page 5, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 13)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 451–460 in §13.1EM. Positions 441–450 are in §13.1EL; 431–440 in §13.1EK; 421–430 in §13.1EJ. |
+| Evidence examined | Compare API page 5 positions 451–460: ten consecutive single-parent commits. Read current-main calendar repository, real-estate catalogue repository, CRM HTTP, Local Admin app.js, multi-property source-contract test, migration manifest and donor master roadmap. |
+| Changes made | Added per-commit dispositions and multi-property showing source/schema/API/UI reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EM. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Calendar repository property-link source is present; migration 057 is deferred. Current HTTP, catalogue projection and Local Admin UI lack corresponding propertyIds/project-name support; source-contract test is present but unrun and its expected patterns are absent. Twenty-primary / Topnlab-domain donor strategy is recorded in main. |
+| Blockers / decisions | Multi-property showing is not end-to-end integrated. Do not mark the feature complete or activate migration 057. Keep one calendar event per client appointment. Continue Release Control. No tests, Actions, runtime, browser, database or deployment. Positions 461–717 remain. |
+| Next action | Inventory global PR #151 commit positions 461–470 from Compare API page 5, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
