@@ -8048,3 +8048,34 @@ All 23 files were read from PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be98
 ### Result and limits
 
 **The live unassociated-branch stream is complete:** all 17 currently live non-backup unassociated refs have semantic dispositions, and all 22 backup refs are confirmed ancestor-only. No branch deletion, branch update, PR merge/closure, source change, test, Actions run, database operation, migration, runtime, browser, S3, ClamAV or deployment was performed. No deletion is authorized by this inventory.
+
+
+## 13.1G85. Current-main file-tree baseline and GitHub Actions workflow disposition (2026-12-24)
+
+**Current-main tree:** `main` tree SHA `97e4b8e91ecd13a058a4f54a9223581036359200`; recursive Git Trees API returned 917 blobs with `truncated=false`. Top-level distribution: `.github` 8, `archive` 29, `apps` 4, `candidate` 559, `docs` 252, `releases` 12, `spikes` 36, `src` 4, `tests` 5, plus root files. This is a tree baseline, not yet a full semantic disposition of all 917 files.
+
+### Root governance and environment files
+
+- `AGENTS.md` is the authoritative repository work discipline: Release Control is the sole task order; no duplicate plans; provenance/dependency checks precede cleanup; no unapproved merges, deletions, migration activation or deployment; tests are NOT_RUN until executed; PUBLIC repository does not mean production-ready. **KEEP.**
+- `CONTRIBUTING.md` supplies generic contribution hygiene and does not override AGENTS.md / Release Control. **KEEP**, with AGENTS.md remaining the controlling instruction.
+- `.env.example` contains generic placeholders only and explicitly prohibits real credentials. **KEEP.** No secret value was observed in the inspected file.
+
+### Workflow inventory (all seven current workflows inspected)
+
+| Workflow | Current path contract | Disposition |
+|---|---|---|
+| `cfo-cockpit-finance-kernel.yml` | Root `src/finance`, `apps/cfo-cockpit`, `tests/finance`; every referenced exact path exists in main. | **KEEP**; current root CFO kernel tests, not evidence that workflow ran. |
+| `event-core-unit-tests.yml` | Candidate Event Core server; push trigger is restricted to legacy feature branch `feature/key-os-phase2-won-milestone-ui`, plus manual dispatch. Referenced candidate directory exists. | **KEEP AS ISOLATED CANDIDATE CHECK** pending workflow-history/branch-use review; not a main-branch CI guarantee. |
+| `finance-repository-contract.yml` | Candidate Event Core finance repository/read-model tests plus current finance data contract; all referenced paths exist. | **KEEP AS CANDIDATE CONTRACT**; does not establish current-root CFO kernel or production Finance runtime acceptance. |
+| `key-os-first-crm-cycle-integration.yml` | Candidate Event Core and three spike directories; all referenced paths exist. | **KEEP AS SPIKE/CANDIDATE ACCEPTANCE**; no execution is claimed. |
+| `key-os-lead-assignment-spike.yml` | `spikes/lead-assignment`; referenced path exists and workflow defines unit + disposable PostgreSQL acceptance. | **KEEP AS SPIKE ACCEPTANCE**; no dispatch or execution performed. |
+| `key-os-source-tree-ci.yml` | Candidate tree, selected architecture/audit docs and postgres-session-resolver spike; all referenced paths exist. | **KEEP**; verify scope against candidate-source policy in a later workflow audit, do not delete as stale solely because paths are under candidate/. |
+| `local-admin-auth-ui.yml` | Candidate Local Admin; referenced path exists; workflow runs syntax checks and npm tests when triggered/manual. | **KEEP AS CANDIDATE UI CHECK**; no execution is claimed. |
+
+**Path validation:** extracted path literals from all seven workflows and checked them against the complete current-main tree. No missing exact paths or directory-prefix targets were found. Therefore the initial suspicion that candidate-path workflows were broken by missing targets is **not supported**. Candidate paths are still physically present (559 files in candidate/); the distinction is governance/runtime scope, not path absence.
+
+**Security/CI boundary:** inspected workflow permissions are read-only `contents: read`; no workflow was dispatched, no Actions usage consumed, and no tests were run. The event-core unit workflow contains an explicit comment that the candidate server lockfile predates AWS SDK dependencies in package.json; that known lockfile mismatch remains a separate dependency-reconciliation item and is not repaired here.
+
+### Result and next action
+
+This pass establishes the full-tree baseline and dispositions the seven workflow files plus three root governance/environment files. It does not complete the 917-file inventory. Next: reconcile source manifests/catalogue against the actual root `apps/src/tests` set and candidate/deferred namespaces; then continue through docs clusters for stale implementation/readiness claims. No source, workflow, config, branch, PR or ref was changed in this section.
