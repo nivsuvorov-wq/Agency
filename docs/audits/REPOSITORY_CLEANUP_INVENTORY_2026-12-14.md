@@ -4990,3 +4990,229 @@ Keep PR #204 as the single Draft AP-01 reconciliation candidate, with parent-fir
 **Verification:** live PR #204 metadata and 27-path changed-file list; current-main/PR-head blob reads for attachment repository, scan recovery, concurrency and unit tests, migration harness, migration manifest, lifecycle source/tests and AP-01 preparation/registry documents; current compare against main. Static only. No tests, Node, PostgreSQL, Actions dispatch, migration, runtime, browser, S3, ClamAV or deployment was run.
 
 **Next action:** begin the non-PR-head branch inventory from the freshly paginated live branch list. For each branch, record exact head SHA, associated PR head match (if any), ancestry/merge base, unique commits and unique tree paths; classify before proposing keep/update/merge/postpone/delete. Do not delete refs.
+
+
+## 13.1FN. PR #160 and PR #168 merge reconciliation against current main (2026-12-24)
+
+**Current-main reference before this inventory update:** `1e5429a19cede03e025d4400364ee1b3fa250f23`; tracked blobs: 917. The reconciliation uses live PR metadata, merge commit `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`, the merge tree and the current main tree.
+
+### Merge facts and ancestry
+
+| Item | PR #160 | PR #168 |
+|---|---|---|
+| State | CLOSED / MERGED | CLOSED / MERGED |
+| Base ref | `main` | `main` |
+| Head ref | `integration/mvp-code-2026-12-13` | `integration/pr145-phase-a-extraction-2026-12-13` |
+| Head SHA | `a89fae5b59904e1966e12a7aa82e78404bbfd518` | `6f4e7ca89b3f8c6de9993a5ac072925e676ea818` |
+| Commits | 336 | 43 |
+| Changed files | 87 | 14 |
+| Merge commit | `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848` | Same octopus merge |
+| Branch ref | Still exists at exact merged head; retain pending branch/dependency inventory | Still exists at exact merged head; retain pending branch/dependency inventory |
+
+The octopus merge has four parents: main base `ea09a46df4c1984426d6d4fdcd8368dd6509b4b8`, PR #151 head `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, PR #160 head `a89fae5b59904e1966e12a7aa82e78404bbfd518`, and PR #168 head `6f4e7ca89b3f8c6de9993a5ac072925e676ea818`. Current main is a descendant of this merge. This is source/history integration, not production acceptance.
+
+### Commit-history coverage
+
+- PR #160: Compare API returns all **336** commits; the PR commits endpoint exposes only 250, so the earlier 86-commit gap is now recoverable through Compare pagination. The full list contains **14 internal merge commits** and **322 single-parent commits**. Commit-prefix distribution: `test 95`, `fix 66`, `feat 54`, `docs 36`, `add 10`, `ci 8`, with the remainder spread across auth/DB/style/build/verification work. Detailed per-commit purpose classification remains the next PR #160 task; do not treat the file-level comparison as completion of all 336 commit rows.
+- PR #160 internal merge boundaries:
+
+| Commit | Parents | Purpose |
+|---|---:|---|
+| `897c22193676` | 2 | feat(key-os): integrate auth and CRM foundation into MVP candidate |
+| `0b20eaf319e2` | 2 | chore(integration): sync latest main documentation baseline |
+| `32e5a4b263e4` | 2 | feat(crm): integrate first-slice CRM runtime into MVP candidate |
+| `b31841855de6` | 2 | chore(integration): sync PR preservation register |
+| `71e9cb8d56ea` | 2 | feat(auth): integrate owner-only first manager bootstrap |
+| `a31de82a2850` | 2 | feat(auth): integrate employee MFA enrollment and login challenge |
+| `092594ec9863` | 2 | feat(ui): integrate Local Admin authentication and MFA screens |
+| `cadd9524a5b4` | 2 | feat(ui): integrate authenticated CRM API bridge |
+| `ecace9b07039` | 2 | feat(ui): integrate authenticated CRM workspace |
+| `60a00aff699f` | 2 | feat(crm): integrate manager lead intake and assignment |
+| `5985d22c9572` | 2 | feat(crm): integrate agent task completion and cancellation |
+| `88d16f08ff19` | 2 | chore(integration): sync PR technical reconciliation |
+| `5083e01c28f5` | 2 | chore(integration): sync runtime and CI reconciliation findings |
+| `a89fae5b5990` | 2 | chore(integration): sync latest main audit checkpoint |
+
+- PR #168: all **43** commits are visible through Compare API; **1** internal merge and **42** single-parent commits. The commit-level list is recorded below.
+
+| Position | Commit | Parents | Purpose |
+|---:|---|---:|---|
+| 1 | `2d3010c55c4e` | 1 | feat: add Phase A real estate catalogue schema |
+| 2 | `e872d3881ee8` | 1 | feat: add exact-money provenance-aware catalog repository |
+| 3 | `f4cbbf23ff2e` | 1 | fix: add catalogue optimistic concurrency and trigger guard |
+| 4 | `c1ac3872da2c` | 1 | fix: enforce versioned catalogue updates and required fields |
+| 5 | `17d0ec5a7906` | 1 | fix: repair catalogue repository and enforce versioned writes |
+| 6 | `1f3ab77e0ae9` | 1 | fix: validate catalogue enums and stable sort order |
+| 7 | `7d4e40669458` | 1 | test: cover catalogue money and provenance contracts |
+| 8 | `9c7d316b3746` | 1 | fix: correct SQL function delimiter in catalogue migration |
+| 9 | `4cb5900670ae` | 1 | fix: correct SQL function delimiter in catalogue migration |
+| 10 | `bcb230642127` | 1 | fix: restore clean catalogue repository implementation |
+| 11 | `8074bb48dcaa` | 1 | fix: clear stale catalogue verification timestamps |
+| 12 | `d61585581f82` | 1 | test: cover clearing stale catalogue verification timestamps |
+| 13 | `5b07e98262a5` | 1 | docs: sync Phase A extraction decisions into work branch |
+| 14 | `46b1a47becd7` | 1 | docs: record Phase A catalogue extraction status |
+| 15 | `22153bb6f245` | 1 | feat: compose Phase A catalogue repository in CRM runtime |
+| 16 | `155c2f1ba4ea` | 1 | feat: expose scoped Phase A catalogue HTTP routes |
+| 17 | `870abad78fe6` | 1 | test: cover catalogue HTTP access and mutation boundaries |
+| 18 | `8ad5a53bfbf1` | 1 | feat: add authenticated Phase A catalogue workspace UI |
+| 19 | `cdcaa0eefe94` | 1 | fix: require refreshed source timestamps on catalogue fact changes |
+| 20 | `1115ac545249` | 1 | feat: wire catalogue navigation, filters and forms |
+| 21 | `c18bf9dd61d4` | 1 | style: add compact catalogue workspace layout |
+| 22 | `2c79fc2a12e6` | 1 | fix: align catalogue area validation with SQL constraints |
+| 23 | `5fa5601b1e57` | 1 | fix: tighten catalogue form validation and auth expiry handling |
+| 24 | `e594487d0b88` | 1 | docs: update A1 catalogue route and UI progress |
+| 25 | `a237b0176c5d` | 1 | docs: record Phase A catalogue extraction checkpoint |
+| 26 | `6cfcf255784e` | 1 | test: cover positive property area constraint |
+| 27 | `ca3dfec9385a` | 1 | docs: update catalogue contract check count |
+| 28 | `7c55d8157682` | 1 | docs: reconcile catalogue README implementation status |
+| 29 | `ea7b88aff356` | 1 | test: add PostgreSQL acceptance for Phase A catalogue |
+| 30 | `60b96f2158e1` | 1 | test: include catalogue in PostgreSQL acceptance sequence |
+| 31 | `2603fa4b7065` | 1 | fix: bound catalogue numeric fields to PostgreSQL precision |
+| 32 | `7ec7542b3b51` | 1 | fix: correct numeric validation decimal regex |
+| 33 | `c76c3e8f957f` | 1 | test: cover PostgreSQL precision bounds for catalogue attributes |
+| 34 | `7d904b5b5547` | 1 | docs: update catalogue acceptance coverage inventory |
+| 35 | `f710de0565e8` | 1 | docs: record prepared PostgreSQL catalogue acceptance |
+| 36 | `15de656dfb1a` | 1 | docs: add explicit candidate SQL migration registry |
+| 37 | `544dd433c04b` | 1 | docs: link explicit SQL migration registry |
+| 38 | `957eaef61925` | 1 | docs: record explicit migration registry in extraction map |
+| 39 | `aac6370f9a17` | 1 | docs: preserve current Event Core handler boundary |
+| 40 | `11d0979ccd8c` | 2 | Merge current main into Phase A A1 extraction branch |
+| 41 | `3feac55fb81d` | 1 | feat: allowlist authenticated catalogue routes in Local Admin proxy |
+| 42 | `78f51ddd84c7` | 1 | fix: use explicit RegExp for catalogue collection route |
+| 43 | `6f4e7ca89b3f` | 1 | test: cover catalogue routes in Local Admin auth proxy |
+
+### File-level merge reconciliation
+
+PR #160 changed 87 paths: **48 current-main blobs exactly match the PR head, 39 differ, 0 are absent**. At the octopus merge tree, 50 matched the PR head and 37 differed; 15 paths changed again after the merge. All 87 paths remain in current main, but changed paths must be judged by current-main content, not restored from the old PR head.
+
+PR #168 changed 14 paths: **3 current-main blobs exactly match the PR head, 9 differ, 2 are absent**. The two absent donor paths are the conflicting `020_real_estate_catalog.sql` and the donor `MIGRATION_REGISTRY.md`. The catalog schema was renumbered to canonical `023_real_estate_catalog.sql` and is listed in the active `migrations.manifest.json`; the separate donor registry was not adopted. Eight of the nine differing paths changed again after the octopus merge; the remaining difference was already present in the merge tree.
+
+
+
+### PR #160 changed-file reconciliation (87 paths)
+
+| Path | Purpose | Merge tree vs PR head | Current main vs PR head | Main status |
+|---|---|---|---|---|
+| `.github/workflows/key-os-source-tree-ci.yml` | CI / automation | SAME | SAME | Exact PR-head blob present |
+| `.github/workflows/local-admin-auth-ui.yml` | CI / automation | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/README.md` | Documentation | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/docs/FIRST_SLICE_LOCAL_RUNTIME.md` | Documentation | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json` | Dependencies / commands | SAME | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package.json` | Dependencies / commands | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/scripts/bootstrap-first-manager.mjs` | Config / other | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/015_argon2_phc_parameter_order.sql` | Schema / migration | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/016_login_rate_limit_buckets.sql` | Schema / migration | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/017_lead_assignment.sql` | Schema / migration | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/018_employee_mfa_state.sql` | Schema / migration | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/019_employee_auth_challenges.sql` | Schema / migration | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/argon2id-adapter.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/auth-session-store.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-auth-challenge-repository.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-credential-repository.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-directory-repository.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-login-credential-reader.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-login-http.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-login-runtime.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-login-service.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-mfa-enrollment-service.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-mfa-http.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-mfa-login-service.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-mfa-preauth-service.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-mfa-repository.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/first-manager-bootstrap.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/first-slice-crm-runtime.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/first-slice-runtime-config.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/http-server.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-assignment-repository.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-scope-repository.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/login-rate-limiter.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/manual-lead-repository.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/mfa-secret-envelope.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/server.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/session-mutation-integrity.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/totp.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/argon2-runtime.acceptance.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/auth-session-store.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/authz.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-credential-postgres-assertions.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-credential-schema.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-directory-repository.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-login-http.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-login-node-http.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-login-runtime.acceptance.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-login-service.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-mfa-enrollment-service.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-mfa-http.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-mfa-login-service.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-mfa-repository.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/first-manager-bootstrap-postgres-assertions.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/first-manager-bootstrap.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/first-slice-crm-runtime.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/first-slice-runtime-config.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/http-server.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-assignment-repository.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-scope-repository.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/login-rate-limiter-postgres-assertions.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/login-rate-limiter.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/manual-lead-repository.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/mfa-postgres-assertions.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/mfa-secret-envelope.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/server-wiring.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/session-mutation-integrity.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/totp.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/README.md` | Documentation | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js` | Local Admin UI | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/auth-ui.js` | Local Admin UI | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/index.html` | Local Admin UI | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/styles.css` | Local Admin UI | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/server.mjs` | Runtime / API / BFF | SAME | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/auth-proxy-mode.integration.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `docs/audits/KEY_OS_INTEGRATION_INVENTORY_RECOVERY_CHECKPOINT_2026-12-13.md` | Documentation | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `docs/integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md` | Documentation | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` | Documentation | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `docs/security/KEY_OS_EMPLOYEE_AUTH_IMPLEMENTATION_STATUS_2026-11-01.md` | Documentation | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `docs/security/KEY_OS_LOGIN_RATE_LIMITER_DESIGN_2026-11-01.md` | Documentation | SAME | SAME | Exact PR-head blob present |
+| `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256` | Config / other | SAME | SAME | Exact PR-head blob present |
+
+
+
+### PR #168 changed-file reconciliation (14 paths)
+
+| Path | Purpose | Merge tree vs PR head | Current main vs PR head | Main status |
+|---|---|---|---|---|
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/README.md` | Documentation | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/020_real_estate_catalog.sql` | Schema / migration | ABSENT | ABSENT | Absent / replaced / renumbered |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/MIGRATION_REGISTRY.md` | Schema / migration | ABSENT | ABSENT | Absent / replaced / renumbered |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/first-slice-crm-runtime.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/real-estate-catalog-repository.mjs` | Runtime / API / BFF | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT | Merge-resolution difference retained |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-contract.test.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-postgres-assertions.mjs` | Tests / acceptance | SAME | SAME | Exact PR-head blob present |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js` | Local Admin UI | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/styles.css` | Local Admin UI | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs` | Runtime / API / BFF | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+| `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs` | Tests / acceptance | DIFFERENT | DIFFERENT (post-merge delta) | Changed after octopus merge |
+
+
+### Current-main implementation state and release boundary
+
+- Event Core main now includes employee authentication, first-slice CRM runtime, real-estate catalogue repository, catalogue HTTP routes and buyer-matching integration. Local Admin contains the catalogue/buyer-matching workspace and an explicit Event Core proxy allowlist.
+- Local Admin still defaults to `LocalJsonRepository` when Event Core proxy configuration is absent. Event Core integration is opt-in via `KEY_EVENT_CORE_URL` / `KEY_EVENT_CORE_ORIGIN`; proxy mode disables the demo API surface. This is not an always-on production connection.
+- Migration conflict is resolved in source: CRM history remains `020_crm_history_integrity.sql`; catalogue is `023_real_estate_catalog.sql`; the manifest is a fixed contiguous 001–025 list. The old PR168 `020_real_estate_catalog.sql` and standalone `MIGRATION_REGISTRY.md` are not current-main files.
+- Current main contains `src/migration-runner.mjs`, `npm run migrate`, migration-runner unit tests and a PostgreSQL 16 acceptance script. The runner requires a dedicated migration URL/role, explicit confirmation, a non-production environment/target, a role without superuser/CREATEDB/CREATEROLE, a distinct runtime role, contiguous manifest order, checksum/history consistency and transactional application. The acceptance script is authored but has not been run.
+- Migration 023 is registered in the manifest; this does not prove it has been applied to any database. Do not execute it until the applied-history/checksum state of the target DB is explicitly verified. No migration or database was touched.
+- Current Event Core server composes auth and CRM runtime but does not wire the attachment storage factory/ClamAV scanner. AWS SDK packages are absent from current package/lockfile; the attachment recovery/S3 sample config remains incomplete. The catalogue integration does not make attachments production-ready.
+- No Node tests, PostgreSQL acceptance, browser/E2E, Actions, runtime, S3, ClamAV or deployment were run. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Disposition:** Keep PR #160 and #168 as merged historical integration parents; do not restore older PR-head blobs over current main. Keep the 023 migration/manifest and migration runner as current source; retain the old 020 and registry files only as donor provenance. Keep the two merged branch refs until branch/ancestry/dependency inventory authorizes any cleanup. Continue per-commit classification of PR #160's 336 commits and reconcile the changed-file deltas before refreshing AP00/AP01 and the main implementation catalog.
+
+**Next action:** classify PR #160's 336 commits in bounded chronological batches, beginning with the first 20 Compare API commits; then finish PR #168's 43 commit-purpose rows and reconcile its 14 files against the catalogue implementation.
