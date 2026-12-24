@@ -2,7 +2,7 @@
   "name": "key-os-event-core",
   "version": "0.1.0",
   "private": true,
-  "description": "Internal Event Core backend for employee authentication, first-slice CRM, buyer purchase intake, developer catalogue, ingress and optional voice transcription. Not deployed; INTERNAL_ONLY.",
+  "description": "KEY OS Event Core backend for the internal KEY real estate agency operating system. Public repository; product status INTERNAL_PRODUCT / NOT_PRODUCTION_READY; not approved for production deployment.",
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
