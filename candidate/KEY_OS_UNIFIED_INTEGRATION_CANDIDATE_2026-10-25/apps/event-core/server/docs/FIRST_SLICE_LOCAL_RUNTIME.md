@@ -72,3 +72,10 @@ The CLI accepts username, display name and optional email interactively; the pas
 The transaction takes an advisory lock and table locks, refuses to run if any manager/admin account already exists (active or inactive), creates the manager and activates the Argon2id credential in one transaction. The existing credential triggers append the provisioning and activation audit events. The CLI uses the canonical `key_users` and `key_user_credentials` tables; it does not create a parallel identity store.
 
 This command is a local owner bootstrap, not a production provisioning workflow. Manager login uses the same password-authenticated session flow as every other role; MFA is deferred. Do not run it against production or real customer data.
+
+
+## Current-main acceptance boundary — 2026-12-24 (G163)
+
+The composition and route descriptions above are static current-main source findings, not evidence that the server has been started or that the browser, HTTP, PostgreSQL, security or production gates passed. Current main has password login/session and a limited first-slice CRM runtime; MFA is deferred for all roles. The manager assignment preview/command and generic interaction/follow-up route are mounted, but task-recipient policy and named action/read-policy traceability remain incomplete. There is no dedicated lead status-transition route/UI, calendar/showing runtime, deal lifecycle route or attachment upload route. Finance Core persistence primitives do not create a finance API/workspace. Current product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Use the Implementation Catalog and Release Control for exact status; do not treat this local runtime note as a deployment guide.
+
+No runtime, browser, test, PostgreSQL, migration or deployment was run by this clarification.
