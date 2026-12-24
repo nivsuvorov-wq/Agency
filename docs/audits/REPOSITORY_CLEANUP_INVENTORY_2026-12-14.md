@@ -4722,3 +4722,33 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Next chronological action:** classify global PR #151 commit positions 601–610 from Compare API page 60.
 
 
+
+
+## 13.1EX. Global PR #151 commit positions 561–570 — recovery guard, ZIP header consistency, test scope and documentation drift
+
+**Inventory basis:** Compare API page 56, positions 561–570; reviewed all ten commit diffs and current-main validator/recovery tests, environment sample, Event Core README, donor roadmap and ClamAV attachment contract.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 561 | d9cbceb | Updates the ClamAV contract to include bounded content validation, OOXML checks and background stale-scan recovery; retains S3/ClamAV/E2E blockers. | **KEEP / CURRENT-MAIN DOCUMENTATION PRESENT.** Current ClamAV attachment contract describes the 50 MiB buffer, signature/MIME/OOXML checks, recovery behavior and remaining gates. |
+| 562 | f1989bf | Adds to_regclass('key_crm_attachments') guard so recovery safely skips before the CRM attachment migration exists. | **KEEP / PRESENT IN MAIN.** This is essential because attachment schema migrations remain deferred. |
+| 563 | 26849c0 | Updates recovery unit-test fixture for the migration-existence guard. | **KEEP / PRESENT IN MAIN.** Test source exists; not executed. |
+| 564 | 2c270f7 | Checks ZIP local-header flags and compression method against central-directory metadata. | **KEEP / PRESENT IN MAIN.** Current validator includes local/central consistency checks. |
+| 565 | 635a8fc | Adds unit test proving recovery skips when CRM attachment migrations are absent. | **KEEP / PRESENT IN MAIN.** Test source exists; not executed. |
+| 566 | 17f99ca | Renames a test from “encrypted and traversal” to “traversal” because its fixture only proves traversal rejection. | **KEEP / PRESENT IN MAIN.** The current test name is precise; do not claim encrypted ZIP rejection from that test. Validator's actual encryption-flag check is a separate source-level control. |
+| 567 | 41f3745 | Adds stale-recovery environment variables to .env.example. | **UPDATE REQUIRED / NOT PRESENT IN CURRENT MAIN SAMPLE.** Current .env.example does not expose KEY_ATTACHMENT_RECOVERY_INTERVAL_MS or KEY_ATTACHMENT_SCAN_STALE_AFTER_SECONDS. The operational contract documents the variables, but the sample configuration is not aligned. |
+| 568 | 5b5318f | Adds attachment content-validation/recovery summary to Event Core README. | **UPDATE REQUIRED / NOT PRESENT IN CURRENT MAIN README.** Current Event Core README does not contain the dedicated content-validation/recovery section. The detailed ClamAV contract remains the canonical technical reference; avoid duplicating a second full spec. Add a concise pointer only when docs/config alignment is addressed. |
+| 569 | 17a66e5 | Adds roadmap §6L describing bounded validation, stale recovery, tombstone deletion and acceptance coverage. | **KEEP WITH MATERIAL STATUS CORRECTIONS.** Current-main donor roadmap §6L contains stale concurrency and PostgreSQL acceptance claims: it says concurrency default 1 configurable up to 16, while current scanner/repository cap is fixed at one; it also claims attachment PostgreSQL acceptance assertions exist, but current-main tests/postgres-acceptance.mjs contains no attachment table/scan/recovery block. Correct these statements before using §6L as status evidence. |
+| 570 | cbeddc5 | Updates ClamAV contract with recovery environment variables, deletion tombstone behavior and revised concurrency wording (default 2/max 4). | **KEEP / CURRENT MAIN HAS A LATER, SAFER ONE-SCAN WORDING.** Current contract correctly states one full content-validation/scan pipeline per Event Core process. Do not reintroduce the donor's 2/4 values. |
+
+### Current-main reconciliation
+
+- Recovery migration guard, unit-test guard, ZIP local-header consistency checks and the precise traversal test name are present in current main. None of these source tests was executed.
+- The current .env.example does not include the two recovery worker variables even though the detailed ClamAV contract documents them. This is a concrete configuration-documentation mismatch to fix in a later controlled docs/config pass.
+- The Event Core README is also missing the donor's concise validation/recovery section. The detailed ClamAV contract already covers the subject, so the README should link to it rather than duplicate all security requirements.
+- Donor roadmap §6L is not a reliable acceptance-status source without correction: its concurrency setting and PostgreSQL attachment acceptance claims conflict with current-main source and tests. The active migration manifest remains 001–025; attachment migrations are deferred; no DB test was run.
+- The ClamAV contract is the best current-main technical source: it explicitly says one scan pipeline per process and labels the feature as not deployed/not enabled. Preserve this status boundary.
+
+**Batch result:** positions 561–570 classified. Keep recovery guard, tests, ZIP consistency checks and ClamAV contract; correct roadmap status drift; flag missing .env.example settings and README pointer as documentation/config alignment work. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 571–580 from Compare API page 57.
