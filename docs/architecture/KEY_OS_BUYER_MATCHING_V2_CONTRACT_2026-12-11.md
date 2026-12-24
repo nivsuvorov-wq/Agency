@@ -585,3 +585,11 @@ The Local Admin calendar now displays a warning on scheduled showings when one o
 ## 16.25 Transactional inventory validation for scheduled showings — 2026-12-11
 
 Event Core validates property and project availability under row locks before creating a showing. For scheduled-showing relinks and date/window/status reschedules it revalidates the new or existing linked property set inside the event transaction. Property must be `available`; project must be `active` or `completed`, aligned with canonical deal booking. Locks are acquired in stable `(project_id, property_id)` order to reduce deadlock risk and serialize with canonical booking/status updates. Unavailable inventory/project returns 409. This is prospective protection only; previously scheduled showings are not auto-cancelled and remain subject to the calendar revalidation warning. Regression fixture authored NOT_RUN; CI/PostgreSQL/browser acceptance NOT_RUN.
+
+## Current-main reconciliation — 2026-12-24
+
+The Buyer Matching V2 core contract remains relevant as a design/evidence record, but this document's branch-specific showing/calendar appendices must not be read as current-main runtime status. Main has Buyer Matching source and active migrations 024/025; the current main runtime composes Buyer Matching, but tests and PostgreSQL/browser acceptance remain NOT_RUN. #192 is the open consolidated V2 eligibility/consistency hardening candidate. #209 is the open named lead-read/projection candidate; its catalogue repository blob is corrupted and must not be used.
+
+The showing-feedback appendices describing migrations 063/064 and the branch-local calendar UI/runtime are not active on main. Main's active manifest remains 001–025. The current preferred calendar/showing candidate is #187, which contains both overall reaction/next task and append-only per-property feedback; #196 overlaps and is BLOCKED / DIRTY. AP-01 migration deferral is tracked by #204; no calendar/showing runtime or schema has been merged.
+
+Historical product labels inside this branch snapshot use INTERNAL_ONLY. Current repository/product label is PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No tests, PostgreSQL, Actions, browser, migrations or deployment acceptance is claimed by this addendum.
