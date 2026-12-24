@@ -7132,3 +7132,25 @@ Compare base/head: **6 commits ahead, 0 behind**, merge base equals the base SHA
 **Batch result:** PR #60 is MERGED and documentation-only. Preserve its historical run record. Keep the current later status document, but track the unresolved `529a...` versus `1e99...` source ZIP hash discrepancy for explicit reconciliation.
 
 **Next chronological action:** continue with PR #61, then proceed ascending according to Release Control.
+
+## 13.1G18. PR #60 commit-level inventory — historical voice hardening and CI acceptance record (2026-12-24)
+
+**PR metadata:** #60, "docs: record voice response hardening and main CI acceptance"; MERGED 2026-10-31; base `main` at `62c86f451549712b0fe45a38bd4fb4b387431375`; head ref `docs/record-voice-hardening-2026-11-01` at `4232fb1d41e2983678e6a55c94ba7993247800b9`; merge commit `4e0d9e4d22dfae253bc56862d7b90500cd8137fa`. PR reports one changed path.
+
+Compare base/head: **1 commit ahead, 0 behind**, merge base equals the base SHA. The single commit is one-parent.
+
+| # | Commit | Purpose / source effect | Disposition |
+|---:|---|---|---|
+| 1 | `4232fb1d41e2` | Updates `docs/architecture/REPOSITORY_STATUS.md` date and records PR #59 post-merge CI run `41246025122` (SUCCESS, 12/12 jobs) plus a deterministic source ZIP SHA-256 value `529a74aa2f19894d98359f476cd52c4455f3811d4f200b970b2425e2c47b3957`. | **KEEP AS HISTORICAL CI EVIDENCE — current status file is a later historical snapshot.** |
+
+### Current-main reconciliation
+
+- Merge commit `4e0d9e4d22dfae253bc56862d7b90500cd8137fa` is an ancestor of current main (7,329 commits ahead, 0 behind).
+- The PR's one changed path, `docs/architecture/REPOSITORY_STATUS.md`, has a later current-main blob. The current file explicitly labels itself a historical technical summary and directs readers to the repository inventory and Release Control for current state. Its top-level visibility/product status is now PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; the PR60-era `INTERNAL_ONLY` wording is historical.
+- **Unresolved provenance discrepancy:** PR #60's merged file records run `41246025122` with ZIP SHA-256 `529a74aa...`. The later current-main historical status file still names the same run `41246025122` but displays SHA-256 `1e99b559...`. These values conflict for the same run. The GitHub Actions run metadata confirms run `41246025122` completed SUCCESS against head `62c86f451549712b0fe45a38bd4fb4b387431375`; its artifact listing is now empty (the configured artifact retention was 30 days), so the current API metadata does not independently resolve which hash is correct. **Do not choose one hash or silently rewrite the other.** Preserve both source claims and reconcile only if the run log or retained artifact can be recovered.
+- The PR60-era status section described source/normalized-ZIP parity. Current main later clarifies that versioned `releases/internal/` ZIPs are immutable historical snapshots and must not be compared to current source. Current CI instead builds a fresh deterministic per-commit source ZIP, verifies it and uploads a 30-day artifact. The current top-of-file historical-snapshot warning and section 7 are authoritative over the old section 5 wording.
+- PR #60 changes no source, SQL, workflow, runtime or tests. Its value is dated CI/provenance evidence only. No tests, Actions, package installation, database, migrations, runtime, browser or deployment were executed in this inventory.
+
+**Disposition:** **KEEP — MERGED / HISTORICAL STATUS SNAPSHOT.** Preserve the PR60 record and the later current-main record, explicitly flag the 529a/1e99 hash conflict for evidence-based reconciliation. Do not treat either hash as verified solely from the current status file.
+
+**Next action:** continue with PR #61 and subsequent ascending PRs.
