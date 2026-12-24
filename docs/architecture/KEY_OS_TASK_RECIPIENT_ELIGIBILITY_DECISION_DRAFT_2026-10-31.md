@@ -90,3 +90,8 @@ Do not implement the recipient allowlist, manager preview route, handoff command
 - all acceptance tests pass.
 
 No source, SQL, schema, migration, active route, production configuration or data is changed by this draft.
+
+
+## Current-main implementation boundary — 2026-12-24
+
+Current main has migration 017 assignment history/version/command receipts and source-wired manager assignment preview/command in Event Core HTTP and Local Admin BFF. This does not close Issue #48: the eligible recipient role set and the exact preview/claim policy remain unresolved in owner decision records. Do not treat the proposal's active-agent-only option as approved. Preserve per-task explicit selection and atomicity invariants; no automatic bulk transfer. Legacy `responsible_id` remains unchanged pending Issue #45 external consumer verification. Runtime/PostgreSQL/browser acceptance remains NOT_RUN. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
