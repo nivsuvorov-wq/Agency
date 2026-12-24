@@ -5805,3 +5805,52 @@ This qualifies the broader wording in §13.1FQ: “MFA handler passed to HTTP se
 **Batch result:** PR #160 positions 101–120 classified. Keep the expired-enrollment guard/test, scoped interaction command and idempotency path, manager assignment routes/runtime, migration 018 constraint correction and explicit runtime configuration gate. Do not treat the MFA repository/schema as an enabled MFA flow or any acceptance source as a passing test.
 
 **Next chronological action:** classify PR #160 Compare API positions 121–140, then continue sequentially through all 336.
+
+
+## 13.1FV. PR #160 commit-level purpose inventory — positions 141–160 of 336; MFA enrollment/challenge deferral reconciliation (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 8, per_page=20, positions 141–160. All 20 commits are single-parent commits.
+
+**Current-main reference at source review:** 7bdb23f520e3a0b51cd35ecb9007a359ccfcd352.
+
+### Current owner policy boundary
+
+The current employee-login-service.mjs explicitly states the 2026-12-12 first-slice owner policy: MFA is deferred for every role; a valid password issues a normal server-side session regardless of role or legacy MFA state; MFA storage/challenge modules are not login gates. The current employee-login-runtime.mjs does not compose the MFA enrollment/login services or challenge repository and keeps handleMfaRequest as a fixed 404 { error: 'mfa_deferred' } response.
+
+Therefore the TOTP enrollment and challenge services in this commit slice are retained candidate components, not active login/MFA functionality. The later owner policy supersedes the earlier PR-local challenge integration attempts at positions 151–160. Do not re-enable those attempts by copying code or config from the PR history.
+
+### Commit inventory
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 141 | a018ea3e62e9 | Adds first-manager bootstrap PostgreSQL acceptance invocation to the harness. | PostgreSQL harness has since evolved. | **KEEP — integrated/evolved acceptance source; NOT_RUN here.** |
+| 142 | be8e87036600 | Isolates first-manager bootstrap acceptance in its own schema to avoid cross-test interference. | Harness has since evolved. | **KEEP — integrated/evolved acceptance isolation.** |
+| 143 | d511687dfaac | Gives MFA state CHECK constraint an explicit unique name, avoiding duplicate-name ambiguity. | Migration 018 blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 144 | 80a09809e84c | Adds read of pending encrypted MFA secret for enrollment confirmation, with self-identity and authorization checks. | MFA repository blob is exact on current main. | **KEEP — exact current-main blob; repository component remains dormant.** |
+| 145 | 40ea9c54eb13 | Adds TOTP enrollment domain service: secret generation/encoding, encrypted persistence and confirmation verification. | Service blob is exact on current main. | **KEEP — exact current-main blob; not wired into login runtime.** |
+| 146 | 096c5567d169 | Adds tests for TOTP enrollment service and confirmation gate. | Test blob is exact on current main. | **KEEP — exact current-main blob; NOT_RUN here.** |
+| 147 | b10fa828ba9d | Adds migration 019 for short-lived one-time MFA pre-auth challenges, storing token hashes. | Migration exists on current main with later changes; manifest registers 019. | **KEEP — integrated/evolved and registered; not proven applied.** |
+| 148 | 8304b286e8fe | Adds hashed one-time employee auth challenge repository for MFA enrollment/login purposes. | Repository exists on current main with later changes, but current login runtime does not compose it. | **KEEP AS DORMANT CANDIDATE COMPONENT.** |
+| 149 | e6e7d515255a | Adds one-time TOTP login challenge service with replay verification and session issuance. | Service exists on current main with later changes, but is not composed by current login runtime. | **KEEP AS DORMANT CANDIDATE COMPONENT.** |
+| 150 | e37ebee7ebf2 | Adds canonical MFA state to credential lookup for login decision. | Current credential reader has since reverted/evolved and does not select MFA state; current login service does not gate on MFA state. | **SUPERSEDED BY OWNER POLICY — do not reintroduce MFA login gating.** |
+| 151 | c36843662e57 | Attempts to issue limited MFA pre-auth challenge after manager/admin password login. | Current login service instead issues a normal server-side session for every role under the 2026-12-12 owner policy; no pre-auth challenge integration. | **SUPERSEDED BY OWNER POLICY — retain history only.** |
+| 152 | bc8f42ed4563 | Attempts to compose persistent MFA challenge repository into login runtime. | Current runtime does not import/compose challenge repository; MFA handler remains deferred 404. | **SUPERSEDED BY OWNER POLICY — do not restore.** |
+| 153 | 81f726cad598 | Adds required MFA pre-auth challenge TTL to runtime configuration. | Current runtime config does not require the challenge TTL because challenge flow is deferred. | **SUPERSEDED CONFIG CHANGE — do not restore without a new owner decision.** |
+| 154 | a6e4184454e2 | Adds test that manager password login returns a limited MFA pre-auth token. | Current login-service tests have evolved under the owner policy; normal session issuance is the current policy. | **SUPERSEDED TEST EXPECTATION — do not use as current acceptance criterion.** |
+| 155 | 3b20e40f6315 | Commit has no changed files; commit subject refers to applying challenge migration in PostgreSQL acceptance. | No file delta in the commit object. | **NO SOURCE CHANGE — retain history; no acceptance execution may be inferred.** |
+| 156 | 8fde13638da7 | Adds explicit challenge TTL to runtime acceptance fixture. | Current acceptance fixture has since evolved and does not activate the deferred challenge route. | **SUPERSEDED ACCEPTANCE FIXTURE.** |
+| 157 | f33603bb4ef2 | Adds explicit challenge TTL config test. | Current config test has since evolved; challenge TTL is not required under the deferred policy. | **SUPERSEDED CONFIG TEST.** |
+| 158 | 79d43b6d1ec5 | Repairs malformed line break while importing challenge repository into login runtime. | Runtime no longer imports the challenge repository. | **HISTORICAL PATCH — do not restore deferred integration.** |
+| 159 | a00218ebd09c | Repairs malformed line break in challenge TTL runtime config. | Current config is later than this intermediate state and does not require challenge TTL. | **HISTORICAL PATCH — do not restore deferred config.** |
+| 160 | 168e5089aa1e | Repairs malformed line break in challenge TTL config test. | Current test file is later than this intermediate state and challenge TTL remains deferred. | **HISTORICAL PATCH — do not restore deferred test expectation.** |
+
+### Slice conclusion
+
+- Exact commit-result blobs on current main: positions **143, 144, 145, 146**.
+- First-manager bootstrap acceptance at 141–142 remains in the current harness in evolved form; no acceptance was executed here.
+- MFA enrollment repository, enrollment service, login challenge service, challenge repository and migrations 018/019 exist as source artifacts. They are not active in the current login runtime.
+- The current owner decision deliberately defers MFA for every role. Current password login issues a normal server-side session regardless of role; the /api/auth/mfa/* route seam returns mfa_deferred / 404.
+- Do not interpret presence of migrations 018/019 in the manifest as database application. No database was accessed.
+- No tests or Actions were run.
+
+**Next action:** continue PR #160 Compare API positions 161–180.
