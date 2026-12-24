@@ -64,24 +64,57 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
   }
 });
 
-test('lead list and detail require the role-specific named read action before repository access', async () => {
+test('all lead-scoped read routes require the role-specific named action before repository access', async () => {
   const agentActions = [];
-  const agent = harness({ authorizeAction: async (p, action) => { agentActions.push([p.role, action]); return action === 'lead.read.assigned'; } });
-  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId]) assert.equal((await agent.handler({ method: 'GET', url })).status, 200);
-  assert.deepEqual(agentActions, [['agent', 'lead.read.assigned'], ['agent', 'lead.read.assigned']]);
+  const agentBuyerCalls = [];
+  const agent = harness({
+    buyerMatchingRepository: {
+      async get(p, id) { agentBuyerCalls.push(['get', p.role, id]); return { requirement: null, items: [] }; },
+      async suggest(p, id) { agentBuyerCalls.push(['suggest', p.role, id]); return { requirement: null, items: [] }; }
+    },
+    authorizeAction: async (p, action) => { agentActions.push([p.role, action]); return action === 'lead.read.assigned'; }
+  });
+  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId, '/api/crm/leads/' + leadId + '/buyer-matching', '/api/crm/contacts/' + leadId]) {
+    assert.equal((await agent.handler({ method: 'GET', url })).status, 200);
+  }
+  assert.deepEqual(agentActions, Array(4).fill(['agent', 'lead.read.assigned']));
+  assert.deepEqual(agentBuyerCalls, [['get', 'agent', leadId], ['suggest', 'agent', leadId]]);
 
   const managerActions = [];
-  const manager = harness({ resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }), authorizeAction: async (p, action) => { managerActions.push([p.role, action]); return action === 'lead.read.agency'; } });
-  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads?limit=20' })).status, 200);
-  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + unassignedLeadId })).status, 200);
-  assert.deepEqual(managerActions, [['manager', 'lead.read.agency'], ['manager', 'lead.read.agency']]);
+  const managerBuyerCalls = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    buyerMatchingRepository: {
+      async get(p, id) { managerBuyerCalls.push(['get', p.role, id]); return { requirement: null, items: [] }; },
+      async suggest(p, id) { managerBuyerCalls.push(['suggest', p.role, id]); return { requirement: null, items: [] }; }
+    },
+    authorizeAction: async (p, action) => { managerActions.push([p.role, action]); return action === 'lead.read.agency'; }
+  });
+  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + unassignedLeadId, '/api/crm/leads/' + leadId + '/buyer-matching']) {
+    assert.equal((await manager.handler({ method: 'GET', url })).status, 200);
+  }
+  assert.deepEqual(managerActions, Array(3).fill(['manager', 'lead.read.agency']));
+  assert.deepEqual(managerBuyerCalls, [['get', 'manager', leadId], ['suggest', 'manager', leadId]]);
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 403);
 
-  const denied = harness({ authorizeAction: async () => false });
-  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId]) assert.equal((await denied.handler({ method: 'GET', url })).status, 403);
+  const denied = harness({ authorizeAction: async () => false, buyerMatchingRepository: {
+    async get() { throw new Error('denied_buyer_read_reached_repository'); },
+    async suggest() { throw new Error('denied_buyer_read_reached_repository'); }
+  } });
+  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId, '/api/crm/leads/' + leadId + '/buyer-matching', '/api/crm/contacts/' + leadId]) {
+    assert.equal((await denied.handler({ method: 'GET', url })).status, 403);
+  }
   assert.equal(denied.calls.length, 0);
-  const missing = harness({ authorizeAction: null });
-  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId]) assert.equal((await missing.handler({ method: 'GET', url })).status, 403);
+
+  const missing = harness({ authorizeAction: null, buyerMatchingRepository: {
+    async get() { throw new Error('missing_policy_buyer_read_reached_repository'); },
+    async suggest() { throw new Error('missing_policy_buyer_read_reached_repository'); }
+  } });
+  for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId, '/api/crm/leads/' + leadId + '/buyer-matching', '/api/crm/contacts/' + leadId]) {
+    assert.equal((await missing.handler({ method: 'GET', url })).status, 403);
+  }
   assert.equal(missing.calls.length, 0);
+
   const unavailable = harness({ authorizeAction: async () => { throw Object.assign(new Error('policy_unavailable'), { status: 503 }); } });
   assert.equal((await unavailable.handler({ method: 'GET', url: '/api/crm/leads?limit=20' })).status, 503);
   assert.equal(unavailable.calls.length, 0);
