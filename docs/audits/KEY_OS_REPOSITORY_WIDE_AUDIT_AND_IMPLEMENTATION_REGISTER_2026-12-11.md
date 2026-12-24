@@ -662,3 +662,9 @@ This audit remains useful as historical provenance and as a record of source-lev
 - Calendar/showing and attachment donor migrations remain deferred under the current AP-01/Release Control boundary. Do not infer activation from old sections 27.x or from branch-only migration assets.
 
 **Disposition:** KEEP this audit as dated historical source/provenance evidence. Do not treat its old status tables as current; no source or migration change is authorized by this addendum.
+
+## Current-main correction — worker/scheduler package scripts (2026-12-24)
+
+The historical §13.4 statement that the Event Core package has `start:worker` and `start:scheduler` scripts is stale. Current-main `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package.json` defines the HTTP `start` command and test/migration/bootstrap scripts, but no worker/scheduler npm scripts. The separate source entrypoints are `src/background-worker.mjs` and `src/job-scheduler.mjs`; they are not automatically launched by the HTTP server. Direct Node invocation is not evidence of deployment, process supervision or runtime acceptance.
+
+The worker registers only `system.noop.v1` and `calendar.meeting_reminder.v1`, with attachment scan recovery as a separate periodic routine. It does not register the workflow trigger-dispatch or workflow-execute handlers. The scheduler materializes recurring schedules and is not an outbox dispatcher or workflow step runner. Production supervision, readiness/liveness, metrics, alerting and recovery acceptance remain open. This dated correction supersedes the package-script claim without rewriting the historical audit chronology.
