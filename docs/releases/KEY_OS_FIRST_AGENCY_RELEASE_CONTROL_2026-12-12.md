@@ -925,3 +925,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 591–600 from Compare API page 59, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 27)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 591–600 in §13.1FA. Positions 581–590 are in §13.1EZ. |
+| Evidence examined | Compare API page 59; all ten commit diffs; current-main .env.example, ClamAV contract, scanner/server source, OOXML tests and attachment architecture documentation. |
+| Changes made | Added §13.1FA to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Final one-scan cap is consistent in current source/tests/contract. .env.example remains incomplete. Donor server scanner wiring is not in current main. Roadmap still incorrectly says configurable up to 16 and claims unsupported PostgreSQL attachment acceptance. Valid XLSX/ZIP test sources are present; commit 600 is empty. |
+| Dispositions | Keep current one-scan policy/tests/OOXML fixtures/contract; donor-only for 595; update .env.example and roadmap later; no-op for 600. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
+| Next action | Inventory global PR #151 positions 601–610 from Compare API page 60, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
