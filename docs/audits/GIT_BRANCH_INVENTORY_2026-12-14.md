@@ -394,3 +394,41 @@ Deletion candidates are not an active task queue and are not authorized for remo
 The 22 `backup/*` refs remain ancestor-only (19 unique head SHAs; no unique commits ahead of main). These refs and all other non-PR-head refs remain preserved. The comparison baseline is explicitly recorded above; do not treat these behind counts as a live measurement after further main advancement.
 
 **Disposition:** no branch/ref changes or deletions. The branch-level security and content findings are recorded in §13.14 of the repository cleanup inventory.
+
+
+## Live branch-ref reconciliation — 2026-12-24
+
+**Current comparison baseline:** `db47223f524e34612c92b463e750248a73507e18` (`main` at start of this reconciliation).
+
+The live GitHub REST API was re-read across all pages. This section supersedes earlier branch-count and unassociated-ref counts above; older tables remain historical snapshots.
+
+| Measure | Live result |
+|---|---:|
+| Branch refs | 233 |
+| PR records | 199 |
+| Open / merged / closed-unmerged PRs | 13 / 139 / 47 |
+| Distinct PR head refs | 192 |
+| Distinct PR base refs | 22 |
+| Refs with no current PR head/base association | 39 |
+| `backup/*` refs among unassociated refs | 22 |
+| Non-backup unassociated refs | 17 |
+| Divergent non-backup unassociated refs | 15 |
+| Behind-only non-backup unassociated refs | 2 |
+
+### Current non-backup unassociated refs
+
+**15 divergent refs** are covered by the branch-by-branch semantic dispositions in `UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md`: the lockfile repair workflow; two policy-document branches; contact-identity preflight; developer handoff; workflow-step persistence; CFO Cockpit UI and CFO movement-evidence gate; contact-identity warning; interaction lead-owner scope; two duplicate PR145 catalogue-review branches; normalized-archive rebuild; and two session-resolver spikes.
+
+**2 behind-only refs** remain in the live branch list:
+- `docs/reconcile-key-os-policy-implementation-2026-10-31` — `30cbb15833d20178c621bb20904900575424a086`; Compare API: `ahead_by=0`, `behind_by=7404`.
+- `docs/record-http-acceptance-and-password-policy-review-2026-11-01` — `3ea4afa5ecf76f64b264992a11948003dba9429d`; Compare API: `ahead_by=0`, `behind_by=7331`.
+
+Both tips are ancestors of current main and contain no unique commits to port. **KEEP AS HISTORICAL REFS / NO RESTORE / NO MERGE.** The earlier four-behind-only count is stale: two previously listed refs are no longer live as unassociated refs; the workspace-foundation ref is a merged-PR head, not an unassociated ref, and the PR151 preservation ref is absent from the current branch list.
+
+### Backup refs
+
+The 22 live `backup/*` refs resolve to **21 unique head SHAs** (one SHA is shared by two backup refs). Each of the 21 unique SHAs was compared against the current main baseline and returned `ahead_by=0`; all backup tips are reachable from main. **KEEP AS PROVENANCE / NO RESTORE / NO MERGE.** The previous claim of 19 unique backup SHAs is stale. No branch deletion was performed or authorized.
+
+### Branch disposition result
+
+All 17 currently live non-backup unassociated refs now have a semantic disposition: 15 divergent refs are reviewed in the semantic-review document, and two behind-only refs are confirmed ancestors of main. The 22 backup refs are also confirmed ancestor-only. No branch content needs to be merged or restored from these unassociated sets. Preserve all refs unless the owner separately authorizes exact deletions.
