@@ -169,6 +169,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
+        if (principal.role !== 'agent' || !(await authorizeReadAction('lead.read.assigned'))) return fail(403, 'forbidden');
         if (!contactRepository || typeof contactRepository.getContactForAssignedLead !== 'function') return fail(404, 'not_found');
         const item = await contactRepository.getContactForAssignedLead(principal, contactMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
@@ -321,8 +322,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (buyerMatchingMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
-        if (!buyerMatchingRepository) return fail(404, 'not_found');
         if (!['agent', 'manager'].includes(principal.role)) return fail(403, 'forbidden');
+        if (!leadReadAction || !(await authorizeReadAction(leadReadAction))) return fail(403, 'forbidden');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
         const leadId = buyerMatchingMatch[1];
         const [current, suggestions] = await Promise.all([
           buyerMatchingRepository.get(principal, leadId),
