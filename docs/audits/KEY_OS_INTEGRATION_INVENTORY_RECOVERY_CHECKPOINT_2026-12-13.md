@@ -73,3 +73,13 @@ Not yet verified:
 7. Reconcile documentation PR #154 with the phased roadmap and avoid importing its unrelated branch history.
 
 **Release status:** INTERNAL_ONLY. No production deployment is authorized by this checkpoint.
+
+
+## Current-main disposition — 2026-12-24 (G158)
+
+The historical next-step list above is fully superseded as an execution plan. The integration line was subsequently reconciled and merged into current main through the recorded PR #160 octopus integration; later bounded source and inventory decisions are recorded in the current Implementation Catalog, Source Manifest, Repository Cleanup Inventory and Release Control §3C. Do not restart the old #131/#137/#145 integration sequence or use this checkpoint to reopen completed integration work.
+
+- Preserve the original recovery facts, risk notes and sequence as provenance for the 2026-12-13 recovery state.
+- Current product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; this historical INTERNAL_ONLY label and no-production-deployment statement are date-bound.
+- The current open PR/branch inventory and candidate ancestry are maintained in `GIT_BRANCH_INVENTORY_2026-12-14.md`; this checkpoint is not a live PR register.
+- **Disposition: KEEP / HISTORICAL SNAPSHOT / NO EXECUTION.** No branch, PR, source, migration, test, database, runtime or deployment operation was performed.
