@@ -1072,3 +1072,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 651–660 from Compare API page 65, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 33)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Canonical mapping | §13.1FC is authoritative: page 63 = positions 621–630; page 64 = positions 631–640; page 65 = positions 641–650. The second §13.1FE block that labels page-63 SHAs as positions 631–640 is a duplicate/mislabelled historical block, not a new batch. |
+| Last completed step | Classified global PR #151 positions 631–640 in §13.1FF. Positions 621–630 are covered by the canonical page-63 block; 611–620 by §13.1FD; 601–610 by §13.1FC. |
+| Correction to prior checkpoint | The earlier checkpoint that pointed from positions 621–630 to page 63 is superseded. Page 63 is 621–630; the next range 631–640 is page 64. Use exact SHA sequence and §13.1FC mapping. |
+| Evidence examined | Compare API page 64; all ten commit diffs; current-main OOXML validator/tests, Local Admin app, deal acceptance fixture, attachment architecture/ClamAV docs and PR #151 inventory artifact. |
+| Changes made | Added §13.1FF to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Local-header CRC/size validation is present in main, but its dedicated regression test is absent. Position 633 fixes the donor upload-intent response property. Deal UI and related docs remain donor-only. Position 640's source recheck is donor-branch evidence and conflicts with actual current-main runtime/UI composition and the optional-evidence policy. |
+| Dispositions | Keep source validation; record test gap; retain upload response fix as candidate only; reject mandatory review gate; scope donor UI/docs to PR branch; correct current-main PR #151 inventory document's branch/main scope separately. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 641–650 from Compare API page 65, using §13.1FC mapping. Continue through 717 without restarting prior audits. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
