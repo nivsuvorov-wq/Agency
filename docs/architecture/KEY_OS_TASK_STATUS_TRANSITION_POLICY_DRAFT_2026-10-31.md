@@ -141,3 +141,7 @@ Implementation remains open: named action policy, locked repository transition e
 ## Current-main implementation status — 2026-12-24
 
 The transition policy itself is owner-approved. Current main contains task-status command source in CRM repository/HTTP and selected audit writes; task routes are part of the first-slice CRM surface. This is source presence, not acceptance: unit/HTTP/PostgreSQL/browser tests remain NOT_RUN under the current freeze, and no runtime security acceptance is claimed. The conservative terminal-state rules in this policy remain the intended business policy; do not infer a generic override, reopening path, completion evidence field or cancellation reason requirement. Manager task visibility does not grant task mutation. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+## Current-main implementation status — 2026-12-24
+
+The transition policy itself is owner-approved. Current main contains task-status command source in CRM repository/HTTP and selected audit writes; task routes are part of the first-slice CRM surface. This is source presence, not acceptance: unit/HTTP/PostgreSQL/browser tests remain NOT_RUN under the current freeze, and no runtime security acceptance is claimed. The conservative terminal-state rules in this policy remain the intended business policy; do not infer a generic override, reopening path, completion evidence field or cancellation reason requirement. Manager task visibility does not grant task mutation. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
