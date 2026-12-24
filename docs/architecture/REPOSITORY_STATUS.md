@@ -884,3 +884,15 @@ No Actions, Node/npm, package installation, Docker, PostgreSQL, tests, runtime, 
 - CONTRIBUTING recommends short-lived branches and PR review; AGENTS/Working Agreement require Release Control-first work and prohibit unapproved branch/ref manipulation. The current session's direct-main contents updates were documentation-only and follow the prior inventory workflow; reconcile this process guidance before future nontrivial changes.
 
 Disposition: KEEP root documentation and curated index; UPDATE Passport status clarification only. No tests, Actions, runtime, browser, DB, migration, secrets or deployment were accessed.
+
+
+## 43. Spikes, release snapshots and archive provenance — 2026-12-24 (G161)
+
+- releases/internal contains 12 historical release artifacts: four dated candidate ZIPs and SHA-256 sidecars plus PostgreSQL/lockfile checksum manifests. They are referenced by root source-tree CI; preserve all. Do not refresh/delete sidecars because releases/internal changes trigger CI and the 2026-11-01 Event Core server lockfile hash is already stale.
+- spikes contains four isolated packages (contact-identity-review, first-crm-cycle-integration, lead-assignment, postgres-session-resolver), 36 files total. Their code, SQL, tests and package manifests remain proof/proposal artifacts, not production migrations or active runtime dependencies.
+- Current main separately contains migration 017 and mounted manager assignment preview/command, generic interaction/follow-up, and native login/session source. These canonical capabilities do not promote the isolated spikes wholesale. Contact identity remains partial/inconsistent; contact-point model/normalizer is not canonical; task-recipient eligibility and some action policies remain open.
+- First-CRM-cycle authorization audit's old no-route statements describe its isolated PR #55 branch; current route availability and remaining action/scope gaps are documented in the Implementation Catalog and security route-scope trace.
+- archive contains 29 files, including historical CI bootstrap workflows, patches, audit ZIPs, skills/reference ZIPs and legacy business material. Archive README correctly marks CI bootstrap assets as non-active. No ZIP was extracted or activated.
+- INTERNAL_ONLY in spike documents refers to technical proof scope, not repository visibility. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+Disposition: KEEP all release artifacts, spikes and archive files. Current-main/status addenda only; no promotion, merge, deletion, artifact refresh, tests, Actions, ZIP extraction, DB, runtime or deployment.
