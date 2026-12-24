@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "snapshot_date": "2026-12-14",
+  "snapshot_date": "2026-12-24",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
+  "audited_commit": "6c1d21fc6ba54ae0da38f4f735f649796784866b",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
   "inventory": {
-    "tracked_files": 915,
+    "tracked_files": 917,
     "tree_truncated": false,
     "candidate_files": 559,
-    "event_core_files": 465,
-    "local_admin_files": 74,
+    "event_core_files": 467,
+    "local_admin_files": 75,
     "event_core_server_source_modules": 130,
     "event_core_server_test_files": 147,
     "event_core_sql_files": 100,
-    "docs_files": 250,
-    "archive_files": 29,
+    "docs_files": 252,
+    "archive_files": 30,
     "spike_files": 36,
     "internal_release_files": 12,
     "root_cfo_ui_files": 4,
-    "root_finance_source_files": 5,
+    "root_finance_source_files": 4,
     "root_finance_test_files": 5,
     "active_event_core_migrations": 25,
     "github_directory_files": 8,
@@ -72,7 +72,13 @@
             "auth/session test-source inventory"
           ]
         ],
-        "prs": [],
+        "prs": [
+          {
+            "number": 160,
+            "status": "MERGED",
+            "scope": "Phase A authentication/CRM integration source; acceptance not implied"
+          }
+        ],
         "source_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/server.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-login-runtime.mjs",
@@ -132,6 +138,11 @@
             "number": 209,
             "status": "OPEN_DRAFT",
             "scope": "lead-read named-action gates and read-response minimization; current RC-0.3 candidate, deferred and not accepted"
+          },
+          {
+            "number": 160,
+            "status": "MERGED",
+            "scope": "Phase A CRM/agent workspace integration source; acceptance not implied"
           }
         ],
         "source_paths": [
@@ -183,7 +194,13 @@
             "manual purchase lead caller; provider ingress remains separate"
           ]
         ],
-        "prs": [],
+        "prs": [
+          {
+            "number": 160,
+            "status": "MERGED",
+            "scope": "Phase A manual lead intake/CRM integration source; acceptance not implied"
+          }
+        ],
         "source_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/manual-lead-repository.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs",
@@ -225,6 +242,11 @@
           ]
         ],
         "prs": [
+          {
+            "number": 168,
+            "status": "MERGED",
+            "scope": "Real-estate catalogue repository/schema foundation; current main uses canonical migration 023"
+          },
           {
             "number": 175,
             "status": "MERGED",
@@ -860,7 +882,10 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Follow docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md. RC-0.2 is DONE_SOURCE; RC-0.3 is DEFERRED BY OWNER. No active workstream exists until the owner explicitly reactivates RC-0.3 or selects another task consistent with Gate 0 dependency order. This manifest is an evidence mirror, not a work queue."
+    "Follow Release Control §3C: complete repository-wide inventory and reconciliation against current main; this is the owner-directed active workstream. RC-0.3 remains DEFERRED BY OWNER.",
+    "PR #151 direct history 1–694, stacked PR #152 commits 695–716 and merge position 717 are reconciled; do not restart or recount them.",
+    "PR #160 and PR #168 are merged into main through b6681b8cfafb1d1744c2ad120d2dc7727b3cf848. Continue per-commit purpose classification of PR #160's 336 commits, then finish PR #168's 43 commit rows and reconcile current-main file deltas.",
+    "After PR160/168 commit-level reconciliation, refresh the repository branch/PR/ref inventory and reconcile remaining candidate/archive/spike/release trees and documentation/configurations. No tests, Actions, migrations, production or deployment without separate authorization."
   ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
@@ -874,7 +899,7 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "repository_inventory_snapshot": "d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19",
+  "repository_inventory_snapshot": "9586c1e60c5664efb38ef186c5a280028efab074",
   "source_baseline": {
     "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
     "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
@@ -903,5 +928,67 @@
     "evidence_docs": "Document paths and section labels point to existing authoritative or specialist evidence; this manifest does not replace those documents.",
     "source_paths": "Exact current-main source paths or explicitly labeled directory/entrypoint scope. A listed path proves source presence only, not runtime wiring or acceptance.",
     "acceptance_matrix_checks": "IDs refer to Gate A matrix rows. An empty array means the capability is outside Gate A; it is not implicitly accepted or tested."
+  },
+  "current_main_reconciliation": {
+    "audited_commit": "6c1d21fc6ba54ae0da38f4f735f649796784866b",
+    "mainline_merge_commit": "b6681b8cfafb1d1744c2ad120d2dc7727b3cf848",
+    "merged_prs": [
+      {
+        "number": 160,
+        "state": "CLOSED_MERGED",
+        "head_ref": "integration/mvp-code-2026-12-13",
+        "head_sha": "a89fae5b59904e1966e12a7aa82e78404bbfd518",
+        "commits": 336,
+        "changed_files": 87,
+        "current_main_blob_same": 48,
+        "current_main_blob_different": 39,
+        "absent": 0,
+        "compare_api_full_commit_count": 336,
+        "internal_merge_commits": 14
+      },
+      {
+        "number": 168,
+        "state": "CLOSED_MERGED",
+        "head_ref": "integration/pr145-phase-a-extraction-2026-12-13",
+        "head_sha": "6f4e7ca89b3f8c6de9993a5ac072925e676ea818",
+        "commits": 43,
+        "changed_files": 14,
+        "current_main_blob_same": 3,
+        "current_main_blob_different": 9,
+        "absent": 2,
+        "internal_merge_commits": 1
+      }
+    ],
+    "migration_state": {
+      "manifest": "migrations.manifest.json",
+      "sequence": "001-025",
+      "crm_history_migration": "020_crm_history_integrity.sql",
+      "real_estate_catalog_migration": "023_real_estate_catalog.sql",
+      "pr168_donor_020_catalog_migration": "absent_replaced_by_023",
+      "migration_runner": "src/migration-runner.mjs",
+      "command": "npm run migrate",
+      "migration_023_registered": true,
+      "migration_applied_state": "UNKNOWN_NOT_VERIFIED",
+      "postgres16_acceptance": "AUTHORED_NOT_RUN"
+    },
+    "source_state": {
+      "employee_auth": "SOURCE_COMPOSED",
+      "crm_runtime_http": "SOURCE_COMPOSED",
+      "real_estate_catalog": "REPOSITORY_HTTP_RUNTIME_LOCAL_ADMIN_SOURCE_PRESENT",
+      "buyer_matching": "SOURCE_PRESENT",
+      "local_admin_default_repository": "LocalJsonRepository",
+      "event_core_proxy": "OPT_IN_CONFIGURATION",
+      "attachments": "SOURCE_ONLY_SERVER_NOT_WIRED",
+      "aws_sdk_dependencies": "ABSENT",
+      "production_acceptance": "NOT_RUN"
+    },
+    "acceptance": {
+      "node_tests": "NOT_RUN",
+      "postgresql": "NOT_RUN",
+      "browser_e2e": "NOT_RUN",
+      "github_actions": "NOT_RUN",
+      "production_runtime": "NOT_ACCESSED",
+      "deployment": "NOT_ACCESSED"
+    }
   }
 }
