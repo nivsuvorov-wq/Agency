@@ -160,3 +160,16 @@ The next permitted work is documentation/source reconciliation only: build a uni
 
 **No code, schema, migration, API, UI, permission, finance calculation or production configuration was changed by AP-00.**  
 **Release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
+
+
+## Current-main reconciliation — 2026-12-24
+
+This AP-00 document remains a historical freeze of the 2026-12-13 baseline. Its private-visibility, missing-catalogue and PR-donor statements describe that frozen state only and must not be used as current-main facts.
+
+- PR #160 and PR #168 are now CLOSED / MERGED into main through octopus merge b6681b8cfafb1d1744c2ad120d2dc7727b3cf848. Current main is a descendant of that merge. Their branch refs remain present as merged-head provenance; no deletion was performed.
+- Current main contains employee authentication, first-slice CRM runtime/HTTP, real-estate catalogue repository/routes, buyer-matching integration and Local Admin catalogue/buyer-matching UI/proxy paths.
+- The catalogue migration is canonicalized as 023_real_estate_catalog.sql; 020_crm_history_integrity.sql remains the CRM history migration. PR #168's conflicting 020_real_estate_catalog.sql and standalone MIGRATION_REGISTRY.md are not current-main files.
+- Current main contains migrations.manifest.json (001–025), src/migration-runner.mjs, npm run migrate, migration-runner unit tests and a PostgreSQL 16 acceptance script. These are source artifacts; no migration or acceptance script was run.
+- Local Admin still defaults to LocalJsonRepository when Event Core proxy configuration is absent. Configured proxy mode is an opt-in internal integration, not evidence of deployment.
+- No Node tests, PostgreSQL acceptance, browser/E2E, GitHub Actions, production runtime, database or deployment was accessed. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Use current main implementation catalog, source manifest, PR consolidation register and §3C Release Control for present-state decisions. Preserve the baseline tables above as historical provenance; do not rewrite them as if these capabilities existed on 2026-12-13.
