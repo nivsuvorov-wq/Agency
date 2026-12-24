@@ -6675,3 +6675,37 @@ The approved business boundary is retained: the developer's legal team owns lega
 **Batch result:** PR #151 positions 661–670 classified. Corrected §13.1G8 integration/identity statements. Keep the owner-approved business rule; distinguish repository-only source from missing HTTP/runtime/UI/migration/acceptance integration. No test or migration acceptance is claimed.
 
 **Next chronological action:** continue PR #151 Compare API positions 671–680, then sequentially without revisiting earlier ranges.
+
+## 13.1G9. PR #151 commit-level purpose inventory — positions 661–670 of 717; optional evidence, deferred migration and donor UI revisions (2026-12-24)
+
+**PR:** #151, CLOSED / UNMERGED by GitHub metadata; head `1fa2084685d6b5cb7eb2436139e1cf3542be9880` is a direct parent of octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. Compare API page 67, `per_page=10`, positions 661–670 of 717.
+
+**Current-main reference at source review:** `b7a9c476c4d6d11e893fb12dc01a62e97ae8459b`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 661 | `f782824cecc0` | Adds PostgreSQL acceptance assertions for optional evidence and pending manager review behavior in deal lifecycle. | Deal PostgreSQL assertions have a later current-main blob. Lifecycle/migration path remains deferred; no database acceptance was run. | **KEEP AS DEFERRED CANDIDATE TEST SOURCE; NOT_RUN.** |
+| 662 | `d5a28129d7b2` | Adds signed-contract migrations to the PostgreSQL acceptance sequence. | Acceptance runner has a later current-main blob; active migration manifest excludes PR #151 migrations 026/056/060. | **DONOR ACCEPTANCE HARNESS CHANGE — not active migration-chain evidence; NOT_RUN.** |
+| 663 | `59af6fa98ae0` | Simplifies donor deal-signing UI for developer handoff. | App.js is later/current-main without the attachment/deal-signing UI. The PR #151 final head and octopus merge app.js also do not retain this panel. | **INTERMEDIATE DONOR UI CHANGE NOT RETAINED IN FINAL TREE.** |
+| 664 | `6e32ae093eb0` | Adds PostgreSQL test coverage that optional evidence can remain pending until the signed milestone. | Deal PostgreSQL assertions have a later current-main blob; lifecycle schema remains deferred. | **KEEP AS DEFERRED CANDIDATE TEST SOURCE; NOT_RUN.** |
+| 665 | `ca4950f76f9d` | Adds migration 060 to make signed-contract attachment evidence optional. | Exact migration blob is preserved under `sql/deferred/pr151/060_deal_signed_contract_optional_evidence.sql`; it is excluded from active `migrations.manifest.json`. | **KEEP AS DEFERRED MIGRATION PROVENANCE; NOT ACTIVE / DO NOT APPLY.** |
+| 666 | `e0e849b889e7` | Aligns signed-contract design document with optional evidence. | Design document has a later current-main blob. | **KEEP — current design/decision provenance; reconcile to deferred implementation boundary.** |
+| 667 | `e8d34e4f7d56` | Corrects PR #151 inventory to reflect developer-confirmed signing without mandatory attachment. | PR #151 implementation inventory has a later current-main blob. | **KEEP — source-inventory correction; not acceptance evidence.** |
+| 668 | `5437f7dfbaad` | Clarifies in donor deal attachment UI that agency file checks are not legal approval. | App.js at final PR #151 head, octopus merge and current main does not retain the attachment UI. | **INTERMEDIATE DONOR UI COPY CHANGE NOT RETAINED IN FINAL TREE.** |
+| 669 | `b93eab8de22e` | Records superseding developer legal-handoff decision in signed-contract design. | Design document has a later current-main blob and the current architecture contract retains the developer/legal-team boundary. | **KEEP — superseding business-boundary provenance.** |
+| 670 | `5e87b67157d2` | Records optional signed-contract evidence implementation in PR #151 inventory. | PR #151 implementation inventory has a later current-main blob; its claims must be read with current-main architecture and deferred migration state. | **KEEP — dated inventory provenance; not proof of active runtime/database support.** |
+
+### Current-main reconciliation
+
+- All ten commits are one-parent commits and have changed files. No exact same-path commit-result blobs remain. Position **665**'s exact blob is preserved after relocation under `sql/deferred/pr151/`; other results are later/evolved or donor-only.
+- The optional-evidence SQL migration 060 is preserved as deferred donor material and is not in the active migration manifest. PR #151 lifecycle migration 026 and signed-contract evidence migration 056 are also deferred. The active manifest ends at 025.
+- The current candidate `deal-lifecycle-repository.mjs` contains the optional-evidence rule, but current `first-slice-crm-runtime.mjs` does not compose it and current `crm-http.mjs` does not expose deal-lifecycle routes. Thus the source-level behavior is not an active API/database workflow; see the correction appended after §13.1G8.
+- Donor UI changes at positions 663 and 668 are not retained in the final PR #151 head or octopus-merge Local Admin app.js; current-main app.js likewise has no attachment/deal-signing UI. Do not mark the UI delivered.
+- The developer legal handoff boundary is retained in current architecture documentation: developer legal team owns legal preparation, validation and registration; KEY OS tracks agency-side progress. Agency file checks are not legal approval. Attachment retention remains conditional on actual agency need.
+- No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were executed.
+
+**Acceptance boundary:** static Compare API commit/diff and parent review, current-main tree/blob/source, PR #151 head and octopus-merge app.js comparison, active migration manifest/deferred migration inspection, and current documentation comparison only. No tests, Actions, package installation, database, migration execution, runtime startup, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+**Batch result:** PR #151 positions 661–670 classified. Keep optional-evidence lifecycle code/tests and migration 060 only as deferred candidate provenance; do not activate the migration or count donor UI changes as delivered. Developer legal handoff boundary retained.
+
+**Next chronological action:** continue PR #151 Compare API positions 671–680, then proceed sequentially without revisiting earlier ranges.
