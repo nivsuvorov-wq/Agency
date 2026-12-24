@@ -1681,3 +1681,10 @@ The complete end-to-end execution map is now recorded in `docs/audits/KEY_OS_BUY
 ## AP-00 baseline correction (2026-12-13)
 
 For current main provenance and migration safety, use `docs/audits/KEY_OS_AP00_BASELINE_PROVENANCE_FREEZE_2026-12-13.md`. Dedicated catalogue, Buyer Matching v2, deal lifecycle and showing/property-link repositories remain donor-only/missing from main. Main already uses migration 020 for CRM history integrity; PR #168's catalogue migration 020 and registry cannot be imported as written. PR #145 donor contains duplicate prefixes 020–023; evolved phase2 donor also contains collisions 030 and 061. This correction supersedes any broader main-integration implication in this donor roadmap. No code or migration change is authorized.
+
+
+## Current-main startup-banner correction — 2026-12-24
+
+The prior current-main note stating that Event Core `server.mjs` still prints `INTERNAL_ONLY, not production approved` is superseded. Current source blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` prints that employee login, deferred MFA and CRM handlers are mounted, and labels the product “internal product, not production-ready, production use not approved”. Current repository/product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+This is a documentation status correction only. It does not alter the roadmap's feature dispositions, make any donor workflow operational, authorize production use, or change any source, schema, migration, route, permission or deployment resource.
