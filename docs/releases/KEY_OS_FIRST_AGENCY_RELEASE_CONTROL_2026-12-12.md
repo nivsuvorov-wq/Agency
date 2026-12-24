@@ -2575,3 +2575,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Changes made | Documentation-only. No application source, SQL, manifest, workflow, tests, PR, branch or ref changed. |
 | Next action | Continue remaining static documentation/configuration clusters and reconcile source/wiring claims. Do not repair or run the stale acceptance harness without explicit authorization. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (authentication and runtime configuration document reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide file/document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — not complete. |
+| Completed this batch | §§13.1G86–G88: source catalog/migration harness; architecture audit; employee authentication, D-04 trusted-principal boundary and runtime configuration. |
+| Updated documents | `docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md`; `docs/security/KEY_OS_D04_TRUSTED_PRINCIPAL_HTTP_BOUNDARY_PROPOSAL_2026-11-01.md`; inventory §13.1G88. Each update was re-read after write. |
+| Retained without edit | Employee auth implementation status already contains current-main reconciliation; provider evaluation and identity/session contract remain research/reference drafts; candidate security drafts remain candidate-only. |
+| Key policy facts | MFA deferred for all first-slice roles; password login issues normal server session; reserved MFA route returns 404. Login/CRM route source mounting is not runtime or production acceptance. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
+| Remaining open gates | Actual TLS/proxy topology and header stripping; exact production Origin; numeric session lifetimes; benchmarked Argon2id parameters; rate-limit thresholds/operations; secret provisioning/rotation; monitoring, backups/restore, incident response; HTTP/security acceptance. |
+| Changes made | Documentation-only. No application source, SQL, manifest, workflow, tests, PR, branch or ref changed. |
+| Next action | Continue with full identity/session trusted-principal contract, action-permission (D-05) documents and current API authorization evidence. No test execution or production changes. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
