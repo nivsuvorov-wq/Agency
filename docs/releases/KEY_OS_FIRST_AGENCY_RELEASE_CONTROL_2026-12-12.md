@@ -1207,3 +1207,16 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Disposition | Keep the assertion module as authored acceptance material; do not claim it is part of the current PostgreSQL acceptance run or that it passed. No test/runner/source code was changed. |
 | Next action | Continue PR #160 Compare API positions 161–180 in order. |
 | Acceptance | Static source read only. No tests, Actions, PostgreSQL, migration, runtime or deployment was run. |
+
+
+### Authoritative correction — 2026-12-24 (recheck of PR #160 positions 141–142 against exact current-main tree)
+
+| Field | Verified current-main state |
+|---|---|
+| Main SHA | `54bca4ec3c8047acfe2f24fbc441feadae5acf93` |
+| PostgreSQL acceptance harness | `tests/postgres-acceptance.mjs` blob `4f935ed6bea3e357f0158a14c481335d20df43a0`; imports `assertFirstManagerBootstrap` at line 12, creates the isolated bootstrap schema at line 2133 and invokes the assertion at line 2139. |
+| PostgreSQL runner | `scripts/run-postgres16-acceptance.mjs` blob `caf34606709823cc9efaa48b0b218e6ea974d9f1`; after safety preflight, it spawns `tests/postgres-acceptance.mjs`. |
+| Correct status | Positions 141–142 are integrated into the current PostgreSQL acceptance harness/runner. The previous correction claiming no import or invocation was incorrect and is superseded by this exact tree/blob and source read. The suite remains NOT_RUN in this inventory pass. |
+| MFA credential state | `employee-login-credential-reader.mjs` blob `c57135c6bb56d66fe4c52b3cc95a262f2be5a90a` still selects and returns `mfa_state` as `mfaState`. `employee-login-service.mjs` explicitly ignores that state under the 2026-12-12 owner policy; MFA remains deferred for every role. |
+| Changes made | Documentation-only correction to §13.1FV and this Release Control checkpoint. No source, tests, runner, SQL, manifest or runtime code changed. No acceptance, tests or Actions were run. |
+| Next action | Continue PR #160 Compare API positions 161–180. |
