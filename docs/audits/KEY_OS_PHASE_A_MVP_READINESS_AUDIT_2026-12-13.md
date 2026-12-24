@@ -370,3 +370,15 @@ A direct trigger review found missing TRUNCATE guards on the append-only donor t
 ### AP-01 database role separation blocker (2026-12-13)
 
 Static SQL review found no role/grant provisioning in the inspected main foundation or selected donor migrations. The Event Core server entrypoint uses one DATABASE_URL application pool and does not evidence a separate migration credential. The effective deployment grants remain unknown. Before AP-01 acceptance, establish a non-owner runtime role and a separate restricted migration role; deny runtime DDL, trigger disabling, role escalation and TRUNCATE; preserve append-only audit/history; inspect inherited/default privileges and run positive/negative probes using actual credentials. See AP-01 proposal §15.7. No SQL, grant or credential changes occurred.
+
+## Current-main reconciliation — 2026-12-24
+
+The Phase A readiness audit remains a historical 2026-12-13 assessment. Its statement that PR #160/#168 are donor-only and that the developer catalogue is missing from main is superseded by the subsequent merge and source reconciliation.
+
+- PR #160 (336 commits / 87 changed paths) and PR #168 (43 commits / 14 changed paths) are CLOSED / MERGED through octopus merge b6681b8cfafb1d1744c2ad120d2dc7727b3cf848. The current main branch is a descendant of this merge.
+- Current main contains employee authentication, first-slice CRM runtime/HTTP, catalogue repository/routes, buyer-matching integration and Local Admin catalogue/buyer-matching UI/proxy source.
+- Catalogue schema is registered as migration 023 in the contiguous 001–025 manifest. A manifest-backed migration runner and PostgreSQL 16 acceptance script are present. No migration or acceptance script was executed.
+- Local Admin remains LocalJsonRepository-backed by default unless Event Core proxy configuration is supplied. The presence of CRM/catalogue routes and UI source does not establish a configured deployment.
+- The catalogue's external availability fields are source-level data/observations, not a guarantee of current inventory or transaction availability.
+- Runtime, Node tests, PostgreSQL acceptance, browser/E2E, security and deployment acceptance remain NOT_RUN. The product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Use the current main implementation catalog, source manifest, PR consolidation register and Release Control §3C for present status. Keep the 2026-12-13 tables as historical provenance.
