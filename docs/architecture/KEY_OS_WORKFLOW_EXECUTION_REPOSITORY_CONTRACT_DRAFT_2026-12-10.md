@@ -381,3 +381,15 @@ Each provider operation's `reconciliationAdapter` descriptor pins both `signingK
 - Provider operation definitions may pin `executionAdapter`; these fields participate in the Provider Registry fingerprint and are copied into each execution snapshot.
 - Adapter outcomes normalize to `succeeded`, `failed` or `unknown`. Ambiguous transport outcomes remain unknown and require signed reconciliation. The contract does not invoke adapters, persist outcomes or schedule retries.
 - The adapter call must occur outside the database transaction after dispatch intent commit. Outcome persistence uses a fresh lease and execution revision. Exactly-once is not claimed.
+
+## Current-main reconciliation — 2026-12-24
+
+The branch label and original dates describe the donor implementation sequence. Current main contains the workflow execution repository, durable step/effect/wake-receipt source and corresponding tests, but these do not constitute an enabled workflow runtime:
+
+- The active Event Core manifest is still 001–025. Workflow migrations 053 and later donor migrations are deferred under sql/deferred/pr151/; no migration has been applied by this review.
+- Event Core remains the canonical owner of execution, steps, queue jobs, action effects and provider snapshots. Local Admin is not an alternate writer.
+- No crm.workflow.execute.v1 worker handler is registered; no provider adapter is invoked; KMS lifecycle administration, trusted administrative identity and production key rotation/recovery are not integrated.
+- The action executor contract authorizes provider calls only from committed durable dispatch intent. Ambiguous provider outcomes remain unknown and require signed reconciliation; exactly-once execution is not claimed.
+- Current main Implementation Catalog and Source Manifest are authoritative for source presence. Acceptance remains pending: no tests, Actions, PostgreSQL, runtime, browser, provider, KMS or deployment operation was run.
+
+**Disposition:** KEEP as a contract/reference for the current source foundations and remaining gates. Do not infer production workflow capability or activate deferred migrations from this document.
