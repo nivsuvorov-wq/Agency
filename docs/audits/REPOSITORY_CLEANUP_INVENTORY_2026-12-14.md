@@ -9849,3 +9849,17 @@ Release Control §13.1G158 is the authoritative work-order record for this pass.
 - Release Control sequence integrity remains unresolved: duplicate G149, duplicate G156, and non-monotonic placement of G156 after existing G157. No renumbering or history rewrite is authorized.
 - Disposition: KEEP historical evidence; UPDATE only status precedence where needed; no MERGE or DELETE decision; no code, branch, ref, PR, schema, policy, database, test or deployment change.
 
+
+
+## 13.1G159 — Root CI, package and environment configuration inventory (2026-12-24)
+
+Release Control §13.1G159 is authoritative for this configuration pass. Static review used the complete recursive main tree at baseline  eed19d99eadf18ee5b3844d645b55010f15fb196 (1,037 entries, tree not truncated).
+
+- Seven root workflows are present and use contents: read. The source-tree workflow is the primary Node 22.23.4/24/26 + PostgreSQL 16.15 digest-pinned acceptance matrix. No workflow was run.
+- Root source-tree CI remains statically blocked by the stale Event Core server lockfile checksum in releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256 (expected 5eba221a..., current hash previously measured 3cbada53...). The Event Core PostgreSQL acceptance harness also remains inconsistent with the active 001–025 manifest. Do not edit the sidecar or harness without explicit authorization; releases/internal changes trigger root CI.
+- The Event Core unit workflow is branch-scoped to feature/key-os-phase2-won-milestone-ui (branch still exists), uses npm install, and is not the main CI entry point. Finance, Local Admin auth UI, first-CRM-cycle and lead-assignment workflows have separate path scopes.
+- Event Core frontend package is explicitly a historical V46.8 localStorage prototype; Event Core server and Local Admin packages require Node >=22. Server scripts expose HTTP, tests, migration and bootstrap; no worker/scheduler scripts exist. Environment examples are placeholders/local-only; no real secrets or deployment values were accessed.
+- Local PostgreSQL compose files use floating postgres:16-alpine tags; CI uses pinned postgres:16.15 digest. Treat compose files as local helpers, not production or reproducible CI definitions.
+- Disposition: KEEP all workflows, package manifests, env examples, compose files and root config. Record blockers; no config, workflow, lockfile, sidecar or package file changed.
+
+No Actions, Node/npm, install, Docker, PostgreSQL, test, runtime, browser, secret, DB or deployment operation was run.
