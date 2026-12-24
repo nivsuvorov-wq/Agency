@@ -71,3 +71,37 @@ A compatibility plan must not expose unauthorized client data or employee identi
 - [ ] Owner reviews the residual risk before any legacy-field change is proposed.
 
 **Closure rule:** repository grep/search alone is insufficient. Issue #45 can close only after the real reporting, export, integration and operator environment has been checked by its accountable operators. This worksheet does not authorize any schema or production change.
+
+## Current-main legacy assignee field reconciliation — 2026-12-24 (G128)
+
+**Current source finding:** `key_leads.responsible_id` remains a legacy text column and is not read/written by current Event Core or Local Admin application source after lead creation. The current assignment/authorization path uses `responsible_user_id` exclusively. This is an in-repository source result only; it does not close Issue #45.
+
+- `001_init.sql` creates `responsible_id text NOT NULL DEFAULT ''` as part of the original lead schema.
+- `004_responsible_user_preflight.sql` reads legacy values and reports blank, UUID-shaped values matching a current user, unresolved UUIDs and non-UUID values. Its detail query includes lead IDs and legacy values and explicitly warns not to export the output outside the authorized review group.
+- `004_responsible_user_fk.sql` adds nullable `responsible_user_id uuid`, FK and index; it performs a one-time backfill only where the legacy value is a syntactically valid UUID matching an existing `key_users.id`. It does not update, normalize, null or drop `responsible_id`.
+- Targeted source search under Event Core `server/src` and Local Admin `src` returned no `responsible_id` references. Current lead scope, contact scope, filter/relation scope, deal scope, calendar and operations read models use `responsible_user_id`.
+- `lead-assignment-repository.mjs` changes the canonical UUID field `responsible_user_id`, increments `assignment_version`, writes append-only lead/task assignment history, command receipt and audit rows. It does not dual-write `responsible_id` and does not append workflow outbox rows.
+- Active migration 017 is present in the current manifest 001–025. It adds lead/task assignment versions, lead/task assignment history, command receipts and append-only guards. It does not alter or retire the legacy text column and does not itself wire an outbox producer.
+- Tests and historical spikes/docs retain `responsible_id` references as schema fixtures, migration compatibility evidence and assertions; these are not current application runtime consumers.
+
+### External consumer register remains unverified
+
+The worksheet categories—BI/dashboard, scheduled reports, spreadsheets/manual import, CSV/XLSX exports, warehouse/mart, integrations/webhooks, scripts/automation, ad-hoc SQL/saved queries and operator procedures—remain **NOT CHECKED OUTSIDE THE REPOSITORY**. No accountable external operator, exact query/API, refresh cadence, current-vs-historical representation or validation evidence has been recorded. Do not mark any category “none” based on repository search.
+
+**Issue #45 remains OPEN.** Its acceptance requires checks by the actual reporting/export/integration/operator owners. Until then preserve `responsible_id` byte-for-byte: no dual-write, type/default/nullability change, repurpose, repeat backfill, nulling or drop. Current Event Core may continue to use `responsible_user_id` under its separate approved migration/route gates.
+
+### External consumer category status as of 2026-12-24
+
+| Category | Status | Evidence required to close |
+|---|---|---|
+| BI / dashboards | NOT CHECKED OUTSIDE REPOSITORY | Named BI owner, semantic model/query and field representation. |
+| Scheduled reports | NOT CHECKED OUTSIDE REPOSITORY | Named report owner, schedule, source query and current/historical semantics. |
+| Spreadsheet / manual import | NOT CHECKED OUTSIDE REPOSITORY | Named process/operator, workbook mapping and refresh procedure. |
+| CSV / XLSX export | NOT CHECKED OUTSIDE REPOSITORY | Named exporter/consumer, exported columns and downstream handling. |
+| Data warehouse / mart | NOT CHECKED OUTSIDE REPOSITORY | Named data owner, lineage, model/query and snapshot cadence. |
+| Integration / webhook | NOT CHECKED OUTSIDE REPOSITORY | Provider/system owner, payload contract and field mapping. |
+| Script / automation | NOT CHECKED OUTSIDE REPOSITORY | Operator/service owner, script source and execution schedule. |
+| Ad-hoc SQL / saved query | NOT CHECKED OUTSIDE REPOSITORY | DBA/analyst owner, saved query inventory and dependencies. |
+| Operator procedure | NOT CHECKED OUTSIDE REPOSITORY | Process owner, runbook and manual field interpretation. |
+
+These are explicit unknowns, not evidence that a consumer exists or does not exist. Issue #45 remains OPEN; repository source search cannot satisfy its external acceptance criteria.
