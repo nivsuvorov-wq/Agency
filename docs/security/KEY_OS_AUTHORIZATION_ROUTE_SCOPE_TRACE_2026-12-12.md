@@ -189,3 +189,17 @@ Current main composes employee login and CRM handlers in the internal Event Core
 The D-05 owner-approved action policy and subsequent catalogue/Buyer Matching decisions remain the authority for capability grants. This trace is not a blanket grant: route presence, BFF allowlisting and UI callsites do not independently confer permission. Repository/SQL scope and field projection remain independent requirements. Existing open items—including FIELD-05 developer contact visibility, non-uploader attachment deletion, free-text content/retention, calendar read policy and analytics/KPI/reporting read scope—remain unresolved unless a later owner decision and source reconciliation explicitly closes them.
 
 MFA is deferred for all first-slice roles; the reserved MFA route returns 404. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Tests remain NOT_RUN; no runtime, browser, database, migration or deployment acceptance is claimed by this addendum.
+
+
+## 13. Current-main route and lifecycle correction — 2026-12-24
+
+**Current-main baseline before this documentation batch:** `7c42ee58ca308a209697faf8ed64772cd9f53f5f`. The 76 BFF patterns / 125 UI callsite occurrences and “CRM unmounted” statements in §§11–12 describe older candidate snapshots and are superseded for current source status.
+
+- Current Local Admin BFF has 15 explicit CRM route patterns; Local Admin `app.js` has 17 direct `crmRequest()` call sites (18 textual occurrences including the helper declaration). Current Event Core `crm-http.mjs` handles the first-slice route families only.
+- Current Event Core entrypoint source-mounts employee login and CRM handlers. This does not prove a running process, protected HTTP reachability, PostgreSQL acceptance or production safety.
+- Current first-slice route scope excludes calendar, attachments, deal documents, finance and other advanced route families. Historical route-family audits must not be interpreted as available endpoints.
+- Lead list/detail are currently role-branched and repository-scoped. The `lead.read.assigned` / `lead.read.agency` action keys exist in `authz.mjs` but are not invoked by current `crm-http.mjs`; PR #209 is an unmerged draft for that named-action gap.
+- Logout and CSRF restoration after browser reload are not wired in current main. The logout module and tests are isolated; the CSRF token remains in-memory only. MFA is deferred for every role.
+- FIELD-05 developer phone/email visibility, free-text handling/retention, complete native-field projection, and exhaustive per-route query/body/response negative coverage remain open. No policy expansion is inferred.
+
+No tests, Actions, server, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
