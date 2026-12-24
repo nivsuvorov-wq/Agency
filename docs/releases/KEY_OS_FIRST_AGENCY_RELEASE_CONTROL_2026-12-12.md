@@ -1023,3 +1023,17 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 41–60, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — PR #160 commits 1–20
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide inventory and main reconciliation |
+| State | ACTIVE |
+| Last completed step | Classified PR #160 commit positions 1–20 in inventory §13.1FO. |
+| Evidence | Compare API pages 1–2; all 20 commit metadata/diffs; current main Argon2 adapter, employee credential repository, package/lockfile, migration 015 and source-tree CI workflow. |
+| Key findings | Argon2id dependency/adapter/credential persistence and native acceptance test are present in main. Migration 015 is registered. Temporary bootstrap workflows and debug instrumentation were removed in the donor sequence; the surviving source-tree CI verifies the committed lockfile checksum and includes the runtime acceptance command. |
+| Verification | Static source review only. No tests, npm install, Actions, database, migration, runtime or deployment was run. |
+| Next action | Inventory PR #160 positions 21–40 from Compare API pages 3–4; continue sequentially through all 336 commits. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no database/migrations; no runtime, browser or deployment; no branch/ref deletion. RC-0.3 remains DEFERRED BY OWNER. |
