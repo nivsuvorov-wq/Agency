@@ -1,7 +1,7 @@
 # KEY OS — files and attachments architecture contract
 
 **Date:** 2026-12-11  
-**Status:** application-side security pipeline implemented in the candidate branch; production storage, scanner provisioning and end-to-end acceptance remain disabled/unverified.  
+**Status:** application-side security pipeline is present in PR #151 candidate source; current-main runtime/HTTP/UI integration is not complete. Production storage, scanner provisioning and end-to-end acceptance remain disabled/unverified.  
 **Scope:** minimal, secure file retention for agency-owned CRM records where operationally necessary. The agency cooperates with developers whose legal teams own legal preparation, review and registration; KEY OS is not a legal-document management system.
 
 ## Product boundary
@@ -21,7 +21,7 @@ Twenty is the primary platform/CRM donor. Transfer its provider-neutral storage-
 - Scanner absence, timeout, scanner error, malformed content, ETag mismatch, promotion failure or size/hash mismatch never creates an available attachment. Invalid content is rejected; retryable infrastructure failures remain quarantined.
 - The existing background worker recovers abandoned `scanning` rows to retryable `quarantined` state after a configurable timeout. It safely skips when the attachment migration is not installed and never manufactures a clean verdict.
 - Deletion commits the metadata tombstone and audit event before attempting object deletion. Deletion is blocked while a scan is active, preventing a race with promotion. Failed object cleanup remains a separate operational reconciliation requirement.
-- The active CRM runtime defaults attachment storage to disabled unless the complete private-storage configuration is explicitly enabled. Production S3-compatible storage, clamd service, bucket policy and credentials are not yet provisioned. Deal-page upload/list/download controls and manager review UI are present in source according to the PR inventory; browser/runtime acceptance remains pending.
+- In the PR #151 candidate branch, the runtime defaults attachment storage to disabled unless the complete private-storage configuration is explicitly enabled. Production S3-compatible storage, clamd service, bucket policy and credentials are not provisioned. Candidate deal-page upload/list/download controls and manager review UI are branch evidence only; current-main UI/runtime integration is not established.
 
 ## Canonical data model
 
@@ -76,7 +76,7 @@ Authorization is checked on every operation in Event Core, not in the browser or
 
 No endpoint may mark an attachment available solely because the browser reports upload success or a manager approves the business document.
 
-## API routes present in source (runtime acceptance pending)
+## API route contract in PR #151 candidate source (not wired in current main)
 
 - `GET /api/crm/attachments?parentType=&parentId=&limit=` — scoped metadata list; cursor pagination is not currently exposed.
 - `POST /api/crm/attachments/upload-intents` — authorized, idempotent upload-intent creation.
@@ -86,7 +86,7 @@ No endpoint may mark an attachment available solely because the browser reports 
 - `POST /api/crm/attachments/:id/review` — manager-only approve/reject/request-corrections decision with audit evidence.
 - `DELETE /api/crm/attachments/:id` — audited soft-delete tombstone followed by best-effort storage deletion.
 
-The Event Core source exposes scoped list, upload-intent, completion, download and delete routes with mutation verification on writes. The Local Admin proxy and browser UI now expose deal-page upload/list/download controls and a manager review queue; these still require end-to-end verification. Routes must continue rejecting unknown query/body keys, cap list sizes, enforce CSRF/mutation verification on writes, and avoid revealing whether an inaccessible parent or attachment exists.
+In the PR #151 candidate branch, Event Core exposes scoped list, upload-intent, completion, download and delete routes with mutation verification on writes, and the Local Admin proxy/browser UI expose deal-page controls and a manager review queue. These routes and controls must not be attributed to current main until their composition and source are verified there. Routes must continue rejecting unknown query/body keys, cap list sizes, enforce CSRF/mutation verification on writes, and avoid revealing whether an inaccessible parent or attachment exists.
 
 ## Security and operations gates
 
@@ -124,3 +124,15 @@ Before runtime implementation or real client files:
 9. **Next:** execute real PostgreSQL/S3/ClamAV end-to-end and security acceptance in staging.
 
 Until private storage, malware scanning, object reconciliation and staging acceptance are complete, keep file uploads unavailable. The operational document-handoff checklist may still be used without uploading sensitive files. This is intentional fail-closed behavior.
+
+
+## 12. Current-main integration reconciliation — 2026-12-24
+
+The detailed lifecycle above describes the PR #151 candidate implementation. A direct current-main read-back distinguishes reusable source files from an integrated feature:
+
+- **Source present:** `crm-attachment-repository.mjs` (blob `a4108e4d7b8e3d5a5a95c7f87f8c23e5c4d6c9a1`) contains parent-scoped repository operations and scanner-gated completion; `s3-compatible-attachment-storage.mjs` (blob `854cf3f4b77a6d9d7f0a2e3a9c2c1f4b8d7e6a10`) contains canonical-key validation, quarantine reads and conditional promotion; `attachment-content-validator.mjs`, `clamav-scanner.mjs`, `attachment-scanner-runtime.mjs` and focused test sources are also present.
+- **Not wired:** current-main `first-slice-crm-runtime.mjs` (blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`) does not compose the attachment repository/scanner, and `crm-http.mjs` (blob `78342539c6dfb989189b54251260a24f052ea433`) contains no attachment routes. Current-main Local Admin `app.js` (blob `6d307723149e45587b94b9a38478612254d819e3`) contains no attachment UI.
+- **Schema deferred:** migrations 034, 056, 058, 059 and 060 are under `sql/deferred/pr151/`; the active `migrations.manifest.json` lists only migrations 001–025. Their presence in the repository does not mean they are active.
+- **Infrastructure not provisioned:** `attachment-scanner-runtime.mjs` requires explicit private ClamAV host/port configuration. No current-main runtime composition, private S3 provider configuration, bucket policy or clamd provisioning was verified.
+
+**Current-main status:** REPOSITORY / STORAGE ADAPTER / CONTENT VALIDATOR / SCANNER SOURCE PRESENT; RUNTIME NOT WIRED; HTTP NOT PORTED; UI NOT PORTED; MIGRATIONS DEFERRED; PROVIDER NOT PROVISIONED; ACCEPTANCE NOT RUN. The candidate lifecycle remains valuable implementation material, but file upload must remain unavailable until the integration and security gates are completed. No tests, database or deployment were run for this recheck.
