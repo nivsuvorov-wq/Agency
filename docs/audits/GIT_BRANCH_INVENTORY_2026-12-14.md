@@ -601,3 +601,44 @@ Both point to `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`. Keep both names for pr
 ### Live-count correction
 
 Current snapshot: 240 refs / 237 unique SHAs; 200 PRs (136 merged, 63 closed-unmerged, 1 open); 193 local PR-head refs; 47 unlinked refs (22 backups, 25 non-backup). This corrects the older G176-era count of 47 closed-unmerged PR heads. No ref was deleted, force-pushed, rebased or merged.
+
+
+## 13.1G192 — seven new reconciliation refs and current PR/branch counts (2026-12-25)
+
+### Live counts
+
+| Measure | Current |
+|---|---:|
+| Branch refs / unique head SHAs | 240 / 237 |
+| PRs | 200 |
+| Open / merged / closed-unmerged PRs | 1 / 136 / 63 |
+| Unique PR-head refs | 193 (1 open, 129 merged, 63 closed-unmerged) |
+| Unique PR-base refs | 22 |
+| Refs with no PR-head association | 47 (22 backups, 25 non-backup) |
+| Refs with neither PR-head nor PR-base association | 44 (22 backups, 22 non-backup) |
+| Unique merged-PR head refs still exactly at merged SHA | 126 of 129 |
+
+All PR head/base refs resolve to local branch refs. The three merged-head refs that moved after merge are `main`, `feature/key-os-twenty-workspace-foundation` (#145), and `security/voice-proxy-boundary-2026-10-31` (#10). No deletion is authorized by this count.
+
+### Seven refs added after the 233-row baseline
+
+| Branch | Head SHA | PR / state | Main comparison | Candidate comparison | Disposition |
+|---|---|---|---:|---:|---|
+| `reconcile/ap01-calendar-showing-current-main-2026-12-25` | `bd7543eed5625ea3f8723b316a1dcc653211e491` | #214 closed-unmerged | 73 / 24 / 58 files | 73 / 36 / 58 files | 47 blobs identical to #213, 11 differ, no missing paths; superseded candidate, preserve |
+| `reconcile/ap01-stack-current-main-2026-12-25-g182` | `41c42ae3c2540ecc07b880fadc35ead6fea79de6` | #213 open/Draft | 24 / 13 / 60 files | identical | Sole active candidate; keep |
+| `reconcile/pr180-sparse-ledger-current-main-2026-12-25` | `d0ec96754814f20c6a4d27045fbe3ef80ff7a494` | #212 closed-unmerged | 2 / 28 / 2 files | 2 / 40 / 2 files | Superseded donor; preserve |
+| `reconcile/pr180-sparse-migration-ledger-2026-12-25` | `0689890c1b72df20013c52dae342e0d8f1ce9b42` | no PR | 2 / 28 / 2 files | 2 / 40 / 2 files | Donor provenance; preserve |
+| `reconcile/pr192-buyer-matching-hardening-2026-12-25` | `d3a84113e6dd3efbadcc2049a7d9d913473392a8` | #211 closed-unmerged | 8 / 30 / 8 files | 8 / 42 / 8 files | Superseded donor; preserve |
+| `reconcile/pr209-approved-read-projections-2026-12-25` | `44f249aed1c4523294d163616566268bf2f56408` | #210 closed-unmerged | 9 / 32 / 7 files | 9 / 44 / 7 files | Superseded donor; preserve |
+| `reconcile/pr209-pr192-buyer-matching-2026-12-25` | `3dfe6340e4438fc065a293d48b148578134e8606` | no PR | 8 / 32 / 7 files | 8 / 44 / 7 files | Combined donor provenance; preserve |
+
+Compare columns are ahead / behind / changed paths. PR #214 has no unique path absent from #213; its 11 differing blobs are superseded versions. The #210/#211/#212 code is represented in #213; donor branches remain for provenance.
+
+### Duplicate branch-head SHA groups
+
+There are three duplicate-SHA groups across all 240 refs:
+1. `a89fae5b59904e1966e12a7aa82e78404bbfd518`: `backup/final-integration-state-2026-12-13-v2` + `integration/mvp-code-2026-12-13`.
+2. `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`: `backup/post-auth-foundation-integration-2026-12-13` + `backup/pre-crm-runtime-integration-2026-12-13`.
+3. `7a1d21498d91b272fccec1f797634e303dfea502`: `backup/pre-integration-docs-branch-2026-12-13` + `docs/key-os-crm-permission-sales-contract-2026-12-13`.
+
+The earlier G191 backup-only statement remains correct: 22 backup refs resolve to 21 unique SHAs, and every backup head is an ancestor of both main and #213. The three groups above describe all duplicate SHAs repository-wide.

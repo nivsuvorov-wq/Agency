@@ -4790,3 +4790,21 @@ Next active item: BRANCH-SYNC-04 — reconcile documentation/architecture and is
 Snapshot: main `dd49777737f65afcb07594ef087c36a781f21549`; candidate PR #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 11 behind / 60 changed paths. PR #213 remains Draft.
 
 Next active item: BRANCH-SYNC-05 — reconcile the remaining PR-linked branch refs whose tips have advanced after their PR merge/closure, using the existing provenance register. Preserve all refs and review exact tree deltas before any mutation.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G192: BRANCH-SYNC-05 / reconcile-ref delta)
+
+Live REST refresh confirms 240 branch refs / 237 unique SHAs and 200 PRs: 1 open (#213), 136 merged, 63 closed-unmerged. There are 193 unique PR-head refs and 22 unique PR-base refs; all head/base refs are local. 47 refs have no PR-head association (22 backups, 25 non-backup); 44 have neither head nor base association (22 backups, 22 non-backup).
+
+The seven refs absent from the older 233-row inventory are now mapped in §13.1G192. They are the #210–#214 reconciliation branches plus two unlinked donor snapshots. #213 is the only open PR. #214's 58 changed paths are all present in #213: 47 blobs are identical, 11 are different, and no path is missing. The differing paths are later candidate versions in migration runner, Buyer Matching/CRM tests, Local Admin UI and documentation; no unique path from #214 needs to be restored. #210/#211/#212 are closed superseded donors; the two unlinked reconcile refs remain provenance only.
+
+Three duplicate-head SHA groups exist across all refs:
+- `a89fae5b59904e1966e12a7aa82e78404bbfd518`: `backup/final-integration-state-2026-12-13-v2` and `integration/mvp-code-2026-12-13`.
+- `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`: `backup/post-auth-foundation-integration-2026-12-13` and `backup/pre-crm-runtime-integration-2026-12-13`.
+- `7a1d21498d91b272fccec1f797634e303dfea502`: `backup/pre-integration-docs-branch-2026-12-13` and `docs/key-os-crm-permission-sales-contract-2026-12-13`.
+
+Merged-PR head inventory: 129 unique branch refs; 126 still exactly match their merged PR head SHA. Three refs moved after merge: `main`, `feature/key-os-twenty-workspace-foundation` (#145), and `security/voice-proxy-boundary-2026-10-31` (#10). No deletion was performed.
+
+Snapshot: main `431d941d47abffd27ed1b42632838b4aed6cc283`; candidate #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 13 behind / 60 changed paths. PR #213 remains Draft. No branch refs changed.
+
+Next: inspect only the two merged-PR branches whose tips advanced after merge (#145 and #10), then continue closed-unmerged PR-head reconciliation. Preserve all refs; no force-push, rebase or deletion.
