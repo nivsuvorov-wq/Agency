@@ -677,3 +677,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / POSTGRES ACCEPTANCE ABSENT / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN. Do not wire or enable the scanner as part of this inventory item. Resolve env naming and stale documentation only in a bounded documentation/configuration reconciliation. Positions 531–717 remain. |
 | Next action | Inventory global PR #151 commit positions 531–540 from Compare API page 9, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+## Session checkpoint — PR #151 positions 501–510
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 501–510 in §13.1ER. Positions 491–500 are in §13.1EQ; 481–490 in §13.1EP. |
+| Evidence examined | Compare API page 51; all ten commit diffs; current-main Event Core server/runtime/repository/scanner source and active migration manifest. |
+| Changes made | Added §13.1ER to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Positions 504–509 add candidate ClamAV scanning, storage read/promotion and scan-gated repository lifecycle. Position 510 only injects an optional scanner into a runtime factory; it does not provision/configure a scanner in the server entrypoint. Current main has scanner/content-validation source but active runtime composition is still absent; migration 058 is not in the active manifest. |
+| Dispositions | Merge duplicate audit and roadmap additions (501/502); keep semantic correction (503); keep scanner/storage/repository code and tests as candidate work; postpone migration 058; keep 510 as incomplete wiring only. |
+| Verification | Static source/diff inspection only. No tests, Actions, database, migrations, scanner service, storage provider, browser or runtime was run. |
+| Next action | Inventory global PR #151 positions 511–520 from Compare API page 52, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
