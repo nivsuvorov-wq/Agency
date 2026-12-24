@@ -1,7 +1,7 @@
 {
   "project": "KEY OS Local Admin",
   "version": "0.1.0-internal",
-  "status": "INTERNAL_ONLY",
+  "status": "PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY",
   "role": "browser UI and loopback-only BFF; not canonical CRM backend",
   "environment": "localhost-only",
   "productionConnected": false,
@@ -46,8 +46,16 @@
       "GET|POST /api/crm/catalog/{developers|projects|properties}",
       "PATCH /api/crm/catalog/{developers|projects|properties}/:id"
     ],
-    "currentServerRouterGap": "src/server.mjs crmRoute gate does not include /api/crm/catalog/* even though proxy module allowlist and public/app.js callsites do",
-    "contactsApi": "not proxied"
+    "contactsApi": "not proxied",
+    "currentServerRouterStatus": "Resolved in current main: src/server.mjs crmRoute gate includes /api/crm/catalog/* (source blob c8ed169b618a1cb29562671b5e221e1fff5419f5).",
+    "logout": "not proxied; no /api/auth/logout route",
+    "csrfRestore": "not implemented; CSRF token is in-memory only"
   },
-  "releaseGate": "INTERNAL_ONLY; runtime, PostgreSQL, browser, security and deployment acceptance required"
+  "releaseGate": "PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; runtime, PostgreSQL, browser, security, logout/session lifecycle, backup/restore and deployment acceptance required",
+  "authLifecycle": {
+    "login": "source-mounted in Event Core and proxied by Local Admin",
+    "mfa": "deferred for all first-slice roles; Event Core reserved route returns 404 mfa_deferred; BFF does not proxy MFA",
+    "logout": "not wired in Event Core HTTP, Local Admin BFF or UI",
+    "sessionRestore": "not implemented; no CSRF cookie/reload rehydration"
+  }
 }
