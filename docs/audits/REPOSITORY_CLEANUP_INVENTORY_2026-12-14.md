@@ -10073,3 +10073,29 @@ Release Control §13.1G171 is authoritative.
 
 Disposition: KEEP source/security evidence; UPDATE the two stale document boundaries only. No code, route, field, policy, permission, test, SQL, database or deployment change.
 
+
+
+## 13.1G172 — Consolidated dispositions for reviewed repository families (2026-12-24)
+
+Release Control §13.1G172 is the authoritative work-order checkpoint. This is a partial matrix for families reviewed in G156–G171, not a declaration that the full repository inventory is complete.
+
+| Family | Disposition | Boundary |
+|---|---|---|
+| Release Control / Implementation Catalog / Source Manifest | KEEP | One work-order authority, one source/wiring authority, one dated machine-readable snapshot. |
+| Branch / PR / cleanup inventories | KEEP | Historical and live metadata separated; no destructive ref/PR operation. |
+| Historical audits / recovery / acceptance | KEEP; UPDATE status addenda only | Branch findings remain dated; Gate A not executed; historical PASS remains exact-SHA only. |
+| README / AGENTS / CONTRIBUTING / docs INDEX / Working Agreement | KEEP | Authority map and checked links consistent. |
+| Project Context Passport | UPDATE | Current-main source-presence versus runtime clarification already added. |
+| Archive workflows / branch manifest / evidence / checksum sidecars | KEEP | Historical provenance only; no reactivation or evidence overwrite. Lockfile sidecar remains stale. |
+| Spikes / platform proposals | KEEP; POSTPONE promotion | No source promotion, platform choice or migration approved. |
+| Candidate scripts and package/config | KEEP; POSTPONE repair | Avoid side-effecting baseline/build/bootstrap/migration scripts; retain known harness and target-guard blockers. |
+| Local Admin historical docs | KEEP | Old standalone sandbox/Postgres design, not current Event Core/BFF architecture. |
+| Deferred SQL and PR donor registry | KEEP; POSTPONE promotion/deletion | 70 entries with colliding prefixes; active manifest 001–025 is sole sequence. |
+| Event Core / Local Admin source and tests | KEEP | Uncomposed modules are source-only; tests classified by evidence level. Five stale default-suite tests await authorized reconciliation. |
+| Security and route matrices | KEEP; UPDATE status precedence | Read-action wiring gaps and FIELD-04/05/free-text/attachment deletion decisions remain open. |
+| MERGE / DELETE | NONE APPROVED | No deletion or content merge in reviewed families; dependency/provenance checks precede any removal. |
+
+Release Control sequence contains historical duplicate G149, G156 and G162 headings; G157 and G161 pre-existed the later checkpoints. No renumbering or rewrite is authorized.
+
+This matrix covers only reviewed families. G173 continues the remaining Event Core/Local Admin source, tests and UI inventory; the final repository-wide disposition remains pending.
+
