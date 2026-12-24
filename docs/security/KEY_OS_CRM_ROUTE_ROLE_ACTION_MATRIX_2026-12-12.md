@@ -213,3 +213,14 @@ Current Event Core `server.mjs` composes employee login and the first-slice CRM 
 
 For current caller-level evidence use [Local Admin ↔ Event Core Route Contract Matrix](../audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md). For current source-level negative-test and policy gaps use [Authorization Negative-Test Inventory](KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md).
 
+## Current-main route inventory correction — generic records and relations (2026-12-24, G134)
+
+The earlier route table rows for `GET /api/crm/leads/:id/relations`, `GET /api/crm/contacts?q=...`, `GET /api/crm/contacts/:id/leads`, generic `/api/crm/records` list/detail/columns/relations and generic contact/task PATCH are **HISTORICAL FEATURE-BRANCH SOURCE CLAIMS**, not routes in the current first-slice main handler.
+
+Current-main verification:
+- `server.mjs` composes `createFirstSliceCrmRuntime`; the runtime does not instantiate the generic record, lead-relation or record-relation repositories.
+- Current `crm-http.mjs` has no dispatch for the route families above; `/api/crm/contacts` returns 404, and only the agent-scoped direct contact detail path exists.
+- Current Local Admin BFF allowlist and authenticated UI do not expose/call those routes.
+- Relation DDL `022_object_relation_metadata.sql` and `023_record_relations.sql` remains under `sql/deferred/pr151/`, not the active 001–025 migration manifest.
+
+Do not use the historical SOURCE_TRACED labels in §2 as current-main route evidence. For current route and caller status, the current-main corrections in the implementation catalog, route contract matrix and caller matrix control. Generic record/relation routes remain NOT CURRENT-MAIN / NOT MOUNTED / NOT ACCEPTED. No routes, permissions or source were changed.
