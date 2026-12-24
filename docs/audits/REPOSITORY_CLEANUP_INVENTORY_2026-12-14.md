@@ -9656,3 +9656,33 @@ Keep the repositories, metadata helpers, tests and deferred SQL as isolated sour
 **Acceptance boundary:** static current-main source, manifest and document review only. No tests/Actions, runtime, browser, PostgreSQL, migration/preflight, real contact data, route/BFF/UI/policy change, deployment, PR/branch/ref mutation or deletion was performed.
 
 **Inventory integrity:** G132 and G133 were already present on current main before this pass. This section follows G133 and does not renumber prior entries.
+
+
+## 13.1G135. Saved-view persistence, object-capability registries and metadata write contracts — current-main boundary (2026-12-24)
+
+**Scope:** reconcile the current lead list query, saved-view repository, object-capability registry v1/v2, client-safe metadata projection, metadata write trace, feature transfer plan and current capability register. Static source/document review only.
+
+| Artifact / capability | Current-main evidence | Disposition |
+|---|---|---|
+| Lead list query | `GET /api/crm/leads` accepts only `limit` and `before`; no `viewId`, search, filter, sort or group parameters. It provides bounded agent-assigned vs manager-agency pagination. | **FIRST-SLICE PAGINATION ONLY**. |
+| Saved-view repository | `crm-saved-view-repository.mjs` is source-present but not imported by `first-slice-crm-runtime.mjs`; no saved-view HTTP/BFF route or Local Admin caller exists. | **SOURCE ONLY / NOT_MOUNTED**. |
+| Global search/filter engine | `crm-global-search-repository.mjs` and generic filter-group/query modules are source-present but not composed or routed. | **SOURCE ONLY / NOT_MOUNTED**. |
+| Object Capability Registry v1/v2 | Both modules are source-present; v2 derives metadata from adapter contracts but has no consumer. No canonical registry version is selected. | **SOURCE ONLY / NO CANONICAL CONSUMER**. |
+| Client metadata projection | `object-capability-client-metadata-v2.mjs` is a pure projection that omits adapter IDs and authorization/role/scope details; it is not an HTTP endpoint and is not consumed by Local Admin. | **SOURCE ONLY / NOT_EXPOSED**. |
+| Metadata and record-page writes | Object-field metadata, custom-value, page-layout and widget-config repositories are not composed into current runtime; CRM HTTP, BFF and app.js have no matching routes/UI. | **SOURCE ONLY / NOT_MOUNTED**. |
+| Metadata Write Contract Trace | Its MATCHED rows use feature-branch SHAs. Updated to clarify branch-only provenance and current-main absence of routes/UI. | **UPDATED**; commit `77d941c21a2deb169c40766c80851a050ebe4239`; blob `a4672e6679fdff0a1d47fe238a5d333df2680467`; re-fetched and verified. |
+| Master Capability Register ADM-01 | Corrected to SOURCE_PRESENT / CONTRACT_ONLY / NOT_MOUNTED / NOT_RELEASE_ACCEPTED. | **UPDATED**; commit `941b01449ef6e51999a015854dcf3689a6f4792c`; blob `c664aa0b1c0029ba870e7ac82d57d42dc54441d6`; re-fetched and verified. |
+| Main Implementation Catalog | Added explicit registry/metadata route and consumer boundary. | **UPDATED**; commit `c07284bb89ccd25d10d428b253a4a0046b67698c`; blob `705d33860958cb5d66b506d7f71cd11e25c40b82`; re-fetched and verified. |
+| Twenty Feature Transfer Plan | Branch-era claims for persistent saved views, metadata writes, generic record pages/widgets and generic list/query routes are not current-main capabilities. | **UPDATED**; commit `fe2bb8933f4b6389d656ce344bc13a78a433cbd6`; blob `cfee24b4b1eda8d8bd412b277e971c274658bdf4`; re-fetched and verified. |
+| Object Capability Registry v2 Implementation | Already states v2 has no consumer, no HTTP/Local Admin wiring, no authorization data and tests authored but NOT_RUN. | **KEEP / CURRENT-MAIN BOUNDARY ALREADY PRESENT**. |
+| Donor-to-Implementation Register / Main Source Manifest | Current note keeps v2 as safe metadata projection not wired; source manifest marks advanced search/saved views/metadata/record pages SOURCE_ONLY_NOT_MOUNTED. | **KEEP / STATUS ALREADY ACCURATE**. |
+
+### Consolidated disposition
+
+The feature-branch transfer plan and metadata write trace must not be used as evidence that saved views, generic search, metadata editing or record-page configuration are available on current main. The active application has only bounded lead pagination; registry v1/v2 and related repositories remain dormant source. Registry metadata does not grant authorization. Keep the sources and design docs; do not wire a registry, expose metadata routes or implement saved-view persistence without an owner-approved product scope, canonical version, field/role policy, route/BFF/UI parity and acceptance plan.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, runtime, browser, database, migration, route, BFF, UI, registry selection, permission or data change was performed. No PR, branch, ref or object was changed or deleted.
+
+**Disposition:** KEEP the registry/repository/design sources as dormant implementation material; UPDATE the metadata write trace, ADM-01 register, main implementation catalog and feature transfer plan. Advanced CRM search/saved views/metadata/record pages remain **SOURCE_ONLY / NOT_MOUNTED / NOT_ACCEPTED**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+**Inventory integrity note:** G134 covers generic record browser and relation runtime. This entry isolates the separate saved-view/metadata-registry contracts and uses the next unoccupied identifier, §13.1G135.
