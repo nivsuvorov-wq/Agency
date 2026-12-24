@@ -9455,3 +9455,27 @@ Relevant source identities re-fetched: CFO snapshot parser `a33bda3d18fdb08828a3
 **Disposition:** KEEP these narrow source helpers as design/review primitives; do not describe them as user-level import, general CRM portability, or finance integration. No code, schema, credentials, provider, data or route was changed.
 
 **Acceptance boundary:** static source/README review only. No tests, parser invocation, bank API, S3, storage, network, database, migration, import, export, payment, reconciliation or deployment.
+
+## 13.1G128. Legacy lead assignee field, assignment migration and external-consumer compatibility — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile `responsible_id` schema/preflight/backfill, `responsible_user_id` application readers/writers, active migration 017, assignment runtime/HTTP/BFF wiring, stale schema/assignment inventories and Issue #45 external evidence. Static source/document review only.
+
+| Layer | Current-main evidence | Disposition |
+|---|---|---|
+| Legacy schema | Migration 001 defines `key_leads.responsible_id text NOT NULL DEFAULT ''`. | **PRESERVE UNCHANGED**. |
+| Legacy preflight | Migration 004 preflight classifies blank, matching UUID, unresolved UUID and non-UUID values; detail query returns lead ID + legacy value and warns against unauthorized export. | **READ-ONLY / SENSITIVE OUTPUT**. |
+| Canonical UUID field | Migration 004 adds nullable `responsible_user_id uuid`, FK and index; one-time backfill only for valid UUIDs matching existing `key_users.id`. Original legacy field is not changed. | **CANONICAL CURRENT ASSIGNEE FIELD**. |
+| Application source references | Targeted source search under Event Core `server/src` and Local Admin `src` returned no `responsible_id` references. Current lead/contact/filter/relation/deal/calendar/operations scopes read `responsible_user_id`. | **NO LEGACY RUNTIME READ/WRITE FOUND**; search is repo-only. |
+| Assignment command | Current repository updates `responsible_user_id` and task `assigned_to`; writes assignment history, idempotency receipt and audit rows. It does not dual-write legacy `responsible_id` and does not append workflow outbox rows. | **SOURCE PRESENT / COMPOSED**. |
+| Migration 017 | Active manifest 001–025 includes 017. It adds lead/task assignment versions, lead/task history, command receipts and append-only guards. | **ACTIVE SCHEMA ASSET**; does not retire legacy field. |
+| HTTP/runtime/BFF | First-slice runtime composes assignment runtime; Event Core server mounts CRM handler; CRM HTTP exposes GET/POST assignment route; Local Admin BFF allowlists it. | **SOURCE ROUTE PRESENT / ACCEPTANCE NOT ESTABLISHED**. |
+| Historical schema reconciliation | Older doc incorrectly says assignment migration/tables are absent and assignment command appends workflow outbox. Both claims are superseded by current source/migration evidence. | **CORRECTED WITH CURRENT-MAIN ADDENDUM**. |
+| External consumers | Issue #45 remains OPEN; worksheet categories for BI, reports, spreadsheets, exports, warehouse, integrations, scripts, SQL and operator procedures have no accountable external checks/evidence. | **UNVERIFIED / HARD COMPATIBILITY GATE**. |
+
+### Consolidated disposition
+
+The current application uses `responsible_user_id` for assignment and authorization. The legacy `responsible_id` field remains in the original schema and is used only by the 004 read-only preflight and one-time backfill path in the inspected canonical migration chain; no current application runtime read/write was found. Assignment migration 017 is active and assignment command/runtime/HTTP/BFF source is present. The command writes UUID assignee, assignment history, receipt and audit—not the legacy text field and not the workflow outbox.
+
+Issue #45 remains OPEN because the real BI/report/export/spreadsheet/warehouse/integration/SQL/operator environment has not been checked by its accountable owners. Do not mark any external category absent. Preserve `responsible_id` byte-for-byte; no dual-write, type/default/nullability change, repurpose, repeat backfill, nulling or drop until external evidence is reviewed.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, PostgreSQL, migration, preflight execution, production data, issue closure, route activation, browser, runtime or deployment was run. No schema, policy, route behavior or data changed; only stale documentation and two JSDoc comments were corrected. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
