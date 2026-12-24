@@ -210,3 +210,21 @@ Do not treat these as live leaks or as approved manager access. Keep them SOURCE
 The direct Event Core contact-detail route still lacks the named `contact.read.via_assigned_lead` action gate; repository SQL role/assignment scope exists. Record this as action-map consistency gap, not as absent row scope. The Local Admin BFF does not expose the route.
 
 **Policy boundary:** no manager contact detail/search, interaction-note or task-description visibility is inferred from manager agency-wide lead access. Generic record and lead-relations source modules remain dormant; their manager projections are not approved. No source, field mask, permission or data was changed. Test specifications were not run; database migration application state remains unknown.
+
+## Current-main global-search field and scope classification — 2026-12-24 (G137)
+
+The global-search repository is not mounted or reachable through current HTTP/BFF/UI, but its source projection must be classified before any future activation:
+
+| Search branch | Agent source predicate | Manager source predicate | Returned fields / privacy issue |
+|---|---|---|---|
+| Lead | Current responsible agent | Unfiltered agency-wide | Title may contain contact name or phone; manager would receive contact PII despite minimized manager lead projection. |
+| Contact | Any lead for contact assigned to agent | Unfiltered agency-wide | Title contains name/phone; subtitle contains phone/email. Manager contact PII exposure. |
+| Task | Task assignee OR current linked-lead owner | Unfiltered agency-wide | Result includes task title and contact name in subtitle; manager task read is not an active first-slice grant. |
+| Interaction | Current linked-lead owner | Unfiltered agency-wide | Subtitle includes free-text notes; query also searches notes. Manager private-history exposure and unresolved free-text retention/visibility. |
+| Deal | Current linked-lead owner | Unfiltered agency-wide | Title may contain contact name. Deal route is not part of current first-slice surface. |
+| Developer | No assignment filter | No assignment filter | Phone/email are match predicates but omitted from result fields; still a match/no-match discovery side channel under FIELD-05. |
+| Project/property | No assignment filter | No assignment filter | Catalogue-style result fields; not a current search route or UI capability. |
+
+**Current exposure:** none through the first-slice runtime because the repository is not composed, `/api/crm/search` is not recognized by Event Core HTTP, BFF has no allowlist pattern and Local Admin has no authenticated caller. Do not describe the dormant SQL as a current privacy breach; classify it as a pre-activation blocker.
+
+**Required before activation:** named read action, approved per-role/per-object scope, result-field minimization, no free-text note projection absent explicit policy, FIELD-05 decision for both developer contact display and searchability, plus route/BFF/UI and negative-test parity. No field or permission changed; static review only; tests not run.
