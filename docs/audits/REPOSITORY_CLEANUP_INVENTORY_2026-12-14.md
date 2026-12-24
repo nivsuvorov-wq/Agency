@@ -9562,3 +9562,33 @@ Voice transcription is a mounted optional Event Core server endpoint, not a curr
 **Disposition:** KEEP canonical intake sources and migration history as-is; KEEP spike as isolated design/proof; classify contact identity as **PARTIAL / INCONSISTENT / NOT_RELEASE_ACCEPTED**. Do not remove global unique indexes, add shared contact points, auto-merge, auto-attach, dual-write, or switch writers until a single approved normalizer and complete all-writer cutover are designed and accepted. Static source/document review only; no tests, Actions, runtime, browser, DB, migration, preflight, real PII or deployment was run.
 
 **Inventory integrity:** the file already contains duplicate/out-of-order G128/G129 identifiers from prior additions. Preserve those historical entries; this section is the next unique G131 entry. Do not renumber prior records during the active inventory.
+
+
+## 13.1G132. External form webhook, manual purchase intake and provider acceptance — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile Event Core server/HTTP ingress, provider normalizer, canonical repository insert, purchase-only request discriminator, README, main implementation catalog and end-to-end readiness audit. Static source/document review only.
+
+| Layer | Current-main evidence | Disposition |
+|---|---|---|
+| External webhook route | `server.mjs` composes `createIngressHandler` over the canonical `createLeadRepository(pool)`; `http-server.mjs` mounts `POST /webhooks/forms/:provider`. | **SOURCE_MOUNTED / PROVIDER_E2E_NOT_ACCEPTED**. |
+| Direct internal ingress | `POST /internal/leads` checks the reserved bearer and then returns `410 direct_ingress_disabled`. | **DISABLED / NO DIRECT INGESTION**. |
+| Signature/provider mapping | HMAC-SHA256 verifies exact raw body via `X-Key-Signature` or `X-Webhook-Signature`. Current composition provides one `FORM_PROVIDER_ID` (default `external-form`) and one `FORM_WEBHOOK_SECRET`; actual provider signature/envelope/retry contract remains unknown. | **HMAC SOURCE PRESENT / PROVIDER CONTRACT OPEN**. |
+| Duplicate delivery | Transaction-scoped advisory lock plus unique `(provider, submission_id)` key; duplicate returns 200, new accepted submission 202. | **SOURCE IDEMPOTENCY PRESENT / E2E NOT RUN**. |
+| Contact identity | Provider writer attaches to a unique matching contact or returns 409 if phone/email match different contacts; differing non-empty fields are copied into `raw_metadata.contactConflicts`. This differs from manual intake's fail-on-any-match behavior and remains a cross-writer identity-policy gap recorded in §13.1G131. | **PARTIAL / INCONSISTENT / NOT_ACCEPTED**. |
+| Purchase-only discriminator | Manual `POST /api/crm/leads` requires `requestType='purchase'`. External normalizer and INSERT omit `request_type`; active migration 022 allows NULL and only non-null `purchase`. | **EXTERNAL LEADS NULL / UNRESOLVED; NO INFERENCE**. |
+| Consent and provenance | Normalizer accepts source/channel, UTM, landing URL, property text and interest details; it has no consent record or provider-specific allowlisted envelope. Landing URL strips fragments and obvious PII query keys. | **CONSENT / SOURCE COMPLETENESS OPEN**. |
+| Replay/rate controls | No signed timestamp/replay window or application-level webhook rate limiter was found; generic HTTP JSON body limit is 256 KiB. Provider/submission uniqueness only makes exact submission replay idempotent. | **OPERATIONAL ABUSE CONTROLS OPEN**. |
+| Current-main catalog | Added explicit route, HMAC, idempotency, disabled direct-ingress, unresolved request_type and provider/consent gates. | **UPDATED**; commit `4ba32848be2d0e6cf39cb65d9a7b38352b39d31b`; blob `82669897516e82352a6cdb0fdb1b936de2557c82`; re-fetched and verified. |
+| Event Core README | Clarified that Event Core is canonical CRM owner, provider remains unknown, and webhook/manual purchase/direct-ingress paths are distinct. | **UPDATED**; commit `94db03ef766ce60dacd915eb32ffe308c883bbe5`; blob `39b6ab8abf605ca63b9fe8389a47c8b1cff5b413`; re-fetched and verified. |
+| End-to-End Architecture Audit | Added exact current-main webhook and request_type/consent acceptance boundary. | **UPDATED**; commit `8a135b51f42b2a56d5d445fc2d3c51449ac9a2ef`; blob `1ddb382fed6a6e7b8fa4baeadc5310b8724921ea`; re-fetched and verified. |
+| AP-01 / lead request contract / Gate A | Already require AP-02 ingress mapping, preserve NULL for ambiguous external leads, and keep provider/duplicate/consent E2E NOT RUN. | **KEEP / CURRENT GAP ALREADY RECORDED**. |
+
+### Consolidated disposition
+
+The provider webhook is a real mounted Event Core path with HMAC verification and transactional submission idempotency. It is not a provider-accepted integration: the actual provider is unknown, no signed timestamp/replay window or application rate limit exists, no consent record is captured, and the external payload is not classified as purchase. The manual purchase route is a separate manager-only flow. External records remain `request_type = NULL / unresolved` until trusted structured classification is supplied. The contact identity writer also differs materially from manual intake and must remain blocked from broader use until the all-writer policy is reconciled.
+
+**Acceptance boundary:** static source/document read-back only. No provider, real form, real client data, test, Actions, runtime, browser, network, database, migration or deployment was used. No source, secret, route, schema, policy, data, PR, branch or ref changed; no object was deleted.
+
+**Disposition:** KEEP the signed webhook source as a bounded ingress primitive; UPDATE the catalog, README and end-to-end audit with current route and policy boundaries. Provider integration remains **PARTIAL / NOT_ACCEPTED**; buyer intake remains **SOURCE_MOUNTED / NOT_RELEASE_ACCEPTED**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+**Inventory integrity note:** duplicate/out-of-order G123, G125 and G128 identifiers remain from prior entries; existing records are preserved. This entry uses the next unoccupied identifier, §13.1G132, after voice review §13.1G129 and contact identity review §13.1G131.
