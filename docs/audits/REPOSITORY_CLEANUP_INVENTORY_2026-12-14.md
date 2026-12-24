@@ -7199,3 +7199,93 @@ Compare base/head: **1 commit ahead, 0 behind**, merge base equals the base SHA.
 **Batch result:** PR #62 is MERGED and documentation-only. Preserve the natural test-shutdown CI result and track the source ZIP hash/run association discrepancy separately.
 
 **Next chronological action:** continue with PR #63, then proceed ascending according to Release Control.
+
+## 13.1G20. PR #63 — deterministic source snapshot hash record (2026-12-24)
+
+**PR:** MERGED 2026-10-31; one single-parent documentation commit; one path; merge `c34b26efcfa9c2a2b2a5ebced14fccce233b46cd`.
+
+| Commit | Purpose | Current-main comparison / disposition |
+|---|---|---|
+| `1706b2cb5cf5` | Updates the deterministic source snapshot SHA-256 in `docs/architecture/REPOSITORY_STATUS.md`. | Current file has a later blob. **KEEP as historical provenance.** |
+
+The PR records `1e99b5597a060de33a29c3c43e8942c462232d83328407a55d80313f691c637f`; PR #60 recorded `529a74aa2f19894d98359f476cd52c4455f3811d4f200b970b2425e2c47b3957` for the same Actions run `41246025122`. The later status doc retains the 1e99 value. The 30-day artifact is no longer available, so neither value can be independently re-established here. Preserve both; do not silently select or rewrite. Documentation only; no tests/Actions run.
+
+## 13.1G21. PR #64 — point-in-time MVP readiness audit (2026-12-24)
+
+**PR:** MERGED 2026-11-01; two single-parent commits; two paths; merge `4e0d9e4d22dfae253bc56862d7b90500cd8137fa`.
+
+| Commit | Purpose | Current-main comparison / disposition |
+|---|---|---|
+| `1daae730572b` | Adds `docs/audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md`. | Audit has a later blob. **KEEP as dated audit snapshot.** |
+| `412808a34396` | Links audit from root README. | README has a later blob. **KEEP as navigation history.** |
+
+The audit estimates roughly 40% MVP completeness and 20–25% production readiness as of 2026-11-01; it expressly is not a penetration test, production acceptance, deployment approval or security certification. Route/PR status is point-in-time. The later 2026-12-14/24 implementation catalog and current source supersede those claims. Do not quote the old percentages as current.
+
+## 13.1G22. PR #65 — candidate snapshot, manifest and repository-status reconciliation (2026-12-24)
+
+**PR:** MERGED 2026-11-01; four single-parent commits; four paths.
+
+| Commit | Purpose | Current-main comparison / disposition |
+|---|---|---|
+| `50cafed2ab4d` | Refreshes preserved candidate README and its historical snapshot boundary. | Later blob; banner points to 2026-12-14/24 implementation catalog. **KEEP; old body claims are superseded.** |
+| `74e08ef69342` | Marks `BRANCH_MANIFEST.json` as a historical snapshot. | Later blob; **KEEP as snapshot provenance, not current main manifest.** |
+| `20d5f45c7c70` | Updates changelog. | Later blob; **KEEP.** |
+| `b8c0296e0586` | Updates repository status/public-repo versus internal-product distinction. | Later blob; **KEEP as historical status record.** |
+
+All four paths exist with later blobs. Candidate README's banner says old claims below about unmounted CRM routes, donor-only catalog and historical PR state are superseded by the implementation catalog; some old prose remains. Reconcile/label those stale paragraphs later. The manifest describes the 2026-10-26 snapshot and is not the current main tree. No production authorization.
+
+## 13.1G23. PR #66 — Node >=22 engine declarations and lockfile checksum manifest (2026-12-24)
+
+**PR:** MERGED 2026-11-01; seven single-parent commits; five final paths.
+
+| # | Commit | Purpose | Current-main comparison / disposition |
+|---:|---|---|---|
+| 1 | `4b97be57670f` | Sets Event Core package engine floor to Node >=22. | Later blob; **KEEP.** |
+| 2 | `0a4fb990680c` | Sets Local Admin package engine floor to Node >=22. | Later blob; **KEEP.** |
+| 3 | `9cec88b6d880` | Updates Event Core server lockfile engine metadata. | Exact current-main blob; **KEEP.** |
+| 4 | `b34dec8105c8` | Updates Local Admin lockfile engine metadata. | Later blob; **KEEP.** |
+| 5 | `2360dabc3824` | Initial checksum manifest with intermediate paths/hashes. | Later blob; **INTERMEDIATE.** |
+| 6 | `e30ca8d01f18` | Corrects checksum manifest. | Later blob; **INTERMEDIATE, superseded by 7.** |
+| 7 | `6616b6ba5137` | Finalizes repository-relative `apps/...` paths and current lockfile hashes. | Exact current-main blob; **KEEP.** |
+
+All seven commits have one parent. Two commit-result blobs (3, 7) are exact current main; five are evolved. Final changed paths are both package manifests, both lockfiles and `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256`. Current files retain Node >=22 and the final manifest paths. Do not restore positions 5–6.
+
+## 13.1G24. PR #67 — owner decision for manager agency-wide lead reads (2026-12-24)
+
+**PR:** MERGED 2026-11-01; one single-parent documentation commit; one path; merge `5ad3c4...`.
+
+| Commit | Purpose | Current-main comparison / disposition |
+|---|---|---|
+| `b3689394a415` | Records owner approval for manager read access to all leads in the single agency, including unassigned leads, without granting linked contact, task, interaction, note or export access. | Current `REPOSITORY_STATUS.md` has a later blob and retains the decision. **KEEP as owner-approved scope.** |
+
+This is not general manager CRM access and does not authorize multi-agency tenancy. Current lead repository and PostgreSQL acceptance implement the one-agency lead queue.
+
+## 13.1G25. PR #68 — Node >=22 runtime floor (2026-12-24)
+
+**PR:** MERGED 2026-11-01; four single-parent commits; four paths.
+
+| # | Commit | Purpose | Current-main comparison / disposition |
+|---:|---|---|---|
+| 1 | `57f2257dcec1` | Sets Event Core package engine requirement to Node >=22. | Later blob; **KEEP.** |
+| 2 | `9dfa40f3efbf` | Sets Local Admin package engine requirement to Node >=22. | Later blob; **KEEP.** |
+| 3 | `9cb9bba1328a` | Updates Event Core server lockfile engine metadata. | Later blob; **KEEP.** |
+| 4 | `438bddde00fb` | Refreshes lockfile checksum manifest. | Later blob; **KEEP.** |
+
+This extends/normalizes PR #66's engine floor across both application packages and lockfile metadata. Current CI matrix covers Node 22.23.4, 24.x and 26.x. Engine compatibility alone is not production approval.
+
+## 13.1G26. PR #69 — transactional lead reassignment race guard (2026-12-24)
+
+**PR:** MERGED 2026-11-01; four single-parent commits; three paths; merge `959059...`.
+
+| # | Commit | Purpose | Current-main comparison / disposition |
+|---:|---|---|---|
+| 1 | `6051e73ccde5` | Locks lead row before interaction write and verifies trusted actor is still current assignee; former owner receives 403 before writes. | `crm-repository.mjs` later blob retains guard. **KEEP.** |
+| 2 | `86b1f1afc3c6` | Unit test for reassignment between stale ownership observation and interaction write. | Test later blob. **KEEP; NOT_RUN.** |
+| 3 | `782268161524` | PostgreSQL acceptance for former-owner denial and no interaction/task writes. | Acceptance later blob. **KEEP; NOT_RUN.** |
+| 4 | `827d42df4329` | Fixes PostgreSQL test syntax/fixture assertion. | Exact current-main test blob. **KEEP.** |
+
+Current `crm-repository.mjs` selects the lead row `FOR UPDATE`, checks `responsible_user_id` against the authenticated actor, and only then creates the interaction/task. `lead-assignment-repository.mjs` also locks the same lead row `FOR UPDATE`; the shared row lock serializes assignment and interaction writes. The PostgreSQL acceptance verifies the former owner is denied and write counts remain unchanged. Current tests are source evidence only; not run here.
+
+**Batch result:** PRs #63–#69 classified. Keep the owner-approved scope and transactional ownership guard; preserve the unresolved PR #60/#63 source-hash discrepancy and the stale candidate README body for later reconciliation. No source, SQL, manifest, workflow, tests, PR, branch or ref was changed.
+
+**Next chronological action:** continue with PR #70. Its PR metadata reuses the seven-parent merge commit `ea09a46...` shared with PRs #26, #43, #70, #73, #127 and #129; inspect parent membership and branch-level changed paths rather than treating it as a separate single-parent merge.
