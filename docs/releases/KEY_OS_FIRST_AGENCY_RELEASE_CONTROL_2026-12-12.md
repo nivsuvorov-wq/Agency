@@ -789,3 +789,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Added §13.3 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs were changed. |
 | Next action | Continue open-PR dependency order: inspect #181 migration/schema and #182 runtime composition against current main, then #183/#184/#186/#187; separately reconcile #196's overlapping edits. After the open queue, map all 233 branch refs and 47 closed-unmerged PRs to exact ancestry and unique tree content. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 44 — calendar stack PRs #181–#182)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation beyond PR #151; open-PR dependency audit. |
+| State | ACTIVE |
+| Main | Current HEAD before this Release Control update: `95518c51afcb47bb881ebd0145b3fc4ac4e90c73`. Code comparisons for this batch use immutable source baseline `dbbe1938e3a21dbb61559a634021ed834d1f3d60`; subsequent commits in this session are documentation-only. |
+| Last completed step | Reviewed PR #181 migration/schema and PR #182 runtime/HTTP composition; added §13.4 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` (inventory commit `95518c51afcb47bb881ebd0145b3fc4ac4e90c73`). |
+| #181 findings | 25 commits, stacked on #180; 31 ahead / 878 behind main, diverged. Adds root SQL 028/030/032/033, repository changes and PostgreSQL acceptance helper, but active manifest stays 001–025 and no tests/migrations were run. Its migration numbering is superseded by #204's attachment-first deferred AP-01 sequence. |
+| #182 findings | 10 commits, stacked on #181; 41 ahead / 878 behind main, diverged. Adds calendar runtime composition and protected HTTP routes. Current main has a calendar repository baseline but no calendar HTTP route and no runtime composition. BFF/UI are not included; #183/#184 remain dependencies. Tests/acceptance NOT RUN. |
+| Documentation integrity | Main retains `docs/releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_SNAPSHOT_2026-12-14.md`; both #181 and #204 delete it. This is unrelated to calendar scope. Preserve the archive and exclude/restore this deletion in any future integration. |
+| Dispositions | #181: keep as schema/repository provenance; do not merge root SQL or activate. #182: keep as stacked runtime/HTTP donor; do not merge independently. #204 remains the later AP-01 reconciliation package; all AP-01 SQL stays deferred. |
+| Changes made | Added §13.4 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs were changed. |
+| Verification | Live PR metadata; Compare API ancestry; exact current-main and branch file/blob reads; migration manifest/path checks; archive snapshot presence/absence across refs. Static only. |
+| Next action | Inspect #183 and #184 BFF/UI changes against current main, then #186/#187. Reconcile #196 separately; preserve the archive snapshot and keep AP-01 migrations deferred. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
