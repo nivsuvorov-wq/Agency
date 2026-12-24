@@ -1205,3 +1205,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Next action | Inventory global PR #151 positions 681–690 from the exact ordered ancestry after 5e87b671, then continue through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
+
+
+### Session checkpoint — 2026-12-24 (continuation 35)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 671–680 in §13.1FI. Positions 661–670 are in §13.1FH. |
+| Evidence examined | Compare API page 67; all ten commit diffs; current-main deal lifecycle repository/tests, deferred migrations 056/060, CRM HTTP handler, Local Admin UI, signed-contract design and PR-level inventory. |
+| Changes made | Added §13.1FI to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Optional evidence/no-file signing policy is already represented in main docs and deal-lifecycle repository/tests. PostgreSQL acceptance changes, migration 060 and UI changes remain deferred/donor-only. Current main has no CRM HTTP lifecycle route or deal attachment UI; migrations 056/060 are not active. |
+| Dispositions | Keep current policy/source; defer migrations, PostgreSQL acceptance and UI integration; do not treat source as end-to-end acceptance. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, browser, API runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 681–690 from Compare API page 68, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
