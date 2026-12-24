@@ -9863,3 +9863,13 @@ Release Control §13.1G159 is authoritative for this configuration pass. Static 
 - Disposition: KEEP all workflows, package manifests, env examples, compose files and root config. Record blockers; no config, workflow, lockfile, sidecar or package file changed.
 
 No Actions, Node/npm, install, Docker, PostgreSQL, test, runtime, browser, secret, DB or deployment operation was run.
+
+
+## 13.1G160 — Root documentation authority and navigation consistency (2026-12-24)
+
+- README, AGENTS, CONTRIBUTING, docs/INDEX, Project Context Passport, Working Agreement and archive README were checked against current main and Release Control.
+- All 36 internal links in docs/INDEX and all 9 README links resolve. Project Context Passport's business-plan/source/ link resolves to an existing empty directory. No broken file links were found in the checked set.
+- Root documentation agrees on one work-order authority (Release Control), one source/wiring authority (Implementation Catalog), a dated manifest snapshot, and repository provenance in this cleanup inventory. docs/INDEX is curated navigation, not a full docs inventory.
+- Passport received a G160 clarification preventing source-presence statements for calendar/showing, deal lifecycle, Finance and CFO Cockpit from being interpreted as operational availability.
+- Disposition: KEEP root docs and index; UPDATE Passport clarification only. No file deletion, code, test, workflow, runtime or deployment change.
+
