@@ -377,3 +377,17 @@ It is a traceability archive only. It is not a second Release Control and must n
 ---
 
 **Current work selection: ACTIVE — owner-directed repository-wide inventory completion (§3C).** RC-0.2 is DONE_SOURCE; RC-0.3 remains DEFERRED BY OWNER and is not the active task. Do not start RC-0.3, RC-0.4 or RC-0.5 without a separate explicit owner instruction. No application-code changes, tests, GitHub Actions, runtime, browser, database, migrations, deployment, merges, PR closures, branch/ref changes or deletions. Actions and tests remain prohibited until the owner gives a separate explicit instruction, regardless of quota availability.
+
+### Session checkpoint — 2026-12-24 (continuation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 341–350 in §13.1EB. Positions 271–340 remain recorded in §§13.1DU–EA; no re-audit of earlier ranges. |
+| Evidence examined | Current main before this update: `5d310871a1782749bb9e558155a0643061c8c7dd`. Compare API page 3 positions 341–350: ten consecutive single-parent commits. Read back current-main candidate source files for CRM HTTP, CRM repository, notification repository, task scope and Local Admin UI; checked deferred migration 055. |
+| Changes made | Added per-commit dispositions and cross-file dependency finding to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EB. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Current-main candidate notification repository contains the buyer-no-show reminder projection, but it references `key_tasks.calendar_event_id`. Migration 055 is under `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr151/`; it is not active. Current-main candidate CRM HTTP/repository/task-scope and Local Admin files do not contain the corresponding task command, task detail projection or UI action. The no-show feature is therefore PARTIAL / NOT ACCEPTED. Static review only. |
+| Blockers / decisions | Do not activate migration 055 or claim a usable recontact workflow. API/task/UI pieces require explicit reconciliation. No tests, Actions, runtime, browser, database or deployment. Positions 351–717 remain. |
+| Next action | Inventory global PR #151 commit positions 351–360 from Compare API page 4, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
