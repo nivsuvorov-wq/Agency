@@ -3363,3 +3363,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, database, migration, browser, provider, email, push, runtime or deployment. No source, schema, route, BFF, UI, worker registry, permission, policy or data changed. |
 | Next action | Continue §3C with the next unreconciled capability and exact current-main source/configuration wiring; do not repeat workflow/notification review. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (workflow producer and notification chain reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G125: workflow audit-vs-outbox producer coverage, notification recipient/schema semantics and calendar reminder producer/handler chain reconciled. |
+| Workflow trigger producers | Five registry event types have domain audit writes, but manual-lead, CRM interaction/task and lead-assignment repositories do not append outbox rows. Status: AUDIT_EVENT_SOURCE_PRESENT / OUTBOX_APPEND_NOT_WIRED. |
+| Outbox exception | Only other source call site is unmounted `crm-showing-feedback-repository.mjs`; it requires deferred migrations 040/064. No active relay caller; worker has no trigger-dispatch or execute handler. |
+| Notification projection | 14 query branches derive per-agent and manager signals. Depends on deferred 030/031/032/035/036/054; all-or-nothing Promise.all. Repository is not composed, routed or UI-wired. `markRead` is actor-scoped but lacks current-inbox membership validation. |
+| Calendar reminder chain | Calendar repository enqueues 24h/1h jobs on create/update in transaction, but is not composed/routed by first slice. Worker handler validates event/attendee and inserts in-app row only; no external delivery. Schema 035/036/054/057 remains deferred (catalogue 023 active). |
+| Updated documents | Workflow runtime audit, current implementation baseline, migration dependency map, main implementation catalog, master capability register, Twenty roadmap, producer coverage matrix, dispatch draft and this inventory/RC checkpoint updated with current-main precedence. |
+| Updated inventory | §13.1G125; commit and blob recorded after sequential updates and read-back. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, runtime or deployment. No source, SQL, manifest, route, BFF, UI, policy, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the next unreconciled current-main capability and source/configuration wiring; do not repeat workflow/notification review. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
