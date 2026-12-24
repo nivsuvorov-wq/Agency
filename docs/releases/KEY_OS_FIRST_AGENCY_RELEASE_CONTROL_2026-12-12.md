@@ -2114,3 +2114,19 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
 | Next action | Continue with PR #61 and subsequent ascending PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #60 complete: 1/1 commit)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory/reconciliation against current main; merged PR #60 historical voice/CI status note. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `1f506df2f308b44bf6ee69b3f8c05b3458314048`. |
+| Completed | Added §13.1G18 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying the sole PR #60 commit and its one-file documentation diff. |
+| PR #60 | MERGED 2026-10-31 at `4e0d9e4d22dfae253bc56862d7b90500cd8137fa`; one single-parent commit; merge commit is an ancestor of current main. |
+| Historical status | PR #60 records run `41246025122` SUCCESS 12/12 and ZIP hash `529a74aa...`; later current-main historical status repeats the run ID but gives `1e99b559...`. This is an unresolved provenance conflict. Run metadata confirms success/head SHA; artifact listing is empty after 30-day retention. Preserve both claims; do not select a hash without recovered log/artifact evidence. |
+| Current status authority | `REPOSITORY_STATUS.md` now labels itself a historical technical snapshot. Current repo inventory and Release Control govern current state. Current CI treats versioned archives as immutable and uploads per-commit source artifacts. |
+| Acceptance | Static PR/Compare API, merge ancestry, current/historical status-document and run-metadata inspection only. No tests, Actions, package installation, database, migration, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
+| Next action | Continue with PR #61, then proceed ascending through subsequent PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
