@@ -174,3 +174,8 @@ Spike считается успешным только если:
 Если безопасная identity boundary или resource scope требует создания большого нового слоя, остановить реализацию и сравнить минимальный shared backend отдельно. Не строить третий сервис заранее.
 
 D-01 остаётся OPEN до отдельного решения владельца. Production остаётся запрещённым; release status `INTERNAL_ONLY`.
+
+
+## Current-main decision and status reconciliation — 2026-12-24
+
+The historical statement that D-01 remains OPEN is superseded: the owner has selected Event Core as the sole CRM backend/API/persistence owner; Local Admin is client/BFF only. Current main source-mounts employee login and the first-slice CRM handler, with the current catalog/manifest defining the exact partial wiring and unaccepted gates. This does not mean the original host spike passed all exit criteria or that the product is production-ready. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No new host, third service, runtime, route, permission or deployment is authorized by this historical comparison.
