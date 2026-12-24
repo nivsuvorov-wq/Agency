@@ -2202,3 +2202,21 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
 | Next action | Inspect PR #71, then PR #72, continuing ascending. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PRs #71–#79; next PR #80)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `2283456eb9382f76d51e734076095f87d683bb14`. |
+| Current main after documentation checkpoint | `77206841e40b178fbaa8ebbedd6c76d3e469ece8`. |
+| Completed | PR #71, #72, #74, #75, #76, #77, #78 and #79 reconciled. PR #73 was already reconciled as a sibling of the shared PR #26/#43/#70/#73/#127/#129 merge in §13.1G27. |
+| Key results | PR #71's five source/test paths are present in evolved form with named task-action authorization and locked status-transition/audit handling. PR #72's Working Agreement is evolved and makes Release Control the sole active queue. PR #74 is a zero-change merge. PR #75's three business-plan binaries were moved by #78 with exact blob identity. PR #76's six materials are preserved at canonical paths. PR #77 remains closed/unmerged; five generic design-reference files are absent and deferred, while its compensation-policy blob was independently integrated by PR #79. PR #78 reorganized 31 paths with 27 exact retained blobs and four evolved docs; no content blob was lost. PR #79 formally integrated the owner-approved compensation policy. |
+| Important current state | Compensation policy is a working commercial rule, not a legal contract or finance system; ИП contract treatment and legal/accounting questions remain open. Historical business-plan PDFs/PPTX were not text-extracted; use only as source material, not as current forecast. |
+| Inventory record | Added §§13.1G28–G35 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. Commit `77206841e40b178fbaa8ebbedd6c76d3e469ece8`. |
+| Acceptance | Static GitHub PR/commit/diff/merge/ancestry/tree/blob and documentation inspection only. No tests or Actions were run; no packages were installed; no runtime, browser, database, migrations, S3, ClamAV or deployment was used. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. PR #71's existing source/test code was inspected, not changed. No source, SQL, manifest, workflow, test, PR, branch or ref was changed in this batch. |
+| Next action | Inspect PR #80 and its four commits / four changed paths, then continue ascending. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
