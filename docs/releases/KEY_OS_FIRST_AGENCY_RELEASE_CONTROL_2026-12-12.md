@@ -4718,3 +4718,19 @@ Next: perform file-level review of the 20 unique unlinked refs, prioritizing the
 | Next active item | Continue BRANCH-SYNC-02 with remaining CRM and task-scope branches not yet covered, then finance/workflow branches. For each, compare current-main implementation and exact branch delta; only promote demonstrably unique, still-valid changes. Preserve historical branches and artifacts. |
 
 G188 classifies the first security/auth/CRM branch family. No branch ref was changed. The only clearly non-integrable orphan in this pass is the contact-identity warning migration because it collides with immutable migration ID 010; it remains POSTPONED. Merged branches are kept as provenance rather than artificially fast-forwarded.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G189: BRANCH-SYNC-03 / finance branch family)
+
+| Field | Current record |
+|---|---|
+| Active workstream | BRANCH-SYNC-03: finance branch/provenance reconciliation. RC-0.3 remains DEFERRED BY OWNER. No finance runtime integration or data ingestion is authorized by this branch audit. |
+| Merged finance branches | The following finance refs map to merged PRs and remain historical provenance: CFO Cockpit foundation/kernel/view-model/working-copy (#96/#97/#102/#103), register adapter contract/expense ledger/agent isolation (#101/#100/#99), demo labels/status panel/CI/spec status (#104–#108), register snapshot validator (#110), no-data state (#112), period completeness warning (#114), exact decimal contract (#135), and cleanup (#106). KEEP; do not rewrite branch heads. |
+| Superseded finance branch | `finance/minimum-deal-cash-register` (#81 closed unmerged) is superseded by `finance/minimum-deal-cash-register-rebased-2026-11-01` (#95 merged). KEEP old branch for provenance; no replay. |
+| Orphan UI branch | `finance/cfo-cockpit-ui-v5-2026-11-01` has no PR and adds a 263 KB / ~4,999-line standalone React cockpit. Static inspection shows demo seed data, `localStorage` persistence/reset and no backend register connector. This remains a demo/prototype, not a production CFO surface. KEEP isolated; POSTPONE integration. |
+| Orphan movement-evidence branch | `finance/cfo-movement-evidence-gate-2026-11-01` has no PR and one source delta in `src/finance/cfoCockpitAdapters.mjs`: require evidence_ref + reconciled_by for reconciled movements, require purpose for other inflow/outflow, and retain agent/expense link validation. Current main adapter has not incorporated these stricter movement gates. No test file or acceptance evidence is attached to this branch. KEEP as candidate design; POSTPONE until finance contract/test coverage and real register ingestion are approved. |
+| Finance integration boundary | G174 remains authoritative: CFO Cockpit is an isolated demo/calculation kernel; it has no verified CRM/bank connector, authenticated ingestion, source-document confirmation or production reconciliation workflow. Demo fixtures/localStorage are not financial facts. Do not connect this branch family to live CRM/bank data or claim production readiness. |
+| Verification boundary | Static branch metadata, file and adapter comparison only. No tests, Node/npm, GitHub Actions, database, migrations, runtime, browser, provider or deployment executed. |
+| Next active item | Continue BRANCH-SYNC-03 with the workflow/feature branches: identify the canonical workflow execution/persistence line and distinguish merged implementation from abandoned v1/v2/v3 and rebased copies. Preserve unique work; do not mass-merge. |
+
+G189 classifies the finance family. Most branches are merged historical work; the two unmerged orphan branches are preserved and explicitly POSTPONED. No finance code was changed.
