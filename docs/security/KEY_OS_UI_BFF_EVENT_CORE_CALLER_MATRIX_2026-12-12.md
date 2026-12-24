@@ -385,3 +385,14 @@ Do not infer a contact workspace or manager contact browser from the historical 
 The earlier feature-branch sections describing generic record browser, contact-leads widget and record relation UI are not current-main callers. Current `app.js` has no verified authenticated call path for `/api/crm/records`, `/api/crm/leads/:id/relations`, `/api/crm/records/:object/:id/relations` or `/api/crm/contacts/:id/leads`; current BFF allowlist has no corresponding route patterns. Current Event Core HTTP does not dispatch these routes.
 
 The source repositories and related query helpers remain isolated; their relation schema files are deferred under `sql/deferred/pr151/`, outside active manifest 001–025. Do not treat generic record pages, contact-linked leads, relation widgets or relation filters as user-facing current-main features. Do not widen BFF or UI access before owner-approved contact PII, row-scope, mutation-audit and migration gates are resolved. No caller, BFF route, UI or source was changed.
+
+## Current-main contact relationship reader correction — 2026-12-24 (G134)
+
+The G133 contact route/caller correction is extended to cover linked-record repositories:
+
+- Active `first-slice-crm-runtime.mjs` composes `contact-scope-repository.mjs` only. It does not construct `lead-relations-scope-repository.mjs` or `crm-record-scope-repository.mjs`.
+- Current `crm-http.mjs` exposes no generic `/api/crm/records` or contact-leads route. The direct Event Core contact-detail route remains absent from the BFF allowlist and current UI callers.
+- Manager lead list/detail omit contact ID and direct contact fields. Agent task projection includes linkable `contact_id`/`lead_id`, but task assignee visibility does not grant contact or lead detail access.
+- The uncomposed lead-relations repository has a manager branch returning contact PII, interaction notes and task descriptions. The uncomposed generic record repository has manager-wide contact projections and related contact field projections. Neither is a current caller/API capability; both are unsafe to wire without owner-approved manager and native/free-text field policy, named action gates and complete SQL scope/field-projection acceptance.
+
+**Disposition:** current first-slice caller matrix remains unchanged; dormant relationship/query sources are NOT_MOUNTED / NOT_BFF_EXPOSED / NOT_UI_CALLED. Historical generic record/contact widget caller descriptions remain design or branch provenance only. No caller, route, BFF, UI or policy was changed.
