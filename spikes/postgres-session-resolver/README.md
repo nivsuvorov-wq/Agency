@@ -46,3 +46,8 @@ No production migrations or runtime routes are changed by this spike.
 ## Known authorization-boundary limitation
 
 The candidate `createPrincipalResolver` deliberately fails closed and currently distinguishes invalid credentials (`401`) from session-store or authoritative user-store dependency failures (`503`) without exposing internal error details. Unit tests in the candidate server's `tests/authz.test.mjs` cover both outcomes. This is a handler-level contract only; it does not provide the actual HTTP session/cookie transport, CSRF/Origin enforcement, or production wiring.
+
+
+## Current-main status precedence — 2026-12-24 (G161)
+
+This isolated opaque-session resolver remains a spike and is not wired into the active server. Current main has a separate password-login/server-side-session implementation source-mounted in Event Core; this does not promote the spike's adapter, cookie transport, CSRF, rotation or revocation proposal into current runtime. MFA remains deferred for all first-slice roles. The spike's INTERNAL_ONLY wording refers to its technical scope, not repository visibility (PUBLIC) or product lifecycle (INTERNAL_PRODUCT / NOT_PRODUCTION_READY). Keep the spike as provenance; do not mount it or infer runtime acceptance from its tests.
