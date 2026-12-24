@@ -2480,3 +2480,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Current remaining work | Continue §3C with the remaining repository-wide file/document/configuration inventory and reconciliation of stale claims against current-main source. Do not restart PR audits or re-open the completed branch stream unless live refs change. |
 | Acceptance | Static GitHub branch/PR APIs, Compare API ancestry, branch semantic review and documentation reconciliation only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (branch stream closed; repository file/configuration inventory)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current `main`; remaining scope is files, documents, configurations and stale implementation claims. |
+| State | ACTIVE — not complete. |
+| Current Release Control blob | `c4b051969607f0f34031249b6c2398a7c1f9e73e`. |
+| Current repository inventory blob | `8dfb45f8a804f94e03d46bc18f6a96af929d7615`; §13.1G84 is the latest branch-disposition record. |
+| Completed | PR #151 positions 691–717 and all 23 branch-only research documents are reconciled in §§13.1G80–G83. All 17 live non-backup unassociated refs and 22 backup refs / 21 unique SHAs are reconciled in §13.1G84. Do not repeat these streams. |
+| Corrected live branch result | 233 live branch refs; 199 PR records; 17 unassociated non-backup refs (15 divergent, two behind-only); 22 unassociated backup refs (21 unique SHAs). Earlier checkpoint counts of 19 non-backup refs / 19 unique backup SHAs are superseded. |
+| Remaining work | Inventory remaining repository files and configurations; identify stale, duplicate, superseded or unsupported documents; compare canonical claims against current-main source, imports, routes, manifest and runtime composition. For each object record KEEP / UPDATE / MERGE / DEFER / DELETE with dependency/provenance evidence. No deletion without dependency review. |
+| Acceptance | Static GitHub tree/blob/content/source/configuration inspection and documentation reconciliation only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | This checkpoint is documentation-only. No application source, SQL, manifest, workflow, tests, PR, branch or ref changed. |
+| Next action | Establish a file-level inventory baseline from the current-main tree, then process remaining documentation/configuration clusters and reconcile unsupported claims. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
