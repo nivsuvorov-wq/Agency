@@ -329,16 +329,3 @@ No server was started in this review. Source mounting does not establish success
 - Native-field projection, free-text content policy and all response schemas are not fully closed by this caller scan.
 - Tests and syntax checks are `NOT_RUN` in this revalidation. No Actions, PostgreSQL, migration, server, browser, deployment or production operation was performed.
 
-
-
-## 13. Current-main correction: logout and browser session restoration are not wired — 2026-12-24
-
-**Current-main baseline before this documentation batch:** `7c42ee58ca308a209697faf8ed64772cd9f53f5f`. Sections 11–12 above record a historical feature-branch implementation and must not be used as evidence of current-main wiring.
-
-- Current Event Core HTTP accepts an employee login handler, deferred-MFA handler and CRM handler. It has no logout-handler parameter or `/api/auth/logout` dispatch. Current Event Core entrypoint does not import `employee-logout-http.mjs` or construct its handler.
-- Current Local Admin BFF `AUTH_ROUTES` contains only `POST /api/auth/login`; Local Admin server auth allowlist contains login and legacy MFA paths, not logout. Current auth UI has no sign-out action.
-- Current auth UI stores the issued CSRF token in module memory only. There is no JavaScript-readable CSRF cookie, `__Host-key_os_csrf` write/read, or page-reload rehydration flow. Current `app.js` obtains the token from `KEYOS_AUTH.getCsrfToken()` and cannot restore it after a hard reload.
-- `employee-logout-http.mjs` and its tests remain isolated source artifacts; the session store's current-session revoke/rotation primitives do not establish an HTTP/BFF/UI flow.
-- The current caller surface remains 17 direct UI `crmRequest()` call sites and 15 BFF CRM patterns. Current Event Core login/CRM source mounting is not runtime acceptance. MFA remains deferred for every role and returns `404 mfa_deferred`.
-
-Therefore, mark logout and browser session restoration **NOT WIRED IN CURRENT MAIN**, not SOURCE_WIRED. Keep the earlier feature-branch implementation record as provenance. No tests, Actions, server, browser, database, migrations or deployment were run.
