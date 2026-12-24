@@ -8955,3 +8955,26 @@ Static source searches and review of `http-server.mjs`, `server.mjs`, worker/sch
 **Acceptance boundary:** source-hash and documentation read-back only. No tests, Actions, runtime, browser, PostgreSQL, migration, access probe, production data or deployment. No source, route, permission, field projection, policy, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP both specialist documents as current source-policy references with the dated corrections; preserve FIELD-05 and the remaining action-map questions as owner/policy gates. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G108. Audit, replay and property-history data minimization — current-main reconciliation (2026-12-24)
+
+**Scope:** trace current CRM command audit payloads, buyer-requirement audit projections, catalogue audit/replay snapshots and property-history persistence. Static source/SQL review only.
+
+| Data path | Current-main evidence | Disposition |
+|---|---|---|
+| Interaction + follow-up | Audit payload contains contact/lead/task IDs, channel and direction; source explicitly excludes notes, contact PII, task title and task description. Underlying interaction/task rows still persist free text. | **KEEP MINIMIZED AUDIT / RETENTION OPEN** — do not equate omission from audit JSON with deletion from canonical records. |
+| Manual lead | Audit stores contact ID, request type, source and initial status; not direct phone/email values. | **KEEP / LINKABLE IDENTITY** — contact ID remains linkable to the contact record. |
+| Task status and assignment | Status audit stores status/assignment version; assignment audit stores assignee IDs and version transitions. | **KEEP / NARROW METADATA** — no free-text values in the inspected event payloads. |
+| Buyer requirements | Audit projection strips free-text `notes` but retains structured requirement values, including budget/rooms/payment/mortgage/move-in criteria. | **PARTIAL MINIMIZATION** — structured preference data still needs purpose, access and retention controls. |
+| Developer catalogue update | Full before/after developer row objects are passed to `key_audit_events`; developer row projection includes `phone`, `email`, `description`. | **ADDITIONAL PERSISTENCE OF BUSINESS CONTACT DATA** — FIELD-05 remains open; no audit reader route or retention duration exists. |
+| Catalogue idempotency/replay | `key_catalog_commands.response_snapshot` stores the complete create/update response object, which includes developer phone/email when the entity is a developer. Migration 023 has no expiry/cleanup contract. | **REPLAY SNAPSHOT RETENTION OPEN** — do not assume idempotency metadata is non-sensitive or self-expiring. |
+| Property history | Migration 023 stores full property row JSON in append-only `key_property_history` on create/update. No retention/archival procedure is defined. | **KEEP / APPEND-ONLY HISTORY; RETENTION OPEN** — no purge or erasure policy inferred. |
+
+### Documentation update and verification
+
+- Updated `docs/security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md` with audit/replay/property-history data-flow findings. Commit `38f511d88c40019acab2bbf5f7beaa4a640753cb`; blob `5175172c9f19f886324c99831788beaec5d9aae5`; re-fetched and verified.
+- Existing §13.1G100 remains controlling for the absence of audit reader/export, global retention and erasure workflows. Existing §13.1G105 remains controlling for DB-role separation and access review. This block adds source-level data-location detail; it does not change those policy decisions.
+- No source, SQL, response projection, route, permission, database record, retention policy or owner decision was changed. No test, Actions, runtime, browser, PostgreSQL, migration, export, erasure or deployment was run.
+
+**Disposition:** KEEP the current command-level minimization where present; classify catalogue update audit JSON and replay snapshots as additional stores containing developer business contact data; keep property history append-only. **DEFER** redaction, purge, archival, export and retention changes until explicit owner policy and complete downstream dependency review. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
