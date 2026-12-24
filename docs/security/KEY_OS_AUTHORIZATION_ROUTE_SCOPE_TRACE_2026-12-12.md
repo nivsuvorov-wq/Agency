@@ -239,3 +239,15 @@ The notification and calendar rows in the earlier route/repository matrix descri
 **Correct current-main status:** notification inbox/read-receipt API/UI = **NOT_MOUNTED**; calendar API/UI = **NOT_MOUNTED**; reminder handler = **SOURCE_REGISTERED / SCHEMA_NOT_ACTIVE**; external notification delivery = **NOT_IMPLEMENTED**. Keep the earlier route-level authorization trace as historical branch evidence; do not infer that the old GET/POST notification or calendar route contracts are available on main.
 
 No permissions, routes, source, schema, tests, Actions, database, migration, worker, provider or deployment were changed or executed.
+
+## Current-main contact and relationship scope correction — 2026-12-24 (G134)
+
+This section supersedes the earlier §12 statement that manager contact data is already available through agency-scoped generic contact records and lead paths. That statement describes a historical/dormant object-view source design and is not true of the active first-slice composition.
+
+- Active `first-slice-crm-runtime.mjs` composes `contact-scope-repository.mjs` only. No generic record or lead-relations repository is composed; current `crm-http.mjs` has no `/api/crm/records` or contact-leads route.
+- Manager lead list/detail is agency-wide but selects only lead-domain fields and assignment metadata; it omits `contact_id` and contact PII. Manager lead visibility does not grant contact detail, contact search, interaction history or task description access.
+- Direct `GET /api/crm/contacts/:id` remains Event-Core-only and agent-only through at least one currently assigned lead; BFF excludes it. The route lacks a named `contact.read.via_assigned_lead` action check, while repository SQL scope is present.
+- Agent task read uses task-assignee OR current lead-owner visibility and includes linkable `contact_id`/`lead_id` identifiers, not contact name/phone/email. It does not confer linked lead/contact detail.
+- Dormant `lead-relations-scope-repository.mjs` would expose contact PII, interaction notes and task descriptions to managers if wired. Dormant `crm-record-scope-repository.mjs` would expose agency-wide contact records and related contact fields to managers. Neither is composed or routed; do not mount as-is. These source-level projections conflict with the current owner-approved manager contact/interaction separation.
+
+**Correct status:** manager contact detail/search and generic contact browser = NOT AVAILABLE in current first-slice API/BFF/UI; relationship/generic record repositories = SOURCE ONLY / NOT MOUNTED / NOT APPROVED FOR WIRING. The earlier broad manager-contact availability statement is withdrawn. No policy grant or source change is made.
