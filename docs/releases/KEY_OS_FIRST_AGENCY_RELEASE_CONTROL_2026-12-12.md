@@ -1791,3 +1791,32 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #151 Compare API positions 691–700, then sequentially. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (closed-unmerged PR #14 complete: 12/12 commits)
+
+| Field | Verified current-main state |
+|---|---|
+| Active gate / item | §3C — commit-level inventory of closed-unmerged PRs; pagination cursor reuse and repository-scope test proposal. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `5600faa87c334ad11855d0b8eec775bcaab296a9`. |
+| PR metadata | PR #14 is CLOSED with `merged_at=null`; head `c80d937be0751dd1bcf14dd475bfea8472290fae`; 12 one-parent commits; 4 final changed paths. It is stacked on PR #13's branch, not directly on main. |
+| Position 1 — `d33899239a22` | Adds cursor-reuse assertions to the Local Admin PostgreSQL integration test, using `decodeListCursor` and manager-issued pagination state. |
+| Position 2 — `936effcb3fe1` | Documents that cursor payload is a position marker, not an authorization credential; row visibility must still be enforced by SQL scope. It explicitly says this is not authenticated HTTP pagination acceptance. |
+| Position 3 — `f36f02759aa3` | Adds a temporary branch-scoped artifact refresh workflow with `contents: write`. |
+| Position 4 — `e569a1181779` | Refreshes the branch normalized ZIP and creates a one-off `.zip.sha256` sidecar. |
+| Position 5 — `d9acdc5c4bcd` | Removes the inline cursor test from the normalized Local Admin source tree so that candidate source remains immutable; the test is moved to a separate CI harness. |
+| Position 6 — `2c62caf8a94f` | Deletes the temporary privileged refresh workflow. Final PR tree does not retain it. |
+| Position 7 — `3cb582fb09dc` | Adds `ci/key-os-pagination-scope-acceptance.test.mjs`, a separate disposable-PostgreSQL harness that reuses a manager cursor in agent and second-organization contexts. |
+| Position 8 — `0355e205a739` | Adds a workflow step to execute that harness against disposable PostgreSQL. |
+| Position 9 — `bba83e0b486b` | Refreshes the branch ZIP/checksum after moving the test to `ci/`. This is a branch artifact, not current main. |
+| Position 10 — `bd1761363264` | Documents the CI harness boundary and clarifies that cursor integrity is not an authorization boundary. |
+| Position 11 — `89cdc3ae21cf` | Adds `ci/**` to PR/push path filters so harness-only changes trigger CI. |
+| Position 12 — `c80d937be075` | Records branch committed-source run #52 (3/3 jobs) as successful; this is historical branch-only evidence. |
+| Current-main reconciliation | PR #14 final diff has 4 paths: source-tree CI and source-mapping audit have evolved current-main blobs; `ci/key-os-pagination-scope-acceptance.test.mjs` and the one-off ZIP checksum sidecar are absent. The Local Admin integration test was reverted to the prior source state before the final commit. Current main has no separate pagination harness or cursor-specific acceptance step. |
+| Security interpretation | The test demonstrates a useful repository-level principle for the Local Admin multi-organization candidate: a decoded/reused cursor must not widen the SQL predicates already enforced by the repository. It does not prove active HTTP route, trusted-session or Event Core behavior. Current owner target is one agency/one legal entity, and Local Admin PostgreSQL is not the active HTTP runtime. |
+| Overall disposition | **CLOSED / UNMERGED; KEEP AS HISTORICAL SECURITY TEST EVIDENCE; DO NOT PORT THE MULTI-ORG HARNESS AS-IS.** The same-agency cross-agent cursor invariant remains a separate question for the active Event Core read path; it is not proven by PR #14 and must not be marked complete. |
+| Acceptance | Static PR commit sequence, one-parent topology, per-commit file/diff inspection, final PR changed-file list and current-main source/workflow comparison only. Historical Actions run #52 was not rerun. No tests, Actions, package installation, database, migrations, runtime, browser or deployment. |
+| Changes made | Documentation-only update to this Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, PR, branch or ref was changed. |
+| Next action | Continue with PR #19's exact two-commit sequence and then PRs #20–#22, tracing the session-spike evolution into current main without reopening already completed branch-family review. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
