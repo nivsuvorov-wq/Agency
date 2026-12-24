@@ -91,3 +91,12 @@ The 15 divergent branch dispositions below remain valid and were rechecked again
 - The CFO movement-evidence donor adapter is older than current main (7,802 vs 8,841 bytes); no port.
 - PR #98 demo labels/archive proposal remains closed unmerged; its body explicitly preserves the archive JSX and directs work to the CFO rebuild spec/kernel. PR #81 minimum-deal/cash-register draft is superseded by merged #95.
 - PR #150 and #152 are merged; #151 is closed unmerged but its head is an ancestor of main. All corresponding migration artifacts remain deferred, not active.
+
+
+## G191 — architecture, documentation, spikes and backup verification (2026-12-25)
+
+- The `architecture/canonical-data-model-and-ci` branch contains three unique architecture documents, all explicitly PROPOSAL / NOT APPROVED, plus an October 24 Local Admin audit. They are historical design inputs, not approved architecture. The `chore/key-os-repository-organization` branch is a separate README/archive/repository-status snapshot; no runtime source delta should be ported.
+- The v2/v3 policy branches and the two PR145 catalogue-review branches are divergent documentation snapshots, not a linear sequence. The PR145 attribution is wrong; only the corrected copy marked UNVERIFIED should be referenced, and it cannot authorize implementation.
+- The normalized archive branch is historical evidence: 196 ZIP paths, four differing entries vs main, stale checksum manifest. Its old authz/CRM files are superseded.
+- The opaque-session and trusted-session resolver branches remain isolated spikes. Main's `spikes/postgres-session-resolver` proof is the more complete source; no production login/session lifecycle is authorized. SQL 010 remains outside the active migration manifest.
+- All 22 backup refs (21 unique head SHAs) are ancestors of both main and #213, with 0 ahead / 0 changed files. Preserve every ref and both names in the duplicate-head pair.

@@ -4774,3 +4774,19 @@ Active migration manifest remains exactly 001–025. Migrations 044 and 045–06
 Snapshot: main `2d90e70d6e24fd7a3c0f9431a1125878407d3046`; candidate PR #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 11 behind / 60 changed paths. PR #213 remains Draft. No branch refs changed.
 
 Next active item: BRANCH-SYNC-04 — reconcile documentation/architecture and isolated spikes using the existing provenance register, then perform the backup-ref review. Preserve every ref; do not merge or delete during inventory.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G191: BRANCH-SYNC-04 / docs, architecture, spikes and backups)
+
+- `architecture/canonical-data-model-and-ci-2026-10-31` and `chore/key-os-repository-organization-2026-10-31` are historical documentation/archive branches. The architecture branch's three canonical model/backend/mapping documents are explicitly PROPOSAL / NOT APPROVED; the audit is an October archive. No runtime source delta is accepted.
+- `docs/reconcile-key-os-policy-implementation-v2/v3` are divergent policy-document drafts; keep both refs, use current main/Release Control as authority.
+- `integration/pr145-phase-a-a1-catalogue` and `-v2` are documentation-only divergent snapshots. Their PR #145 attribution is incorrect; the corrected copy `CATALOGUE_A1_STATIC_REVIEW_UNVERIFIED_2026-12-13.md` is explicitly unverified and cannot authorize code/migration work.
+- `ops/rebuild-normalized-archive-v1` is historical archive evidence, not a source donor. Its normalized ZIP differs from main (196 paths, four differing entries; branch checksum manifest stale); old authz/CRM and session-resolver files are superseded.
+- Both session-resolver spike branches remain isolated. Main contains the more complete `spikes/postgres-session-resolver` proof; neither spike authorizes production session/login lifecycle. Their SQL 010 remains outside the active manifest.
+- All 22 `backup/*` refs (21 unique head SHAs) were compared independently against main and candidate #213: every unique head is an ancestor of both (0 ahead / 0 changed files). The duplicate pair remains two separately named refs. KEEP all backups; no deletion.
+- Current live inventory: 240 refs / 237 unique SHAs; 200 PRs (136 merged, 63 closed-unmerged, 1 open #213); 193 local PR-head refs; 47 unlinked refs (22 backups, 25 non-backup). This supersedes older G176-era closed-unmerged count of 47.
+- No branch/ref was deleted, force-pushed, rebased or merged in this pass. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment executed.
+
+Snapshot: main `dd49777737f65afcb07594ef087c36a781f21549`; candidate PR #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 11 behind / 60 changed paths. PR #213 remains Draft.
+
+Next active item: BRANCH-SYNC-05 — reconcile the remaining PR-linked branch refs whose tips have advanced after their PR merge/closure, using the existing provenance register. Preserve all refs and review exact tree deltas before any mutation.

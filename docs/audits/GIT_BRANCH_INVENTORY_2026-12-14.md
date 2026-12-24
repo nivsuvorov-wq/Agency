@@ -567,3 +567,37 @@ Only #14 yielded a concrete unique test artifact in this pass. It remains separa
 | PR #96–#115 and #135 | Finance kernel/register/data-source/status and decimal-contract family recorded as merged. | KEEP as provenance; no deletion |
 
 Active manifest remains 001–025. Migrations 044 and 045–061 are deferred only. No SQL, tests or runtime operations executed.
+
+
+## 13.1G191 — documentation, architecture, spikes and backup-ref verification (2026-12-25)
+
+### Documentation / architecture refs
+
+| Branch | Finding | Disposition |
+|---|---|---|
+| `architecture/canonical-data-model-and-ci-2026-10-31` | Three unique architecture docs are explicitly PROPOSAL / NOT APPROVED; October backend/frontend audit is historical. No runtime source delta. | KEEP as historical draft; no port |
+| `chore/key-os-repository-organization-2026-10-31` | README/repository-status/archive organization snapshot; overlaps historical archive moves, no runtime source delta. | KEEP as historical |
+| `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | Divergent policy-document draft. | KEEP; no merge |
+| `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | Separate divergent policy-document draft, not a linear continuation of v2. | KEEP; no merge |
+| `integration/pr145-phase-a-a1-catalogue-2026-12-13` | Documentation-only review snapshot with incorrect PR #145 attribution. | KEEP; corrected unverified copy only |
+| `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | Separate documentation-only variant; attribution issue remains. | KEEP; no merge |
+
+The corrected static review is `docs/audits/CATALOGUE_A1_STATIC_REVIEW_UNVERIFIED_2026-12-13.md`. It explicitly marks the PR attribution as wrong and technical findings as unverified. It cannot authorize implementation or migration.
+
+### Archive and session-resolver refs
+
+- `ops/rebuild-normalized-archive-v1`: historical normalized archive snapshot. Its ZIP has 196 paths but four differing entries versus main; branch checksum manifest is stale. Old authz/CRM blobs are superseded. KEEP; do not restore or port.
+- `spike/opaque-session-proof-v3`: isolated session-resolver spike with SQL 010, package, resolver, tests and a workflow. Main contains a more complete version under `spikes/postgres-session-resolver/`; keep the spike isolated.
+- `spike/postgres-trusted-session-resolver`: alternate resolver source/test under the candidate app path. Main's isolated resolver proof is more complete; no runtime adoption.
+- No session-resolver SQL is in the active manifest; no SQL was run.
+
+### Backup refs
+
+All 22 `backup/*` refs were compared against main and candidate #213. They resolve to 21 unique head SHAs; every unique SHA is an ancestor of both main and candidate (0 ahead / 0 changed files). The duplicate pair is:
+- `backup/post-auth-foundation-integration-2026-12-13`
+- `backup/pre-crm-runtime-integration-2026-12-13`
+Both point to `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`. Keep both names for provenance.
+
+### Live-count correction
+
+Current snapshot: 240 refs / 237 unique SHAs; 200 PRs (136 merged, 63 closed-unmerged, 1 open); 193 local PR-head refs; 47 unlinked refs (22 backups, 25 non-backup). This corrects the older G176-era count of 47 closed-unmerged PR heads. No ref was deleted, force-pushed, rebased or merged.
