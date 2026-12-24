@@ -125,3 +125,10 @@ Before relying on CI as a long-term release gate, add and review lockfiles, pin 
 7. Run security/privacy, backup/restore, browser/device and operational pilot gates.
 
 **Release status remains `INTERNAL_ONLY`.** Passing CI does not authorize deployment, production migrations, real customer PII, or external exposure.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This 2026-10-31 audit predates the canonical backend and authentication decisions. Current main selects Event Core as the canonical CRM backend and composes employee login/session plus the first CRM runtime; the CRM handler is mounted. Local Admin still defaults to LocalJsonRepository for its local prototype surface and uses an explicit BFF allowlist for the Event Core routes that are actually available.
+
+The current main composition includes CRM, lead assignment, catalogue and Buyer Matching. It does not mount Finance, calendar/showing, deal lifecycle, attachment storage/scanning or generic workflow execution. The old statement that no canonical backend or login/session lifecycle exists is historical, not current. The old two-candidate comparison remains useful provenance but is not the current architecture decision. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No deployment, database, browser or test acceptance is implied.
