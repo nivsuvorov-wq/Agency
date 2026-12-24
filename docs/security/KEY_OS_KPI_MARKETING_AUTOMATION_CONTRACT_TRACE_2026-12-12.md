@@ -82,3 +82,16 @@ SLA policy update records \`requestId\` in audit but does not deduplicate by it.
 - No PostgreSQL, migrations, browser acceptance, deployment or real data.
 - The marketing spend idempotency schema gap remains open; no migration was created or run.
 - No claim of production readiness or runtime acceptance.
+
+
+## Current-main route and product-status reconciliation — 2026-12-24
+
+This trace is evidence from `feature/key-os-phase2-won-milestone-ui`, not proof that its KPI/marketing/automation endpoints or UI are available on current `main`. Its source SHAs and test paths above are branch provenance. The two source fixes described here (KPI full-target idempotency and decimal-string marketing-spend validation) do not imply those modules were merged or mounted.
+
+Current-main implementation catalog §§4.8–4.10, source manifest and cross-module source-wiring audit take precedence:
+- Finance, marketing spend/analytics, sales analytics and agent KPI modules are source/candidate artifacts outside the first-slice runtime composition; no corresponding KPI/marketing route family is present in current CRM HTTP or Local Admin BFF/UI.
+- The marketing attribution integration spec and webhook route described in candidate Event Core README/server README are candidate-branch artifacts, not a current-main inbound form integration.
+- The KPI/marketing metric, spend, idempotency, cohort and ROMI follow-ups remain design/source-review items. Tests mentioned above remain authored but NOT_RUN. No live campaign, spend, attribution, agent scorecard, ROMI or workflow automation is accepted on current main.
+- The root CFO Cockpit remains isolated and is not the source of live KPI or finance data.
+
+**Correct disposition:** KEEP this trace as branch-level payload/source-defect provenance; do not use it as current-main route inventory or runtime acceptance. Current repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No source, schema, route, UI, test, Actions, runtime, database, migration or deployment was changed or executed.
