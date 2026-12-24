@@ -436,3 +436,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Do not treat PR-branch UI/docs as integrated. A later bounded documentation repair must reconcile roadmap claims and either port reviewed companion docs or remove/replace dangling references. Finance addendum requires separate current-source reconciliation. No tests, Actions, runtime, browser, database or deployment. Positions 381–717 remain. |
 | Next action | Inventory global PR #151 commit positions 381–390 from Compare API page 4, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 5)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 381–390 in §13.1EF. Positions 371–380 are in §13.1EE; positions 361–370 in §13.1ED; positions 351–360 in §13.1EC; positions 341–350 in §13.1EB. |
+| Evidence examined | Compare API page 4 positions 381–390: ten consecutive single-parent commits. Checked current-main recursive tree for all five research artifacts referenced/created in this batch and reviewed the roadmap sections. |
+| Changes made | Added per-commit dispositions and missing-document/reference reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EF. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Full donor capability audit is present in main. Deep Twenty workflow audit, Topnlab API audit, property publication design and provider-neutral checklist are absent, while roadmap sections reference them. The management metric dictionary from position 380 is also absent, and the roadmap references it. These are unresolved documentation links. |
+| Blockers / decisions | Retain candidate research documents pending content review; do not treat roadmap links as proof of integration. Later repair must either port reviewed artifacts or correct/remove dangling references without erasing historical decisions. No feature implementation is authorized. Positions 391–717 remain. |
+| Next action | Inventory global PR #151 commit positions 391–400 from Compare API page 4, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
