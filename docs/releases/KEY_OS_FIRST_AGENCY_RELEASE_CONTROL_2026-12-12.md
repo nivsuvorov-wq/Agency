@@ -406,3 +406,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Backend correction guard is source-present, not runtime-accepted. Calendar UI and full buyer-no-show recontact path are not integrated. Do not claim a complete showing workflow or activate deferred migrations. No tests, Actions, runtime, browser, database or deployment. Positions 361–717 remain. |
 | Next action | Inventory global PR #151 commit positions 361–370 from Compare API page 4, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 3)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 361–370 in §13.1ED. Positions 351–360 are in §13.1EC; positions 341–350 in §13.1EB; positions 271–340 in §§13.1DU–EA. |
+| Evidence examined | Compare API page 4 positions 361–370: ten consecutive single-parent commits. Read back current-main candidate Sales Analytics repository, Widget Aggregation repository and Local Admin UI; checked deferred migration dependencies. |
+| Changes made | Added per-commit dispositions and backend/schema/UI reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1ED. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Current-main candidate Sales Analytics and Widget Aggregation contain showing metrics and the corrected held-follow-up denominator. Current-main candidate Local Admin UI lacks the showing panel. Backend query depends on deferred migrations 054/055. Existing `meetings_logged` semantics remain unchanged. Static source review only. |
+| Blockers / decisions | Showing analytics is SOURCE_PRESENT / SCHEMA DEFERRED in backend and NOT PORTED in UI; end-to-end acceptance remains NOT_RUN. Do not activate migrations or add KPI targets. No tests, Actions, runtime, browser, database or deployment. Positions 371–717 remain. |
+| Next action | Inventory global PR #151 commit positions 371–380 from Compare API page 4, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
