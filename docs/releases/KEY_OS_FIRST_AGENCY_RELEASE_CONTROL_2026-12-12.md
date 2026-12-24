@@ -877,3 +877,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, worker, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 571–580 from Compare API page 57, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 28)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 601–610 in §13.1FB. Positions 591–600 are in §13.1FA; 581–590 in §13.1EZ. |
+| Evidence examined | Compare API page 60; all ten commit records/diffs; current-main Event Core migration manifest/files, attachment repository, deal lifecycle repository, CRM HTTP handler, runtime/server, Local Admin proxy and tests; donor proxy at position 609 inspected for structural integrity. |
+| Changes made | Added §13.1FB to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Manager-review repository source is partially present in current main, but migrations 058/059 are absent; runtime and HTTP routes are not composed; deal lifecycle does not require manager approval. Positions 607–610 are donor-only; position 609's 1,494-line proxy is structurally corrupted by repeated route/function fragments and must not be copied. Position 601 is empty. |
+| Dispositions | Keep one-scan policy; mark 601 no-op; retain current-main review repository source as incomplete; defer migration, deal-signing gate and routes; reject donor proxy as-is; do not treat donor tests as current-main acceptance. |
+| Verification | Static source, diff and tree inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 611–620 from Compare API page 61, then continue sequentially through 717. Separately reconcile duplicate inventory headings and stale checkpoint ordering without losing evidence. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
