@@ -334,3 +334,15 @@ The current main tree has 917 tracked files: 559 under candidate/, 465 Event Cor
 ### Employee-auth runtime status correction — 2026-12-24
 
 The current Event Core `server.mjs` composes `createEmployeeLoginRuntime()` from required `first-slice-runtime-config` and mounts `employeeLoginHandler`, `employeeMfaHandler` and the CRM handler through `createKeyHttpServer()`. Password login and CRM are source-mounted. MFA is deferred for every role by the owner decision; `/api/auth/mfa/*` returns `404 mfa_deferred`. The `.env.example` values are local placeholders, not approved production parameters/secrets. No tests or runtime acceptance were run.
+
+
+### Employee-auth lifecycle wiring correction — 2026-12-24
+
+The module list above is a source inventory, not proof that every module is composed. Current-main inspection confirms:
+
+- Password login and the first-slice CRM handler are source-mounted by `server.mjs`; the MFA seam is mounted but deliberately returns `404 mfa_deferred` for every role.
+- `employee-logout-http.mjs` and its unit test are present, but the runtime does not construct/return a logout handler, the Event Core HTTP server has no logout dispatch, and the Local Admin BFF/UI have no logout route/control. Current-session revocation is therefore a session-store primitive, not a connected logout flow.
+- The browser CSRF token is held in memory only. The previously proposed `__Host-key_os_csrf` cookie restoration is absent from current `auth-ui.js`/ `app.js`; hard-reload session restoration is not wired.
+- Session rotation and revoke-current primitives are source-present; revoke-all requires an injected policy callback not supplied by the current first-slice runtime.
+
+These are source/wiring distinctions only. Do not mark logout, session restoration, offboarding or runtime acceptance as complete. No tests, Actions, server, browser, PostgreSQL, migration or deployment were run.
