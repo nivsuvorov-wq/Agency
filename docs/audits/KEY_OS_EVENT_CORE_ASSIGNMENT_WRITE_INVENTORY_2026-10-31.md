@@ -129,3 +129,8 @@ Current in-repository writer classification:
 | `responsible_user_id` | Migration 004 backfill; manager assignment command update; lead/contact/deal/calendar/filter/operations scope reads. | Canonical current authorization/assignment field. |
 
 The targeted source search returned no `responsible_id` matches under Event Core `server/src` or Local Admin `src`. This does not inspect external BI, reports, exports, spreadsheets, warehouses, integrations, saved SQL or operator procedures. Issue #45 remains OPEN.
+
+
+## Current-main assignment and legacy-field precedence — 2026-12-24 (G155)
+
+This 2026-10-31 write inventory is a historical schema/source snapshot. Current main has migration 017 active in manifest 001–025 and composes `lead-assignment-repository.mjs` into the first-slice CRM runtime with the assignment HTTP route and Local Admin BFF allowlist. The current command writes `responsible_user_id`, assignment version/history, command receipt and audit; it does not dual-write legacy `responsible_id` or create workflow outbox events. The inventory's `responsible_id` stop rule remains current: Issue #45 is OPEN because external BI/report/export/integration/operator consumers have not been independently inventoried; preserve the field unchanged. Source wiring is not runtime/PostgreSQL/security acceptance. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No tests, Actions, database, migration or deployment were run.
