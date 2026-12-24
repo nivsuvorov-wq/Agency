@@ -10099,3 +10099,46 @@ Release Control sequence contains historical duplicate G149, G156 and G162 headi
 
 This matrix covers only reviewed families. G173 continues the remaining Event Core/Local Admin source, tests and UI inventory; the final repository-wide disposition remains pending.
 
+
+ 
+## 13.1G173 — Event Core / Local Admin source, UI and default-test reconciliation (2026-12-24)
+
+Release Control §G173 is authoritative. Exact baseline: 4423552176824285c7bed5248ba5315bbe001cf9; recursive tree remains complete at 917 blobs. This section supplements G167/G170 composition counts and G172's partial family matrix; it does not rewrite their historical checkpoints.
+
+### Event Core source-to-runtime map
+
+The 130 Event Core server source modules reconcile to the capability statuses in the dated Source Manifest and Implementation Catalog:
+
+- **First-slice mounted source:** password login/session resolution, CRM leads/tasks/assignment/interactions, manual purchase intake, developer/project/property catalogue, Buyer Matching requirements/shortlist and the voice transcription HTTP handler. This remains source/runtime wiring evidence only; runtime/browser/provider acceptance is NOT established.
+- **Mounted but partial:** auth credential provisioning/activation/reset is not wired; MFA is deferred; logout/session restore is not wired. Provider ingress end-to-end is not accepted. Buyer Matching migrations 024–025 are registered but not applied; PR #192 hardening remains a draft. Catalogue and Buyer Matching routes are in the Local Admin BFF allowlist, but acceptance remains NOT_RUN.
+- **Source-only / not mounted:** calendar/showings/feedback/reminders; advanced CRM search, saved views, metadata-driven record pages and relations; sales analytics/KPI; marketing attribution/spend; attachment storage/scanning; workflow/notification producer chains. Their source and isolated tests remain preserved but are not runtime capabilities.
+- **Partial schema/repositories, not mounted:** booking/deal lifecycle/documents and Finance Core. Do not infer deal or Finance API availability from schema/repository presence.
+- **Separate process boundary:** workflow/background-job repositories and worker/scheduler entrypoints exist, but are not started by the Event Core server or a current package supervisor contract. Voice is an HTTP handler only; external provider/browser acceptance remains open.
+- **Unselected variants:** multiple object-capability registry source versions exist; no canonical version is selected or mounted. Do not choose one by file order.
+
+The current server.mjs and first-slice-crm-runtime.mjs are the composition authority. Dormant repositories must not be added to runtime merely to satisfy tests or UI fragments.
+
+### Local Admin source and UI map
+
+Eight Local Admin source modules divide into three groups:
+
+- **Active BFF/server:** src/server.mjs and src/event-core-auth-proxy.mjs. The server runs EVENT_CORE_AUTH when configured; it disables the Local JSON demo API in that mode. The BFF allowlist admits login and the bounded first-slice CRM, Buyer Matching and catalogue routes only.
+- **Local demo path:** src/application/key-os-service.mjs, src/application/list-pagination.mjs, src/repositories/local-json-repository.mjs and src/store.mjs support LOCAL_DEMO_ONLY with local JSON data. This is a sandbox/demo mode, not canonical CRM persistence and not suitable for real client data.
+- **Dormant legacy PostgreSQL adapter:** src/repositories/postgres-repository.mjs and src/db/migration-integrity.mjs are not imported by the current Local Admin server entrypoint. Their tests/migration contract do not establish a current Event Core database runtime. The separately exposed db:migrate:internal command remains unsafe for use because the target database guard is insufficient (G162).
+
+Four public files remain: app.js, auth-ui.js, index.html and styles.css. Current app.js implements the first-slice leads/tasks/assignment/interactions UI plus Buyer Matching and catalogue; its CRM request paths map to current BFF routes. It contains no Finance, marketing attribution, calendar/showing, attachment, deal-document, global-search or generic record-page UI. auth-ui.js still contains activation/password-reset and MFA route references, while the current BFF forwards login only; manager employee-provisioning UI is absent. Treat those auth fragments as unavailable/unwired, not shipped capability. No UI was changed.
+
+### Additive correction to default-suite mismatch count
+
+G172's partial matrix recorded the five Event Core stale tests already identified in G168. The G169/G170/G173 static source recheck expands the bounded set to **15 default-suite mismatches**: six Event Core files and nine Local Admin files. This is a static expected-failure inventory, not an observed test run.
+
+- Event Core (6): the five existing G168 tests (crm-calendar-event-properties, crm-calendar-event-idempotency, crm-showing-feedback-source, crm-attachment-scan-gate, deal-assignment-finance-contract) plus first-crm-lifecycle-http-contract.test.mjs, which injects a synthetic timeline repository and expects a timeline route absent from current Event Core handler/runtime/BFF.
+- Local Admin (9): bff-http-integration.test.mjs (expects activation, employee provisioning, logout and attachment BFF routes absent from current allowlists); auth-ui-contract.test.mjs (expects no MFA markers and an employee-provisioning panel, while current auth-ui.js retains MFA/activation/reset route references and current app.js has no employee panel); catalog-ui-request-sequence.test.mjs (expects sequence guards absent from the current catalogue loader); crm-record-tab-deep-link.test.mjs (expects URL-state helpers absent); crm-ui-request-sequence.test.mjs (22 of 23 requested source-function markers are absent from current app.js); finance-overview-request-sequence.test.mjs and finance-payment-execution-boundary.test.mjs (expect a Finance UI absent from current Local Admin); lead-list-request-sequence.test.mjs (expects loadCrmLeads and sequence state absent); and marketing-attribution-ui-contract.test.mjs (expects UTM/campaign UI absent).
+
+The Local Admin package default test glob selects all 20 tests/*.test.mjs files. Four current-aligned BFF tests remain source-consistent: event-core-auth-proxy.test.mjs, event-core-bff-http-contract.test.mjs, catalogue-bff-http-integration.test.mjs and auth-proxy-mode.integration.test.mjs. Local JSON service/server tests validate demo mode; postgres-repository.contract.test.mjs validates a dormant standalone adapter; migration-contract.test.mjs validates the old Local Admin draft migration runner, not the Event Core active manifest; PostgreSQL integration tests are explicitly environment-gated and target the old adapter schema. Keep these distinctions in all test reporting.
+
+The Event Core root UI test test_voice_controller_cloud.cjs remains present in the branch manifest but omitted from the declared root npm test command. It is an UPDATE candidate for future test selection, not an observed failure.
+
+### Disposition
+
+KEEP all 130 Event Core source modules, 8 Local Admin source modules, 4 Local Admin public files and all tests unchanged. Mark unmounted Event Core modules as SOURCE_ONLY / NOT_COMPOSED / NOT_ROUTED. Mark Local JSON as DEMO_ONLY and Local Admin PostgreSQL adapter as DORMANT. Mark the 15 stale default-suite files UPDATE/POSTPONE candidates pending an authorized test-suite reconciliation; do not activate routes or promote SQL to satisfy them. No source, UI, test, SQL, package or configuration changed; no test, HTTP server, browser, database or migration was run.
