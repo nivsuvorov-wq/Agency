@@ -223,8 +223,8 @@ Static source audit: `docs/research/KEY_OS_CRM_FOUNDATION_SAVED_VIEWS_FILTERS_PE
 
 - Existing backend foundation retained: personal/shared saved views, personal and agency-wide defaults, recursive AND/OR filters (depth 4, 16 total groups, 32 filters), parameterized SQL, static field adapters, custom-field role visibility, mandatory record scope and scoped related-record predicates.
 - No replacement filter engine or new entity is required.
-- **Source fix committed:** Local Admin now stores the complete root `nestedFilterGroups[]` array; loads all sibling groups from a saved view; renders, applies, moves and deletes root/nested groups; snapshots/restores the full array; and saves/queries the full filter tree rather than truncating to the first group.
-- **Regression source test updated:** `apps/local-admin/tests/local-admin.test.mjs` now asserts full-tree load/save/query/render/delete wiring and rejects the former single-root serialization pattern.
+- **PR #151 branch fix (positions 448–449):** the feature branch changes Local Admin to store the complete root `nestedFilterGroups[]` array and render/save/reorder the full filter tree. **Current-main reconciliation: NOT PORTED.** Current-main candidate `apps/local-admin/public/app.js` blob `6d307723149e45587b94b9a38478612254d819e3` does not contain `nestedFilterGroups[]` or the corresponding tree editor.
+- **Current-main test/source reconciliation:** `crm-object-workspace-filter-tree.test.mjs` is present and asserts `nestedFilterGroups[]`, but those assertions do not match current-main `app.js`; `crm-record-scope-filter-groups.test.mjs` separately covers backend sibling-root persistence. This is a static source mismatch, not a test result; neither test was run.
 - Manager record scope remains agency-wide; the defaults schema has no team/branch identifier. Do not claim branch-level isolation.
 - Saved-view and record-scope repositories currently allow only `agent` and `manager`; `admin` and `operations` remain denied by default pending explicit role-matrix approval.
 - Existing backend tests cover normalization, SQL parameterization, scope preservation and multi-root persistence. The Local Admin test is source-contract coverage. **None of these tests have been executed** because GitHub Actions are unavailable due to usage limits; PostgreSQL/browser acceptance remains pending.
@@ -235,14 +235,14 @@ Static source audit: `docs/research/KEY_OS_CRM_FOUNDATION_SAVED_VIEWS_FILTERS_PE
 
 Static inventory completed and recorded in `docs/research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md`.
 
-- Current PR #151 inventory: 88 changed files, 443 commits, 11,516 additions and 157 deletions; draft/open/unmerged.
+- PR #151 metadata snapshots: the initial 2026-12-12 inventory recorded 88 files / 443 commits; a later inventory addendum recorded 139 files / 694 commits. Live GitHub metadata rechecked 2026-12-24 is CLOSED / NOT MERGED, 717 commits, 141 changed files, 15,808 additions and 317 deletions. These are dated metadata snapshots, not runtime acceptance.
 - 16 SQL migrations: 045–053 are workflow infrastructure; 054–055 are showing; 056 is signed-contract evidence schema; 057 is calendar; 058–059 are attachment scan/review; 060 makes signed-contract file evidence optional.
 - Showing/follow-up/reporting changes are product-aligned and reuse existing calendar/task/notification/analytics primitives.
 - Signed-contract flow has been corrected to manager-confirmed developer status + signed date, with optional file evidence. The source includes the technical scan path and deal-page attachment controls; production S3/ClamAV provisioning and end-to-end/browser acceptance remain unverified.
 - Workflow infrastructure is substantial but not operational: the background worker does not register `crm.workflow.execute.v1`, no generic end-to-end runner is connected, and no live provider/KMS integration is present. Freeze further expansion and make an explicit scope/split decision for migrations 045–053.
 - The current head's pull-request workflow-run lookup returned no runs. No unit suite, PostgreSQL acceptance or browser acceptance was executed in this checkpoint.
 
-**Current program status:** WP-01 static inventory and scope correction are complete. Next is WP-02 validation of the CRM foundation and showing flow. WP-03 validates developer handoff and manager-confirmed signing; private file security is a separate acceptance gate only for documents the agency elects to retain. No new donor feature work is authorized before these gates.
+**Current program status:** the PR-level WP-01 static inventory snapshot is retained, but full repository-wide reconciliation of PR #151 commits, documents, refs and current-main dispositions remains active under Release Control §3C. This roadmap is the program-level priority order; Release Control remains the execution control and single per-object inventory log. WP-02 validates the CRM foundation and showing flow; WP-03 validates developer handoff and manager-confirmed signing. Private file security is a separate acceptance gate only for documents the agency elects to retain. No new donor feature work is authorized before these gates.
 
 ## 6C. WP-02 static audit checkpoint — record pages, fields and relations
 
