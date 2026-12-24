@@ -66,3 +66,8 @@ Assignment, contact-identity and first-cycle integration proofs remain isolated 
 The initial cross-organization acceptance wording in the original first-slice proposal is superseded. The selected scope is one agency and one legal entity; do not add multi-tenant or cross-organization behavior unless the owner explicitly changes that decision.
 
 This candidate remains an internal product source workspace in a **public repository**. Do not deploy it or enter real client data.
+
+
+## Candidate evidence files — historical scope clarification (2026-12-24, G164)
+
+Files under evidence/ and the dated TEST_OUTPUT_*.txt / TESTS_INDIVIDUAL_FINAL.txt records are preserved outputs from the 2026-10-23/26 V46.8 candidate workspace, not current-main execution evidence. Their unit/build PASS summaries apply only to the exact candidate snapshot and environment that produced them. POSTGRES16_RUNNER_UNIT_TESTS and POSTGRES16_SAFETY_TESTS are unit/guard tests, not live PostgreSQL acceptance; POSTGRES16_RUNNER_FAIL_CLOSED_CHECK and POSTGRES_ACCEPTANCE_NOT_RUN record deliberate refusal because disposable-target confirmation/connection was absent. The timeout/retry files are partial historical run logs, not current failures or passes. Preserve every file as provenance; do not rerun scripts or overwrite outputs as part of inventory.
