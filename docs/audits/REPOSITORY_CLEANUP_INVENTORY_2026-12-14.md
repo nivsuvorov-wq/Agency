@@ -5403,45 +5403,52 @@ The identity-warning migration, developer-handoff migration 061 and workflow-ste
 
 ## 13.1FP. PR #160 commit-level purpose inventory — positions 21–40 of 336 (2026-12-24)
 
-**PR:** #160, CLOSED / MERGED. Compare API page 2, `per_page=20`, positions 21–40. All 20 commits are single-parent commits.
+**PR:** #160, CLOSED / MERGED. Compare API base `cc2896037fc4eaa385b1113c9f3d8b7511ffdbd5`, head `a89fae5b59904e1966e12a7aa82e78404bbfd518`; 336 commits total. This section covers Compare API positions 21–40, page 2 at `per_page=20`. All 20 commits are single-parent commits.
 
-**Current-main reference at source review:** `d863f723e71ce65f7b6cc7375c1b77fef58565ff`.
+**Current-main reference at source review:** `40cffce88cdbdb64eaef00239bda969dab0bd5a7`.
 
 | # | Commit | Purpose / source effect | Current-main comparison | Disposition |
 |---:|---|---|---|---|
-| 21 | `b52274eb9df9` | Adds PostgreSQL acceptance assertions that migration 015 can be applied twice. | The acceptance harness has since evolved; current blob differs. Migration 015 is registered in the current manifest. | **KEEP — acceptance source evolved; NOT_RUN.** |
-| 22 | `855128ba56e7` | Changes credential lifecycle fixture to native node-argon2 PHC parameter order `m,p,t`. | Result blob is exact on current main. | **KEEP — exact current-main blob.** |
-| 23 | `0d64f410c7ce` | Corrects SQL regex escaping in migration 015. | Migration blob is exact on current main. | **KEEP — exact current-main blob.** |
-| 24 | `4188f4b36ed6` | Adds schema assertions for both legacy `m,t,p` and native `m,p,t` PHC orderings. | Test blob is exact on current main. | **KEEP — exact current-main blob.** |
-| 25 | `d8f7bf98aac9` | Adds migration 016 with shared login rate-limit buckets; stores HMAC-keyed identifiers rather than raw usernames/client addresses. | Migration blob is exact on current main and migration 016 is within the registered 001–025 manifest. | **KEEP — exact current-main blob; registration is not proof of application.** |
-| 26 | `6550ac161f35` | Adds PostgreSQL-backed login limiter using atomic transactional buckets and HMAC-derived identifiers. | Source blob is exact on current main. | **KEEP — exact current-main blob.** |
-| 27 | `e63f79dfcc0e` | Adds unit tests for shared login rate limiter behavior, failure handling and bucket dimensions. | Test blob is exact on current main. | **KEEP — exact current-main blob; NOT_RUN.** |
-| 28 | `3d58fa943cb0` | Adds PostgreSQL acceptance assertions for shared login limiter. | Assertion module is exact on current main. | **KEEP — exact current-main blob; NOT_RUN.** |
-| 29 | `7d0d121f477e` | Wires the limiter acceptance assertions into PostgreSQL acceptance harness. | Harness subsequently evolved; current blob differs. | **KEEP — evolved acceptance integration; NOT_RUN.** |
-| 30 | `bae14c72dae6` | Adds security design note for shared login rate limiter, its data model and deployment contract. | Document blob is exact on current main. It labels the limiter an implementation candidate and leaves thresholds/runtime composition pending. | **KEEP — exact current-main blob; design status remains non-production.** |
-| 31 | `9898fceaa6bb` | Adds exact-Origin and session-bound CSRF verifier for mutation requests. | Source blob is exact on current main. | **KEEP — exact current-main blob.** |
-| 32 | `f2987ac18c5f` | Adds unit tests for Origin and session-bound CSRF verifier. | Test is later extended by position 33; current blob is not this intermediate result. | **KEEP — superseded by position 33.** |
-| 33 | `aa17410ed221` | Adds negative test proving a CSRF token from another session is rejected. | Final test blob is exact on current main. | **KEEP — exact current-main blob.** |
-| 34 | `850f875022c7` | Adds framework-neutral fail-closed employee login HTTP handler with Origin/body/client-identity boundary. | Handler exists on current main but has evolved (different blob); it is not mounted in the production HTTP server. | **KEEP — integrated/evolved handler, dormant behind release gates.** |
-| 35 | `b669f5eced38` | Adds login HTTP unit tests for Origin validation and trusted client identity handling. | Test blob is exact on current main. | **KEEP — exact current-main blob; NOT_RUN.** |
-| 36 | `1e5e5ded8cce` | Refreshes employee-auth implementation status document with current Argon2id/MFA/session boundaries. | Document subsequently evolved; current blob differs. | **KEEP — evolved status document; use current main only.** |
-| 37 | `223bc1b14b95` | Adds a wiring guard that employee login and mutation-integrity handlers stay unmounted until release gates close. | Guard is subsequently corrected at positions 38–39 and later edited; current wiring test blob differs. | **KEEP — historical guard introduction; see final guard below.** |
-| 38 | `bca5e11f8baa` | Corrects escaped regex patterns in the route-wiring guard. | Intermediate guard superseded by position 39 and later edits. | **KEEP — superseded test correction.** |
-| 39 | `ff1dd92beb48` | Replaces fragile escaped route regex with literal `includes('/api/auth/login')` check. | Current wiring test has since evolved; server source still has no login HTTP route mount. | **KEEP — final correction in this commit sequence; current guard evolved.** |
-| 40 | `0f4521f7a5ac` | Adds read-only employee login credential reader over canonical employee credential/user tables. | Reader exists on current main with later blob changes. Login HTTP handler and service modules exist, but current `server.mjs` does not import/mount them; login route remains unmounted. | **KEEP — integrated/evolved source, not a live login endpoint.** |
+| 21 | `b52274eb9df9` | Adds repeat-application of migration 015 to PostgreSQL acceptance harness, checking idempotent application. | Harness evolved later; current blob differs. | **KEEP — integrated/evolved.** No acceptance run performed in this review. |
+| 22 | `855128ba56e7` | Uses node-argon2's native `m=...,p=...,t=...` PHC parameter ordering in credential lifecycle PostgreSQL assertions. | Exact blob remains on current main. | **KEEP — exact current-main blob.** |
+| 23 | `0d64f410c7ce` | Corrects SQL regex escaping in migration 015 so the PostgreSQL check constraint matches literal PHC separators. | Exact migration blob remains on current main. | **KEEP — exact current-main blob; migration is registered, execution not verified here.** |
+| 24 | `4188f4b36ed6` | Adds schema-source assertions for both supported Argon2id PHC parameter orders. | Exact test blob remains on current main. | **KEEP — exact current-main blob.** |
+| 25 | `d8f7bf98aac9` | Adds migration 016 with shared PostgreSQL login-rate-limit buckets keyed by HMAC digest, without storing raw usernames or client addresses. | Exact migration blob remains on current main and is listed in `migrations.manifest.json`. | **KEEP — integrated and registered; database application NOT independently verified in this review.** |
+| 26 | `6550ac161f35` | Adds shared PostgreSQL login-rate-limiter implementation, consuming username, trusted-client and username/client buckets transactionally. | Exact source blob remains on current main. | **KEEP — exact current-main blob.** |
+| 27 | `e63f79dfcc0e` | Adds unit tests for the shared rate limiter. | Exact test blob remains on current main. | **KEEP — exact current-main blob; tests NOT_RUN in this review.** |
+| 28 | `3d58fa943cb0` | Adds PostgreSQL acceptance assertions for shared login throttling. | Exact assertion blob remains on current main. | **KEEP — exact current-main blob; acceptance NOT_RUN in this review.** |
+| 29 | `7d0d121f477e` | Wires the limiter acceptance assertions into the PostgreSQL harness. | Harness evolved later; current blob differs. | **KEEP — integrated/evolved.** |
+| 30 | `bae14c72dae6` | Adds the shared login rate-limiter design and configuration contract. | Exact document blob remains on current main. It still marks thresholds/secret/cleanup as explicit operations configuration, not defaults. | **KEEP — current design evidence; production configuration remains an external approval/operations gate.** |
+| 31 | `9898fceaa6bb` | Adds exact-Origin, JSON-content-type and session-bound CSRF mutation verifier. | Exact source blob remains on current main. | **KEEP — exact current-main blob.** |
+| 32 | `f2987ac18c5f` | Adds tests for Origin and session-bound CSRF verification. | Superseded by the subsequent position-33 test blob. | **KEEP — historical intermediate test revision.** |
+| 33 | `aa17410ed221` | Adds explicit wrong-session CSRF rejection coverage. | Exact final test blob remains on current main. | **KEEP — exact current-main blob.** |
+| 34 | `850f875022c7` | Adds framework-neutral fail-closed employee login HTTP handler with Origin, JSON, body-size and trusted-client identity checks. | Current handler exists with a later blob. | **KEEP — integrated/evolved.** |
+| 35 | `b669f5eced38` | Adds login HTTP tests for Origin and client-identity boundaries. | Exact test blob remains on current main. | **KEEP — exact current-main blob.** |
+| 36 | `1e5e5ded8cce` | Updates employee-auth implementation status and records the then-current integration gates. | Current document has later edits, but its PR #131 section still contains stale server-wiring claims (see source reconciliation below). | **KEEP — update status claims after full current-source reconciliation; do not treat historical statements as current truth.** |
+| 37 | `223bc1b14b95` | Adds a source-wiring guard asserting login and mutation-integrity handlers stay unmounted until release gates close. | Current test blob evolved. | **KEEP — historical gate; current route wiring must be read from current server entrypoint.** |
+| 38 | `bca5e11f8baa` | Corrects regex escaping in the wiring guard. | Current test blob evolved again. | **KEEP — intermediate test correction.** |
+| 39 | `ff1dd92beb48` | Replaces route regex with literal inclusion check for the unmounted login route. | Current test blob evolved later. | **KEEP — intermediate test correction.** |
+| 40 | `0f4521f7a5ac` | Adds canonical read-only employee credential reader for login. | Current source exists with later blob. | **KEEP — integrated/evolved.** |
+
+### Current-main authentication wiring reconciliation
+
+The exact current-main tree at `40cffce88cdbdb64eaef00239bda969dab0bd5a7` contains migration 015 and 016, the shared rate limiter, Origin/CSRF verifier, login handler, credential reader, login runtime, and their test sources. Migrations 015 and 016 are both listed in `apps/event-core/server/sql/migrations.manifest.json` (the active manifest currently enumerates 001–025).
+
+The current `src/server.mjs` calls `createEmployeeLoginRuntime()` and passes `authRuntime.handleLoginRequest` to `createKeyHttpServer()`; it also injects `crmRuntime.handleCrmRequest`. This directly contradicts the still-present statements in `KEY_OS_EMPLOYEE_AUTH_IMPLEMENTATION_STATUS_2026-11-01.md` that login and CRM handlers are not injected and their routes return 404. Those statements describe an earlier source state and must be revised or explicitly date-bounded before the document is used as a current status reference.
+
+The current login runtime still requires explicit environment configuration: allowed HTTPS Origins, Argon2 parameters, HMAC secret and rate-limit policy, session idle/absolute lifetimes, and maximum login body size. `readFirstSliceRuntimeConfig()` has no security-sensitive defaults and fails closed on missing/malformed values. The mounted MFA handler is deliberately a non-enumerating 404 `mfa_deferred` response; the first-slice runtime explicitly defers MFA for every role. Therefore handler injection does not mean MFA is implemented or available.
+
+**Acceptance boundary:** source and wiring inspection only. No tests, Actions, PostgreSQL, migration execution, browser, runtime startup, environment-secret inspection or deployment was performed. Historical CI run references in the status document were not re-run or independently validated in this section.
 
 ### Slice conclusion
 
-- Exact commit-result blobs on current main: positions **22–28, 30–31, 33, 35**.
-- Integrated/evolved source or documentation: positions **21, 29, 34, 36–40**.
-- Intermediate test state superseded by later commits: positions **32, 37–38**.
-- Login rate limiter, CSRF verifier, login handler/service and credential reader exist as source components. Their existence does not establish that the login endpoint is mounted or that the security gates are closed.
-- The current Event Core `server.mjs` has no login-handler import or `/api/auth/login` route. Keep the route-wiring guard and preserve the fail-closed boundary.
-- Migrations 015 and 016 are registered in the current manifest. No database was accessed and neither migration's applied state was established.
-- No tests or Actions were run.
+- Exact commit-result blobs on current main: positions **22, 23, 24, 25, 26, 27, 28, 30, 31, 33, 35**.
+- Integrated/evolved files: positions **21, 29, 34, 36, 37, 38, 39, 40**.
+- Historical intermediate test revision: position **32**.
+- No missing unique auth source file from positions 21–40 was identified in current main.
+- The important remaining documentation debt is the stale auth-status description of server wiring; update it only after reconciling all current auth and CRM release gates.
 
-**Next action:** continue PR #160 Compare API positions 41–60, retaining the current-main/source-vs-runtime distinction.
-
+**Next action:** continue PR #160 Compare API positions 41–60 in order, preserving the distinction between historical commit purpose, current-main blob equality, active migration registration, route wiring and actual acceptance.
 
 ## 13.1FO. PR #160 commit-level inventory — positions 1–20 of 336 (Argon2id runtime and lockfile foundation)
 
@@ -5484,107 +5491,3 @@ The identity-warning migration, developer-handoff migration 061 and workflow-ste
 
 **Next chronological action:** classify PR #160 commit positions 21–40 from Compare API pages 3–4.
 
-
-## 13.14. PR #160 commit-level purpose inventory — positions 21–40 of 336 (2026-12-24)
-
-**PR:** #160, CLOSED / MERGED. Compare API base `cc2896037fc4eaa385b1113c9f3d8b7511ffdbd5`, head `a89fae5b59904e1966e12a7aa82e78404bbfd518`; 336 commits total. This section covers Compare API positions 21–40, page 2 at `per_page=20`. All 20 commits are single-parent commits.
-
-**Current-main reference at source review:** `40cffce88cdbdb64eaef00239bda969dab0bd5a7`.
-
-| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
-|---:|---|---|---|---|
-| 21 | `b52274eb9df9` | Adds repeat-application of migration 015 to PostgreSQL acceptance harness, checking idempotent application. | Harness evolved later; current blob differs. | **KEEP — integrated/evolved.** No acceptance run performed in this review. |
-| 22 | `855128ba56e7` | Uses node-argon2's native `m=...,p=...,t=...` PHC parameter ordering in credential lifecycle PostgreSQL assertions. | Exact blob remains on current main. | **KEEP — exact current-main blob.** |
-| 23 | `0d64f410c7ce` | Corrects SQL regex escaping in migration 015 so the PostgreSQL check constraint matches literal PHC separators. | Exact migration blob remains on current main. | **KEEP — exact current-main blob; migration is registered, execution not verified here.** |
-| 24 | `4188f4b36ed6` | Adds schema-source assertions for both supported Argon2id PHC parameter orders. | Exact test blob remains on current main. | **KEEP — exact current-main blob.** |
-| 25 | `d8f7bf98aac9` | Adds migration 016 with shared PostgreSQL login-rate-limit buckets keyed by HMAC digest, without storing raw usernames or client addresses. | Exact migration blob remains on current main and is listed in `migrations.manifest.json`. | **KEEP — integrated and registered; database application NOT independently verified in this review.** |
-| 26 | `6550ac161f35` | Adds shared PostgreSQL login-rate-limiter implementation, consuming username, trusted-client and username/client buckets transactionally. | Exact source blob remains on current main. | **KEEP — exact current-main blob.** |
-| 27 | `e63f79dfcc0e` | Adds unit tests for the shared rate limiter. | Exact test blob remains on current main. | **KEEP — exact current-main blob; tests NOT_RUN in this review.** |
-| 28 | `3d58fa943cb0` | Adds PostgreSQL acceptance assertions for shared login throttling. | Exact assertion blob remains on current main. | **KEEP — exact current-main blob; acceptance NOT_RUN in this review.** |
-| 29 | `7d0d121f477e` | Wires the limiter acceptance assertions into the PostgreSQL harness. | Harness evolved later; current blob differs. | **KEEP — integrated/evolved.** |
-| 30 | `bae14c72dae6` | Adds the shared login rate-limiter design and configuration contract. | Exact document blob remains on current main. It still marks thresholds/secret/cleanup as explicit operations configuration, not defaults. | **KEEP — current design evidence; production configuration remains an external approval/operations gate.** |
-| 31 | `9898fceaa6bb` | Adds exact-Origin, JSON-content-type and session-bound CSRF mutation verifier. | Exact source blob remains on current main. | **KEEP — exact current-main blob.** |
-| 32 | `f2987ac18c5f` | Adds tests for Origin and session-bound CSRF verification. | Superseded by the subsequent position-33 test blob. | **KEEP — historical intermediate test revision.** |
-| 33 | `aa17410ed221` | Adds explicit wrong-session CSRF rejection coverage. | Exact final test blob remains on current main. | **KEEP — exact current-main blob.** |
-| 34 | `850f875022c7` | Adds framework-neutral fail-closed employee login HTTP handler with Origin, JSON, body-size and trusted-client identity checks. | Current handler exists with a later blob. | **KEEP — integrated/evolved.** |
-| 35 | `b669f5eced38` | Adds login HTTP tests for Origin and client-identity boundaries. | Exact test blob remains on current main. | **KEEP — exact current-main blob.** |
-| 36 | `1e5e5ded8cce` | Updates employee-auth implementation status and records the then-current integration gates. | Current document has later edits, but some statements in its PR #131 section are now stale (see source reconciliation below). | **KEEP — update status claims after full current-source reconciliation; do not treat historical statements as current truth.** |
-| 37 | `223bc1b14b95` | Adds a source-wiring guard asserting login and mutation-integrity handlers stay unmounted until release gates close. | Current test blob evolved. | **KEEP — historical gate; current route wiring must be read from current server entrypoint.** |
-| 38 | `bca5e11f8baa` | Corrects regex escaping in the wiring guard. | Current test blob evolved again. | **KEEP — intermediate test correction.** |
-| 39 | `ff1dd92beb48` | Replaces route regex with literal inclusion check for the unmounted login route. | Current test blob evolved later. | **KEEP — intermediate test correction.** |
-| 40 | `0f4521f7a5ac` | Adds canonical read-only employee credential reader for login. | Current source exists with later blob. | **KEEP — integrated/evolved.** |
-
-### Current-main authentication wiring reconciliation
-
-The exact current-main tree at `40cffce88cdbdb64eaef00239bda969dab0bd5a7` contains migration 015 and 016, the shared rate limiter, Origin/CSRF verifier, login handler, credential reader, login runtime, and their test sources. Migrations 015 and 016 are both listed in `apps/event-core/server/sql/migrations.manifest.json` (the active manifest currently enumerates 001–025).
-
-The current `src/server.mjs` now calls `createEmployeeLoginRuntime()` and passes `authRuntime.handleLoginRequest` to `createKeyHttpServer()`; it also injects `crmRuntime.handleCrmRequest`. This directly contradicts the still-present statements in `KEY_OS_EMPLOYEE_AUTH_IMPLEMENTATION_STATUS_2026-11-01.md` that login and CRM handlers are not injected and their routes return 404. Those statements describe an earlier source state and must be revised or explicitly date-bounded before the document is used as a current status reference.
-
-The current login runtime still requires explicit environment configuration: allowed HTTPS Origins, Argon2 parameters, HMAC secret and rate-limit policy, session idle/absolute lifetimes, and maximum login body size. `readFirstSliceRuntimeConfig()` has no security-sensitive defaults and fails closed on missing/malformed values. The mounted MFA handler is deliberately a non-enumerating 404 `mfa_deferred` response; the first-slice runtime explicitly defers MFA for every role. Therefore handler injection does not mean MFA is implemented or available.
-
-**Acceptance boundary:** source and wiring inspection only. No tests, Actions, PostgreSQL, migration execution, browser, runtime startup, environment-secret inspection or deployment was performed. Historical CI run references in the status document were not re-run or independently validated in this section.
-
-### Slice conclusion
-
-- Exact commit-result blobs on current main: positions **22, 23, 24, 25, 26, 27, 28, 30, 31, 33, 35**.
-- Integrated/evolved files: positions **21, 29, 34, 36, 37, 38, 39, 40**.
-- Historical intermediate test revision: position **32**.
-- No missing unique auth source file from positions 21–40 was identified in current main.
-- The important remaining documentation debt is the stale auth-status description of server wiring; update it only after reconciling all current auth and CRM release gates.
-
-**Next action:** continue PR #160 Compare API positions 41–60 in order, preserving the distinction between historical commit purpose, current-main blob equality, active migration registration, route wiring and actual acceptance.
-
-
-## 13.1FQ. PR #160 commit-level purpose inventory — positions 41–60 of 336; correction to §13.1FP (2026-12-24)
-
-**PR:** #160, CLOSED / MERGED. Compare API page 3, `per_page=20`, positions 41–60. All 20 commits are single-parent commits.
-
-**Current-main reference at source review:** `de08539ed29b5afcaea1035d7990e5a0c4621ca9`.
-
-### Correction to §13.1FP — login and CRM routes are mounted
-
-The §13.1FP statement that current `server.mjs` does not import/mount login handlers was incorrect. It resulted from an incomplete search for direct handler imports; the actual entrypoint composes the runtime factories and passes their returned handlers to the HTTP server.
-
-Verified current-main source:
-- `server.mjs` imports `createEmployeeLoginRuntime` and `createFirstSliceCrmRuntime`, creates both with the same canonical PostgreSQL `pool`, then passes `authRuntime.handleLoginRequest`, `authRuntime.handleMfaRequest` and `crmRuntime.handleCrmRequest` to `createKeyHttpServer`.
-- `http-server.mjs` handles `/api/auth/login`, `/api/auth/mfa/*` and `/api/crm/*`, including bounded request bodies, JSON validation and server-generated request IDs.
-- Current `server-wiring.test.mjs` explicitly asserts that Event Core mounts CRM and employee login through one canonical pool, and that login/MFA/CRM handlers are passed to the HTTP server.
-- `employee-login-runtime.mjs` composes the credential reader, Argon2id adapter, PostgreSQL rate limiter, session store, principal resolver, CSRF verifier, login service and MFA services. Its parameters are read from required runtime configuration; no silent defaults are introduced.
-- Current `server.mjs` startup log itself labels this an internal candidate and says production use is not approved.
-
-**Correct disposition:** login, MFA and CRM are source-composed and mounted in the candidate Event Core server. This is stronger than dormant library code, but does not establish that the server is deployed, the registered migrations have been applied, required secrets/parameters are correctly provisioned, or production acceptance is complete. Section §13.1FP's sentence claiming the login endpoint is unmounted is superseded by this correction. The historical guard introduced at position 37 and amended at 38–39 was an intermediate state; later commits deliberately changed the entrypoint and wiring assertions.
-
-### Commit inventory
-
-| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
-|---:|---|---|---|---|
-| 41 | `b8b9f3ed488e` | Adds fail-closed employee login service: credential verification, dummy-hash path, rate limiting and session issuance. | Service exists on current main with later blob changes. | **KEEP — integrated/evolved.** |
-| 42 | `5f1904f58d22` | Adds employee login service unit tests. | Test exists with later additions/changes. | **KEEP — evolved test source; NOT_RUN here.** |
-| 43 | `ddf3b7546013` | Composes canonical login runtime from Argon2id, credential reader, limiter, session store, principal resolver, CSRF verifier and HTTP handler. | Runtime exists on current main with later blob changes. | **KEEP — integrated/evolved.** |
-| 44 | `825e7e83ecff` | Corrects construction order so limiter and session store receive the one canonical PostgreSQL pool. | Runtime evolved further; current composition still receives one `pool`. | **KEEP — integrated/evolved.** |
-| 45 | `c3dfbb32a34e` | Adds tests for canonical login runtime composition. | Initial test file was moved to the dedicated native-runtime acceptance suite at position 47 and later extended. | **KEEP — superseded by acceptance-suite version.** |
-| 46 | `f43f4b11fc97` | Updates employee-auth status documentation for consolidated login runtime. | Status document has since evolved. | **KEEP — current main document is authoritative.** |
-| 47 | `753a94b0c28b` | Moves native runtime composition test out of generic unit suite into explicit acceptance suite. | Current `employee-login-runtime.acceptance.mjs` exists and has later additions. | **KEEP — integrated/evolved; NOT_RUN here.** |
-| 48 | `8083b6094d96` | Expands `test:argon2` to include composed login runtime acceptance. | Current package script has since expanded further and includes the runtime acceptance file. | **KEEP — integrated/evolved.** |
-| 49 | `87585af1ce17` | Removes duplicate generic-suite runtime test after moving it to acceptance suite. | Removed test path is absent from current main. | **KEEP AS HISTORICAL TEST-ORGANIZATION DECISION.** |
-| 50 | `efa661c7a2ca` | Adds bounded employee-login injection seam to the Node HTTP server. | Current `http-server.mjs` includes the handler injection point and has subsequently evolved. | **KEEP — integrated/evolved.** |
-| 51 | `31b8e6cb203f` | Enforces login request body limit before JSON parsing. | Current HTTP server applies the route-specific login limit while reading the request stream, before parsing. | **KEEP — integrated/evolved.** |
-| 52 | `532606b0d209` | Adds an intermediate wiring guard asserting login route remains disabled in the active entrypoint pending gates. | This was subsequently superseded by the composed runtime and mounted handlers. Current wiring test asserts login/MFA/CRM handlers are mounted and passed to the HTTP server. | **HISTORICAL INTERMEDIATE GUARD — do not use as current state.** |
-| 53 | `10168d503bba` | Adds actual Node HTTP server tests for login route behavior. | Test blob is exact on current main. | **KEEP — exact current-main blob; NOT_RUN here.** |
-| 54 | `28b391d73820` | Records actual HTTP login acceptance and a green CI result in employee-auth status document. | Status document has since evolved. The commit records historical acceptance evidence only; it is not proof of current CI or production readiness. | **KEEP AS HISTORICAL EVIDENCE, REVALIDATE BEFORE RELEASE CLAIMS.** |
-| 55 | `e44932bf21ac` | Adds named first-slice action authorizer, separating role/action capability from repository resource ownership checks. | Current `authz.mjs` contains the evolved authorizer. | **KEEP — integrated/evolved.** |
-| 56 | `d2a259279171` | Exposes the owner-approved action policy through login runtime composition. | Current login runtime exposes `authorizeAction` with later changes. | **KEEP — integrated/evolved.** |
-| 57 | `e869ac699eb6` | Adds tests for named first-slice action authorization. | Current authz tests have since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
-| 58 | `5143ee970d3c` | Extends runtime acceptance tests to verify D-05 action-policy composition. | Current runtime acceptance suite includes `authorizeAction` assertions and later changes. | **KEEP — integrated/evolved acceptance source; NOT_RUN here.** |
-| 59 | `1725128faa26` | Adds first-slice CRM runtime composition over canonical pool and authenticated principal/action policy. | Current `first-slice-crm-runtime.mjs` exists with later changes and is instantiated by current `server.mjs`. | **KEEP — integrated/evolved and mounted in candidate server.** |
-| 60 | `88ad0594e754` | Adds Node HTTP-boundary tests for the composed first-slice CRM runtime. | Current test file exists with later changes. | **KEEP — evolved acceptance/test source; NOT_RUN here.** |
-
-### Slice conclusion
-
-- Exact commit-result blob retained on current main: position **53**.
-- Other changes in this slice are integrated/evolved, reorganized, or superseded by later commits. No missing unique feature was identified.
-- Current candidate Event Core entrypoint mounts employee login, MFA and CRM handlers through a single canonical pool. This is source-level composition, not proof of deployment or production acceptance.
-- The intermediate “login route disabled” guard at position 52 must not be used to describe current main. Current `server-wiring.test.mjs` asserts the opposite.
-- Historical “green CI” text in position 54 is not a substitute for checking current Actions status. No tests or Actions were run in this inventory.
-
-**Next action:** continue PR #160 Compare API positions 61–80.
