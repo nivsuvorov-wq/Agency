@@ -2237,3 +2237,22 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
 | Next action | Inspect PR #81 and continue ascending. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PRs #81–#95 reconciled; next PR #96)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `0701b0b23c1d860b83f49dd2ec75b39824e7186c`. |
+| Current main after inventory checkpoint | `3f065bfc21cdc5d9909efc6302c983b6799f5e7f`. |
+| Completed | PRs #81–#95 reconciled; added §§13.1G37–G46 to the repository inventory. PR #81 is CLOSED / UNMERGED and superseded by PR #95. PRs #82–#95 are CLOSED / MERGED; 67 single-parent commits across those 14 PRs. |
+| Main findings | #82/#83 context and PR-map docs are superseded by later evolved Working Agreement/status docs. #84–#88 preserve request-integrity ordering, unmounted-route guards, actual HTTP negative acceptance and D-04 source evidence. #89 records owner-approved D-03/D-04/D-05 policy. #90 adds first-slice principal/action/browser-integrity primitives and isolated session proof. #92 adds optional HTTP acceptance seam but does not mount CRM routes in active server composition. #93 adds migration 010 and shared task mutation version with atomic audit behavior. #94 records acceptance/status. #95 is the canonical refined minimum finance-register spec replacing #81. |
+| Current-main reconciliation | Every changed path from merged PRs #82–#95 is present. Exact/evolved blob counts and per-PR dispositions are recorded in §§13.1G38–G46. PR #81's draft is not merged; its useful finance-register work is carried by #95. The current docs index is curated and no longer contains #81/#95's finance reading-order item; the finance README retains the spec link. |
+| Important boundaries | Owner-approved security policy does not equal production acceptance. The optional CRM HTTP test seam and default-unmounted 404 guard remain distinct from live route activation. Migration 010 is source/manifest evidence only; no database execution is claimed. Minimum finance-register spec remains DRAFT / NOT OWNER-APPROVED. |
+| Inventory record | §§13.1G37–G46 added in commit `3f065bfc21cdc5d9909efc6302c983b6799f5e7f`. |
+| Acceptance | Static GitHub PR/commit/diff/merge/ancestry/tree/blob and targeted document inspection only. Historical CI evidence is recorded only where the PR chain explicitly reports it; no tests or Actions were run or rerun in this inventory. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
+| Next action | Inspect PR #96 and continue ascending. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
