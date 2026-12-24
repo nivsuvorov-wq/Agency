@@ -8870,3 +8870,15 @@ The current-main route inventory and current-main addenda were re-read alongside
 Static package/source/config/document inspection only. No Node process, test, build, GitHub Actions, PostgreSQL, migration, worker, scheduler, browser, deployment or network probe was run. No source, package script, dependency, SQL, manifest, environment sample, credential, policy, PR, branch, ref or data was changed. No object was deleted.
 
 **Disposition:** KEEP worker and scheduler source as bounded separate-process foundations; correct the invalid npm-script claims; **DEFER operational deployment and general workflow execution** until process supervision, health/readiness, metrics/alerting, service identity, restart/recovery and owner/on-call controls are explicitly accepted. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G104. Employee credential provisioning, activation/reset and key-custody boundary (2026-12-24)
+
+- Owner-approved identity model remains native KEY OS accounts, administrator provisioning, immutable username, optional work email and employee-set password via one-time activation. This is a policy decision, not a delivered workflow.
+- `employee-credential-runtime.mjs`, provision/issue/public activation-reset handlers, credential repository, email relay/delivery adapters and tests are source-present, but active `server.mjs` does not import the runtime; `http-server.mjs` has no provision, issue, activation or reset dispatch. Local Admin BFF/UI has no employee-access panel or those endpoints.
+- Public completion requires a rate-limit dependency; issue/delivery requires `AUTH_CREDENTIAL_MAIL_RELAY_URL`, `AUTH_CREDENTIAL_MAIL_RELAY_TOKEN` and `AUTH_PUBLIC_APP_ORIGIN`. No relay is provisioned. Migration 014 is in active manifest 001–025 but unapplied/unaccepted. The first-manager bootstrap is local-only and was not executed.
+- Current supported app workflows therefore do not provide employee provisioning, one-time activation, reset, delivery, deactivation or offboarding. Logout and session restore are also not wired. Mark **PARTIAL SOURCE / NOT MOUNTED / NOT ACCEPTED**.
+- `KEY_MANAGEMENT_CONTROL_PLANE.md` is a pure administrative contract for signing-key lifecycle, not a KMS implementation; no provider, KMS adapter, dual-control authentication, durable admin audit, key rotation or recovery evidence exists. WP-10Q remains a documentation-only business risk/continuity draft.
+- Updated employee-auth status, native-auth decision, identity/session contract, implementation catalog, source manifest, Local Admin README/manifest and runtime config to distinguish owner-approved model from unmounted lifecycle modules.
+- No source, SQL, migration, route, permission, credential, email relay, KMS, secret, provider, PR, branch, ref or production resource was changed. No tests, Actions, runtime, browser, PostgreSQL, migration, bootstrap, email, KMS, secret rotation, backup/restore or deployment was run.
+- Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
