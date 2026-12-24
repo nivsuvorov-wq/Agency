@@ -10616,3 +10616,33 @@ Release Control §G186 is authoritative.
 - The full branch-ref inventory is still outstanding: 233 branch refs from G175 were previously catalogued, and closing PRs did not synchronize or delete those refs. Next classify every live branch against current main and #213 without force-push/delete.
 
 Disposition: KEEP #213 open Draft; KEEP all donor branches for provenance; CLOSE superseded PRs as listed; MERGE none; DELETE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
+
+
+## 13.1G187 — BRANCH-SYNC-01: 240-ref live branch delta and orphan reconciliation branches (2026-12-25)
+
+Release Control §G187 is authoritative.
+
+### Live branch snapshot
+
+- GitHub `GET /branches?per_page=100` pages 1–3 return 240 refs, 237 unique head SHAs; all 240 refs are unprotected. G175 previously recorded 233 refs, so the net delta is +7 branch refs.
+- Prefix distribution: docs 56; feat 23; fix 22; backup 22; finance 20; feature 19; integration 16; chore 7; reconcile 7; architecture 6; spike 6; security 6; ci 2; audit 2; auth 2; integrate 3; cfo-cockpit 1; design 1; infra 1; ops 1; prep 2; source 1; test 7; validation 1; root refs 6. Sum 240.
+- Live open-PR list contains only #213 (Draft). The AP-01 stacked/donor PR cleanup did not delete any branch ref.
+
+### Seven reconcile refs created after G175
+
+| Branch | PR / state | Disposition |
+|---|---|---|
+| `reconcile/ap01-stack-current-main-2026-12-25-g182` | #213 open Draft | KEEP canonical AP-01 current-main candidate. |
+| `reconcile/ap01-calendar-showing-current-main-2026-12-25` | #214 closed duplicate | KEEP provenance; superseded by #213. |
+| `reconcile/pr180-sparse-ledger-current-main-2026-12-25` | #212 closed | KEEP provenance; sparse ledger delta carried into #213. |
+| `reconcile/pr180-sparse-migration-ledger-2026-12-25` | No PR | KEEP provenance; orphan source had a specific preflight-script rejection branch. That exact error behavior was restored in #213; #213 test retains preflight assertion and AP-01 deferred sequence. |
+| `reconcile/pr192-buyer-matching-hardening-2026-12-25` | #211 closed | KEEP provenance; Buyer Matching hardening carried into #213. |
+| `reconcile/pr209-approved-read-projections-2026-12-25` | #210 closed | KEEP provenance; named read policy/projections carried into #213. |
+| `reconcile/pr209-pr192-buyer-matching-2026-12-25` | No PR | KEEP provenance; seven-file Buyer Matching/read-policy delta compared against #213 and superseded. Catalog/task repositories are byte-identical; Buyer Matching and CRM HTTP candidates contain AP-01/current-main additions; tests are supersets. |
+
+### Orphan branch comparison details
+
+- `reconcile/pr180-sparse-migration-ledger-2026-12-25`: its `migration-runner.mjs` had a distinct error branch for filenames containing `preflight`; #213 originally collapsed that into the generic strictly-increasing error, which would fail the existing `/preflight/` assertion. Restored the explicit `Migration manifest must not include preflight scripts.` error in #213. The #213 runner now matches the orphan source blob; #213 test file is longer and includes the deferred AP-01 028/029/030/032/033/035 sequence and active manifest 001–025 assertion.
+- `reconcile/pr209-pr192-buyer-matching-2026-12-25`: source `real-estate-catalog-repository.mjs` and `task-scope-repository.mjs` are byte-identical to #213. Buyer Matching repo differs only where #213 uses current `external_availability`, includes project/developer eligibility and the required `property_id` for calendar handoff. CRM HTTP candidate adds the AP-01 routes and the read policy; tests in #213 include calendar and unassigned-lead regressions. No unique behavior remains.
+
+Disposition: KEEP all seven reconcile branches as provenance; #213 remains the only open integration candidate. No branch ref was deleted, force-pushed or mass-updated. The other 233 pre-existing refs remain covered by G175's branch inventory; continue by reconciling non-AP01 security/auth/CRM, finance, workflow, docs/architecture/spike and backup families. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
