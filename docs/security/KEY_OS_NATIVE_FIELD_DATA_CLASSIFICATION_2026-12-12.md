@@ -187,3 +187,11 @@ Current contact data exposure is narrower than a general contact workspace:
 - Do not infer a general contact export, directory or manager browsing capability from the repository projection. The existing field minimization remains controlling.
 
 This is source/UI exposure evidence only; no role, permission, field projection or route was changed.
+
+## Current-main dormant generic relation source — PII and activation boundary (2026-12-24, G134)
+
+The active first-slice runtime does not compose generic record or relation repositories, and current CRM HTTP/BFF do not expose generic record, contact-leads or relation routes. Their schema dependencies `022_object_relation_metadata.sql` and `023_record_relations.sql` remain under `sql/deferred/pr151/`, outside active manifest 001–025. These sources are not current data exposure.
+
+However, activation would require a new field-policy review: dormant `crm-record-scope-repository.mjs` includes contact name/phone/email in an active-manager-wide projection; `lead-relations-scope-repository.mjs` and `record-relation-repository.mjs` also return contact phone/email for manager principals. This is broader than the current owner-approved manager lead projection, which omits contact PII. Agent visibility must continue to be checked independently on both relation endpoints. Dormant relation add/remove also lacks an append-only audit event in the inspected repository; created-link metadata alone does not retain removals.
+
+Do not treat these as live leaks or as approved manager access. Keep them SOURCE_ONLY / NOT_COMPOSED / NOT_ROUTED. Before exposure require explicit owner approval for manager contact PII, exact source/target scope, relation mutation action, immutable audit/retention, schema migration ordering and response minimization. No data, code or policy was changed.
