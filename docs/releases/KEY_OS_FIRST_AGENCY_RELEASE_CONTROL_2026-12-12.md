@@ -800,3 +800,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 581–590 from Compare API page 58, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Session checkpoint — 2026-12-24 (continuation 26)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 581–590 in §13.1EZ. Positions 571–580 are in §13.1EY; 561–570 in §13.1EX. |
+| Evidence examined | Compare API page 58; all ten commit diffs; current-main S3 adapter/repository/validator/scanner, focused tests and attachment architecture contract. |
+| Changes made | Added §13.1EZ to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Current main has ETag-bound HEAD/GET/conditional promotion, OOXML root/part validation and final one-scan-per-process caps. Position 588's two-operation test is an intermediate state superseded by positions 589–590. Architecture contract now separates candidate source from unintegrated runtime/HTTP/UI/schema. |
+| Dispositions | Keep positions 581–587 and 589–590; mark position 588 as superseded; retain donor audit/architecture provenance. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
+| Next action | Inventory global PR #151 positions 591–600 from Compare API page 59, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
