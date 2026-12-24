@@ -193,3 +193,14 @@ This file remains a partial static audit, not an authorization certification. It
 - MFA is deferred for every role in the first slice; password login issues the normal server-side session. The reserved MFA route returns 404. Older MFA requirements in historical source/audit text are superseded.
 - The route/action and native-field records cited above are still partial evidence. The full route × method × role × action/read-policy × SQL predicate × field projection certification remains incomplete. The open items recorded in the current route-scope trace and Release Control remain open; no permissions are inferred by this addendum.
 - Product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. All tests/CI, actual-server HTTP, PostgreSQL, browser and deployment acceptance remain NOT_RUN unless separately evidenced in a later authoritative record.
+
+
+## 14. Current-main action-map and route correction — 2026-12-24
+
+**Current-main baseline before this documentation batch:** `7c42ee58ca308a209697faf8ed64772cd9f53f5f`. The earlier branch-specific action-map and deal-document route statements above are historical; they are not current-main route evidence.
+
+- Current `authz.mjs` defines 13 first-slice named action keys. It does not contain the four deal-document action keys listed in §10. Current `crm-http.mjs` has no deal-document, calendar, attachment, finance or notification route family.
+- Current Local Admin BFF contains 15 explicit CRM route patterns; current Local Admin UI contains 17 direct `crmRequest()` call sites. Current Event Core CRM handler has 15 corresponding route families/method patterns within the first-slice surface.
+- The two named lead-read keys exist in the action policy, but `crm-http.mjs` currently branches by role and calls the scoped lead repository without invoking `authorizeAction` for lead list/detail. Repository SQL scope remains the active read boundary. PR #209 is an open draft proposing named-action enforcement; it is not merged and does not change current main.
+- Login and CRM are source-mounted through the active Event Core entrypoint; MFA is deferred and returns 404. Logout and CSRF session restoration are not wired in current main, despite the historical feature-branch sections above.
+- Runtime, HTTP, browser, PostgreSQL and negative-test acceptance remain NOT_RUN. Do not infer a passed security test from authored test files or a candidate PR.
