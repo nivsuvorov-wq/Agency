@@ -87,3 +87,8 @@ No database has been touched. No applied migration history has been inferred.
 - The active migration manifest and runner were not changed.
 - No Node tests, CI jobs, PostgreSQL or browser tests were run.
 - No production database, credentials or runtime were accessed.
+
+
+## Current-main status precedence correction — 2026-12-24 (G155)
+
+The opening paragraph's PR-stack status is historical and must not be used as the current calendar/showing implementation summary. Current main still has no calendar/showing runtime composition, Event Core HTTP routes, Local Admin BFF route or UI workflow. Calendar/showing candidate work remains Draft/blocked and unaccepted; the owner decision in the current Release Control and G148 governs candidate provenance. The active Event Core migration manifest remains 001–025; calendar/showing migrations are deferred and no calendar schema is accepted/applied. Migration 021 job queue presence and the worker's reminder handler do not make reminders operational: calendar producer is not composed, reminder schema is deferred, and no external delivery channel is implemented. No calendar/showing acceptance is claimed. Preserve this document's static SQL findings as historical provenance; do not follow its implementation steps without current Release Control authorization. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No tests, Actions, PostgreSQL, browser, migration or deployment were run.
