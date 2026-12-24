@@ -4734,3 +4734,22 @@ G188 classifies the first security/auth/CRM branch family. No branch ref was cha
 | Next active item | Continue BRANCH-SYNC-03 with the workflow/feature branches: identify the canonical workflow execution/persistence line and distinguish merged implementation from abandoned v1/v2/v3 and rebased copies. Preserve unique work; do not mass-merge. |
 
 G189 classifies the finance family. Most branches are merged historical work; the two unmerged orphan branches are preserved and explicitly POSTPONED. No finance code was changed.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G189: BRANCH-SYNC-02 / remaining CRM and task-scope branches)
+
+| Branch family | Finding | Disposition |
+|---|---|---|
+| PR #207 named lead-read v1 | Its two source/test paths overlap the superseding #209/#213 implementation. Its seven additional documentation paths are already present in current main with later blob versions; no missing documentation transplant remains. | KEEP as closed-unmerged provenance; no cherry-pick. |
+| PR #29 manager lead-scope v1 | Main `lead-scope-repository.mjs` is newer (5,108 bytes vs 4,694); the ten test cases are retained with stronger PII-exclusion coverage. Main CRM HTTP and PostgreSQL acceptance files are substantially more complete than the donor snapshots. | KEEP as superseded provenance. |
+| PR #25 two-agent lead isolation acceptance | Its PostgreSQL acceptance snapshot is 27,598 bytes versus current main's 107,634-byte expanded acceptance source; its workflow/archive changes are historical. | KEEP as superseded provenance. |
+| PR #14 pagination cursor acceptance | Unique `ci/key-os-pagination-scope-acceptance.test.mjs` (6,275 bytes) tests that a manager-issued cursor cannot widen agent or organization visibility. This file is not in current main. It is an isolated acceptance artifact, not wired into the current harness. | KEEP as a unique test candidate; POSTPONE integration until current Local Admin schema, fixtures and CI wiring are reviewed. |
+| PR #194 Buyer Matching cross-agent tests | Test-only branch explicitly superseded by #192; its access-boundary cases are represented in the later Buyer Matching tests and #213. | KEEP as superseded provenance. |
+| PR #40 Buyer/CRM gap report | The report is present in main in the later PR #43 documentation package; donor version is superseded. | KEEP as historical provenance. |
+| Merged CRM/task branches | #39, #55, #85, #87, #137/#158, #141, #142, #144/#170, #163 and #178 remain recorded as merged PR heads in the branch register. | KEEP; no branch deletion or forced synchronization. |
+
+The #14 cursor acceptance script is the only concrete unique test artifact identified in this remaining CRM/task-scope pass. No production source delta from #14 is adopted. PR #213 remains Draft and separate from this historical Local Admin pagination test.
+
+Current snapshot: main `a2219317880464f9b6c26ffae748252cd604fd69`; PR #213 head `715d1e1ebae81ac92a0663b45cf98bdfb849961e`; compare **22 ahead / 9 behind / 60 changed paths**. No branch refs were changed. No tests, Actions, PostgreSQL, SQL, runtime or browser acceptance executed.
+
+Next active item: BRANCH-SYNC-03 — review finance and workflow branches using the existing provenance register. Preserve all branch refs; do not merge, rebase, force-push or delete during inventory.

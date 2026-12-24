@@ -534,3 +534,18 @@ Exact baseline: main bfbfb8616c4b942c2bcbfc5791373603654f56d3, after five G176 d
 These are main-relative graph counts, not acceptance. Stack-relative comparisons remain #181 25/0, #182 10/0, #183 7/0, #184 32/0, #186 5/0, #187 67/0, #201 4/0, #202 5/0 and #204 63/0 to their declared dependency bases.
 
 No branch/ref/PR was changed. No candidate was merged or closed. No tests, Actions, runtime, browser, PostgreSQL, database, migrations or deployment were run. The next bounded action remains reconstruction of #209's intended donor changes from current main without the duplicated catalogue file; preserve its original head as provenance.
+
+
+## 13.1G189 — remaining CRM and task-scope branch family (2026-12-25)
+
+| PR / branch | Review result | Disposition |
+|---|---|---|
+| #207 `fix/rc03-lead-read-action-enforcement-2026-12-14` | Two code/test paths overlap #209/#213. Seven extra docs paths are present in current main with later blob versions. | KEEP as superseded provenance |
+| #29 `feat/manager-lead-read-scope-v1` | Current main lead-scope repository is newer (5,108 vs 4,694 bytes); same ten test cases with stronger explicit contact-PII exclusion. Main CRM HTTP and PostgreSQL acceptance are much broader than donor snapshots. | KEEP as superseded provenance |
+| #25 `test/lead-scope-postgres-acceptance-v1` | Old 27,598-byte PostgreSQL acceptance snapshot; current main is 107,634 bytes and contains expanded scope coverage. Workflow/archive changes are historical. | KEEP as superseded provenance |
+| #14 `test/pagination-scope-acceptance-2026-10-31` | Unique `ci/key-os-pagination-scope-acceptance.test.mjs` (6,275 bytes) checks manager-issued cursor reuse cannot widen agent or organization visibility. Not present in main; not wired into current acceptance harness. | KEEP as unique test candidate; POSTPONE harness integration |
+| #194 `test/buyer-matching-cross-agent-scope-coverage-2026-12-14` | Test-only branch superseded by #192; access-boundary coverage carried into later Buyer Matching tests/#213. | KEEP as superseded provenance |
+| #40 `docs/reconcile-buyer-crm-gap-report` | Donor gap report superseded by the later PR #43 documentation package; current main contains the later report. | KEEP as historical provenance |
+| #39, #55, #85, #87, #137/#158, #141, #142, #144/#170, #163, #178 | Merged CRM/task/Local Admin PR heads listed in the existing inventory. | KEEP; do not delete or force-update |
+
+Only #14 yielded a concrete unique test artifact in this pass. It remains separate from #213 and is not run or integrated. Current snapshot: main `a2219317880464f9b6c26ffae748252cd604fd69`, PR #213 head `715d1e1ebae81ac92a0663b45cf98bdfb849961e`, compare 22 ahead / 9 behind / 60 changed paths. No refs changed and no tests/SQL executed.
