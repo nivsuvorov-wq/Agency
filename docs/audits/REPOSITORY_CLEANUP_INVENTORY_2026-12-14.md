@@ -5951,3 +5951,53 @@ Therefore the TOTP enrollment and challenge services in this commit slice are re
 - No tests or Actions were run.
 
 **Next action:** continue PR #160 Compare API positions 201–220 in order, then sequentially through all 336. Preserve the password-only first-slice login policy unless the owner explicitly changes it.
+
+## 13.1FY. PR #160 commit-level purpose inventory — positions 201–220 of 336; role-bound sessions and Local Admin auth UI (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 11, `per_page=20`, positions 201–220. All 20 commits are single-parent.
+
+**Current-main reference at source review:** `59d4f5b133ef6a1b773252a9a28cb24b88c29c3d`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 201 | `19c98a7978a8` | Documents explicit MFA challenge attempt limit in local runtime guide. | Guide has a later owner-policy update deferring MFA. | **KEEP AS HISTORICAL DOC REVISION; current policy supersedes it.** |
+| 202 | `cb512987c196` | Commit subject says MFA policy configuration formatting fix; no changed files. | No source delta. | **NO SOURCE CHANGE — retain history only.** |
+| 203 | `a35033f010e3` | Same formatting-fix subject; no changed files. | No source delta. | **NO SOURCE CHANGE — retain history only.** |
+| 204 | `e8b62dbf1fd4` | Same formatting-fix subject; no changed files. | No source delta. | **NO SOURCE CHANGE — retain history only.** |
+| 205 | `850d2b2cc288` | Same formatting-fix subject; no changed files. | No source delta. | **NO SOURCE CHANGE — retain history only.** |
+| 206 | `db9ab7979e82` | Same formatting-fix subject; no changed files. | No source delta. | **NO SOURCE CHANGE — retain history only.** |
+| 207 | `0dff5dfac199` | Adds expected-role binding when issuing a server session, preventing role changes between credential verification and session creation. | Exact `auth-session-store.mjs` blob remains on current main. | **KEEP — exact current-main authorization hardening.** |
+| 208 | `d9e68a84f9b8` | Passes credential-verified role to session issuance to close role-promotion race. | Login service has since evolved under password-only owner policy. | **KEEP — integrated/evolved role-binding protection.** |
+| 209 | `2d6b54a14d8c` | Requires manager/admin role during atomic MFA challenge completion. | Challenge repository has since evolved and is dormant in current login runtime. | **KEEP AS DORMANT MFA COMPONENT HARDENING.** |
+| 210 | `8434dae351c4` | Binds MFA session issuance to the role verified in challenge transaction. | Exact MFA login service blob remains on current main, but service is not composed by active login runtime. | **KEEP AS DORMANT COMPONENT; not active authentication behavior.** |
+| 211 | `2de76d689d3b` | Tests exact role-bound session issuance for ordinary login. | Login service tests have since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 212 | `fe281b487e9b` | Tests role-bound MFA session issuance. | Exact test blob remains on current main; tests dormant MFA service, not active login flow. | **KEEP AS DORMANT TEST SOURCE; NOT_RUN here.** |
+| 213 | `04196f5660cb` | Tests manager role verification during atomic MFA challenge completion. | Exact MFA PostgreSQL assertion blob remains on current main; current harness includes schema/challenge acceptance assertions. | **KEEP AS AUTHORED ACCEPTANCE MATERIAL; NOT_RUN here.** |
+| 214 | `3446d445ee81` | Adds exact-role guard tests for session issuance. | Exact `auth-session-store.test.mjs` blob remains on current main. | **KEEP — exact current-main test blob; NOT_RUN here.** |
+| 215 | `b702a8c94cdc` | Adds loopback-only Local Admin proxy bridge for Event Core authentication and selected CRM routes. | Current proxy has later blob; it forwards only login plus explicit CRM allowlist, replaces browser Origin with configured Event Core Origin, and does not persist credentials/cookies/CSRF. | **KEEP — integrated/evolved BFF boundary.** |
+| 216 | `e5066e258f3b` | Adds tests for Event Core auth proxy allowlist and boundary behavior. | Test file has since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 217 | `38a3fc8d246f` | Wires Local Admin server to the Event Core auth proxy. | Current Local Admin server has later blob; authenticated requests are proxied and demo API is disabled in auth-proxy mode. | **KEEP — integrated/evolved.** |
+| 218 | `d529f3bea057` | Prevents demo records from loading in authenticated mode. | Current app.js has later blob and maintains a separate authenticated Event Core workspace path. | **KEEP — integrated/evolved data-separation guard.** |
+| 219 | `a1fb0859c075` | Adds login, MFA enrollment/verification and authenticated panels to Local Admin HTML. | Exact `index.html` blob remains on current main. MFA panels remain present despite the deferred-MFA policy. | **KEEP — current HTML, but MFA panels are stale UI and need later documentation/UI reconciliation.** |
+| 220 | `1d03a6f3dd3e` | Adds browser auth flow for login, MFA enrollment and MFA verification. | Current `auth-ui.js` has later blob. Login status 200 now immediately establishes authenticated UI; MFA functions/panels remain but are not reached by the current login response path. | **KEEP — integrated/evolved login UI; dormant MFA UI code should be reconciled, not reactivated.** |
+
+### Current-main reconciliation and UI boundary
+
+- `auth-session-store.mjs` retains the exact expected-role guard from position 207. Session issuance is bound to the role verified during authentication; this invariant remains valid under the password-only owner policy.
+- The current Local Admin proxy is loopback-only and uses an explicit allowlist. Its `AUTH_ROUTES` map permits only `POST /api/auth/login`; the CRM route allowlist is separately enumerated. The proxy replaces browser Origin with the configured HTTPS Event Core Origin and forwards bounded request/response data without persisting credentials, cookies, CSRF tokens or CRM payloads.
+- Local Admin server still classifies the three MFA URLs as auth routes before forwarding, but the current proxy rejects them because they are absent from `AUTH_ROUTES`. This is consistent with the backend's deferred-MFA response boundary, not a working MFA proxy.
+- `auth-ui.js` currently handles a successful `POST /api/auth/login` with HTTP 200 by validating the CSRF token and showing the authenticated workspace. It does not branch into enrollment or verification. The functions/panels for MFA enrollment and verification remain in source, but `challengeToken` is never populated by the current flow and no MFA route is allowlisted by the proxy. The HTML still contains those panels and the footer still labels the local build as MFA; these are stale UI remnants, not an enabled feature.
+- In authenticated mode, Local Admin disables the demo API and uses the Event Core workspace path. Do not mix local JSON demo records with authenticated CRM data.
+- The current D-05/local runtime policy remains MFA-deferred for all roles. The dormant MFA modules and screens must not be used to reopen the owner decision. A future UI cleanup should remove or clearly suppress unreachable MFA panels/functions while preserving the password login flow; no UI/source change is authorized in this inventory pass.
+- The Local Admin server binds to loopback only. The proxy is a local BFF bridge; it is not evidence of production deployment or browser/network acceptance.
+
+**Acceptance boundary:** static commit/diff, current-main blob, Local Admin server/proxy/UI and Event Core policy inspection only. No tests, Actions, runtime startup, browser, network, database, migration or deployment was performed. No source, HTML, JS, config, PR, branch or ref was changed.
+
+### Slice conclusion
+
+- Exact commit-result blobs on current main: positions **207, 210, 212, 213, 214, 219**. Positions **202–206** have no file changes.
+- Role-bound session issuance remains an active authorization invariant. The MFA-specific role/challenge components are dormant under the current owner policy.
+- Local Admin's login proxy and authenticated workspace are present, but MFA UI panels/functions are stale and unreachable; proxy allows only login and CRM routes.
+- No tests or Actions were run.
+
+**Next action:** continue PR #160 Compare API positions 221–240 in order, then sequentially through all 336. Preserve the separation between the active password-login path and dormant MFA UI/source.
