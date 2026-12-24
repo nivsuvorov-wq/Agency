@@ -1356,3 +1356,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static Compare API SHA/page verification; commit diff inspection; current-main file/blob reads; live PR metadata; ancestry comparison. No tests, Actions, package installation, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Continue §3C outside PR #151: reconcile the remaining PRs, all branches/refs, candidate/archive/spikes/releases trees, documents and configurations against current main. Inventory each object and dependencies before assigning keep/update/merge/postpone/delete. Do not restart RC-01 or RC-0.2. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (repository-wide inventory baseline)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and main reconciliation; PR #151 chronology is complete. |
+| State | ACTIVE |
+| Main | Public repository; default branch main; inspected HEAD cf4fe14a7812ffa3dab83d622f77a3f3d74a255d. |
+| Live inventory snapshot | 233 branches; 199 PRs total; 13 open (all draft); 186 closed; 139 merged; 47 closed/unmerged; 54 draft PRs across states; 192 unique PR head branch names. |
+| Last completed step | Classified PR #151 positions 711–717; all 717 PR #151 commits now have a chronological inventory. Added §14.1 baseline and open-PR dependency map. |
+| Open PR structure | Main stack #180→#181→#182→#183→#184→#186→#187→#201→#202→#204; divergent blocked/dirty #196; independent main-based #192 and #209. All 13 open PRs are drafts. |
+| Key risks | #180/#192/#209 are not mergeable; #196 is blocked/dirty and diverged from #187; #204 is mergeable but stacked and must not be merged alone. 41 branches are not unique PR head names but are not presumed unused. |
+| Changes made | Added §14.1 to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No source, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Verification | Live repository/branch/PR REST snapshot; all three branch pages; both pages of PR search; details for all 13 open PRs. |
+| Next action | Inspect changed-file sets and ancestry of open PRs, beginning with #180 and independent main-based #192/#209; then map all 233 branches, 47 closed-unmerged PRs and 139 merged PRs to current main. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
