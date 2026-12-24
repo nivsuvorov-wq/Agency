@@ -907,3 +907,15 @@ Disposition: KEEP all release artifacts, spikes and archive files. Current-main/
 - verify-baselines.sh runs tests/build and overwrites tracked evidence snapshots; the historical V46.8 builder writes a generated artifact. First-manager bootstrap performs a local DB write after interactive confirmation. These were inspected only, not executed.
 
 No scripts, builds, tests, package installs, Actions, database, migrations, bootstrap, runtime, browser or deployment were executed. No source or configuration changed.
+
+
+## 44. Candidate operational scripts and acceptance-path reconciliation — 2026-12-24 (G162)
+
+- Canonical Event Core migration authority is the contiguous active manifest 001–025 and src/migration-runner.mjs / npm run migrate. It requires DATABASE_MIGRATION_URL and a distinct migration role, exact environment/database confirmation, checksum history and transaction control. No database application is verified.
+- The legacy scripts/migrate-event-core.mjs uses an old history table and old environment contract, is not exposed by current package scripts, and is referenced only in historical Release Control archive text. Keep as legacy provenance; do not invoke.
+- Root CI's Event Core PostgreSQL job runs run-postgres16-acceptance.mjs → tests/postgres-acceptance.mjs, which manually applies selected SQL only through 020, omits active manifest migrations 021–025 and does not exercise the canonical runner. Separate run-migration-runner-postgres16-acceptance.mjs is also stale: it assumes 023 is final and expects 22 ledger rows. Both are NOT_RUN and incomplete against the 25-entry manifest.
+- Local Admin package still exposes db:migrate:internal, which runs the old Local Admin draft migrator. That migrator itself checks only KEY_ALLOW_INTERNAL_MIGRATIONS and KEY_DATABASE_URL; target host/database checks are in the shell acceptance wrapper, so direct npm script invocation bypasses those checks. Do not execute it. Local Admin is UI/BFF, not the Event Core schema owner.
+- bootstrap-first-manager is local-only and guarded by production refusal plus interactive confirmation; verify-artifact checks a supplied artifact; verify-baselines is a historical test/evidence script. None was run.
+- Candidate server, Local Admin, implementation status, gate matrix and lead-lifecycle proposal received G162 current-main/status precedence addenda. Old migration instructions and INTERNAL_ONLY labels are not current release authority.
+
+No scripts, packages, SQL, manifest, workflow, lockfile, test, database, runtime or deployment were changed/executed.
