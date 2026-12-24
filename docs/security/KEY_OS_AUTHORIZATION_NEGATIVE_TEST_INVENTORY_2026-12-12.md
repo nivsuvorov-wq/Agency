@@ -1217,3 +1217,12 @@ This is source-composition evidence only. No server, session store, PostgreSQL, 
 - Current `crm-http.mjs` enforces lead list/detail scope through role branches and repository methods, but does not invoke `authorizeAction` for `lead.read.assigned` / `lead.read.agency`. Those action keys are present in `authz.mjs`; PR #209 is an open draft and is not main. Add explicit negative tests for missing/denied read-action policy only after the source change is merged or otherwise owner-authorized.
 - The current action map contains 13 first-slice named keys. Admin and operations remain known principal roles but receive no first-slice CRM action grants.
 - All test files and PostgreSQL assertion modules remain authored/not-run. No Actions, test process, browser, PostgreSQL or migration was executed in this reconciliation.
+
+
+## Current-main status precedence — 2026-12-24
+
+The §19–20 authorization findings remain source-level evidence for the unchanged current source. Re-fetched source identities include `crm-http.mjs` `78342539c6dfb989189b54251260a24f052ea433`, `authz.mjs` `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`, `first-slice-crm-runtime.mjs` `c86e4663618bb48519ed4fb0397c5236093d2d3e`, and Local Admin BFF `event-core-auth-proxy.mjs` `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`.
+
+The policy/code trace gaps recorded in §20 remain: lead list/detail handlers do not call the named `lead.read.assigned` / `lead.read.agency` actions; contact detail has no corresponding registered contact-read action; task read relies on repository scope without the separately named `task.read.visible` action; Buyer Matching read has no explicit named D-05 action. Repository SQL scopes remain present; this is a policy-to-code traceability gap, not evidence that reads are unscoped. PR #209 remains donor material and does not alter current-main behavior.
+
+Any historical `INTERNAL_ONLY / NOT_RELEASE_READY` wording in earlier sections is superseded for current product labeling by `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. This does not imply production readiness. All test/negative-test/PostgreSQL/browser evidence remains AUTHORED / NOT RUN unless a separately linked exact-SHA execution record says otherwise. No permission, route, policy or source change is authorized by this status correction.
