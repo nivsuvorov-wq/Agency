@@ -104,4 +104,9 @@
 
 ## 6. Текущий следующий шаг
 
-Восстановить возможность исполнения GitHub Actions и получить зелёные тесты. После этого реализовать универсальный decimal primitive и мигрировать kernel по одному расчётному контуру, начиная с cash summary; не подключать весь finance API одним изменением.
+Сначала интегрировать уже существующий `src/finance/rubMoney.mjs` в `cfoCockpitKernel.mjs`, `cfoCockpitAdapters.mjs` и `financeViewModel.mjs`, удалить Number-конверсию и округление для денежных значений, затем мигрировать один контур (cash summary) и добавить точные boundary-тесты. Отдельно согласовать scale/rounding/FX правила. Восстановление Actions и запуск тестов остаются заблокированы до отдельного разрешения; Finance API не подключать одним изменением.
+
+
+## Current-main implementation status — 2026-12-24
+
+The exact decimal primitive is source-present at `src/finance/rubMoney.mjs` and has unit-test source, but repository search finds no application import; only `tests/finance/rubMoney.test.mjs` imports it. The CFO kernel and adapters still use Number/Math.round and are not migrated. Therefore implementation stage B is **primitive present / integration NOT DONE**, not completed migration. Finance repository/read-model remain unmounted from Event Core HTTP/BFF. No tests or Actions were run.
