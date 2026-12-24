@@ -10505,3 +10505,18 @@ Release Control §G183 is authoritative. Compared all nine changed paths in open
 | `docs/audits/BUYER_FLOW_CALENDAR_INTEGRATION_STATIC_REVIEW_2026-12-14.md` | #196 audit is an older branch-specific snapshot; #214 retains the broader #187/#204 audit. Do not replace. |
 
 Disposition: KEEP original #196 open/unchanged as provenance; mark its candidate delta SUPERSEDED BY current #187/#214 for reconciliation. MERGE none. DELETE none. No new PR required. No tests/Actions/DB/migrations/runtime/browser were run. PR #196 is not an integration blocker for #214, but its stale repository file must never be copied over the current candidate.
+
+
+## 13.1G183 — consolidate competing AP-01 candidates (2026-12-25)
+
+- Primary candidate: keep Draft PR #213, branch `reconcile/ap01-stack-current-main-2026-12-25-g182`.
+- PR #214 is closed as superseded by #213; its branch and commits are retained.
+- PR #196 is closed as superseded by #187; its branch and commits are retained.
+- At review time #213 was 5 commits ahead / 4 behind current main with 57 changed paths; #214 was 70 ahead / 3 behind with 58 changed paths. Neither was merged.
+- #213 is preferred because it preserves `property_id` required by calendar handoff, retains #210 named read-policy and #211 unassigned-lead HTTP tests, keeps the two deal-lifecycle safeguards, and asserts zero reminders under the default-disabled reminder policy. #214's corresponding tree omitted property_id, expected duplicate reminders, dropped two lifecycle tests and carried stale Release Control/inventory edits.
+- Three held-showing/presentation tests from #214 were added to #213 without adopting #214's incomplete repository projection.
+- Current-main `crm-ui-request-sequence.test.mjs` is unchanged and remains a pre-existing acceptance blocker: its loader assertions target functions absent from current main/candidate `app.js`. The standalone Buyer Matching V2 Postgres assertion module remains excluded pending harness wiring.
+- Active migration manifest remains 001–025; AP-01 SQL 028/029/030/032/033/035 stays deferred; 031 deferred; 034 intentionally unused. No SQL or tests executed.
+- Next: merge current G183 main ancestry into #213, then review the 57-file diff. Keep Draft; do not merge until unit, PostgreSQL and browser acceptance are complete.
+
+Disposition: KEEP #213 as the sole active consolidated Draft candidate; CLOSE #214 and #196 as superseded while preserving their branches. KEEP original donor branches unchanged. MERGE none. DELETE none. RC-0.3 remains DEFERRED BY OWNER.

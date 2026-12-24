@@ -4575,3 +4575,21 @@ G182 advances BRANCH-SYNC-01 by reconstructing the calendar/showing/attachment s
 | Next active item | Review #214's complete 58-file diff and its one-commit ancestry gap; verify each source/test/docs group against current main and current RC. Then reconcile the remaining open branch families outside #181–#204, starting with #209–#212 original donor status and the other open PRs from the live repository list. No merge until acceptance gates pass. |
 
 G183 closes the #196 source-conflict question: its event-level feedback behavior is already in the current #187 head; its older repository/UI patch would regress the newer owner/read-model safeguards. #196 remains preserved but is not an integration blocker for #214. This does not constitute runtime or release acceptance.
+
+
+### Authoritative checkpoint — 2026-12-25 (G183: consolidate competing AP-01 candidates)
+
+| Field | Current record |
+|---|---|
+| Primary candidate | Keep Draft PR **#213** as the single AP-01 calendar/showing/attachment reconciliation surface: https://github.com/nivsuvorov-wq/Agency/pull/213. Branch `reconcile/ap01-stack-current-main-2026-12-25-g182`. |
+| Superseded duplicate | PR **#214** is CLOSED as superseded by #213; branch `reconcile/ap01-calendar-showing-current-main-2026-12-25` and commits are preserved. No deletion, force-push or merge. |
+| PR #196 | CLOSED as superseded by #187; branch and commit history preserved. No merge or deletion. |
+| Candidate comparison | At G183 review, #213 had 57 changed paths and 5 commits ahead / 4 behind current main. #214 had 58 paths and 70 commits ahead / 3 behind. Neither candidate was accepted or merged. #213 is preferred because it retains `property_id` for calendar handoff, carries the #210 read-policy tests and #211 unassigned-lead tests, preserves two deal-lifecycle safeguards, and uses the #204 decision that calendar reminders remain disabled by default. |
+| #214 defects resolved by selection | #214's shortlist projection omitted `property_id` although its calendar UI reads `item.property_id`; its idempotency acceptance fixture omitted purchase-lead type and expected duplicate reminders; it dropped former-booking-agent read-only and developer-inventory nonmutation tests; its CRM HTTP tests omitted named lead-read and direct unassigned-lead coverage; it carried stale Release Control/inventory changes. These deltas are not adopted. |
+| #213 refinements | Candidate now retains three held-showing/presentation regression tests from #214, retains `property_id` in the minimized shortlist projection, and uses a calendar-evidence error message consistent with the wired calendar workflow. |
+| Pre-existing Local Admin test issue | The current-main `crm-ui-request-sequence.test.mjs` remains unchanged; its assertions reference loader functions absent from the current-main/candidate `app.js`. This is a pre-existing test-suite blocker to resolve before acceptance, not a feature delta from #214. The standalone Buyer Matching V2 PostgreSQL assertion module remains excluded until wired into the acceptance harness. |
+| Migration boundary | Active manifest remains exactly 001–025. AP-01 SQL 028/029/030/032/033/035 remains under `sql/deferred/ap01/`; 031 deferred; 034 intentionally unused. No SQL execution or registration. |
+| Verification boundary | Static GitHub tree/file/test-source comparison only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. |
+| Next active item | Synchronize current G183 main documentation ancestry into #213, then perform bounded static review of its 57-file delta. Keep #213 Draft; run unit, disposable PostgreSQL and browser acceptance only when capacity returns. Do not merge or activate AP-01 SQL. |
+
+G183 resolves the duplicate-candidate problem: #213 is the only active consolidated review surface; #214 and #196 are closed with their branches retained. The earlier G182 #214 record is historical and superseded by this checkpoint. Repository-wide branch synchronization and acceptance remain incomplete.
