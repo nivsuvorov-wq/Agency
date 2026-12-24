@@ -3213,3 +3213,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, database, migration, financial data, runtime, browser, bank, payment, payout or deployment. No source, schema, route, permission, UI, ledger, policy, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the next unreconciled finance/operations source-of-truth artifacts, checking whether historical CFO, marketing and bank-import plans remain isolated proposals or have been superseded by later main-source corrections. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (buyer-to-commission and compensation attribution clarified for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G118: buyer-to-commission traceability and agent-compensation attribution clarification recorded. |
+| Buyer-to-commission matrix | Buyer Matching source/migrations 024/025 are in main; showing #187, deal lifecycle, attachments, Finance and generic workflow remain unmounted/source-only/deferred. |
+| Compensation policy | Owner-approved rates/guarantee/base/payout date unchanged. Booking means developer-confirmed booking recorded by the agency; no KEY OS inventory reservation. Contact-level exclusivity remains an owner clarification because one contact may have multiple leads/deals. |
+| Updated documents | Traceability Matrix blob `21bfc07a3e1ffd6b512f9f3c3b250c30af7aeb62`; Agent Compensation Policy blob `4de681fbcdcfe055d01cfc0418c529acaca862da`. Both re-fetched and verified. |
+| Updated inventory | §13.1G118; commit `89743c8890f3ee07dadf24f094e0e2d6ccb2706a`; blob `897e1a8313cee80a9d19bb6ee88d44bc63e3ba38`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, payment, finance operation or deployment. No source, schema, route, permission, rate, guarantee, deduction rule, payout date, policy or data changed. |
+| Next action | Continue §3C with the next unreconciled finance/operations source-of-truth artifacts, especially historical CFO, marketing and bank-import plans, distinguishing isolated proposals from current-main wiring. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
