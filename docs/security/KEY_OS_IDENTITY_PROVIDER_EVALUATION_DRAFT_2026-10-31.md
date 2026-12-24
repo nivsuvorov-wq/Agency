@@ -1,6 +1,6 @@
 # KEY OS — identity provider evaluation
 
-**Status:** RESEARCH / DRAFT / NOT SELECTED / INTERNAL_ONLY  
+**Status:** HISTORICAL RESEARCH / OWNER-DECIDED NATIVE KEY OS EMPLOYEE ACCOUNTS; EXTERNAL IDP NOT REQUIRED FOR FIRST SLICE / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-10-31
 
 ## 1. Conclusion
@@ -75,3 +75,8 @@ Stop if the provider cannot restrict the tenant, keep stable subject identity, s
 - D-05 action permissions: partially decided.
 - D-01 Event Core as sole CRM backend: owner-approved.
 - Release remains `INTERNAL_ONLY`.
+
+
+## Superseding first-slice identity decision — 2026-12-24
+
+The owner selected native KEY OS employee accounts for the first slice: administrator-provisioned accounts, immutable assigned username as login identity, optional work email metadata, employee-set password through one-time activation, and no external SSO/identity-provider dependency. The Yandex Identity Hub / Keycloak / Entra shortlist and provider PoC sequence above remain historical research only; they are not an active implementation decision or release dependency. This does not close credential recovery, account lifecycle, session revocation, production configuration or security acceptance. Product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
