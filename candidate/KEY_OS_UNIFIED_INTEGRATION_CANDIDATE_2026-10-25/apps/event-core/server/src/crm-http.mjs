@@ -433,8 +433,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (buyerMatchingMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
-        if (!buyerMatchingRepository) return fail(404, 'not_found');
         if (!['agent', 'manager'].includes(principal.role)) return fail(403, 'forbidden');
+        if (!leadReadAction || !(await authorizeReadAction(leadReadAction))) return fail(403, 'forbidden');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
         const leadId = buyerMatchingMatch[1];
         const [current, suggestions] = await Promise.all([
           buyerMatchingRepository.get(principal, leadId),
@@ -444,7 +445,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, {
           requirement: current?.requirement || suggestions.requirement || null,
           shortlist: current?.items || [],
-          suggestions: suggestions.items || []
+          suggestions: (suggestions.items || []).map(item => ({
+            id: item.id,
+            project_name: item.project_name,
+            unit_number: item.unit_number,
+            developer_name: item.developer_name,
+            city: item.city,
+            price: item.price,
+            currency: item.currency,
+            matchingV2: item.matchingV2
+          }))
         });
       }
       const buyerRequirementMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-requirement$', 'i'));
