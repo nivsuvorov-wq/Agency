@@ -4925,3 +4925,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Verification:** static commit/diff/tree/source inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
 
 **Next chronological action:** inventory global PR #151 positions 611–620 from Compare API page 62, then continue sequentially through 717.
+
+
+## 13.1FB. Global PR #151 commit positions 601–610 — manager review extension and signed-contract policy conflict
+
+**Inventory basis:** Compare API page 60, positions 601–610; reviewed all ten diffs and current-main attachment repository, deal-lifecycle repository, CRM HTTP handler, Local Admin proxy/tests, architecture contract and deferred migration status.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 601 | 2a674b4 | Commit message says architecture records ETag-bound promotion; GitHub reports zero changed files/additions/deletions. | **NO-OP / NO CONTENT TO PORT.** Preserve historical commit metadata only. |
+| 602 | 7501cc2 | Removes the configurable CLAMAV_MAX_CONCURRENT_SCANS override from donor server startup, leaving the server safety invariant. | **KEEP AS DESIGN; DONOR SERVER WIRING NOT IN MAIN.** Current main has no attachment scanner startup wiring; current scanner and repository source both enforce one. |
+| 603 | 33dca09 | Removes the CLAMAV_MAX_CONCURRENT_SCANS sample override from .env.example. | **KEEP AS POLICY; SAMPLE STILL NEEDS ALIGNMENT.** Current .env.example does not expose that variable or the recovery variables; the fixed one-scan cap should remain code-owned, not operator-overridable. |
+| 604 | f6ff3d4 | Adds migration 059 with separate manager-review state, audit action and pending-review index. | **POSTPONE / DEFERRED SCHEMA.** Current-main architecture records 059 under sql/deferred/pr151; active manifest remains 001–025. No schema migration was applied. |
+| 605 | 4d51fdb | Adds repository methods for manager review queue and approve/reject/changes-requested decisions; clean scan sets review_status=pending. | **KEEP AS UNWIRED CANDIDATE SOURCE; SCHEMA DEPENDENCY BLOCKED.** Current-main attachment repository contains these methods, but migration 059 is deferred and the active HTTP/runtime does not expose the feature. Do not treat methods as available functionality. |
+| 606 | d97e811 | Changes signed-contract confirmation so an evidence attachment must have review_status='approved'. | **REJECT / DO NOT PORT.** This converts optional internal completeness review into a mandatory signing gate. Current canonical architecture says manager review is optional, is not legal approval and does not gate signed-contract confirmation; developer legal teams own legal preparation/review/registration. Current-main deal-lifecycle query requires only a clean, available attachment when evidence is supplied and does not require manager review. This donor change conflicts with the documented business boundary. |
+| 607 | e03c3cc | Adds authenticated Event Core manager review queue and review decision endpoints. | **DONOR-ONLY / NOT IN MAIN.** Current-main crm-http has no attachment endpoints; no runtime attachment repository is composed. Even if later considered, it must preserve review as optional internal control and must not introduce the rejected signing gate from 606. |
+| 608 | 572f21d | Extends attachment route matcher to include review action. | **DONOR-ONLY / NOT IN MAIN.** Route matcher change depends on the unintegrated review endpoint and deferred schema. |
+| 609 | f0c7799 | Large Local Admin Event Core proxy rewrite/addition to expose scoped CRM attachment review routes and broaden the route allowlist. | **DONOR-ONLY / NOT IN MAIN; SEPARATE HIGH-RISK REVIEW REQUIRED.** Current-main proxy is a much smaller explicit allowlist and contains no attachment/review routes. This large rewrite is not a narrow additive patch; do not merge wholesale without file-level diff review, allowlist regression analysis and dependency reconciliation. |
+| 610 | fba04f6 | Adds proxy tests for attachment list, manager review queue and review actions with session/CSRF checks. | **DONOR-ONLY / NOT IN MAIN.** Keep as candidate test evidence only; these routes are not present in the current-main proxy. |
+
+### Current-main reconciliation and product decision
+
+- Current main contains manager review methods in crm-attachment-repository.mjs, but their schema columns depend on deferred migration 059. They are not wired through current-main crm-http or Local Admin proxy; the current main deal-lifecycle repository does not require review_status='approved' for signed-contract confirmation.
+- The canonical architecture contract's policy is decisive: manager review is optional internal completeness control, not legal approval and not a prerequisite for recording developer-confirmed signing. The developer's legal team remains responsible for legal review and registration. Therefore position 606 is incompatible with the agreed product boundary and must not be adopted.
+- Migration 059, manager-review queue API and BFF route changes remain deferred candidate work. If the optional review feature is later approved, it must not block signed-contract confirmation and must preserve the separate clean-scan/security gate for downloadable attachments.
+- Position 609 changes a large portion of the proxy file. It requires its own object-by-object inventory and regression review; no broad replacement is justified by the feature description alone.
+- Position 601 is an empty commit despite its message. Do not infer a documentation change from the commit title.
+- No tests, migrations, runtime or deployment were run.
+
+**Batch result:** positions 601–610 classified. Keep one-scan policy; postpone manager-review schema/API/UI as optional candidate work; reject the mandatory review gate in position 606; keep the large BFF rewrite donor-only pending a dedicated diff audit; mark position 601 as empty. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 611–620 from Compare API page 61.
