@@ -1189,18 +1189,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Next action | Inventory global PR #151 positions 671–680 from Compare API page 67, preserving the exact base/head SHA sequence. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
-### Authoritative session checkpoint — 2026-12-24 (continuation 36: PR #151 positions 661–670)
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 37: PR #151 positions 671–680)
 
 | Field | Current record |
 |---|---|
 | Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
 | State | ACTIVE |
-| Last completed step | Classified global PR #151 positions 661–670 in §13.1FH. Positions 651–660 remain classified in §13.1FG. |
-| Evidence examined | Ten consecutive single-parent commits after 609061b; PR inventory/roadmap/architecture scope changes; candidate deal lifecycle repository, lifecycle test, CRM HTTP boundary and HTTP test. |
-| Key findings | Product scope is explicitly narrowed to one agency's operational handoff; developer legal teams own legal preparation/review/registration. Manager signing confirmation is a sales milestone, not legal review. Candidate lifecycle/HTTP changes allow optional clean attachment evidence while retaining signedAt as mandatory. |
-| Dispositions | Keep owner-approved developer-handoff boundary and optional-review policy; keep positions 667–670 as candidate-only implementation/tests; preserve S3 status at position 661 as PR-branch provenance, not current-main integration evidence. |
-| Verification | Static commit/diff/document inspection only. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment was run. |
-| Changes made | Added §13.1FH to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, active configuration, branch, ref or PR was changed. |
-| Next action | Inventory global PR #151 positions 671–680 from the exact ordered ancestry after 036a8ea3, then continue through 717. |
+| Last completed step | Classified global PR #151 positions 671–680 in §13.1FI. Positions 661–670 remain classified in §13.1FH. |
+| Evidence examined | Ten consecutive single-parent commits after 036a8ea3; candidate PostgreSQL fixture/harness, Local Admin attachment panel, migration 060, signed-contract design, PR implementation inventory and superseding owner decision. |
+| Key findings | The owner-approved rule is signed_at mandatory, attachment optional, and manager-only confirmation remains a commercial control. Any supplied attachment must be same-deal, available, malware-clean and hash-verified; internal review is not a gate. Migration 060 and related acceptance remain candidate/deferred. |
+| Dispositions | Keep the developer-handoff and optional-evidence policy; keep candidate UI/tests as donor material; defer migration 060 and PostgreSQL acceptance; treat PR inventory status as dated and subordinate to live PR metadata. |
+| Verification | Static commit/diff/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Changes made | Removed the duplicate continuation-36 draft and added §13.1FI to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, active configuration, branch, ref or PR was changed. |
+| Next action | Inventory global PR #151 positions 681–690 from the exact ordered ancestry after 5e87b671, then continue through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
