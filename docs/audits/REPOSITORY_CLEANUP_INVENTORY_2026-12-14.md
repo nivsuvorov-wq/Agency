@@ -5342,3 +5342,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Verification:** static commit/diff/raw PR-head/current-main file comparison only. No package install, tests, Actions, PostgreSQL, S3, ClamAV, browser, runtime or deployment was run.
 
 **Next chronological action:** inventory global PR #151 positions 651–660 from Compare API page 66, then continue sequentially through 717.
+
+
+## 13.1FH. Global PR #151 commit positions 661–670 — product-scope correction and optional signed-contract evidence
+
+**Inventory basis:** Compare API page 66, positions 661–670; reviewed all ten diffs and compared them with current-main donor roadmap, files/attachments architecture, PR-level inventory, deal-lifecycle repository/tests and CRM HTTP handler.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 661 | b0e60c1 | Adds PR-head inventory note claiming S3 runtime is wired into Event Core and records lockfile/provider/reconciliation gates. | **DONOR-HEAD STATUS ONLY; NOT CURRENT MAIN.** Current main has the S3 factory but server.mjs does not invoke it, package.json/lockfile lack AWS SDK dependencies and no provider is provisioned. Do not copy the “runtime now wired” claim into main. |
+| 662 | 0661eb2 | Reframes roadmap around a single agency working with developers: lightweight handoff, secure retained files only when needed, no in-house legal approval platform. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current roadmap §4 and WP-03 describe developer handoff and manager-confirmed signing as a sales milestone, not legal review. |
+| 663 | acc9e10 | Defines the agency document boundary and minimum retention scope; developer legal team owns legal preparation/review/registration; manager signing confirmation is not legal review. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current files-and-attachments architecture includes the same boundary, sensitive-document minimization and optional review policy. |
+| 664 | f7b9cff | Adds product-scope decision addendum to the PR implementation inventory. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current PR-level inventory contains the developer legal-handoff boundary and optional-evidence policy. |
+| 665 | b321496 | Marks earlier roadmap notes requiring manager review as historical/superseded. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current roadmap labels earlier mandatory-review language as superseded and preserves chronology. |
+| 666 | d406bf4 | Makes attachment acceptance conditional on actual agency retention need and treats manager review as optional internal control. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current architecture says Files capability should be enabled only if retention policy requires it; manager review is optional, not legal approval. |
+| 667 | 3c6369c | Decouples signed-contract confirmation from mandatory attachment evidence; signed date remains required; if evidence is supplied it must be same-deal, available and malware-clean. | **KEEP / ALREADY IMPLEMENTED IN CURRENT MAIN REPOSITORY.** Current deal-lifecycle repository requires signedAt, permits no attachment and validates a supplied attachment as clean/available. It does not check review_status. |
+| 668 | 5fe016c | Updates repository test to require signed date but allow no attachment. | **KEEP / ALREADY PRESENT IN CURRENT MAIN TEST.** Current deal-lifecycle repository test has this exact behavior; not executed. |
+| 669 | f812a16 | Updates CRM HTTP lifecycle route to allow optional evidenceAttachmentId while still requiring signedAt. | **DONOR-ONLY / NOT IN CURRENT MAIN.** Current-main crm-http does not expose the deal lifecycle route. Keep the route contract for a future integration, but do not claim HTTP boundary support exists in main. |
+| 670 | 036a8ea | Adds HTTP-boundary test for signed date required and evidence optional. | **DONOR-ONLY / NOT IN CURRENT MAIN.** Current crm-http test file has no deal lifecycle endpoint; retain as candidate test with the future route. |
+
+### Current-main reconciliation and product decision
+
+- The single-agency/developer-handoff scope correction from positions 662–666 is already reflected in current-main roadmap, canonical attachment architecture and PR implementation inventory. These commits do not justify repeating the policy decision or restarting the audit.
+- Current main's deal-lifecycle repository already implements the position-667 rule: manager-only signed-contract confirmation requires signedAt; evidence attachment is optional; if supplied, it must belong to the same deal and be available with clean scan/hash/timestamp evidence. Manager review status is not a signing prerequisite. The corresponding repository test is present.
+- Current main's CRM HTTP handler does not expose a deal-lifecycle route, so positions 669–670 remain donor-only. Repository support is not equivalent to an HTTP/UI feature.
+- Position 661's S3 “runtime wired” claim is specific to the candidate PR head. Current main still has a factory without active server composition, missing AWS SDK dependencies/lockfile entries, incomplete environment sample and no provisioned provider. Do not conflate PR-head source with main.
+- This batch resolves the policy disagreement found in positions 606, 614, 620, 624 and 645 at the candidate-branch level: signed-contract confirmation is a manager-authorized sales milestone with a required signed date; attachment evidence is optional; if attached, it must pass the technical security gate. Manager review is optional internal completeness control, not a legal approval.
+- No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** positions 661–670 classified. Keep the developer-handoff product boundary already reflected in main; keep optional evidence semantics already present in main repository/tests; retain HTTP route/test as donor-only; reject the candidate PR-head S3 wiring claim as a statement about main. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 671–680 from Compare API page 67.
