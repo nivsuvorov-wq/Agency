@@ -5405,3 +5405,35 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 661–670 classified. Keep the product-boundary corrections and current-main optional-evidence repository rule; correct the false S3 integration claim; keep the HTTP-boundary optional-evidence change and tests donor-only until the actual current-main lifecycle route is located and reconciled.
 
 **Next chronological action:** inventory global PR #151 commit positions 671–680 from Compare API page 67, preserving the exact base/head SHA sequence.
+
+
+## 13.1FH. Global PR #151 commit positions 661–670 — developer handoff boundary and optional signed-contract evidence
+
+**Inventory basis:** ten consecutive single-parent commits immediately after position 660 (609061b), reviewed individually. Documentation changes were checked against the current single-agency product boundary; code/test changes remain in the PR candidate tree.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 661 | b0e60c1 | PR implementation inventory records candidate S3 runtime wiring, disabled-by-default behavior and outstanding lockfile/provider/ClamAV/reconciliation gates. | **KEEP AS PR-BRANCH STATUS ONLY.** Useful provenance, but do not use it as current-main runtime status. The canonical current-main reconciliation still controls integration status. |
+| 662 | 0661eb2 | Roadmap reframes documents as agency handoff, not an in-house legal approval platform; signed contract is a manager-confirmed sales milestone. | **KEEP / ALIGN PRODUCT SCOPE.** Consistent with the one-agency model and developer-owned legal process. |
+| 663 | acc9e10 | Attachment architecture narrows scope to minimal secure retention for agency-owned CRM records and explicitly assigns legal preparation/review/registration to the developer's legal team. | **KEEP / CANONICAL SCOPE CORRECTION.** Do not expand KEY OS into a legal-document management system. |
+| 664 | f7b9cff | PR inventory records owner decision: developer legal team owns legal review; manager confirmation is a sales milestone; review is optional; sensitive document collection must be minimized; AI/OCR and legal tooling are out of V1. | **KEEP / OWNER-DECISION EVIDENCE.** Treat as product-policy source, not implementation acceptance. |
+| 665 | b321496 | Roadmap marks older mandatory manager-review workflow language as superseded by the developer-handoff decision. | **KEEP / SUPERSEDES HISTORICAL NOTES.** Preserve historical provenance while applying the newer policy. |
+| 666 | d406bf4 | Attachment architecture makes upload UI conditional on an approved retention need and states manager review is optional internal completeness, not legal review. | **KEEP / RELEASE SCOPE.** Secure handling remains mandatory if files are retained; upload capability itself is conditional on actual agency need. |
+| 667 | 3c6369c | Candidate deal lifecycle no longer requires an attachment ID to transition to contract_signed; signedAt remains mandatory, and supplied evidence must still be same-deal, available, clean and hash-verified. | **KEEP IN CANDIDATE / POLICY-ALIGNED.** Correctly decouples developer-confirmed signing from mandatory file approval. Not integrated into current main. |
+| 668 | 5fe016c | Candidate lifecycle test asserts signed date is required while attachment may be omitted. | **KEEP IN CANDIDATE / NOT RUN.** Test expresses the corrected business rule; no test execution is claimed. |
+| 669 | f812a16 | Candidate CRM HTTP boundary accepts absent evidenceAttachmentId but validates it when supplied; signedAt remains required. | **KEEP IN CANDIDATE / POLICY-ALIGNED.** No active current-main route integration is established. |
+| 670 | 036a8ea | Candidate HTTP test covers required signedAt, optional evidence and rejection of malformed evidence/unexpected evidence on other transitions. | **KEEP IN CANDIDATE / NOT RUN.** Boundary coverage is useful but unexecuted and not current-main acceptance. |
+
+### Current-main reconciliation
+
+- Positions 662–666 align the product boundary with the owner's decision: KEY OS serves one internally operated agency; the agency works with developers; developer legal teams own legal preparation, review and registration; KEY OS tracks agency-side progress and handoff.
+- Manager confirmation of developer-reported signing is a sales-lifecycle milestone, not legal approval of each file. Manager review may remain an optional internal completeness check; it is not a mandatory prerequisite for contract_signed.
+- File retention is conditional on a documented agency need. If retained, private storage, malware scanning, content validation, integrity checks and authorization remain mandatory. Sensitive documents must not be collected merely because a developer requests them.
+- AI/OCR, legal drafting, e-signature and a separate legal workspace remain outside V1. The next product-facing document workflow is a lightweight developer-handoff checklist/status timeline, not a legal review platform.
+- Positions 667–670 implement the optional-evidence rule only in the candidate branch. Current-main lifecycle/HTTP integration and acceptance must be assessed separately; do not infer integration from the PR candidate diff.
+- Position 661's S3 progress statement is scoped to the PR branch and retains its own outstanding lockfile, provider, ClamAV and reconciliation gates. It does not supersede the current-main integration status recorded in the canonical architecture document.
+- No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were run. No application code outside the candidate tree, SQL, active configuration, branches, refs or PRs were changed.
+
+**Batch result:** positions 661–670 classified. Keep the developer-handoff product boundary and optional-review policy; keep optional signed-contract evidence implementation and tests as candidate material; preserve PR-branch S3 status as historical provenance. No runtime or test acceptance is claimed.
+
+**Next chronological action:** inventory global PR #151 positions 671–680 from the exact ordered ancestry after 036a8ea3, then continue sequentially through 717.
