@@ -7422,3 +7422,81 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch result:** PR #80 is reconciled. All four changed paths are present on current main; one retains the exact PR blob and three have evolved. No missing content and no duplicate application identified.
 
 **Next chronological action:** inspect PR #81, then continue ascending.
+
+
+## 13.1G37. PR #81 — minimum deal and cash register draft (2026-12-24)
+
+- PR #81: CLOSED / UNMERGED; three single-parent commits and three changed paths. Its head `2e86583874748e2279670a9a9f085dfd3bea4893` is not merged: compare PR head to current main is diverged, with main 7,312 commits ahead / PR head 3 commits ahead and merge base `ad2811ba2dad3a3231d7e9bca5f43e32ff610016` (PR #80 merge).
+- The three commits drafted `docs/finance/MINIMUM_DEAL_AND_CASH_REGISTER_SPEC.md`, linked it from `docs/finance/README.md`, and added finance to the project reading order in `docs/INDEX.md`.
+- The substantive specification was refined and re-based by PR #95, not merged from this PR. PR #95's exact current-main spec blob is `1c2ca7da91c4b5d6aad3d61ec40e09723730f036`; current finance README is evolved and retains the spec link. Current `docs/INDEX.md` is a curated technical index and no longer contains PR #81's finance reading-order item; the spec remains discoverable through the finance README. Do not restore the old index blob.
+- **Decision: KEEP PR #81 as superseded provenance; no cherry-pick.** Its useful content is carried in the refined PR #95 specification. The specification remains a draft, not owner-approved, a live workbook, a financial model or authority to calculate/payout commissions. Legal recipient/entity, tax treatment, partial receipts, refunds after agent payout and related contract questions remain unresolved.
+
+## 13.1G38. PRs #82–#83 — session context and technical PR route documentation (2026-12-24)
+
+- PR #82: CLOSED / MERGED; three single-parent documentation commits, three paths (`docs/INDEX.md`, `docs/WORKING_AGREEMENT.md`, `docs/architecture/REPOSITORY_STATUS.md`). Merge `aa25eca93a4af3394827ece324b8adf2ad78f9f3` is an ancestor of current main (7,311 ahead / 0 behind).
+- PR #83: CLOSED / MERGED; one single-parent documentation commit, the same three paths. It rebased the context/PR map after #69/#71 and superseded the stale queue snapshot from #82. Merge `d1cb0da8973115d0a2ba5c7668dc237fceaa7` is an ancestor of current main (7,308 ahead / 0 behind).
+- All six PR path entries are present with evolved current-main blobs. Later PR #86 removed duplicated context-loading text; later repository-status and index updates supersede both old PR snapshots. The surviving Working Agreement keeps one context-loading procedure and Release Control as the sole active queue.
+- **Decision: KEEP** current evolved index, Working Agreement and repository status. Historical PR queue details are provenance only; do not restore the earlier versions or create another queue.
+
+## 13.1G39. PRs #84–#88 — mutation-integrity ordering, route guards and D-04 source status (2026-12-24)
+
+- PR #84: CLOSED / MERGED; two single-parent commits, two paths (`crm-http.mjs`, `crm-http.test.mjs`). Enforces request-integrity validation before named action authorization and proves rejected integrity does not call the action policy. Both current paths are evolved. Merge `28fa8f47c4ab4db8b3f7193500aedbf294d7c731` is an ancestor of main.
+- PR #85: CLOSED / MERGED; one single-parent test commit, one path (`server-wiring.test.mjs`). Adds a guard that the CRM handler remains unmounted while security/release gates are open. Current test is evolved. Merge `29ac87b01396af52b958cb75adec4546d85f2468` is an ancestor of main.
+- PR #86: CLOSED / MERGED; two single-parent documentation commits, two paths (`WORKING_AGREEMENT.md`, `REPOSITORY_STATUS.md`). Removes duplicate context-loading rules and refreshes the technical integration route. Both current paths are evolved. Merge `a085ebefdcebaf47afaf67b1f6c92db96b9ccb76` is an ancestor of main.
+- PR #87: CLOSED / MERGED; two single-parent commits, two paths (`http-server.test.mjs`, session-spike README). Adds a real loopback HTTP negative assertion that CRM routes remain absent/404 and corrects the spike's 401 versus 503 outage semantics. Both current paths are evolved. Merge `c0889588f0e90e31b846804014c1c05b8a6a1193` is an ancestor of main.
+- PR #88: CLOSED / MERGED; one single-parent documentation commit, one path (`REPOSITORY_STATUS.md`). Records the D-04 source audit, CI evidence and integration route; current path is evolved. Merge `bb70f5011745e33098a0eaf6ff939dfc58c82a8a` is an ancestor of main.
+- **Decision: KEEP** all current source/tests and evolved documentation. The HTTP test is negative acceptance for the default-unmounted server, not CRM route activation or production readiness.
+
+## 13.1G40. PR #89 — owner-approved D-03/D-04/D-05 policy records (2026-12-24)
+
+- PR #89: CLOSED / MERGED; six single-parent documentation commits and six paths. Merge `dac80bcccc3465f377f65cbafb1c00aca5d6f99e` is an ancestor of current main (7,300 ahead / 0 behind).
+- Records owner approval of native employee-account lifecycle defaults (D-03), trusted principal/browser boundary (D-04), first-slice named action policy (D-05), task terminal-state graph and current-assignee-only handoff recipients. Adds/updates the role-permission matrix, task transition policy, D-04 contract, D-05 policy and identity/session contract; repository status is updated.
+- Current-main comparison: four exact blobs (role matrix, task transition policy, D-04 contract and identity/session contract); two evolved blobs (D-05 policy and repository status). No path is absent.
+- **Decision: KEEP** the owner-approved policy evidence and current evolved D-05/status documents. Carry forward the known stale wording inside the exact D-04/identity documents that says manager/admin MFA is mandatory or the route remains proposal-only: later owner policy defers MFA for every role and current source/status supersede old route-mounting language. Do not restore mandatory MFA or infer runtime acceptance from policy approval.
+
+## 13.1G41. PR #90 — first-slice principal, action and browser-integrity primitives (2026-12-24)
+
+- PR #90: CLOSED / MERGED; 18 single-parent commits and 14 paths. Merge `4d7b6b9859cad297de495b11d5cba14a157a37e7` is an ancestor of current main (7,299 ahead / 0 behind).
+- Commit sequence implements and tests: provider-neutral server-session principal semantics; least-privilege first-slice actions; owner-approved task transition graph; dependency-injected exact-Origin/JSON/CSRF-hash verifier; 503 propagation for integrity/session dependency outages; host-cookie naming, hash-only CSRF storage and idle-expiry/absolute-expiry semantics in the isolated PostgreSQL session proof; supporting schema and regression tests.
+- Current-main comparison: all 14 paths are present. Eight Event Core source/test paths are evolved; six isolated session-spike paths (SQL, resolver, README and acceptance/integration/unit tests) retain exact PR blobs. No changed path is absent.
+- Historical PR #91 records PR-head and post-merge CI runs as successful 12/12 across Node 22/24/26 and disposable PostgreSQL 16. This is historical exact-SHA evidence, not a rerun in this inventory.
+- **Decision: KEEP** the current evolved source/tests and exact isolated spike evidence. The spike is not production session issuance; live cookie setting, real origin/TLS/proxy configuration and production route wiring remained separate gates.
+
+## 13.1G42. PR #91 — security decision and implementation-status reconciliation (2026-12-24)
+
+- PR #91: CLOSED / MERGED; five single-parent documentation commits and three paths (canonical backend decision register, source-to-canonical mapping and repository status). Merge `71d3e3a1732962fae8e1318e725fead7caef81fb` is an ancestor of current main (7,298 ahead / 0 behind).
+- Updates the security decision/status records after #89/#90 and records remaining gaps: no production credential provisioning/Argon2id at that checkpoint, no live cookie issuance/session rotation/logout, no final origin/TLS/proxy topology and CRM routes still unmounted. All three current paths are evolved.
+- **Decision: KEEP** current evolved decision register, mapping and status. Treat the PR body as dated evidence; later commits supersede its then-current implementation status.
+
+## 13.1G43. PR #92 — actual HTTP acceptance seam for the approved CRM boundary (2026-12-24)
+
+- PR #92: CLOSED / MERGED; six single-parent commits and five paths. Merge `3ea4afa5ecf76f64b264992a11948003dba9429d` is an ancestor of current main (7,297 ahead / 0 behind).
+- Adds an optional CRM-handler injection seam to the HTTP server factory; tests the trusted principal, HTTPS Origin/CSRF and action policy over loopback HTTP; verifies forged identity fields, hostile Origin, wrong CSRF, invalid sessions and manager task mutation denial; preserves generic 404 when no handler is injected and adds the source-wiring guard. Also rejects insecure HTTP origins at verifier configuration time.
+- Current-main comparison: two exact blobs (browser mutation-integrity verifier and its unit test); three evolved blobs (HTTP server, HTTP server test and server-wiring test). No path is absent.
+- PR #93 records post-merge main CI for #92 as successful 12/12. The acceptance seam remains optional: active `server.mjs` does not compose a CRM handler, and the default CRM paths remain unmounted/404. **Decision: KEEP**; do not treat this as production route activation.
+
+## 13.1G44. PR #93 — shared task mutation version and atomic lifecycle/audit (2026-12-24)
+
+- PR #93: CLOSED / MERGED; eleven single-parent commits and four paths. Merge `f11da0c85d00d27b5e87c3290b2ba10cc8e49d5b` is an ancestor of current main (7,296 ahead / 0 behind).
+- Adds active candidate migration `010_task_assignment_version.sql`; task repository status mutation now locks/reads the version, compare-and-increments it, enforces the hard owner-approved terminal transition graph and records prior/new versions in the append-only audit event. Same-state retries are no-ops; audit failure rolls back status and version atomically. Unit and PostgreSQL acceptance coverage exercises idempotency, stale handoff preview and rollback behavior.
+- Current-main comparison: three exact blobs (migration 010, task repository and task repository unit test); PostgreSQL acceptance harness is evolved. No path is absent.
+- PR #93 reports PR-head and post-merge CI 12/12 plus the canonical Event Core/contact/assignment proof. This inventory did not rerun them. Migration source presence/manifest registration does not establish that it was executed against any database.
+- **Decision: KEEP** current migration, repository and tests. Preserve the no-production-migration/no-data-operation boundary.
+
+## 13.1G45. PR #94 — post-acceptance security and task-version status (2026-12-24)
+
+- PR #94: CLOSED / MERGED; five single-parent documentation commits and three paths (canonical backend decision register, source mapping and repository status). Merge `8ab73827e6b7d0897d6f1818963eb043bfbc996f` is an ancestor of current main (7,295 ahead / 0 behind).
+- Records the HTTP acceptance seam and shared task version evidence after #92/#93, while retaining credential, manager assignment/handoff, idempotency and route-mounting gates. Two decision/mapping blobs remain exact; repository status is evolved.
+- **Decision: KEEP** current documents; historical CI statements are not evidence of present production readiness.
+
+## 13.1G46. PR #95 — reviewed minimum deal/cash register specification (2026-12-24)
+
+- PR #95: CLOSED / MERGED; four single-parent documentation commits and three paths. Merge `8653a28ad415860830f76938578d2aa140f0b0c4` is an ancestor of current main (7,294 ahead / 0 behind).
+- PR #95 is the canonical integration of the useful work from closed-unmerged PR #81. It rebases the finance register on current main, clarifies gross commission receipts, refunds/storno and net receipts, prevents double deduction of refunds, preserves the approved monthly agent-tier semantics (own-client deals remain at 45% and count toward the tier for standard deals), and sends partial receipts to manual review pending owner policy.
+- Current-main comparison: specification `docs/finance/MINIMUM_DEAL_AND_CASH_REGISTER_SPEC.md` retains exact PR blob `1c2ca7da91c4b5d6aad3d61ec40e09723730f036`; finance README is evolved and retains its link; the docs index is evolved and no longer contains the old finance reading-order entry because it is a curated technical index. No content path is absent.
+- The specification remains DRAFT / NOT OWNER-APPROVED. It is not a live workbook, working accounting system, verified financial model or authority to calculate/payout commissions. Legal entity/commission recipient, tax treatment, partial-receipt tier semantics and refunds after agent payout remain explicit gates.
+- **Decision: KEEP** the current spec and finance README; do not restore the superseded PR #81 branch or old index blob.
+
+**Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge commit metadata, ancestry comparisons, current-main recursive tree/blob comparisons and targeted current-document inspection for PRs #81–#95. All 67 commits in merged PRs #82–#95 are single-parent; PR #81's three commits remain closed-unmerged provenance. No tests or GitHub Actions were run or rerun; no package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, manifest, workflow, config, PR, branch or ref was changed.
+
+**Batch result:** PRs #82–#95 are reconciled; #81 is retained as closed-unmerged/superseded by #95. Every changed path from #82–#95 is present on current main; exact and evolved blobs are identified above. No changed content path is absent. Continue with PR #96.
