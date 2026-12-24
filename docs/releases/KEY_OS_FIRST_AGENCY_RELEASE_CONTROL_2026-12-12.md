@@ -2660,3 +2660,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document/test-source inspection only. No tests, Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment. No source, SQL, manifest, workflow, PR, branch, ref, role grant or field projection changed. |
 | Next action | Continue §3C inventory with the next unreviewed security/configuration and operational-document cluster. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (runtime configuration and local authentication boundary reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G92: reconciled runtime configuration contract, current auth config source/test, .env example, employee-login runtime, first-manager bootstrap, Event Core host and Local Admin proxy. |
+| Key correction | Current first-slice auth runtime requires 15 environment values, not the historical 25. MFA encryption/TOTP/enrollment/challenge values are not required; MFA is deferred for every role and reserved handler returns `404 mfa_deferred`. Historical bootstrap text requiring MFA is superseded by current bootstrap source, which issues normal password-authenticated manager login. |
+| Trust boundary | Login rate-limit client key trusts TCP peer address only and ignores forwarded headers. Local Admin binds loopback and accepts only loopback Event Core upstream with exact HTTPS upstream Origin. No trusted reverse-proxy/public multi-user contract or logout BFF route is present. |
+| Updated runtime contract | `docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md` addendum; commit `2d166f6059ae61e85cfa9c8334f419620e3b206c`; blob `447e355615e8d478a555192c33d50a20f3adde4a`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G92; commit `e75e6844b8decdee88a71cca3a3b9220a6e5b812`; blob `f30bc102e7e3409b66a442f456bb57bfac485c48`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document/test-source inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, bootstrap, deployment or network probe. No source, SQL, manifest, workflow, PR, branch or ref changed. |
+| Next action | Continue §3C inventory with the next unreviewed operations/security and configuration document cluster. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
