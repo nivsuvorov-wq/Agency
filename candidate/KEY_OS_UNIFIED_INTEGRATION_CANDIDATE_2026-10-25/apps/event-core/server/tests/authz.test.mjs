@@ -176,3 +176,21 @@ test('runtime action authorizer validates custom policy shape and snapshots it i
   roles.push('manager');
   assert.equal(await authorize({ userId, role: 'manager', active: true }, 'example.action'), false);
 });
+
+test('Buyer Matching named capabilities are limited to active agents and managers', async () => {
+  const authorize = createFirstSliceActionAuthorizer();
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  const admin = { userId, role: 'admin', active: true };
+  const operations = { userId, role: 'operations', active: true };
+  const inactiveAgent = { userId, role: 'agent', active: false };
+  const actions = ['buyer_requirement.update', 'buyer_shortlist.add', 'buyer_shortlist.update'];
+
+  for (const action of actions) {
+    assert.equal(await authorize(agent, action), true, action + ' should be available to agents');
+    assert.equal(await authorize(manager, action), true, action + ' should be available to managers');
+    assert.equal(await authorize(admin, action), false, action + ' must deny admins');
+    assert.equal(await authorize(operations, action), false, action + ' must deny operations');
+    assert.equal(await authorize(inactiveAgent, action), false, action + ' must deny inactive agents');
+  }
+});
