@@ -662,3 +662,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit-diff and source/document inspection only. Tests and browser/runtime acceptance were not run. |
 | Next action | Inventory global PR #151 positions 501–510 from Compare API page 51, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 20)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 521–530 in §13.1ET. Positions 511–520 are in §13.1ES; 501–510 in §13.1ER; 491–500 in §13.1EQ; 481–490 in §13.1EP. |
+| Evidence examined | Compare API page 9: positions 521–530 are ten consecutive single-parent commits. Current main before this checkpoint: b840e3e48dede03bbb150edb91a9c95922f59e62; PR #151 HEAD remains an ancestor (main ahead 4,408 / behind 0). Read current-main scanner, attachment repository, source tests, PostgreSQL acceptance harness, ClamAV config factory, .env.example, server README and donor roadmap. |
+| Changes made | Added §13.1ET to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md with per-commit dispositions and current-main ClamAV timeout/concurrency/PostgreSQL/configuration reconciliation. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Scanner timeout/concurrency and fail-closed source logic are present. Source/unit tests exist but were not run. Attachment-specific PostgreSQL acceptance from the PR branch is absent from current-main tests/postgres-acceptance.mjs; migration 058 remains deferred. Current docs use CLAMAV_HOST names while the unmounted scanner factory expects KEY_ATTACHMENT_CLAMAV_* names. |
+| Blockers / decisions | Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / POSTGRES ACCEPTANCE ABSENT / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN. Do not wire or enable the scanner as part of this inventory item. Resolve env naming and stale documentation only in a bounded documentation/configuration reconciliation. Positions 531–717 remain. |
+| Next action | Inventory global PR #151 commit positions 531–540 from Compare API page 9, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
