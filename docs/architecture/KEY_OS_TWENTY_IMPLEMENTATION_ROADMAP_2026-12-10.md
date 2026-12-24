@@ -1626,3 +1626,14 @@ This dated correction preserves the historical design decision against duplicate
 ## Current-main workflow producer correction — 2026-12-24 (G125)
 
 The earlier candidate implementation note that all five registered triggers were wired to the transactional outbox is **not current-main evidence**. Current source re-read confirms the domain repositories write audit rows, but `manual-lead-repository.mjs`, `crm-repository.mjs` and `lead-assignment-repository.mjs` do not call `appendAuditOccurrence` / `appendFromAuditEvent`. The only additional source call site is `crm-showing-feedback-repository.mjs`, which is not composed in the current first-slice runtime and requires deferred migrations 040/064. Outbox `enqueuePending` has no current runtime caller; worker has no trigger-dispatch or execute handler. Treat the earlier "wired all five" statement as candidate-snapshot provenance only. Current status: **AUDIT_EVENT_SOURCE_PRESENT / OUTBOX_APPEND_NOT_WIRED / DISPATCH_NOT_OPERATIONAL**. Active manifest remains 001–025. No tests or runtime operations were run.
+
+
+## Current-main import/export and data portability status — 2026-12-24
+
+Section K remains a future capability proposal, not current implementation. Current-main inspection found no general CRM CSV/XLSX import/export route, BFF allowlist, UI, export job, generated-file download, field/row policy, import staging/preview/deduplication/merge/error-report/commit flow or provenance receipt.
+
+Existing scoped CRM list endpoints are ordinary operational reads, not an export product. The Tochka bank-statement import pipeline is finance-specific source/draft material and is not mounted; attachment download is a separate dormant candidate subsystem. Neither satisfies general CRM import/export.
+
+The external `responsible_id` consumer worksheet remains a blank collection template; BI, scheduled report, spreadsheet, integration, ad-hoc SQL and operator consumers outside the repository have not been verified. SEC-07 legacy CRM migration remains unaudited without an approved source dataset or mapping.
+
+**Correct status:** NOT_IMPLEMENTED / NO CURRENT ROUTE OR UI / EXTERNAL CONSUMERS NOT_AUDITED. Preserve the donor design as future guidance; do not infer bulk export, import or data portability from list endpoints, bank statement ingestion or attachment source. No source, schema, route, BFF, UI, permission, import/export operation, test, Actions, database, migration or deployment was changed or executed.
