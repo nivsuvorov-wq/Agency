@@ -229,13 +229,3 @@ No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were e
 - Logout and browser CSRF restoration are not wired in current main: the logout handler exists only as an isolated module/test; no Event Core HTTP, Local Admin BFF or UI logout route is connected. The CSRF token is in-memory only; the previously proposed `__Host-key_os_csrf` cookie restoration is absent. See the current-main security wiring reconciliation in the identity/session contract and caller matrix.
 
 Named-action permission, request integrity, record scope, field projection and transaction invariants remain separate controls. No test, Actions, runtime, browser, PostgreSQL, migration or deployment acceptance was performed.
-
-## Current-main route-action mapping correction — 2026-12-24
-
-Static comparison of the owner-decided D-05 matrix with current authz.mjs and crm-http.mjs found two action keys present in the D-05 table but absent from the 13-key action map: contact.read.via_assigned_lead and task.read.visible. Their contact/task repositories still enforce the corresponding assigned-lead / assignee-or-current-lead-owner SQL scope, so this is a named-action traceability gap, not proof of unrestricted data access.
-
-Also, lead.read.assigned and lead.read.agency are present in authz.mjs but current GET /api/crm/leads list/detail handlers do not invoke them; repository methods still enforce role and record scope. PR #209 proposes route-level checks but is not merged. GET /api/crm/leads/:id/buyer-matching has repository scope but no D-05 read action; owner must decide whether lead.read.* is sufficient or a distinct buyer.matching.read capability is required.
-
-lead.create is present in both the D-05 table and authz.mjs as manager-only; it is not a policy omission. Assignment preview/commit is gated through the wired assignment runtime with lead.reassign / lead.assign. A stale comment in lead-assignment-repository.mjs saying the command is not wired to HTTP routes is inaccurate; first-slice-crm-runtime and crm-http do compose and call it.
-
-**Disposition:** retain the current record-scope predicates and fail-closed behavior. Do not add contact/task action grants, change Buyer Matching authorization, or alter lead-read route gates until the owner-approved D-05 mapping is reconciled. No source or permission code changed; no tests/Actions/runtime were run.
