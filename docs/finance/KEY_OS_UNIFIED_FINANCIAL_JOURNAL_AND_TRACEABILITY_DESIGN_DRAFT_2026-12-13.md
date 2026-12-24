@@ -316,3 +316,16 @@ Read-model completeness is explicit per source collection. A partial source resp
 ## 15. Source-to-API inventory
 
 The detailed current-state inventory is in `KEY_OS_FINANCIAL_SOURCE_TO_API_MAP_DESIGN_DRAFT_2026-12-13.md`. It identifies the actual candidate tables, migrations, repository ownership, Event Core endpoints and Local Admin BFF allowlist discrepancies. The inventory is a prerequisite to implementation, not authorization to create a duplicate journal store. Resolve route forwarding, stale legacy payout-reversal allowlist, snapshot period/size semantics and missing agent-month/obligation/settlement/bank provenance models before connecting a unified journal UI. Static candidate-source findings are not runtime verification.
+
+
+## Current-main API availability correction — 2026-12-24
+
+This document remains a future journal/traceability design draft. Its source-to-API inventory reference points to a candidate-branch snapshot; the separate financial source-to-API map and journal API contract have current-main corrections and take precedence for availability.
+
+- Current Event Core first-slice runtime does not compose Finance repositories/read models; current `crm-http.mjs` exposes no Finance/journal routes.
+- Current Local Admin BFF has no Finance allowlist, and the current Local Admin UI has no Finance workspace. Root CFO Cockpit remains isolated and not ledger-connected.
+- WP-0.4cb/cc journal API, traceability diagnostics and UI integration described in historical source records are not current-main endpoints or acceptance evidence.
+- The canonical Finance schema/repository/read-model primitives remain source-present but unmounted. Bank statement batch/line provenance, agent-month obligations/settlement allocation, and complete financial source attribution remain design/acceptance gaps.
+- No second event ledger or statement cash ledger is authorized. Expected commission, confirmed basis, actual receipt, agent accrual and payout remain distinct facts; ROMI/contribution margin remain unavailable without approved policy and complete evidence.
+
+**Correct status:** DESIGN DRAFT / NOT APPROVED FOR SCHEMA, API OR RUNTIME; current Finance/journal API availability on main is **NOT_MOUNTED / NOT_AVAILABLE**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No source, schema, route, UI, migration, ledger or financial record changed; no test, Actions, database, runtime, browser, bank or deployment was executed.
