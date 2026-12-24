@@ -10771,3 +10771,26 @@ Release Control §G188 is authoritative.
 - PR #213 remains the sole open integration candidate; this auth/CRM branch family is not being folded into it without a proven missing delta.
 
 Disposition: KEEP merged/closed branch refs as historical provenance; POSTPONE contact-identity warning migration; MERGE none; DELETE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
+
+
+## 13.1G189 — BRANCH-SYNC-03: finance branch family (2026-12-25)
+
+Release Control §G189 is authoritative.
+
+### Merged finance PR branches — KEEP as provenance
+
+- #96 CFO Cockpit foundation; #97 calculation kernel; #102 isolated working copy; #103 canonical view model; #101 register adapters contract; #100 expense ledger; #99 agent isolation/unallocated gates; #104 demo metric labels; #105 register status panel; #106 CI path cleanup; #107 implementation status; #108 register identity/link integrity; #110 versioned register snapshot validator; #112 no-data states; #114 period completeness warning; #135 exact decimal money inputs. All merged. Keep their branch refs unchanged; no branch rewrite.
+- `finance/minimum-deal-cash-register` (#81 closed unmerged) is superseded by `finance/minimum-deal-cash-register-rebased-2026-11-01` (#95 merged). Keep both refs; do not replay #81.
+
+### Orphan finance refs — POSTPONE
+
+| Branch | Evidence | Disposition |
+|---|---|---|
+| `finance/cfo-cockpit-ui-v5-2026-11-01` | No PR; 5 commits ahead / 7,938 behind main; adds a 263 KB standalone React component (~4,999 lines) with demo seed data, `localStorage` persistence/reset and no backend register connector. | KEEP isolated; POSTPONE production integration. It is a demo/prototype, not a connected CFO surface. |
+| `finance/cfo-movement-evidence-gate-2026-11-01` | No PR; 1 commit ahead / 7,929 behind main; modifies `src/finance/cfoCockpitAdapters.mjs` to require evidence_ref/reconciled_by for reconciled movements, purpose for other inflow/outflow, and retains agent/expense link checks. Main adapter does not yet include these stricter gates; no dedicated tests or acceptance evidence on branch. | KEEP as design candidate; POSTPONE until register contract, tests and real ingestion are approved. |
+
+### Integration boundary
+
+G174's CFO assessment remains in force: isolated demo/calculation kernel, no verified CRM/bank connector, authenticated ingestion, primary-document confirmation or production reconciliation workflow. Demo fixtures and localStorage state are not financial facts. Do not connect finance branches to live CRM/bank data or claim production readiness.
+
+Disposition: KEEP merged refs and orphan branches; POSTPONE UI v5 and movement-evidence gate; MERGE none; DELETE none. No tests, Actions, database, migrations, runtime, browser, provider or deployment executed.
