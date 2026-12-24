@@ -155,3 +155,14 @@ The preceding source audit is consistent with the current-main worker and reposi
 - No worker, scheduler, queue, database, migration, test, Actions, browser, provider, KMS or deployment was executed. Do not register a success-shaped placeholder handler or infer that the presence of queue infrastructure means workflow automation is available.
 
 **Disposition:** KEEP the workflow audit and integration design as implementation gates. Generic workflow automation remains NOT_OPERATIONAL / NOT_ACCEPTED; no user-facing automation feature or release claim is authorized.
+
+
+## Current-main notification producer and inbox boundary — 2026-12-24
+
+The worker handler inventory must be distinguished from an operational notification pipeline:
+
+- The worker registers `calendar.meeting_reminder.v1`; its handler reads `key_calendar_events` / `key_calendar_event_attendees` and inserts `key_calendar_reminder_notifications`. Those tables are deferred under calendar migrations 035/036, not active in manifest 001–025.
+- `crm-calendar-event-repository.mjs` contains reminder enqueue logic, but the calendar repository is not composed by `first-slice-crm-runtime.mjs` and current `crm-http.mjs` has no calendar route.
+- `crm-notification-repository.mjs` is not composed; current CRM HTTP and Local Admin BFF/server/app have no notification route or inbox UI. Its query dependencies include deferred calendar/workflow tables and `key_notification_receipts`, which is not defined in active migrations 001–025.
+- The handler writes an in-app notification record only. No email/push/provider adapter, notification delivery attempt, user-visible inbox or external delivery acceptance is established.
+- Consequently, registered handler source is not proof of a functioning reminder or notification workflow. No worker/scheduler process, database, test or browser was run.
