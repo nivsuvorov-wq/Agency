@@ -4710,3 +4710,32 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 581–590 classified. Keep ETag conditional-promotion tests, object-replacement protection, architecture/audit updates, OOXML root checks and final one-scan cap; mark the two-operation test as superseded. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 591–600 from Compare API page 59.
+
+## 13.1FA. Global PR #151 commit positions 591–600 — single-scan documentation/tests, XLSX fixtures and server-wiring boundary
+
+**Inventory basis:** Compare API page 59, positions 591–600; all ten single-parent diffs reviewed. Compared current-main Event Core .env.example, scanner/repository/server, validator tests, scan-gate tests, ClamAV guide and architecture/roadmap records.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 591 | `4f45566` | Changes the donor Event Core .env.example scanner concurrency example from two to one and includes recovery settings. | **PARTIAL / NOT IN CURRENT-MAIN SAMPLE ENV**. Current-main Event Core .env.example contains neither scanner concurrency nor attachment recovery settings. The actual current-main source defaults remain one scan and bounded recovery settings. If sample configuration is later updated, use one, never two. |
+| 592 | `b8f1b9e` | Updates the deployment guide from two to one concurrent scanner operation. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main ClamAV guide states one full validation/scan pipeline per Event Core process. |
+| 593 | `399e55a` | Changes source-contract test expectation to one active validation pipeline. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main scan-gate test asserts MAX_ACTIVE_ATTACHMENT_PROCESSING=1. |
+| 594 | `b58cdfc` | Renames/updates the behavioral concurrency test to require one active attachment pipeline. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main repository scan test contains the one-active-attachment behavioral gate. Test was not executed. |
+| 595 | `35d8b64` | Adds ClamAV scanner construction and injection into the candidate Event Core server/runtime. | **NOT IN CURRENT MAIN; KEEP AS DONOR-ONLY WIRING**. Current-main server.mjs imports no attachment scanner and still calls createFirstSliceCrmRuntime({ pool, authRuntime }). This commit does not by itself solve the missing storage runtime/dependency, active HTTP routes or Local Admin UI. |
+| 596 | `a721f3c` | Updates donor roadmap scanner concurrency wording to default one; retains a statement that guarded PostgreSQL acceptance assertions were added. | **KEEP WITH PARTIAL CORRECTION REQUIRED**. The one-scan default matches current main. The PostgreSQL acceptance statement is donor-branch evidence only: current-main tests/postgres-acceptance.mjs still lacks the attachment scan-state/recovery assertion, and migration 058 remains deferred. |
+| 597 | `c3f297b` | Adds a structurally valid XLSX package test with required OOXML parts. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main attachment-content-validator.test.mjs includes a valid XLSX package fixture and acceptance assertion. |
+| 598 | `ab14e73` | Corrects the expected error for arbitrary ZIP masquerading as DOCX from invalid OOXML document to invalid OOXML ZIP. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main validator test expects invalid_ooxml_zip for arbitrary ZIP input. |
+| 599 | `d4856e0` | Simplifies deployment guide wording to state one full content-validation/scan pipeline per process. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main ClamAV guide uses the same operational statement. |
+| 600 | `9c24409` | Commit message says it records object identity checks; GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
+
+### Current-main reconciliation
+
+- Current main has a consistent one-operation policy across repository processing cap, scanner default, scan-gate source test, behavioral test and ClamAV deployment guide. This is the final state after the intermediate two-operation changes in positions 573–588.
+- Current-main Event Core .env.example does not document attachment scanner/recovery environment settings. This does not change the actual source defaults or the separate requirement to configure a private scanner only after integration approval. Avoid copying the donor sample as proof of configured infrastructure.
+- Position 595 is a key integration boundary: candidate server code constructs/injects the scanner, but current main does not. Current-main startup remains scanner/storage-unwired, HTTP attachment routes are absent, schema migrations remain deferred and AWS SDK dependencies are missing. The attachment feature remains unavailable.
+- The donor roadmap's one-scan wording is correct for current main, but its PostgreSQL acceptance statement is not. Separate authored acceptance source on the donor branch from assertions actually present in current-main tests; no database acceptance was run.
+- Current main has valid XLSX and arbitrary-ZIP rejection fixtures. These tests are authored source evidence only; they were not run during this inventory.
+
+**Batch result:** positions 591–600 classified. Keep one-scan documentation/tests and XLSX/ZIP validation tests; mark sample env as not ported, server wiring as donor-only, roadmap acceptance claim as requiring correction, and position 600 as empty history. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 601–610 from Compare API page 60.
