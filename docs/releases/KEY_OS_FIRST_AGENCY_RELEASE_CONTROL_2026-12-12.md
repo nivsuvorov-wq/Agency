@@ -843,3 +843,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Live PR metadata; exact Compare API ancestry; current-main and #187 branch blob checks for UI, HTTP, runtime, BFF, manifest, calendar repository and showing-feedback repository. Static only. |
 | Next action | Inspect #196's unique event-level reaction/next-task delta and conflict surfaces against #187; then compare #201/#202/#204 and all non-PR-head branch refs. Preserve the archive snapshot and keep AP-01 migrations deferred. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 47 — PR #196 reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation beyond PR #151; open-PR dependency audit. |
+| State | ACTIVE |
+| Main | Current HEAD before this Release Control update: `31cf6ea3edd6756817b6fe91fc49dd321b8cbc4d`. Source comparisons use immutable PR heads #187 `46ac0477` and #196 `22bb434f`. |
+| Last completed step | Compared PR #196 directly with #187, including current branch blobs and all nine changed paths; added §13.7 to repository inventory (commit `31cf6ea3edd6756817b6fe91fc49dd321b8cbc4d`). |
+| #196 current divergence | 12 commits ahead / 64 behind #187; merge base `5f0a11e7982396900639e705b3b7581c93ce03bf`. Its PR body still says 12/42 and is stale. |
+| Key finding | Event-level held-showing reaction + atomic next-task capability is already implemented in #187: identical `crm-http.mjs` blob and the same interaction command/form. #196 is not a distinct missing feature. |
+| Regressions in #196 | Drops #187's lead-owner projection, event-linked follow-up task projection and showing-agent-must-own-lead checks; changes task relationship lookup; adds manager-selectable showing agent contrary to #187's current-owner rule; removes manager read-only per-property feedback and related tests. |
+| Disposition | #196 remains OPEN / DRAFT but is classified as a stale, superseded alternative. Preserve the branch/PR as provenance; do not merge, cherry-pick, force-push, close or delete. Any manager reassignment concept requires a separate explicit owner decision. |
+| Verification | Direct Compare API; exact blob equality for CRM HTTP; current branch file comparisons for calendar repository, CRM repository, Local Admin UI and tests; static review only. No tests, Node, PostgreSQL, browser, Actions, runtime or deployment was run. |
+| Changes made | Added §13.7 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs were changed. |
+| Next action | Continue with #201/#202/#204 migration reconciliation, then map all non-PR-head branch refs and closed-unmerged PRs. Keep AP-01 SQL deferred and preserve the Release Control archive. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
