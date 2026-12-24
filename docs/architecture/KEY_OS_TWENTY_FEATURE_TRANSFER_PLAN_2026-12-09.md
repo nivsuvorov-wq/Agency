@@ -362,3 +362,23 @@ A future import/export capability must not be implemented as unrestricted SQL or
 5. The legacy `responsible_id` external-consumer inventory (BI, spreadsheets, scheduled reports, integrations and operator SQL) remains a separate unresolved compatibility gate. The absence of an in-product exporter does not prove there are no external consumers.
 
 **Disposition:** KEEP donor/roadmap materials as future design references; classify OPS-05 as **MISSING / NOT_IMPLEMENTED / NOT_AUTHORIZED**. Do not add a generic ETL platform, bulk importer or raw export during inventory. Static source/document review only; no source, schema, route, UI, data, provider or policy changed. No tests, Actions, runtime, browser, database, migration, import, export or deployment was run.
+
+
+## Current-main transfer-plan status correction — 2026-12-24
+
+This document's implementation/progress rows and 2026-12-10 follow-ups describe the inspected feature branch. They are historical transfer evidence, not the current `main` product inventory. Use `KEY_OS_MAIN_IMPLEMENTATION_CATALOG`, `KEY_OS_MAIN_SOURCE_MANIFEST` and Release Control §3C for current status.
+
+### Current-main query, saved-view and metadata boundary
+
+- Current `GET /api/crm/leads` accepts only bounded `limit` and `before` cursor parameters. It does not accept `viewId`, search, filter, sort or group parameters. The scoped repository provides agent-assigned vs manager-agency pagination.
+- Current Local Admin BFF lead-list allowlist does not expose a saved-view/query contract. Current app.js has no saved-view controls, saved-view CRUD caller, metadata editor, record-page layout editor or widget-config UI.
+- `crm-saved-view-repository.mjs`, `crm-global-search-repository.mjs`, filter-group/query extensions, generic record-list/detail repositories and record-page layout/widget repositories are source-present but are not composed into `first-slice-crm-runtime.mjs` or exposed through current CRM HTTP/BFF.
+- Object Capability Registry v1 and v2 plus the v2 client metadata projection are source-present. Neither is selected as canonical or consumed by current runtime/UI; v2 is not an endpoint and its metadata is not authorization.
+- The branch-era “executable saved lead views” and follow-up claims for contact/task/deal saved views, custom metadata, record pages/widgets and generic list/query routes are **NOT current-main capabilities**. The branch-only Metadata Write Contract Trace has a separate current-main correction.
+- Current lead detail is a bespoke first-slice UI, not a generic metadata-driven record-page renderer. Do not infer generic tabs/widgets/relations from the branch transfer rows.
+
+### Other branch-only progress rows
+
+The plan's statements about attachment upload/download routes, calendar/showing API and UI, marketing analytics/spend routes, and generic workflow/notification integration describe candidate-branch work. Current main keeps those domains source-only, unmounted or otherwise limited as recorded in the current implementation catalog and specialized current-main corrections. Catalogue and Buyer Matching are mounted, but remain subject to their own acceptance gates; their presence does not upgrade unrelated modules.
+
+**Correct disposition:** KEEP this document as feature-branch transfer history and donor implementation provenance. Do not use its “implemented”/“progress update” rows as current-main release evidence. No source, schema, route, BFF, UI, registry selection, permission, test, Actions, runtime, browser, database, migration or deployment was changed or executed.
