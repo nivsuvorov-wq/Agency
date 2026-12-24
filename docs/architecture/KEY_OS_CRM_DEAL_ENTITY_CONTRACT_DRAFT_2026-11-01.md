@@ -139,7 +139,7 @@ All money values should use PostgreSQL `NUMERIC`, with explicit currency and pre
 - `docs/finance/MINIMUM_DEAL_AND_CASH_REGISTER_SPEC.md` — unapproved minimum register proposal.
 - `docs/finance/CFO_COCKPIT_DATA_CONTRACT.md` — technical three-register contract.
 - `docs/operations/KEY_OS_BUYER_CRM_IMPLEMENTATION_GAP_REPORT_DRAFT_v0.1.md` — current CRM capability gaps.
-- Event Core migration 010 and current PostgreSQL acceptance harness.
+- Event Core base deal table is defined by migration 011 (`011_crm_deals.sql`); later lifecycle migration 061 remains deferred. See current-main catalog and migration dependency map.
 
 
 ## 11. Developer inventory and commission-path correction (2026-12-13)
@@ -149,3 +149,8 @@ The earlier note in section 6 that project/property references remain nullable u
 Booking confirmation is a recorded business fact received from the developer/provider; no separate link or uploaded document is mandatory merely to record it. This does not relax the separate Finance rule: commission basis confirmation requires verified partner terms and evidence. The deal/finance boundary and one-deal-per-confirmed-booking model remain unchanged.
 
 See `KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md` for the end-to-end buyer-to-commission process. No schema/API/runtime/finance calculation changed.
+
+
+## Current-main implementation boundary — 2026-12-24
+
+This contract records the owner-approved CRM/Finance entity boundary; it is not evidence that the full deal workflow is implemented. Current main contains the base `key_deals` table (migration 011) and source repositories for deal/lifecycle/document operations. The active migration manifest remains 001–025; deal lifecycle migration 061 and document register migration 066 are deferred. The deal/lifecycle/document repositories are not composed into `first-slice-crm-runtime.mjs` or mounted in CRM HTTP/BFF/UI. Developer-confirmed booking, immutable booking-agent snapshot, signed-contract→won, handoff and deal transitions are therefore NOT_OPERATIONAL / NOT_ACCEPTED. The historical `IMPLEMENTATION INTERNAL_ONLY` label is not current repository visibility: repository `PUBLIC`; product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No Finance integration, mutation permissions, migration, route or runtime is authorized by this clarification.
