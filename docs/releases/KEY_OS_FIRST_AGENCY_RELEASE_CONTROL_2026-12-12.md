@@ -1155,3 +1155,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/blob and document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 651–660 from Compare API page 65, preserving the exact base/head SHA sequence. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 33)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 651–660 in §13.1FG. Positions 641–650 are in §13.1FF. |
+| Evidence examined | Compare API page 65; all ten commit diffs; current-main storage runtime factory/tests, Event Core server/runtime, package manifest/lockfile, .env.example and server-wiring tests. |
+| Changes made | Added §13.1FG to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Fail-closed lazy S3 factory and unit tests are present in main, but server does not wire it; AWS SDK dependencies and S3 environment sample are absent; provider is unprovisioned. Donor server wiring and its final test repair are not integrated. |
+| Dispositions | Keep factory/tests; defer S3 enablement; record missing server composition, dependencies and environment sample; no port of malformed intermediate tests. |
+| Verification | Static source/diff inspection only. No tests, Actions, server runtime, S3, ClamAV, PostgreSQL, migrations, browser or deployment was run. |
+| Next action | Inventory global PR #151 positions 661–670 from Compare API page 66, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
