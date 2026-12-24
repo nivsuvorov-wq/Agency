@@ -1456,3 +1456,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Current schema | Donor migration 020 is deferred; registered canonical 023 contains freshness constraints and no generic metadata dependency. No database application is established. |
 | Acceptance gap | `real-estate-catalog-postgres-assertions.mjs` remains standalone; current PostgreSQL acceptance runner does not invoke `assertRealEstateCatalog`. Unit/HTTP test source exists but no tests were run. |
 | Next action | Resume PR #151 from last verified positions 621–630; next positions 631–640. Reconcile all claims against the four-parent octopus merge and current main. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #168 complete: 43/43 head positions)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #168 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `418455df018e91ca5abfe21bb6026ff1a4f36260`. |
+| Completed | Added §13.1G5 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`; all 43 PR #168 Compare API positions classified. |
+| PR metadata / ancestry | PR #168 CLOSED / MERGED at `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`; head `6f4e7ca89b3f8c6de9993a5ac072925e676ea818` is a direct parent of the four-parent octopus merge. |
+| Commit topology | 43 positions: 42 one-parent commits, one two-parent merge at position 40; position 8 is empty. |
+| Current-main comparison | Exact same-path blobs at positions 29, 32, 33, 38. Exact blobs relocated under deferred PR #168 paths at positions 9 and 36. Other changes are later/evolved or represented by canonical migration 023. |
+| Migration decision | Donor migration 020 conflicts with main's already-owned number 020. Preserve donor 020 and donor registry under `sql/deferred/pr168/`; canonical catalogue migration is registered as active `023_real_estate_catalog.sql`. Do not execute migrations. |
+| Documentation issue | Event Core README has a current-main notice but retains a historical ingress-scaffold body that omits the current catalogue subsystem. Classify **KEEP + UPDATE** for the later documentation reconciliation pass. |
+| Acceptance | Static PR/Compare API, parent/diff, tree/blob, source and manifest inspection only. No tests, Actions, package installation, database, migrations, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Resume PR #151 from the last verified checkpoint: positions 621–630 complete; next positions 631–640. Use exact Compare API sequence and current-main/merge ancestry. Do not reopen PR #160 or repeat earlier ranges. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
