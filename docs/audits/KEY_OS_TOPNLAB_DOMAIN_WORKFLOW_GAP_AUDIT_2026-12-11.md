@@ -341,3 +341,17 @@ No claims are made about Topnlab's internal database, proprietary workflow engin
   - `agent-kpi-repository.mjs`
   - `crm-notification-repository.mjs`
   - `crm-http.mjs`
+
+
+## Current-main analytics and marketing availability correction — 2026-12-24
+
+The earlier donor-comparison section states that BFF/Event Core expose manager analytics/KPI routes and that operations/marketing dashboards exist. Those statements describe the inspected feature branch, not the current first-slice `main`, and must not be used as current availability claims.
+
+Current-main catalog §§4.8–4.10 and the current-main cross-module wiring reconciliation show:
+- `crm-sales-analytics-repository.mjs`, `agent-kpi-repository.mjs`, `crm-marketing-campaign-repository.mjs`, `crm-marketing-spend-repository.mjs`, and `crm-marketing-analytics-repository.mjs` are source/candidate artifacts not mounted in the first-slice CRM runtime.
+- Current CRM HTTP and Local Admin BFF/UI do not expose analytics, KPI or marketing route/workspace families.
+- Historical candidate dashboards and metric APIs are not current-main capabilities. The root CFO Cockpit remains isolated.
+- The valuable donor-derived recommendation is still valid only as future product/design guidance: if authorized later, build a governed presentation layer over approved metric definitions rather than arbitrary SQL. It does not authorize implementation, metric targets, ranking or plan/actual.
+- Cohort ownership-at-event, booking/signed/completed semantics, qualification/loss reason lifecycle, denominator maturity, campaign attribution and ROMI source/denominator policy remain unresolved gates. Missing/incomparable data must remain unknown, not zero.
+
+**Correct disposition:** KEEP the donor comparison as historical research and design guidance; current analytics/KPI/marketing status is **SOURCE ONLY / NOT MOUNTED / NOT ACCEPTED**. Current repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No source, schema, route, BFF, UI, KPI target, scoring rule, test, Actions, runtime, database, migration or deployment was changed or executed.
