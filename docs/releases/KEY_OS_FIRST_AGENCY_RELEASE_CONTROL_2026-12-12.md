@@ -861,3 +861,22 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Added §13.7 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs were changed. |
 | Next action | Continue with #201/#202/#204 migration reconciliation, then map all non-PR-head branch refs and closed-unmerged PRs. Keep AP-01 SQL deferred and preserve the Release Control archive. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 48 — AP-01 PRs #201/#202/#204)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation beyond PR #151; open-PR dependency and migration audit. |
+| State | ACTIVE |
+| Main | Current HEAD before this Release Control update: `7c775231ac8f1af494b69ab46efb458ddc1ab90d`. Code comparisons use immutable source baseline `dbbe1938e3a21dbb61559a634021ed834d1f3d60`; later commits in this session are documentation-only. |
+| Last completed step | Reconciled PR #201, #202 and #204 migration preparation; added §13.8 to repository inventory (commit `7c775231ac8f1af494b69ab46efb458ddc1ab90d`). |
+| #201/#202 findings | Deferred calendar 029 and attachment 028 SQL blobs are byte-identical in their preparation PRs and descendant #204. Both PRs remain stacked Draft provenance; no independent merge or registration. |
+| #204 findings | 63 commits, 27 files; 224 ahead / 878 behind main, diverged. Carries the sparse migration runner, attachment-first 028/029 sequence, dependent 030/032/033/035 SQL under `sql/deferred/ap01/`, and attachment repository/scan-recovery hardening. Active manifest remains identical to main at 001–025. |
+| Acceptance/security boundary | Node, PostgreSQL 16, full Event Core, Local Admin, browser/E2E and Actions acceptance are NOT_RUN. Actions jobs had runner_id=0 and zero steps. Residual gates include cleanup worker/alerting, non-uploader deletion policy, missing attachment/deal-lifecycle HTTP/runtime wiring and quarantine PUT URL TTL behavior. |
+| Documentation integrity | #204 carries a different 1,866-line Release Control file and deletes the 1,917-line archive snapshot. Main's current Release Control and archive must be preserved; exclude/restore these changes in any future integration. |
+| Dispositions | #201/#202: provenance only, content carried by #204. #204: keep as single latest AP-01 reconciliation candidate, Draft; no merge or migration activation. All AP-01 SQL stays deferred. |
+| Changes made | Added §13.8 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs were changed. |
+| Verification | Live PR metadata; exact Compare API ancestry; migration manifest/path and SQL blob checks across #201/#202/#204; attachment repository/scan-recovery blobs; Release Control/archive presence checks. Static only. |
+| Next action | Inspect remaining #204 file-level deltas and reconcile attachment/runtime/Release Control scope, then map all 233 branch refs and 47 closed-unmerged PRs. Preserve archive and keep AP-01 SQL deferred. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
