@@ -288,3 +288,20 @@ Before runtime work: supported initial use cases; role/capability matrix; who ca
 10. Run tests/CI and security review; production remains a separate owner-approved gate.
 
 **Current status:** architecture specification only. Existing implementation remains unchanged. No visual builder, new node types, automatic dispatcher, workflow job handler, execution-state migration, new permissions, API route or production behavior is introduced by this document.
+
+
+## Current-main scheduler and runtime availability correction — 2026-12-24
+
+This document remains an architecture specification. The diagram and sequence that refer to the "Existing Job Scheduler" describe a proposed future integration point, not an already-operational workflow delay/resume service.
+
+Current-main evidence from the Runtime Configuration Contract, Background Job Queue Design, Workflow Runtime End-to-End Audit and Workflow Runtime Integration Design establishes:
+
+- The scheduler currently materializes due recurring schedules into queue jobs. It is not the transactional workflow outbox dispatcher and does not execute workflow steps or workflow wake/resume jobs.
+- The worker currently registers only `system.noop.v1` and `calendar.meeting_reminder.v1`; neither `crm.workflow.trigger.dispatch.v1` nor `crm.workflow.execute.v1` is registered.
+- The outbox repository has a bounded `enqueuePending()` primitive, but no active runtime dispatcher loop invokes it. Trigger dispatch and workflow execution are distinct missing handlers.
+- Durable workflow execution, wake-receipt, step-claim and effect repositories are source-level foundations. Workflow migrations remain deferred outside the active 001–025 manifest; tests are authored but NOT_RUN.
+- Event Core package metadata has no worker/scheduler start scripts, and no approved process-supervision, readiness, alerting or deployment contract is established.
+
+**Correct current-main status:** workflow definition/execution foundations = SOURCE_PRESENT / PARTIAL; outbox dispatch = NOT_WIRED; general workflow worker = NOT_REGISTERED; delay/resume scheduling = NOT_OPERATIONAL; generic workflow automation = **NOT_OPERATIONAL / NOT_ACCEPTED**.
+
+Do not infer runtime capability from the existence of a generic queue, recurring scheduler, wake repository or design diagram. Do not register a placeholder handler or start a worker/scheduler as part of this inventory. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No source, schema, route, worker, scheduler, test, Actions, database, migration, runtime, browser, provider or deployment was changed or executed.
