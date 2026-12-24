@@ -1,4 +1,4 @@
-# KEY OS — Release Control
+| Updated inventory | §13.1G102; commit c0145fedc01d13246c61754a2da2ddef33d67f45; blob 507dfdf35016fd369e19ec26ae6a09599a6c5bae. |# KEY OS — Release Control
 
 **Control version:** 2026-12-15  
 **Repository:** `nivsuvorov-wq/Agency`  
