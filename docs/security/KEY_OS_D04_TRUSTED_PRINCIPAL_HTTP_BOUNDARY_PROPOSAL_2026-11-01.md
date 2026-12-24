@@ -251,3 +251,11 @@ D-03 decisions applied:
 - Offboarding/deactivation revokes all sessions. Abuse controls are required; exact thresholds remain deployment configuration.
 
 Actual allowed Origin values and TLS/proxy topology are not established by repository evidence and must be supplied/verified in the target environment. This approval does not mount routes or change release status: remain INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+## Current-main reconciliation — 2026-12-24
+
+This document remains an owner-approved security contract/proposal with implementation and acceptance gates; its dated source baseline and historical decisions are not current implementation evidence. Current main now composes employee login and mounts CRM handlers in the internal Event Core candidate. The employee authentication status record and current implementation catalog are the source for current source/wiring facts. Mounting routes does not establish a verified deployment boundary or production acceptance.
+
+Superseding first-slice owner policy: MFA is deferred for every role. Password login issues the normal server-side session for agent, manager, admin and operations; the reserved MFA route returns `404 mfa_deferred`. The older MFA-mandatory-for-managers/admins statement in §12 is historical and superseded. Do not reintroduce it as a current gate or copy its historical route-unmounted claim into current status.
+
+Still unresolved before any external exposure: exact production Origin values; TLS termination and trusted-proxy topology; inbound header stripping and listener reachability; approved numeric session lifetimes; concrete Argon2id parameters benchmarked on target hardware; rate-limit thresholds and operational response; secret provisioning/rotation; monitoring, backup/restore and incident response; and actual HTTP/security acceptance. This reconciliation authorizes no runtime, test, database, deployment or production activity. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
