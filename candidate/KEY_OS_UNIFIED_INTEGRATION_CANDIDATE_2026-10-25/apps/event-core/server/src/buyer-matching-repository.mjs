@@ -152,7 +152,15 @@ export function createBuyerMatchingRepository(pool){
     const req=await client.query('SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
     if(!req.rowCount)throw invalid('buyer_requirement_required');
     if(req.rows[0].status!=='active')throw invalid('buyer_requirement_not_active');
-    const property=await client.query("SELECT id FROM key_properties WHERE id=$1::uuid AND status='available' FOR SHARE",[propertyId]);
+    const property=await client.query(
+     `SELECT p.id
+      FROM key_properties p
+      JOIN key_projects pr ON pr.id=p.project_id
+      JOIN key_developers d ON d.id=pr.developer_id
+      WHERE p.id=$1::uuid AND p.status='available'
+        AND pr.status IN ('active','completed') AND d.status='active'
+      FOR SHARE OF p,pr,d`,
+     [propertyId]);
     if(!property.rowCount)throw invalid('property_not_available');
     const existing=await client.query('SELECT * FROM key_buyer_shortlist_items WHERE requirement_id=$1::uuid AND property_id=$2::uuid FOR UPDATE',[req.rows[0].id,propertyId]);
     let item,created=false;
