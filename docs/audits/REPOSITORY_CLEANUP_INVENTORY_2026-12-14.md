@@ -8522,3 +8522,48 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - AP-01 migration proposal current-main addendum and identity/session contract current-main security reconciliation were read and retained; no further changes required in this block.
 - No role, grant, credential, SQL, migration, database, test, Actions, runtime, browser, deployment or production resource was changed or accessed. No object was deleted.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G97. Operations, infrastructure, Local Admin manifest and PostgreSQL-runbook reconciliation (2026-12-24)
+
+**Static baseline before this inventory update:** main `d6f64236986291e1b860b5ba0b9a4ca5fd7f0502`; tree `39f9b9d4f9c9e97d7a0f26793c5f3ddf7c77aa40`. No test or operational action was performed.
+
+### Operations/process documents
+
+| Document | Disposition |
+|---|---|
+| `AGENCY_OPERATING_PROCESS_ARCHITECTURE_DRAFT_2026-11-01.md` | **KEEP AS DRAFT.** Generic operating-process architecture; explicitly not an approved regulation or owner-selected operating model. |
+| `KEY_OS_BUYER_CRM_IMPLEMENTATION_GAP_REPORT_DRAFT_v0.1.md` | **KEEP / UPDATE.** Marked historical; its 2026-10-31 claims that D-03 is open and CRM HTTP is unmounted are superseded by later owner decisions and current login/CRM source mounting. |
+| `KEY_OS_BUYER_CRM_LIFECYCLE_CONTRACT_DRAFT_v0.1.md` | **KEEP AS HISTORICAL / SUPERSEDED.** Existing notice correctly defers to the 2026-12-13 lead lifecycle and manager dispatch/capacity designs; old agent self-claim/first-claim-wins exchange rules are not current. |
+| `KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md` | **KEEP / UPDATE.** Process/domain contract remains a draft; release label corrected to PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Partial-receipt tier semantics and legal/accounting review remain open; no Finance implementation is implied. |
+| `KEY_OS_BUYER_OPERATING_PROCESS_DRAFT_v0.1.md` | **KEEP / UPDATE.** Owner-approved business rules remain within a draft process document; it is not an approved agency regulation. |
+| `KEY_OS_LEAD_QUALIFICATION_AND_LOSS_REASON_DESIGN_DRAFT_2026-12-13.md` | **KEEP AS OWNER-REVIEW DRAFT.** Qualification/disqualification taxonomy and deal-level loss reasons remain unapproved for schema/runtime; do not merge reason domains. |
+| `KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md` | **KEEP AS DESIGN DRAFT.** Manager-only inactive exchange and per-task reassignment decisions are owner-approved; capacity algorithm, exact calendar/SLA configuration and runtime remain unapproved. Product label corrected. |
+| `KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md` | **KEEP / CURRENT.** G92 addenda define the exact 15 auth environment values, MFA deferral and local-only trust boundary; not a ready-to-copy deployment configuration. |
+| `MANUAL_LEAD_MEASUREMENT_STARTER_2026-10-31.md` | **KEEP AS UNAPPROVED TEMPLATE.** Empty/manual measurement instructions are not an active operating procedure or evidence of live data collection; product label corrected. |
+| `MINIMUM_OPERATING_MEASUREMENT_BASELINE_2026-10-31.md` | **KEEP AS UNAPPROVED SPECIFICATION.** No target KPI values or actual source data are approved by this draft; product label corrected. |
+
+### Infrastructure and recovery documents
+
+- `INFRASTRUCTURE_DESIGN_V1.md` and `RAILWAY_STAGING_READINESS_AUDIT_2026-11-01.md` contain current-main addenda. Railway remains a preferred candidate for future synthetic staging only; neither Event Core nor Local Admin is approved for production deployment.
+- `PROVIDER_SELECTION_MATRIX.md` still describes Railway as the owner's preferred candidate; technical, legal, commercial and recovery acceptance remain open. No provider/resource/account is evidenced as provisioned.
+- `DISASTER_RECOVERY_RUNBOOK_V1.md` is a draft, explicitly not an executable production runbook. RPO ≤ 60 minutes and RTO ≤ 4 hours are design targets only; no tabletop, restore, failover or timed recovery evidence exists.
+- No Dockerfile, Railway deployment manifest, Procfile, production compose, backup scheduler, independent backup provider or tested export/restore procedure was found. The two PostgreSQL Compose files are loopback/local synthetic test fixtures only.
+- Event Core exposes a manifest-backed migration runner with a production refusal and disposable/staging target guard. The separate PostgreSQL acceptance harness still contains hard-coded 001–023 expectations while the active manifest is 001–025; **do not run this stale harness** until reconciled and separately authorized.
+- Event Core's `/health` endpoint is a simple process response, not readiness/liveness or dependency health. Startup/error output uses console logging; no complete structured/redacted logs, metrics, tracing, alert routing or incident workflow is evidenced. SIGINT/SIGTERM handlers exist, but no bounded drain, forced-shutdown policy or accepted supervisor/restart topology was established.
+- Worker/scheduler source exists, but Event Core package scripts do not provide accepted worker/scheduler start commands or supervision. Workflow outbox dispatch and step execution remain non-operational per §13.1G95.
+
+### Local Admin manifest and historical PostgreSQL checkpoints
+
+- `apps/local-admin/manifest.json` contained a stale `currentServerRouterGap` claim saying the Local Admin `crmRoute` gate omitted `/api/crm/catalog/*`. Current `src/server.mjs` blob `c8ed169b618a1cb29562671b5e221e1fff5419f5` includes the catalogue path. The manifest is corrected: the gap field is removed, current router status is recorded, auth lifecycle is explicit (login proxied; MFA deferred; logout absent; CSRF restore absent), and status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Local Admin README is updated to state its loopback-only UI/BFF role, Event Core as sole canonical backend, current login/catalogue/CRM source boundaries, absent logout/session restoration, and historical status of 2026-10-22/23 build/auth/PostgreSQL checkpoints and static test output.
+- `POSTGRES_ACCEPTANCE_RUNBOOK_2026-10-23.md` is now explicitly marked HISTORICAL / NOT CURRENT EXECUTION INSTRUCTIONS. Its `KEY_DATABASE_URL`, `KEY_ALLOW_INTERNAL_MIGRATIONS` and Local Admin migration context are not the current Event Core acceptance path. It must not be used to authorize a run.
+- `LOCAL_ADMIN_BUILD_REPORT.md`, `AUTHENTICATION_*_CHECKPOINT`, `AUTH_SCHEMA_CHECKPOINT`, `POSTGRES_*_CHECKPOINT/REPORT/AUDIT/REVIEW` and `evidence/STATIC_TEST_OUTPUT_2026-10-23.txt` remain dated historical diagnostic evidence. Their test counts and implementation status are not current-main acceptance.
+- `data/seed.json` contains synthetic `.test` emails, demo names and demo phone values, marked `LOCAL_DEMO_ONLY`; keep it synthetic. `run-local.sh` and `run-local.cmd` only call `npm start`; they are local launchers, not deployment scripts.
+
+### Result and limits
+
+- Process, infrastructure, recovery, Local Admin manifest and legacy PostgreSQL runbook status is now clearer. No application source, SQL, migration manifest, workflow behavior, provider resource, secret, database, backup, restore, PR, branch or ref was changed.
+- No test, GitHub Actions, package installation, server, browser, PostgreSQL, migration, bootstrap, backup/restore, S3, ClamAV, failover or deployment was executed.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+- Next §3C cluster: finance, analytics, marketing and strategy documents; distinguish owner-approved business rules, draft models, source-only calculation code and actually wired/accepted runtime.
