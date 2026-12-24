@@ -4539,3 +4539,39 @@ G181 completes the structural inventory of the #181–#204 dependency stack; it 
 | Next active item | Review PR #213's 57-file source/test delta in bounded groups, confirm no regressions in the shared CRM/UI files, and keep the attachment gates open. When Actions capacity returns, run unit tests and disposable PostgreSQL/browser acceptance. Do not merge #213 or register/execute AP-01 SQL before those gates are satisfied. |
 
 G182 completes the first current-main reconstruction of the #181–#187 plus #201–#204 AP-01 chain. It does not complete repository-wide branch synchronization or authorize merge/release. PRs #210, #211, #212 and #204 remain unmerged donor/candidate PRs; PR #213 is the consolidated Draft review surface. Original donor branches remain preserved.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G182: BRANCH-SYNC-01 / consolidated AP-01 current-main candidate)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. No AP-01 SQL activation or migration execution. |
+| Main baseline | `b715be911bed53ef20c80eb12190700710035728`. |
+| Consolidated candidate | Open Draft PR **#214**: https://github.com/nivsuvorov-wq/Agency/pull/214. Branch `reconcile/ap01-calendar-showing-current-main-2026-12-25`; head `5e6763a5367818c97a8b630e8008bcce723ddf1c`; 70 commits ahead / 1 behind; 58 changed paths; GitHub reported mergeable=false. This is a current-main reconstruction candidate, not a merge or release approval. |
+| Source scope | Reconstructs #181–#187 calendar/showing runtime/UI chain and #204 attachment-first AP-01 deferral/security changes. Includes #197 deal-lifecycle inventory boundary, #198 registry proposal reconciliation, #203 migration acceptance harness correction, and sparse ledger support from #180/#212. |
+| Current-main safeguards carried | #209/#210 named lead-read actions and minimal read projections; #192/#211 shortlist add inventory lock checks, Buyer Matching API projection, evidence UI and tests; current-main privacy note preserved. The calendar HTTP handler and UI were adapted to these safeguards rather than replacing them. |
+| Migration state | Active manifest remains exactly 001–025. Six AP-01 SQL files 028/029/030/032/033/035 exist only under `sql/deferred/ap01/` in #214. No active registration, migration, database access or production execution. 031 remains deferred/not included; 034 intentionally unused. |
+| Separate conflict candidate | #196 remains open Draft and BLOCKED / DIRTY. Its event-level reaction/next-task slice is not included in #214. Preserve it for deliberate comparison; do not close, discard or force-push. |
+| Original refs | #181–#187, #196, #201–#204, #209–#212 remain unchanged. #210/#211/#212 source deltas are carried into #214, but their original PRs remain open Draft donors pending final combined review. Closed superseded donors remain closed. |
+| Verification boundary | Static source, test-source, migration path/manifest and docs inspection only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. No automatic test result is claimed. |
+| Next active item | Reconcile #196's event-level reaction + next-task behavior against #214's #187 per-property feedback/overall interaction flow. Compare all nine #196 paths and exact command/data contracts. Preserve unique semantics and the branch-only UI test; produce a separate current-main Draft candidate or explicit conflict disposition. Do not merge. Then review #214's full 58-file diff and its one-commit ancestry gap before any acceptance decision. |
+
+G182 advances BRANCH-SYNC-01 by reconstructing the calendar/showing/attachment stack as one current-main Draft candidate while preserving AP-01 deferral and Buyer Matching/read-policy safeguards. Repository-wide synchronization is still incomplete; #214 is not tested, not mergeable at creation, and not release accepted.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G183: BRANCH-SYNC-01 / PR #196 conflict disposition)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. |
+| Candidate under comparison | Draft PR #214, head `5e6763a5367818c97a8b630e8008bcce723ddf1c`, contains the current #187/#204 calendar/showing implementation plus #210/#211/#212 current-main safeguards. |
+| PR #196 state | Original #196 remains open Draft and BLOCKED / DIRTY; head `22bb434f40483f7e3779d371de961d10d7413e92`. No original branch or PR was modified or closed. |
+| Event-level feedback | Already present in #187 current head and #214: `calendarEventId` command field, constrained meeting reaction, exact completed/held/ended showing verification under row lock, same-lead/contact and responsible-agent checks, actor-scoped idempotency, atomic interaction + next-task + audit, and the calendar-card form gated to the current responsible agent and current lead owner. |
+| UI/read-model coverage | #187/#214 already carry `lead_responsible_user_id`, showing-linked `follow_up_task` projection, manager read-only per-property feedback and event-linked task visibility. #214 calendar UI contract already tests current-agent-only feedback/task authoring and manager read-only visibility. |
+| #196 path-by-path result | `crm-http.mjs`: identical blob to #187 head. `crm-repository.mjs`: same event-linked command semantics; only a trivial content difference. `crm-http.test.mjs` and `crm-repository.test.mjs`: event-level regression coverage already exists in #187/#214. `app.js` and `calendar-ui-contract.test.mjs`: #196 is an older snapshot; #187/#214 contain the event form plus later manager read-only and follow-up task projection. `KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT` and `BUYER_FLOW_CALENDAR_INTEGRATION_STATIC_REVIEW`: #196's wording is older; #214 retains current-main contract/audit material. |
+| Regressive #196 delta | Its `crm-calendar-event-repository.mjs` patch removes the current `lead_responsible_user_id` projection and the showing-linked `follow_up_task` projection; it also changes active-event-task detection to an older `key_tasks.calendar_event_id` path rather than the current `key_interactions.calendar_event_id` join. Do not port this file. |
+| Disposition | #196 has no unique source behavior left to port into #214. KEEP #196 open/unchanged as provenance for now; mark its candidate delta SUPERSEDED BY current #187/#214 for reconciliation purposes. Do not merge, cherry-pick or close it automatically. No new PR required. |
+| Verification boundary | Static blob, patch and test-source comparison only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. |
+| Next active item | Review #214's complete 58-file diff and its one-commit ancestry gap; verify each source/test/docs group against current main and current RC. Then reconcile the remaining open branch families outside #181–#204, starting with #209–#212 original donor status and the other open PRs from the live repository list. No merge until acceptance gates pass. |
+
+G183 closes the #196 source-conflict question: its event-level feedback behavior is already in the current #187 head; its older repository/UI patch would regress the newer owner/read-model safeguards. #196 remains preserved but is not an integration blocker for #214. This does not constitute runtime or release acceptance.
