@@ -1,6 +1,6 @@
 # KEY OS — buyer CRM lifecycle contract (draft v0.1)
 
-**Status:** DESIGN DRAFT / INTERNAL_ONLY  
+**Status:** HISTORICAL DESIGN DRAFT / SUPERSEDED FOR CURRENT LIFECYCLE AND EXCHANGE POLICY / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-10-31
 
 > **HISTORICAL DRAFT / SUPERSEDED FOR CURRENT LIFECYCLE AND EXCHANGE POLICY (2026-12-14).** Retain this file for provenance only. Current lifecycle semantics are governed by `docs/architecture/KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`; inactive-exchange routing is governed by `docs/operations/KEY_OS_MANAGER_LEAD_DISPATCH_AND_CAPACITY_DESIGN_DRAFT_2026-12-13.md`. The agent `claimExchangeLead`, agent exchange visibility and first-claim-wins rules below are superseded: the exchange is manager-only and agents cannot browse or self-claim.  
