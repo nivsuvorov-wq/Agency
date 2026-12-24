@@ -4231,3 +4231,32 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the manual V1 policy and manager-role repository guard. Classify HTTP, named action/runtime wiring, UI and acceptance tests as NOT PORTED; schema remains DEFERRED. The signed-contract confirmation slice remains NOT ACCEPTED end-to-end. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 431–440 from Compare API page 5.
+
+
+
+### 13.1EJ — Signed-contract repository hardening, won analytics and replay authorization (global PR #151 positions 421–430)
+
+**Scope:** Compare API page 5 positions 421–430, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `858a821c3ce01c6d8b1e2bf43faa3af34dbd8130`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 421 | `b03422290c1298be723d98184bdd9d36e232e3ea` | Adds focused lifecycle-repository unit tests for signed evidence/date validation and transaction-capable pool requirements. | KEEP / PRESENT IN MAIN — `deal-lifecycle-repository.test.mjs` exists and covers missing signed date, invalid/future date, unexpected evidence and pool contract. Tests were not run. |
+| 422 | `33ed3155ed256f5b75060e219ed0cd4c2d813663` | Requires supplied evidence to be same-deal, available, clean, SHA-256 verified and scanned. | SOURCE PRESENT — current-main `deal-lifecycle-repository.mjs` enforces same-deal, `available`, `scan_result='clean'`, SHA-256 and `scanned_at` checks when optional evidence is supplied. |
+| 423 | `1fc932549e1f4ad9bd1a7cbd09bc9c1b3d7c2044` | Derives `won_deals`, `leads_won` and agent `won` from the append-only `contract_signed` event, independently of `completed`. | SOURCE PRESENT / SCHEMA DEFERRED — current-main `crm-sales-analytics-repository.mjs` contains the signed-event cohort and won measures. Migration 026 (which creates the lifecycle table) is not in the active manifest. |
+| 424 | `8d598852c6defedecb546e6e5a578de05bef9713` | Adds a distinct won column to the Local Admin sales panel and agent result table. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate `apps/local-admin/public/app.js` contains no `won_deals`/signed-contract rendering. |
+| 425 | `07abcc652bdfdfc089644d09fa5bc72a94a8378f` | Adds Sales Analytics repository tests for the signed-contract won milestone and empty-result defaults. | KEEP / PRESENT IN MAIN — `crm-sales-analytics-repository.test.mjs` contains the won-event query assertions. Tests were not run. |
+| 426 | `42342e942dbc7f5787f706d5d4f05ae8172ffcfd` | Adds won-vs-completed semantics to the management metric dictionary. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — the dictionary remains absent from current main, as recorded in §§13.1EE–EF. The same semantics are present in the signed-contract design and roadmap. |
+| 427 | `092f401ff0439f1442c33bae76151fdbbabf0442` | Adds won-vs-completed semantics to the signed-contract design. | KEEP / PRESENT IN MAIN — the design contains the separate win milestone and confirmation timestamp semantics. |
+| 428 | `50ca349c8d827520b9e32e52a3e04a2c596e379c` | Adds the won milestone and source reconciliation to the roadmap. | KEEP — current roadmap preserves the distinction between commercial win and later operational completion; implementation claims remain subject to source/schema/UI gates. |
+| 429 | `a8b32d6dc8bd9a873bf9f3869884b3dc61c6361a` | Reauthorizes idempotent lifecycle replay against current deal scope and manager permission. | SOURCE PRESENT — current-main `deal-lifecycle-repository.mjs` rechecks scope and manager callback before returning a duplicate `contract_signed` event. |
+| 430 | `9c98afefc0325980f840dfcacef3bf6776cbeb40` | Adds PostgreSQL assertions that role downgrade cannot reuse an old idempotency key to bypass manager authorization. | KEEP AS CANDIDATE / TEST NOT PORTED — current-main `deal-postgres-assertions.mjs` does not contain signed-contract replay/role-downgrade assertions. |
+
+**Critical migration-manifest correction:** current-main `migrations.manifest.json` lists only migrations 001–025. Migration 026 `deal_lifecycle` and all later migrations 056/060 are under `sql/deferred/pr151/`, not active. Therefore the lifecycle repository, signed-contract retention query and Sales Analytics won projection all depend on schema that is not in the active migration manifest. This is a broader blocker than only the evidence columns.
+
+**Cross-file reconciliation:** current-main repository and analytics source plus their focused unit tests are present, but PostgreSQL assertions and the UI are not. The manager-only action/runtime/HTTP wiring gaps remain as recorded in §§13.1EH–EI. The signed-contract design/roadmap accurately preserve manual V1 and AI deferral, but some text describes an API route and no-file confirmation that are not found in current-main `crm-http.mjs`. Treat the feature as SOURCE PARTIAL / SCHEMA DEFERRED / HTTP NOT WIRED / UI NOT PORTED / ACCEPTANCE NOT RUN.
+
+**Business semantics:** `won` is the first manager-confirmed `contract_signed` event, attributed by the event's `created_at`; `signed_at` is the contract's stated date. `completed` remains later operational completion. A later registration/completion does not erase the earlier win. Booking, reservation, attachment upload, technical scan or commission receipt do not establish `won`.
+
+**Batch result:** retain the repository hardening, won analytics source and unit-test artifacts. Keep the missing PostgreSQL assertions and UI implementation as candidate work. Do not activate migration 026/056/060, and do not claim a usable signed-contract workflow. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 431–440 from Compare API page 5.
