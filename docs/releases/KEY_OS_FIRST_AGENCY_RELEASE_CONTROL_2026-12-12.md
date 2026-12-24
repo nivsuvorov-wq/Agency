@@ -3263,3 +3263,18 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, database, migration, campaign, bank, payment, financial data or deployment. No source, schema, route, BFF, UI, KPI target, scoring rule, policy, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the next unreconciled operational/source-of-truth artifacts. Reconcile workflow/automation and notifications documentation against the current queue, worker and scheduler entrypoints, registry and active server/BFF composition; do not infer execution from repository presence. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (Tochka registry SQL path corrected for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G121: stale Tochka statement-registry SQL path corrected in both registry design documents. |
+| Exact artifact | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr154/drafts/080_tochka_statement_registry.sql.draft`, blob `ad481320619e880462ca84d1e8dfd032484e091c`; not a migration, outside manifest 001–025. |
+| Updated docs | Persistence Contract blob `3d9355d24406bec756196bc935bbd7d53c2711ce`; Registry and Provenance Schema blob `6cfb6b73f052619cb57b69276a46aaf18600a249`. Both re-fetched and verified. |
+| Updated inventory | §13.1G121; commit `9b3388ac1bb6f089bb2f9380d0572b84e28c2569`; blob `9b1af0c7e9f3884180d9b237560aedf94ff65cea`. Re-fetched and verified. |
+| Acceptance boundary | Static path/source/document review only. No tests, Actions, database, migration, bank/provider, storage, runtime, scheduler, payment or deployment. No source, SQL draft, manifest, provider, credential, policy, route, PR, branch, ref or data changed. |
+| Next action | Continue §3C with workflow/automation and notifications documentation, reconciling triggers, handler registry, worker/scheduler and server/BFF composition. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
