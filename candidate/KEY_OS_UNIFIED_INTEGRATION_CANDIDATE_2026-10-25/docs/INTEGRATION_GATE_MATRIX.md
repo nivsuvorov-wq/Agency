@@ -65,3 +65,8 @@
 - [ ] Incident rollback and pilot stop criteria approved.
 
 **Until every required gate is approved:** `INTERNAL_ONLY`; synthetic data only.
+
+
+## Current-main status precedence — 2026-12-24 (G162)
+
+This matrix records the original candidate integration gates and remains useful as historical acceptance design. Its INTERNAL_ONLY wording is date-bound and does not describe repository visibility. Current repository is PUBLIC; product is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. The matrix's unchecked items are not a current executable backlog; active work order is Release Control §3C and current capability/source wiring is in the Main Implementation Catalog. Gate A A-01–A-49 remains PREPARED / NOT EXECUTED / RELEASE BLOCKED. No migration, test, browser acceptance, runtime or deployment is authorized by this historical matrix.
