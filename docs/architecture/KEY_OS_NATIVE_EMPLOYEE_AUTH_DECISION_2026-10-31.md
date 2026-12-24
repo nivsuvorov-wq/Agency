@@ -1,7 +1,7 @@
 # KEY OS — native employee authentication decision and implementation boundary
 
 **Date:** 2026-10-31  
-**Status:** OWNER-DECIDED MODEL / IMPLEMENTATION NOT APPROVED / INTERNAL_ONLY  
+**Status:** OWNER-DECIDED MODEL / LOGIN+CRM SOURCE MOUNTED; PROVISIONING, ACTIVATION, RESET, LOGOUT AND SESSION RESTORE NOT WIRED / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Decision:** Native KEY OS employee accounts; individual login + password; Event Core owns credentials and server-side sessions.
 
 ## 1. Confirmed owner input
@@ -77,3 +77,8 @@ The Local Admin email+password design is reference material only. Its multi-orga
 - Login failures do not reveal whether an account exists.
 - Rate limits, CSRF/Origin checks, session expiry and recovery are covered by automated tests.
 - All security tests run against synthetic accounts and disposable PostgreSQL; no production data is used.
+
+
+## Current-main lifecycle status — 2026-12-24
+
+The native-account model remains owner-decided, but the approved provisioning/activation flow is not mounted. Credential repository/runtime, manager provision/issue handlers, public activation/reset handler and email-relay adapters are source-present with tests; active Event Core `server.mjs` / `http-server.mjs` do not compose or dispatch them, and Local Admin BFF/UI has no employee-management or activation/reset route. The migration 014 schema is in the active manifest but has not been applied or PostgreSQL-accepted. Logout and session restore are also not wired. This decision authorizes the model, not an operational account lifecycle or production credential handling. No tests, mail relay, migration, bootstrap or deployment were executed.
