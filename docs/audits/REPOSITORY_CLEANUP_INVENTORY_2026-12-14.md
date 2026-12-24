@@ -8815,3 +8815,29 @@ The current-main route inventory and current-main addenda were re-read alongside
 - The isolated calculation kernel's compensation rates align with the owner-approved working commercial policy, but this is not deployed payroll, legal approval, an accounting close or a payment workflow.
 - Current-main corrections were added to the Finance README, working-product reassessment, immutable movement policy, CFO data contract, exact-money migration plan and rebuild spec. These corrections distinguish approved policy/source modules from a mounted and accepted Finance service.
 - No source, schema, migration, package dependency, UI, route, finance record, bank import, payment, reconciliation or deployment resource was changed. No tests, Actions, package installation, browser, server, PostgreSQL, migration or bank API was run. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains DEFERRED BY OWNER.
+
+
+
+## 13.1G102. Incident response, break-glass and disaster-recovery ownership — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the disaster-recovery runbook, infrastructure proposal, identity/session break-glass requirements and current product boundary. Static documentation/source-map review only.
+
+| Area / document | Current evidence | Disposition |
+|---|---|---|
+| Disaster Recovery Runbook v1 | A/B/C topology and provider-generic failover sequence are conceptual. No provider/account, independent backup, WAL/PITR, alternate compute, object replication, DNS control plane or restore evidence is established. | **UPDATED** with current-main and operational-readiness addendum; **KEEP AS DRAFT / NOT EXECUTABLE / NOT EXERCISED**. |
+| RPO / RTO | Runbook targets RPO ≤60 minutes and RTO ≤4 hours; Infrastructure Design v1 carries the same planning objectives. Neither is supported by a selected topology or restore/failover rehearsal. | **PROPOSED TARGETS ONLY** — no SLA or accepted service objective. |
+| Incident roles and ownership | Runbook names role types but requires names/contacts in a protected register. Infrastructure Design explicitly leaves operational owner/on-call coverage open. No accountable owner, on-call roster, escalation chain or communications register is established in the reviewed docs. | **OWNER / OPERATIONS GAP** — do not assign real people or infer operational coverage. |
+| Security incident and break-glass | Identity/session contract lists break-glass as an open decision. No approved emergency access, two-person authorization, credential recovery/revocation, evidence preservation or post-use review procedure was found. | **POLICY_DECISION_REQUIRED** — no emergency privilege path or secret disclosure is authorized. |
+| Recovery validation scope | Original runbook checklist includes Finance, document/file access and MFA, but these are not current first-slice recovery capabilities: Finance and attachment routes are not mounted; MFA is deferred for every first-slice role; logout/session restoration are not wired. | **UPDATED** in the runbook to make future capability checks conditional on actual mounted release scope and owner policy. |
+| Infrastructure Design v1 | Remains a proposed hosting/recovery design. Railway is a candidate only; topology, provider, data jurisdiction, backup domain, DNS/control plane, secrets, monitoring and owner/on-call are not approved. | **KEEP / PROPOSAL ONLY** — no deployment or purchase authorization. |
+| Runtime configuration contract | Current 15-variable auth config and loopback trust boundary are documented; production Origin/TLS/proxy, secret provisioning/rotation, session lifetimes, rate-limit tuning, monitoring and backup/recovery remain open. Worker and scheduler are separate processes without accepted supervision/health/alerting. | **KEEP / SOURCE-DERIVED CONFIG INVENTORY** — not a deployable environment contract or operational runbook. |
+
+### Documentation update and verification
+
+- Updated `docs/infrastructure/DISASTER_RECOVERY_RUNBOOK_V1.md` with current-main scope, non-executable status, ownership gaps, break-glass decision gate and prerequisites for a synthetic recovery rehearsal. Commit `66743199bd6831b8c5f37eac45e904bc63b72019`; blob `927d9244ffffa319cb780b27f4e3e2110a2e22a1` was the pre-update blob; new blob `927d9244ffffa319cb780b27f4e3e2110a2e22a1`. Re-fetch verification follows.
+- `INFRASTRUCTURE_DESIGN_V1.md`, `KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md` and the identity/session contract were retained; their current-main addenda already state that hosting, secrets, recovery and break-glass are not approved.
+- No provider, operational owner, contact, secret, credential, policy, RPO/RTO commitment, topology or recovery operation was created or changed.
+- No tests, Actions, runtime, browser, PostgreSQL, backup, restore, failover, DNS, KMS, secret rotation, worker, scheduler or deployment was executed.
+- No source, SQL, manifest, config, route, permission, data, PR, branch, ref or object was deleted.
+
+**Disposition:** §13.1G102 is a static operational-readiness reconciliation. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
