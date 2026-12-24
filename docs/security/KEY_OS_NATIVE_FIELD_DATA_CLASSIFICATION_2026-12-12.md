@@ -146,3 +146,12 @@ Current source confirms:
 
 No test, server, database, browser, migration, CI, deployment or production operation was run in this recheck. Tests remain NOT_RUN; product remains INTERNAL_ONLY / NOT RELEASE READY.
 
+
+
+## Current-main status and field-policy reconciliation — 2026-12-24
+
+The source hashes in §9 were re-fetched from the current candidate tree and remain unchanged: `crm-http.mjs` `78342539c6dfb989189b54251260a24f052ea433`; `authz.mjs` `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`; `task-scope-repository.mjs` `3f636b3876635db22982fa0a597e3a2db3e7e253`; `real-estate-catalog-repository.mjs` `c38551a3b3eca2f28321aec28105c1ce346ba8d3`; `contact-scope-repository.mjs` `f38cd2706bc135202a717a52a73814ac5be762f8`; `first-slice-crm-runtime.mjs` `c86e4663618bb48519ed4fb0397c5236093d2d3e`.
+
+The §9 source findings remain controlling where unchanged: FIELD-05 developer phone/email visibility remains an open owner decision; task descriptions are returned by the agent-scoped API but are not consumed by the current UI; interaction notes are accepted on POST but not returned and no interaction read route is mounted; generic record/global-search routes remain unmounted; manager lead projections omit contact PII; contact detail remains agent-only and assigned-lead scoped. No field masking, visibility expansion or content policy is inferred.
+
+The old `INTERNAL_ONLY / NOT RELEASE READY` label in the historical §9 footer is superseded by the current product status: `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public repository visibility does not authorize production use or real client data. Tests remain NOT_RUN; no runtime, browser, database, migration or deployment acceptance is claimed. This addendum changes status precedence only; it does not change any field policy or permission.
