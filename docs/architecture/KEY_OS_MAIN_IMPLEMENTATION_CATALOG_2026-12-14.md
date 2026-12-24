@@ -386,3 +386,14 @@ The presence of `crm-notification-repository.mjs` in the source tree is not a mo
 - Worker/scheduler are separate source entrypoints without package start scripts or accepted process supervision (see the preceding G103 addendum).
 
 **Correct status:** notification repository = SOURCE_PRESENT / NOT_MOUNTED / ACTIVE_SCHEMA_INCOMPLETE; meeting reminder handler = SOURCE_REGISTERED / REQUIRED_SCHEMA_DEFERRED / NO_ACTIVE_PRODUCER; user-facing inbox = NOT_MOUNTED; external delivery = NOT_IMPLEMENTED; end-to-end acceptance = NOT_RUN. Do not mark CRM-11 delivered.
+
+
+### Current-main notification and reminder availability — 2026-12-24
+
+- `crm-notification-repository.mjs` is source-present but is not constructed/injected by `first-slice-crm-runtime.mjs`; current `crm-http.mjs` has no notification GET/mark-read route. Local Admin BFF and app.js have no inbox route/UI. Notification repository query/read-receipt code is therefore **SOURCE ONLY / NOT_MOUNTED**.
+- `background-worker.mjs` does register `calendar.meeting_reminder.v1`. Its handler revalidates the event and attendee and writes an idempotent in-app row to `key_calendar_reminder_notifications`; it does not send email, push or external-provider messages.
+- The handler depends on deferred calendar schema migration 035 and reminder table migration 036, both outside active manifest 001–025. Current first-slice runtime does not compose the calendar-event repository; current CRM HTTP/BFF/UI do not expose calendar routes.
+- `key_notification_receipts` is not in active manifest 001–025. The notification repository also queries deferred workflow/calendar tables; its task-due and first-response projections are not a current-main user-facing inbox.
+- Selected current CRM producers write audit events (e.g. lead assignment/reassignment, interaction/task creation and task status change), but there is no mounted notification read path. No current first-slice event producer is composed with the calendar repository to enqueue meeting-reminder jobs.
+
+**Status:** notification inbox/read receipts = **NOT_MOUNTED**; calendar API/UI = **NOT_MOUNTED**; meeting-reminder handler = **SOURCE_REGISTERED / SCHEMA_PREREQUISITES_DEFERRED**; external delivery = **NOT_IMPLEMENTED**. This does not change the background worker's separate-entrypoint status or generic workflow runtime gates. No tests, Actions, worker, scheduler, database, migration, browser, provider, email, push or deployment were executed.
