@@ -79,3 +79,14 @@ Section-view events must be triggered by actual section visibility; `k15_lead_su
 
 ## Release blockers / limitations
 This app archive is a localStorage-only prototype and is explicitly `INTERNAL_ONLY`. Do not enter real client personal data or treat it as a production CRM. The updated app-side model is not a live CRM connector. Before production, implement server persistence, authentication and role-based access, audit and retention rules, backups/recovery, provider webhook/API verification, CRM mapping, monitoring, and end-to-end QA. The specific external form provider and the production datastore/CRM are still unidentified.
+
+
+## Current-main integration boundary — 2026-12-24 (G163)
+
+This specification remains the historical V46 app-side attribution contract. Its statement that the production datastore/CRM is unidentified is superseded: Event Core is the canonical CRM/backend owner. The external form provider and Yandex Metrica counter/configuration remain unidentified/unverified.
+
+- Current Event Core external-form ingress is source-mounted and writes to the canonical lead repository with provider/submission idempotency, but provider-specific signature/envelope/retry/replay, consent/purpose, rate-limit and duplicate-delivery E2E acceptance remain open.
+- The historical V46 browser/localStorage attribution model is not a live CRM connector. No Metrica counter, conversion event delivery, CRM analytics dashboard or provider integration is accepted by this document.
+- Current product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Do not send PII to analytics or connect real forms until the current Release Control and privacy/provider gates are closed.
+
+Disposition: KEEP as app-side attribution design provenance; use the Implementation Catalog and Release Control for current integration status. No provider, data, route, test, database or deployment was accessed.
