@@ -9128,3 +9128,35 @@ Static source/document inspection only. No tests, Actions, runtime, browser, dat
 **Acceptance boundary:** live PR metadata and static documentation/ancestry read-back only. No PR action, branch/ref change, source, SQL, migration, test, Actions, runtime, browser, database or deployment. No object was deleted.
 
 **Disposition:** KEEP both documents as historical provenance with current-main precedence addenda. Do not follow stale body instructions or merge sequences. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G117. Finance architecture, API contracts and compensation policy — current-main wiring reconciliation (2026-12-24)
+
+**Scope:** reconcile historical Finance architecture and candidate-branch API documentation against current Event Core/Local Admin composition, implementation catalog and current financial data contracts. Static source/document review only.
+
+| Artifact | Current-main evidence | Disposition |
+|---|---|---|
+| Finance Core schema/repository/read model | Migration 012 and Finance repository/read-model modules are present, but `first-slice-crm-runtime.mjs` does not compose them and `crm-http.mjs` has no Finance routes. | **SOURCE + SCHEMA PRIMITIVES / NOT MOUNTED**. |
+| Local Admin Finance UI/BFF | Current BFF has no Finance route allowlist; current Local Admin server and app.js have no Finance workspace. | **NOT EXPOSED ON CURRENT MAIN**. Historical branch UI/BFF contracts are not current route evidence. |
+| Root CFO Cockpit | Separate local UI/kernel/adapters/snapshot prototype; not connected to Event Core Finance ledger. | **ISOLATED / NOT LEDGER-CONNECTED**. |
+| Finance UI → BFF → Event Core audit | Its 2026-12-24 current-main reconciliation correctly supersedes branch-level route claims; Finance remains unmounted. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Cross-module source wiring audit | Its 2026-12-24 reconciliation identifies Finance, calendar/showing, deal lifecycle, attachments and generic workflow as not composed into current main. | **KEEP / BRANCH HISTORY + MAIN CORRECTION**. |
+| Financial source-to-API map | Its current-main correction states the branch's route/UI inventory is not current-main availability. | **KEEP / DESIGN AND HISTORICAL SOURCE INVENTORY**. |
+| Financial journal API contract | Its current-main correction states WP-0.4cb/cc journal endpoints are not mounted or available on main. | **KEEP / FUTURE CONTRACT, NOT LIVE API**. |
+| CFO Cockpit data contract | §9 records that the adapter/kernel uses JavaScript `Number`, while the isolated decimal-string primitive is not integrated; do not connect NUMERIC ledger values to this path. | **KEEP / EXACT-MONEY INTEGRATION GAP**. |
+| Unified Finance domain decision and plan | Owner-approved architecture direction is preserved; original INTERNAL_ONLY label is historical and Finance wiring remains unmounted. Added current-main correction. | **UPDATED**; commit `5ca5ab40ef4f655d503425407f670ddd29e4aa0c`; re-fetched and verified. |
+| Agent compensation policy | Owner-approved commercial policy for monthly cash-receipt basis, guarantee offset and payout timing; legal/contract review and unresolved refund/direct-deduction questions remain. | **KEEP / POLICY ONLY, NOT IMPLEMENTED PAYOUT**. |
+| Minimum deal and cash register spec | Explicitly unapproved operating-standard proposal; no real records/payments or implementation authorized. | **KEEP / UNAPPROVED PROPOSAL**. |
+
+### Source identities checked
+
+- Event Core `server.mjs`: `92da6c7c5535bd75a90c0d3ae30365bcc936d84a`.
+- `first-slice-crm-runtime.mjs`: `c86e4663618bb48519ed4fb0397c5236093d2d3e`.
+- `crm-http.mjs`: `78342539c6dfb989189b54251260a24f052ea433`.
+- Local Admin BFF `event-core-auth-proxy.mjs`: `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`.
+- Local Admin `server.mjs`: `c8ed169b618a1cb29562671b5e221e1fff5419f5`.
+- Local Admin `public/app.js`: `6d307723149e45587b94b9a38478612254d819e3`.
+
+**Acceptance boundary:** static source/document fetch and read-back only. No tests, Actions, database, migration, financial data, runtime, browser, bank, payment, payout or deployment. No source, schema, route, permission, UI, repository composition, ledger, policy, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP historical Finance design/API/policy documents with their explicit current-main and approval boundaries; UPDATE only the unified Finance architecture plan's current status. Do not create a duplicate ledger, expose routes, connect the CFO prototype, or infer payout readiness. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
