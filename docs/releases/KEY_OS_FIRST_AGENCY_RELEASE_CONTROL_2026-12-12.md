@@ -1008,3 +1008,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 21–40, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 21–40)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1FP to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 Compare API positions 21–40. Inventory update commit: `6c098a1005d1d8fb42f5a6726fd364c76114c4e9`. |
+| Classification | Positions 22–28, 30–31, 33 and 35 are exact current-main blobs; positions 21, 29 and 34–40 are integrated/evolved or superseded source/docs. No missing unique feature identified in this slice. |
+| Important technical findings | Migration 016 and shared PostgreSQL login limiter are present and registered; CSRF Origin/session-bound verifier is present. Login handler/service/credential reader exist but `server.mjs` does not mount `/api/auth/login`; route-wiring guard remains a deliberate release boundary. Migrations 015/016 registered, application state unknown. |
+| Acceptance | Static commit and source inspection only. No tests, Actions, package installation, database access or migration execution. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 41–60, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
