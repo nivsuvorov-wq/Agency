@@ -208,3 +208,12 @@ Until these decisions are approved, retain current raw cohort and period-proxy r
 9. Any real-data migration, financial reporting enablement or production deployment requires a new owner decision.
 
 **Current implementation status:** conceptual engine contract only. No engine code, schema, migrations, attribution writes, new financial metrics, permissions or production behavior have been added.
+
+
+## Current-main availability correction — 2026-12-24
+
+This attribution engine remains a conceptual/design contract. Current-main implementation catalog §4.9 states that marketing campaign/spend/analytics source exists but is not mounted as an accepted campaign → lead → reconciled commission receipt → ROMI workflow. The first-slice runtime, CRM HTTP handler and Local Admin BFF inspected for the current-main inventory do not compose or expose these marketing repositories.
+
+The period-level CPL/cost-per-booking/cost-per-completed-deal values described here are diagnostic proxies, not causal attribution. No approved campaign identity/join cardinality, spend allocation, conversion window, maturity, recognition, cost scope, FX or historical-restatement policy was established by this pass. Shared spend must not be duplicated across cohorts or allocated by guess.
+
+**Status:** DESIGN ONLY / NOT_MOUNTED / OWNER_DECISIONS_REQUIRED. No attribution engine, schema, migration, route, permission, metric, UI or production behavior was added. No tests, Actions, runtime, database, browser or deployment was executed.
