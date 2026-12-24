@@ -772,3 +772,15 @@ The documentation push automatically triggered 15 GitHub check jobs. All 15 were
 Static source inspection confirms the current catalog BFF gap: Local Admin `src/server.mjs` forwards only `/api/crm/me`, agents, leads and tasks; it omits `/api/crm/catalog/*`, although the BFF proxy allowlist and browser UI include catalog endpoints. The Event Core handler also explicitly returns 404 for `GET /api/crm/contacts`. These are concrete implementation gaps; no runtime behavior was tested.
 
 No application source, SQL migration, database, secret, credential, deployment or production resource was changed or accessed by this documentation reconciliation.
+
+
+## Current-main correction — migration manifest and product status — 2026-12-24
+
+This addendum supersedes the older §32 snapshot where it differs from current main:
+
+- The active Event Core manifest is `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/migrations.manifest.json`, blob `9656df2ba9514deec38ba4bfa5d6ba17945ec453`, and contains exactly migrations **001–025**, not 001–023.
+- Current Event Core `server.mjs`, blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a`, composes employee login, the deferred-MFA seam and first-slice CRM runtime. The startup banner describes the product as internal and not production-ready; the old `INTERNAL_ONLY` wording in this document is historical, not the current repository visibility or product-status label.
+- Current repository visibility is `PUBLIC`; product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public repository visibility does not authorize production deployment or real customer data.
+- The active Release Control and current Implementation Catalog remain authoritative for feature wiring and acceptance. Source composition and a manifest-backed runner do not prove tests, migration application, browser acceptance, deployment or production readiness.
+
+No application source, SQL, manifest, runtime configuration, policy or data was changed by this correction.
