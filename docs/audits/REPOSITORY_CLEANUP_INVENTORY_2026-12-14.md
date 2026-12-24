@@ -7908,20 +7908,20 @@ PR status check for the surrounding block: #205, #206 and #208 are CLOSED / MERG
 The PR ancestry table in §13.15 was re-run against main `9681894029d1958a4c07312a629645c7ee1614d2` after the documentation-only checkpoint. Ahead counts and branch-to-branch ancestry are unchanged; behind counts now read #180–#187/#201/#202/#204/#192 = 1081, #196 = 1096, and #209 = 847. The raw #209 catalogue branch blob remains `5be866fe02cd06a4ec4c4de906419bda255513a7` (297310 bytes / 1 lines). This refresh is static only; no branch or source changed.
 
 
-## 13.1G80. PR #151 final-range cross-reference and 23 branch-only research documents (2026-12-24)
+## 13.1G83. PR #151 final-range cross-reference and 23 branch-only research documents (2026-12-24)
 
 **Current-main baseline before this documentation update:** `0956cba53a84ea35f39b12dfef954ad1838980c5`.
 
 ### Corrected PR #151 completion boundary
 
-The Release Control checkpoint in §3C said PR #151 Compare positions 691–717 remained pending. That pointer is stale relative to this inventory's existing records:
+The Release Control checkpoint in §3C said PR #151 Compare positions 691–717 remained pending. The commit-by-commit classification is now recorded in §§13.1G80–G82 (positions 691–717). Earlier coverage in §13.1CR, §§13.1BT–BU and §13.1CS supplies overlapping PR/branch provenance; do not create another copy of the same commit inventory.
 
-- Positions 688–694, including the four direct PR #151 commits at 691–694, are already classified in §13.1CR (lines 3091–3107). A fresh Compare API read confirms the exact SHAs and subjects.
-- Positions 695–716 are the 22 commits of PR #152 and are already classified in §§13.1BT–BU. Their exact membership in global PR #151 positions 695–716 is recorded in §§13.1CS and 13.1CR.
-- Position 717 is the two-parent merge of PR #152 into the PR #151 feature branch and is classified in §13.1CS.
-- Therefore all 717 global positions are accounted for as 694 direct PR #151 commits + 22 PR #152 commits + one branch merge event. Do not append another 691–717 inventory batch or count PR #152 twice.
+- Positions 691–694 are four direct PR #151 commits.
+- Positions 695–716 are the 22 single-parent commits of PR #152, stacked into the PR #151 feature branch.
+- Position 717 is the two-parent merge of PR #152 into the PR #151 feature branch.
+- The full PR #151 Compare API sequence is 717 positions: 694 direct PR #151 commits + 22 PR #152 commits + one branch merge event.
 
-The recheck of positions 691–694 confirms: (691) an intermediate fixed-count inventory snapshot superseded by later inventory updates; (692) a roadmap cross-link to the minimum handoff design, not retained in the current roadmap; (693) removal of a stale fixed PR count, only partially reflected in the current inventory; and (694) a donor-branch S3/lockfile status refresh, not proof of current-main S3 composition. These are already captured in §13.1CR; this section corrects only the stale continuation pointer.
+The commit-level outcomes for these positions are detailed in §§13.1G80–G82. The earlier cross-reference sections remain useful for provenance, but the newer commit table is the authoritative chronological breakdown.
 
 ### Semantic disposition of the 23 PR-branch research documents
 
@@ -7959,7 +7959,7 @@ All 23 files were read from PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be98
 - The 23 research files remain reachable from the PR #151 head, which is an ancestor of the main octopus merge. No copy, move, archive, deletion or branch operation is required to preserve them.
 - No tests, Actions, runtime, browser, PostgreSQL, migration execution, S3, ClamAV or deployment were run. No source, SQL, manifest, PR, branch or ref was changed in this review.
 
-**Batch result:** PR #151 positions 691–717 are already covered by §§13.1CR, 13.1BT–BU and 13.1CS. All 23 branch-only research documents now have semantic dispositions; retain them in history, do not restore/delete wholesale, and use current-main canonical documents as the active references. The remaining §3C stream is the 19 non-backup branches without current PR association and any other unclassified repository objects.
+**Batch result:** PR #151 positions 691–717 are classified in §§13.1G80–G82. All 23 branch-only research documents now have semantic dispositions; retain them in history, do not restore/delete wholesale, and use current-main canonical documents as the active references. The 22 non-backup refs without exact PR-head SHA are already classified in §§13.11–13.14 (17 divergent + five ancestor-only); the 20 unmatched backup refs are retained as provenance (19 unique head SHAs). The remaining §3C stream is the still-unclassified repository-object/file inventory and stale canonical-document/configuration claims. Do not reopen branch review unless a ref changes.
 
 
 ## 13.1G80. PR #151 Compare API inventory — positions 691–700 of 717 (2026-12-24)
