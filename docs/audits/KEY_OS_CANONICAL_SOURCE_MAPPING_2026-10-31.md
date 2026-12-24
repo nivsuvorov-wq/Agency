@@ -169,3 +169,8 @@ This recommendation is not an architecture approval. The source-to-canonical map
 ## 7. Open decisions — do not infer approval
 
 The companion document `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md` records the owner decisions required before schema consolidation. Until then, all canonical mapping and security contracts remain draft.
+
+
+## Current-main precedence and product status — 2026-12-24 (G155)
+
+This mapping is a 2026-10-31 static candidate snapshot, not the current canonical source map. Its statements that D-01/D-03/D-04 remain open and CRM routes are absent are superseded by later owner decisions and main source composition. Current canonical owner is Event Core; Local Admin is client/BFF. Current source/wiring detail is in the Main Implementation Catalog and Source Manifest. The original INTERNAL_ONLY label is historical; repository PUBLIC / product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Preserve the mapping as historical provenance; do not use its proposed import steps, CI evidence or old source status as current acceptance. No test, Actions, database, migration or deployment was run by this correction.
