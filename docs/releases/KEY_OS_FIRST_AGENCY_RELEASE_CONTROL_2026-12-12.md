@@ -1727,3 +1727,19 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only update to this Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, PR, branch or ref was changed. |
 | Next action | Continue with PR #11's exact three-commit sequence and verify how its two documentation corrections were carried into PR #13/#43 and current main. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 671–680)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory/reconciliation; PR #151 commit-level purpose pass. |
+| State | ACTIVE |
+| Completed | Added §13.1G10 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #151 Compare API positions 671–680 of 717. |
+| Classification | Ten single-parent commits, linear sequence, one changed file each. Seven changed paths have later current-main blobs; three donor document paths are absent from main. |
+| Important source boundary | The future-date guard and validation test are present in candidate source. The deal-lifecycle repository remains unmounted: no first-slice runtime composition, CRM HTTP route, Local Admin proxy/UI, or active migrations 026/056/060. Those migrations remain under `sql/deferred/pr151/`; active manifest ends at 025. |
+| Documentation follow-up | Candidate `DECISION_REGISTER.md` D-INT-06 still says `won` requires “verified signed-contract evidence”; update to trusted developer status + signed date, with attachment optional. Do not treat this wording correction as authorization to activate lifecycle migrations or runtime. |
+| Acceptance | Static Compare API, commit/diff, parent, current-main tree/blob, source wiring, migration manifest and documentation inspection only. No tests, Actions, package installation, database, migrations, runtime, browser, S3, ClamAV or deployment. |
+| Changes made | Documentation-only Inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #151 Compare API positions 681–690, then sequentially through position 717. After the 717-position purpose pass, reconcile remaining repository objects, divergent branches and closed-unmerged PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
