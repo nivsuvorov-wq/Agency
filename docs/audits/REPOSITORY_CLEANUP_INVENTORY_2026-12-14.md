@@ -5634,3 +5634,45 @@ This qualifies the broader wording in §13.1FQ: “MFA handler passed to HTTP se
 - No tests or Actions were run.
 
 **Next action:** continue PR #160 Compare API positions 101–120.
+
+
+## 13.1FP. PR #160 commit-level inventory — positions 21–40 of 336 (shared login throttling, CSRF and employee login boundary)
+
+**Basis:** PR #160 Compare API, chronological positions 21–40; all 20 commits are single-parent. Commit-level purpose is classified below; current-main composition is separately verified.
+
+| Position | Commit | Purpose / disposition |
+|---:|---|---|
+| 21 | `b52274eb9df936e88db4b767e744fb0971085d25` — test(db): apply Argon2 PHC compatibility migration twice | KEEP — adds idempotency coverage for migration 015 in PostgreSQL acceptance; not executed. |
+| 22 | `855128ba56e783814f56567a06e5fb3e044bb3c4` — test(db): use native Argon2 PHC parameter order in credential lifecycle | KEEP — updates PostgreSQL credential fixture to the node-argon2 m,p,t PHC order. |
+| 23 | `0d64f410c7ceee9281932beb1b4cb7643adb0fb1` — fix(db): correct PHC regex escaping in compatibility migration | KEEP — corrects SQL regex escaping in migration 015; current main has the corrected expression. |
+| 24 | `4188f4b36ed6f3816cd1385ee5373315592ff36b` — test(db): assert both Argon2id PHC parameter orders | KEEP — source/schema test covers both historical and node-argon2 parameter orderings; not executed. |
+| 25 | `d8f7bf98aac9eafd0743f705cdafa2ef6512a645` — db(auth): add shared login rate-limit buckets | KEEP — migration 016 stores HMAC bucket hashes, counters and expiry; no raw username/client address. |
+| 26 | `6550ac161f35cd6686b3c4860048b8cbb26ae366` — feat(auth): add shared PostgreSQL login rate limiter | KEEP — atomic transaction across normalized username, trusted-client and username/client buckets; all thresholds and HMAC secret are required configuration. |
+| 27 | `e63f79dfcc0ef761ce3d64fa5d46c3226c0459ca` — test(auth): cover shared login rate limiter | KEEP — unit tests cover thresholds, normalization, blocked state, DB failures and pruning; not executed. |
+| 28 | `3d58fa943cb0ca3113f5655a2ecac041bda5fc49` — test(db): add PostgreSQL login rate limiter acceptance | KEEP — PostgreSQL assertion for shared limiter; not executed. |
+| 29 | `7d0d121f477ed5bc0e03d814a1af8812ecc89404` — test(db): include shared login limiter in PostgreSQL acceptance | KEEP — adds migration 016 and limiter assertions to the disposable PostgreSQL acceptance harness; not executed. |
+| 30 | `bae14c72dae64b18f3957cc5fe4249d020583cd7` — docs(security): document shared login rate limiter contract | KEEP — security design; production thresholds, HMAC secret provisioning and cleanup ownership remain approval/configuration gates. |
+| 31 | `9898fceaa6bbaf3a28668f2934d9af27965ebe4e` — feat(auth): add exact Origin and session-bound CSRF verifier | KEEP — exact HTTPS Origin allowlist, JSON content type and session-bound CSRF hash verification. |
+| 32 | `f2987ac18c5f03cb72b5e1e2ece3301f2c57fb28` — test(auth): cover Origin and session-bound CSRF verifier | KEEP — source-level negative/positive tests; not executed. |
+| 33 | `aa17410ed221583313fe4f9b5f5c29387f55280f` — test(auth): cover CSRF token bound to another session | KEEP — verifies a token from a different session is denied; not executed. |
+| 34 | `850f875022c78c769c478ac7168c3d3acf2df8eb` — feat(auth): add fail-closed employee login HTTP handler | KEEP — framework-neutral login handler validates exact Origin, JSON, body size and trusted client identity. |
+| 35 | `b669f5eced382365dca434a6bcc2b85e237f4ec2` — test(auth): cover login HTTP origin and client identity boundary | KEEP — handler tests; not executed. |
+| 36 | `1e5e5ded8ccec88bf8ac8f0840cf72d98f1a41a1` — docs(auth): refresh employee auth implementation status | KEEP — records Argon2, shared rate limiting, session/CSRF and current acceptance blockers; some early lines are later superseded by its own final owner-decision addenda. |
+| 37 | `223bc1b14b952fb981de54f195b226e0fd44838d` — test(auth): guard employee login routes until release gates close | SUPERSEDED INTERMEDIATE GUARD — later owner-approved source composition mounts login and CRM handlers; retain this commit as chronology, not current route status. |
+| 38 | `bca5e11f8baa3437258262ceadaf7c3e3ac89ea5` — fix(test): correct route wiring guard patterns | SUPERSEDED WITH POSITION 37 — fixes regex in the then-current unmounted-route test; later route-mounting decision supersedes the guard. |
+| 39 | `ff1dd92beb481a41d72209e5c0c77cc7a8d627d1` — fix(test): use literal check for unmounted login route | SUPERSEDED WITH POSITIONS 37–38 — replaces regex with literal check before the later owner-authorized route mount. |
+| 40 | `0f4521f7a5ac48ac3ad91bde94a4678d48df10e6` — feat(auth): integrate fail-closed employee login service | KEEP — adds read-only credential lookup from canonical employee tables; current runtime composes it over the same PostgreSQL pool. |
+
+### Current-main reconciliation
+
+- Current main contains migration 016, `login-rate-limiter.mjs`, its unit/acceptance assertions, `session-mutation-integrity.mjs`, `employee-login-http.mjs`, `employee-login-credential-reader.mjs` and the employee login runtime.
+- The active Event Core `server.mjs` now composes `createEmployeeLoginRuntime()` from `readFirstSliceRuntimeConfig()` and mounts `employeeLoginHandler`, `employeeMfaHandler` and the CRM handler through `createKeyHttpServer()`. The current `server-wiring.test.mjs` asserts these mounts. This supersedes positions 37–39's earlier unmounted-route guard.
+- MFA is deferred for every role by the 2026-12-12 owner decision. The mounted `/api/auth/mfa/*` seam returns `404 { error: 'mfa_deferred' }`; there is no enrollment, challenge, recovery or TOTP workflow in this first slice. Do not describe MFA as operational.
+- `first-slice-runtime-config.mjs` requires explicit HTTPS origins, Argon2 parameters, rate-limit HMAC secret/thresholds, session idle/absolute lifetimes and login body limit. `.env.example` contains local-only sample values, not production-approved secrets/thresholds/parameters. The current auth status document explicitly says production Argon2 benchmarking, HMAC secret provisioning, rate policy and session/origin settings remain gates.
+- The login runtime composes credential lookup, Argon2 verification, shared PostgreSQL throttling, session store, principal resolution, action authorization and CSRF verifier over one exact pool. This is source composition, not evidence that a deployment is configured or accepted.
+- The current employee-auth status document records the owner decision that MFA is deferred for all roles and that login/CRM handlers are source-mounted. Earlier statements in that document saying handlers are not mounted or managers/admins cannot receive sessions are historical and superseded by its 2026-12-13 final addendum.
+- Migration 016 is in the manifest but has not been applied by this audit. No unit tests, PostgreSQL acceptance, Actions, runtime, browser or deployment were run.
+
+**Batch result:** PR #160 positions 21–40 classified. Keep migrations/tests, shared login limiter, CSRF verifier, login handler, credential reader and security documentation; preserve positions 37–39 as superseded intermediate guard commits. Current main mounts password login and CRM handlers, while MFA remains explicitly deferred and production configuration/acceptance remains incomplete.
+
+**Next chronological action:** classify PR #160 commit positions 41–60 from Compare API pages 5–6.
