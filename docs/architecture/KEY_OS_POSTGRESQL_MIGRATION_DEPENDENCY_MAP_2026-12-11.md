@@ -1,3 +1,5 @@
+> **CURRENT-STATE NOTICE (2026-12-24):** This is a historical dependency map derived from feature/key-os-phase2-won-milestone-ui on 2026-12-11. Its 69-SQL-asset count, duplicate-prefix analysis and statement that no Event Core migration runner exists describe that old branch snapshot, not current main. Current main has active manifest 001–025 and a manifest-backed runner; see the current Source Manifest, AP-01 proposal current-main addendum and Release Control §3C. This document is a source-derived dependency reference, not an executable sequence.
+
 # KEY OS — PostgreSQL migration dependency map
 **Audit date:** 2026-12-11  
 **Repository:** `nivsuvorov-wq/Agency`  
@@ -364,3 +366,16 @@ A separate static check confirms:
 - No migration was executed. This finding is static only; no database was accessed.
 
 Required next step: design a separately reviewed Event Core migration manifest/history runner after reconciling duplicate numeric prefixes and existing schema history. Do not simply add server/sql to the Local Admin runner; the two schema tracks are distinct and the existing Event Core migration inventory is not yet a safe ordered manifest.
+
+## Current-main reconciliation — 2026-12-24
+
+The dependency analysis above remains useful for understanding legacy candidate SQL and provenance, but the execution-path conclusions in §§6–10 are historical and are superseded by current main.
+
+- Current main has 100 Event Core SQL assets across the active SQL root and deferred namespaces. The active manifest is contiguous and immutable at 001–025. The old 69-asset / 65-numbered-script count and duplicate prefixes refer to the 2026-12-11 feature-branch tree.
+- Current main contains candidate Event Core server/src/migration-runner.mjs, migrations.manifest.json and npm run migrate. The runner is manifest/checksum/history guarded and requires a dedicated DATABASE_MIGRATION_URL, migration-role separation and explicit non-production confirmation. This is source presence only; no migration has been run and no database ledger was inspected.
+- SQL beyond 025 is not implicitly active. Current main preserves PR151 donor SQL under sql/deferred/pr151/ (including 061_deal_developer_document_handoff.sql), PR154 donor SQL under sql/deferred/pr154/ (including 063–079 and draft 080), and PR168 donor collision material under sql/deferred/pr168/. These paths are provenance/deferred assets, not entries in the active manifest.
+- PR #204's AP-01 branch-level correction moves calendar donor migrations into sql/deferred/ap01/ and preserves the active 001–025 range. PR #204 remains a candidate branch; do not describe that proposed path move as merged into current main unless live main confirms it.
+- The PostgreSQL acceptance harness has separately documented stale assertions and remains NOT RUN / NOT VALIDATED. The presence of a runner or acceptance script is not proof that migrations have been applied or that fresh-install/upgrade acceptance passed.
+- Local Admin's separate migration utility remains a separate schema track; it must not be treated as the Event Core migration runner.
+
+**Disposition:** KEEP this dependency map as historical/static provenance; UPDATE its current-state interpretation only through this addendum. Use migrations.manifest.json and Release Control as the sole active sequence. No migration, database, test, Actions, runtime or deployment operation was performed.
