@@ -147,3 +147,10 @@
 Команды finance repository принимают суммы только как десятичные строки, соответствующие `NUMERIC(24,6)`. JavaScript `Number` отклоняется: преобразование уже могло потерять точность до вызова repository. Пример допустимого значения: `"125000.250000"`; недопустимо: `125000.25` как Number, экспоненциальная запись, отрицательная сумма или более шести дробных знаков.
 
 Read-model сохраняет PostgreSQL NUMERIC как строки. До согласованной миграции kernel/adapters не преобразовывать эти строки в Number и не подключать finance read-model к старому числовому ядру. Для арифметики требуется точное decimal/minor-unit представление и явный валютный контракт; валюты не суммируются между собой.
+
+
+## 9. Current-main adapter precision and wiring status — 2026-12-24
+
+The decimal-string boundary in §8 is not yet satisfied by the current CFO view-model path: `cfoCockpitAdapters.mjs` converts amounts to JavaScript `Number`, and `cfoCockpitKernel.mjs` uses `Math.round`, floating-point tolerances and Number arithmetic. The isolated `rubMoney.mjs` primitive is not imported by the kernel/adapters. Keep PostgreSQL NUMERIC values as strings until the exact-money integration is completed; do not connect the current Number-based view-model to finance read-model/API data.
+
+Finance repository/read-model modules are source-present but are not imported by Event Core `server.mjs`, exposed through HTTP, or proxied by Local Admin. Current Local Admin `app.js` has no Finance view; the separate CFO Cockpit UI is a localStorage prototype, not an operational UI. No tests or runtime acceptance were performed.
