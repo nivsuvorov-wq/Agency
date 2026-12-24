@@ -105,3 +105,54 @@ The worksheet categories—BI/dashboard, scheduled reports, spreadsheets/manual 
 | Operator procedure | NOT CHECKED OUTSIDE REPOSITORY | Process owner, runbook and manual field interpretation. |
 
 These are explicit unknowns, not evidence that a consumer exists or does not exist. Issue #45 remains OPEN; repository source search cannot satisfy its external acceptance criteria.
+
+
+## 7. Repository-only evidence update — 2026-12-24
+
+**Scope:** current-main source/schema recheck only. This section does not complete the external-consumer inventory and does not change Issue #45's open status.
+
+### Repository-local findings
+
+The following current-main runtime files were re-fetched and contain no reference to the legacy field name:
+
+| File | Current blob |
+|---|---|
+| Event Core ingress repository | `c512fb845d9ba6d7d9ba67f5a06d5c37389742bf` |
+| CRM interaction repository | `39028217b20dcda1c09f322b386bb96c74c72fc1` |
+| Manual lead repository | `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596` |
+| Lead assignment repository | `cacab263dd9ba89d8081f885ced565c4d26e40ba` |
+| Lead scope repository | `3e0a04ee8895fc141017c0f616c7e9b1f84f9a73` |
+| Contact scope repository | `f38cd2706bc135202a717a52a73814ac5be762f8` |
+| Task scope repository | `3f636b3876635db22982fa0a597e3a2db3e7e253` |
+| CRM HTTP handler | `78342539c6dfb989189b54251260a24f052ea433` |
+| Local Admin Event Core proxy | `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` |
+| Local Admin app | `6d307723149e45587b94b9a38478612254d819e3` |
+| Event Core server composition | `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` |
+
+Schema evidence:
+- Migration 001 defines `key_leads.responsible_id text NOT NULL DEFAULT ''` (blob `6df653ed637988a958fd6bd32c424352bd6d041a`).
+- Migration 004 adds `responsible_user_id uuid` and performs a one-time best-effort backfill only for UUID-shaped legacy values that resolve to an existing `key_users` row (blob `70dde8109e95cff5bed7988ede8aad48f3484051`). It reads the legacy field and writes the canonical UUID field; it does not rewrite the legacy field.
+- Current assignment and lead/contact scope source uses `responsible_user_id`; task scope uses `assigned_to`. No application dual-write or ongoing synchronization was found in the reviewed current-main runtime files.
+- This is a static repository finding. It does not prove that migration 004 was applied to any production database.
+
+### External consumer register — not verified
+
+The following categories remain **NOT CHECKED OUTSIDE THE REPOSITORY**. Blank system/owner/evidence cells above must not be interpreted as “no consumer”.
+
+| Category | Status | Required evidence |
+|---|---|---|
+| BI / dashboards / semantic models | NOT VERIFIED | Named operator, report/model inventory and exact source query |
+| Scheduled reports | NOT VERIFIED | Scheduler owner, job definitions and SQL/API references |
+| Spreadsheets / manual imports | NOT VERIFIED | Business owner and workbook/query mapping |
+| CSV/XLSX exports | NOT VERIFIED | Export owner, saved report definitions and downstream field mapping |
+| Data warehouse / marts | NOT VERIFIED | Data platform owner, ingestion model and refresh lineage |
+| Integrations / webhooks | NOT VERIFIED | Integration owner, payload schema and field mapping |
+| Scripts / automations | NOT VERIFIED | Operator and repository/job inventory |
+| Ad-hoc SQL / saved queries | NOT VERIFIED | DBA/reporting owner and query catalogue |
+| Operator procedures | NOT VERIFIED | Responsible operations owner and documented procedures |
+
+No external system owner, BI/warehouse connection, report catalogue, spreadsheet inventory, integration configuration or operator evidence was supplied in this repository review. Do not record “none” for any category until the accountable operator has checked it.
+
+### Stop rule remains unchanged
+
+Issue #45 was re-fetched on 2026-12-24 and remains OPEN. Its body and sole comment explicitly state that repository-only search cannot close the external-consumer gate. Issue #34 also remains OPEN and continues to preserve the same compatibility gate. Keep `responsible_id` byte-for-byte unchanged: no dual-write, type/default/nullability change, repurposing, backfill, nulling or drop. Do not close Issue #45 or mark this worksheet complete from repository evidence alone.
