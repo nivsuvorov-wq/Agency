@@ -958,3 +958,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/tree/source inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 611–620 from Compare API page 62, then continue sequentially through 717. Use exact SHA sequence and explicit position range; do not equate page number with position number. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 28)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 601–610 in §13.1FB. Positions 591–600 are in §13.1FA. |
+| Evidence examined | Compare API page 60; all ten commit diffs; current-main attachment repository, deal-lifecycle repository, CRM HTTP handler, Local Admin proxy/tests, architecture contract and deferred migration status. |
+| Changes made | Added §13.1FB to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Manager-review repository methods are present but schema 059 is deferred and routes are not wired. Donor position 606 makes manager approval mandatory for signed-contract confirmation, contradicting the canonical policy that review is optional and not a legal/signing gate. Large BFF rewrite remains donor-only. |
+| Dispositions | Keep one-scan policy; defer optional manager-review schema/API/UI; reject position 606; separately audit the large BFF rewrite; no-op for empty position 601. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
+| Next action | Inventory global PR #151 positions 611–620 from Compare API page 61, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
