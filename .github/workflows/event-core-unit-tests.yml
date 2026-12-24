@@ -34,9 +34,9 @@ jobs:
           cache: npm
           cache-dependency-path: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
       - name: Install dependencies
-        # The checked-in lockfile currently predates the AWS SDK dependencies
-        # declared by package.json. npm install resolves the manifest without
-        # requiring npm ci to accept a stale lockfile.
+        # Current server package.json and lockfile both declare pg and argon2;
+        # no AWS SDK dependency is declared. Keep this workflow branch-scoped;
+        # the root source-tree workflow is the main CI entry point.
         run: npm install --no-audit --no-fund
       - name: Run unit tests
         run: npm test
