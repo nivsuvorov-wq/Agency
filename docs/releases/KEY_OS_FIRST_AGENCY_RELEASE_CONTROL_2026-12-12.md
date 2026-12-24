@@ -3918,3 +3918,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G152; Release Control remains authoritative. |
 | Next action | Continue §3C with the remaining architecture documents: identity/tenant boundaries, native auth decision, inactive exchange, task status/recipient policy, single-entity decision, unified CRM contract, WP 10K–10Q strategic drafts and master readiness/parity roadmaps. Then reconcile the remaining audit directory. |
 | Explicitly not authorized | No booking/deal lifecycle implementation, document-register activation, policy/permission changes, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G153: identity, task policy and historical capability references reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G153: reviewed identity/tenant boundary, native employee auth decision, inactive exchange policy, task status transitions, task recipient eligibility, single-agency decision, unified CRM proposal, historical implementation baseline, master capability register and master readiness snapshot. |
+| Identity/auth | Added current-main correction to the identity/tenant draft: native employee login and first-slice CRM handler are source-mounted; provisioning/activation/reset, logout dispatch, hard-reload session restore and full employee lifecycle remain unwired; migration 014 active but unapplied/unaccepted; MFA deferred by owner. Native auth decision already carries matching current-main lifecycle status. |
+| Task status | Added current-main note to the owner-approved terminal transition policy: task status command source and selected audit writes exist in CRM repository/HTTP; tests and runtime/security acceptance remain NOT_RUN. No reopen/override/evidence fields inferred. Commit `c168fe48bda7a085e18aea940aec1ccc488d8df2`, fetched back and verified. |
+| Task recipient | Added current-main boundary to both recipient-policy drafts: migration 017 and assignment/selected task-recipient source path are wired; Issue #48 eligible-role policy remains OPEN; active-agent-only is NOT APPROVED; no automatic bulk transfer; Issue #45 legacy field compatibility remains open. Commits `5819a18130b31684d19d13e6d843a3c25371e098` and `e981f01425490ea30ac53c39316061e24260887a` retained as original file blobs? [See current file reads for final blob state.] |
+| Single agency / unified CRM | Added clarifications preserving owner-decided one-agency/one-legal-entity boundary and marking older unified CRM proposal as provenance, not current capability authority. No multi-tenant work inferred. |
+| Historical registers | Added current PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY clarification to dated baseline and master capability snapshot; master readiness document already explicitly superseded and subordinate to Release Control, so retained unchanged. Inactive agent-claim exchange draft already explicitly marked SUPERSEDED; kept unchanged. |
+| Disposition | UPDATE eight docs with current-main status/provenance notes; KEEP the historical auth, recipient, CRM and capability decision documents as records. No identity policy, role, task transition, recipient eligibility, tenant model, route, schema, runtime, permission or production decision changed. No tests/Actions/DB/browser/deployment run. |
+| Updated inventory | §13.1G153; Release Control remains authoritative. |
+| Next action | Continue §3C with the remaining architecture strategy/roadmap and WP 10K–10Q documents; distinguish future agency operating-model proposals from approved KEY OS scope and current implemented capabilities. Then reconcile the remaining audit directory. |
+| Explicitly not authorized | No identity/session lifecycle expansion, task-recipient policy decision, task override, tenant schema, permission change, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
