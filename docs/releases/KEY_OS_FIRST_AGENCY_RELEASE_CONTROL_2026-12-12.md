@@ -3012,3 +3012,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No database, role/grant probe, health request, process, test, Actions, runtime, browser, migration, external operational register, secret or deployment was accessed. No source, SQL, route, permission, policy, PR, branch, ref or data changed; no object deleted. |
 | Next action | Continue §3C with the remaining observability/logging, backup evidence and data-access review artifacts; distinguish source-level request IDs and static health from operational monitoring and verified access controls. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (observability and recovery evidence reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G106: logging/metrics/alerting, health/readiness, backup/export and restore/failover evidence reconciled. |
+| Health | Event Core `GET /health` is static `{ok:true}`; no DB/dependency readiness check is established. |
+| Observability | Request IDs and basic console/stdout/stderr process events exist; central structured logs, metrics, tracing and alert delivery are not established. |
+| Backup / restore | No repository backup automation was evidenced by targeted source searches. No provider/account, independent backup domain, restore rehearsal or measured RPO/RTO is verified. DR cadence is a proposed future schedule only. |
+| Ownership | Operational evidence requirements exist in the DR runbook, but named owner/on-call and protected external register remain unverified. |
+| Updated inventory | §13.1G106; commit `7f584c7ccc4d31c3a029dc2acdbf1439f56da4e6`; blob `5901ba18d0a933be05b6a08d2ad51eb40cd8fbb3`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No health request, process, metrics/alert endpoint, provider console, backup, restore, database, test, Actions or deployment was accessed or executed. No source, config, secret, policy, provider, PR, branch, ref or data changed; no object deleted. |
+| Next action | Continue §3C with the remaining data-access, privacy and operational evidence-retention artifacts; identify which existing controls are source-level versus owner-approved policy and which require external evidence. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
