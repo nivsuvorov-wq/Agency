@@ -940,3 +940,13 @@ No source, route, policy, test, database, worker, provider or deployment changed
 - Timeout/retry output files are partial historical logs, not current main failures or passes. Candidate README now states this scope explicitly.
 
 KEEP all manifests and evidence logs; no regeneration, deletion, rerun, archive rebuild, checksum update, test or deployment.
+
+
+## 47. Exact recursive tree and source-manifest count reconciliation — 2026-12-24 (G165)
+
+- Recursive Git tree at main eed6b01ac111b137192d99faffe593ad78affed0 was complete (truncated=false): 917 blobs; candidate 559 (Event Core 465, Local Admin 74); docs 252 (audits 44); archive 29; spikes 36; releases/internal 12; .github 8; root files 8.
+- Candidate subcounts also match Source Manifest: Event Core server source 130, server tests 147, server SQL 100, Local Admin source 8 and tests 20.
+- Source Manifest's audited_commit remains its dated snapshot SHA 29241533427ff03d88a3906ab22f3d7b5ca5c465. Its counts nevertheless still match the exact current tree; README/docs/INDEX explicitly identify it as a static snapshot. Do not rewrite snapshot provenance.
+- Active Event Core manifest contains 25 unique contiguous migrations 001–025; all referenced SQL files exist. File presence/registration does not establish database application or acceptance.
+
+No source, SQL, manifest, DB, test, runtime or deployment changed/executed.
