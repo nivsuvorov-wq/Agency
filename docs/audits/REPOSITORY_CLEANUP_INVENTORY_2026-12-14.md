@@ -8834,7 +8834,7 @@ The current-main route inventory and current-main addenda were re-read alongside
 
 ### Documentation update and verification
 
-- Updated `docs/infrastructure/DISASTER_RECOVERY_RUNBOOK_V1.md` with current-main scope, non-executable status, ownership gaps, break-glass decision gate and prerequisites for a synthetic recovery rehearsal. Commit `66743199bd6831b8c5f37eac45e904bc63b72019`; blob `927d9244ffffa319cb780b27f4e3e2110a2e22a1` was the pre-update blob; new blob `927d9244ffffa319cb780b27f4e3e2110a2e22a1`. Re-fetch verification follows.
+- Updated `docs/infrastructure/DISASTER_RECOVERY_RUNBOOK_V1.md` with current-main scope, non-executable status, ownership gaps, break-glass decision gate and prerequisites for a synthetic recovery rehearsal. Commit `66743199bd6831b8c5f37eac45e904bc63b72019`; resulting blob `927d9244ffffa319cb780b27f4e3e2110a2e22a1`; re-fetched and verified.
 - `INFRASTRUCTURE_DESIGN_V1.md`, `KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md` and the identity/session contract were retained; their current-main addenda already state that hosting, secrets, recovery and break-glass are not approved.
 - No provider, operational owner, contact, secret, credential, policy, RPO/RTO commitment, topology or recovery operation was created or changed.
 - No tests, Actions, runtime, browser, PostgreSQL, backup, restore, failover, DNS, KMS, secret rotation, worker, scheduler or deployment was executed.
