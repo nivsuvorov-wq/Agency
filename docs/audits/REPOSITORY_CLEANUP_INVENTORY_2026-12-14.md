@@ -4611,3 +4611,36 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 491–500 classified. Keep navigation source/test, storage-key validation/test, dated donor audits and roadmap history; mark position 496 as superseded destructive intermediate state; retain position 500 restoration but correct its stale route-availability claims. No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 501–510 from Compare API page 51.
+
+
+### 13.1ET — ClamAV fail-closed recovery, absolute timeout and bounded concurrency (global PR #151 positions 521–530)
+
+**Scope:** Compare API page 9, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline before this checkpoint: b840e3e48dede03bbb150edb91a9c95922f59e62.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 521 | 0f3c85d53c875fdfbe0f1a51659df2809f0bdc6a | Keeps ClamAV environment variables opt-in in the branch .env.example. | NOT PORTED — current-main .env.example contains no CLAMAV_HOST/PORT/TIMEOUT or KEY_ATTACHMENT_CLAMAV_* settings. The scanner factory is not composed by the active server. |
+| 522 | 3f1f8fe20a2078ceb09624370ff30e04ee19efb1 | Documents the candidate ClamAV integration in the Event Core server README. | NOT PRESENT IN CURRENT README — the current server README does not contain the attachment-scanning section. The dedicated docs/CLAMAV_ATTACHMENT_SCANNING.md carries a later current-main reconciliation (§9). |
+| 523 | 60c7878039fc5b032b3eda6d9144a3cf6c12fef6 | Adds the ClamAV scanner implementation section to the donor implementation roadmap. | PRESENT WITH HISTORICAL/CANDIDATE QUALIFICATION — current-main roadmap §6K records the candidate implementation, but it describes the integration branch and must not be read as proof of active runtime wiring or acceptance. |
+| 524 | a623eeadb465eff1e86554fd36cf7b3335556b44 | Adds repository scan-state transition tests. | TEST PRESENT / NOT_RUN — current-main crm-attachment-repository-scan.test.mjs covers clean, infected, scanner error, missing scanner and retryable quarantine behavior. |
+| 525 | c89f85002b6f38db77115c1b3eeb99ad1a1d2451 | Corrects the repository scan test's available-state SQL assertion. | TEST PRESENT / NOT_RUN — the current-main repository scan test contains the corrected state assertion. No test was executed. |
+| 526 | dc2859092c60a19ddded6b419d7d08c0088a9f5e | Returns invalid scanner outcomes to retryable quarantine with audit evidence and records verified_at. | SOURCE PRESENT — current-main crm-attachment-repository.mjs records the scan claim and fail-closes invalid scanner results back to quarantine. It is not reachable through active HTTP/runtime composition. |
+| 527 | 5c1fb3c072f770bd96969271a750f3eae4376165 | Adds an absolute ClamAV scan deadline in addition to socket inactivity timeout. | SOURCE PRESENT — current-main clamav-scanner.mjs has both an absolute deadline and socket timeout; default is 120 seconds. |
+| 528 | 0021c86510f39e1065145d31a813301727f86f4b | Adds PostgreSQL acceptance for the scanning-state constraint and append-only audit. | NOT PORTED — current-main tests/postgres-acceptance.mjs has no attachmentScanSchema/assertAttachmentScanGate block and does not apply migration 058. No real PostgreSQL scan-state acceptance is present in main. |
+| 529 | 3ecb44763f5948072c4b1fae8dc3437b5e334420 | Corrects the PostgreSQL acceptance assertion to match the append-only trigger SQLSTATE. | NOT PORTED WITH POSITION 528 — the corrected assertion is part of the absent attachment-specific PostgreSQL acceptance block. |
+| 530 | 728cddf7cde6201c4f2abad9bd240c3744925782 | Adds bounded concurrent ClamAV scans. | SOURCE PRESENT — current-main clamav-scanner.mjs enforces a one-scan process cap; attachment-scanner-runtime.mjs also requests maxConcurrentScans: 1. Excess requests fail closed with a retryable busy response. |
+
+**Current-main verification and documentation reconciliation:**
+
+- Current-main clamav-scanner.mjs contains the absolute/inactivity deadline, 120-second default, SHA-256 calculation and one-scan concurrency cap. Current-main crm-attachment-repository.mjs contains invalid-result recovery and fail-closed state transitions.
+- Current-main crm-attachment-repository-scan.test.mjs and crm-attachment-scan-gate.test.mjs are present, but are source/unit-level tests. The latter asserts source patterns and migration text; it is not PostgreSQL integration acceptance. Neither was run.
+- Current-main tests/postgres-acceptance.mjs does not contain the attachment scan-state acceptance function added in position 528. Migration 058 remains deferred. Do not claim a PostgreSQL scan-state test exists in main.
+- Current-main attachment-scanner-runtime.mjs uses KEY_ATTACHMENT_CLAMAV_HOST, KEY_ATTACHMENT_CLAMAV_PORT and KEY_ATTACHMENT_CLAMAV_TIMEOUT_MS. Current docs/CLAMAV_ATTACHMENT_SCANNING.md still documents CLAMAV_HOST/PORT/TIMEOUT in its application-configuration section. The active server does not call either configuration path. This env-name mismatch is a documentation/configuration reconciliation item, not permission to wire or enable the scanner.
+- Current-main .env.example has no attachment scanner or S3 settings. server.mjs and first-slice-crm-runtime.mjs do not instantiate the scanner, storage or recovery worker; crm-http.mjs has no attachment endpoints. The dedicated ClamAV document §9 correctly records the missing server/HTTP/BFF/UI composition, but its earlier statements about recovery running in the existing worker should also be checked against the actual worker registration.
+- The donor roadmap §6K is a historical candidate implementation record. Its statements about optional server wiring, PostgreSQL acceptance and configuration refer to branch work; they do not establish current-main runtime or database acceptance.
+- The signed-contract rule in this batch's historical scanner document requiring clean attachment evidence plus manager approval is superseded by positions 652–680: signed date is mandatory, attachment is optional, internal review is optional, and the manager records developer-confirmed signing rather than legal validity.
+- No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** retain scanner timeout/concurrency and repository fail-closed logic as source modules; retain source-level tests as NOT_RUN; classify the branch's PostgreSQL acceptance test as NOT PORTED; preserve migration 058 as deferred; record the CLAMAV env-name mismatch for documentation/configuration alignment. Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / POSTGRES ACCEPTANCE ABSENT / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN.
+
+**Next chronological action:** classify global PR #151 commit positions 531–540 from Compare API page 9.
