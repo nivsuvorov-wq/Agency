@@ -9509,3 +9509,56 @@ Voice transcription is a mounted optional Event Core server endpoint, not a curr
 **Disposition:** KEEP the bounded handler and security analysis as source/design evidence; UPDATE the implementation catalog and D-12 decision register with the current-main integration boundary. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
 
 **Inventory integrity note:** the current file contains duplicate §13.1G123 and §13.1G128 headings; existing entries are preserved. This entry uses the next unoccupied identifier, §13.1G129.
+
+## 13.1G131. Contact identity, normalization, deduplication and all-writer cutover — current-main reconciliation (2026-12-24)
+
+
+
+## Current-main contact identity and deduplication reconciliation — 2026-12-24 (G131)
+
+**Conclusion:** contact identity is **PARTIAL / INCONSISTENT ACROSS WRITERS / NOT ACCEPTED**. Two composed intake paths have different collision behavior; the isolated contact-review spike is not wired into the canonical runtime. No normalization, schema, writer, route, or policy change is authorized by this inventory.
+
+### Current canonical source and schema
+
+- Migration 001 stores one phone and one email directly on `key_contacts`, with global partial unique indexes for phone key and lower(email).
+- Migration 007 (active manifest 001–025) recreates the generated phone key using digits-only normalization and removes the leading digit for 11-digit numbers beginning with 7 or 8. Its unique index deliberately fails on existing collisions; it does not merge or delete contacts.
+- Provider ingress adapter trims input and lowercases email. `repository.mjs::normalizePhoneKey` applies the same Russian 10/11-digit leading 7/8 rule as migration 007; email lookup uses trim/lowercase, while the database unique email index uses lower(email) without trimming stored legacy values. No approved international numbering, extension, invalid-number or Unicode/email-alias contract is evidenced.
+- The current normalizer is a code convention, not a validated national numbering plan. The identity key is evidence for review, not proof of same person.
+
+### Composed writer 1 — provider ingress
+
+- Active `server.mjs` composes `createLeadRepository(pool)` with the HMAC-verified external form ingress.
+- `repository.mjs::acceptLead` serializes provider/submission identity and sorted phone/email keys with transaction-scoped advisory locks; it looks up at most one contact per key under the current global uniqueness constraints.
+- If phone and email match different contacts, it raises `KEY_CONTACT_IDENTITY_CONFLICT`; adapter returns HTTP 409. No durable review case/candidate record is written.
+- If only one key matches (or both match the same contact), the new lead is automatically attached to that existing contact. Empty contact fields may be filled; differing non-empty name/phone/email values are recorded in `key_leads.raw_metadata.contactConflicts`, including existing/submitted values. This is a silent identity selection and PII duplication into raw metadata, contrary to the approved warning/manual-review invariant.
+- Exact provider/submission replay returns the prior lead. Unique indexes remain the final integrity boundary.
+
+### Composed writer 2 — manual purchase intake
+
+- `first-slice-crm-runtime.mjs` composes `createManualLeadRepository(pool)`; `crm-http.mjs` exposes manager-only `POST /api/crm/leads` after mutation-integrity and `lead.create` checks.
+- Manual writer normalizes phone/email and serializes submission and identity keys. If either phone or email matches any existing contact, it throws HTTP 409 identity conflict before inserting a new contact or lead.
+- It does not create a provisional contact, durable review case or candidate list. It does not auto-attach or auto-merge. Exact same request ID + same payload hash replays; changed payload under same request ID conflicts.
+- Thus manual intake preserves the no-silent-attachment rule but may reject/drop the user's ability to preserve a new enquiry in a reviewable state. This is not equivalent to provider ingress.
+
+### Other contact write source and route boundary
+
+- `crm-record-command-repository.mjs::updateContactDetails` contains a manager-only SQL update for name/phone/email and writes an audit event. It does not apply the shared phone/email normalizers, perform collision candidate review, or map unique-index errors to the domain identity-conflict code.
+- Targeted symbol search found no composition of `createCrmRecordCommandRepository` in current first-slice runtime and no HTTP dispatch for contact PATCH. The method is **source-only / not mounted** in the inspected current composition; do not count it as an active user-facing route. It remains a future writer that must be reconciled before enabling it.
+- Current CRM HTTP composes a contact-scoped GET repository, but the standalone contacts collection/list/search route returns 404; Local Admin BFF allowlist does not expose a contact-detail mutation route. Contact list/search and review queue are not a complete user-facing contacts workspace.
+
+### Isolated contact identity review spike — evidence, not shipped feature
+
+- `spikes/contact-identity-review` contains a separate contact-point model, provisional contact + lead creation, all-candidate review cases, sorted advisory locks, injected normalizers and synthetic PostgreSQL acceptance.
+- It deliberately supports multiple contacts sharing a phone/email and phone/email matching different contacts; it never auto-attaches or auto-merges. Preflight helper is an in-memory summarizer, not an operational production DB scanner.
+- Spike tables use per-contact uniqueness; they do not transform the canonical `key_contacts` table, remove current global unique indexes, or backfill legacy values. Spike writer does not dual-write legacy columns and is not composed in current runtime.
+- PR #52 is closed unmerged / isolated proof; PR #54/#55 contain preflight/integration evidence, not canonical writer cutover. The combined synthetic PostgreSQL proof reproduced split-writer incompatibility: legacy and contact-point writers can create different contact identities for the same synthetic identity.
+
+### Owner decisions and unresolved acceptance
+
+- Owner-approved invariant remains: matching normalized phone/email creates a warning and manual-review candidate; no automatic merge, deletion or silent attachment. Merge is a separate explicit audited manual operation.
+- Detailed reviewer roles, queue visibility, candidate field projection, provisional-contact visibility, merge survivor/relationship movement, reversal, shared-family contact point behavior, verification/correction and retention remain open. No merge/unmerge implementation is authorized.
+- Current acceptance matrix A-19–A-22 remains NOT RUN. No current-HEAD runtime, HTTP, browser or PostgreSQL acceptance is established by this static review.
+
+**Disposition:** KEEP canonical intake sources and migration history as-is; KEEP spike as isolated design/proof; classify contact identity as **PARTIAL / INCONSISTENT / NOT_RELEASE_ACCEPTED**. Do not remove global unique indexes, add shared contact points, auto-merge, auto-attach, dual-write, or switch writers until a single approved normalizer and complete all-writer cutover are designed and accepted. Static source/document review only; no tests, Actions, runtime, browser, DB, migration, preflight, real PII or deployment was run.
+
+**Inventory integrity:** the file already contains duplicate/out-of-order G128/G129 identifiers from prior additions. Preserve those historical entries; this section is the next unique G131 entry. Do not renumber prior records during the active inventory.
