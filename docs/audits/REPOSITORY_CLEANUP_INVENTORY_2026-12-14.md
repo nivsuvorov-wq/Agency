@@ -4346,22 +4346,22 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 
 
-### 13.1EN — Calendar-event timeline projection and task donor comparison (global PR #151 positions 461–470)
+### 13.1EO — Calendar-event timeline projection and task donor comparison (global PR #151 positions 471–480)
 
-**Scope:** Compare API page 6 positions 461–470, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `c7bb76bde13ad94f0a5ee8b471668052f58841bc`.
+**Scope:** Compare API page 5 positions 471–480, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `c7bb76bde13ad94f0a5ee8b471668052f58841bc`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
-| 461 | `fdd0175ab48108c71e19aa8d627d364870de730e` | Allows an empty `propertyIds` array when updating a non-showing event, while still rejecting non-empty property targets for meetings. | SOURCE PRESENT — current-main `crm-calendar-event-repository.mjs` uses the non-empty-array guard. Schema/API/UI dependencies remain incomplete. |
-| 462 | `55611be289a53178d11f0d23083197f2e5102c9c` | Corrects escaping in the multi-property UI source assertion. | TEST PRESENT / SOURCE MISMATCH — current-main `crm-calendar-event-properties.test.mjs` contains the corrected assertion, but the Local Admin UI source lacks the asserted property selector/payload. |
-| 463 | `370b84be0898c9f47b223e7171d787346c65be68` | Adds calendar events and linked property/project targets to the existing lead timeline read model. | SOURCE PRESENT / SCHEMA DEFERRED — current-main `timeline-scope-repository.mjs` unions calendar events and reads `key_calendar_event_properties`; migrations 054/057 are deferred. |
-| 464 | `d80a09930563a4de9b1128a41c5ee3b2dc129b56` | Renders meeting/showing purpose, status, location and property labels in the lead timeline UI. | KEEP AS CANDIDATE / UI NOT PORTED — current-main `apps/local-admin/public/app.js` lacks `Показ недвижимости`, `Место:`, `Объекты:` and property timeline rendering. |
-| 465 | `1cc2b06162c247a7e1f6a5087a5dd43010e04bca` | Adds source-contract tests for timeline calendar-event projection and UI labels. | TEST PRESENT / SOURCE MISMATCH — current-main `timeline-calendar-event-projection.test.mjs` expects the UI labels absent from `app.js`. Test was not run. |
-| 466 | `ca31dddd1666502381f3b483da6d28933d6e8ea3` | Simplifies the calendar-event source assertion in the timeline test. | TEST PRESENT — current test uses the simplified `calendar_event:` assertion; the UI expectations remain unmatched by current source. |
-| 467 | `bf0389c86d9a59eabb278b9f87c3afde2febbbd1` | Creates the Twenty Activity/Task/Calendar/Timeline donor transfer audit. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANSFER_AUDIT_2026-12-12.md` is absent from the current-main tree. |
-| 468 | `097d0685ffb5b090c15d9b3dc234ce1da85ef25c` | Records calendar-event timeline projection and donor-transfer next steps in the master roadmap. | KEEP WITH BROKEN-REFERENCE FLAG — roadmap section is present but links to the absent audit from position 467. Its implementation claims must be checked against current UI/schema. |
-| 469 | `9a6653f6ae17f2fb6034ceeb84b0debb8bfb6a08` | Adds task UI and interaction command comparison to the donor transfer audit. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — the target audit remains absent; retain the comparison as branch-only evidence. |
-| 470 | `bf808d20a38b5367d5ee8731cbe1f7a5951ac0cb` | Records the task/interaction donor comparison and moves the next work package to permission/record-visibility audit. | KEEP — master roadmap preserves the decision to retain existing task/interaction aggregates and audit permissions next. |
+| 471 | `fdd0175ab48108c71e19aa8d627d364870de730e` | Allows an empty `propertyIds` array when updating a non-showing event, while still rejecting non-empty property targets for meetings. | SOURCE PRESENT — current-main `crm-calendar-event-repository.mjs` uses the non-empty-array guard. Schema/API/UI dependencies remain incomplete. |
+| 472 | `55611be289a53178d11f0d23083197f2e5102c9c` | Corrects escaping in the multi-property UI source assertion. | TEST PRESENT / SOURCE MISMATCH — current-main `crm-calendar-event-properties.test.mjs` contains the corrected assertion, but the Local Admin UI source lacks the asserted property selector/payload. |
+| 473 | `370b84be0898c9f47b223e7171d787346c65be68` | Adds calendar events and linked property/project targets to the existing lead timeline read model. | SOURCE PRESENT / SCHEMA DEFERRED — current-main `timeline-scope-repository.mjs` unions calendar events and reads `key_calendar_event_properties`; migrations 054/057 are deferred. |
+| 474 | `d80a09930563a4de9b1128a41c5ee3b2dc129b56` | Renders meeting/showing purpose, status, location and property labels in the lead timeline UI. | KEEP AS CANDIDATE / UI NOT PORTED — current-main `apps/local-admin/public/app.js` lacks `Показ недвижимости`, `Место:`, `Объекты:` and property timeline rendering. |
+| 475 | `1cc2b06162c247a7e1f6a5087a5dd43010e04bca` | Adds source-contract tests for timeline calendar-event projection and UI labels. | TEST PRESENT / SOURCE MISMATCH — current-main `timeline-calendar-event-projection.test.mjs` expects the UI labels absent from `app.js`. Test was not run. |
+| 476 | `ca31dddd1666502381f3b483da6d28933d6e8ea3` | Simplifies the calendar-event source assertion in the timeline test. | TEST PRESENT — current test uses the simplified `calendar_event:` assertion; the UI expectations remain unmatched by current source. |
+| 477 | `bf0389c86d9a59eabb278b9f87c3afde2febbbd1` | Creates the Twenty Activity/Task/Calendar/Timeline donor transfer audit. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANSFER_AUDIT_2026-12-12.md` is absent from the current-main tree. |
+| 478 | `097d0685ffb5b090c15d9b3dc234ce1da85ef25c` | Records calendar-event timeline projection and donor-transfer next steps in the master roadmap. | KEEP WITH BROKEN-REFERENCE FLAG — roadmap section is present but links to the absent audit from position 467. Its implementation claims must be checked against current UI/schema. |
+| 479 | `9a6653f6ae17f2fb6034ceeb84b0debb8bfb6a08` | Adds task UI and interaction command comparison to the donor transfer audit. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — the target audit remains absent; retain the comparison as branch-only evidence. |
+| 480 | `bf808d20a38b5367d5ee8731cbe1f7a5951ac0cb` | Records the task/interaction donor comparison and moves the next work package to permission/record-visibility audit. | KEEP — master roadmap preserves the decision to retain existing task/interaction aggregates and audit permissions next. |
 
 **Cross-file reconciliation:** current-main calendar repository and timeline read model contain property-link and calendar-event projection code, but depend on deferred migrations 054/057. Current-main Local Admin `app.js` does not render the multi-property composer or calendar-event timeline labels. The present source-contract tests expect those UI patterns and therefore do not establish that the UI is integrated; they were not run. The donor transfer audit referenced by master-roadmap sections 6E/6F is absent from current main, so those references are unresolved.
 
@@ -4369,7 +4369,7 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain calendar repository and timeline projection source as SOURCE PRESENT / SCHEMA DEFERRED; classify timeline UI and multi-property composer as NOT PORTED; retain the source-contract tests as unrun and currently inconsistent with UI source; retain the donor audit as candidate-only and flag its missing roadmap reference. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 471–480 from Compare API page 6.
+**Next chronological action:** classify global PR #151 commit positions 481–490 from Compare API page 5.
 
 
 
