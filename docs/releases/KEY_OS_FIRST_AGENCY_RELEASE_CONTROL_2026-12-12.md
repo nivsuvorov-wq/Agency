@@ -2956,3 +2956,24 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document review only. No tests, Actions, runtime, browser, PostgreSQL, backup/restore, failover, DNS, KMS, secret rotation, worker, scheduler or deployment. No provider, operational owner, secret, credential, policy, RPO/RTO commitment, topology, source, SQL, manifest, config, route, permission, data, PR, branch, ref or deletion. |
 | Next action | Continue §3C with the remaining operational ownership and workflow/scheduler deployment contracts; verify current process scripts and config references without executing processes. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/restore/storage/bootstrap/KMS/provider/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (worker/scheduler packaging reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G103: worker/scheduler entrypoints, package scripts, optional environment settings, handler coverage and operational deployment boundary reconciled. |
+| Package scripts | Current Event Core `package.json` has no `start:worker` or `start:scheduler` scripts. Worker and scheduler are separate Node entrypoint files and are not launched by HTTP server. |
+| Worker | Only `system.noop.v1` and `calendar.meeting_reminder.v1` handlers; attachment scan recovery is separate. No workflow trigger-dispatch or workflow-execute handler. |
+| Scheduler | Materializes recurring schedules only; it is not the outbox dispatcher or workflow step runner. |
+| Operations | Process supervision, health/readiness, metrics/alerting, restart policy and accountable on-call ownership remain unaccepted. No runtime process was started. |
+| Updated runtime configuration contract | Commit `e72a0e2e3a3a848cf6343cdea2a3df84ae10b307`; blob `5b7764bf786f66c9c86cc520daf0dd947876d718`. Re-fetched and verified. |
+| Updated background queue design | Commit `ebd3daa6ae9c9f9704132ad4b5f1bed092007578`; blob `98112e8f0d30c50352ced919fe575e1efe2fac61`. Re-fetched and verified. |
+| Updated repository-wide audit register | Commit `08d1e55670c9462ec198e5443ed04167c248da3c`; blob `2a897f3ee7560bc37819e63aa72d2eaffe89cff8`. Re-fetched and verified. |
+| Updated implementation catalog | Commit `dcad2363c93ccc8a17ef6dd910fba572ecb4baa5`; blob `7257f47d7e78ea3a21087a84fb46a04d277fa9db`. Re-fetched and verified. |
+| Updated inventory | §13.1G103; commit `38719484e5100f46f37b8ef56d63f110d45f133c`; blob `273c139d00863a60bd94c966603a29e4d823c60b`. Re-fetched and verified. |
+| Acceptance boundary | Static GitHub source/document inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, deployment or network probe. No source, package script, dependency, SQL, manifest, configuration, policy, PR, branch, ref or data changed; no object deleted. |
+| Next action | Continue §3C with operational ownership, access review and observability/alert-delivery contracts; verify the accountable owner, escalation, service identity and evidence-retention boundaries without creating policy or starting processes. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
