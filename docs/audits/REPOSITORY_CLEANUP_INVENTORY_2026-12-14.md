@@ -3827,3 +3827,141 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 **Implementation gate:** keep broader financial discovery research-only; do not add fields, enum, score, finance aggregate, separate UI tab, API or migration. The existing buyer-requirement fields remain search criteria, not verified affordability or mortgage approval. The copy-only UI change is present in main, but tests, Actions, runtime, browser, production data query, migrations and deployment were not executed.
 
 **Batch result:** positions 261–270 classified. Keep financial-qualification research, UI audit and product-first roadmap. The approved copy-only intent from position 269 is adapted to current main without copying the divergent PR file. Position 270's roadmap claim is now reconciled with current source. No PR, branch or ref disposition is changed.
+
+
+### 13.1DU — Buyer qualification correction and showing-stage decision (global PR #151 positions 271–280)
+
+**Scope:** Compare API page 3 positions 271–280, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each single-parent. Review baseline main: `49e920c620b78f408e3b8616214df175025b06b0`.
+
+| Position | Commit | Purpose | Disposition |
+|---:|---|---|---|
+| 271 | `b5cc4734f1ec143d0a0e708dd990b9657dce6b6c` | Records the Local Admin buyer-financial-qualification copy implementation in the UI audit. | KEEP — evidence of a narrowly scoped UI-only change; no new fields or financial scoring. |
+| 272 | `767741967fb34f1ea85aeec0aeb82cd9ba185042` | Updates the financial-qualification design status after the copy-only implementation. | KEEP — design and implementation boundaries remain distinct. |
+| 273 | `5d373f122cc1f2e042ba3249e1a8aba7364ccce0` | Records owner approval of the Local Admin financial-qualification copy only. | KEEP — approval is limited to wording, not a broader qualification standard. |
+| 274 | `50aec72a318e456f36c24345b080d9a9f487d8bb` | Records an initial owner clarification treating КЭВ as a distinct funnel stage. | KEEP AS HISTORY — superseded by position 277's later owner correction. |
+| 275 | `f34ee889360b5e57e47479e52473c9904594916c` | Adds the initial distinct-КЭВ principle to the decision register. | KEEP AS HISTORY — superseded; do not use as current funnel authority. |
+| 276 | `1e83d04dc62538daa158ff46ec02cd7a2498c11d` | Adds the initial distinct-stage proposal to the roadmap. | KEEP AS HISTORY — superseded by the corrected unified-qualification model. |
+| 277 | `119eb4f11bbf16908d51408f68d3ca5472f7696e` | Records the owner's correction: qualification and financial qualification are combined; showing is the key funnel stage. | KEEP — later owner decision supersedes the earlier КЭВ split. |
+| 278 | `281935e2e18e4463b0f2ae841bc93fb09e2715ee` | Updates the decision register to the corrected qualification/showing model. | KEEP — current conceptual decision record. |
+| 279 | `17a845706924e35e5e7feb6b58375a4ff4e98b66` | Reconciles the implementation roadmap with the corrected funnel. | KEEP — roadmap evidence; implementation still separately gated. |
+| 280 | `1b796f1c687c69ca7ebb67dcd5c2f2e21fc084f0` | Places financial discovery inside unified qualification. | KEEP — preserves buyer-led, non-scoring discovery. |
+
+**Batch result:** retain the corrected owner decision at 277–280 as current; preserve 274–276 only as superseded decision history. The approved financial UI copy does not authorize new finance fields, scoring or disqualification rules.
+
+### 13.1DV — Showing process, calendar reuse and cardinality (global PR #151 positions 281–290)
+
+**Scope:** Compare API page 3 positions 281–290. Ten consecutive single-parent commits.
+
+| Position | Commit | Purpose | Disposition |
+|---:|---|---|---|
+| 281 | `6c2ac5335a288e6c7d5cc0109d19557781e3e593` | Creates the read-only showing-process audit against existing calendar, interaction and task primitives. | KEEP — source evidence; no implementation authorization. |
+| 282 | `f876f4a04616cc469cbd8461f1edc3ae133eba16` | Prioritizes showing operations and identifies existing calendar reuse. | KEEP — product-first roadmap evidence. |
+| 283 | `a3abf0eba1e67bd823ecb89363ef1ee77f93b443` | Adds showing findings to the agency workflow map. | KEEP — cross-document domain reconciliation. |
+| 284 | `9ed5bde8ab43a3aaab0b5ed28594e7090442eb18` | Records showing as the key funnel stage in the decision register. | KEEP — current owner-approved principle. |
+| 285 | `eedb3a01c672ccd4aded885d700b2c692c4eaa36` | Audits whether generic record relations can link calendar events to inventory. | KEEP — establishes that the then-current relation repository was not a drop-in solution. |
+| 286 | `fced00fe1487bbeafe2cfb0a0c26c2df7a742e69` | Records the inventory-link design alternatives in the roadmap. | KEEP AS DESIGN HISTORY — later cardinality contract narrows the solution. |
+| 287 | `a4c12377340eff835407843c7fc21637eca3a1ca` | Defines a minimal showing domain contract, initially allowing project-only and multiple inventory targets. | KEEP AS DESIGN HISTORY — later owner clarification in the PR151 inventory requires concrete apartment/unit targets. |
+| 288 | `71d28e5256fa5406b59d723e5a7721e2ec95ec72` | Records one event per client appointment and multi-project/unit cardinality. | KEEP AS DESIGN HISTORY — subject to later owner correction on mandatory concrete property targets. |
+| 289 | `164e72bef45ac1103497d997d83f5a782495c4ec` | Updates the roadmap with the initial cardinality and typed-link proposal. | KEEP AS DESIGN HISTORY — do not treat project-only visits as current approved behavior. |
+| 290 | `6a2fa860739ec213b16c570d7872ffb67b5fcd76` | Reconciles the workflow map with the initial showing cardinality model. | KEEP — preserve chronology; current target contract must be taken from later owner corrections and the current source audit. |
+
+**Batch result:** the central reusable-primitives finding remains valid: use the existing calendar event, interaction and task model; do not create a separate showing aggregate or calendar. The initial project-only target proposal was later withdrawn. The PR151 implementation inventory records the later owner decision that a showing must reference at least one concrete property/unit.
+
+### 13.1DW — Showing analytics, CRM extension, permissions and PostgreSQL contract (global PR #151 positions 291–300)
+
+**Scope:** Compare API page 3 positions 291–300. Ten consecutive single-parent commits.
+
+| Position | Commit | Purpose | Disposition |
+|---:|---|---|---|
+| 291 | `42b380d9b861ce11a060275e583861ed6cd021a1` | Defines management analytics semantics and safeguards for showing metrics. | KEEP AS PROPOSAL — no KPI targets, incentives or causal attribution authorized. |
+| 292 | `ab920cf174f5e550520d3f12b1e0bd1d937b2039` | Adds the analytics contract and known attribution gaps to the roadmap. | KEEP — prevents scheduled events from being counted as held showings. |
+| 293 | `669fcc3e1253f440937b07aa07d86c42523e1c7c` | Links the analytics companion to the showing domain contract. | KEEP — complementary domain/analytics documentation. |
+| 294 | `a863adeb030f7e27cc416c63979e74ecdda15d6d` | Defines a minimal candidate CRM extension for showings. | KEEP AS DESIGN BASELINE — implementation is separately recorded in positions 301 onward. |
+| 295 | `d90c97030180ea6e98c071ff73a647fb2ebc0626` | Adds the minimal CRM showing design to the roadmap. | KEEP — explicit warning not to reinterpret legacy `meetings_logged`. |
+| 296 | `567a1a28a6c0787467d714fd20d95cf1e29a3d2d` | Defines proposed showing permissions and state transitions. | KEEP AS DESIGN BASELINE — later implementation changes and source state must govern. |
+| 297 | `7b93799b33a811739712fc69dd124906b8a553f7` | Freezes responsible-agent reassignment at appointment start. | KEEP — preserves event-time accountability. |
+| 298 | `75b0566add19395197d2e60a68f452e546c8dae7` | Records the permission contract in the roadmap. | KEEP — later implementation slice remains unaccepted. |
+| 299 | `a32dbe53de7258c38909efc0c928ada24a5ea0ce` | Defines PostgreSQL integrity and command constraints for migration 054. | KEEP AS DESIGN BASELINE — migration exists in deferred storage, not active migration set. |
+| 300 | `2a6eede161dbeca2eacafeb5e464dd7aac367c73` | Links the PostgreSQL contract to the roadmap and marks it unexecuted. | KEEP — design/source presence is not migration acceptance. |
+
+**Batch result:** retain the analytics, permission and database contracts as design evidence. They are not runtime acceptance, and the proposed KPI/analytics layer remains unaccepted.
+
+### 13.1DX — Showing migration and backend implementation (global PR #151 positions 301–310)
+
+**Scope:** Compare API page 3 positions 301–310. Ten consecutive single-parent commits.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 301 | `ec92a2e4df7009459199ffb5cc7367d66dedd53e` | Adds migration 054 for event purpose, responsible agent, attendance result and event-linked interaction integrity. | KEEP / DEFERRED — current main stores it at `sql/deferred/pr151/054_crm_showing_integrity.sql`; it is not in active migrations 001–025. |
+| 302 | `646ea9d8390b8130ddb1c2fd8b8371a3abacef44` | Extends calendar repository reads and creation with showing purpose and accountable agent. | KEEP SOURCE — current-main calendar repository contains showing support; runtime not accepted. |
+| 303 | `b81cfb5272eb9a9e888bdd660c6507418cebd344` | Adds event-linked client reaction to the existing interaction/task transaction. | KEEP SOURCE — event identity and same lead/contact constraints require deferred migration 054. |
+| 304 | `cb5918733cdbc9458960c0fff48d4f1c0d0d8fc2` | Requires an active agent for a linked showing reaction. | KEEP SOURCE — security constraint; acceptance not run. |
+| 305 | `4e555dc459562248765a97c45734d860a00cb6f9` | Registers named calendar create/update/assign/attendance actions. | KEEP SOURCE — action policy exists in source; HTTP/runtime acceptance not run. |
+| 306 | `7f9614aaa6202ea3368e7056fe9cf29cdfe3c48a` | Exposes showing creation, attendance and linked-reaction commands through CRM HTTP. | KEEP SOURCE — code presence does not establish route acceptance. |
+| 307 | `2fdc5681c3c7be91290820266deb5d2124bf5001` | Commit message records calendar subresource route normalization; API returned no changed-file patch. | TRACE / NO CONTENT DELTA ESTABLISHED — retain commit provenance; do not infer a source change from its message alone. |
+| 308 | `2858670351a3dbd4c4548eab5bce5c38a6aea5c8` | Fixes attendance replay idempotency and preserves generic meeting filters. | KEEP SOURCE — idempotency behavior requires tests that remain NOT_RUN. |
+| 309 | `e0c1bb0b7acd4d766d66a1aa39971026f05a2416` | Corrects attendance and attendee-response route matchers. | KEEP SOURCE — route code is present; HTTP acceptance not run. |
+| 310 | `fbaabfe886ac4cc5a1c320fc4caf8d252fd3c576` | Enforces event-time showing transitions and attendance replay scope; includes responsible agent in attendees. | KEEP SOURCE — source exists, but active DB migrations do not include 054/057. |
+
+**Cross-check against current main:** PR #151 itself is CLOSED / NOT MERGED (closed 2026-12-13); PR #152 was merged into the feature branch, not directly into main. Nevertheless, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880` is an ancestor of current main: compare `main...HEAD` reports zero commits ahead on the PR head and 4,347 behind. The current-main tree contains the showing repository/HTTP source, while migration 054 is deliberately under `sql/deferred/pr151/`. Therefore classify source presence and migration activation separately; do not call PR #151 merged or treat migration 054 as active.
+
+### 13.1DY — Showing action permissions, timing, idempotency and implementation checkpoint (global PR #151 positions 311–320)
+
+**Scope:** Compare API page 3 positions 311–320. Ten consecutive single-parent commits.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 311 | `a2c8d619b9328cf68fe92c306ccc1c5d1f4d7709` | Adds named actions for calendar completion and cancellation. | KEEP SOURCE — action policy is present; not runtime-accepted. |
+| 312 | `f613f8ca0aa8afd3a18e1839dc6aae639dc2c2a1` | Enforces named completion/cancellation actions in the HTTP adapter. | KEEP SOURCE — HTTP action gate requires acceptance tests. |
+| 313 | `778b9136defe16002099764a24be2b033066e054` | Requires linked showing window to have ended before recording client reaction. | KEEP SOURCE — time-boundary rule. |
+| 314 | `244a05a659daabe325a1288616320bbe5e690489` | Uses PostgreSQL `clock_timestamp()` for the showing-end check. | KEEP SOURCE — avoids application/database clock skew. |
+| 315 | `02c5d091a9e23d05495b2d0c7d857dfc9a20cb01` | Adds a DB constraint preventing accountable-agent data on generic meetings. | KEEP / DEFERRED — constraint is in migration 054 under `deferred/pr151`. |
+| 316 | `c2d35050609cca338fae2213ff1891f2c49fa3d4` | Makes replay of the same attendance result idempotent before checking the stale version. | KEEP SOURCE — test replay and correction paths before acceptance. |
+| 317 | `6c89b2b7651014e780e13d885775e6a82245172b` | Maps duplicate linked-reaction uniqueness conflicts to a specific HTTP 409. | KEEP SOURCE — requires the deferred partial unique index. |
+| 318 | `78cc98a7b1d04ddd94c9f704634a661f2b2cfa38` | Audits attendee membership changes and includes the responsible agent. | KEEP SOURCE — audit semantics retained; not runtime-verified. |
+| 319 | `5c7c852d4b9a2bbf4f08ae5f0b15be3067b83e0c` | Creates the showing implementation-slice record and its verification limits. | KEEP — authoritative implementation-scope evidence; migration not applied. |
+| 320 | `a18a0756172c56eaf980963f92d4536d050abb28` | Updates roadmap to record the showing implementation slice. | KEEP — source-written / not runtime-verified remains the correct status. |
+
+**Batch result:** retain the minimal showing implementation, but preserve the gate: migration 054 is deferred; UI, analytics and inventory association are separate later slices; no tests, database, browser or deployment acceptance is claimed.
+
+### 13.1DZ — Showing implementation reconciliation and donor boundary (global PR #151 positions 321–330)
+
+**Scope:** Compare API page 3 positions 321–330. Ten consecutive single-parent commits.
+
+| Position | Commit | Purpose | Disposition |
+|---:|---|---|---|
+| 321 | `5896c5ae6b4157d41006f98c1d6b6229d7467f89` | Changes the PostgreSQL showing contract from proposal to implemented-in-branch, unapplied. | KEEP — implementation status is accurately bounded. |
+| 322 | `d4d11f9432f8ebdf4a59847b592aeb203fc45eed` | Updates showing permission contract to implemented-in-branch; UI/analytics remain deferred. | KEEP — preserves the implementation boundary. |
+| 323 | `a32a3d5ec1b80914325270e9e4f0ff9cbd8a1cd4` | Moves showing authorization checks after idempotent replay handling while retaining event identity validation. | KEEP SOURCE — subtle transaction/authorization ordering; requires tests. |
+| 324 | `8c04d92ea94c22ae3e370287a7486437ab9bfc7c` | Adds a newly assigned responsible agent to internal attendees. | KEEP SOURCE — calendar repository behavior. |
+| 325 | `1ebf1d8462500e9f13a7ba4b0736400b2720e208` | Aligns migration rollout language with the authored but unapplied migration. | KEEP — no migration execution authorized. |
+| 326 | `602669b0fbaa7e4c24ab2e5f499e995072451736` | Reorders implementation steps and marks server-side subset implemented while UI/analytics remain deferred. | KEEP — status clarification. |
+| 327 | `b8115ccfcf907077fd66dd1695dc0a219ad6f8c9` | Adds a donor alignment audit for Twenty and Topnlab. | KEEP — evidence boundary distinguishes official Twenty source/docs from public third-party Topnlab extracts. |
+| 328 | `921a98bf3d9dbc0a96bdd59cda9a60cbadebd592` | Links donor findings into the roadmap. | KEEP — roadmap cross-reference. |
+| 329 | `03caa4303010c1ff6830e3f0f22021ceb35224c5` | Corrects donor audit: Twenty is a pattern donor, not a runtime/codebase dependency; adapt independently. | KEEP — licensing and architecture boundary. |
+| 330 | `01cddcb50ce8510dff42223300c71874620abc4e` | Aligns roadmap with the approved Twenty transfer boundary. | KEEP — no Twenty runtime/package dependency or AGPL source copying. |
+
+**Batch result:** preserve the donor audit and the implementation evidence. The custom Event Core is not itself a violation of the donor strategy; scope risk is overbuilding generic workflow infrastructure without a concrete agency use case.
+
+### 13.1EA — First-response SLA and post-showing notification slices (global PR #151 positions 331–340)
+
+**Scope:** Compare API page 3 positions 331–340. Ten consecutive single-parent commits.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 331 | `7be73dab850126729e78cab32e2062f8da9d3ffc` | Selects first-response SLA inbox alert as the first useful automation; rejects a duplicate overdue-task workflow. | KEEP — fixed business rule, no generic workflow engine required. |
+| 332 | `8bc2248db559163de07c5217f5a9df13178c8965` | Records the automation scope decision in the roadmap. | KEEP — product-first scope control. |
+| 333 | `1b2467c67680d31badfd73dbac60925559792789` | Adds a derived first-response SLA notification query using the existing policy and read receipts. | KEEP SOURCE — current-main notification repository contains `first_response_sla`; tests not run. |
+| 334 | `74cf7d57d682c5710d9604591fa7da61f170e493` | Records the implemented inbox projection and its scope. | KEEP — explicitly static-review only. |
+| 335 | `3c057492185963e9a57aaa9c5e7ed24dfa484285` | Updates the roadmap from scope decision to implementation checkpoint. | KEEP — status alignment. |
+| 336 | `ad16fa26c6dd9648e61a2b15ad25169c115076b4` | Defines the minimum first-response SLA slice and clarifies it is read-time projection, not scheduled push. | KEEP — no automatic client contact, task creation or reassignment. |
+| 337 | `001c0561e8f5fb7c2ad024557135da6cb02e4807` | Records the first concrete agency automation and explicitly rejects unnecessary workflow-runner machinery. | KEEP — existing policy/read-model path is smaller. |
+| 338 | `36463dcb918358e32a1c14cbedbcc59631c5de2e` | Adds first-response SLA to donor alignment evidence. | KEEP — no generic workflow runtime needed for this fixed alert. |
+| 339 | `fccc8669a9bcd99bf3f3fe12744aebac6f5e5c48` | Adds derived notifications for overdue showing completion, missing attendance and missing post-showing follow-up. | KEEP SOURCE — current-main notification repository contains these query projections; migration/task prerequisites remain deferred. |
+| 340 | `95b0006df7347ef0ef593ea9fdacd33e04a8ca21` | Defines the minimum post-showing follow-up path using calendar events, interactions, tasks and read receipts. | KEEP — no new workflow aggregate, scheduler or queue; implementation acceptance remains NOT_RUN. |
+
+**Current-main cross-check:** `crm-notification-repository.mjs` contains the first-response and three showing-follow-up projections. Migrations 054 and 055 remain under `sql/deferred/pr151/`; the active migration tree remains 001–025. The source projection is therefore not proof that the database contract is active or that the notifications run successfully.
+
+**Batch result:** retain the fixed first-response and post-showing inbox signals as source-present, unaccepted capabilities. Do not create a task-overdue workflow, scheduler, external message or duplicate workflow engine for these read-time projections. No tests, Actions, runtime, browser, database, migration or deployment were executed.
+
+**Next chronological action:** classify global PR #151 commit positions 341–350 from Compare API page 3.
