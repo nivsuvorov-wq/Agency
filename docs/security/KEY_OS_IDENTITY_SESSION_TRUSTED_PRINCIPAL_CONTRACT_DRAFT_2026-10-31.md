@@ -285,3 +285,8 @@ Remaining operational/security gates include numeric idle/absolute session lifet
 No tests, GitHub Actions, package installation, server, browser, PostgreSQL, migration, S3, ClamAV or deployment were run. All tests remain authored/not-run unless separately proven otherwise. Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 This correction supersedes any implication in the historical proposal that logout/revocation or browser CSRF restoration is currently wired. The owner-approved D-03/D-04 decisions remain in force; this is a source-composition correction, not a policy change. Keep the earlier MFA-mandatory text only as historical provenance; the later owner decision defers MFA for every first-slice role.
+
+
+### Additional current-main lifecycle gap — 2026-12-24
+
+The owner-approved administrator-provisioned/employee-activation model is not yet a connected application workflow. Credential repository/runtime, manager provision/issue handlers, public activation/reset handler and email-relay adapters are source-present with tests, but active `server.mjs` / `http-server.mjs` do not compose or dispatch them; Local Admin BFF/UI has no employee panel or credential endpoints; no relay is provisioned. Migration 014 is present in the active manifest but unapplied/unaccepted. Do not mark provisioning, activation, reset, delivery, deactivation or offboarding complete. The native identity decision remains approved; implementation is PARTIAL SOURCE / NOT MOUNTED / NOT ACCEPTED.
