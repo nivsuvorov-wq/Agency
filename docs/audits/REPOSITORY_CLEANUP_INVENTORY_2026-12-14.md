@@ -8721,3 +8721,34 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - No source, SQL, migration, package dependency, query, UI, metric, permission, policy, data, PR, branch, ref, credential or deployment resource was changed. No object was deleted.
 - No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, export or deployment was executed.
 - Product status remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; RC-0.3 remains DEFERRED BY OWNER.
+
+
+## 13.1G100. Audit-read boundary, database immutability and data lifecycle — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the audit-event model, read/export access, data retention/deletion and dormant attachment lifecycle against current-main first-slice composition and owner-approved scope. Static documentation and source-map review only; no database or operational access.
+
+| Area | Evidence and current disposition |
+|---|---|
+| Canonical employee audit ledger | Main migration 005 creates `key_audit_events`; migration 006 adds database triggers rejecting UPDATE, DELETE and TRUNCATE. This is a useful append-only guard, not an absolute immutability guarantee: a table owner/superuser can alter privileges or disable triggers. |
+| Database privilege boundary | AP-01 remains open. The inspected deployment evidence does not establish a restricted runtime DB role, separate migration owner/credential, inherited/default privilege review or direct-SQL negative probes using deployed credentials. Do not claim production-grade audit immutability from triggers alone. |
+| Audit read access | Current first-slice BFF/HTTP inventory is limited to 15 explicit CRM route patterns. No audit-reader or audit-export route is present in that surface. Audit rows being written by commands does not grant agents/managers a read capability. Audit read/export remains unimplemented and deny-by-default; any future reader needs an explicit role, entity scope, field projection, pagination, purpose and export control decision. |
+| Audit payload minimization | Existing contracts distinguish business history, technical audit and integration delivery. Audit JSON must not become a copy of notes, contact PII, credentials, signed URLs, file bytes or unrestricted free text. Historical candidate paths that include wider payloads are not current-main read/export authority. |
+| Coverage | Audit writes exist in selected source paths and migrations, but the existence of the ledger does not prove that every critical mutation is audited or that every audit write is transactionally coupled. Treat coverage as partial until each active command is traced and accepted. |
+| General data retention | No approved global retention schedule, legal-hold policy, archival/export procedure, purge schedule, deletion SLA or accountable retention owner was established in the reviewed current-main evidence. Append-only audit triggers do not define a retention policy. |
+| CRM archive and hard deletion | Current relational-integrity review states archive is not implemented in the first slice. Lead/contact hard deletion is constrained by history references; do not treat hard deletion as archive or infer a general erasure workflow. |
+| Attachments | Attachment repository/storage/scanner materials remain dormant reusable implementation material. Current first-slice runtime/HTTP/BFF/UI do not expose attachment operations; attachment migrations remain deferred and storage/scanner are not provisioned. Do not describe the candidate attachment lifecycle as an active product capability. |
+| Attachment deletion semantics | Candidate repository source describes a soft-delete tombstone and best-effort object cleanup, with a specific signed-contract evidence reference guard. Failed object cleanup has no verified active reconciliation worker. This is not a general retention schedule, not proof of commission-evidence protection on active main, and not an active user-facing deletion feature. |
+| Sensitive documents | Preserve the data-minimization boundary: do not collect passports, bank statements, income proofs or other highly sensitive files merely because a developer requests them. A specific purpose, lawful basis, minimum data, access scope, controller/processor allocation and retention/deletion decision are prerequisites. |
+| Import/export | No general-purpose CRM import/export or erasure/export workflow is established in the first-slice surface. Broad export remains deny-by-default and outside first-slice scope. |
+
+### Disposition
+
+- **KEEP** the canonical audit schema and append-only trigger migrations as source-level safeguards; do not overstate them as sufficient against privileged DB operators.
+- **KEEP / UPDATE AS NEEDED** the relational-integrity, D-05 and route/action documents as historical or policy evidence, while current-main addenda control route availability.
+- **DEFER** audit reader/export, global retention and erasure workflows until explicit owner policy and a bounded route/data contract exist.
+- **KEEP DORMANT** attachment source and deferred migrations; do not activate or delete them during this inventory.
+- **NO DELETE**: no object was removed and no policy was inferred.
+
+### Verification boundary
+
+The current-main route inventory and current-main addenda were re-read alongside the audit append-only, relational-integrity, D-05, route/action and Phase A readiness documents. The audit reader/export route is absent from the enumerated first-slice route surface; attachment routes are explicitly excluded from the current first-slice BFF/HTTP pair. Static evidence only. No tests, Actions, runtime, browser, PostgreSQL, migration, DB-role probe, export, erasure, backup, storage, scanner or deployment was executed. No source, SQL, manifest, config, credential, policy, PR, branch or ref was changed.
