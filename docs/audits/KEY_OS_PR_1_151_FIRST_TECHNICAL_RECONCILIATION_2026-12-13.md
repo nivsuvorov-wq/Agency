@@ -4,6 +4,8 @@
 **Repository:** `nivsuvorov-wq/Agency`  
 **Status:** investigation checkpoint; no runtime code imported by this report.
 
+> **HISTORICAL SNAPSHOT NOTICE (2026-12-24):** This is a bounded technical sample audit from 2026-12-13, not the current repository inventory or work order. Its statements that selected auth/CRM additions are absent from main and that PR #158 remains the active integration attempt predate the four-parent octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`, which made the PR #151, PR #160 and PR #168 heads direct parents of main. PR metadata, parent ancestry and surviving file content remain distinct; this notice does not claim every path from those branches survived in the merge result. Use Release Control §3C and `REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` for current status. Preserve this document as historical evidence; do not treat its sampled comparisons as a complete PR/branch inventory.
+
 ## Findings confirmed against GitHub refs and file blobs
 
 ### 1. Some merged PRs are already in main
