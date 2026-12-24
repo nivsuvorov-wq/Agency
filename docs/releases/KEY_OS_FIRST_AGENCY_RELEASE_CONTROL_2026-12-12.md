@@ -2018,3 +2018,19 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only update to Release Control. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR merge/closure, branch deletion or ref rewrite. |
 | Next action | Continue ascending with PR #57 and subsequent PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #57 complete: 2/2 commits)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory/reconciliation against current main; merged PR #57 Node.js compatibility matrix. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `cb8212a84bb01e58874122b3a5646461e48a7f3e`. |
+| Completed | Added §13.1G15 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying both PR #57 commits and its one-file workflow diff. |
+| PR #57 | MERGED 2026-10-31 at `7d24de71081f8970d049390e4ae9e410f33f51a5`; 2 single-parent commits; one changed path; merge commit is an ancestor of current main. |
+| Current-main state | Node 22.23.4 / 24 / 26 matrix remains in the source-tree, Local Admin PostgreSQL 16 and Event Core PostgreSQL 16 jobs; current main expanded the matrix to two additional jobs. All seven active workflows remain read-only in their permissions. |
+| Historical CI evidence | PR #58 records run `41245380978` as 12/12 success. This is historical and does not certify current source or production readiness. |
+| Acceptance | Static PR/Compare API, merge ancestry, current-main workflow inspection only. No tests, Actions, package installation, database, migration, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
+| Next action | Continue with PR #58, then proceed ascending through subsequent PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
