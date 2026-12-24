@@ -4434,3 +4434,17 @@ The G175 final inventory baseline was fefa06fff0c05d2a3fae48bdf6ded015535ceb89. 
 | Next active item | BRANCH-SYNC-01 — reconcile the three main-based candidates (#209 donor reconstruction, #192 Buyer Matching hardening, #180 migration-ledger foundation) against current main, starting with the smallest bounded source diff and preserving every original head. Then resolve the dependent #181–#204 stack as one chain and #196 separately. Keep RC-0.3 DEFERRED BY OWNER. |
 
 G176 boundary: this checkpoint refreshes the synchronization baseline; it does not claim that branches are already synchronized or that any PR is merge-ready. Product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G177: post-G176 current-main comparison refresh)
+
+| Field | Current record |
+|---|---|
+| Main baseline | bfbfb8616c4b942c2bcbfc5791373603654f56d3. This is the main HEAD after five G176 documentation-only commits (a996d25, d15a4e5, 7211974, b549250, bfbfb86); no application-source path changed in those commits. |
+| Branches and PRs | Live inventory remains 233 unique branch refs and 199 PRs (139 merged, 47 closed-unmerged, 13 open; all 13 open Draft). All current branch names remain represented in the branch register; 232 non-main branch tips match the last complete per-ref SHA table. All 13 open PR head refs match their current branch tips. |
+| Current main-based comparisons | #209 9 ahead / 1,438 behind (7 changed files); #192 5/1,672 (8 files); #180 6/1,672 (2 files); #204 224/1,672 (58 files); #196 115/1,687 (38 files). All are divergent from main. #196 is separately 12 ahead / 64 behind its current base branch #187 and remains DIRTY. |
+| Merge/rebase decision | No PR is a safe fast-forward. #209 remains blocked by five duplicate catalogue repository declarations; #192 and #180 remain untested donors; #204 is a dependent AP-01 deferral stack, not a standalone merge; #196 remains dirty against its moving base. Preserve all heads and dependencies. |
+| Action boundary | This is a fresh compare-only refresh after G176 documentation commits. No branch/ref/PR update, merge, close, force-push or deletion; no tests/Actions/Node/PostgreSQL/database/migration/runtime/browser/deployment. |
+| Next active item | BRANCH-SYNC-01 remains active: reconstruct #209's intended non-duplicated donor changes on current main, preserve original #209 head, then reconcile #192 and #180. Do not start RC-0.3. |
+
+G177 confirms that the G176 document updates changed only documentation and did not reduce the divergence of any open candidate. Repository synchronization remains incomplete.
