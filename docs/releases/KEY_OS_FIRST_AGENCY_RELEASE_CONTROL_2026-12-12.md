@@ -1289,3 +1289,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/blob/document/live-PR inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 701–710 from Compare API page 70, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 36)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Canonical mapping | §13.1FC controls the page-to-position sequence. Page 70 = positions 691–700; page 71 = positions 701–710. Verify the exact ordered SHA list before using a page number. |
+| Last completed step | Classified global PR #151 positions 691–700 in §13.1FK. Positions 681–690 are in the preceding §13.1FJ checkpoint. |
+| Evidence examined | Compare API page 70; all ten commit diffs; current-main PR inventory/roadmap/handoff docs, lifecycle repository/tests, Local Admin app, CRM HTTP/runtime, active migration manifest and deferred migrations 061/066. |
+| Changes made | Added §13.1FK to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Handoff lifecycle states and repository unit tests are present in main, but migration 061 is deferred, schema test is absent, API route and Local Admin UI are not integrated. A cross-PR design conflict remains between lifecycle statuses, audit-ledger handoff events and PR154's three-table document register migration 066; registration semantics remain unresolved. |
+| Dispositions | Keep source-level handoff rules; defer schema/API/UI activation; reconcile the V1 model and registration meaning before migration. Keep live PR metadata instead of stale hard-coded counts. |
+| Verification | Static source/diff/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 701–710 from Compare API page 71, using §13.1FC mapping. Continue through 717 without restarting prior audits. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
