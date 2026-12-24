@@ -9592,3 +9592,30 @@ The provider webhook is a real mounted Event Core path with HMAC verification an
 **Disposition:** KEEP the signed webhook source as a bounded ingress primitive; UPDATE the catalog, README and end-to-end audit with current route and policy boundaries. Provider integration remains **PARTIAL / NOT_ACCEPTED**; buyer intake remains **SOURCE_MOUNTED / NOT_RELEASE_ACCEPTED**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
 
 **Inventory integrity note:** duplicate/out-of-order G123, G125 and G128 identifiers remain from prior entries; existing records are preserved. This entry uses the next unoccupied identifier, §13.1G132, after voice review §13.1G129 and contact identity review §13.1G131.
+
+
+## 13.1G133. Contact detail, collection/search and edit routes — current-main Event Core/BFF/UI parity (2026-12-24)
+
+**Scope:** reconcile the current CRM HTTP contact routes, contact-scope repository, Local Admin BFF/UI, route/caller matrices and implementation catalog. Static source/document review only.
+
+| Capability | Current-main evidence | Disposition |
+|---|---|---|
+| Agent contact detail | `GET /api/crm/contacts/:id` exists in Event Core only. It delegates to `getContactForAssignedLead`, requires an active agent and at least one lead assigned to that agent, and returns ID/name/phone/email/timestamps. | **EVENT_CORE_ONLY / AGENT_SCOPED**. |
+| Contact collection/list/search | `GET /api/crm/contacts` returns 404; no list/search repository or route is composed. | **NOT_IMPLEMENTED**. |
+| Local Admin BFF | No contact-detail, contact collection or contact-search allowlist pattern. | **NOT_EXPOSED**. |
+| Local Admin UI | app.js has no contact route caller or dedicated contact workspace; contact fields are rendered within an agent's assigned lead detail. | **EMBEDDED LEAD DETAIL ONLY**. |
+| Manager contact access | Manager lead projections omit contact ID and contact PII; no manager contact-detail route is available. | **NOT_AVAILABLE / LEAST-PRIVILEGE BOUNDARY**. |
+| Contact edit | `crm-record-command-repository.mjs::updateContactDetails` exists but is not composed into first-slice runtime and has no HTTP route. | **SOURCE_ONLY / NOT_MOUNTED**. |
+| Route contract matrix | Already states Event Core contact detail is not in BFF; contact collection is 404; broad contact writes are absent. | **KEEP / CURRENT-MAIN BOUNDARY PRESENT**. |
+| UI/BFF caller matrix | Current-main section says no contacts/records/contact-leads callers or dedicated contact workspace; branch-era contact search/generic record claims are historical. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Main Implementation Catalog | Added explicit current-main route/UI boundary and dispositions for detail, list/search, edit and manager access. | **UPDATED**; commit `111d932c007e75cad9d5bb418c8d22c716e59c43`; blob `3081dc83a2b45fb346b1766dd1a4c85477ae30cd`; re-fetched and verified. |
+
+### Consolidated disposition
+
+The current design exposes only an agent-scoped contact detail primitive directly on Event Core; it is not reachable through the Local Admin BFF/UI as a standalone feature. The first-slice UI already displays contact fields within an assigned lead, while manager views deliberately omit them. Contact collection/search and contact editing are not current-main capabilities. Preserve these boundaries; do not broaden BFF/API access merely because a repository or historical feature-branch route exists.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, runtime, browser, database, migration or real contact data was used. No source, schema, route, BFF, UI, role policy, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP the existing agent-scoped contact-detail primitive and route/caller matrices; UPDATE the main implementation catalog. No standalone contact workspace or manager contact endpoint is authorized by this inventory. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+**Inventory integrity note:** duplicate/out-of-order G123, G125 and G128 identifiers remain from prior entries; existing records are preserved. This entry uses the next unoccupied identifier, §13.1G133.
