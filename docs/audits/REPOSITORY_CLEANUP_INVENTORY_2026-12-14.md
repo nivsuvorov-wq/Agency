@@ -7615,3 +7615,79 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge metadata/ancestry and current-main recursive tree/blob comparisons for PRs #101–#110. All ten PRs are CLOSED / MERGED and contain 64 single-parent commits. Historical CI evidence is noted only from PR records; no tests or Actions were run or rerun in this inventory. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, workflow, config, PR, branch or ref was changed.
 
 **Batch result:** PRs #101–#110 are reconciled. Every changed path is present on current main; exact and evolved blobs are identified above. Continue with PR #111.
+
+
+## 13.1G62. PR #111 — CFO snapshot v1 and 60-test status documentation (2026-12-24)
+
+- PR #111: CLOSED / MERGED; two single-parent documentation commits and two paths. Merge `f5d8db563475a31d3d42734ab923f744c442e157` is an ancestor of current main.
+- Updates the app README and rebuild spec to record snapshot v1 and the 60-test checkpoint, while retaining the parser's no-persistence/no-network boundary.
+- Both current paths are evolved. PR records historical Actions run #46 as 60/60 tests passed with esbuild bundle validation successful; this inventory did not rerun it.
+- **Decision: KEEP** current evolved documentation; the snapshot is still a test exchange format, not a production import path.
+
+## 13.1G63. PR #112 — distinguish unavailable CFO data from zero (2026-12-24)
+
+- PR #112: CLOSED / MERGED; three single-parent commits and three paths. Merge `e0a075ea0739cf9ab4b9fd50dd2f0939d0adfd32` is an ancestor of current main.
+- Changes the view model/panel so empty or unsupported evidence is unavailable (`null`), not a misleading zero; partial receivables are withheld from aggregate totals when any deal requires review. Adds explicit no-record/no-confirmed-basis/not-calculated states and tests.
+- Current panel is evolved; view-model and view-model tests are exact PR blobs. All paths remain present.
+- PR records historical Actions run #48 as 62/62 tests passed and esbuild validation successful. **Decision: KEEP**; no production data source is connected.
+
+## 13.1G64. PR #113 — CFO no-data safeguards and 62-test status (2026-12-24)
+
+- PR #113: CLOSED / MERGED; two single-parent documentation commits and two paths. Merge `0ba591db788c857ee7c23cb59e61c5538ed4883a` is an ancestor of current main.
+- Updates app README and rebuild spec with no-data states, protection against presenting partial receivables as complete totals, and the 62-test checkpoint.
+- README is an exact PR blob; rebuild spec is evolved. Both paths remain present.
+- **Decision: KEEP** current evolved spec and README; the status is documentation of safeguards, not proof of complete-period source reconciliation.
+
+## 13.1G65. PR #114 — snapshot-period completeness warning (2026-12-24)
+
+- PR #114: CLOSED / MERGED; two single-parent commits and two paths. Merge `857253490d7a3745ce43f24f67cd654214715617` is an ancestor of current main.
+- Adds a panel warning that displayed snapshot totals cover only supplied rows, not necessarily a complete period, and requires a future reconciliation attestation with author/date in the data contract. The no-confirmed-cash state remains explicit.
+- Panel blob is exact; data-contract blob is evolved. Both paths remain present.
+- **Decision: KEEP** the completeness warning and attestation gate. A valid snapshot's schema/shape does not prove that the underlying export is complete.
+
+## 13.1G66. PR #115 — draft CFO data-source architecture decision (2026-12-24)
+
+- PR #115: CLOSED / MERGED; three single-parent documentation commits and two paths. Merge `d8ee4bcc2230b27e3986c7f727b6e93e448989c5` is an ancestor of current main.
+- Adds a draft comparison of Event Core Finance bounded context, separate backend, external accounting system and temporary file exchange, including data/security/operational gates. The proposal recommends avoiding a third backend and considering Finance inside Event Core only after security gates.
+- Both current paths (decision draft and finance README) are evolved. The decision remains DRAFT / NOT OWNER-APPROVED and is superseded as the governing direction by owner-approved PR #116.
+- **Decision: KEEP AS HISTORICAL DESIGN PROVENANCE; do not treat as current architecture authority.**
+
+## 13.1G67. PR #116 — owner-approved unified CRM and Finance domain (2026-12-24)
+
+- PR #116: CLOSED / MERGED; three single-parent documentation commits and three paths. Merge `be4948cbfdf571a9d830debe9bbec4401767386b` is an ancestor of current main.
+- Records the owner-approved direction that CRM and Finance are bounded contexts in one KEY OS/Event Core backend/API/PostgreSQL host, with one migration owner, shared canonical CRM IDs and audit/idempotency boundaries, separate Finance permissions, and CFO Cockpit as UI/read model. It explicitly separates management finance from statutory accounting/tax reporting and defines phased delivery.
+- Current architecture decision is evolved; the superseded data-source draft remains exact; finance README is evolved. All three paths are present.
+- **Decision: KEEP** the owner-approved architecture decision as authority. It does not activate CRM routes, create production tables, authorize production migrations or establish tax/accounting policy.
+
+## 13.1G68. PR #117 — canonical CRM deal entity proposal (2026-12-24)
+
+- PR #117: CLOSED / MERGED; one single-parent documentation commit and one path. Merge `ce736e31b0492d377b0f9ec4cf94f9eb479dfc87` is an ancestor of current main.
+- Proposes the canonical `key_deals` booking entity: one confirmed booking per deal, one lead may yield multiple deals, deal links to one lead/contact and immutable booking-agent identity; Finance would reference the same deal ID. The proposal explicitly separates owner-approved compensation rules from proposed cardinality/lifecycle choices.
+- The contract document is present with an evolved current-main blob. **Decision: KEEP** the proposal as provenance, but note it is superseded by the owner-approved contract in PR #118.
+
+## 13.1G69. PR #118 — owner-approved canonical deal entity and migration 011 (2026-12-24)
+
+- PR #118: CLOSED / MERGED; eight single-parent commits and five paths. Merge `688aba7d3e7f4d595737ca46b04dc10902f18e2d` is an ancestor of current main.
+- Records owner approval of the canonical booking model and adds candidate migration `011_crm_deals.sql` for `key_deals`. The migration enforces lead/contact pairing, one-to-many lead/deal cardinality, immutable booking-agent and creator identities, actor-scoped idempotency, append-only identifier-only `deal.booked` audit event in the same transaction, and immutable confirmed deal rows. Adds PostgreSQL acceptance and schema tests.
+- Current-main comparison: migration 011 and schema test blobs are exact; deal PostgreSQL assertions, acceptance harness and contract document are evolved. All five paths are present.
+- The current candidate `migrations.manifest.json` explicitly includes `011_crm_deals.sql`; this is candidate manifest membership only, not proof of execution against a production database. No HTTP route is mounted and no production migration was run.
+- **Decision: KEEP** current migration, contract and tests as candidate implementation; preserve the production/route activation gate.
+
+## 13.1G70. PR #119 — guarded canonical deal-creation repository command (2026-12-24)
+
+- PR #119: CLOSED / MERGED; five single-parent commits and five paths. Merge `54355cae9c8758bfdf1bd69089d40e1d83b98427` is an ancestor of current main.
+- Adds internal `deal-repository.mjs`: transactionally resolves contact from the locked canonical lead; locks/revalidates actor, lead and booking agent; requires an injected fail-closed `authorizeCreateDeal` policy; uses actor-scoped advisory locking and payload comparison for idempotent retries; writes through the migration 011 audit trigger. Adds unit and isolated PostgreSQL tests and documents migration/command ordering.
+- Current-main comparison: repository module and repository unit test blobs are exact; server README and PostgreSQL assertion/acceptance harness are evolved. All five paths are present.
+- **Decision: KEEP** the guarded repository capability. It is an internal command, not a mounted HTTP endpoint; no manager/on-behalf permission is granted by default and no production data is used.
+
+## 13.1G71. PR #120 — first Finance persistence slice in Event Core (2026-12-24)
+
+- PR #120: CLOSED / MERGED; thirteen single-parent commits and six paths. Merge `d169088953d217e12795a259597a4ec52b51dcae` is an ancestor of current main.
+- Adds candidate migration `012_finance_core.sql` for commission basis linked to canonical `key_deals`, expense/obligation records and actual cash movements. Enforces exact positive numeric amounts, direction and reconciliation metadata, partial reversals, actor attribution, one-way reconciliation and shared append-only audit. Expense settlement is derived from cash movements rather than a manually asserted paid flag; tests reject paid status without a linked cash movement. Adds schema invariants and disposable PostgreSQL acceptance.
+- Current-main comparison: migration 012, deal PostgreSQL assertions, finance PostgreSQL assertions and finance schema tests are exact PR blobs; server README and PostgreSQL acceptance harness are evolved. All six paths are present.
+- The current candidate `migrations.manifest.json` includes both `011_crm_deals.sql` and `012_finance_core.sql` in the active 001–025 sequence. This is source/manifest status only; PR explicitly states no HTTP routes, UI, auth wiring or production migration activation. No production DB or real customer/bank data was used.
+- **Decision: KEEP** the Finance candidate schema and tests. Do not equate candidate manifest membership with production rollout or operational finance.
+
+**Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge metadata/ancestry, current-main recursive tree/blob comparisons and targeted migration-manifest inspection for PRs #111–#120. All ten PRs are CLOSED / MERGED and contain 42 single-parent commits. Historical CI evidence is noted only from PR records; no tests or Actions were run or rerun. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, manifest, workflow, config, PR, branch or ref was changed.
+
+**Batch result:** PRs #111–#120 are reconciled. Every changed path is present on current main; exact and evolved blobs are identified above. Candidate migrations 011/012 are in the active candidate manifest but were not executed in production. Continue with PR #121.
