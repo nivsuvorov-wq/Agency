@@ -286,3 +286,11 @@ The original CRM-11 row's PARTIALLY_IMPLEMENTED label is too broad if read as a 
 - **Correct CRM-11 status:** SOURCE_PRESENT / NOT_MOUNTED / SCHEMA_NOT_ACTIVE / NO_USER_FACING_INBOX / NO_EXTERNAL_DELIVERY / NOT_ACCEPTED.
 
 Do not infer notification delivery or user-facing inbox availability from the worker handler or repository source. No source, schema, route, BFF, UI or policy was changed.
+
+## Current-main workflow and notification capability evidence correction — 2026-12-24 (G125)
+
+- **Workflow trigger coverage:** the five registry event types have audit-row writes, but manual lead, CRM interaction/task and lead-assignment repositories do not append transactional outbox rows. Set trigger delivery to **AUDIT_EVENT_SOURCE_PRESENT / OUTBOX_APPEND_NOT_WIRED**. The only other source outbox call is in unmounted showing-feedback code, dependent on deferred migrations 040/064. No current runtime calls `enqueuePending`; no workflow dispatch/execute handler is registered.
+- **Notification inbox:** source projection covers assignment/task, workflow, calendar, SLA and showing signals, but executes all query branches together and references deferred schema 030/031/032/035/036/054. It is not composed, routed or UI-wired. Status remains **SOURCE_PRESENT / NOT_MOUNTED / SCHEMA_INCOMPLETE / NOT_ACCEPTED**.
+- **Calendar reminders:** calendar repository contains direct queue enqueue on create/update for 24h/1h reminders, but current first-slice runtime does not compose it and HTTP/BFF do not expose calendar routes. Worker handler only writes deduplicated in-app rows against deferred 035/036 schema; external delivery is **NOT_IMPLEMENTED**.
+
+Active migration manifest remains 001–025. These are source-evidence corrections, not approvals to mount routes, apply deferred migrations or deploy processes. No source, schema, policy, test, Actions, database or runtime was changed or executed.
