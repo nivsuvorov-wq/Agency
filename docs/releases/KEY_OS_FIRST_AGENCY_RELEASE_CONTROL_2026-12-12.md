@@ -1261,3 +1261,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 201–220, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 201–220)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `6659926a5542d61cf9c41374560a60fbc7ad495a`. |
+| Completed | Added §13.1FY to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 Compare API positions 201–220 of 336. |
+| Classification | Six exact current-main blobs: positions 207, 210, 212, 213, 214 and 219. Positions 202–206 are five verified empty commits. Other nine changed-file results are later blobs. |
+| Important technical findings | The exact-role session issuance guard is active: current password login passes the role from credential lookup into session creation. Local Admin uses a loopback-only Event Core proxy and disables demo JSON in authenticated mode. Browser login is active, but MFA UI calls remain dormant: proxy allowlist contains login only and Event Core's MFA handler returns `mfa_deferred`. |
+| Acceptance | Static commit/diff, tree/blob and source inspection only. No tests, Actions, package installation, database, migration, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #160 Compare API positions 221–240, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
