@@ -3,7 +3,7 @@
 **Date:** 2026-12-13  
 **Status:** Corrected business scope after owner clarification; detailed schema/API/UI remain design recommendations.  
 **Product boundary:** agency working with developers; first operating slice up to 10 people.  
-**Release:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+**Release label at 2026-12-13 snapshot:** INTERNAL_ONLY / NOT PRODUCTION APPROVED (historical; current repository is PUBLIC and product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY).
 
 **Current repository/product status (2026-12-24):** repository `PUBLIC`; product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The release label above is historical. The buyer-only business boundary is owner-confirmed, but detailed schema/API/UI, permissions, provider mapping, migration and acceptance remain gated as stated below. Public source does not authorize real customer data or production deployment.
 
@@ -124,4 +124,4 @@ This corrected contract supersedes the earlier draft's owner-side `sale` request
 
 The business boundary is now owner-confirmed. Exact request field vocabulary, qualification checklist, permissions, schema, API, provider mapping, migration and UI still require their respective approvals and acceptance.
 
-**Disposition:** corrected buyer-only request contract. No source/schema/API/UI/data changes. No tests, PostgreSQL, browser or CI acceptance. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+**Disposition:** corrected buyer-only request contract. No source/schema/API/UI/data changes. No tests, PostgreSQL, browser or CI acceptance. Historical release label: INTERNAL_ONLY / NOT PRODUCTION APPROVED; current product status: PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
