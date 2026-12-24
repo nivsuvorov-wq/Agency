@@ -3313,3 +3313,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, email, push or deployment. No source, schema, route, BFF, UI, policy, PR, branch, ref or data changed. |
 | Next action | Continue §3C with CRM notifications and operational reminders: inspect notification read repository query composition, event/task reminder producers, current HTTP action mounts and candidate migration chain; reconcile stale security/caller-matrix claims that notification repository is runtime-injected. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (notification route and repository composition corrected for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G124: notification repository injection, HTTP/BFF/UI availability and branch-era route matrices reconciled against current main. |
+| Notification repository | Source exists but current first-slice runtime does not construct/inject it; CRM HTTP has no notification GET/POST route. |
+| Caller / authorization matrices | Updated to mark notification/calendar route rows as historical candidate-branch evidence, not current-main availability. Caller matrix commit `26a79e5375467fb81119e0c25b3b9f5856373ffb`; route-scope trace commit `fec38d9cbf5486e7b00d0b478f4f01dd4f122272`. Both re-fetched and verified. |
+| Calendar reminders | Handler registered in worker source; schema 035/036 deferred; no mounted calendar producer/API/UI. Handler only inserts in-app DB record; no external email/push delivery. |
+| Updated inventory | §13.1G124; commit `4629e5a0f116c2df7f42dd66a0f96ab615209e6b`; blob `ea3c5b2454842083aa43a9ace2b951de2539e0c5`; re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, email, push or deployment. No source, schema, route, composition, BFF, UI, permission, PR, branch, ref or data changed. |
+| Next action | Continue §3C by reconciling notification producer and recipient semantics, task/assignment/reminder event paths, and migration dependency map. Identify which notification types have current producer evidence versus branch-only SQL/UI contracts; verify that no current first-slice event producer silently queues calendar reminders. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
