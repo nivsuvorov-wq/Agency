@@ -4881,3 +4881,47 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 591–600 classified. Keep final one-scan policy, tests, valid XLSX/ZIP checks and ClamAV contract; retain position 595 as donor-only integration work; flag the incomplete .env.example and stale roadmap statements; mark position 600 as empty. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 601–610 from Compare API page 60.
+
+
+## 13.1FC. Canonical Compare API position correction and PR #151 positions 601–610 — manager attachment review UI boundary
+
+**Index correction — authoritative mapping.** The Compare API returns ten commits per page in the inventory sequence. Page number is not itself the first commit position: page 56 = positions 551–560; page 57 = 561–570; page 58 = 571–580; page 59 = 581–590; page 60 = 591–600; page 61 = 601–610. The exact ordered SHA list, not a page label copied into a position field, is the controlling evidence.
+
+The recent checkpoint that called page 60 “positions 601–610” was off by ten. The existing §13.1FB table labelled 601–610 actually contains the SHA sequence for positions 591–600 (beginning `2a674b4` and ending `fba04f6`). It is retained as historical evidence but must be read as positions 591–600. The duplicate/misaligned blocks labelled §13.1EX and §13.1EY/§13.1EZ are not independent batches: their row SHA sequences must be interpreted against the verified global order. Canonical mapping for the attachment sequence is:
+- 551–560: `c0423f9` … `8b0981f` (§13.1EW).
+- 561–570: `c5762a1` … `48baa44` (the later block labelled §13.1EY “active-scan deletion guard…”).
+- 571–580: `3c35b7d` … `9c6917b` (the block labelled §13.1EZ and the first mixed block labelled §13.1EY).
+- 581–590: `4f45566` … `9c24409` (the latter ten rows of the mixed 571–590 block).
+- 591–600: `2a674b4` … `fba04f6` (the table currently labelled §13.1FB).
+- 601–610: `3954db8` … `2601cf9` (classified below).
+
+Do not delete the older blocks during this correction. Preserve their provenance, but use this mapping and the position-specific SHA sequence for future references. A later structural cleanup may consolidate the duplicate headings after all dependent references have been checked.
+
+**Inventory basis:** Compare API page 61, `per_page=10`, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Reviewed all ten commit records/diffs and current-main attachment repository/tests, migration manifest and deferred SQL directory, deal repository/acceptance fixture, CRM HTTP handler, Local Admin app/styles and ClamAV attachment contract.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 601 | `3954db8` | Adds manager-review lifecycle tests to the attachment repository scan test: clean scan enters pending review, manager-only decisions, note requirement for non-approval, and review does not alter malware state. | **KEEP / PRESENT IN CURRENT MAIN SOURCE TESTS.** Current-main `crm-attachment-repository-scan.test.mjs` contains the review queue and decision coverage. Test source only; not executed. |
+| 602 | `6fbe437` | Adds PostgreSQL acceptance assertions for manager-review status/audit and applies migration 059. | **DONOR-ONLY / NOT CURRENT-MAIN ACCEPTANCE.** Current-main `tests/postgres-acceptance.mjs` has no manager-review assertion or migration-059 application. The active manifest remains 001–025. Do not claim PostgreSQL acceptance. |
+| 603 | `33a25a5` | Adds attachment migrations 034, 058 and 059 to the donor deal acceptance schema. | **DONOR-ONLY / DEFERRED.** Current-main attachment migrations 058/059 remain under `sql/deferred/pr151/`; they are not in the active manifest. No migration activation is authorized. |
+| 604 | `c03d55b` | Changes donor deal acceptance fixture to require an approved attachment as signed-contract evidence. | **DO NOT ADOPT AS A PRODUCT GATE.** Current-main deal repository and deal acceptance fixture do not enforce manager review. More importantly, later donor migration 060 explicitly defines signed-contract attachment evidence as optional; the current-main ClamAV contract also says internal review does not gate signing. Preserve this commit as historical donor test evolution, not the current business rule. |
+| 605 | `77658c6` | Adds a manager attachment-review workspace to candidate Local Admin, including queue rendering, decision actions and downloads. | **DONOR-ONLY / NOT IN CURRENT MAIN.** Current-main Local Admin `app.js` has no attachment-review workspace/state; the donor panel must not be described as integrated. |
+| 606 | `b56e344` | Preserves the new documents workspace through browser history and URL state. | **DONOR-ONLY / DEPENDENT ON 605.** No corresponding documents workspace exists in current-main Local Admin. |
+| 607 | `b7d5277` | Adds responsive styling for manager review cards. | **DONOR-ONLY / DEPENDENT ON 605.** Current-main Local Admin stylesheet has no manager-review card rules. |
+| 608 | `259b233` | Adds the documents section to URL-state synchronization. | **DONOR-ONLY / DEPENDENT ON 605–606.** No current-main documents section to synchronize. |
+| 609 | `28cc375` | Adds CRM HTTP tests for manager review queue and decisions, including manager role, CSRF and strict-payload checks. | **DONOR-ONLY / NOT CURRENT-MAIN HTTP CONTRACT.** Current-main `crm-http.mjs` does not accept an `attachmentRepository` and has no review-queue or review-decision route. Do not count the donor tests as current-main route coverage. |
+| 610 | `2601cf9` | Updates donor ClamAV documentation to say manager approval is required for signed-contract confirmation and that the manager queue is implemented. | **DO NOT PORT THE STATUS OR SIGNING CLAIM.** Current-main ClamAV documentation describes review as optional and non-blocking for signing, and explicitly says the Local Admin review queue is not present in current main. Keep the distinction between malware scanning and business review, but do not claim the donor UI/routes or a mandatory approval gate. |
+
+### Current-main reconciliation
+
+- The attachment repository source in current main already contains `review_status`, `listReviewQueue` and `review` methods, and its focused unit test contains the manager-review lifecycle tests from position 601. This is incomplete source-level presence, not a usable review feature.
+- The active migration manifest contains only migrations 001–025. Migration 059 is present only at `sql/deferred/pr151/059_crm_attachment_manager_review.sql`; migrations 058/059 are not active. The repository's review SQL therefore cannot be treated as schema-backed operational functionality.
+- Current-main `crm-http.mjs` has no attachment repository injection or manager-review routes; current-main Local Admin has no manager review workspace or deal-attachment UI. The manager-review HTTP/UI path is not integrated.
+- Current-main `deal-repository.mjs` and `deal-postgres-assertions.mjs` do not require `review_status='approved'`. This matches the explicit optional-evidence contract in deferred donor migration 060 and the current-main ClamAV documentation: signed-contract confirmation is a manager-confirmed commercial milestone with required signed date; a copied attachment is optional supporting evidence, not a legal review prerequisite.
+- Do not conflate an authored repository unit test with PostgreSQL acceptance, mounted HTTP routes, UI integration, active schema or production availability.
+
+**Batch result:** positions 601–610 classified. Keep the repository-level manager-review source/unit-test work as incomplete source evidence; defer migrations, PostgreSQL acceptance, HTTP routes and UI; reject the mandatory manager-approval signing gate as inconsistent with the optional-evidence rule; retain donor UI/proxy work only as provenance. No source code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Verification:** static commit/diff/tree/source inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
+
+**Next chronological action:** inventory global PR #151 positions 611–620 from Compare API page 62, then continue sequentially through 717.
