@@ -917,3 +917,22 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | PR #204 live metadata and 27 changed paths; current-main/PR-head blob reads for attachment repository, scan recovery, tests, migration harness, manifest, lifecycle source and AP-01 documents; current Compare API result. Static only. |
 | Next action | Start complete paginated inventory of non-PR-head branch refs. Record exact head SHA, PR-head association, ancestry/merge base, unique commits and unique tree paths before assigning keep/update/merge/postpone/delete. Then reconcile remaining closed-unmerged PRs. No branch/ref deletion. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 51 — live branch census and ancestry map)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory; non-PR-head branch/ref review and closed-unmerged PR reconciliation. |
+| State | ACTIVE |
+| Main | Current main before this checkpoint update: `1e5429a19cede03e025d4400364ee1b3fa250f23`. |
+| Last completed step | Paginated all branch refs and PR records; mapped every non-PR-head ref to exact head SHA and ancestry; added §13.11 to repository inventory (commit `26533c43a24f83b65fdfb11ebedf17991b6b564e`). |
+| Live counts | 233 branches (100 + 100 + 33); 199 PRs (100 + 99); 13 open, 139 merged, 47 closed-unmerged. 190 branch heads exactly match current PR head SHAs. |
+| Non-PR-head refs | 42 non-main refs have no current PR-head SHA match, representing 41 unique head SHAs (one duplicated backup SHA). 20 backup refs / 19 unique SHAs and 5 other refs are ancestors of main (ahead 0). 17 refs have divergent unique history. |
+| Divergent branch review | Recorded exact ahead/behind/merge-base for all 17 unique heads. Initial changed-path/commit-message review complete. Deep source review identified: loopback voice-proxy guard already identical to main; lockfile repair branch adds only a privileged workflow; archive rebuild branch carries auth-store 503 and opaque-session spike; developer handoff and workflow-step branches remain deferred donors. |
+| Branch/PR association | Branch #9 and #10 tips do not equal their recorded PR head SHAs; branch-name similarity is not treated as exact PR-head match. |
+| Dispositions | Ancestor-only backup/history refs: preserve pending retention review, no unique commits to cherry-pick. Divergent refs: retain pending file/dependency review; no whole-branch merge. No branch deletion or ref update. |
+| Changes made | Added §13.11 to repository inventory. No source, SQL, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Verification | Full branch and PR API pagination; exact SHA matching; Compare API ancestry for all 41 unique unmatched heads; changed-path and commit-message lists for all 17 divergent branches; targeted blob comparisons. Static only. |
+| Next action | Deep-review divergent branch groups in dependency order: contact identity warning/preflight; interaction lead-owner scope; developer handoff; workflow-step persistence. Then finance and PR145 review branches, then archive/session spikes. After that reconcile the 47 closed-unmerged PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
