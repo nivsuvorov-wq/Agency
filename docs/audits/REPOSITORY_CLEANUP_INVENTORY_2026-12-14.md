@@ -8453,3 +8453,40 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - No application source, SQL, config, manifest, workflow, PR, branch, ref, deployment or provider resource changed. No object was deleted.
 - No tests, Actions, runtime, browser, PostgreSQL, migration, backup/restore or deployment was executed.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G95. Data lifecycle, attachment retention and workflow operations — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile attachment lifecycle, employee account lifecycle, free-text/data classification and workflow operations against current-main source and their specialist design/audit documents. Static inspection only.
+
+### Findings and dispositions
+
+| Area / object | Current evidence | Disposition |
+|---|---|---|
+| Attachment architecture `KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md` | §12 says repository/scanner/storage source is present but runtime/HTTP/UI/migrations/provider are not wired. §13 now narrows deletion/retention claims. | **KEEP / CURRENT-MAIN BOUNDARY CLARIFIED** — attachments remain unavailable in first slice. |
+| Attachment repository `crm-attachment-repository.mjs` | Blob `a4108e4f325bf8afdb7679156a1f1f36c475f42e`; source includes parent-scoped operations, scan-gated completion, tombstone delete and best-effort object deletion. Failed cleanup returns `storageCleanupPending: true`. | **KEEP / DORMANT SOURCE** — no active HTTP/runtime/UI wiring or cleanup reconciler. |
+| Attachment scan recovery `attachment-scan-recovery.mjs` | Blob `a9676f26322888bd8735900e267e55a63d101c6f`; worker periodically recovers stale `scanning` claims. | **KEEP / NARROW WORKER CAPABILITY** — does not reconcile deleted-object failures, orphaned blobs, stale quarantine objects or rejected uploads. |
+| Attachment retention guard | Current repository delete checks `key_deal_lifecycle_events.evidence_attachment_id` and blocks referenced signed-contract evidence. Commission-basis constraints found under `sql/deferred/pr154/` are deferred donor schema, not active manifest behavior. | **KEEP / LIMITED GUARD** — do not describe as a general retention schedule or active commission-evidence retention. |
+| Attachment schema and routes | Migrations 034/056/058/059/060 remain under `sql/deferred/pr151/`; PR #154 evidence migrations are deferred separately. Active manifest remains 001–025. Current `crm-http.mjs`/first-slice runtime do not mount attachment routes/repository. | **DEFERRED** — no upload/download/delete capability in the active first-slice API. |
+| Employee lifecycle gap `KEY_OS_EMPLOYEE_ACCOUNT_LIFECYCLE_INTEGRATION_GAP_2026-12-11.md` | Current-main addendum says credential repository primitives exist, but no composed employee provisioning/activation/reset/deactivation/offboarding HTTP/UI lifecycle. | **KEEP / CURRENT-MAIN STATUS VALID** — no operator workflow or token delivery runbook. |
+| Session/logout lifecycle | Login and opaque-session handling are composed. Logout handler is isolated and not wired into runtime, HTTP route, BFF or UI (G93). Deactivation/session-revocation behavior is a requirement, not a complete mounted lifecycle. | **NOT_WIRED / NOT_ACCEPTED** — no end-to-end logout/offboarding claim. |
+| Native field classification | Current-main §9 says task descriptions are returned by agent task API but unused by UI; interaction notes are accepted but not returned; free-text policy/retention remains open. | **KEEP / POLICY OPEN** — do not mount dormant global search or broaden note projections before minimization and policy decisions. |
+| Workflow runtime audit `KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md` | Current worker registers only `system.noop.v1` and `calendar.meeting_reminder.v1`; it also runs stale attachment scan recovery. No workflow trigger-dispatch or workflow-execute handler. Outbox `enqueuePending()` is a repository method without a runtime dispatcher caller. | **KEEP / NOT_OPERATIONAL** — workflow automation is not a delivered feature. |
+| Workflow integration design `KEY_OS_WORKFLOW_RUNTIME_INTEGRATION_DESIGN_2026-12-12.md` | Current-main addendum says workflow migrations remain deferred, handler is unregistered, wake/step/effect foundations are partial and safe action recovery remains gated. | **KEEP / IMPLEMENTATION GATE** — no handler registration, activation or migration authorized. |
+| Worker and scheduler entrypoints | Worker blob `8fbb935134a12d2b8a69ff61265b57c0b5584244`; scheduler blob `edfdc16440244745bc562e09cc7347a501e24ec8`. Scheduler calls `materializeDue()`; it is not the workflow outbox dispatcher. Event Core package has no worker/scheduler start scripts. | **KEEP / SEPARATE PROCESS CONTRACT MISSING** — no supervised production process topology accepted. |
+
+### Cross-cutting data lifecycle conclusions
+
+1. **No approved general retention schedule surfaced in the reviewed current-main documents.** Free-text notes/descriptions, audit history, account lifecycle, attachment records and object cleanup need distinct retention decisions; do not infer one global expiry period.
+2. **Deletion is not erasure.** Attachment tombstones preserve metadata/audit; object deletion is best-effort and currently has no demonstrated retry reconciler. Referenced signed-contract evidence is protected by a narrow source check. Do not promise complete deletion from backups, audit history or deferred donor schema.
+3. **Data minimization remains a hard gate.** Do not collect passports, bank statements, income proofs or other highly sensitive documents merely because a developer requests them. Define purpose, lawful basis, minimum data, access scope, controller/processor roles and retention/deletion before enabling uploads.
+4. **Employee offboarding is incomplete.** Login/session resolution does not provide provisioning, activation/reset delivery, deactivation, revoke-all or UI-driven offboarding. Logout remains unwired as recorded in G93.
+5. **Workflow infrastructure is not workflow automation.** The worker's generic lease/retry machinery and scheduler's recurring-job materialization do not dispatch the workflow outbox or execute workflow steps. Unknown job types are permanent failures. No placeholder handler is appropriate.
+6. **No test or operational evidence was generated.** No worker/scheduler, queue, server, database, migration, object storage, scanner, browser, test, Actions or provider was run.
+
+### Specialist-document updates
+
+- Added current-main runtime reconciliation to `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md`. Commit `3e76ede8001e548d466749310c51f60757d2e9ce`; blob `7755f686c3b859ad23f04dd425265204d4c3e854`. Re-fetched and verified.
+- Added retention/deletion boundary to `docs/architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md`. Commit `382937584c30aac6368983794199e679c9fd2bca`; blob `94c6c98b75470864ce5be91e4606602810c7d2ca`. Re-fetched and verified.
+- No source, SQL, migration manifest, config, workflow, PR, branch, ref, storage provider, object, account or real data was changed. No object was deleted.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
