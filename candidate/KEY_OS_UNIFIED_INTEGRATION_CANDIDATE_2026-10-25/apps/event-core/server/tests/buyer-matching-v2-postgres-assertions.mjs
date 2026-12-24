@@ -37,7 +37,7 @@ export async function assertBuyerMatchingV2Migration(client) {
     [leadId, actorId]
   )).rows[0].id;
 
-  await client.query(await sql('../sql/062_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
   const legacy = await client.query(
     `SELECT property_type,property_type_explicit,criterion_importance
      FROM key_buyer_requirements WHERE id=$1`,
@@ -141,6 +141,15 @@ export async function assertBuyerMatchingV2Migration(client) {
   assert.deepEqual(
     result.items.map(item => item.matchingV2.preferenceScore),
     [100, 0, null, 100]
+  );
+
+  // A bounded page must be the prefix of the full canonical SQL ranking.
+  // This catches accidental pre-ranking LIMIT or post-limit JS-only sorting.
+  const topTwo = await repository.suggest(principal, leadId, { limit: 2 });
+  assert.deepEqual(
+    topTwo.items.map(item => item.id),
+    [fixture[0].id, fixture[1].id],
+    'limited suggestions must preserve the first two entries of the canonical full ranking'
   );
 
   // Compare every SQL-derived ranking metric with an independent JS evaluation.
