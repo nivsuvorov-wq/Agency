@@ -9096,3 +9096,20 @@ Static source/document inspection only. No tests, Actions, runtime, browser, dat
 **Acceptance boundary:** static source and document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, booking, reservation, inventory operation, production data or deployment. No source, schema, policy, route, permission, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP the user-scenario audit as historical readiness evidence with its current-main/owner-decision correction. Do not execute its old booking-reservation scenario or treat its next-deliverable recommendation as active. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains DEFERRED BY OWNER.
+
+
+## 13.1G115. Buyer-to-commission acceptance plan — migration runner and AP-01 blocker precedence correction (2026-12-24)
+
+**Scope:** reconcile the acceptance plan's dated top-level AP-01 blocker against the current migration manifest, runner, package scripts and AP-00/AP-01 status documents. Static GitHub source/document review only.
+
+- The acceptance plan's original header and early narrative describe the 2026-12-13 state and incorrectly remain phrased as though the main migration registry/runner is absent and PR #168's catalogue migration still collides at slot 020.
+- Current manifest blob `9656df2ba9514deec38ba4bfa5d6ba17945ec453` registers contiguous migrations 001–025, with CRM history at 020 and catalogue at 023. Current runner blob `5047cf5c413094a6c487e6f6573d59c265fee8e5` is exposed through Event Core package blob `d407ca49e56e169a0174d76f748d4348edbcf04f` as `npm run migrate` and separate PostgreSQL 16 migration acceptance scripts.
+- The runner source uses `DATABASE_MIGRATION_URL`, explicit environment/database/role confirmations and a migration identity separate from `DATABASE_URL`; it checks manifest order and migration history/checksums and wraps migrations transactionally. This corrects the former tooling blocker but does not prove execution or applied schema.
+- AP-00 remains complete only as a static baseline/provenance freeze. AP-01 remains preparation blocked / NOT ACCEPTED. Current blockers are actual target ledger/checksum reconciliation, migration dependency and owner decisions, effective non-owner runtime/restricted migration role and grant verification, and separately authorized PostgreSQL 16 fresh-install/upgrade acceptance.
+- Migration application state remains UNKNOWN / NOT VERIFIED. No target database ledger or grants were queried. No tests, Actions, runtime, browser, migration or deployment were run.
+- Updated `docs/audits/KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md` with the current-main runner/AP-01 status precedence correction. Commit `3094a336f96002e729a542f9f29812f990a4c2d5`; re-fetched and verified. The document's historical migration analysis remains preserved.
+- Phase A readiness, Railway staging readiness and AP-00/AP-01 proposal already contain current-main addenda. The buyer journey contract remains a process draft. The older Buyer Journey Traceability Matrix is explicitly superseded and remains unchanged.
+
+**Acceptance boundary:** static source/document fetch and read-back only. No DB ledger/grant inspection, test, Actions, runtime, browser, migration, bootstrap, provider, deployment or production data. No source, SQL, manifest, config, policy, route, permission, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP the acceptance plan with its new status-precedence addendum; preserve AP-00/AP-01 as provenance/design documents; keep AP-01 blocked and do not infer database readiness from the runner. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
