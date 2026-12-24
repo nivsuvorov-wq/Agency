@@ -6815,3 +6815,42 @@ The approved business boundary is retained: the developer's legal team owns lega
 
 **Next chronological action:** continue PR #151 Compare API positions 691–700, then proceed sequentially without revisiting earlier ranges.
 
+
+## 13.1G12. PR #24 commit-level purpose inventory — authentication dependency outage semantics (2026-12-24)
+
+**PR metadata:** #24, "Distinguish auth dependency outages from invalid sessions"; CLOSED / UNMERGED; base ref `spike/opaque-session-proof-v2` at `1427d8db519c3b43a267775f84f404077b9ed209`; head ref `fix/auth-store-outage-status-v1` at `fdb8e59dadf28bd5af2ae5364e4d5ee7c116b8c9`. GitHub's non-null `merge_commit_sha` does not override `merged=false`. PR reports 7 final changed paths.
+
+Compare base/head: **15 commits ahead, 0 behind**, merge base equals the base SHA. All 15 commits are single-parent; no empty commit or merge commit.
+
+| # | Commit | Purpose / source effect | Disposition |
+|---:|---|---|---|
+| 1 | `20469823ae8e` | Adds distinct `authentication_service_unavailable` (503) for session/user-store dependency failures; invalid credentials remain 401. | **KEEP — integrated/evolved in current main.** |
+| 2 | `a6c4379cec50` | Tests authentication dependency outage status and removes the old conflation of store failure with invalid session. | **KEEP — test behavior integrated/evolved; NOT_RUN here.** |
+| 3 | `408a54cd520d` | Tests HTTP mapping of authentication dependency outages to 503. | **KEEP — integrated/evolved test source; NOT_RUN.** |
+| 4 | `33d780b29160` | Temporarily changes principal-integration assertions so inactive/unsupported user records expect 503. | **INTERMEDIATE REGRESSION — superseded by position 5; do not restore.** |
+| 5 | `0aa5a17ad744` | Corrects the distinction: inactive/unsupported user records are 401; actual database/session dependency outage is 503. | **KEEP — final intended contract.** |
+| 6 | `a4d9d4d173d0` | Adds handler assertions that CRM HTTP preserves the generic 503 outage response. | **KEEP — integrated/evolved test source; NOT_RUN.** |
+| 7 | `ddb9e580e993` | Changes CRM HTTP to preserve 401 and 403 and map other principal-resolution failures to generic 503 `crm_temporarily_unavailable`. | **KEEP — integrated/evolved in current main.** |
+| 8 | `e9f0d9b5f824` | Adds Event Core server unit/contract tests independently of the archive-parity gate. | **KEEP AS CI HISTORY — later workflow evolved; no Actions run here.** |
+| 9 | `d0c17ad56c03` | Reorders Local Admin/Event Core tests before archive mismatch reporting. | **KEEP AS CI HISTORY — current workflow later evolved.** |
+| 10 | `03023ff7c3e9` | Excludes installed `node_modules` from normalized archive tree comparison. | **KEEP AS CI HISTORY — current workflow later evolved.** |
+| 11 | `91c366612c94` | Makes an authorization-store checker exception return 503 instead of being misreported as 403. | **KEEP — integrated/evolved in current main.** |
+| 12 | `3fb2e5cf5bbc` | Tests the distinction between explicit access denial (403) and authorization-store dependency failure (503). | **KEEP — integrated/evolved test source; NOT_RUN.** |
+| 13 | `6d0a1fb38f8c` | Temporarily adds a branch-scoped normalized-archive rebuild workflow with `contents: write` and persisted checkout credentials. | **TEMPORARY PRIVILEGED CI — removed by position 15; not in final PR tree or current main.** |
+| 14 | `9d8d00ccef75` | Regenerates normalized candidate ZIP and changes sidecar from `e60e5b74...` to `927e5f4d...`. | **KEEP AS BRANCH ARTIFACT PROVENANCE ONLY — not adopted by current main.** |
+| 15 | `fdb8e59dadf2` | Removes the one-time archive rebuild helper after regeneration. | **KEEP — final branch state has no privileged rebuild job.** |
+
+### Current-main reconciliation
+
+- Current main at review: `5b3a13756b9f3c6ac0e1aa82886405ccfaa23324`. Compare PR head `fdb8e59dadf28bd5af2ae5364e4d5ee7c116b8c9` ... current main is diverged (main side 7,341 commits ahead of the common base; 29 branch-side commits not in main; merge base `723ce392a21ac12a6b71e31ca567da6c6d5397c1`). PR #24 is not an ancestor/merge of current main. The auth behavior is independently present in later current-main blobs.
+- PR #24's seven final changed paths: five source/test files (`authz.mjs`, `crm-http.mjs`, `authz.test.mjs`, `crm-http.test.mjs`, and the session principal integration test) have later current-main blobs; the two normalized ZIP/sidecar paths remain different and were not adopted. No exact PR-result blob match in the final seven-path diff.
+- Current main's authorization contract is explicitly tested: malformed/missing/expired/inactive/unsupported principals remain **401**; explicit role/action/resource denial remains **403**; session-provider, authoritative user-store, or authorization-checker dependency failure becomes generic **503**. Internal connection/error details are not returned. CRM HTTP emits `crm_temporarily_unavailable` for the outage case. This is the correct final distinction; position 4's temporary 503 expectation for inactive/unsupported user records is superseded.
+- Same-agency lead scope is not changed by PR #24. Current main's `crm-http.mjs` routes agent list requests to `listAssignedLeads(principal)` and manager list requests to `listAllLeadsForManager(principal)`. The repository binds agent reads to trusted `principal.userId`; managers read all agency leads including unassigned leads, with the documented lead-field projection. Tests verify two agents receive independent queries and there is no cross-agent fallback; database failure propagates rather than returning an unscoped result.
+- **Scope qualification:** the current owner target is one agency / one legal entity. The manager-wide query is an all-leads-within-that-agency policy; the schema/query does not establish a multi-agency tenant boundary. Do not describe this as cross-agency isolation.
+- The branch's one-time workflow used `permissions: contents: write` and persisted checkout credentials to commit the rebuilt archive to the PR branch. Position 15 removes it. Current main's active source-tree workflow has read-only permissions; no privileged archive rebuild job is present. No workflow was run in this review.
+- The branch's archive sidecar says `927e5f4d...`, while the canonical current-main archive and `KEY_OS_NORMALIZED_CANDIDATE_IMPORT` record `e60e5b74...` and historical run #1. The branch rebuild did not update that provenance record. Keep the 927e artifact as branch-only evidence; do not replace the documented current-main archive with it.
+- Current-main authz/CRM tests contain the 401/403/503 assertions described above. Their presence is source evidence only; no tests, Actions, runtime, database or deployment were executed.
+
+**Disposition:** **CLOSED / UNMERGED; KEEP AS HISTORICAL AUTH-OUTAGE FIX EVIDENCE.** Preserve the 401/503/403 behavior now present in current main; do not merge PR #24 or restore its one-time privileged archive workflow. Do not adopt its alternate ZIP/sidecar without a new reproducibility/provenance decision.
+
+**Next action:** inspect PR #25, then PR #29, against current main. Preserve the verified one-agency lead scope and 401/403/503 contract as comparison baselines.
