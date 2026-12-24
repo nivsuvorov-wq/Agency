@@ -6118,7 +6118,7 @@ Current-main reference at source review: 90752e48f5455f4090d525391b1e956b46782b4
 | 251 | 13f5479ddb1b | Adds transactional manual lead/contact creation with input validation, normalized identity, idempotency and audit values. | manual-lead-repository.mjs has a later blob; current CRM handler calls it for manager POST /api/crm/leads. | KEEP — integrated/evolved transactional repository. |
 | 252 | 0fc9145877ab | Adds a manager-scoped active-agent directory repository with minimal assignable-agent fields. | employee-directory-repository.mjs has a later blob; current CRM handler exposes it only after manager authorization. | KEEP — integrated/evolved manager-only directory. |
 | 253 | 3eb44ec7efe2 | Parameterizes manual lead audit/source values rather than interpolating SQL literals. | Manual lead repository has a later blob and retains parameterized SQL values. | KEEP — integrated/evolved SQL-safety correction. |
-| 254 | 2fca8f6a02c4 | Aligns phone normalization with the canonical generated phone identity key by preserving the full digit sequence. | Manual lead repository has a later blob and retains canonical digit normalization. | KEEP — integrated/evolved identity correction. |
+| 254 | 2fca8f6a02c4 | Changes phone normalization to preserve the full digit sequence to match the generated phone identity key. | The correction was later lost: PR #164 imported a version that strips leading 7/8 from 11-digit numbers; PR #169 retained that version. | UPDATE/FIX CANDIDATE — restore one canonical normalization contract before relying on duplicate detection. |
 | 255 | 0f1fedd91fe2 | Adds manager lead-intake and active-agent-directory routes to the Event Core CRM handler. | crm-http.mjs has a later blob; current source includes manager-only POST /api/crm/leads and GET /api/crm/agents. | KEEP — integrated/evolved API routes. |
 | 256 | 0e4af4b43bde | Composes manual lead and employee directory repositories into the first-slice CRM runtime. | first-slice-crm-runtime.mjs has a later blob and still injects both repositories into the handler. | KEEP — integrated/evolved runtime composition. |
 | 257 | 64bec40ea1ac | Expands the Local Admin proxy allowlist for lead intake and active-agent directory requests. | Proxy has a later blob; current allowlist includes GET /api/crm/agents and POST /api/crm/leads. | KEEP — integrated/evolved BFF allowlist. |
@@ -6130,7 +6130,7 @@ Current-main reference at source review: 90752e48f5455f4090d525391b1e956b46782b4
 
 - All 20 commits have changed files and one parent. Exact commit-result blob match: position 249 (Local Admin auth UI workflow). The other 19 changed-file results have later current-main blobs. No empty commits in this slice.
 - Authenticated Local Admin workspace uses the ephemeral CSRF capability from the login flow and fetches trusted current-user identity from GET /api/crm/me. The current Event Core handler returns only the authenticated principal ID and role; it does not accept a browser-supplied actor identity.
-- Manager lead creation is protected by the named lead.create capability, which current action policy assigns to manager only. The transactional repository creates the contact and lead together, uses parameterized SQL, canonical phone identity and request idempotency, and records audit data. There is no separate standalone contacts route through the BFF; contact creation is part of the manual lead command.
+- Manager lead creation is protected by the named lead.create capability, which current action policy assigns to manager only. The transactional repository creates the contact and lead together, uses parameterized SQL, request idempotency and audit data. However, its current phone normalizer is inconsistent with the generated phone_key in 001_init.sql; see the verified regression note below. There is no separate standalone contacts route through the BFF; contact creation is part of the manual lead command.
 - The active-agent directory is manager-scoped and returns only active agents with minimal fields. Event Core owns the repository and authorization; Local Admin proxies the explicit GET /api/crm/agents route.
 - Local Admin UI and BFF now contain manager lead-intake and employee-directory paths. The README catalog-routing statement has been corrected; the separate contacts-path limitation remains accurate.
 - The Local Admin workflow includes browser script syntax checks and npm test, but was not run. Event Core tests and PostgreSQL acceptance were also not run in this review.
@@ -6143,6 +6143,22 @@ Current-main reference at source review: 90752e48f5455f4090d525391b1e956b46782b4
 - However, `KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md` currently lists manager `GET /api/crm/contacts?q=...` and describes `POST /api/crm/leads` as accepting `lead.create` or `lead.create_from_existing_contact`. Those claims exceed the current handler and proxy. Mark them deferred/remove them unless separately implemented and approved.
 - The D-05 capability catalogue omits a `lead.create` row even though `authz.mjs`, the current route-role matrix and `crm-http.mjs` use manager-only `lead.create`. The 2026-12-13 Lead Request Data Contract confirms purchase-only business scope but labels detailed schema/API/UI as recommendations. Reconcile D-05, the route-role matrix and the action policy to one authoritative owner-approved permission record; do not broaden to existing-contact linking by inference.
 - The route-role matrix also contains an older paragraph saying active server mounting is prohibited, contradicted by its later server-composition update and current `server.mjs`. Preserve the later source-mounted statement and mark the earlier paragraph historical.
+
+
+### Verified current-main phone-key regression and provenance
+
+The current manual lead repository does not retain position 254's digit-preserving correction:
+
+- PR #160 position 254 (commit 2fca8f6a02c49a3571cd01f7bf1b31aeb26d958b) changed normalizePhone to return all digits unchanged. Its file blob was b7d92115e2b06058f5fd865da7a22e1ec20e00a6.
+- PR #164 merge/import commit c01d2d46c0339437d46e44a5a0efdb644898a3cd reintroduced the earlier implementation that removes a leading 7 or 8 from an 11-digit number. Its imported file blob was 46d7e5aa0877d12a1dcabf9f00ad31fe5ac41dd7.
+- PR #169 commit acf89b28a8fd02cbeb6ee5babe8b4dc725773961 narrowed manual intake to purchase-only fields but did not change the phone normalizer. Current main file blob is b5538af87fc2a8c50d901fa1c3fca3f4de2ce596 and still strips that prefix.
+- Current 001_init.sql defines phone_key as regexp_replace(phone, '[^0-9]', '', 'g'), preserving every digit; its unique index compares that generated value. It does not strip a leading 7 or 8.
+
+This creates a concrete normalization mismatch. For example, an existing contact stored as an 11-digit number beginning with 7 has an 11-digit generated phone_key. A manual lead submitted with the same person's 10-digit national form is compared using a 10-digit phoneKey; the lookup can miss the existing row and the new stored phone generates a different unique key. The database unique index therefore cannot guarantee that this cross-format identity is rejected.
+
+Disposition: mark as a current-main data-integrity defect / UPDATE candidate. Do not silently auto-merge contacts. Before changing code, decide one canonical phone-key policy and apply it consistently to application normalization, generated SQL key and existing stored data/backfill. Restore position 254's app-side digits-only behavior only if it matches the owner-approved policy; by itself it does not unify 10-digit and 11-digit national/international representations.
+
+No tests, Actions or database queries were run to reproduce this case. This finding is a source/schema consistency analysis, not a claim that duplicate rows already exist.
 
 Acceptance boundary: static Compare API commit/diff review, current-main tree/blob and source inspection only. No tests, Actions, package installation, database, migration execution, runtime startup, browser or deployment was performed. No source, SQL, manifest, config, PR, branch or ref was changed.
 
