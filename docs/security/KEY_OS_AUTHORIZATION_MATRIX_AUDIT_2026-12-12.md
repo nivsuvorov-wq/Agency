@@ -193,3 +193,15 @@ This file remains a partial static audit, not an authorization certification. It
 - MFA is deferred for every role in the first slice; password login issues the normal server-side session. The reserved MFA route returns 404. Older MFA requirements in historical source/audit text are superseded.
 - The route/action and native-field records cited above are still partial evidence. The full route × method × role × action/read-policy × SQL predicate × field projection certification remains incomplete. The open items recorded in the current route-scope trace and Release Control remain open; no permissions are inferred by this addendum.
 - Product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. All tests/CI, actual-server HTTP, PostgreSQL, browser and deployment acceptance remain NOT_RUN unless separately evidenced in a later authoritative record.
+
+
+## Current-main assignment, interaction and Buyer Matching route correction — 2026-12-24 (G174)
+
+The dated route-count/assignment-absence statements in the branch snapshot above are not current-main facts. Current main has a bounded 15-pattern CRM BFF allowlist (plus POST login) and the following source-wired first-slice paths:
+
+- Assignment GET/POST is implemented in Event Core, allowlisted in Local Admin BFF and called by app.js. Commit is manager-only with lead.assign/reassign action, CSRF and transactional lead/task version/recipient checks.
+- Interaction POST is implemented in Event Core, allowlisted in BFF and called by app.js. It is agent-only for the currently assigned lead, requires interaction.record_and_followup and mutation integrity, and writes interaction + next task + audit atomically. No interaction GET route exists.
+- Buyer Requirement/shortlist writes are owner-accepted by PR #178 (buyer_requirement.update, buyer_shortlist.add/update) with agent assigned-purchase-lead and manager agency-wide purchase-lead scope. Current action map, HTTP, BFF and UI are source-wired. Runtime/SQL/JS/browser acceptance remains NOT_RUN.
+- Buyer Matching GET remains a distinct named-read-action gap; the lead/task/contact read gaps in G170 also remain. Do not treat the write approvals as a blanket read grant.
+
+The old statement that assignment preview/commit are blocked and any pre-PR178 Buyer Matching write-policy uncertainty are superseded. The audit remains partial static evidence, not authorization certification or production acceptance. No source, route, policy or permission changed.
