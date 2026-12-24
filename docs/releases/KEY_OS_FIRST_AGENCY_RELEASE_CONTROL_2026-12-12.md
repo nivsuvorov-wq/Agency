@@ -1024,3 +1024,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 631–640 from Compare API page 63, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 32: PR #151 positions 621–630)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 621–630 in §13.1FE. Positions 611–620 are in §13.1FD; 601–610 are in the canonical mapping recorded in §13.1FC. |
+| Evidence examined | Compare API page 63 with `per_page=10`; all ten commit diffs; current-main OOXML validator/tests, schema test and migration manifest, Local Admin app/CSS/proxy/tests, ClamAV attachment contract and canonical architecture document. |
+| Changes made | Added §13.1FE to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Positions 626 and 628's OOXML overlap/symlink hardening and tests are already present in current main. Position 630's exact-origin CORS policy is already documented in current main. Positions 621, 623, 625 and 627 remain candidate UI/docs; 622 depends on deferred migration 059; 629 tests proxy routes not present in current main. |
+| Dispositions | Keep existing OOXML controls/tests and CORS contract; retain UI and proxy additions as donor-only; do not activate migration 059 or count donor schema/proxy tests as current-main acceptance. Preserve optional-evidence/no-mandatory-review signing policy. |
+| Verification | Static commit/diff/current-main source inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 631–640 from Compare API page 64, then continue sequentially through 717. Keep using the exact ordered SHA list and canonical page-to-position mapping. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
