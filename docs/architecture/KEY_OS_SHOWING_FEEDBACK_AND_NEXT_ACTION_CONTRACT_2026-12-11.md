@@ -9,7 +9,7 @@
 
 Reuse the existing `key_interactions` + `key_tasks` command path for the first showing-feedback increment. Do not add a table, migration, generic feedback subsystem or second timeline.
 
-The existing command already supports a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency, one transaction, audit events and workflow-outbox occurrences.
+The target command contract is a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency and one transaction. **Current-main correction (2026-12-24):** the main `crm-repository.mjs` does not yet accept or persist `calendarEventId`, the main `crm-http.mjs` interaction allowlist does not include it, and the active runtime does not mount showing-feedback routes. PR #187 adds the event-linked interaction/task behavior on an unmerged Draft branch.
 
 The missing piece is the authenticated user workflow: the calendar currently records attendance and can create a no-show recontact task, but it does not offer a dedicated feedback action for a held showing. The generic lead interaction form does not send `calendarEventId`, so it cannot currently create the event-linked showing feedback record.
 
@@ -79,3 +79,12 @@ The action is hidden for other agents and managers. The form must retain its ide
 ## 7. Verification boundary
 
 Source-only implementation. Do not run local tests, GitHub Actions, PostgreSQL, browser automation, workers or deployment during the current verification freeze. Record tests as authored/not-run only if they are actually added. Runtime and production acceptance remain open.
+
+
+## Current-main and candidate reconciliation — 2026-12-24
+
+This 2026-12-11 contract is a design baseline, not evidence that the feature is implemented on main. The original no-new-table/no-migration rule is superseded as a complete feedback model by the #187 candidate, which adds append-only versioned feedback for each exact property alongside the overall showing reaction/next-task command. These are complementary grains, not duplicate interactions.
+
+Current main has no calendarEventId support in the CRM interaction command/HTTP allowlist, no showing-feedback HTTP routes/runtime wiring, and active migrations only 001–025. PR #187 is OPEN / DRAFT and unmerged; its workflow-trigger outbox publication remains deferred. PR #204 keeps the AP-01 attachment/calendar/showing migrations deferred. PR #196 is an overlapping BLOCKED / DIRTY alternative; #185 is superseded by #187.
+
+Do not use the design's original statement that the existing command already supports calendarEventId as a current-main fact. Tests, PostgreSQL, browser, Actions and runtime acceptance remain NOT_RUN. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
