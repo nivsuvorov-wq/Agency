@@ -257,3 +257,15 @@ The owner accepted the D-03/D-04 recommendation package. This section is authori
 Numeric idle/absolute session durations; exact allowed Origin values; actual TLS/proxy topology; operational rate-limit thresholds/alert routing; concrete Argon2id parameters after hardware benchmark; production secret management, monitoring, backup/recovery and remaining release gates.
 
 No CRM route mounting, production migration, deployment or real client data is authorized. Release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+## Current-main and owner-decision reconciliation — 2026-12-24
+
+This addendum supersedes conflicting status statements in the historical proposal above.
+
+- **D-03 is no longer open for first-slice identity choice:** owner-approved first-slice model is native KEY OS employee accounts; no external SSO/IdP dependency. Immutable assigned username is the login identity; work email is optional contact/recovery metadata. Accounts are administrator-provisioned and employees set passwords through one-time activation. No public self-registration, shared/default passwords or administrator-visible final passwords. Argon2id is selected; concrete parameters still require target-host benchmarking.
+- **D-04 contract decisions are owner-approved:** principal uses `server-session`, omits assurance metadata in the first slice, and derives identity/role/active state from the authoritative KEY OS employee record and server-side session. Cookie and Origin/CSRF requirements remain as specified in §12. Actual Origin values and TLS/proxy topology remain environment gates.
+- **MFA policy is superseded:** MFA is deferred for every role in the first slice. Password login issues the normal server-side session for agent, manager, admin and operations. The reserved MFA route returns `404 mfa_deferred`; enrollment, challenge and recovery are not available first-slice capabilities. The earlier §12 text requiring MFA for managers/admins is historical and superseded by the 2026-12-12 owner decision recorded in the employee-auth status and D-05 policy documents.
+- Current main composes employee login and CRM handlers in the internal Event Core candidate. This is source-level wiring only. It does not prove process startup, browser HTTP boundary, PostgreSQL acceptance, security certification or production readiness.
+- D-05 is governed by the current minimum action-permission policy and subsequent owner-accepted additions, not completed by this identity/session contract. No blanket role access is implied.
+
+Remaining operational/security gates include numeric idle/absolute session lifetimes, exact production Origin allowlist, TLS/proxy trust and header stripping, Argon2id target parameters, rate-limit thresholds/alerting, production secret provisioning/rotation, monitoring, backup/recovery, incident response and actual HTTP/security acceptance. Do not select an IdP, change policy, execute tests/migrations or expose production data based on this historical proposal. Current product status: `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
