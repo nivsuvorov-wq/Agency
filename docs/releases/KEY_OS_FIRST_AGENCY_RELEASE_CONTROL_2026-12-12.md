@@ -3720,3 +3720,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G142; this Release Control checkpoint is authoritative. Supporting documents: `docs/architecture/REPOSITORY_STATUS.md` and `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. |
 | Next action | Continue §3C by checking remaining current-main index/manifest/capability claims against the actual source tree, especially counts, active workflow references and stale capability wording. Keep dated branch and PR evidence immutable in meaning. |
 | Explicitly not authorized | No tests/Actions, source/schema/runtime changes, production operations, license/security-policy decisions, PR/issue changes, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G143: implementation catalog / source manifest snapshot provenance reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G143: Implementation Catalog and machine-readable Source Manifest compared for snapshot identity, source baseline, current-main audit references, inventory counts, capability count and verification boundaries. |
+| Confirmed shared inventory | Both artifacts describe the 2026-12-24 repository snapshot as 917 tracked files / 252 docs / 559 candidate files; manifest records 29 archive, 36 spike, 12 internal release, 7 workflow and 8 `.github/` files. Application-source baseline remains `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` and is distinct from repository inventory snapshot. |
+| Provenance defect | Source Manifest `repository_inventory_snapshot` contained `de97d3dbe886909dd14b346f9709473f5d4925ef`, which GitHub returned as `No commit found`. Catalog and End-to-end Architecture Audit independently identify `61335b66846b5f31e3b340d62eecc0e7f08200ed` as the 2026-12-24 complete 917-file tree snapshot. The latter SHA was fetched successfully and its commit metadata confirmed. |
+| Correction | Replaced only the invalid `repository_inventory_snapshot` value in `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` with the corroborated `61335b66846b5f31e3b340d62eecc0e7f08200ed`. JSON parsed after update; referenced commit fetched successfully. Commit `d5215c1dd7fd2163160785694db7387e93ed09fc`, blob `74fde05bbc80e2aa4fd08862b635f8da321a7be7`. |
+| Other SHA semantics | Manifest `audited_commit` (`29241533427ff03d88a3906ab22f3d7b5ca5c465`), nested current-main reconciliation audit (`97e4b8e91ecd13a058a4f54a9223581036359200`) and application-source baseline are distinct references with distinct meanings; they were not collapsed or replaced. |
+| Disposition | UPDATE the single invalid snapshot pointer. KEEP the Catalog and all other manifest metadata. No application source, capability, migration, route, permission, workflow, PR, branch, ref or data changed. No tests/Actions/runtime were run. |
+| Updated inventory | §13.1G143; this Release Control checkpoint is authoritative. Supporting references: Main Implementation Catalog, Main Source Manifest, End-to-end Architecture Audit and the verified commit metadata for `61335b66846b5f31e3b340d62eecc0e7f08200ed`. |
+| Next action | Continue §3C with the remaining documentation/configuration clusters; verify machine-readable manifest paths and capability statuses against source where current claims remain consequential. Do not restart the already reconciled archive/release/spike/workflow/package streams. |
+| Explicitly not authorized | No tests/Actions, package installation, runtime/browser/database/migration/deployment, capability or policy changes, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
