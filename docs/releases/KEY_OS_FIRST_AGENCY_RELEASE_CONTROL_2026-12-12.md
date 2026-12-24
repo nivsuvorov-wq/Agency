@@ -496,3 +496,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Signed-contract confirmation remains NOT ACCEPTED end-to-end. Do not re-enable AI or expose generic contract_signed selection. No tests, Actions, runtime, browser, database or deployment. Positions 421–717 remain. |
 | Next action | Inventory global PR #151 commit positions 421–430 from Compare API page 5, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 9)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 421–430 in §13.1EJ. Positions 411–420 are in §13.1EI; positions 401–410 in §13.1EH. |
+| Evidence examined | Compare API page 5 positions 421–430: ten consecutive single-parent commits. Read current-main lifecycle repository and unit tests, Sales Analytics repository and tests, Local Admin UI, PostgreSQL assertions and migration manifest. |
+| Changes made | Added per-commit dispositions and migration-manifest dependency correction to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EJ. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Lifecycle repository hardening and unit tests are present; Sales Analytics won-event query and unit tests are present; UI and PostgreSQL assertions are absent. Current migration manifest lists only 001–025; migration 026 lifecycle plus 056/060 evidence schema remain deferred. HTTP/action/runtime wiring remains absent. |
+| Blockers / decisions | Signed-contract flow is SOURCE PARTIAL / SCHEMA DEFERRED / HTTP NOT WIRED / UI NOT PORTED / ACCEPTANCE NOT RUN. Do not activate migrations or claim end-to-end availability. No tests, Actions, runtime, browser, database or deployment. Positions 431–717 remain. |
+| Next action | Inventory global PR #151 commit positions 431–440 from Compare API page 5, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
