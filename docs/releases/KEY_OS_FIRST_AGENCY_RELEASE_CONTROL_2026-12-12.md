@@ -3750,3 +3750,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G144; Release Control remains authoritative. Supporting file: `docs/INDEX.md` and the 35 current-main linked targets. |
 | Next action | Continue §3C with the remaining high-impact docs clusters and manifest-to-source capability claims; prioritize current operational/security/configuration claims over historical strategy snapshots. |
 | Explicitly not authorized | No tests/Actions, package installation, runtime/browser/database/migration/deployment, policy changes, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G145: root and .github directory inventories verified exhaustively for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G145: GitHub Contents API directory listings checked for repository root, `.github/`, `.github/workflows/`, `docs/`, `releases/internal/` and `spikes/`; root configuration files were fetched and reviewed. |
+| Root tree | Exactly 8 root files: `.editorconfig`, `.env.example`, `.gitignore`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `README.md`, `Манифест.md`. This matches Source Manifest `root_files: 8`. No root `LICENSE`, `SECURITY.md`, package manifest, lockfile, Dockerfile or compose file exists. Nine root directories are `.github/`, `apps/`, `archive/`, `candidate/`, `docs/`, `releases/`, `spikes/`, `src/`, `tests/`. |
+| Root config | `.editorconfig` enforces UTF-8/LF, final newline, spaces/2-space indentation and Markdown trailing-space exception. `.env.example` contains generic local placeholders only. `.gitignore` excludes `.env`, secrets, keys/certificates, dependencies/build outputs, local DBs, uploads/storage and logs while allowing `.env.example`/`.env.template`. No correction required. |
+| GitHub directory | `.github/` has exactly `pull_request_template.md` and `workflows/`; `.github/ISSUE_TEMPLATE/` is absent (directory endpoint returned 404). `.github/workflows/` has exactly seven YAML files, matching the manifest. This resolves G141's earlier incomplete-tree caveat. |
+| Other directory counts | `docs/` root contains 19 immediate entries (3 files and 16 directories; recursive count remains 252 in manifest). `releases/internal/` contains exactly 12 files (5 ZIPs, 5 SHA-256 sidecars, 2 lockfile manifests). `spikes/` contains exactly four cluster directories, matching G137's four cluster inventory; the recursive 36-file per-path listing remains open. |
+| Changelog correction | Updated the 2026-12-24 changelog entry to record the exhaustive `.github/` listing and confirmed absence of `ISSUE_TEMPLATE/`. Commit `bacf5a7a8e9ad037743d0facfa3c7078a0d49447`, blob `aaf80b4881779a909f0659ffdd8eb4102fce2207`; fetched back and verified. |
+| Disposition | KEEP root configuration and the PR template. No issue templates are present; do not create them without need. License and security policy remain blocked on explicit owner/legal/security direction. No file, setting, workflow, permission, issue, PR, branch, ref or data changed in the directory inventory itself. |
+| Updated inventory | §13.1G145; Release Control remains authoritative. Evidence: exact current-main directory listings and fetched `.editorconfig`, `.env.example`, `.gitignore`. |
+| Next action | Continue §3C with recursive per-file docs/configuration inventory and remaining capability claims. Use directory API for exact trees rather than relying solely on code search; do not treat dated snapshot counts as live. |
+| Explicitly not authorized | No license/security-policy decisions, issue-template creation, tests/Actions, package installation, runtime/browser/database/migration/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
