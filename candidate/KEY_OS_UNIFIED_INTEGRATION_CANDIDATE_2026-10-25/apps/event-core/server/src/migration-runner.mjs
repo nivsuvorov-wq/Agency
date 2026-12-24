@@ -38,7 +38,10 @@ export function validateManifest(manifest) {
   let previousVersion = 0;
   for (const filename of names) {
     const version = migrationVersion(filename);
-    if (/preflight/i.test(filename) || seen.has(filename) || version <= previousVersion) {
+    if (/preflight/i.test(filename)) {
+      throw new Error('Migration manifest must not include preflight scripts.');
+    }
+    if (seen.has(filename) || version <= previousVersion) {
       throw new Error('Migration manifest must contain unique migration filenames in strictly increasing numeric order.');
     }
     seen.add(filename);
