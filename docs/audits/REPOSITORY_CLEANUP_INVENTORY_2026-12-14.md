@@ -9900,3 +9900,15 @@ Release Control §13.1G162 is the authoritative work-order record. Static review
 - Local Admin PostgreSQL wrapper creates and removes temporary failure-injection SQL/triggers and applies draft migrations; rollback assertion scripts query DB state. KEEP as isolated test helpers, but do not run in this inventory. verify-artifact.sh is a local artifact/checksum helper.
 - Disposition: KEEP all reviewed helpers; document the Local Admin migrator safety gap and stale Event Core migration acceptance harness. POSTPONE legacy script deletion. No source, package, SQL, config, workflow, artifact, test or database changed.
 
+
+
+## 13.1G162 — Candidate operational scripts and acceptance-path reconciliation (2026-12-24)
+
+- Reviewed all 10 candidate operational scripts, current Event Core manifest/runner, PostgreSQL acceptance tests, package scripts and relevant README/gate documents.
+- Canonical Event Core migration path is manifest 001–025 with src/migration-runner.mjs / npm run migrate, separate DATABASE_MIGRATION_URL and migration role. Applied DB state remains UNKNOWN / NOT VERIFIED.
+- Legacy scripts/migrate-event-core.mjs is unreferenced by current package scripts and uses an old history table/environment contract; KEEP as provenance, do not invoke.
+- Root CI Event Core PostgreSQL path manually applies selected migrations only through 020 and omits active 021–025; it does not exercise the canonical runner. Separate runner acceptance harness still assumes migration 023 is final and 22 ledger rows. Both are NOT_RUN / stale against current manifest.
+- Local Admin's exposed db:migrate:internal command directly invokes a legacy draft migrator whose own code lacks target host/database guards; those checks live only in run-postgres-acceptance.sh. Direct invocation bypasses the wrapper. Do not run; record as safety blocker for future separately authorized source remediation.
+- bootstrap-first-manager is guarded local-only; verify-artifact is checksum-only; verify-baselines is a historical test/evidence script. No script was run.
+- Disposition: KEEP scripts and source evidence; UPDATE documentation precedence only; no source/package/SQL/workflow/DB/test/runtime change.
+
