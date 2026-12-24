@@ -1579,3 +1579,7 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only update to this Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, PR, branch or ref was changed. |
 | Next action | Begin PR #3's exact commit-sequence inventory (12 commits), classify each commit's purpose and current-main disposition, then continue sequentially. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Correction — PR #151 signed-contract lifecycle is candidate source, not mounted runtime
+
+Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.mjs` contains the optional-evidence rule, but `first-slice-crm-runtime.mjs` does not compose it and `crm-http.mjs` does not expose deal-lifecycle routes. Active migration manifest ends at 025; PR #151 migrations 026, 056 and 060 are under `sql/deferred/pr151/`. Therefore this is retained candidate source/tests, not an active CRM capability. No migrations or tests were run. Keep deferred pending explicit scope/integration review.
