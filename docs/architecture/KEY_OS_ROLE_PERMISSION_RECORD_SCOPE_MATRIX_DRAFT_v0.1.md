@@ -260,3 +260,15 @@ Current-main source presence is not runtime acceptance. Login/CRM routes are sou
 ## Current-main product-status precedence — 2026-12-24
 
 The `INTERNAL_ONLY` label in historical §10 and earlier draft rows records the status at those snapshots. It is superseded as a current status label by `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Repository visibility is public; product use and production release remain restricted. The §Current-main status reconciliation above remains controlling for source wiring and the owner-approved first-slice D-05 boundary. No broader role grant, export, deletion, route or policy is created by this status correction.
+
+
+## Current-main contact route versus policy-matrix boundary — 2026-12-24
+
+The generic-record manager/agent scope in this draft is a policy model for a future generic-record API, not evidence that such routes are mounted in current main.
+
+- Current Event Core exposes only direct `GET /api/crm/contacts/:id`, with active-agent validation and SQL scope requiring an assigned lead. It returns minimized contact fields.
+- Contact list/search and `/api/crm/contacts/:id/leads` return no current route; generic `/api/crm/records` list/detail routes are not mounted.
+- Local Admin BFF and app have no contact/generic-record route or dedicated contact workspace. The manager's agency-wide generic-record scope must not be interpreted as manager access to contact PII.
+- The direct route does not explicitly invoke the named `contact.read.via_assigned_lead` action. The repository-level role and SQL scope remain in place; named D-05 action consistency remains open.
+
+No role grant, field projection, route, permission or policy is changed by this correction.
