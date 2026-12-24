@@ -2591,3 +2591,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Changes made | Documentation-only. No application source, SQL, manifest, workflow, tests, PR, branch or ref changed. |
 | Next action | Continue with full identity/session trusted-principal contract, action-permission (D-05) documents and current API authorization evidence. No test execution or production changes. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (D-03/D-04/D-05 and authorization trace reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide file/document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed this batch | §13.1G89: identity/session trusted-principal contract, D-05 policy, authorization matrix audit and route/repository scope trace. |
+| Updated records | `KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`; `KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md`; `KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md`; `KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md`; cleanup inventory §13.1G89. All writes re-read and verified. |
+| Owner-approved identity policy | Native KEY OS employee accounts; immutable assigned username; Argon2id; server-side session; no external IdP dependency in first slice. MFA deferred for all roles; reserved MFA route returns 404. |
+| Authorization policy | D-05 first-slice grants and subsequent catalogue/Buyer Matching decisions remain explicit and scoped. No blanket role access or new capability inferred. |
+| Current implementation evidence | Employee login and CRM handlers are source-composed/mounted in the internal Event Core candidate. This is not runtime, HTTP, PostgreSQL, browser or production acceptance. |
+| Remaining authorization work | Full route × method × role × action/read-policy × SQL predicate × field projection trace; unresolved FIELD-05, attachment deletion, free-text retention, calendar read and analytics/KPI/reporting scopes; positive/negative acceptance remains NOT_RUN. |
+| Product boundary | `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. |
+| Changes made | Documentation-only. No application source, SQL, manifest, workflow, PR, branch or ref changed. |
+| Next action | Continue with route-level evidence and unresolved scope/field decisions. Preserve policy/source/acceptance distinctions; do not infer permissions. |
+| Not authorized | No tests/Actions, package installation, runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merge/closure or branch/ref changes/deletions. RC-0.3 remains deferred by owner. |
