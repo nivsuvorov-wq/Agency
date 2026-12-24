@@ -3667,3 +3667,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue §3C with the next unreconciled file/capability cluster; keep global search dormant until owner-approved manager/agent policy, named read action, result-field minimization, free-text policy, FIELD-05 searchability and route/UI acceptance are complete. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (G140: public-facing project context, product guardrails and decision-register consistency reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G140: root README, docs/INDEX, AGENTS.md, WORKING_AGREEMENT.md, PROJECT_CONTEXT_PASSPORT.md, product guardrails, Манифест.md and architecture decision register reviewed for source-of-truth hierarchy, current product status, owner decisions and stale engineering directives. |
+| Source-of-truth hierarchy | Root README and AGENTS direct work to Release Control as the sole active work order. WORKING_AGREEMENT confirms one active task and no parallel plans. docs/INDEX separates current control/source maps from historical snapshots. These are mutually consistent. |
+| Public/product status | Root README, AGENTS, product guardrails and architecture decision register consistently distinguish PUBLIC repository visibility from INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Public source does not authorize real customer data, production migration or deployment. |
+| Project context passport | Remains dated v1.0 (2026-11-01) with a technical-context addendum dated 2026-12-14. It is a business/owner context source, not a technical capability registry; its technical pointer directs readers to the current main implementation catalog and source manifest. No owner-approved business fact was changed. |
+| Product guardrails | Current status and PR acceptance rules align with Release Control: distinguish source presence/wiring/test execution/acceptance; do not infer production approval; public visibility is not release approval. No correction required. |
+| Architecture decision register | Individual decision states are explicitly reconciled in its 2026-12-24 addendum. D-01/D-02 and first-slice D-03/D-04/D-05 remain bounded as stated; broader adjacent permissions and D-12 remain open. No decision was inferred or upgraded. |
+| Манифест.md | Its opening note correctly identifies it as strategic vision/master prompt, not a register of implemented functions. The old “first task” section remains historical product-strategy direction and does not override Release Control. Preserve it; do not restart product discovery from that section. |
+| Disposition | KEEP these documents as current context/governance references. No further edit was justified in this pass; preserve dated history and owner-approved decisions. No business, product, legal, finance, architecture or permission decision changed. |
+| Updated inventory | §13.1G140; this Release Control checkpoint is the authoritative workstream record. Supporting references: README.md, AGENTS.md, docs/WORKING_AGREEMENT.md, docs/INDEX.md, docs/PROJECT_CONTEXT_PASSPORT.md, docs/product/KEY_OS_PRODUCT_GUARDRAILS.md, Манифест.md and docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md. |
+| Next action | Continue §3C with root repository metadata and contributor/security surfaces: inspect LICENSE, CONTRIBUTING, SECURITY, CHANGELOG, .github templates and issue forms; reconcile public contribution/security claims with the actual repository and product release boundary. |
+| Explicitly not authorized | No tests/Actions, issue/PR changes, business or product decision changes, secret access, runtime/browser/database/migration, deployment, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
