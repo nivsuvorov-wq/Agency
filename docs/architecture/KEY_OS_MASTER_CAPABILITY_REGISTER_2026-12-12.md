@@ -294,3 +294,19 @@ Do not infer notification delivery or user-facing inbox availability from the wo
 - **Calendar reminders:** calendar repository contains direct queue enqueue on create/update for 24h/1h reminders, but current first-slice runtime does not compose it and HTTP/BFF do not expose calendar routes. Worker handler only writes deduplicated in-app rows against deferred 035/036 schema; external delivery is **NOT_IMPLEMENTED**.
 
 Active migration manifest remains 001–025. These are source-evidence corrections, not approvals to mount routes, apply deferred migrations or deploy processes. No source, schema, policy, test, Actions, database or runtime was changed or executed.
+
+
+## Current-main import/export and data portability correction — 2026-12-24
+
+The OPS-05 and SEC-07 rows remain open gaps, not evidence that a narrow export/import workflow exists.
+
+- Current Event Core `crm-http.mjs` exposes no general CSV/XLSX import, export, bulk-export or data-portability route. Current `first-slice-crm-runtime.mjs` has no import/export repository composition; Local Admin BFF and app.js expose no import/export UI or endpoint.
+- Current CRM list/read endpoints are scoped operational reads, not a controlled export product: no export job, field/row export policy, generated file, download lifecycle, provenance receipt or export audit workflow was found.
+- No general CSV mapping/staging/preview/validation/deduplication/merge/error-report/commit pipeline was found. Bank statement import is a separate finance-specific source/draft pipeline and remains unmounted; it is not a CRM import platform.
+- Attachment download code is a separate dormant candidate subsystem, not a current data-export path.
+- The legacy `responsible_id` external-consumer worksheet remains an unfilled collection template. Repository search cannot establish that BI, scheduled reports, spreadsheets, ad-hoc SQL, integrations or operator procedures do not consume it. Preserve the legacy column unchanged until the real-world consumer inventory and compatibility review are complete.
+- SEC-07 legacy CRM migration remains NOT_AUDITED: no approved source dataset, field mapping, canonical ID strategy, reconciliation rules or migration owner has been accepted.
+
+**Correct current-main status:** OPS-05 general import/export = **NOT_IMPLEMENTED / NO CURRENT ROUTE OR UI / EXTERNAL CONSUMERS NOT_AUDITED**; SEC-07 legacy data migration = **NOT_AUDITED / NO APPROVED SOURCE OR MAPPING**. Keep the donor references as future design guidance only. Do not create a bulk endpoint or export file, import real records, alter legacy identifiers or infer consent/retention policy.
+
+No source, schema, route, BFF, UI, permission, export, import, test, Actions, database, migration or deployment was changed or executed.
