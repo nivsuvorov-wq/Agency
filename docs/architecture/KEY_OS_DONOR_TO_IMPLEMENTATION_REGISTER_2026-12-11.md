@@ -185,3 +185,13 @@ Source implementation only; acceptance remains blocked by the January verificati
 ## Current-main status note — 2026-12-24
 
 This file is the initial static donor-to-implementation register and backlog input, not the current implementation inventory or task order. Its maturity labels and source-path assumptions are a 2026-12-11 snapshot. Use KEY_OS_MAIN_IMPLEMENTATION_CATALOG, KEY_OS_MAIN_SOURCE_MANIFEST and Release Control §3C for current main/runtime status. In particular, catalogue and Buyer Matching are now composed in the first CRM runtime; Finance routes, calendar/showing, attachments, deal lifecycle and general workflow execution remain unmounted or deferred as described in those current sources. The donor strategy remains a reference, not an instruction to copy Twenty/Topnlab wholesale.
+
+
+## Current-main notification/reminder boundary — 2026-12-24
+
+The donor table's “notifications/reminders — Partial” row is a donor-to-source comparison, not a current user-facing capability statement.
+
+- `crm-notification-repository.mjs` exists as source but is not composed in the active first-slice runtime; Event Core CRM HTTP and Local Admin BFF/server/app have no notification route or inbox UI.
+- Its calendar/workflow/receipt query dependencies are outside active manifest 001–025: calendar 035/036 and workflow 032 are deferred; `key_notification_receipts` has no active migration definition.
+- The worker's `calendar.meeting_reminder.v1` handler is registered, but calendar producer/runtime is not composed and the handler writes only an in-app row to deferred migration 036. No email/push provider adapter or external delivery exists.
+- **Current disposition:** notification source present / not mounted / schema incomplete; reminder handler registered in source / no active producer / no active schema; no user-facing inbox or external delivery. Keep this as dormant source, not a shipped notification feature.
