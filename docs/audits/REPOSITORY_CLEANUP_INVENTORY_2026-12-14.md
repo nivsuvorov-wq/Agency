@@ -9686,3 +9686,40 @@ The feature-branch transfer plan and metadata write trace must not be used as ev
 **Disposition:** KEEP the registry/repository/design sources as dormant implementation material; UPDATE the metadata write trace, ADM-01 register, main implementation catalog and feature transfer plan. Advanced CRM search/saved views/metadata/record pages remain **SOURCE_ONLY / NOT_MOUNTED / NOT_ACCEPTED**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
 
 **Inventory integrity note:** G134 covers generic record browser and relation runtime. This entry isolates the separate saved-view/metadata-registry contracts and uses the next unoccupied identifier, §13.1G135.
+
+## 13.1G134. Contact relationship readers, linked-record projections and dormant manager PII paths — current-main reconciliation (2026-12-24)
+
+
+
+## Current-main contact relationship readers and linked-record projection reconciliation — 2026-12-24 (G134)
+
+**Conclusion:** the active first-slice contact boundary remains narrow; two broader relationship/query repositories are source-present but uncomposed. Their manager projections would exceed the current owner-approved separation if they were ever mounted. Do not treat source presence or historical object-view specifications as current API/UI capability.
+
+### Active first-slice composition and contact detail
+
+- `first-slice-crm-runtime.mjs` composes `createContactScopeRepository(pool)`; it does not import or construct `createLeadRelationsScopeRepository` or `createCrmRecordScopeRepository`.
+- Active `crm-http.mjs` recognizes lead, task, contact and catalogue path families, but no `/api/crm/records` family. It exposes only `GET /api/crm/contacts/:id`; `GET /api/crm/contacts` returns 404. There is no contact-leads widget route.
+- `contact-scope-repository.mjs` rejects non-agent/inactive principals and requires a valid contact UUID. SQL returns `id,name,phone,email,created_at,updated_at` only if an `EXISTS` lead for that contact is currently assigned to the requesting agent. Attribution and `raw_metadata` are omitted.
+- Shared-contact semantics are explicit in the PostgreSQL acceptance source: agents A and B can each read the same contact when each has a different assigned lead linked to it; agent C with no assigned lead cannot. A still cannot read B's lead. This is source-authored acceptance, not a result re-run in this review.
+- The direct Event Core detail route does not call the named `contact.read.via_assigned_lead` action. The repository enforces active-agent/assigned-lead scope, but the missing named-action mapping remains a D-05 traceability gap. Local Admin BFF does not allowlist the route; current UI embeds contact fields only in an agent's assigned lead detail.
+
+### Manager lead and task projections
+
+- Manager lead list/detail methods select lead-domain fields and assignment metadata only; they do not join contacts or return `contact_id`, name, phone or email. Manager agency-wide lead visibility does not grant contact access.
+- Agent task list/detail returns task-domain fields including `contact_id` and `lead_id`, but not contact name/phone/email. Task visibility remains the separate owner-approved predicate: task assignee OR current owner of the linked lead, with a mandatory linked-lead join. A task assignee who is not lead owner receives task visibility, not inherited lead/contact detail access.
+- `contact_id` is still a stable linkable identifier and must remain classified as personal-data-linked metadata; omission of direct contact fields does not make it anonymous.
+
+### Dormant relationship/query repositories — do not mount as-is
+
+- `lead-relations-scope-repository.mjs::getLeadRelations` is not imported by the active first-slice runtime and has no current HTTP route. Its agent branch repeats assigned-lead SQL scope. Its manager branch accepts any valid active manager principal and returns contact name/phone/email plus interaction notes, task descriptions and deal/booking metadata for an agency lead. That is broader than the current owner-approved rule that manager lead read does not itself grant contact details or private interaction history.
+- `crm-record-scope-repository.mjs` is also not imported by the active runtime and no generic records route exists. Its dormant `contacts` object includes name/phone/email and an agency-wide active-manager predicate; `listContactLeads` provides a manager-wide contact-to-leads projection. Its related-value/related-field builder can project contact name/phone/email through relation metadata. The generic interaction/task projections also include notes/descriptions. These are source-level capabilities only, not current reachable routes.
+- Historical object-view/route matrices that describe generic contact records, manager contact search/detail, contact-leads widgets or broad record relations as current capability are superseded by this current-main reconciliation. Preserve the design documents as design/provenance; do not treat them as implementation evidence.
+
+### Relational integrity and acceptance boundary
+
+- Active migration manifest lists 009 relational-integrity constraints and 020 CRM history integrity. The maintained migration chain defines composite contact/lead and interaction/contact relationships and later tightens lead-history deletion behavior. This protects the declared relationship pairs at the database boundary when the migrations are applied; no target database was queried here, so applied schema state is UNKNOWN.
+- Contact-scope unit and PostgreSQL acceptance source exists, including shared-contact/two-agent and unrelated-agent denial assertions. Tests were not run in this review. No runtime, browser, database, migration, preflight or real PII was used.
+
+**Disposition:** KEEP the current narrow contact repository/route and manager lead projection. KEEP the generic record and lead-relations modules as dormant source/provenance; do not delete them without dependency review, but do not compose, route or expose them as-is. Before any future activation require owner-approved manager contact/interactions policy, named action mapping, explicit field projections, direct-ID/list/search/count/group/related-query scope parity, PII minimization, negative tests and acceptance. No source, schema, route, role, field policy or data was changed.
+
+**Inventory integrity:** G134 follows the verified G133 contact route/workspace entry. Existing duplicate/out-of-order G123/G125/G128 historical identifiers are preserved; no renumbering is performed.
