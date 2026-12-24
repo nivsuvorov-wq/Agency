@@ -556,3 +556,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Multi-property showing and timeline are not end-to-end integrated. Do not mark the UI complete or activate migrations. Keep task/interaction storage unchanged. Continue Release Control. No tests, Actions, runtime, browser, database or deployment. Positions 471–717 remain. |
 | Next action | Inventory global PR #151 commit positions 471–480 from Compare API page 6, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 15)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 471–480 in §13.1EO. Positions 461–470 are in §13.1EN; 451–460 in §13.1EM; 441–450 in §13.1EL. |
+| Evidence examined | Compare API page 6 positions 471–480: ten consecutive single-parent commits. Read current-main global-search repository, Local Admin app.js, interaction/catalogue source-contract tests and master roadmap; checked tree for donor audit documents. |
+| Changes made | Added per-commit dispositions and permission/search/navigation source/UI reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EO. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Interaction search SQL is present; interaction result UI is absent. Catalogue URL/deep-link changes are absent. Present source-contract tests expect missing UI patterns and were not run. Permission/global-search/record-navigation audit documents referenced by roadmap are absent from main. |
+| Blockers / decisions | Do not mark interaction search UI or catalogue navigation complete. Retain manager/agent policy and do not expand roles. Missing donor audit links require later documentation reconciliation. No tests, Actions, runtime, browser, database or deployment. Positions 481–717 remain. |
+| Next action | Inventory global PR #151 commit positions 481–490 from Compare API page 6, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
