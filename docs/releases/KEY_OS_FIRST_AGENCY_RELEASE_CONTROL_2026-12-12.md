@@ -2890,3 +2890,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document/source review only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, export or deployment. No source, schema, query, UI, metric, permission, business policy, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the remaining product guardrails, working agreement, role/permission and owner decision records; reconcile stale status and scope claims without starting RC-0.3. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/export/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (audit-read and data lifecycle reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — owner-directed repository-wide inventory completion against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G100: audit-read boundary, database immutability, general retention/deletion, archive and dormant attachment lifecycle reconciled. |
+| Audit ledger | Main migrations 005/006 provide `key_audit_events` and UPDATE/DELETE/TRUNCATE guards. These do not protect against privileged table-owner/superuser changes. AP-01 database role separation and deployed grant verification remain open. |
+| Audit read/export | No audit reader or export route exists in the enumerated 15-pattern first-slice BFF/HTTP surface. Keep deny-by-default; no read permission is implied by write-side audit events. |
+| Retention / deletion | No approved global retention schedule, legal hold, archival/export/purge procedure, deletion SLA or accountable owner is evidenced. Lead/contact archive is not implemented; history constraints are not an erasure workflow. |
+| Attachments | Attachment repository/storage/scanner and related migrations remain dormant/deferred and are not exposed by current first-slice runtime/HTTP/BFF/UI. Candidate soft-delete and signed-contract evidence guard are not an active product deletion capability or general retention policy. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G100; commit `00b97605d6fb6c8b0736add1678adb0d70171780`; blob `952ed590c1dd9683dece49ff58b71674277b6ac8`. Re-fetched and verified. |
+| Acceptance boundary | Static document/source-map review only. No tests, Actions, runtime, browser, PostgreSQL, migration, DB-role probe, export, erasure, backup, storage, scanner or deployment. No source, SQL, manifest, config, credential, policy, PR, branch or ref changed. |
+| Next action | Continue §3C with the remaining operational ownership and incident/break-glass materials, plus configuration and workflow/scheduler deployment contracts; reconcile historical status claims against current main. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, worker/scheduler, backup/storage, bootstrap, KMS or deployment activity; no PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
