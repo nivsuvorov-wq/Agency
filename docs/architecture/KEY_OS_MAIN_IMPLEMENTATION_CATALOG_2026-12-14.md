@@ -304,3 +304,28 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 `employee login → buyer lead → buyer needs → developer catalogue → matching → showing → booking → signed contract → commission basis → manager visibility`
 
 Перед любой работой открыть Release Control и выполнить только его активный пункт. Этот каталог использовать как source map; он не разрешает создание модулей и не заменяет acceptance evidence.
+
+
+## Current-main reconciliation addendum — 2026-12-24
+
+**Audited main commit before this documentation update:** 6c1d21fc6ba54ae0da38f4f735f649796784866b. Current tree: 917 tracked blobs.
+
+### PR #160 / PR #168 integration
+
+PR #160 (336 commits / 87 changed paths) and PR #168 (43 commits / 14 changed paths) are CLOSED / MERGED through octopus merge b6681b8cfafb1d1744c2ad120d2dc7727b3cf848. Their branch refs remain as merged-head provenance; no deletion was performed. See repository inventory §13.1FN for merge ancestry and per-file blob comparison.
+
+- Event Core main includes employee authentication, first-slice CRM runtime/HTTP, real-estate catalogue repository/routes and buyer-matching integration.
+- Local Admin includes catalogue/buyer-matching workspace source and an explicit Event Core proxy allowlist. It still defaults to LocalJsonRepository when Event Core proxy configuration is absent.
+- PR #168's catalogue migration is canonicalized as 023_real_estate_catalog.sql; 020_crm_history_integrity.sql remains the CRM migration. The old PR #168 020_real_estate_catalog.sql and standalone MIGRATION_REGISTRY.md are not current-main files.
+- Main contains migrations.manifest.json (001–025), src/migration-runner.mjs and npm run migrate. The runner has explicit environment/database/role/manifest/checksum safeguards. The PostgreSQL 16 acceptance script is authored but NOT_RUN.
+- Migration 023 is registered, not proven applied. No database or migration was touched.
+
+### Current source and acceptance boundary
+
+- Attachment storage/scanning modules remain source-only: server.mjs does not compose the storage factory or ClamAV scanner; AWS SDK dependencies are absent from package/lockfile; the environment sample and provider provisioning remain incomplete.
+- Catalogue/auth/CRM source presence is not runtime acceptance. Node tests, PostgreSQL acceptance, browser/E2E, Actions, production runtime and deployment remain NOT_RUN / NOT_ACCESSED.
+- Product status remains PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Do not infer production readiness from merged PR status or source integration.
+
+### Refreshed inventory counts
+
+The current main tree has 917 tracked files: 559 under candidate/, 467 Event Core files, 75 Local Admin files, 130 Event Core server source modules, 147 Event Core server test files, 100 Event Core SQL-directory files, 252 docs files, 30 archive files and 36 spike files. The machine-readable source manifest is refreshed alongside this addendum.
