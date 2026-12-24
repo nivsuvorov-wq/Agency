@@ -348,3 +348,8 @@ Still open: canonical district IDs, missing inventory attributes, required/prefe
 Contract: `../architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
 
 No tests, Actions, PostgreSQL, browser/runtime, workers or deployment were run. Buyer matching remains NOT_ACCEPTED.
+
+## Current-main implementation boundary — 2026-12-24 (G154)
+
+This trace is a static snapshot of feature/key-os-phase2-won-milestone-ui. Its statement that buyer matching, catalogue, calendar/showing, booking and deal lifecycle repositories are composed into one handler, with matching BFF/UI paths, describes that branch only. Current main composes the first-slice CRM runtime; buyer intake, catalogue, buyer matching and selected CRM commands are present, but calendar/showing, developer booking, deal lifecycle, deal document register and Finance workflows are not composed into current first-slice runtime or mounted as CRM HTTP/BFF/UI routes. Active migration manifest is 001–025: base key_deals migration 011 is active; lifecycle 026/061, calendar 035/036 and deal document register 066 remain deferred. The current-main Buyer-to-Commission matrix, Main Implementation Catalog and Release Control govern capability status. The buyer-to-commission flow in this branch trace is a target process, not accepted E2E. No code, route, schema, policy or runtime changed.
+
