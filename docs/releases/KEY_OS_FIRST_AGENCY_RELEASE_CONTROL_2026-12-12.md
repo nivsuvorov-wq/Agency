@@ -4539,3 +4539,21 @@ G181 completes the structural inventory of the #181–#204 dependency stack; it 
 | Next active item | Review PR #213's 57-file source/test delta in bounded groups, confirm no regressions in the shared CRM/UI files, and keep the attachment gates open. When Actions capacity returns, run unit tests and disposable PostgreSQL/browser acceptance. Do not merge #213 or register/execute AP-01 SQL before those gates are satisfied. |
 
 G182 completes the first current-main reconstruction of the #181–#187 plus #201–#204 AP-01 chain. It does not complete repository-wide branch synchronization or authorize merge/release. PRs #210, #211, #212 and #204 remain unmerged donor/candidate PRs; PR #213 is the consolidated Draft review surface. Original donor branches remain preserved.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G182: BRANCH-SYNC-01 / consolidated AP-01 current-main candidate)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. No AP-01 SQL activation or migration execution. |
+| Main baseline | `b715be911bed53ef20c80eb12190700710035728`. |
+| Consolidated candidate | Open Draft PR **#214**: https://github.com/nivsuvorov-wq/Agency/pull/214. Branch `reconcile/ap01-calendar-showing-current-main-2026-12-25`; head `5e6763a5367818c97a8b630e8008bcce723ddf1c`; 70 commits ahead / 1 behind; 58 changed paths; GitHub reported mergeable=false. This is a current-main reconstruction candidate, not a merge or release approval. |
+| Source scope | Reconstructs #181–#187 calendar/showing runtime/UI chain and #204 attachment-first AP-01 deferral/security changes. Includes #197 deal-lifecycle inventory boundary, #198 registry proposal reconciliation, #203 migration acceptance harness correction, and sparse ledger support from #180/#212. |
+| Current-main safeguards carried | #209/#210 named lead-read actions and minimal read projections; #192/#211 shortlist add inventory lock checks, Buyer Matching API projection, evidence UI and tests; current-main privacy note preserved. The calendar HTTP handler and UI were adapted to these safeguards rather than replacing them. |
+| Migration state | Active manifest remains exactly 001–025. Six AP-01 SQL files 028/029/030/032/033/035 exist only under `sql/deferred/ap01/` in #214. No active registration, migration, database access or production execution. 031 remains deferred/not included; 034 intentionally unused. |
+| Separate conflict candidate | #196 remains open Draft and BLOCKED / DIRTY. Its event-level reaction/next-task slice is not included in #214. Preserve it for deliberate comparison; do not close, discard or force-push. |
+| Original refs | #181–#187, #196, #201–#204, #209–#212 remain unchanged. #210/#211/#212 source deltas are carried into #214, but their original PRs remain open Draft donors pending final combined review. Closed superseded donors remain closed. |
+| Verification boundary | Static source, test-source, migration path/manifest and docs inspection only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. No automatic test result is claimed. |
+| Next active item | Reconcile #196's event-level reaction + next-task behavior against #214's #187 per-property feedback/overall interaction flow. Compare all nine #196 paths and exact command/data contracts. Preserve unique semantics and the branch-only UI test; produce a separate current-main Draft candidate or explicit conflict disposition. Do not merge. Then review #214's full 58-file diff and its one-commit ancestry gap before any acceptance decision. |
+
+G182 advances BRANCH-SYNC-01 by reconstructing the calendar/showing/attachment stack as one current-main Draft candidate while preserving AP-01 deferral and Buyer Matching/read-policy safeguards. Repository-wide synchronization is still incomplete; #214 is not tested, not mergeable at creation, and not release accepted.
