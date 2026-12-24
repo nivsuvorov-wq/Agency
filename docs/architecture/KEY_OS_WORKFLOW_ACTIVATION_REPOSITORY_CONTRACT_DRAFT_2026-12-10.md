@@ -1,6 +1,6 @@
 # KEY OS Workflow Activation Repository Contract
 
-**Status:** SOURCE IMPLEMENTED / POSTGRES ACCEPTANCE ADDED / ACCEPTANCE PENDING / NO DISPATCH RUNTIME / INTERNAL ONLY
+**Current-main status (2026-12-24):** activation repository source is present in Event Core, but its migration 042 is under `sql/deferred/pr151/` and is not in the active 001–025 manifest. PostgreSQL acceptance is authored / NOT_RUN; the repository is not composed into the first-slice runtime and no workflow dispatcher/worker activates or executes it. Keep as source/design provenance, not an operational activation capability. Repository is PUBLIC; product is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. The original INTERNAL ONLY label is historical.
 
 ## 1. Purpose
 
