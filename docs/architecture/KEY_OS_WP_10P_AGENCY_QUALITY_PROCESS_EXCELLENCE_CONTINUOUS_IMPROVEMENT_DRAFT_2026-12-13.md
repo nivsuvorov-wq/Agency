@@ -502,3 +502,8 @@ Recommended sequence:
 7. Integrate knowledge updates, change communications and aggregate analytics only after governance approval.
 
 **Release boundary:** documentation only. No code, schema, migration, API route, permission, employee record, customer case, quality finding, audit, CAPA, task, calendar event, decision, knowledge document, notification, export, test, CI, runtime, browser, database, environment or deployment change is made. All 40 scenarios are NOT RUN. `main` is untouched.
+
+
+## Current repository/product status and implementation boundary — 2026-12-24
+
+This work package remains a documentation-only target contract requiring owner review; it is not an implemented KEY OS capability, accepted workflow or approved release scope. Its proposed records, lifecycle, metrics, permissions and integrations must not be inferred from existing CRM, catalogue, task, knowledge, finance or audit source components. Any integration must reuse canonical domain owners and pass separate scope, privacy, security and acceptance gates. The `INTERNAL_ONLY` / `main is untouched` wording above describes the draft's original preparation boundary, not current repository visibility or a current release authorization. Repository visibility is PUBLIC; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No implementation or production use is authorized by this document.
