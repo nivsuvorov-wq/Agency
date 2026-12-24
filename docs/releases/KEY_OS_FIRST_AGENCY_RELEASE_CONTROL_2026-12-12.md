@@ -1156,3 +1156,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/raw PR-head/current-main file comparison only. No package install, tests, Actions, PostgreSQL, S3, ClamAV, browser, runtime or deployment was run. |
 | Next action | Inventory global PR #151 positions 651–660 from Compare API page 66, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 34)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 661–670 in §13.1FH. Positions 651–660 are in §13.1FG. |
+| Evidence examined | Compare API page 66; all ten commit diffs; current-main donor roadmap, attachment architecture, PR-level inventory, deal-lifecycle repository/tests and CRM HTTP handler. |
+| Changes made | Added §13.1FH to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Single-agency developer-handoff scope and optional manager review are already reflected in current main. Deal-lifecycle repository/tests already allow signed-contract confirmation with required signedAt and optional clean evidence. HTTP lifecycle route/test remain donor-only. S3 runtime wiring claim is PR-head-only; current main remains unwired. |
+| Dispositions | Keep existing product boundary and optional evidence behavior; retain HTTP route/test as donor-only; do not treat PR-head S3 wiring as main integration. |
+| Verification | Static source/diff inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 671–680 from Compare API page 67, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
