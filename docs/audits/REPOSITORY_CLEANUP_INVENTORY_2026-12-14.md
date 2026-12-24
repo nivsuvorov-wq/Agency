@@ -5082,3 +5082,35 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Verification:** static commit/diff/current-main source inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
 
 **Next chronological action:** inventory global PR #151 positions 631–640 from Compare API page 64, then continue sequentially through 717.
+
+
+## 13.1FE. Global PR #151 commit positions 631–640 — OOXML ZIP hardening, deal upload UI follow-ups and exact-origin CORS
+
+**Inventory basis:** Compare API page 63, positions 631–640; reviewed all ten diffs and compared them with current-main validator/tests, schema test and deferred migration, Local Admin app, canonical attachment contract and current ClamAV deployment document.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 631 | 199cb63 | Adds responsive CSS for deal attachment list/upload panel. | **DONOR-ONLY / NOT IN MAIN.** Current Local Admin app does not contain the deal attachment panel. |
+| 632 | 33b11e9 | Adds schema test for migration 059 manager-review state. | **DEFER / NOT IN MAIN.** Current schema.test.mjs has no manager-review test; migration 059 exists only under sql/deferred/pr151, not the active sql root. Do not copy the test without reconciling its path and migration activation gate. |
+| 633 | 804c06f | README says deal upload/list/download and manager review are present and that signing requires manager approval. | **DONOR-ONLY; POLICY CORRECTION REQUIRED.** Current main does not contain the deal UI. Remove mandatory manager approval for signing; review remains optional internal completeness control. |
+| 634 | a529358 | Changes architecture release gate to include AI-provider decision before Files capability can be enabled. | **REVIEW / DO NOT MAKE AI A V1 UPLOAD GATE.** Current canonical scope keeps AI/OCR outside V1. Private storage, scanner, object reconciliation and staging acceptance are real gates; AI provider selection is separate deferred scope, not a prerequisite for secure manual file handling. |
+| 635 | 7c493a0 | Updates ClamAV safety paragraph to say manager approval is mandatory for signed-contract confirmation. | **REJECT / POLICY CONFLICT.** Current-main ClamAV contract says optional manager review is not legal approval and does not gate signed-contract confirmation. Preserve the current policy. |
+| 636 | 8b88f87 | Hardens OOXML ZIP parser against duplicate local offsets, overlapping local entries, Unix symlinks/non-regular entries and unsupported ZIP flags. | **KEEP / PRESENT IN MAIN.** Current validator includes local-offset/range overlap checks and Unix entry-type rejection. |
+| 637 | 0e269f7 | Refreshes attachment list after upload failures and adds redirect:error to the signed PUT request. | **DONOR-ONLY / NOT IN MAIN; UPLOAD CONTRACT DEFECT STILL OPEN.** It does not fix intent.item.id vs the server's attachment.id response shape. Preserve refresh-on-failure and redirect rejection as candidate UX/security details only. |
+| 638 | a3f00c1 | Adds tests for overlapping ZIP entries and Unix symlink entries. | **KEEP / PRESENT IN MAIN.** Current attachment-content-validator.test.mjs contains both cases; not executed. |
+| 639 | f96fce5 | Adds Local Admin proxy tests for attachment upload, completion, download and signed-contract lifecycle routes. | **DONOR-ONLY / NOT IN MAIN.** Current proxy has no attachment routes and current-main app has no upload UI. |
+| 640 | e23d2c8 | Documents exact-origin S3 CORS policy: allow only the exact Local Admin HTTPS origin, signed PUT and Content-Type; no wildcard origin. | **KEEP / PRESENT IN MAIN.** Current ClamAV attachment contract contains this exact-origin requirement. |
+
+### Current-main reconciliation
+
+- OOXML overlap/symlink protections and tests from 636/638 are present in current main. They remain source/test artifacts, not proof of executed acceptance.
+- Manager-review migration test at 632 is absent from current main; migration 059 remains deferred. The test must not be used to bypass schema/release-control sequencing.
+- Deal attachment CSS/UI, upload retry-refresh behavior and proxy tests at 631/637/639 remain donor-only. The response-shape mismatch identified in §13.1FD persists: donor UI reads intent.item.id, while current repository returns attachment.id under attachment.
+- Documentation at 633/635 repeats the rejected manager-approval signing gate. Current canonical ClamAV contract explicitly states manager review is optional, not legal approval and does not gate signing.
+- Position 634 should not expand V1: AI/OCR is separate deferred work. Do not make an AI-provider decision a prerequisite for basic, manually reviewed file retention.
+- Exact-origin CORS guidance at 640 is correct and present in current main. It is still a deployment requirement, not evidence that an S3 bucket or CORS policy has been provisioned.
+- No tests, browser, API runtime, database, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** positions 631–640 classified. Keep OOXML hardening/tests and exact-origin CORS policy; defer manager-review schema test; keep deal UI and proxy additions donor-only; reject mandatory review gate and AI-provider expansion of V1 release gates. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 641–650 from Compare API page 64.
