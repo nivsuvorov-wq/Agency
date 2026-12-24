@@ -8643,3 +8643,26 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - No source, SQL, config, sample secret, credential, session, employee, workflow, PR, branch, ref, external secret manager or deployment resource was changed. No object was deleted.
 - No tests, Actions, runtime, browser, PostgreSQL, migration, key rotation, secret provisioning, backup/restore or deployment was executed.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G96. Workflow key custody, outbox retention and operational ownership — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile workflow execution/signing-key custody and trigger-outbox contracts with current worker/runtime evidence. Static document and source-reference review only.
+
+| Object / control | Current evidence | Disposition |
+|---|---|---|
+| Workflow execution contract | Execution persistence, immutable plan/version pinning, step/effect and wake-receipt source foundations exist. The worker does not register `crm.workflow.execute.v1`; workflow migrations remain deferred and outside active manifest 001–025. | **KEEP / DESIGN AND SOURCE ONLY** — no workflow execution service is operational. |
+| Trigger outbox contract | Five producer paths are wired to canonical audit/outbox writes in the same transaction. Repository has bounded `enqueuePending()`, but no active runtime caller/dispatcher invokes it. | **KEEP / PRODUCERS WIRED, DISPATCH NOT WIRED** — outbox rows do not autonomously become queue jobs. |
+| Trigger dispatch | Separate job type `crm.workflow.trigger.dispatch.v1` has no worker handler. Trigger dispatch and execution are distinct missing runtime layers. | **NOT_OPERATIONAL / NOT_ACCEPTED** — no placeholder handler or generic automation enablement. |
+| Signing key architecture | Later workflow execution contract specifies Ed25519 verification in Event Core using public key, lifecycle status and immutable key version from an injected resolver. Private signing key belongs in a dedicated signing service/KMS boundary. | **KEEP / EXTERNAL CONTROL PLANE REQUIRED** — no live KMS/signer/provider integration or private-key custody is evidenced. |
+| Key rotation and compromise | Active/verify-only/revoked key semantics, validity windows and immutable provider-registry pinning are source/design contracts. Key catalogue administration, signer authorization, rotation/revocation audit, backup/recovery and compromised-key incident handling remain external responsibilities. | **POLICY / OPERATIONS GAP** — do not claim production key lifecycle operations. |
+| Outbox and receipt retention | Outbox and signed-evidence receipt records block DELETE/TRUNCATE. No approved retention duration, legal hold, archival/export, purge schedule, audit read-access policy or cleanup runbook is evidenced. | **OWNER DECISION REQUIRED** — append-only integrity is not a retention policy; do not remove immutability or invent cleanup. |
+| Queue operations | Generic queue lease/retry infrastructure exists, but worker/service identity, dead-letter/alert operations, dispatcher supervision and per-entity ordering remain unaccepted. Scheduler is a separate process, not the outbox relay. | **KEEP / OPERATIONAL OWNERSHIP OPEN** — no worker/scheduler/dispatcher was run. |
+
+### Documentation updates and verification
+
+- Updated `docs/architecture/KEY_OS_WORKFLOW_EXECUTION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md` with current-main key custody, execution readiness and receipt-retention boundaries. Commit `5eb6f0d4ba903b993c97274c8b07ff0c9e3e33c0`; blob `774fca9c28eda285de3ed37983bd27a13cf4c919`. Re-fetched and verified.
+- Updated `docs/architecture/KEY_OS_WORKFLOW_TRIGGER_OUTBOX_CONTRACT_DRAFT_2026-12-10.md` with current-main producer, dispatcher and retention status. Commit `8597be86f1737eec547d640ec8ce3d978fe78b0c`; blob `383f4c777a7983281a104c58d4468a35fc816b38`. Re-fetched and verified.
+- No source, SQL, migration manifest, package dependency, config, key, credential, workflow, PR, branch, ref, queue row, database record, provider resource or deployment was changed. No object was deleted.
+- No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, KMS, signing service, provider, backup/restore or deployment was executed.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
