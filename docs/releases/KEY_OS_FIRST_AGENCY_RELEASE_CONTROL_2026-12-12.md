@@ -1293,12 +1293,13 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
 
-### Authoritative correction — 2026-12-24 (Local Admin README catalog-routing statement)
+### Authoritative correction — 2026-12-24 (Local Admin README catalog-routing statement — corrected)
 
 | Field | Verified current-main state |
 |---|---|
-| Main SHA | `b454adcbabf8920413cdd19d53cbe7fe7188508d` |
+| Source-review baseline | `b454adcbabf8920413cdd19d53cbe7fe7188508d`. |
 | Current source | Local Admin `src/server.mjs` includes `url.pathname.startsWith('/api/crm/catalog/')` in its Event Core proxy route gate. `src/event-core-auth-proxy.mjs` allowlists catalog routes. Event Core `crm-http.mjs` exposes the catalog API. |
-| Stale documentation | Local Admin README's “Important integration gap” paragraph still claims the server route gate excludes catalog routes. That claim is false against current main and must be corrected during the documentation reconciliation pass. Its separate statement that a distinct contacts API path is not proxied remains accurate. |
-| Correction | §13.1FZ's prior “current README is authoritative” disposition for position 237 was incorrect. The README is KEEP + UPDATE; do not recreate catalog code or route wiring. |
+| Correction applied | Replaced the stale README “Important integration gap” claim with the accurate current route status. README update commit: `b454adcbabf8920413cdd19d53cbe7fe7188508d`; new blob: `74e30acf57b2c2cf545853365df242dc2bee5017`. Inventory correction commit: `e88f16ed5c6ba287ace25d819832090775b72567`. |
+| Remaining boundary | The separate `/api/crm/contacts` path remains absent from the Local Admin BFF allowlist. Catalog route presence is source-level evidence only; browser/network acceptance was not run. |
+| Disposition | README remains KEEP, with the stale catalog statement now corrected. No catalog source or route code was changed. |
 | Next action | Continue PR #160 Compare API positions 241–260. |
