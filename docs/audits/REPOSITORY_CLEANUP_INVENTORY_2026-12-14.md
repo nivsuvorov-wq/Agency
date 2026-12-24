@@ -4727,3 +4727,42 @@ This table covers the recently relevant supersession cluster only; the remaining
 - No PR or branch was modified, merged, closed, force-pushed or deleted. No tests, Actions, package installation, database, migrations, runtime, browser or deployment were run.
 
 **Next action:** inspect unique deltas/conflict surfaces in #196 and the #181–#204 stack, beginning with #181 migration/schema and #182 runtime composition. Then reconcile the remaining 233 branch refs and closed PRs. Keep every object until its contents, ancestry and dependencies are documented.
+
+
+## 13.4. Calendar/showing stack review — PR #181 and #182 (2026-12-24)
+
+**Comparison base:** exact main SHA at review `dbbe1938e3a21dbb61559a634021ed834d1f3d60`. Main advanced only through documentation commits after this source-comparison base; source paths below were fetched by immutable refs.
+
+### PR #181 — calendar/showing schema and repository foundation
+
+- Open / Draft; 25 commits, 16 changed files; head `aafa7f2de07fe6604a221ca4841bd3de3585952f`; base is #180 head `6663555`.
+- Compare #180...#181: **25 ahead / 0 behind**. Compare current main...#181: **diverged, 31 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Adds root SQL files `028_crm_calendar_events.sql`, `030_crm_showing_integrity.sql`, `032_calendar_event_properties.sql`, `033_calendar_event_command_idempotency.sql`; current main returns 404 for all four paths. Active migration manifest remains unchanged at 001–025.
+- Changes the existing `crm-calendar-event-repository.mjs` (current main already has a baseline file) and adds showing-feedback repository behavior, property/project/developer availability checks, idempotency and audit constraints, plus static tests and PostgreSQL acceptance helper. These are candidate source/schema deltas, not activated schema or runtime.
+- PR description explicitly says the migration manifest is unchanged, no migrations were applied, calendar is not mounted through runtime → HTTP → BFF → UI, and Node/PostgreSQL/browser/CI acceptance has not run.
+- **Numbering supersession:** PR #181's 028/030/032/033 layout is superseded by #204's attachment-first layout: 028 attachments, 029 calendar, 030 showing integrity, 032 property links, 033 idempotency and 035 per-property feedback. #204 moves all AP-01 SQL under `sql/deferred/ap01/` and keeps the active manifest at 001–025. Do not combine #181's root migration files with #204's deferred sequence.
+- **Disposition:** **KEEP AS SOURCE/SCHEMA PROVENANCE; DO NOT MERGE OR ACTIVATE ITS ROOT SQL.** Use #204 as the later candidate reconciliation package, then review the repository changes against current main and the final deferred SQL before any acceptance.
+
+### PR #182 — runtime composition and protected calendar HTTP API
+
+- Open / Draft; 10 commits, 7 changed files; head `937e85d625ec9227d33ec930c91cbe91970de846`; base is #181 head.
+- Compare #181...#182: **10 ahead / 0 behind**. Compare current main...#182: **diverged, 41 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Current main's `crm-http.mjs` blob `78342539` has no `/api/crm/calendar/events` route. #182's blob `8b5de6d2` adds the calendar route family and corresponding HTTP/authz/runtime tests. Current main's `first-slice-crm-runtime.mjs` blob `c86e4663` does not compose `createCrmCalendarEventRepository`; #182's blob `4c85f1aa` does.
+- The calendar repository itself already exists in current main (blob `da144e06`), but #181 changes it (blob `6b9019da`) and #204 later changes it again (blob `5c836d32`). Thus repository presence alone does not mean calendar HTTP/runtime wiring is active.
+- PR #182 explicitly does not include Local Admin BFF route allowlist or browser UI; its own required steps call for #183 and #184. It says Node, PostgreSQL, browser and CI execution have not been performed.
+- **Disposition:** **KEEP AS STACKED RUNTIME/HTTP DONOR; DO NOT MERGE INDEPENDENTLY.** Review its routes and capabilities only as part of the full #180–#204 chain, then compare the later #204 implementation before deciding which source hunks survive. Calendar is not user-operational until BFF/UI and acceptance are addressed.
+
+### Cross-stack documentation integrity finding
+
+- Current main contains `docs/releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_SNAPSHOT_2026-12-14.md` (blob `39ac56b47d5f6dd490e46526d0937e979c79b0f7`).
+- The same path returns 404 at both #181 head `aafa7f2` and #204 head `c7ff22a`. PR #181's changed-file list explicitly includes deletion of this 1,917-line archive snapshot; #204 inherits that deletion.
+- This is unrelated to calendar schema/runtime scope and would remove historical Release Control provenance if the stack were integrated unchanged.
+- **Disposition:** **PRESERVE THE ARCHIVE.** Treat the deletion as an unrelated donor-side change that must be excluded or restored in any future clean integration. Do not merge the stack while it deletes the canonical history snapshot.
+
+### Result and next action
+
+- #181 supplies candidate schema/repository changes, but its original migration numbering is superseded by #204 and its acceptance is unrun.
+- #182 supplies candidate runtime/HTTP composition, but current main has repository-only presence without the calendar HTTP route/runtime wiring; BFF/UI remain later stacked dependencies.
+- #181/#182 are each deeply diverged from current main and remain draft, dependent PRs. #204 is their later reconciliation layer, not a direct merge candidate.
+- No tests, Actions, PostgreSQL, migrations, runtime, browser, deployment, PR changes, branch changes or deletions were performed.
+- **Next action:** inspect #183 and #184 BFF/UI changes against current main, then #186/#187, and reconcile #196 separately. Preserve the archive snapshot and keep AP-01 migrations deferred.
