@@ -2288,3 +2288,22 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to the repository cleanup inventory. No source, SQL, manifest, workflow, test, archive, PR, branch or ref was changed. |
 | Next action | Inspect PR #82 and continue ascending. Keep the remaining closed-unmerged PR review open; do not restart completed ranges. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PRs #81–#100 reconciled; next PR #101)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `c23ff35cee1e508840f854f21966d95ff82460da`. |
+| Current main after inventory checkpoint | `e62d32ab6968f0ac3a50a442dd5e54ac7df28d6e`. |
+| Completed | PRs #81–#100 reconciled; §§13.1G37–G51 now record the PR-level and current-main dispositions. This checkpoint supersedes the earlier §3C next-action note that pointed back to PR #81: PRs #81–#95 had been completed in the intervening inventory update. |
+| Main findings | #81 is closed-unmerged and superseded by refined #95. #82–#95 are merged and their changed paths are all present. #96 establishes CFO Cockpit as a finance workstream; #97 implements the calculation kernel and tests; #99 adds agent isolation/unallocated-movement gates; #100 adds expense obligations. #98 is closed-unmerged; none of its own blobs were merged. Its data-contract path was independently developed on main; its archived JSX edit was not adopted. |
+| Current-main reconciliation | For #96/#97/#99 all changed paths are present with evolved blobs; #100 has exact kernel/test blobs and evolved spec/README. #98's specific changes are absent despite matching path names. Historical CI evidence from #97/#99/#100 is recorded in the inventory but was not rerun. |
+| Product / finance boundary | CFO Cockpit kernel is a calculation component with synthetic-data tests, not a production accounting system, bank import, tax engine, P&L or payout service. The minimum register and related finance specifications remain drafts; no real data or payouts are authorized by these PRs. |
+| Inventory record | §§13.1G47–G51 added in commit `e62d32ab6968f0ac3a50a442dd5e54ac7df28d6e`. |
+| Acceptance | Static GitHub PR/commit/diff/merge/ancestry/tree/blob/path-history and document inspection only. No tests or Actions were run or rerun; no package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
+| Next action | Inspect PR #101 and continue ascending. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
