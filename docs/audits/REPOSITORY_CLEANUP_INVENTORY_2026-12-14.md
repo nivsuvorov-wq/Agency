@@ -5343,3 +5343,35 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 651–660 classified. Retain the lazy-loaded fail-closed storage factory and configuration test already present in the candidate snapshot. Keep server wiring, env settings and final wiring test donor-only until the current-main integration decision is made and the package lockfile is correctly regenerated. Treat the manifest/lock mismatch as a blocking defect in the PR #151 candidate head.
 
 **Next chronological action:** classify global PR #151 commit positions 661–670 from Compare API page 66, preserving the exact base/head SHA sequence.
+
+
+## 13.1FG. Global PR #151 positions 641–650 — fail-closed S3 runtime composition and dependency/lockfile gap
+
+**Inventory basis:** Compare API page 65 with `per_page=10`, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Reviewed all ten commit diffs and compared current-main S3 runtime factory/tests, Event Core server/runtime, package manifest/lockfile, environment sample and server-wiring tests. Also fetched the PR-head versions of those files for direct comparison.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 641 | `c76a481` | Adds `createAttachmentStorageFromEnv`: storage is disabled unless explicitly enabled; enabled mode requires bucket/region, validates credential pairing and endpoint TLS, and fails closed on invalid configuration. | **KEEP / ALREADY PRESENT IN CURRENT MAIN.** Current-main `attachment-storage-runtime.mjs` is byte-for-byte identical to the PR-head file. It lazy-loads the SDK only when enabled. |
+| 642 | `50120d0` | Wires S3 storage into candidate Event Core startup and CRM runtime; requires ClamAV whenever private storage is enabled and closes the storage client on shutdown. | **DONOR-ONLY / NOT WIRED IN CURRENT MAIN.** Current-main `server.mjs` does not import/call the factory or compose a scanner; `first-slice-crm-runtime.mjs` does not receive `attachmentStorage` or construct the attachment repository. |
+| 643 | `93fd622` | Changes the factory to async and lazy-loads `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` only after storage is explicitly enabled. | **KEEP / ALREADY PRESENT IN CURRENT MAIN.** Current-main runtime factory is identical to the PR-head version. Lazy loading avoids requiring the SDK when storage remains disabled, but it does not replace dependency/lockfile work for enabled operation. |
+| 644 | `abb4792` | Awaits the optional S3 runtime factory during candidate server startup. | **DONOR-ONLY / NOT WIRED IN CURRENT MAIN.** Current-main server does not call the factory and has no corresponding top-level await or storage-client shutdown. |
+| 645 | `662609e` | Adds `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` to candidate Event Core `package.json`. | **UPDATE REQUIRED / INCOMPLETE IN PR HEAD; NOT IN CURRENT MAIN.** The PR-head `package-lock.json` still declares only `pg` and `argon2` at the root and contains no `node_modules/@aws-sdk/client-s3` entry. The lockfile was not updated by this commit sequence. Do not treat the S3 dependency change as install-reproducible; reconcile package.json and lockfile before any package installation/build. Current main has neither AWS SDK dependency. |
+| 646 | `273c414` | Adds private S3 configuration variables to candidate `.env.example`, with storage disabled by default, TLS guidance and secret placeholders. | **DONOR-ONLY / NOT IN CURRENT MAIN SAMPLE.** Current-main `.env.example` has no `KEY_ATTACHMENT_S3_*` settings. The sample is configuration documentation, not provider provisioning or evidence that credentials/bucket exist. |
+| 647 | `e82fb9d` | Adds source-contract assertions that Event Core mounts ClamAV and private S3 through the canonical pool and rejects S3 enablement without ClamAV. | **DONOR-ONLY / NOT CURRENT-MAIN WIRING COVERAGE.** Current-main `tests/server-wiring.test.mjs` has no S3/ClamAV attachment-composition assertions because the server is not wired. |
+| 648 | `0cf07f8` | Adds fail-closed tests for disabled storage, missing bucket/region, credential-pair mismatch, non-TLS production endpoint, session-token dependency and invalid boolean configuration. | **KEEP / ALREADY PRESENT IN CURRENT MAIN TEST SOURCE.** Current-main `attachment-storage-runtime.test.mjs` is byte-for-byte identical to the PR-head test file. Test source only; not executed. |
+| 649 | `3249082` | Rewrites server-wiring regex assertions while correcting the previous test change. | **TRANSIENT REGRESSION / SUPERSEDED BY 650.** This intermediate commit over-escapes regular-expression patterns, so they would match literal backslashes rather than the intended source syntax. Do not port this intermediate version. |
+| 650 | `609061b` | Repairs the server-wiring test expressions after position 649. | **KEEP AS FINAL DONOR TEST FIX / NOT IN CURRENT MAIN.** The PR-head test file has the corrected single-level regex escapes and asserts the intended S3/ClamAV composition. It remains donor-only because the corresponding server wiring is absent from main; tests were not run. |
+
+### Current-main reconciliation
+
+- The S3 runtime factory (641/643) and fail-closed configuration test (648) are already present in current main and byte-for-byte match the PR-head files. This is reusable source/test material, not proof that S3 is active.
+- Current-main Event Core startup and CRM runtime do not instantiate or inject attachment storage/scanning. The current-main `server.mjs` and `first-slice-crm-runtime.mjs` remain unchanged; HTTP and Local Admin integration gaps recorded in §13.1FF remain.
+- The PR branch's runtime wiring is fail-closed in design: storage defaults disabled, partial configuration throws, production custom endpoints require TLS, and enabling storage without ClamAV aborts startup. No real provider or clamd endpoint was provisioned or verified.
+- Position 645 is a concrete dependency-integrity blocker: candidate `package.json` adds AWS SDK packages, but the PR-head lockfile still has only the prior `pg` and `argon2` dependencies. Current main has the same missing dependencies. Do not install or enable S3 until the manifest/lockfile pair is reconciled.
+- Position 649 is only an intermediate test-expression regression; position 650 restores the intended regex source assertions. The final donor test source is not current-main coverage and was not executed.
+
+**Batch result:** positions 641–650 classified. Keep the existing fail-closed factory and its tests as already present in main; defer server/runtime wiring and S3 environment configuration; mark the candidate package/lockfile mismatch as a blocking repair; retain 650 as the final donor test expression repair and 649 as superseded.
+
+**Verification:** static commit/diff/raw PR-head/current-main file comparison only. No package install, tests, Actions, PostgreSQL, S3, ClamAV, browser, runtime or deployment was run.
+
+**Next chronological action:** inventory global PR #151 positions 651–660 from Compare API page 66, then continue sequentially through 717.
