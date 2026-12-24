@@ -9479,3 +9479,33 @@ The current application uses `responsible_user_id` for assignment and authorizat
 Issue #45 remains OPEN because the real BI/report/export/spreadsheet/warehouse/integration/SQL/operator environment has not been checked by its accountable owners. Do not mark any external category absent. Preserve `responsible_id` byte-for-byte; no dual-write, type/default/nullability change, repurpose, repeat backfill, nulling or drop until external evidence is reviewed.
 
 **Acceptance boundary:** static source/document read-back only. No tests, Actions, PostgreSQL, migration, preflight execution, production data, issue closure, route activation, browser, runtime or deployment was run. No schema, policy, route behavior or data changed; only stale documentation and two JSDoc comments were corrected. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G129. Voice transcription endpoint, authentication and external-provider privacy boundary (2026-12-24)
+
+**Scope:** reconcile the mounted Event Core voice endpoint, authentication modes, proxy binding guard, Local Admin integration, provider configuration, payload handling and open privacy/consent decisions. Static source/document review only.
+
+| Layer | Current-main evidence | Disposition |
+|---|---|---|
+| Event Core HTTP route | `server.mjs` constructs `createVoiceTranscriptionHandler()` and passes it to `createKeyHttpServer()`; `http-server.mjs` mounts `POST /api/voice/transcribe`. | **HTTP_HANDLER_MOUNTED / OPTIONAL**. |
+| Request limits | Raw audio path allows supported audio MIME types up to 20 MiB; handler uses a 45-second provider timeout, 64 KiB provider-response cap, 20,000-character transcript cap and default in-memory limit of 12 requests per principal per 60 seconds (maximum 10,000 tracked principals). | **BOUNDED SOURCE GUARDS / NOT DISTRIBUTED QUOTA**. |
+| Authentication | `VOICE_API_TOKEN` bearer is the server-to-server mode. Alternative `VOICE_TRUST_PROXY_AUTH=true` trusts `X-Authenticated-User`; `assertSafeVoiceProxyBinding` rejects non-loopback binds in that mode. | **PARTIAL / DEPLOYMENT TRUST BOUNDARY OPEN**. |
+| Proxy residual | Loopback binding does not itself authenticate the proxy or strip spoofed inbound headers; local processes can reach loopback. Proxy must validate KEY OS session, strip caller header and inject identity. Remote/container proxy requires separate source/network allowlist review. | **D-12 OPEN**. |
+| Service-token residual | No application-level source-IP allowlist is present in the service-token path. Keep it on a trusted private server-to-server path; never expose token to browser. | **PRIVATE-NETWORK CONTROL REQUIRED**. |
+| Provider/data flow | Audio is sent to OpenAI Audio Transcriptions; handler returns transcript/model metadata and intentionally does not persist or log audio/transcript content. `.env.example` contains only an `OPENAI_API_KEY` placeholder; provider readiness is not verified. | **EXTERNAL PROCESSING / NOT_ACCEPTED**. |
+| Local Admin integration | Current Local Admin server/BFF has no voice route; current app.js has no `window.KEYVoiceCloudConfig`. No current authenticated browser/device workflow is mounted. | **NO BFF / NO UI / NO BROWSER ACCEPTANCE**. |
+| Privacy and governance | Consent, purpose, lawful basis, provider processing terms, retention/deletion, user disclosure, CSRF/Origin/session integration and device/browser acceptance remain open. | **POLICY GATES OPEN**. |
+| Main Implementation Catalog | Added current-main voice route/auth/provider boundary and explicit no-BFF/UI status. | **UPDATED**; commit `4a98a17afa03e47419d70c4c89c59a0ea1bf7731`; blob `29b68e3900e3859ed3fcf3e749d361afbc603491`; re-fetched and verified. |
+| Architecture Decision Register | D-12 remains OPEN; added exact current-main implementation, proxy/service-token residuals and privacy gates. | **UPDATED**; commit `1203fa81501b191f204d431fb0662677657bf82a`; blob `70a6fc82cc3fe7fdca5fd99fc54dd38114e54973`; re-fetched and verified. |
+| Canonical Source Mapping / Event Core README | Existing notes already record external provider processing, no content persistence, loopback-only proxy guard, consent/legal/retention gates and candidate-only status. | **KEEP / EXISTING SECURITY CONTEXT ACCURATE**. |
+| Machine-readable source manifest | `voice_transcription` is correctly classified `HTTP_HANDLER_MOUNTED_PROVIDER_AND_BROWSER_ACCEPTANCE_NOT_VERIFIED`; acceptance remains NOT_RUN/NOT_ACCEPTED. | **KEEP / STATUS ALREADY ACCURATE**. |
+
+### Consolidated disposition
+
+Voice transcription is a mounted optional Event Core server endpoint, not a current Local Admin feature. The server has a service-token path and a loopback-only trusted-proxy mode, but neither establishes a production identity, CSRF/Origin, network or user-consent boundary. Audio is transmitted to OpenAI; no audio/transcript persistence or logging is implemented in the handler, but provider data terms, lawful basis, retention and disclosure remain unapproved. Keep D-12 OPEN and do not enable production/browser use by inference.
+
+**Acceptance boundary:** static source/document read-back only. No provider request, test, Actions, runtime, browser/device, secret access, network call or deployment was performed. No source, secret, route, provider, data, policy, PR, branch or ref changed; no object was deleted.
+
+**Disposition:** KEEP the bounded handler and security analysis as source/design evidence; UPDATE the implementation catalog and D-12 decision register with the current-main integration boundary. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+**Inventory integrity note:** the current file contains duplicate §13.1G123 and §13.1G128 headings; existing entries are preserved. This entry uses the next unoccupied identifier, §13.1G129.
