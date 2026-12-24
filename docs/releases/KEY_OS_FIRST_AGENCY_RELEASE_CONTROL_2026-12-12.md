@@ -1087,3 +1087,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #160 Compare API positions 61–80, then sequentially through all 336. After PR #160, complete PR #168's 43 commit rows and reconcile remaining repository objects. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 61–80)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1FR to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 61–80. Inventory update commit: `1893fd958bf37a245fca6fd6a98c28880a03363b`. |
+| PR #160 coverage | Positions 1–80 of 336 classified in §13.1FO–FR. Continue sequentially; do not restart. |
+| Findings | RFC 6238 TOTP primitive and tests are present; TOTP itself is not evidence that MFA is production-ready. Lead-assignment repository, migration 017, trusted assignment runtime and CRM HTTP integration are present in current main. Migration 017 is registered, not proven applied. |
+| Source-state correction | Position 61's old documentation claim that login/CRM were unmounted is superseded. Current `server.mjs` mounts login, MFA and CRM handlers; §13.1FQ contains the direct source correction. |
+| Acceptance | Static commit and source inspection only. No tests, Actions, package installation, database access or migration execution. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 81–100, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
