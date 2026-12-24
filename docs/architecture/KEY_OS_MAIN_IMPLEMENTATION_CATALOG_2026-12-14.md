@@ -510,3 +510,15 @@ The current Event Core server mounts a separate signed provider-ingress path; th
 - ADM-01 remains SOURCE_PRESENT / CONTRACT_ONLY / NOT_MOUNTED / NOT_RELEASE_ACCEPTED. Keep v1/v2 and write repositories as dormant source until one version is selected and its adapters, field policy, permission boundary and UI consumer are accepted.
 
 No source, schema, route, BFF, UI, registry selection, permission, test, Actions, runtime, browser, database, migration or deployment was changed or executed.
+
+### Current-main generic record and relation runtime boundary — 2026-12-24 (G134)
+
+Generic record browsing and metadata-driven relations are SOURCE-PRESENT / DEFERRED-SCHEMA / NOT-COMPOSED / NOT-ROUTED / NOT-RELEASE-ACCEPTED.
+
+- Active migration manifest is 001–025. It includes `023_real_estate_catalog.sql`; relation DDL `022_object_relation_metadata.sql` and `023_record_relations.sql` exists only under `sql/deferred/pr151/` and is not active. Relation tables referenced by dormant repositories are not part of the active schema.
+- Current `server.mjs` mounts `createFirstSliceCrmRuntime`. That runtime does not compose `crm-record-scope-repository`, `lead-relations-scope-repository`, `record-relation-repository`, object/relation metadata, generic filter-group, record-page layout or widget repositories.
+- Current `crm-http.mjs` has no generic `/api/crm/records`, lead-relations, record-relations or contact-leads routes. Local Admin BFF has no matching allowlist; current authenticated UI has no verified caller. Contact collection/search remains unavailable.
+- Dormant generic contact projection includes name/phone/email for an active manager agency scope. Dormant lead/relation readers also return contact phone/email to manager principals. These are latent policy blockers, not active exposures. Current manager lead access does not imply contact PII access.
+- Dormant relation `add/remove` source has no `key_audit_events` write; a `created_by/created_at` link row does not preserve removal history. Do not route it before relation mutation permission/audit policy is resolved.
+
+Historical route/caller matrices that mark these routes SOURCE_TRACED refer to an earlier feature-branch surface. Current-main contact route correction and this G134 boundary supersede those claims. Keep source and deferred SQL; do not delete or activate. No source/schema/route/BFF/UI/policy change, migration, test, Actions, runtime, browser, DB or deployment was made.
