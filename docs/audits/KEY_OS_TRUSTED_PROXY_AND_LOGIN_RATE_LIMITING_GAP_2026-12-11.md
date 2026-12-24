@@ -41,3 +41,8 @@ Before implementing any trusted-proxy mode, settle whether the production reques
 2. browser → HTTPS edge → Local Admin BFF → private Event Core.
 
 Do not mix both models or forward client identity through an unreviewed header.
+
+
+## Current-main status — 2026-12-24
+
+The loopback-only boundary described above remains in force on main: Event Core derives the login client key from the TCP peer address, ignores forwarded identity headers, and Local Admin requires a loopback Event Core upstream. No trusted public-edge/forwarded-client contract has been approved or implemented. Do not expose either service directly or weaken the loopback check. MFA remains owner-deferred; this gap is not permission to enable public access. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
