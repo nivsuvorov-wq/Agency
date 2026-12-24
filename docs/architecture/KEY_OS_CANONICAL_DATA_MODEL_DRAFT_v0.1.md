@@ -1,6 +1,8 @@
 # KEY OS — каноническая модель данных и CI acceptance plan
 
-**Статус:** DRAFT / INTERNAL_ONLY  
+**Статус:** DRAFT / INTERNAL_ONLY
+
+> **Current repository/product status (2026-12-24):** the repository is `PUBLIC`; the product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. `INTERNAL_ONLY` above is the historical 2026-10-31 document label. This file remains a target data-model draft, not the current active schema or an authorization to implement the entire proposed model. The current active Event Core migration manifest is 001–025; consult the Main Implementation Catalog, Source Manifest and Release Control for current schema presence and deferred items. No production data or migrations are authorized.  
 **Дата:** 2026-10-31  
 **Назначение:** зафиксировать целевой контракт данных и требования к PostgreSQL acceptance до реализации миграций.  
 **Важно:** документ не является утверждённой схемой БД и не разрешает production deployment или перенос реальных клиентских данных.
