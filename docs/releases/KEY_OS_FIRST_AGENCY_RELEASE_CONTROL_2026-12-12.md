@@ -2796,3 +2796,22 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document inspection only. No HTTP, browser, proxy, network, database, test, Actions or deployment run. No source/config/secret/route/permission/PR/branch/ref changed. |
 | Next action | Continue §3C with the next unreviewed security policy and data-governance documents; preserve owner decisions and historical provenance. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (identity, retention and workflow operations reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G95: identity/session lifecycle, audit/privacy retention, attachment deletion/storage boundaries, workflow outbox/worker and migration-runner status reconciled against current-main specialist documents and source references. |
+| Identity | Login source is mounted. Logout handler is isolated and not wired through runtime, HTTP, BFF or UI. CSRF/session restore is not rehydrated after reload. Repository-level password-reset/deactivation/session-revocation methods do not establish an accepted employee lifecycle HTTP flow. |
+| Data retention | Append-only audit integrity exists, but approved audit retention/read/export policy, general record retention, legal hold, purge/archive and complete erasure procedures remain unestablished. |
+| Attachments | Source exists but runtime/HTTP/UI and active migrations are absent; AWS SDK, private storage and clamd provisioning are not ready. Uploads remain unavailable. Soft-delete/evidence guard in dormant source is not a general retention regime; cleanup reconciliation remains open. |
+| Workflow | Selected transactional outbox producers exist; no dispatcher calls `enqueuePending()`. Worker has only noop and calendar reminder handlers; no trigger-dispatch or workflow-execute handlers. Generic workflow execution remains NOT_OPERATIONAL / NOT_ACCEPTED. |
+| Migration correction | Manifest-backed migration runner source exists; AP-01 remains blocked and no DB migration or acceptance was executed. |
+| Updated capability register | `docs/architecture/KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md`; commit `c7010c9e54a19f2aaaab4fe1484f7aaff2dc1a35`; blob `17228720eb69d893cc72f0b92c67ec02dd7dec8a`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G95; commit `d81eaa995817c418183092fe53c53c8057b3620f`; blob `7054118f550e71831ab0d31c68cdb57e85eab507`. Re-fetched and verified. |
+| Acceptance boundary | Static documentation/source-reference review only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, S3, ClamAV, backup/restore or deployment. No source, SQL, manifest, dependency, config, workflow, PR, branch, ref, credential, storage provider, object or employee account changed. |
+| Next action | Continue §3C through remaining data governance, audit-read access, configuration/secret lifecycle and workflow/scheduler deployment contracts. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
