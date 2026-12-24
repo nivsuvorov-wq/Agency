@@ -1,21 +1,17 @@
 # KEY OS — showing feedback and next-action contract
 
 **Date:** 2026-12-11  
-**Status:** event-level feedback + next-task and per-property feedback source-wired in stacked candidate PR #187; NOT_RUNTIME_VERIFIED / INTERNAL_ONLY  
+**Status:** HISTORICAL IMPLEMENTATION CONTRACT / CURRENT MAIN NOT MOUNTED / PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Scope:** completed held showing → buyer reaction → next task  
 **Canonical owner:** Event Core. Local Admin is a client/BFF only.
 
 ## 1. Decision
 
-Use two distinct, complementary records at their correct grains:
-- Overall buyer reaction and next action reuse the existing `key_interactions` + `key_tasks` command path.
-- Reaction to each exact property uses the append-only `key_calendar_event_property_feedback` history.
+Reuse the existing `key_interactions` + `key_tasks` command path for the first showing-feedback increment. Do not add a table, migration, generic feedback subsystem or second timeline.
 
-Do not create a second calendar/showing subsystem or collapse per-property feedback into one event-level outcome.
+The target command contract is a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency and one transaction. **Current-main correction (2026-12-24):** the main `crm-repository.mjs` does not yet accept or persist `calendarEventId`, the main `crm-http.mjs` interaction allowlist does not include it, and the active runtime does not mount showing-feedback routes. PR #187 adds the event-linked interaction/task behavior on an unmerged Draft branch.
 
-The existing command supports a showing-linked interaction through `calendarEventId`, a constrained showing reaction, notes, a next task, actor-scoped idempotency, one transaction and audit events. Workflow-trigger publication remains deferred.
-
-The generic lead interaction form remains unchanged. The calendar workspace adds a dedicated held-showing summary form that sends the exact `calendarEventId` and creates the next task through the existing atomic interaction command. A separate per-property form records versioned reactions for each object linked to that showing. Both are source-wired in stacked PR #187; neither has runtime acceptance.
+The missing piece is the authenticated user workflow: the calendar currently records attendance and can create a no-show recontact task, but it does not offer a dedicated feedback action for a held showing. The generic lead interaction form does not send `calendarEventId`, so it cannot currently create the event-linked showing feedback record.
 
 ## 2. Command contract
 
@@ -49,7 +45,7 @@ The command is available only to the active agent responsible for the showing. E
 
 A manager may correct attendance under the separate correction policy but must not impersonate the responsible agent to submit buyer feedback.
 
-No-show cannot use the held-showing feedback command. An event-linked no-show recontact task is a separate deferred slice (reserved migration 031) and is not part of this PR stack. Never create a fabricated held-showing interaction for `buyer_no_show` or `other_not_held`.
+No-show remains a separate event-linked recontact task. Never create a fabricated held-showing interaction for `buyer_no_show` or `other_not_held`.
 
 ## 4. Transaction and data guarantees
 
@@ -58,7 +54,7 @@ Reuse `createCrmRepository.recordInteractionAndCreateTask`:
 2. Lock lead, then showing; recheck identity, attendance, responsible agent and elapsed window.
 3. Insert `key_interactions` with `calendar_event_id`.
 4. Insert the next `key_tasks` row linked to the interaction and showing.
-5. Append interaction/task audit events.
+5. Append interaction/task audit events and workflow outbox occurrences.
 6. Commit atomically; any failure rolls back the full command.
 
 Do not write feedback into attendance fields, overwrite the showing, or mutate the shortlist status as a substitute for an interaction. Timeline and immutable audit remain separate concepts.
@@ -66,20 +62,29 @@ Do not write feedback into attendance fields, overwrite the showing, or mutate t
 ## 5. UI acceptance
 
 For a completed held showing, the responsible agent can:
-- open the overall “Впечатление покупателя и следующий шаг” form;
-- select the overall reaction, direction, notes, next task and due date;
-- separately open per-property feedback and record a reaction/comment for each linked property;
-- correct a previous per-property reaction only with a reason; the previous version remains in history;
-- submit with idempotent retry behavior and receive a clear result.
+- open “Зафиксировать впечатление и следующее действие” from the calendar event;
+- select the buyer reaction;
+- record what the buyer liked, objections and comments on the linked properties;
+- set the next task and due date;
+- submit once and receive a clear success/error result.
 
-Feedback and next-task authoring are available only to the responsible agent. Other agents cannot author feedback. Managers have read-only oversight in the calendar: they can inspect per-property feedback history and the latest task linked to the showing (title, due date, status and assignee), but cannot submit or correct feedback. The responsible-agent form must retain its idempotency key on retry, prevent double submission, and refresh the calendar after success. No-show recontact is not implemented by this stack.
+The action is hidden for other agents and managers. The form must retain its idempotency key on retry, prevent double submission, and refresh the calendar after success. No-show continues to expose only the existing recontact action.
 
 ## 6. Deliberate limitations
 
-- The event-level interaction notes remain a summary; they are not copied to every property.
-- Per-property reactions are stored separately in append-only versions and require the exact property/showing link, held attendance, elapsed showing window and responsible agent.
-- This is not a reservation, booking, commission event or automated workflow trigger. Reminder delivery, no-show automation and downstream deal lifecycle remain separate.
+- The first increment stores property-specific remarks in the interaction notes, with the canonical property set derived from the showing. It does not create per-property structured ratings.
+- Structured objection taxonomy, per-property preference records, and feedback analytics are deferred until the agency has agreed on the fields and reporting questions.
+- Do not add a migration unless later acceptance proves the existing interaction aggregate cannot support the required reporting grain.
 
 ## 7. Verification boundary
 
-Source implementation and contract tests are authored in stacked PR #187 (including the event-level interaction/next-task work previously isolated in #185 and manager read-only oversight). The manager calendar projection exposes the latest showing-linked follow-up task and per-property feedback history. These changes have not been executed. Do not claim runtime acceptance. GitHub Actions capacity is unavailable; disposable PostgreSQL, browser automation, workers and deployment have not been run. Runtime and production acceptance remain open.
+Source-only implementation. Do not run local tests, GitHub Actions, PostgreSQL, browser automation, workers or deployment during the current verification freeze. Record tests as authored/not-run only if they are actually added. Runtime and production acceptance remain open.
+
+
+## Current-main and candidate reconciliation — 2026-12-24
+
+This 2026-12-11 contract is a design baseline, not evidence that the feature is implemented on main. The original no-new-table/no-migration rule is superseded as a complete feedback model by the #187 candidate, which adds append-only versioned feedback for each exact property alongside the overall showing reaction/next-task command. These are complementary grains, not duplicate interactions.
+
+Current main has no calendarEventId support in the CRM interaction command/HTTP allowlist, no showing-feedback HTTP routes/runtime wiring, and active migrations only 001–025. PR #187 is OPEN / DRAFT and unmerged; its workflow-trigger outbox publication remains deferred. PR #204 keeps the AP-01 attachment/calendar/showing migrations deferred. PR #196 is an overlapping BLOCKED / DIRTY alternative; #185 is superseded by #187.
+
+Do not use the design's original statement that the existing command already supports calendarEventId as a current-main fact. Tests, PostgreSQL, browser, Actions and runtime acceptance remain NOT_RUN. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
