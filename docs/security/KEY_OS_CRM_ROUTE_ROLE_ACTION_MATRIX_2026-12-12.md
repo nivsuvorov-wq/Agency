@@ -213,3 +213,16 @@ Current Event Core `server.mjs` composes employee login and the first-slice CRM 
 
 For current caller-level evidence use [Local Admin ↔ Event Core Route Contract Matrix](../audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md). For current source-level negative-test and policy gaps use [Authorization Negative-Test Inventory](KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md).
 
+
+
+## Current-main security and read-action reconciliation — 2026-12-24
+
+Current Event Core source blobs: `crm-http.mjs` `78342539c6dfb989189b54251260a24f052ea433`; `authz.mjs` `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`; first-slice CRM runtime `c86e4663618bb48519ed4fb0397c5236093d2d3e`; active `server.mjs` `92da6c7c5535bd75a90c0d3ae30365bcc936d84a`. BFF `event-core-auth-proxy.mjs` is `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`; UI `app.js` is `6d307723149e45587b94b9a38478612254d819e3`.
+
+- The current 15-pattern BFF route set and 17 direct UI callers are consistent with the first-slice surface in §§1–6. Do not reuse the older 76/125 counts from prior snapshots.
+- Current `authz.mjs` has 13 named action keys. Lead creation is manager-only, purchase-only, request-integrity protected and idempotent. Catalogue writes are manager-only; Buyer Matching writes remain agent/manager scoped to purchase leads.
+- Current lead list/detail handlers do not invoke the named `lead.read.assigned` / `lead.read.agency` checks even though both keys exist in the action map; they rely on role branching and scoped repository methods. PR #209 is OPEN / DRAFT / UNMERGED and proposes the missing named-action enforcement. Do not mark this candidate change as main implementation.
+- Login and CRM handlers are source-mounted; MFA returns `404 mfa_deferred`. Logout and CSRF rehydration are not wired in current main. The older feature-branch logout/session-restore description in the caller matrix is not current evidence.
+- Current first-slice route surface excludes deal-document/calendar/attachment/finance APIs. This matrix must not be expanded from historical source files or candidate-only modules.
+
+Static review only; no tests or acceptance were run.
