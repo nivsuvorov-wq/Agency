@@ -10529,3 +10529,33 @@ Disposition: KEEP #213 as the sole active consolidated Draft candidate; CLOSE #2
 - PR #214 is closed as superseded by #213; branch retained. PR #196 is closed as superseded by #187; branch retained.
 - #213 preserves `property_id` for calendar handoff, #210/#211 read/Buyer Matching protections and tests, #204's disabled-reminder idempotency behavior, and three held-showing/presentation regression tests.
 - Current main Release Control and historical archive are preserved. The pre-existing Local Admin request-sequence test mismatch remains a blocker. No tests, SQL or database work executed.
+
+
+## 13.1G184 — BRANCH-SYNC-01: canonical AP-01 candidate and duplicate PR cleanup (2026-12-25)
+
+Release Control §G184 is authoritative.
+
+### Canonical candidate selected
+
+- Keep Draft PR #213 as the sole AP-01 calendar/attachment current-main candidate: https://github.com/nivsuvorov-wq/Agency/pull/213.
+- Branch `reconcile/ap01-stack-current-main-2026-12-25-g182`; head `ba46a53ced6b06576ba66784826f8ba9309dc71e`; latest main `84ec90efd86bd20c96f7673349cd08d9061ef15e`; current compare 8 ahead / 0 behind, 57 changed paths; GitHub mergeable=true / clean.
+- PR #213 includes current-main read-policy/projection changes from #209/#210, Buyer Matching hardening from #192/#211, sparse ledger support from #180/#212, and AP-01/calendar/showing/attachment stack from #181–#187/#201–#204. The active manifest remains 001–025 and AP-01 SQL 028/029/030/032/033/035 remains deferred only.
+- The #214-only modifications to `crm-ui-request-sequence.test.mjs` were excluded. That file's current-main assertions reference loader functions absent from the current UI source; do not treat this pre-existing static test mismatch as a reason to import the #214 test edits.
+
+### Duplicate candidate PRs closed; branches preserved
+
+| PR | State after G184 | Reason |
+|---|---|---|
+| #214 | Closed | Duplicate reconstruction of #213; it had an extra test-file edit that was intentionally excluded. Branch remains preserved. |
+| #210 | Closed | Read-policy/projection candidate fully carried into #213. Branch remains preserved. |
+| #211 | Closed | Buyer Matching hardening/evidence UI candidate fully carried into #213. Branch remains preserved. |
+| #212 | Closed | Sparse migration ledger candidate fully carried into #213. Branch remains preserved. |
+| #196 | Closed (superseded by #187) | No unique behavior remains; #196's calendar repository snapshot is regressive. Branch remains preserved. |
+
+### Original donor PRs remain open
+
+- #180, #192 and #209 remain open Draft donors. Their relevant deltas are now carried in #213; next verify each donor's remaining delta is empty or explicitly superseded before any further state change.
+- #181–#184, #186–#187 and #201–#204 remain open Draft dependent sources. Their code is represented in #213; do not merge individual stack members.
+- Closed historical superseded donors #185, #191, #193–#195, #197–#200 and #203 remain closed; no branches deleted.
+
+Disposition: KEEP #213 as canonical Draft candidate; KEEP original donor branches for provenance; CLOSE only duplicate reconstructed PRs #210–#212/#214 and superseded #196; DELETE none; MERGE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
