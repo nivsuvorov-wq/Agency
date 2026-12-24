@@ -3348,3 +3348,18 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, database, migration, worker, scheduler, browser, provider, runtime or deployment. No source, SQL, manifest, route, BFF, UI, policy, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the next unreconciled capability and its exact source/configuration wiring; prioritize the remaining current-main source-of-truth artifacts rather than repeating workflow/notification review. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (supplemental historical notification claims corrected for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G125: seven additional historical automation/transfer/baseline documents reconciled to the current notification/reminder boundary; core current-main disposition remains in §§13.1G123–G124. |
+| Current notification status | Repository source-only/uncomposed; no CRM HTTP/BFF/UI inbox; active schema 001–025 lacks notification/calendar/workflow dependencies; reminder handler registered in source but no active calendar producer/schema; no external email/push delivery. |
+| Updated documents | First Automation Minimum Scope; First Response SLA Minimum Slice; Twenty Implementation Roadmap; Twenty Feature Transfer Plan; Current Implementation Baseline; Donor-to-Implementation Register; Workflow Runtime End-to-End Audit. All seven re-fetched and verified. |
+| Updated inventory | §13.1G125; commit `024303ae1e527a6918f92804eaad181275f9ee30`; blob `eea312aa05cfa2301a3fd7c9432604ce9686c1b6`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, database, migration, browser, provider, email, push, runtime or deployment. No source, schema, route, BFF, UI, worker registry, permission, policy or data changed. |
+| Next action | Continue §3C with the next unreconciled capability and exact current-main source/configuration wiring; do not repeat workflow/notification review. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
