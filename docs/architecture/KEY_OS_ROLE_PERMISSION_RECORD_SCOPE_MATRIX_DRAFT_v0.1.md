@@ -255,3 +255,8 @@ This file remains a historical decision draft and does not grant permissions. It
 That source wiring does not make this entire draft matrix approved. The controlling policy is the owner-approved first-slice D-05 action policy plus later owner decisions recorded in Release Control and specialist security records. Only explicitly named actions and their documented resource/field scopes are granted. The broader Admin/Operations role model, unrestricted export/deletion, broad search/count, user administration, contact merge, and any unlisted manager/agent capability remain denied, open or deferred according to their individual decision records.
 
 Current-main source presence is not runtime acceptance. Login/CRM routes are source-mounted, but tests and HTTP/browser/PostgreSQL/deployment acceptance remain unexecuted under the active gate. Do not use this draft's old route-unmounted statement as current, and do not use its proposed role descriptions as authorization grants. Static reconciliation only; no permission, route, repository, test, database or deployment change was made.
+
+
+## Current-main product-status precedence — 2026-12-24
+
+The `INTERNAL_ONLY` label in historical §10 and earlier draft rows records the status at those snapshots. It is superseded as a current status label by `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Repository visibility is public; product use and production release remain restricted. The §Current-main status reconciliation above remains controlling for source wiring and the owner-approved first-slice D-05 boundary. No broader role grant, export, deletion, route or policy is created by this status correction.
