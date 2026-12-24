@@ -292,3 +292,7 @@ This design does not:
 - authorize production use.
 
 **Status:** `LOGICAL_PERSISTENCE_DESIGN_COMPLETE / OWNER_DECISIONS_REQUIRED / NO_DDL / INTERNAL_ONLY`.
+
+## Current-main provenance note — 2026-12-24
+
+The `INTERNAL_ONLY` token above is the original document's product/release label, not current repository visibility. The repository is `PUBLIC`; the product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. This remains a logical persistence design and does not authorize DDL or runtime use. Current main has partial durable workflow persistence source, while workflow migrations remain deferred outside active manifest 001–025 and no execution worker is registered. Database application status is unknown/not verified; tests and PostgreSQL acceptance are NOT_RUN. Use Release Control, Main Implementation Catalog and Source Manifest for current status.
