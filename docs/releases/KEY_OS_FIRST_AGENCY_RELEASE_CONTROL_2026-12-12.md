@@ -1107,3 +1107,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, browser, API runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 641–650 from Compare API page 65, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 35: PR #151 positions 631–640 index correction)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Correction | The preceding §13.1FE heading said positions 631–640, but its SHA rows `199cb63`–`e23d2c8` are positions 621–630 (Compare API page 63, `per_page=10`). Actual positions 631–640 are `b22a91a`–`ed4fd1b` (page 64). The prior checkpoint's next page 64 for positions 641–650 was also off by one; positions 641–650 are page 65. The new §13.1FF records the correction and actual 631–640 batch. |
+| Last completed step | Classified global PR #151 positions 631–640 in §13.1FF. |
+| Evidence examined | Compare API page 64; all ten commit diffs; current-main OOXML validator/tests, attachment repository, CRM HTTP/runtime/server, Local Admin app/proxy, migration manifest, canonical architecture, donor roadmap and PR-level implementation inventory. |
+| Changes made | Added §13.1FF with canonical SHA-to-position correction and current-main dispositions. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Local-header CRC/size validation and tests are present in main. Upload-intent response-shape fix is donor UI only. PR branch has evolved attachment runtime/UI/API, but PR #151 remains CLOSED / NOT MERGED; current main still lacks attachment runtime composition, HTTP routes and Local Admin UI. Mandatory manager approval and AI/OCR as a V1 gate remain rejected. |
+| Dispositions | Keep existing validator/test work; preserve donor UI/docs/API specification with explicit scope labels; reject mandatory review gate and AI/OCR scope expansion. |
+| Verification | Static commit/diff/current-main source inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 641–650 from Compare API page 65, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
