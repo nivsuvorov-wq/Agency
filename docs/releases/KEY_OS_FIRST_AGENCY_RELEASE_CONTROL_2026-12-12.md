@@ -4293,3 +4293,25 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue G170 with the remaining source-to-route/action permission trace and package/process entrypoint inventory, reconcile every exposed BFF route against current Event Core handler and named-action policy, then consolidate all discovered dormant/blocked capabilities into one final disposition matrix. |
 | Explicitly not authorized | No tests/Actions, source/test/route/BFF/permission/package/workflow change, DB/migration, runtime/browser/provider/deployment, branch/ref/PR manipulation, module promotion or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (G170: named-action, route/BFF and process-entrypoint trace)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Baseline | Current main before this checkpoint: 014e93fa91130638421b206d20204b7f8a155121. Re-read authz.mjs, crm-http.mjs, employee-login-runtime.mjs, http-server.mjs, first-slice-crm-runtime.mjs, Local Admin BFF route table and existing authorization route-scope trace. Static only. |
+| Action policy | authz.mjs defines 13 first-slice named actions. Writes with explicit checks include lead.create, lead.assign/reassign via assignment runtime, interaction.record_and_followup, task.status.complete/cancel, catalog.read/manage, buyer_requirement.update and buyer_shortlist.add/update. Resource scope and transactional invariants remain independent. |
+| Lead reads | GET /api/crm/leads list/detail branches do not call authorizeAction. The action map contains lead.read.assigned and lead.read.agency but neither is invoked by these handlers. Repository methods still apply manager agency-wide or agent assigned-lead SQL scope. This is a policy-to-code traceability gap, not proof of unscoped reads. |
+| Task reads | GET /api/crm/tasks list/detail do not call authorizeAction. D-05's task.read.visible key is absent from authz.mjs; task repository still applies assignee/current-lead-owner predicates. Record as a named-action gap; do not infer missing SQL scope. |
+| Contact read | GET /api/crm/contacts/:id has no named action call. D-05's contact.read.via_assigned_lead key is absent from authz.mjs; contact repository restricts detail to an agent with a currently assigned lead. The route is not exposed by Local Admin BFF. Contact list remains 404. |
+| Buyer Matching read | GET /api/crm/leads/:id/buyer-matching checks agent/manager role and repository lead scope but no named action. D-05 does not define a buyer.matching.read mapping; reusing lead.read.* or adding a dedicated action requires owner/policy decision. Buyer requirement and shortlist writes do use named actions. |
+| Agent directory | GET /api/crm/agents uses manager role and lead.assign action authorization. This is the current implementation; a dedicated directory-read action has not been introduced. |
+| BFF and MFA | Local Admin BFF auth allowlist is POST /api/auth/login only. CRM allowlist covers me/agents/leads/tasks/assignment/interactions/catalogue/Buyer Matching. It excludes direct contacts, logout, MFA, calendar/showing, deal/document, Finance, attachments, workflow and global search. Event Core's MFA handler is a deliberate 404 mfa_deferred stub; logout handler source is not mounted. |
+| Process entrypoints | Event Core package exposes start, migrate, tests and first-manager bootstrap. background-worker.mjs and job-scheduler.mjs are standalone Node entrypoints with their own DB pools, but no package start scripts or current supervisor/process contract. No worker/scheduler was launched. |
+| Existing security trace precedence | KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE already records the same lead/task/contact/Buyer Matching read gaps, current route table and G134/G137 corrections. KEY_OS_AUTHORIZATION_MATRIX_AUDIT remains partial, not certification. G170 records a current-source cross-check; it does not replace those specialist traces. |
+| Disposition | KEEP existing route/action policy and traces; do not invent or grant missing actions. Record read-action gaps as OPEN / POLICY-TO-CODE TRACEABILITY, while preserving the independent SQL scope boundary. Keep BFF exclusions and process-entrypoint limitations. No code, route, policy, permission, package or workflow changed. |
+| Acceptance boundary | Static source, route, action-map, BFF and package-script review only. No tests/Actions, Node/npm, package installation, HTTP, browser, PostgreSQL, database, migration, worker, scheduler or deployment. |
+| Next action | Continue G171 with the remaining route/action field-projection and native-data policy cross-check, then consolidate the final cross-directory dispositions and unresolved dependencies. Do not start implementation or run acceptance without a new explicit owner decision. |
+| Explicitly not authorized | No new action grants, route/BFF/UI changes, source/test/SQL/package/workflow changes, tests/Actions, DB/migration, runtime/browser/provider/deployment, branch/ref/PR manipulation, module promotion or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
+
