@@ -68,4 +68,4 @@ Future append-only metadata must include at least provider, configured account r
 
 No DB schema, migration, import endpoint, upload UI, scheduled poller, API credentials, JWT lifecycle, bank API request, real statement file, object bucket, live storage client, movement mutation, reconciliation mutation, payment execution or deployment is included in this source scaffold.
 
-Tests are authored / NOT_RUN. The product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+Tests are authored / NOT_RUN. The product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
