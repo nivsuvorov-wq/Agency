@@ -7592,3 +7592,18 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge metadata, ancestry comparisons, current-main recursive tree/blob comparisons and targeted path-history inspection for PRs #96–#100. The four merged PRs contain 36 single-parent commits; PR #98's ten commits remain closed-unmerged provenance. No tests or GitHub Actions were run or rerun; historical CI evidence is noted only from the PR records. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, workflow, config, PR, branch or ref was changed.
 
 **Batch result:** PRs #96, #97, #99 and #100 are reconciled. PR #98 remains closed-unmerged with no PR-specific content integrated; its proposed data-contract path was independently developed on main and its archive JSX change was not adopted. Continue with PR #101.
+
+
+## 13.1G38. PR #82 — session context and technical PR integration map (2026-12-24)
+
+- PR #82: CLOSED / MERGED 2026-11-01; three single-parent commits and three changed paths. Linear commits: `bf92b2f` (session context loading rules), `94037f1` (Working Agreement entrypoint), `06497b5` (technical PR dependency/integration map). Merge commit `aa25eca93a4af3394827ece324b8adf2ad78f9f3` is an ancestor of current main (7,318 commits ahead / 0 behind at verification).
+- All three paths remain in current main with later/evolved blobs:
+  - `docs/INDEX.md`: PR blob `85479dbd`; current main `f8256ef0`. Current index is a curated navigation map, identifies Release Control as the only active queue, and links the current catalog, manifest, inventory, audits and decisions. Do not restore the PR-era index or its old reading order.
+  - `docs/WORKING_AGREEMENT.md`: PR blob `592065fb`; current main `ab51b86f`. Current version is a shorter technical operating agreement: one active Release Control item, no parallel backlogs/repeated audits, explicit authorization boundaries, verification states and no unapproved branch/PR/ref operations. The PR's long business-first priority list and session-loading section are historical context; the current index, Release Control and agreement carry the operative session-start and source-of-truth rules in their evolved form. Do not overwrite the current agreement with the larger PR branch version.
+  - `docs/architecture/REPOSITORY_STATUS.md`: PR blob `8b1c5aa1`; current main `697e3281`. The PR's §11.10 queue snapshot is tied to main `ad2811ba` and old #69/#71 candidate heads; it is historical, not a current PR queue or readiness authority. Current main's much later status document and Release Control supersede it.
+- **Decision: KEEP CURRENT MAIN; KEEP PR #82 AS MERGED HISTORY; NO CHERRY-PICK / NO RESTORATION.** No unique path is missing. The PR's useful process principles are represented in evolved current documentation; its stale queue and old status assertions must not be reintroduced.
+- **Acceptance:** static PR metadata, exact commit ancestry, changed-file list and current-main blob/document comparison only. No tests or Actions were run; no source, SQL, manifest, workflow, runtime or deployment was changed.
+
+**Batch result:** PR #82 is reconciled; all three paths remain in main in evolved form. No content reapplication is required.
+
+**Next chronological action:** inspect PR #83 and continue ascending; retain the remaining closed-unmerged PR review as a separate unfinished inventory stream.
