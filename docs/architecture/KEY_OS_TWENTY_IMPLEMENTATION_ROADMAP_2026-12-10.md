@@ -1609,3 +1609,16 @@ The earlier roadmap status that the inbox, calendar, workflow notifications and 
 **Correct current-main status:** background queue/worker source exists; meeting-reminder handler is registered in worker source but its schema prerequisites and calendar producer are not active; notification inbox/read-receipt API/UI is not mounted; external notification delivery is not implemented; generic workflow automation remains NOT_OPERATIONAL / NOT_ACCEPTED.
 
 This correction supersedes any implication that a candidate-branch inbox/calendar/reminder inventory is a usable current-main capability. No source, schema, route, UI, test, Actions, database, migration, worker, scheduler, provider, email, push or deployment was changed or executed.
+
+
+## Current-main correction — notification inbox and reminder availability — 2026-12-24
+
+The historical automation checkpoint above states that task-overdue and first-response SLA notifications are implemented in an existing inbox. That statement is not current-main availability evidence.
+
+- `crm-notification-repository.mjs` is source-present but not composed into the active first-slice runtime; Event Core CRM HTTP and Local Admin BFF/app expose no notification route or inbox UI.
+- The repository queries notification/calendar/workflow tables not in active manifest 001–025. Calendar event/attendee and reminder tables are deferred (035/036); workflow notification schema is deferred (032); `key_notification_receipts` is not defined by the active migration set.
+- The `calendar.meeting_reminder.v1` handler is registered in worker source, but its required calendar tables are deferred, the calendar event producer/runtime is not composed, and the handler only inserts an in-app row. No email/push/provider delivery exists.
+- Thus the historical "already solved by fixed SLA/calendar behavior" statement must not be used to claim an available user-facing inbox or reminders. Treat these as dormant source/proposal until a complete schema → producer → worker → route/BFF/UI path is accepted.
+- The worker/scheduler are separate entrypoints without package start scripts or accepted supervision; no process was started. Tests, Actions, PostgreSQL, browser and deployment remain NOT_RUN.
+
+This dated correction preserves the historical design decision against duplicate workflows while correcting current availability. It does not authorize a new notification subsystem or any source/schema change.
