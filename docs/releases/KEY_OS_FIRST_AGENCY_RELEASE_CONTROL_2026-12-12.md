@@ -4139,7 +4139,7 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 
 
 
-### Authoritative session checkpoint — 2026-12-24 (G162: candidate operational scripts and acceptance-path reconciliation)
+### G162 supplement — 2026-12-24 (candidate acceptance-path reconciliation)
 
 | Field | Current record |
 |---|---|
