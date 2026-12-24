@@ -3099,3 +3099,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, database, migration, deployment or real-data access. No source, schema, manifest, route, permission, business rule, data, PR, branch or ref changed. |
 | Next action | Continue §3C with the remaining repository document/configuration inventory; prioritize files that still make current-main claims about product wiring, migration state, runtime acceptance or owner policy. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (root guidance and security status precedence reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G111: root README/AGENTS and specialist security-status precedence checked. |
+| Root guidance | README and AGENTS correctly identify `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`, Release Control as sole work-order authority, and source/runtime/acceptance distinctions. |
+| Identity / AP-01 | Identity/session contract already has current product status; AP-01 current-main reconciliation correctly states manifest 001–025, runner source present, no migration applied/accepted, AP-01 blocked. |
+| Updated specialist docs | Role/Permission/Record-Scope Matrix commit `f2d23d868a9fa7641bbe4465c9ecd2ac3288e2ae`, blob `133024b908480d3b338c8760d83bce2659ae29e7`; Relational Integrity Review commit `dff3fe25a8e985ad68944a6e3ec972b7b0ebd3f1`, blob `0fd58823069010a22e98d2d7574f8312ac7a38d1`. Both re-fetched and verified. |
+| Updated inventory | §13.1G111; commit `07bdcae081896d8316dfd5748dc64c9efbc40cc8`; blob `6e69dd6cc80d652ea04130e036ed15f0a591e7a6`. Re-fetched and verified. |
+| Acceptance boundary | Static document/source read-back only. No tests, Actions, runtime, browser, database, migration or deployment. No source, schema, SQL, manifest, permission, role, policy, route, test, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the remaining repository document/configuration inventory; prioritize current-main claims that are not already superseded by later implementation catalog or Release Control addenda. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
