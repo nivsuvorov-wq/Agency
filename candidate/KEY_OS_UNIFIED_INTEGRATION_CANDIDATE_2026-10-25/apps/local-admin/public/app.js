@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', calendar: { from: new Date().toISOString().slice(0,10), to: new Date(Date.now()+13*86400000).toISOString().slice(0,10), items: [], properties: [], draft: null, feedback: [], feedbackEventId: null, feedbackLoading: false, feedbackError: '', loading: false, error: '', propertiesError: '' }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -211,14 +211,13 @@ function renderBuyerMatchingPanel(lead) {
   const field = (name,label,value,type='text',attrs='') => '<label class="crm-bm-field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
   const shortlist = state.shortlist.map(item =>
     '<article class="crm-bm-item"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div>'+
-    '<select data-bm-shortlist-status="'+esc(item.id)+'"><option value="proposed" '+(item.status==='proposed'?'selected':'')+'>Предложен</option><option value="presented" '+(item.status==='presented'?'selected':'')+'>Показан</option><option value="interested" '+(item.status==='interested'?'selected':'')+'>Интересен</option><option value="rejected" '+(item.status==='rejected'?'selected':'')+'>Отказ</option><option value="removed" '+(item.status==='removed'?'selected':'')+'>Убрать</option></select></article>'
+    '<span class="crm-bm-disposition">'+esc(({proposed:'Предложен',presented:'Показан',interested:'Интересен',rejected:'Отказ',removed:'Убран'}[item.status]||item.status))+'</span><button type="button" class="outline-button" data-bm-showing="'+esc(item.property_id)+'">Запланировать показ</button></article>'
   ).join('');
   const suggestions = state.suggestions.map(item => {
     const m=item.matchingV2||{}, disposition={qualified:'Подходит',needs_review:'Нужна проверка',near_match:'Есть расхождение'}[m.disposition]||'Нет оценки';
     const criteria=(m.criteria||[]).map(c=>'<li><span>'+esc(c.label)+'</span><strong>'+esc(c.status==='match'?'Совпадает':c.status==='mismatch'?'Не совпадает':c.status==='unsupported'?'Нет данных в каталоге':'Не проверено')+'</strong><small>'+esc(c.explanation)+'</small></li>').join('');
     return '<article class="crm-bm-suggestion"><div class="crm-bm-suggestion-head"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div><span class="crm-bm-disposition">'+esc(disposition)+'</span></div>'+
-    '<p class="crm-hint">Покрытие критериев поиска: '+esc(m.coveragePercent??0)+'% · Соответствие предпочтениям: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(m.dataConfidence||'недостаточно')+'</p>'+
-    '<p class="crm-hint">Проценты показывают соответствие критериям подбора, а не финансовую готовность или вероятность покупки.</p>'+
+    '<p class="crm-hint">Покрытие критериев: '+esc(m.coveragePercent??0)+'% · Предпочтения: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(m.dataConfidence||'недостаточно')+'</p>'+
     '<details><summary>Почему объект в подборе</summary><ul>'+criteria+'</ul></details><button type="button" class="outline-button" data-bm-add="'+esc(item.id)+'">Добавить в shortlist</button></article>';
   }).join('');
   if (state.leadId !== lead.lead_id || busy) return '<section class="crm-panel crm-buyer-matching"><h3>Требования и подбор</h3><p class="crm-empty">Загружаем требования, shortlist и предложения каталога…</p></section>';
@@ -226,30 +225,110 @@ function renderBuyerMatchingPanel(lead) {
     (state.error?'<p class="crm-error" role="alert">'+esc(state.error)+'</p>':'')+
     '<form id="buyerRequirementForm" data-lead-id="'+esc(lead.lead_id)+'"><div class="crm-bm-grid">'+
     field('city','Город',val('city'))+field('districts','Районы (через запятую)',arrayVal('districts'))+
-    field('budgetMin','Стоимость покупки от, ₽',val('budget_min'),'number','min="0" step="1"')+field('budgetMax','Стоимость покупки до, ₽',val('budget_max'),'number','min="0" step="1"')+'<p class="crm-hint crm-bm-wide">Указывайте диапазон со слов покупателя. Это критерий поиска объектов, а не подтверждение платёжеспособности или порог допуска.</p>'+
+    field('budgetMin','Бюджет от, ₽',val('budget_min'),'number','min="0" step="1"')+field('budgetMax','Бюджет до, ₽',val('budget_max'),'number','min="0" step="1"')+
     field('roomsMin','Комнат от',val('rooms_min'),'number','min="0" step="1"')+field('roomsMax','Комнат до',val('rooms_max'),'number','min="0" step="1"')+
     field('areaMinSqm','Площадь от, м²',val('area_min_sqm'),'number','min="0" step="0.01"')+field('areaMaxSqm','Площадь до, м²',val('area_max_sqm'),'number','min="0" step="0.01"')+
     '<label class="crm-bm-field"><span>Тип недвижимости</span><select name="propertyType"><option value="">Не указан</option>'+[['apartment','Квартира'],['house','Дом'],['townhouse','Таунхаус'],['land','Участок'],['commercial','Коммерческая'],['other','Другое']].map(([v,l])=>'<option value="'+v+'" '+(val('property_type')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
-    '<label class="crm-bm-field"><span>Ипотека рассматривается?</span><select name="mortgagePreferred"><option value="">Не важно</option><option value="true" '+(val('mortgage_preferred')===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(val('mortgage_preferred')===false?'selected':'')+'>Не нужна</option></select><small class="crm-muted">Это предпочтение покупателя, а не статус заявки или подтверждение одобрения банка.</small></label>'+
-    field('paymentMethods','Планируемый способ финансирования (через запятую)',arrayVal('payment_methods'))+field('desiredMoveIn','Желаемый срок переезда',val('desired_move_in'),'date')+
+    '<label class="crm-bm-field"><span>Ипотека</span><select name="mortgagePreferred"><option value="">Не важно</option><option value="true" '+(val('mortgage_preferred')===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(val('mortgage_preferred')===false?'selected':'')+'>Не нужна</option></select></label>'+
+    field('paymentMethods','Способы оплаты (через запятую)',arrayVal('payment_methods'))+field('desiredMoveIn','Желаемый срок переезда',val('desired_move_in'),'date')+
     '<label class="crm-bm-check"><input type="checkbox" name="propertyTypeExplicit" '+(val('property_type_explicit')===true?'checked':'')+'> Тип недвижимости явно подтверждён покупателем</label>'+
     '<details class="crm-bm-importance"><summary>Важность критериев · обязательно / желательно / для информации</summary><div class="crm-bm-grid">'+
     importanceSelect('city','Город','preferred')+importanceSelect('districts','Район','informational')+
-    importanceSelect('budget','Стоимость покупки','preferred')+importanceSelect('rooms','Комнаты','preferred')+
+    importanceSelect('budget','Бюджет','preferred')+importanceSelect('rooms','Комнаты','preferred')+
     importanceSelect('area','Площадь','preferred')+importanceSelect('propertyType','Тип недвижимости','informational')+
-    importanceSelect('paymentMethods','Способ финансирования','informational')+importanceSelect('mortgagePreferred','Ипотека рассматривается?','informational')+
+    importanceSelect('paymentMethods','Способ оплаты','informational')+importanceSelect('mortgagePreferred','Ипотека','informational')+
     importanceSelect('desiredMoveIn','Срок переезда','informational')+'</div></details>'+
-    '<label class="crm-bm-field crm-bm-wide"><span>Финансовый контекст и комментарий</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea><small class="crm-muted">Фиксируйте только сведения, влияющие на подбор и следующий шаг. Разделяйте слова клиента и подтверждённые данные, указывайте источник и дату проверки. Не записывайте паспортные данные, реквизиты, банковские документы и избыточные сведения о долгах.</small></label></div>'+
+    '<label class="crm-bm-field crm-bm-wide"><span>Заметки</span><textarea name="notes" rows="2" maxlength="3000">'+esc(val('notes'))+'</textarea></label></div>'+
     '<button class="primary-button" type="submit">Сохранить требования и пересчитать подбор</button></form>'+
     '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
     '<div class="crm-bm-section"><h4>Предложения каталога · '+state.suggestions.length+'</h4>'+(suggestions||'<p class="crm-empty">Нет кандидатов. Заполните требования или проверьте каталог застройщика.</p>')+'</div>'+
     '<p class="crm-hint">Подбор объяснимый: неизвестные и неподдерживаемые критерии не считаются совпадением. Это рекомендация, не подтверждение доступности квартиры.</p></section>';
+}
+function calendarDateTimeValue(date){const d=new Date(date);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+async function loadCalendarEvents(){
+  const cal=crmState.calendar;cal.loading=true;cal.error='';renderCrmWorkspace();
+  try{
+    const fromDate=new Date(cal.from+'T00:00:00');const toDate=new Date(cal.to+'T00:00:00');toDate.setDate(toDate.getDate()+1);
+    const params=new URLSearchParams({from:fromDate.toISOString(),to:toDate.toISOString()});
+    const result=await crmRequest('/api/crm/calendar/events?'+params.toString());cal.items=Array.isArray(result.items)?result.items:[];
+  }catch(error){cal.error=error.message;cal.items=[];}
+  try{
+    const properties=await crmRequest('/api/crm/catalog/properties?limit=100&externalAvailability=available');
+    cal.properties=Array.isArray(properties.items)?properties.items:[];cal.propertiesError='';
+  }catch(error){cal.properties=[];cal.propertiesError=error.message;}
+  cal.loading=false;renderCrmWorkspace();
+}
+async function loadShowingFeedback(eventId){
+  const cal=crmState.calendar;cal.feedbackEventId=eventId;cal.feedbackLoading=true;cal.feedbackError='';cal.feedback=[];
+  renderCrmWorkspace();
+  try{
+    const result=await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId)+'/property-feedback');
+    if(cal.feedbackEventId===eventId)cal.feedback=Array.isArray(result.items)?result.items:[];
+  }catch(error){if(cal.feedbackEventId===eventId)cal.feedbackError=error.message;}
+  finally{if(cal.feedbackEventId===eventId){cal.feedbackLoading=false;renderCrmWorkspace();}}
+}
+function renderCalendarWorkspace(){
+  const cal=crmState.calendar,manager=crmState.user?.role==='manager';
+  const leads=crmState.leads||[],purchaseLeads=leads.filter(lead=>lead.request_type==='purchase');
+  const leadOptions=purchaseLeads.map(lead=>'<option value="'+esc(lead.lead_id)+'" '+(cal.draft?.leadId===lead.lead_id?'selected':'')+'>'+esc((lead.interest||'Запрос покупателя')+' · '+(lead.contact_name||lead.lead_id))+'</option>').join('');
+  const propertyOptions=cal.properties.map(p=>'<option value="'+esc(p.id)+'" '+(cal.draft?.propertyIds?.includes(p.id)?'selected':'')+'>'+esc((p.project_name||'ЖК')+' · '+(p.unit_number||'Объект')+(p.building?' · '+p.building:''))+'</option>').join('');
+  const startDefault=new Date(Date.now()+86400000);startDefault.setMinutes(0,0,0);const endDefault=new Date(startDefault.getTime()+3600000);
+  const form='<form id="crmCalendarCreateForm" class="crm-panel crm-catalog-form">'+
+    '<h3>Новая встреча или показ</h3><div class="crm-catalog-fields">'+
+    '<label><span>Заявка покупателя</span><select name="leadId" required>'+(leadOptions||'<option value="" selected disabled>Нет доступных заявок на покупку</option>')+'</select></label>'+
+    '<label><span>Тип события</span><select name="eventPurpose"><option value="meeting" '+(!cal.draft?'selected':'')+'>Встреча</option><option value="showing" '+(cal.draft?'selected':'')+'>Показ объекта</option></select></label>'+
+    '<label><span>Название</span><input name="title" required maxlength="200" value="Встреча с покупателем"></label>'+
+    '<label><span>Место / адрес</span><input name="location" maxlength="500"></label>'+
+    '<label><span>Начало</span><input name="startsAt" type="datetime-local" required value="'+esc(calendarDateTimeValue(startDefault))+'"></label>'+
+    '<label><span>Окончание</span><input name="endsAt" type="datetime-local" required value="'+esc(calendarDateTimeValue(endDefault))+'"></label>'+
+    '<p class="crm-hint">Ответственный агент показа — текущий ответственный по заявке. Если нужен другой агент, сначала переназначьте лид.</p>'+
+    '<label class="crm-catalog-field"><span>Объекты показа · можно выбрать несколько</span><select name="propertyIds" multiple size="4">'+propertyOptions+'</select></label>'+
+    '<label class="crm-catalog-field"><span>Описание</span><textarea name="description" rows="2" maxlength="4000"></textarea></label></div>'+
+    (cal.propertiesError?'<p class="crm-hint">Не удалось загрузить каталог объектов: '+esc(cal.propertiesError)+'</p>':'')+
+    '<p class="crm-form-error" id="crmCalendarCreateError" role="alert"></p>'+(!purchaseLeads.length?'<p class="crm-hint">Для календарных событий нужна хотя бы одна заявка с типом «Покупка».</p>':'')+'<button class="primary-button" type="submit" '+(!purchaseLeads.length?'disabled':'')+'>Создать событие</button>'+
+    '<p class="crm-hint">Для показа выберите хотя бы один доступный объект. Бронирование и резервирование инвентаря здесь не выполняются.</p></form>';
+  const cards=cal.items.map(item=>{
+    const properties=(item.properties||[]).map(p=>esc((p.project_name||'ЖК')+' · '+(p.unit_number||'Объект'))).join(', ');
+    const attendees=(item.attendees||[]).map(a=>esc(a.name||a.user_id)+' · '+esc(a.response)).join(', ');
+    const isShowing=item.event_purpose==='showing';const isScheduled=item.status==='scheduled';
+    const canComplete=isScheduled&&(!isShowing||Date.now()>=new Date(item.ends_at).getTime());
+    const canCancel=isScheduled&&(!isShowing||manager||Date.now()<new Date(item.starts_at).getTime());
+    const currentAttendee=(item.attendees||[]).find(a=>a.user_id===crmState.user?.id);
+    const responseButtons=currentAttendee&&item.created_by!==crmState.user?.id&&currentAttendee.response==='pending'&&isScheduled?'<div class="crm-task-actions"><button type="button" class="outline-button" data-cal-response="'+esc(item.id)+'" data-response="accepted">Принять</button><button type="button" class="text-button" data-cal-response="'+esc(item.id)+'" data-response="declined">Отклонить</button></div>':'';
+    const feedbackForm=crmState.user?.role==='agent'&&item.responsible_agent_id===crmState.user.id&&item.lead_responsible_user_id===crmState.user.id&&isShowing&&item.status==='completed'&&item.attendance_result==='held'
+      ? '<form class="crm-panel crm-showing-feedback-form" data-showing-feedback-form data-lead-id="'+esc(item.lead_id)+'" data-calendar-event-id="'+esc(item.id)+'"><h4>Впечатление покупателя и следующий шаг</h4><label>Реакция покупателя<select name="outcome" required><option value="interested">Заинтересован</option><option value="considering">Размышляет</option><option value="not_interested">Не заинтересован</option><option value="wants_another_showing">Хочет другой показ</option></select></label><label>Направление<select name="direction" required><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label><label>Комментарий<textarea name="notes" rows="3" maxlength="5000" placeholder="Что понравилось, возражения, впечатления по объектам"></textarea></label><label>Следующая задача<input name="taskTitle" required maxlength="200" value="Связаться с покупателем по итогам показа"></label><label>Срок следующего действия<input name="dueAt" type="datetime-local" required value="'+esc(calendarDateTimeValue(new Date(Date.now()+86400000)))+'"></label><button class="primary-button" type="submit">Сохранить впечатление и задачу</button><p class="crm-hint">Запись привязывается к этому завершённому показу. Следующая задача создаётся в той же транзакции.</p></form>'
+      : '';
+    const actionButtons=(canComplete?'<button type="button" class="outline-button" data-cal-complete="'+esc(item.id)+'">'+(isShowing?'Завершить показ':'Завершить встречу')+'</button>':'')+
+      (canCancel?'<button type="button" class="text-button" data-cal-cancel="'+esc(item.id)+'">Отменить</button>':'')+
+      (isShowing&&item.status==='completed'&&!item.attendance_result?['held','buyer_no_show','other_not_held'].map((result)=>'<button type="button" class="outline-button" data-cal-attendance="'+esc(item.id)+'" data-attendance="'+result+'">'+({held:'Показ состоялся',buyer_no_show:'Клиент не пришёл',other_not_held:'Показ не состоялся'}[result])+'</button>').join(''):'');
+    const canRecordFeedback=isShowing&&item.status==='completed'&&item.attendance_result==='held'&&item.responsible_agent_id===crmState.user?.id;
+    const canViewFeedback=canRecordFeedback||(manager&&isShowing&&item.status==='completed'&&item.attendance_result==='held');
+    const feedbackOpen=cal.feedbackEventId===item.id;
+    const feedbackItems=feedbackOpen?cal.feedback.map(f=>{
+      const reactionNames={interested:'Заинтересован',considering:'Рассматривает',not_interested:'Не заинтересован',wants_another_showing:'Хочет посмотреть ещё'};
+      const history=Array.isArray(f.feedback_history)?f.feedback_history:[];
+      const historyHtml=history.length?'<details><summary>История ('+history.length+')</summary><ol>'+history.map(v=>'<li>Версия '+esc(v.version)+' · '+esc(reactionNames[v.reaction]||v.reaction)+' · '+esc(v.createdAt?fmtDate(v.createdAt,true):'')+(v.notes?' — '+esc(v.notes):'')+(v.correctionReason?' · Причина: '+esc(v.correctionReason):'')+'</li>').join('')+'</ol></details>':'';
+      const propertyTitle='<strong>'+esc((f.project_name||'ЖК')+' · '+(f.unit_number||'Объект'))+' · '+(f.version?'версия '+esc(f.version):'ещё не оценён')+'</strong>';
+      if(manager)return '<article class="crm-panel crm-showing-property-feedback crm-showing-property-feedback-readonly">'+propertyTitle+'<p>Реакция: '+esc(reactionNames[f.reaction]||'Пока не зафиксирована')+'</p>'+(f.notes?'<p>'+esc(f.notes)+'</p>':'')+historyHtml+'</article>';
+      const correction=f.feedback_id?'<label>Причина исправления<textarea name="correctionReason" required maxlength="1000"></textarea></label>':'';
+      return '<form class="crm-showing-property-feedback" data-property-feedback-form data-event-id="'+esc(item.id)+'" data-lead-id="'+esc(item.lead_id)+'" data-property-id="'+esc(f.property_id)+'">'+propertyTitle+historyHtml+'<label>Реакция покупателя<select name="reaction" required><option value="" '+(!f.feedback_id?'selected':'')+' disabled>Выберите реакцию</option>'+[['interested','Заинтересован'],['considering','Рассматривает'],['not_interested','Не заинтересован'],['wants_another_showing','Хочет посмотреть ещё']].map(([v,n])=>'<option value="'+v+'" '+(f.reaction===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Комментарий по объекту<textarea name="notes" maxlength="5000">'+esc(f.notes||'')+'</textarea></label>'+correction+'<button type="submit" class="outline-button">Сохранить реакцию</button><p class="crm-form-error" role="alert"></p></form>';
+    }).join(''):'';
+    const feedbackPanel=canViewFeedback?'<div class="crm-showing-feedback">'+(feedbackOpen?'<button type="button" class="text-button" data-cal-feedback-close="'+esc(item.id)+'">Скрыть реакции</button>'+(cal.feedbackLoading?'<p>Загружаем реакции…</p>':cal.feedbackError?'<p class="crm-form-error" role="alert">'+esc(cal.feedbackError)+'</p>':feedbackItems||'<p class="crm-hint">У этого показа нет связанных объектов.</p>'):'<button type="button" class="outline-button" data-cal-feedback-open="'+esc(item.id)+'">'+(manager?'Просмотреть обратную связь':'Зафиксировать реакцию по объектам')+'</button>')+'</div>':'';
+    return '<article class="crm-task"><div><strong>'+esc(item.title)+'</strong><small>'+(isShowing?'Показ':'Встреча')+' · '+esc(item.status)+' · '+esc(item.id)+'</small><time>'+esc(fmtDate(item.starts_at,true))+' — '+esc(fmtDate(item.ends_at,true))+'</time><small>Клиент: '+esc(item.contact_name||item.lead_id)+'</small>'+(item.responsible_agent_name?'<small>Ответственный: '+esc(item.responsible_agent_name)+'</small>':'')+(properties?'<small>Объекты: '+properties+'</small>':'')+(item.attendance_result?'<small>Итог: '+esc(item.attendance_result)+'</small>':'')+(item.follow_up_task?'<small class="crm-follow-up-task">Следующее действие: '+esc(item.follow_up_task.title)+' · '+esc(item.follow_up_task.status)+' · '+esc(fmtDate(item.follow_up_task.due_at,true))+(item.follow_up_task.assignee_name?' · '+esc(item.follow_up_task.assignee_name):'')+'</small>':'')+(attendees?'<small>Участники: '+attendees+'</small>':'')+feedbackPanel+'</div><div class="crm-task-actions">'+actionButtons+responseButtons+'</div>'+feedbackForm+'</article>';
+  }).join('');
+  return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Календарь</h1><p class="crm-muted">Встречи с покупателями, показы объектов и фиксация результата.</p></div><button class="outline-button" type="button" data-cal-refresh>Обновить ↻</button></header>'+
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="calendar" class="active">Календарь</button></nav>'+
+    (cal.error?'<div class="crm-error" role="alert">'+esc(cal.error)+'</div>':'')+
+    '<form id="crmCalendarRangeForm" class="crm-panel crm-form-grid"><label>С даты<input name="from" type="date" required value="'+esc(cal.from)+'"></label><label>По дату<input name="to" type="date" required value="'+esc(cal.to)+'"></label><button class="outline-button" type="submit">Показать период</button></form>'+
+    '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>События · '+cal.items.length+'</h2></div>'+(cal.loading?'<p class="crm-empty">Загрузка календаря…</p>':cards||'<p class="crm-empty">На выбранный период событий нет.</p>')+'</section>'+form+'</div>'+
+    '<footer class="crm-footer">Календарь Event Core · напоминания пока отключены · бронирование не создаётся автоматически</footer></div>';
 }
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
   if (!root) return;
   if (crmState.view === 'catalog') { root.innerHTML = renderRealEstateCatalogWorkspace(); return; }
+  if (crmState.view === 'calendar') { root.innerHTML = renderCalendarWorkspace(); return; }
   const agent = crmState.user?.role === 'agent';
   const manager = crmState.user?.role === 'manager';
   const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
@@ -320,7 +399,7 @@ function renderCrmWorkspace() {
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
     '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button></nav>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="calendar">Календарь</button></nav>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
@@ -405,7 +484,7 @@ function renderRealEstateCatalogWorkspace(){
   const createForm=manager?'<form class="crm-catalog-form" data-catalog-create="'+kind+'"><h3>Добавить запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,{})+'</div><button class="primary-button" type="submit">Создать</button></form>':'';
   const editForm=manager&&selected?'<form class="crm-catalog-form" data-catalog-update="'+kind+'" data-record-id="'+esc(selected.id)+'" data-version="'+esc(selected.version)+'"><h3>Изменить выбранную запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,selected)+'</div><button class="primary-button" type="submit">Сохранить</button></form>':'';
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Каталог недвижимости</h1><p class="crm-muted">Единый внутренний каталог. Внешняя доступность — только наблюдение из указанного источника.</p></div><button class="outline-button" type="button" data-catalog-refresh>Обновить ↻</button></header>'+
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button></nav>'+
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button><button type="button" data-crm-view="calendar">Календарь</button></nav>'+
     '<div class="crm-catalog-tabs">'+tabs+'</div>'+
     (state.error?'<div class="crm-error" role="alert">'+esc(state.error)+'</div>':'')+
     '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>'+esc(CRM_CATALOG_LABELS[kind])+'</h2><span class="crm-muted">'+items.length+'</span></div>'+
@@ -457,8 +536,9 @@ window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
-    crmState.view=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
+    crmState.view=['catalog','calendar'].includes(viewButton.dataset.crmView)?viewButton.dataset.crmView:'leads';
     if(crmState.view==='catalog')loadRealEstateCatalog();
+    else if(crmState.view==='calendar')loadCalendarEvents();
     else renderCrmWorkspace();
     return;
   }
@@ -530,6 +610,13 @@ document.addEventListener('submit', async event => {
 
 
 document.addEventListener('click', async event => {
+  const scheduleBuyerShowing=event.target.closest('[data-bm-showing]');
+  if(scheduleBuyerShowing){
+    crmState.calendar.draft={leadId:crmState.selectedLeadId,propertyIds:[scheduleBuyerShowing.dataset.bmShowing]};
+    crmState.view='calendar';
+    await loadCalendarEvents();
+    return;
+  }
   const addBuyerProperty=event.target.closest('[data-bm-add]');
   if(addBuyerProperty){
     const button=addBuyerProperty,propertyId=button.dataset.bmAdd,leadId=crmState.selectedLeadId;
@@ -572,17 +659,6 @@ document.addEventListener('input', event => {
   document.querySelectorAll('.crm-lead-entry').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(query); });
 });
 document.addEventListener('change', async event => {
-  const shortlistStatus=event.target.closest('[data-bm-shortlist-status]');
-  if(shortlistStatus){
-    const select=shortlistStatus,leadId=crmState.selectedLeadId;
-    select.disabled=true;
-    try{
-      await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist/'+encodeURIComponent(select.dataset.bmShortlistStatus),{method:'PATCH',body:{status:select.value,requestId:crypto.randomUUID()}});
-      toast('Статус объекта в shortlist обновлён.');
-      await loadBuyerMatching(leadId);
-    }catch(error){crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
-    return;
-  }
   const select = event.target.closest('[data-crm-assign]');
   if (!select || !select.value) return;
   const leadId = select.dataset.crmAssign, targetAgentId = select.value;
@@ -662,4 +738,107 @@ document.addEventListener('submit', async event => {
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
   finally { if (button.isConnected) button.disabled = false; }
+});
+
+document.addEventListener('submit', async event => {
+  const feedbackForm=event.target.closest('[data-showing-feedback-form]');
+  if(feedbackForm){
+    event.preventDefault();
+    const data=new FormData(feedbackForm),button=feedbackForm.querySelector('button[type="submit"]');
+    const dueAt=new Date(data.get('dueAt'));
+    if(Number.isNaN(dueAt.getTime())){toast('Укажите срок следующего действия.','error');return;}
+    const body={
+      idempotencyKey:feedbackForm.dataset.requestId||(feedbackForm.dataset.requestId=crypto.randomUUID()),
+      calendarEventId:feedbackForm.dataset.calendarEventId,channel:'meeting',direction:data.get('direction'),
+      occurredAt:feedbackForm.dataset.occurredAt||(feedbackForm.dataset.occurredAt=new Date().toISOString()),outcome:data.get('outcome'),notes:data.get('notes')||'',
+      nextTask:{title:data.get('taskTitle'),dueAt:dueAt.toISOString(),priority:'normal'}
+    };
+    button.disabled=true;
+    try{
+      await crmRequest('/api/crm/leads/'+encodeURIComponent(feedbackForm.dataset.leadId)+'/interactions',{method:'POST',body});
+      delete feedbackForm.dataset.requestId;delete feedbackForm.dataset.occurredAt;toast('Впечатление и следующая задача сохранены.');
+      await loadCalendarEvents();await loadCrmWorkspace();
+    }catch(error){toast(error.message,'error');}
+    finally{if(button.isConnected)button.disabled=false;}
+    return;
+  }
+  const rangeForm=event.target.closest('#crmCalendarRangeForm');
+  if(rangeForm){
+    event.preventDefault();
+    const data=new FormData(rangeForm),from=String(data.get('from')||''),to=String(data.get('to')||'');
+    if(!from||!to||Date.parse(to+'T00:00:00')<Date.parse(from+'T00:00:00')||Date.parse(to+'T00:00:00')-Date.parse(from+'T00:00:00')>41*86400000){
+      crmState.calendar.error='Выберите корректный период не более 42 дней.';renderCrmWorkspace();return;
+    }
+    crmState.calendar.from=from;crmState.calendar.to=to;await loadCalendarEvents();return;
+  }
+  const form=event.target.closest('#crmCalendarCreateForm');
+  if(!form)return;
+  event.preventDefault();
+  const data=new FormData(form),purpose=data.get('eventPurpose');
+  const propertyIds=[...form.elements.propertyIds.selectedOptions].map(option=>option.value);
+  const errorNode=document.getElementById('crmCalendarCreateError'),button=form.querySelector('button[type="submit"]');
+  if(purpose==='showing'&&!propertyIds.length){errorNode.textContent='Для показа выберите хотя бы один доступный объект из каталога.';return;}
+  const startsAt=new Date(data.get('startsAt')),endsAt=new Date(data.get('endsAt'));
+  if(Number.isNaN(startsAt.getTime())||Number.isNaN(endsAt.getTime())||endsAt<=startsAt){errorNode.textContent='Проверьте время начала и окончания события.';return;}
+  const body={leadId:data.get('leadId'),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),title:data.get('title'),description:data.get('description')||'',location:data.get('location')||'',attendeeIds:[],eventPurpose:purpose,propertyIds:purpose==='showing'?propertyIds:[],requestId:form.dataset.requestId||(form.dataset.requestId=crypto.randomUUID())};
+  button.disabled=true;errorNode.textContent='';
+  try{
+    await crmRequest('/api/crm/calendar/events',{method:'POST',body});
+    delete form.dataset.requestId;form.reset();crmState.calendar.draft=null;toast('Событие календаря создано.');await loadCalendarEvents();
+  }catch(error){errorNode.textContent=error.message;}
+  finally{if(button.isConnected)button.disabled=false;}
+});
+document.addEventListener('input',event=>{
+  if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
+  if(event.target.form?.matches('[data-showing-feedback-form]')){delete event.target.form.dataset.requestId;delete event.target.form.dataset.occurredAt;}
+});
+document.addEventListener('change',event=>{
+  if(event.target.form?.id==='crmCalendarCreateForm')delete event.target.form.dataset.requestId;
+  if(event.target.form?.matches('[data-showing-feedback-form]')){delete event.target.form.dataset.requestId;delete event.target.form.dataset.occurredAt;}
+});
+document.addEventListener('click',async event=>{
+  const feedbackOpen=event.target.closest('[data-cal-feedback-open]');
+  const feedbackClose=event.target.closest('[data-cal-feedback-close]');
+  if(feedbackOpen){await loadShowingFeedback(feedbackOpen.dataset.calFeedbackOpen);return;}
+  if(feedbackClose){crmState.calendar.feedbackEventId=null;crmState.calendar.feedback=[];crmState.calendar.feedbackError='';renderCrmWorkspace();return;}
+  const refresh=event.target.closest('[data-cal-refresh]');
+  if(refresh){await loadCalendarEvents();return;}
+  const complete=event.target.closest('[data-cal-complete]');
+  const cancel=event.target.closest('[data-cal-cancel]');
+  const attendance=event.target.closest('[data-cal-attendance]');
+  const response=event.target.closest('[data-cal-response]');
+  const button=complete||cancel||attendance||response;
+  if(!button)return;
+  const eventId=button.dataset.calComplete||button.dataset.calCancel||button.dataset.calAttendance||button.dataset.calResponse;
+  const item=crmState.calendar.items.find(row=>row.id===eventId);
+  if(!item)return;
+  const requestId=button.dataset.requestId||(button.dataset.requestId=crypto.randomUUID());
+  let url='/api/crm/calendar/events/'+encodeURIComponent(eventId),method='PATCH',body;
+  if(complete||cancel)body={expectedVersion:item.version,status:complete?'completed':'cancelled',requestId};
+  else if(attendance){url+='/attendance';method='POST';body={expectedVersion:item.version,attendanceResult:button.dataset.attendance,requestId};}
+  else {url+='/response';method='POST';body={response:button.dataset.response,requestId};}
+  button.disabled=true;
+  try{
+    await crmRequest(url,{method,body});
+    toast(complete?'Событие завершено.':cancel?'Событие отменено.':attendance?'Результат показа сохранён.':'Ответ на приглашение сохранён.');
+    await loadCalendarEvents();
+  }catch(error){toast(error.message,'error');button.disabled=false;}
+});
+
+
+document.addEventListener('submit',async event=>{
+  const form=event.target.closest('[data-property-feedback-form]');
+  if(!form)return;
+  event.preventDefault();
+  const data=new FormData(form),button=form.querySelector('button[type="submit"]'),errorNode=form.querySelector('.crm-form-error');
+  const requestId=form.dataset.requestId||(form.dataset.requestId=crypto.randomUUID());
+  const body={reaction:data.get('reaction'),notes:data.get('notes')||'',idempotencyKey:requestId};
+  if(data.has('correctionReason'))body.correctionReason=data.get('correctionReason');
+  button.disabled=true;errorNode.textContent='';
+  try{
+    await crmRequest('/api/crm/leads/'+encodeURIComponent(form.dataset.leadId)+'/calendar-events/'+encodeURIComponent(form.dataset.eventId)+'/properties/'+encodeURIComponent(form.dataset.propertyId)+'/feedback',{method:'POST',body});
+    delete form.dataset.requestId;
+    toast('Реакция по объекту сохранена.');
+    await loadShowingFeedback(form.dataset.eventId);
+  }catch(error){errorNode.textContent=error.message;button.disabled=false;}
 });
