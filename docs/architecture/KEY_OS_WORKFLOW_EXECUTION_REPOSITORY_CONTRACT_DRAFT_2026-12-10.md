@@ -393,3 +393,16 @@ The branch label and original dates describe the donor implementation sequence. 
 - Current main Implementation Catalog and Source Manifest are authoritative for source presence. Acceptance remains pending: no tests, Actions, PostgreSQL, runtime, browser, provider, KMS or deployment operation was run.
 
 **Disposition:** KEEP as a contract/reference for the current source foundations and remaining gates. Do not infer production workflow capability or activate deferred migrations from this document.
+
+## Current-main key custody and execution readiness reconciliation — 2026-12-24
+
+This addendum supersedes earlier header/status statements where they imply that the workflow execution chain is currently operational. It does not activate workflow execution.
+
+- **Execution persistence source exists**, including immutable execution identity/plan pinning, queue handoff contract and source-level repositories for execution, step/effect and wake receipts. Relevant workflow migrations remain deferred and outside the active 001–025 manifest.
+- **Worker/runtime remains absent for workflow execution.** The current worker does not register `crm.workflow.execute.v1`; the separate trigger-dispatch job `crm.workflow.trigger.dispatch.v1` is also not registered. No dispatcher caller invokes the outbox relay. Generic execution remains NOT_OPERATIONAL / NOT_ACCEPTED.
+- **Signing boundary:** reconciliation evidence uses Ed25519 in the later current source design. Event Core is verifier-only and resolves public key material plus lifecycle status and immutable key version through an injected resolver. Private signing material belongs in a dedicated signing service/KMS boundary and must never be supplied to Event Core.
+- **No live KMS/provider integration is established.** Key catalogue administration, private-key custody, signer authorization, administrative rotation/revocation audit, backup/recovery and compromised-key incident handling remain external responsibilities. Rotation requires a new key version and immutable provider-registry revision; revoked keys fail closed. Existing execution pins are not silently rewritten.
+- **Receipt retention remains unresolved.** The append-only evidence receipt ledger rejects UPDATE/DELETE/TRUNCATE, but no approved retention duration, archival/export procedure, legal-hold policy or cleanup schedule is selected. Do not equate append-only integrity with a lawful retention decision.
+- **Acceptance remains pending.** No PostgreSQL migration, worker, scheduler, KMS, provider, signing service, test, Actions or deployment was executed in this reconciliation.
+
+**Disposition:** KEEP this contract as a design/evidence source. Do not treat key rotation, KMS custody, workflow execution or receipt retention as production-operational capabilities. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
