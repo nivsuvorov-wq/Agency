@@ -1373,3 +1373,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Next action | Inspect changed-file sets and ancestry of open PRs, beginning with #180 and independent main-based #192/#209; then map all 233 branches, 47 closed-unmerged PRs and 139 merged PRs to current main. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
+
+### Authoritative session checkpoint — 2026-12-24 (open PR triage)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation beyond PR #151. |
+| State | ACTIVE |
+| Completed | PR #151 chronological pass complete (717/717). Repository snapshot §14.1 and open-PR triage §14.2 recorded. |
+| Live snapshot | 233 branches; 199 PRs; 13 open (all draft); 139 merged; 47 closed/unmerged; 192 unique PR head branch names. |
+| Key findings | Main stack #180→#181→#182→#183→#184→#186→#187→#201→#202→#204. #196 is blocked/dirty and divergent from #187. #192 and #209 are main-based but deeply behind/diverged. #209's 4,327-line catalogue file is byte-identical to current main; remaining six file deltas need review. |
+| Dispositions | No PR/branch changes. Review #180, #192 and #209 unique deltas; then #196 and the dependent stack. Never merge a stacked child independently; no migrations or tests are authorized. |
+| Evidence examined | Live PR pages and details for all 13 open PRs; changed-file lists for #180/#192/#196/#204; direct current-main comparisons for #180/#192/#209; exact blob equality for #209 catalogue file. |
+| Changes made | Added §14.2 to repository inventory. No source, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Next action | Continue open-PR review in dependency order, beginning with unique deltas in #180, then #192 and #209; map all branch SHAs/PR ancestry before decisions. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
