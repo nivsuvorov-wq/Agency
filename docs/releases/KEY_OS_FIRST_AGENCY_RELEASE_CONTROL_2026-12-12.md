@@ -1881,3 +1881,28 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
 | Next action | Continue with PR #25, then PR #29, as directed by the preceding checkpoint. Reconcile same-agency lead-scope behavior with current main; do not reopen the already reviewed session-spike branch family. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #25 two-agent lead isolation acceptance)
+
+| Field | Verified current-main state |
+|---|---|
+| Active gate / item | §3C — commit-level inventory of closed-unmerged PRs; same-agency lead resource isolation. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `bba606bc2a4657f84bdc86188610fbf8b78ca824`. |
+| PR metadata | PR #25, “Add PostgreSQL acceptance for two-agent lead isolation”, CLOSED / DRAFT / UNMERGED; head `75af09a0d742d9f550614971ebb586385838dcab`; 9 commits. Base was PR #24 branch `fix/auth-store-outage-status-v1` at `3fb2e5cf5bbc`, an intermediate PR #24 commit. Position 6 is a two-parent merge joining the refreshed PR #24 head `fdb8e59dadf2` with the lead-scope test branch. |
+| Position 1 — `32c1660df591` | Adds PostgreSQL 16 acceptance for two active agents, one shared contact, two assigned leads and one unassigned lead. Each agent must list only its own lead, must not fetch the other agent's lead by guessed UUID, must not see the unassigned lead, and must still fetch its own lead. |
+| Position 2 — `5bcea6fe5a9c` | Fixes the unassigned fixture to use empty legacy `responsible_id` plus null `responsible_user_id`, satisfying the existing legacy constraint without assigning the lead. |
+| Positions 3–5 — `6d0a1fb38f8c`, `9d8d00ccef75`, `fdb8e59dadf2` | Exact duplicate PR #24 positions 13–15: temporary branch-scoped archive rebuild helper, ZIP/sidecar regeneration, then helper removal. Do not count as new PR #25 source behavior. |
+| Position 6 — `faa9e393228f` | Two-parent merge of PR #24's refreshed final head with the lead-scope test branch. This carries the 401/503 base and the new PostgreSQL test together; it is not a new product feature beyond those parents. |
+| Position 7 — `7b06e84862c7` | Adds a second one-time branch-specific `contents: write` archive rebuild helper for `test/lead-scope-postgres-acceptance-v1`. |
+| Position 8 — `12f481fe7ac6` | Regenerates the PR branch normalized ZIP and sidecar; sidecar declares `4eb20267...`. Branch artifact only. |
+| Position 9 — `75af09a0d742` | Removes the temporary lead-scope archive rebuild helper. Final PR tree does not retain it. |
+| Current-main test reconciliation | Current `server/tests/postgres-acceptance.mjs` contains an evolved `assertLeadScopeIsolation` using the same two-agent/shared-contact/two-assigned/one-unassigned scenario. Current main additionally verifies manager visibility across all agency leads, including the unassigned queue. The current root source-tree workflow includes Event Core PostgreSQL 16 acceptance and is read-only. The test blob is evolved, not identical to PR #25. |
+| Acceptance boundary | This proves repository-level same-agency agent row isolation and manager-wide repository visibility in the disposable PostgreSQL acceptance source. It does not by itself prove authenticated HTTP route enforcement or production readiness. PR #25 body explicitly limits its proof to repository acceptance. |
+| Archive / workflow reconciliation | PR #25 branch ZIP blob `510b7f387ffd040e5fef9ec734a33aa2720b0e64`, sidecar blob `8b17f633acbee4b2f46db39473d31019275be6ed`, declared digest `4eb20267...`; current main ZIP blob `b30f099ea1cc85fca99f00eaf9a4a97658b95201`, sidecar blob `8bce9c1fa6bb64376b2eda058900992dcd2e207a`, declared digest `e60e5b74...`. Current main has no branch-scoped rebuild helper and keeps workflow permissions read-only. |
+| Overall disposition | **CLOSED / UNMERGED; KEEP THE LEAD-SCOPE ACCEPTANCE IN CURRENT MAIN; DO NOT PORT THE DUPLICATE TEST OR BRANCH ZIP AGAIN.** Current main extends the proof with manager-wide visibility. The helper is removed in the final PR tree; do not restore it. |
+| Acceptance | Static PR metadata, commit sequence/parent graph, per-commit diffs, final PR changed-file list, current-main PostgreSQL acceptance source and workflow comparison only. Historical Actions run #90 was not rerun. No tests, Actions, package installation, database, migrations, runtime, browser or deployment. |
+| Changes made | Documentation-only Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
+| Next action | Continue with PR #29, as directed by the preceding checkpoint; reconcile the same-agency lead-scope and session authorization boundary without reopening the completed session-spike branch-family audit. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
