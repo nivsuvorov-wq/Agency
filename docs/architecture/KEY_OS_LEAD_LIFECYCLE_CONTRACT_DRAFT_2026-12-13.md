@@ -386,3 +386,12 @@ The current Local Admin manual form incorrectly uses free-text “Тип инт�
 ## 18. Business-scope correction — buyer requests only (2026-12-13)
 
 Owner clarified the agency works with developers. The CRM first-release request domain is buyer purchase enquiries only. Owner-side sale requests, seller-owned property, secondary-market workflows and seller mandates are outside the agency model and must not be included. This supersedes any earlier lifecycle/data-contract wording implying owner-side sale or secondary-market purchase. Investment remains a purchase purpose. The four lifecycle dimensions above remain valid for buyer leads. No lifecycle implementation is authorized by this clarification.
+
+
+## Current-main scope and implementation reconciliation — 2026-12-24
+
+This contract preserves the owner-approved four-dimension lifecycle model, but it does not authorize or establish its implementation. The later owner clarification in §18 is controlling for first-release business scope: buyer purchase enquiries working with developer-owned supply only. Any earlier mention of owner-side sale, seller intake, seller-owned property, secondary-market workflows or rental as an in-scope request type is superseded. Investment remains a purchase purpose; rental remains unresolved / manager review and must not be silently relabelled as purchase.
+
+The detailed request-data proposal in §17 is design-only and its purchase/sale vocabulary is superseded by §18. Do not implement sale request types, infer historical request types, backfill from free text or alter the existing interest fields on the strength of the older paragraph. Any future request-type field/UI/API requires a fresh, explicit owner-approved contract consistent with buyer-only scope.
+
+Current-main status: the four lifecycle dimensions and proposed transition semantics remain a business contract, not a mounted lifecycle workflow. Current implementation catalog and current-main source wiring do not establish lead qualification/loss/archive mutation routes or an accepted lifecycle transition graph. Operational status, qualification, commercial outcome and archive must remain distinct; no automatic archive, inferred lost/won state or lifecycle side effect is authorized by this document. Static documentation reconciliation only; no source, schema, API, UI, permission, test, database or deployment change was made.
