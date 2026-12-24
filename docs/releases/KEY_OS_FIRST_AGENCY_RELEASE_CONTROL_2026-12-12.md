@@ -1166,3 +1166,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #160 Compare API positions 121–140, then sequentially through all 336. After PR #160, complete PR #168's 43 commit rows and reconcile remaining repository objects. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 121–140)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added the PR #160 positions 121–140 classification to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` in commit `091af4d64bb7fa8c1340b8699e386548aab5764f`. |
+| PR #160 coverage | Positions 1–140 of 336 classified. Continue sequentially; do not restart. |
+| Findings | Current Event Core candidate server mounts login and CRM over one canonical pool; login request body is bounded while streaming and client context uses socket peer. First-manager bootstrap is a local CLI/service path with credential activation and audit trail, not public self-registration. MFA route remains deferred 404. |
+| Acceptance | Static commit and source inspection only. No tests, Actions, package installation, database access or bootstrap operation. |
+| Documentation integrity | Inventory and Release Control contain concurrent continuation edits and repeated/misaligned subsection identifiers. Preserve all content; perform a dedicated exact-content/heading reconciliation after the current commit sequence is fully classified. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 141–160, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
