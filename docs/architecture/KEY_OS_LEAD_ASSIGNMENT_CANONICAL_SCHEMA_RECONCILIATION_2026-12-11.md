@@ -138,3 +138,27 @@ Canonical `apps/event-core/server/sql/017_lead_assignment.sql` exists. It adds `
 The prior conclusion that the canonical chain lacked this DDL was incorrect because the initial migration search stopped before checking the actual numbered migration and acceptance runner. Do not create another migration for these structures.
 
 The active schema is therefore present in source. Remaining gates are policy/issue reconciliation, no assignment HTTP route, no end-to-end BFF/UI path, receipt retention, and review of task-history task↔lead relational consistency. See `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md` for the corrected assessment. PostgreSQL acceptance has not been run.
+
+## Current-main legacy assignee field reconciliation — 2026-12-24 (G128)
+
+**Current source finding:** `key_leads.responsible_id` remains a legacy text column and is not read/written by current Event Core or Local Admin application source after lead creation. The current assignment/authorization path uses `responsible_user_id` exclusively. This is an in-repository source result only; it does not close Issue #45.
+
+- `001_init.sql` creates `responsible_id text NOT NULL DEFAULT ''` as part of the original lead schema.
+- `004_responsible_user_preflight.sql` reads legacy values and reports blank, UUID-shaped values matching a current user, unresolved UUIDs and non-UUID values. Its detail query includes lead IDs and legacy values and explicitly warns not to export the output outside the authorized review group.
+- `004_responsible_user_fk.sql` adds nullable `responsible_user_id uuid`, FK and index; it performs a one-time backfill only where the legacy value is a syntactically valid UUID matching an existing `key_users.id`. It does not update, normalize, null or drop `responsible_id`.
+- Targeted source search under Event Core `server/src` and Local Admin `src` returned no `responsible_id` references. Current lead scope, contact scope, filter/relation scope, deal scope, calendar and operations read models use `responsible_user_id`.
+- `lead-assignment-repository.mjs` changes the canonical UUID field `responsible_user_id`, increments `assignment_version`, writes append-only lead/task assignment history, command receipt and audit rows. It does not dual-write `responsible_id` and does not append workflow outbox rows.
+- Active migration 017 is present in the current manifest 001–025. It adds lead/task assignment versions, lead/task assignment history, command receipts and append-only guards. It does not alter or retire the legacy text column and does not itself wire an outbox producer.
+- Tests and historical spikes/docs retain `responsible_id` references as schema fixtures, migration compatibility evidence and assertions; these are not current application runtime consumers.
+
+### External consumer register remains unverified
+
+The worksheet categories—BI/dashboard, scheduled reports, spreadsheets/manual import, CSV/XLSX exports, warehouse/mart, integrations/webhooks, scripts/automation, ad-hoc SQL/saved queries and operator procedures—remain **NOT CHECKED OUTSIDE THE REPOSITORY**. No accountable external operator, exact query/API, refresh cadence, current-vs-historical representation or validation evidence has been recorded. Do not mark any category “none” based on repository search.
+
+**Issue #45 remains OPEN.** Its acceptance requires checks by the actual reporting/export/integration/operator owners. Until then preserve `responsible_id` byte-for-byte: no dual-write, type/default/nullability change, repurpose, repeat backfill, nulling or drop. Current Event Core may continue to use `responsible_user_id` under its separate approved migration/route gates.
+
+### Assignment schema and outbox correction — 2026-12-24
+
+The earlier sections above are historical and are superseded where they say canonical migration 017 is absent or that `lead-assignment-repository.mjs` appends a workflow outbox event. Current main has migration `017_lead_assignment.sql` in active manifest 001–025. It adds `key_leads.assignment_version`, task assignment version, `key_lead_assignments`, `key_task_assignments`, `key_lead_assignment_commands` and append-only history guards. Current `lead-assignment-repository.mjs` is composed by `first-slice-crm-runtime.mjs` and its command is reachable through the CRM HTTP assignment route/BFF allowlist. It writes assignment history, command receipt and audit events, but no workflow outbox row. Current Event Core server mounts the first-slice CRM handler; this source composition does not prove HTTP/PostgreSQL/security acceptance or production readiness.
+
+The repository updates only `responsible_user_id`; no current application source read/write of legacy `responsible_id` was found. Migration 004's one-time backfill remains the only inspected bridge from legacy text to the UUID field. Preserve `responsible_id` unchanged pending Issue #45 external consumer verification. The external compatibility gate remains OPEN; no migration or schema action is authorized by this correction.
