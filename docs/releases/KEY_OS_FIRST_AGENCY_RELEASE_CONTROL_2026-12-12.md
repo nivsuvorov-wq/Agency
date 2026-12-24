@@ -1430,3 +1430,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Acceptance | Static Compare API, PR metadata, commit-parent, diff and current-main ancestry inspection only. No tests, Actions, runtime, browser, database, migrations or deployment. |
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #168 complete: 43/43 head positions)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory/reconciliation against current main; PR #168 Phase A A1 catalogue history. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `59b5d840086a2c53e3f293b10b5a5d3a3db79f4d`. |
+| Completed | Added §13.1G5 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying all 43 PR #168 commits and its final 14-file diff. |
+| PR #168 | CLOSED / MERGED at four-parent octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`; head `6f4e7ca89b3f8c6de9993a5ac072925e676ea818` is parent 4. Compare base/head: 43 ahead, 0 behind; one two-parent branch-sync merge at position 40; one empty commit at position 8. |
+| Current-main comparison | Current main was `59b5d840086a2c53e3f293b10b5a5d3a3db79f4d`, 3,897 commits ahead of octopus merge and 0 behind. PR final 14 paths: 3 exact blobs, 9 evolved blobs, 2 donor SQL/registry files relocated intact under `sql/deferred/pr168/`. |
+| Key disposition | Keep canonical catalogue implementation; migration 020 donor renamed/adapted to canonical 023 and registered in current JSON manifest. Keep old 020 SQL and donor registry only as deferred provenance. Historical Phase A/AP-01 docs need status notices. No source or SQL changes. |
+| Acceptance | Static Compare API, commit/diff, PR metadata, current-main tree/blob and source/document inspection only. No tests, Actions, PostgreSQL, migration execution, browser, runtime or deployment. Actual database migration state remains UNKNOWN. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Resume PR #151's 717-position commit history from the last verified checkpoint (positions 621–630 completed; next 631–640), then continue remaining repository PRs, branches, docs and configuration objects. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
