@@ -5713,3 +5713,53 @@ The canonical `docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12
 **Verification:** Compare API page 72 and all seven diffs; current-main source/blob reads; live repository and PR metadata; ancestry comparison. No tests, Actions, package installation, database, migration, browser, runtime, S3, ClamAV or deployment was run.
 
 **Next repository-wide action:** continue §3C beyond PR #151: reconcile remaining PRs, all branches/refs, candidate/archive/spikes/releases trees, documents and configurations against current main. Do not restart RC-01 or RC-0.2; do not delete objects until contents and dependencies are inventoried.
+
+
+## 14.1. Repository-wide baseline and open PR dependency map — 2026-12-24
+
+**Snapshot basis:** live GitHub REST reads on 2026-12-24; repository public, default branch main, inspected main HEAD cf4fe14a7812ffa3dab83d622f77a3f3d74a255d.
+
+| Inventory dimension | Observed state |
+|---|---:|
+| Branches | 233 (100 + 100 + 33 across three pages) |
+| Pull requests | 199 total |
+| Open PRs | 13; all 13 are drafts |
+| Closed PRs | 186 |
+| Merged PRs | 139 |
+| Closed but unmerged PRs | 47 |
+| Draft PRs across all states | 54 |
+| Unique PR head branch names | 192 |
+| Branches not represented as a unique PR head name | 41 (233 minus 192; not proof of unused branches because refs can be PR bases or reused) |
+
+### Open PR inventory — initial disposition map
+
+| PR | Head branch | Base | Current state / initial classification |
+|---:|---|---|---|
+| 209 | fix/rc03-lead-read-action-enforcement-v2-2026-12-14 | main | Draft/open, not mergeable; replacement for closed #207. Large patch (+4547/-23 across 7 files, 9 commits); inspect carefully before accepting. |
+| 204 | fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14 | prep/ap01-attachment-migration-028-2026-12-14 | Draft/open, mergeable; 63 commits/27 files. Stacked AP-01 reconciliation; do not merge independently of its prerequisites. |
+| 202 | prep/ap01-attachment-migration-028-2026-12-14 | prep/ap01-calendar-migration-029-2026-12-14 | Draft/open, mergeable; 5 commits/2 files. Deferred attachment migration candidate. |
+| 201 | prep/ap01-calendar-migration-029-2026-12-14 | feat/showing-feedback-runtime-http-ui | Draft/open, mergeable; 4 commits/2 files. Calendar migration candidate stacked on #187. |
+| 196 | integrate/showing-event-feedback-and-property-reactions-2026-12-14 | feat/showing-feedback-runtime-http-ui | Draft/open, blocked/dirty, not mergeable; 12 commits, 9 files; diverges 12 ahead/42 behind #187 and has overlapping edits. Preserve without merging until reconciled. |
+| 192 | fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14 | main | Draft/open, not mergeable; 5 commits/8 files. Consolidates superseded #191 and #193–195; inspect as the single review surface. |
+| 187 | feat/showing-feedback-runtime-http-ui | feat/shortlist-to-showing-handoff | Draft/open, mergeable; 67 commits/23 files. Core showing-feedback workflow, stacked on #186. |
+| 186 | feat/shortlist-to-showing-handoff | feat/calendar-showing-local-admin-ui | Draft/open, mergeable; 5 commits/3 files. Buyer shortlist to showing handoff, stacked on #184. |
+| 184 | feat/calendar-showing-local-admin-ui | feat/calendar-showing-local-admin-bff | Draft/open, mergeable; 32 commits/11 files. Calendar UI, stacked on #183. |
+| 183 | feat/calendar-showing-local-admin-bff | feat/calendar-showing-runtime-http | Draft/open, mergeable; 7 commits/2 files. Local Admin BFF allowlist, stacked on #182. |
+| 182 | feat/calendar-showing-runtime-http | feat/calendar-showing-migrations-028-032 | Draft/open, mergeable; 10 commits/7 files. Calendar/showing HTTP runtime, stacked on #181. |
+| 181 | feat/calendar-showing-migrations-028-032 | fix/sparse-migration-version-ledger | Draft/open, mergeable; 25 commits/16 files. Calendar/showing schema foundation, stacked on #180. |
+| 180 | fix/sparse-migration-version-ledger | main | Draft/open, not mergeable; 6 commits/2 files. Foundational sparse migration-ledger change. |
+
+### Dependency structure
+
+- Main AP-01/showing stack: **#180 → #181 → #182 → #183 → #184 → #186 → #187 → #201 → #202 → #204**. Each PR's base branch is the preceding PR's head branch; do not merge a child independently.
+- **#196** is a divergent, blocked/dirty alternative against #187, not a clean child. Its own description records overlapping files and a 12-ahead/42-behind divergence; preserve as a separate reconciliation case.
+- **#192** (Buyer Matching V2) and **#209** (named lead-read policy) are independent main-based PRs. Both are currently non-mergeable; #209 has an unusually large addition count relative to its file/commit count and needs detailed diff review.
+- Superseded closed PRs include #207 by #209, #191/#193/#194/#195 by #192, #200/#199/#203 by #204, and #185 by #187. Preserve their provenance; do not delete branches before checking whether they contain unique work.
+
+### Inventory boundaries
+
+- This is a live snapshot, not a disposition of all 199 PRs or all 233 branches. Open PRs are the first queue to reconcile because they have active dependency relationships.
+- 192 unique PR head names do not prove that the other 41 branches are unused. Branches may be bases, historical refs, backups, or unassociated work; inspect each branch SHA, ancestry, PR linkage and unique tree delta before deciding.
+- No PR was merged/closed, no branch/ref was changed or deleted, and no code/tests/Actions/runtime/database/migrations were run.
+
+**Next action:** inspect each open PR's exact changed-file set and branch ancestry, beginning with the foundational #180 and main-based #192/#209, then map all remaining branches to PRs, bases, backups and unique work. After the open queue, reconcile the 47 closed-unmerged PRs and 139 merged PRs.
