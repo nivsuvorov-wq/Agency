@@ -1,6 +1,6 @@
 # KEY OS — CRM Deal / Transaction entity contract
 
-**Status:** OWNER-APPROVED MODEL / IMPLEMENTATION INTERNAL_ONLY  
+**Status:** OWNER-APPROVED MODEL / PUBLIC REPOSITORY — INTERNAL_PRODUCT / NOT_PRODUCTION_READY; BASE DEAL SCHEMA ACTIVE, LIFECYCLE NOT MOUNTED  
 **Date:** 2026-11-01  
 **Purpose:** define the one canonical CRM transaction entity that Finance references; prevent CFO from creating a parallel deal register.
 
@@ -154,3 +154,8 @@ See `KEY_OS_BUYER_JOURNEY_TO_COMMISSION_E2E_CONTRACT_2026-12-13.md` for the end-
 ## Current-main implementation boundary — 2026-12-24
 
 This contract records the owner-approved CRM/Finance entity boundary; it is not evidence that the full deal workflow is implemented. Current main contains the base `key_deals` table (migration 011) and source repositories for deal/lifecycle/document operations. The active migration manifest remains 001–025; deal lifecycle migration 061 and document register migration 066 are deferred. The deal/lifecycle/document repositories are not composed into `first-slice-crm-runtime.mjs` or mounted in CRM HTTP/BFF/UI. Developer-confirmed booking, immutable booking-agent snapshot, signed-contract→won, handoff and deal transitions are therefore NOT_OPERATIONAL / NOT_ACCEPTED. The historical `IMPLEMENTATION INTERNAL_ONLY` label is not current repository visibility: repository `PUBLIC`; product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No Finance integration, mutation permissions, migration, route or runtime is authorized by this clarification.
+
+### Current-main lifecycle base migration dependency supplement — 2026-12-24 (G154)
+
+The current-main note above must be read with one additional dependency: migration 011 creates the base key_deals entity and is in active manifest 001–025, but migration 026_deal_lifecycle.sql is also deferred under sql/deferred/pr151/; migration 061_deal_developer_document_handoff.sql extends that lifecycle and is deferred as well. The deal-lifecycle repository references the lifecycle event schema, so its source presence is not operational against the active manifest. Base deal identity schema exists; lifecycle event table, transition history and developer handoff schema are not active. No deal lifecycle HTTP/BFF/UI route or runtime composition exists. No migration was applied and no booking/deal acceptance was run.
+
