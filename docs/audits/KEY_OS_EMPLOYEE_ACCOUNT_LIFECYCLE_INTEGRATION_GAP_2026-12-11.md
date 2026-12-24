@@ -75,3 +75,10 @@ The high-level D-03 policy is approved, but the following implementation details
 - whether a second active admin or owner approval is required to deactivate the last active admin.
 
 No employee lifecycle code, migration, production account or secret was changed as part of this audit.
+
+
+## Current-main reconciliation — 2026-12-24
+
+Main now composes employee login and opaque-session handling, but it still does not compose employee-credential-repository.mjs into a full employee lifecycle HTTP/UI. Provisioning, activation/reset delivery, deactivation/offboarding and session revocation workflows are not available as a complete Local Admin lifecycle. The source and unit tests are not equivalent to a mounted operator workflow.
+
+The original statement that manager/admin MFA is mandatory before real CRM data reflects an earlier policy proposal; MFA is currently DEFERRED BY OWNER and must not be enabled implicitly. The current release remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No employee accounts, secrets, database or production data were changed; tests/Actions/browser acceptance remain NOT_RUN.
