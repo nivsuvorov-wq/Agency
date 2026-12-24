@@ -1373,3 +1373,15 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Disposition | Remove the alleged source/schema mismatch as a current-main defect. Keep migration 007 and its preflight. Treat target DB migration status and preflight results as UNKNOWN until separately verified. No code, SQL, manifest or DB changed. |
 | Next action | Continue PR #160 Compare API positions 261–280. |
 
+
+### Authoritative correction — 2026-12-24 (withdraw phone-key mismatch finding)
+
+| Field | Corrected record |
+|---|---|
+| Prior claim | The preceding correction described a mismatch between `manual-lead-repository.mjs` prefix-stripping and the `001_init.sql` digits-only generated `phone_key`. That claim was incomplete and is withdrawn. |
+| Current schema chain | `migrations.manifest.json` registers `007_phone_key_ru_normalization.sql` after 001/002. Migration 007 drops/recreates the generated `phone_key` with the same Russian 11-digit 7/8-prefix-to-10-digit normalization as the current application `normalizePhone`. |
+| Correct disposition | Current application normalizer and final registered migration 007 are source-level aligned. The earlier 001/002 expression is superseded in the registered migration chain. No application-code fix is supported by this evidence. |
+| Remaining uncertainty | Whether migration 007 has been applied to any target database remains UNKNOWN. Its read-only preflight and migration execution have not been performed. Do not silently auto-merge contacts. |
+| Inventory correction | §13.1G0 now explicitly withdraws the false mismatch and records the migration-007 alignment. No source, SQL or database was changed or queried. |
+| Next action | Continue PR #160 positions 281–300; do not treat phone normalization as a confirmed source/schema bug. |
+| Acceptance | Static source/manifest/migration inspection only. No tests, Actions or database operations. |
