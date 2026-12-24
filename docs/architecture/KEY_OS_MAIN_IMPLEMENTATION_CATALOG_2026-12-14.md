@@ -346,3 +346,14 @@ The module list above is a source inventory, not proof that every module is comp
 - Session rotation and revoke-current primitives are source-present; revoke-all requires an injected policy callback not supplied by the current first-slice runtime.
 
 These are source/wiring distinctions only. Do not mark logout, session restoration, offboarding or runtime acceptance as complete. No tests, Actions, server, browser, PostgreSQL, migration or deployment were run.
+
+
+### Employee provisioning and credential lifecycle correction — 2026-12-24
+
+Credential lifecycle modules are source-present, not mounted:
+
+- `employee-credential-runtime.mjs`, `employee-provision-http.mjs`, `employee-credential-issue-http.mjs`, `employee-credential-public-http.mjs`, repository, email relay and delivery adapters have source/tests.
+- Active `server.mjs` does not import the credential runtime; `http-server.mjs` has no provision, issue, activation or reset handler slots/routes. Local Admin BFF/UI has no employee-management panel or credential lifecycle endpoints.
+- The public completion handler requires a mandatory rate-limit dependency; issue/delivery requires explicitly configured relay endpoint/token/public origin. No relay is provisioned.
+- Migration 014 is present in the active manifest but unapplied/unaccepted. The local-only first-manager bootstrap was not executed.
+- Thus owner-approved native employee accounts are a policy decision, not a delivered provisioning/activation/reset/offboarding workflow. Mark the lifecycle PARTIAL SOURCE / NOT MOUNTED / NOT ACCEPTED. No tests, mail relay, bootstrap, migration or deployment were run.
