@@ -1,7 +1,7 @@
 # KEY OS — showing feedback and next-action contract
 
 **Date:** 2026-12-11  
-**Status:** implementation contract / source reuse; INTERNAL_ONLY  
+**Status:** HISTORICAL IMPLEMENTATION CONTRACT / CURRENT MAIN NOT MOUNTED / PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Scope:** completed held showing → buyer reaction → next task  
 **Canonical owner:** Event Core. Local Admin is a client/BFF only.
 
