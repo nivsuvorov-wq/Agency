@@ -6556,3 +6556,36 @@ This correction aligns the PR #168 completion checkpoint with the already record
 **Batch result:** PR #151 positions 631–640 classified. Retain the OOXML integrity hardening and test. Do not count the donor upload-intent UI fix or “UI complete” documentation as current-main functionality. Storage/scanner/runtime/UI remain unaccepted and disabled/incomplete as documented.
 
 **Next chronological action:** continue PR #151 Compare API positions 641–650, then proceed sequentially without revisiting earlier ranges.
+
+## 13.1G7. PR #151 commit-level purpose inventory — positions 641–650 of 717; optional private S3 storage composition (2026-12-24)
+
+**PR:** #151, CLOSED / UNMERGED by GitHub metadata; head `1fa2084685d6b5cb7eb2436139e1cf3542be9880` is a direct parent of the four-parent octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. Compare API page 65, `per_page=10`, positions 641–650 of 717.
+
+**Current-main reference at source review:** `06e236761723c7bb55d6034347d5c9fde34c856a`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 641 | `c76a481b9f85` | Adds a fail-closed private S3-compatible attachment-storage runtime factory with environment validation. | Current `attachment-storage-runtime.mjs` has later blob; it remains a reusable source module and returns disabled storage unless explicitly enabled. | **KEEP — integrated/evolved standalone factory; not evidence of active server wiring.** |
+| 642 | `50120d0dd1b9` | Wires private S3 storage and scanner into the active Event Core server/runtime. | Current `server.mjs` has a different later blob and contains no attachment storage factory or scanner composition. Current package manifest and lockfile also do not include AWS SDK dependencies. | **NOT IN CURRENT MAIN — donor runtime composition not integrated. Retain as donor history; do not mark S3 runtime active.** |
+| 643 | `93fd6221ed80` | Refactors the S3 SDK to load lazily only when storage is enabled. | Exact same-path blob is current main's `attachment-storage-runtime.mjs`. | **KEEP — exact current-main lazy-loading implementation.** |
+| 644 | `abb4792d75a2` | Awaits optional S3 runtime initialization during Event Core startup. | Current `server.mjs` does not contain this composition. | **NOT IN CURRENT MAIN — donor startup wiring is not integrated.** |
+| 645 | `662609e48e2c` | Adds AWS SDK client and presigner dependencies to Event Core package manifest. | Current `package.json` and `package-lock.json` contain no AWS SDK dependency entries. | **NOT IN CURRENT MAIN — do not install or assume S3 SDK availability.** |
+| 646 | `273c414924db` | Documents private S3 environment variables in `.env.example`. | Current example environment file has a later blob; configuration comments are not proof that the runtime is mounted or provisioned. | **KEEP — configuration documentation only; reconcile with actual runtime state.** |
+| 647 | `e82fb9dea62e` | Adds server-wiring assertions for private S3 and ClamAV composition. | Current `server-wiring.test.mjs` has a later blob and does not contain those S3 wiring assertions. | **DONOR TEST ONLY — not current-main acceptance evidence; NOT_RUN.** |
+| 648 | `0cf07f8d5bcf` | Adds tests that private S3 remains disabled by default and rejects unsafe/partial configuration. | Exact same-path test blob remains on current main. | **KEEP — exact current-main config test source; NOT_RUN.** |
+| 649 | `32490826bd39` | Corrects server-wiring tests for S3 composition. | Current server-wiring test file has a later blob and no S3 composition checks. | **DONOR TEST CORRECTION — does not establish current-main wiring; NOT_RUN.** |
+| 650 | `609061bd060b` | Repairs expressions in the S3 server-wiring test assertions. | Current server-wiring test file has a later blob and no S3 composition checks. | **DONOR TEST CORRECTION — does not establish current-main wiring; NOT_RUN.** |
+
+### Current-main reconciliation
+
+- All ten commits are one-parent commits and have changed files. Exact same-path current-main blobs: positions **643 and 648**. The other eight changed-file results are later/evolved or absent from current main.
+- The standalone factory module is present and lazily loads its SDK implementation only when enabled. The exact test source verifies disabled-by-default and fail-closed configuration. Neither establishes that the factory is imported by the active server.
+- Current `server.mjs` does not import/create attachment storage or a ClamAV scanner; current `server-wiring.test.mjs` has no such wiring assertions; current `package.json` and `package-lock.json` contain no AWS SDK dependencies. Therefore PR #151 positions 642, 644, 645 and 647/649/650 are not current-main runtime integration.
+- Current-main attachment architecture contract states that runtime/HTTP/UI integration is incomplete and private storage is disabled by default. This is consistent with the actual current server/package source. Do not confuse the existence of an isolated factory module with an active S3 provider or production upload capability.
+- The current-main attachment source remains a candidate/deferred subsystem; S3 bucket, credentials, private endpoint and ClamAV daemon are not provisioned. No tests, Actions, package installation, S3, ClamAV, runtime, browser, database, migrations or deployment were executed.
+
+**Acceptance boundary:** static Compare API commit/diff and parent review, current-main tree/blob/source inspection for storage factory, server, package manifest/lockfile and wiring tests, plus architecture-contract comparison only. No tests, Actions, package installation, database, migrations, runtime startup, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+**Batch result:** PR #151 positions 641–650 classified. Keep the lazy standalone S3 factory and disabled-by-default configuration test. Do not mark the S3 server composition, AWS dependencies or ClamAV integration as present in current main; they remain donor-only.
+
+**Next chronological action:** continue PR #151 Compare API positions 651–660, then proceed sequentially without revisiting earlier ranges.
