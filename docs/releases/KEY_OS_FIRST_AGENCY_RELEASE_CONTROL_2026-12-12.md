@@ -3147,3 +3147,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Documentation/source read-back only. No source, SQL, manifest, config, route, permission, migration, test, PR, branch, ref or data changed. No tests, Actions, runtime, browser, database, migration or deployment was run. |
 | Next action | Continue §3C with the next unreconciled historical integration/readiness documents; prioritize explicit conflicts with current Implementation Catalog, Source Manifest and exact current source over generic old status wording. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (historical user-scenario booking rule reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G114: historical User Scenario Readiness Audit corrected for owner booking boundary, current source wiring and current product status. |
+| Booking boundary | Developer owns availability/reservation confirmation. KEY OS records developer-confirmed booking evidence; no reservation, hold, lock, release or inventory side effect. |
+| Current source boundary | Event Core login/first-slice CRM handlers are source-mounted. Calendar/showing, booking/deal lifecycle, attachments, Finance and generic workflow remain unmounted/source-only/deferred; full buyer-to-commission journey is not accepted. |
+| Updated historical audit | docs/audits/KEY_OS_USER_SCENARIO_READINESS_AUDIT_2026-12-11.md; commit `f4f8fd5be1112a128015e3e827a8f7423a23d7e0`; blob `764ea9750c7ecfe8659a5e4f10bc9dba23f9470a`. Re-fetched and verified. |
+| Updated inventory | §13.1G114; commit `e2990b3600d033a9348dca16062034eadc46c0b0`; blob `ce6e9ec63a9e17a1f4255f62a97f173d9e4ed4da`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, booking, reservation, inventory operation, production data or deployment. No source, schema, policy, route, permission, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the next historical integration/readiness document that contains current-main or owner-policy claims; do not treat historical recommendations as active tasks. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
