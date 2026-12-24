@@ -10344,3 +10344,57 @@ Release Control §G180 is authoritative. Exact current-main baseline used: `aba2
 - Original #180 and dependent #181–#204 refs remain unchanged. No branch rebase, merge, close, force-push or deletion.
 
 Disposition: KEEP original #180 as donor/provenance; KEEP Draft PR #212 for review; UPDATE only Release Control §G180 and this inventory section. MERGE none. DELETE none. BRANCH-SYNC-01's three isolated donors (#209/#192/#180) now have current-main Draft candidates (#210/#211/#212). Next reconcile #181–#204 as one dependent AP-01 stack; #196 remains separate. RC-0.3 remains DEFERRED BY OWNER.
+
+
+## 13.1G181 — BRANCH-SYNC-01: AP-01 calendar/showing dependency-stack inventory (2026-12-25)
+
+Release Control §G181 is authoritative. Inventory baseline main before this documentation checkpoint: `a21b8eea111dd35682bce4fd1626724784378d9a`.
+
+### Dependency graph and disposition
+
+| PR | State / dependency | Unique scope | Disposition against current main |
+|---|---|---|---|
+| #181 | Open Draft; based on #180 | Calendar/showing schema foundations, repositories, idempotency, PostgreSQL fixture, audit. Original 028 calendar + 030/032/033 numbering superseded. | KEEP source provenance; PORT only after current-main reconstruction with AP-01 SQL under deferred path. No migration activation. |
+| #182 | Open Draft; based on #181 | Event Core runtime composition, calendar authz capabilities, protected HTTP routes and boundary tests. | KEEP; unique runtime/API source. Requires #181 schema contract and later BFF/UI. No merge alone. |
+| #183 | Open Draft; based on #182 | Narrow Local Admin BFF route allowlist and tests. | KEEP; unique BFF source. Must be reconciled with current BFF policy and #204 attachment/deal boundary. |
+| #184 | Open Draft; based on #183 | Calendar UI, purchase-lead scope, event creation/edit/attendance/response and UI contract. | KEEP; unique user-facing source. Reconcile current app.js and avoid treating calendar as reservation/reminder functionality. |
+| #185 | Closed Draft; superseded by #187 | Earlier event-level held-showing feedback/next-task slice. | KEEP provenance only; no independent replay. |
+| #186 | Open Draft; based on #184 | Buyer shortlist → prefilled showing handoff; UI contract and audit. | KEEP; unique UI workflow delta, dependent on calendar UI. |
+| #187 | Open Draft; based on #186 | Per-property append-only showing reactions/history, exact showing linkage, atomic overall reaction + next task, manager read-only projection, UI/HTTP/repository/test coverage. Historical candidate registers migrations 028/030/032/033/035. | KEEP unique runtime/UI behavior; PORT only with #204's deferred AP-01 migration disposition and current-main authz/CRM contracts. |
+| #196 | Open Draft, explicitly BLOCKED / DIRTY; separate from #187 | Event-level held-showing reaction + atomic next-task capture; 9 changed files, 12 commits ahead / 42 behind #187's stated base. Conflicts overlap calendar-event repository, CRM repository, Local Admin app and two evidence docs. Unique calendar UI contract test exists only on this branch. | KEEP separate; POSTPONE conflict resolution until #187/#204 candidate is reconstructed. No force-push, close or discard. |
+| #201 | Open Draft; based on #187 | Deferred AP-01 calendar migration 029 + preparation audit. | KEEP as donor; superseded by #204 consolidated canonical sequence. |
+| #202 | Open Draft; based on #201 | Deferred AP-01 attachment migration 028 + preparation audit. | KEEP as donor; canonical attachment-first migration base for #204. |
+| #204 | Open Draft; based on #202; 63 commits, 27 changed files in its PR diff | Consolidates AP-01 deferral, attachment runtime/security changes, #197 deal-lifecycle boundary correction, #198 proposal reconciliation and #203 acceptance-harness correction. | KEEP as consolidated source donor; use for bounded current-main reconstruction, not direct merge. |
+
+### Superseded PR disposition
+
+- #185 → #187; #191/#193/#194/#195 → #192; #197/#198 → #204; #199/#200 are superseded in the migration acceptance/runner line; #203's filename-version PostgreSQL harness correction is carried into #204. All are closed. KEEP provenance; do not independently replay or reopen without a distinct delta proven against current main.
+- #188–#190 are already merged and are not part of this open feature stack.
+
+### Canonical AP-01 sequence and migration boundary
+
+The prior #181/#187 sequence (active candidate 028 calendar, then 030/032/033/035) is superseded by #204's attachment-first sequence:
+
+| Version | Canonical purpose | Current state |
+|---:|---|---|
+| 028 | CRM attachment metadata/lifecycle | Deferred under `sql/deferred/ap01/` on #204 head |
+| 029 | CRM calendar events/attendees | Deferred under `sql/deferred/ap01/` on #204 head |
+| 030 | Showing integrity | Deferred under `sql/deferred/ap01/` on #204 head |
+| 031 | No-show recontact task | Deferred / not in the six-file prepared sequence |
+| 032 | Calendar event ↔ property links | Deferred under `sql/deferred/ap01/` on #204 head |
+| 033 | Calendar command idempotency | Deferred under `sql/deferred/ap01/` on #204 head |
+| 034 | Intentionally unused; Buyer Matching V2 metadata already exists as active 025 | No migration |
+| 035 | Per-property showing feedback | Deferred under `sql/deferred/ap01/` on #204 head |
+
+Direct file reads confirm current main's active manifest is exactly 001–025 and the AP-01 SQL paths do not exist on main. Direct file reads on #204 confirm the same active manifest and the six AP-01 files only at deferred paths; the old active SQL paths are absent. No migration was executed. Do not copy #181/#187's old manifest or active SQL layout.
+
+### #204 security and wiring gates carried forward
+
+- ATT-AUTH-RACE-01: parent-first locking source change is present, but concurrency behavior remains untested.
+- ATT-CLEANUP-01: storage deletion failure can leave a private orphan; production reconciliation worker/alerting absent.
+- ATT-DELETE-POLICY-01: deletion policy for an in-scope non-uploader unresolved.
+- ATT-ROUTE-WIRING-01: attachment/deal-lifecycle repositories are not mounted through inspected CRM HTTP/runtime; repository code is not a live API.
+- ATT-UPLOAD-CAPABILITY-01: quarantine upload URL cannot be revoked before TTL; completion rechecks current scope.
+- PostgreSQL acceptance, Node tests, browser/E2E and CI remain NOT RUN. The #204 automatic Actions observations show runner_id=0 and zero steps; these are infrastructure failures before execution, not test results.
+
+Disposition: KEEP original #181–#187, #196, #201/#202/#204 as provenance/donors; KEEP superseded PRs as closed history; UPDATE only Release Control §G181 and this inventory section. MERGE none. DELETE none. Next: construct one bounded current-main Draft candidate from #181–#187 plus #204, preserving #210/#211/#212 changes and excluding stale migration registration. Keep #196 separate pending explicit conflict reconciliation.
