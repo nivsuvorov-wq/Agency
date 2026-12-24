@@ -4335,3 +4335,27 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue G172 with a consolidated disposition matrix for all reviewed docs, audits, configs, scripts, tests, spikes and deferred SQL; then continue unreviewed source/configuration families. Preserve every file until references and provenance are checked. |
 | Explicitly not authorized | No code, route, field, policy, permission, test, SQL, package or workflow change; no tests/Actions, database/migration, runtime/browser/provider/deployment, branch/ref/PR manipulation, module promotion or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (G172: consolidated disposition matrix for reviewed repository families)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — PARTIAL CONSOLIDATION ONLY. Full repository inventory is not complete. |
+| Baseline | Current main before this checkpoint: 9fa048a2018a0d99602f8b6e02c98f84ec349607. Consolidates only the families reviewed in G156–G171; does not certify every candidate/source/config/test file. |
+| Release Control / Implementation Catalog / Source Manifest | **KEEP.** Release Control §3C is the sole work-order authority; Implementation Catalog is current source/wiring authority; Source Manifest is a dated snapshot. Do not create a parallel backlog or treat the JSON manifest as live-generated. |
+| Repository inventory / PR / branch records | **KEEP.** Branch inventory, PR consolidation/preservation/technical registers and cleanup inventory retain provenance. Live PR totals belong to G156 refresh; historical register counts remain dated snapshots. No branch/ref/PR deletion, merge or force-push authorized. |
+| Historical audits / recovery / acceptance | **KEEP** as dated evidence. Add or retain narrow current-main precedence notices where old branch claims conflict. Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED; historical PASS evidence remains exact-SHA only. No test/DB/deployment acceptance inferred. |
+| Root docs / navigation / passport | **KEEP** README, AGENTS, CONTRIBUTING, docs/INDEX, Working Agreement and archive README. **UPDATE** Project Context Passport technical availability clarification already committed. Link checks found no broken file links; business-plan/source/ is an existing empty directory. |
+| Archive / release evidence / branch manifest | **KEEP** archived workflows, manifests, checksum sidecars and evidence outputs as historical provenance. Do not reactivate archive workflows or overwrite tracked evidence. Stale Event Core lockfile sidecar remains a CI blocker. |
+| Spikes / design proposals | **KEEP / POSTPONE promotion.** Contact Identity, First CRM Cycle, Lead Assignment and Session Resolver remain isolated proof/design material. Twenty comparison is preliminary; no platform choice. RC-0.3 remains owner-deferred. |
+| Candidate scripts / package / environment | **KEEP.** Do not run baseline helper (overwrites tracked evidence), V46.8 builder, first-manager bootstrap or Local Admin internal migrator. Preserve stale Event Core migration acceptance harness finding and Local Admin target-guard hazard. No config edits. |
+| Local Admin historical docs | **KEEP** as 2026-10-23 standalone Local JSON/PostgreSQL design provenance; do not treat as current architecture/policy. Current Local Admin is UI/BFF, Event Core owns CRM persistence. |
+| Deferred SQL / PR migration donors | **KEEP / POSTPONE promotion or deletion.** 70 donor entries, colliding numeric prefixes and variant schemas. Active manifest 001–025 is the only current migration sequence. No flattening, globbing, migration application or deletion. |
+| Source modules / tests | **KEEP** all current source and test assets. Uncomposed modules remain SOURCE_ONLY / NOT_MOUNTED. Tests are classified by evidence level. Five stale default-suite tests are UPDATE/POSTPONE candidates pending authorized reconciliation; do not promote dormant routes or move donor SQL to make them pass. |
+| Security / route / native field docs | **KEEP** specialist traces; **UPDATE** current-main status addenda already added to CRM Route Role Action Matrix and Showing/Attachment/Finance trace. Open policy-to-code gaps and FIELD-04/05/free-text/attachment deletion decisions remain open. Do not grant permissions. |
+| MERGE / DELETE | **NONE APPROVED** in the reviewed families. No content was deleted or merged. Every removal remains postponed until provenance, references and dependency graph are checked. |
+| Sequence integrity | Duplicate historical IDs include G149, G156 and now G162; G157 and G161 were already present before those later checkpoints. No renumbering or history rewrite. Current continuation uses G172. |
+| Next action | Continue G173 with the remaining unreviewed Event Core and Local Admin source modules/tests and application/UI files; then inventory remaining candidate/release/archive/configuration files and reconcile all references. Only after full coverage, produce a repository-wide final disposition table. |
+| Explicitly not authorized | No feature implementation, test/Actions, DB/migration/bootstrap, runtime/browser/provider/deployment, config/package/workflow changes, branch/ref/PR manipulation, module promotion, merge or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
+
