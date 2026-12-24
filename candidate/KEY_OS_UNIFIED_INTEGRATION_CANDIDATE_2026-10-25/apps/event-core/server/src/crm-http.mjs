@@ -50,6 +50,19 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       return fail(status, code);
     }
 
+    const authorizeReadAction = async (action) => {
+      if (typeof authorizeAction !== 'function') return false;
+      try {
+        return (await authorizeAction(principal, action)) === true;
+      } catch (error) {
+        if (error?.status === 503) throw error;
+        return false;
+      }
+    };
+    const leadReadAction = principal.role === 'manager'
+      ? 'lead.read.agency'
+      : principal.role === 'agent' ? 'lead.read.assigned' : null;
+
     try {
       if (path === '/api/crm/me') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
@@ -106,7 +119,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             status: url.searchParams.get('status') || null,
             externalAvailability: url.searchParams.get('externalAvailability') || null
           });
-          return json(200, { items, limit, offset });
+          const responseItems = items.map(({ created_by, updated_by, ...item }) => item);
+          return json(200, { items: responseItems, limit, offset });
         }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
@@ -165,6 +179,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'lead');
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
+        if (!leadReadAction || !(await authorizeReadAction(leadReadAction))) return fail(403, 'forbidden');
         const items = principal.role === 'manager'
           ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
           : await leadRepository.listAssignedLeads(principal, { limit, before });
@@ -317,7 +332,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, {
           requirement: current?.requirement || suggestions.requirement || null,
           shortlist: current?.items || [],
-          suggestions: suggestions.items || []
+          suggestions: (suggestions.items || []).map(item => ({
+            id: item.id,
+            project_name: item.project_name,
+            unit_number: item.unit_number,
+            developer_name: item.developer_name,
+            city: item.city,
+            price: item.price,
+            currency: item.currency,
+            matchingV2: item.matchingV2
+          }))
         });
       }
       const buyerRequirementMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-requirement$', 'i'));
@@ -377,6 +401,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!leadReadAction || !(await authorizeReadAction(leadReadAction))) return fail(403, 'forbidden');
         const item = principal.role === 'manager'
           ? await leadRepository.getLeadForManager(principal, leadMatch[1])
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
