@@ -5212,38 +5212,6 @@ Do not delete the older blocks during this correction. Preserve their provenance
 
 **Next chronological action:** inventory global PR #151 positions 641–650 from Compare API page 65, then continue sequentially through 717.
 
-## 13.1FG. Global PR #151 commit positions 641–650 — OOXML local-header consistency, candidate upload correction and manager-review policy drift
-
-**Inventory basis:** ordered PR #151 ancestry immediately after position 640 (e23d2c8); ten consecutive single-parent commits 641–650 reviewed individually. All implementation changes in this batch are under the tracked candidate tree, not the active Event Core runtime. Documentation changes were compared with current-main attachment policy and release gates.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 641 | b22a91a | Candidate OOXML parser compares local-header CRC and compressed/expanded sizes with the central directory when data-descriptor mode is not used. | **KEEP IN CANDIDATE / NOT RUNTIME-INTEGRATED.** Useful parser hardening. Do not treat as active production protection until candidate code is explicitly integrated and accepted. |
-| 642 | aed7fd7 | Candidate validator test rejects local-header CRC/size disagreement. | **KEEP IN CANDIDATE / NOT EXECUTED.** Focused regression fixture; no test run is authorized or claimed. |
-| 643 | ffed775 | Candidate Local Admin reads upload-intent ID from intent.attachment.id rather than intent.item.id. | **KEEP IN CANDIDATE / CONTRACT CORRECTION.** Corrects the response-shape mismatch previously recorded in §13.1FD for this candidate UI. It does not integrate the UI or establish that current-main HTTP/proxy routes exist. |
-| 644 | bfa2fcc | Research audit marks deal upload/list/download UI implemented and repeats that signed-contract confirmation requires manager approval. | **UPDATE / PARTIAL ACCEPTANCE.** Candidate UI may be described as source-present in the candidate tree, not integrated or runtime-accepted. Reject mandatory manager approval as a signing gate; current canonical policy makes review optional internal completeness control. |
-| 645 | 17d8677 | Candidate PostgreSQL assertion expects a clean attachment with pending manager review to block contract_signed. | **DEFER / POLICY CONFLICT / NOT RUN.** The assertion encodes the rejected mandatory-review gate and must not be used as current acceptance criteria unless the owner explicitly changes policy. |
-| 646 | 6a387b3 | Donor roadmap updates ETag-bound S3 promotion and describes manager-approved attachment as required for signed-contract transition. | **KEEP SECURITY DETAIL; REJECT POLICY CLAIM.** ETag-bound promotion is useful candidate evidence; the mandatory approval requirement conflicts with current-main policy. Candidate source and tests remain unaccepted. |
-| 647 | d460f16 | Architecture document marks candidate agent deal-page upload/list/download UI complete. | **UPDATE.** Mark complete only within candidate UI scope; current-main UI integration and browser acceptance remain outstanding. |
-| 648 | cad45ce | Transfer audit marks candidate UI controls done and inserts AI analysis as a separate step. | **UPDATE / SCOPE CONTROL.** Candidate UI status only. AI/OCR remains deferred and must not become a V1 upload prerequisite. |
-| 649 | fcb93b7 | Architecture document adds manager review queue/review endpoints and says proxy/UI expose them. | **PARTIAL / VERIFY AGAINST MAIN.** Candidate branch documents these routes; do not infer active current-main HTTP/proxy integration. Preserve optional-review policy and existing security gates. |
-| 650 | ed4fd1b | Adds a source-recheck addendum to the PR #151 implementation inventory, including attachment status and release blockers. | **KEEP AS HISTORICAL PR EVIDENCE; UPDATE METADATA WHEN NEEDED.** It is a PR-head snapshot, not authoritative current-main release status. Its claims about mandatory manager approval are superseded by current policy. |
-
-### Current-main reconciliation
-
-- The batch's executable changes are confined to candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/...; they remain candidate material, not proof of active Event Core runtime integration.
-- Position 643 fixes the candidate UI's upload-intent response lookup from item.id to attachment.id. This supersedes the earlier candidate-only response-shape defect recorded in §13.1FD; it does not authorize or prove HTTP/proxy/UI integration into the active runtime.
-- Positions 641–642 add useful local-header CRC/size consistency validation and a regression fixture. Keep them in candidate source; execution and security acceptance remain NOT_RUN.
-- Positions 644–649 repeatedly describe manager review as a mandatory condition for signed-contract confirmation. This conflicts with the current canonical policy: manager review is optional internal completeness control, not legal approval and not a prerequisite for recording developer-confirmed signing. Do not port this gate or its test expectation.
-- Positions 647–649 describe candidate UI and review endpoints as complete. Their scope must remain explicitly candidate-only until current-main runtime, HTTP, proxy and UI integration is separately evidenced.
-- Position 650 is a dated PR implementation-inventory addendum; it does not supersede Release Control or establish that PR #151 was merged. Current PR #151 remains closed and unmerged.
-- No application code outside the candidate tree, SQL, active configuration, branches, refs or PRs were changed. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were run.
-
-**Batch result:** positions 641–650 classified. Keep OOXML local-header hardening and its regression fixture in candidate source; keep the upload-intent response correction in candidate UI; retain documentation as provenance with candidate-only qualifiers; defer the manager-review schema/assertion and reject mandatory review as a signing gate. No tests or runtime acceptance are claimed.
-
-**Next chronological action:** inventory global PR #151 positions 651–660 from the exact ordered ancestry after ed4fd1b, then continue sequentially through 717.
-
-
 ## 13.1FF. Global PR #151 commit positions 641–650 — OOXML local-header integrity, upload-intent contract correction and review-policy drift
 
 **Inventory basis:** GitHub Compare API 27124329e1b2cd1e0f994f1a0991fbcebb117a45...1fa2084685d6b5cb7eb2436139e1cf3542be9880, page 64, per_page=10, total 717 commits. All ten commit records and diffs were inspected. Current-main file/blob read-back was performed against the tracked candidate snapshot and canonical attachment architecture / implementation inventory.
@@ -5312,38 +5280,6 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Next chronological action:** classify global PR #151 commit positions 661–670 from Compare API page 66, preserving the exact base/head SHA sequence.
 
 
-## 13.1FG. Global PR #151 positions 641–650 — fail-closed S3 runtime composition and dependency/lockfile gap
-
-**Inventory basis:** Compare API page 65 with `per_page=10`, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Reviewed all ten commit diffs and compared current-main S3 runtime factory/tests, Event Core server/runtime, package manifest/lockfile, environment sample and server-wiring tests. Also fetched the PR-head versions of those files for direct comparison.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 641 | `c76a481` | Adds `createAttachmentStorageFromEnv`: storage is disabled unless explicitly enabled; enabled mode requires bucket/region, validates credential pairing and endpoint TLS, and fails closed on invalid configuration. | **KEEP / ALREADY PRESENT IN CURRENT MAIN.** Current-main `attachment-storage-runtime.mjs` is byte-for-byte identical to the PR-head file. It lazy-loads the SDK only when enabled. |
-| 642 | `50120d0` | Wires S3 storage into candidate Event Core startup and CRM runtime; requires ClamAV whenever private storage is enabled and closes the storage client on shutdown. | **DONOR-ONLY / NOT WIRED IN CURRENT MAIN.** Current-main `server.mjs` does not import/call the factory or compose a scanner; `first-slice-crm-runtime.mjs` does not receive `attachmentStorage` or construct the attachment repository. |
-| 643 | `93fd622` | Changes the factory to async and lazy-loads `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` only after storage is explicitly enabled. | **KEEP / ALREADY PRESENT IN CURRENT MAIN.** Current-main runtime factory is identical to the PR-head version. Lazy loading avoids requiring the SDK when storage remains disabled, but it does not replace dependency/lockfile work for enabled operation. |
-| 644 | `abb4792` | Awaits the optional S3 runtime factory during candidate server startup. | **DONOR-ONLY / NOT WIRED IN CURRENT MAIN.** Current-main server does not call the factory and has no corresponding top-level await or storage-client shutdown. |
-| 645 | `662609e` | Adds `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` to candidate Event Core `package.json`. | **UPDATE REQUIRED / INCOMPLETE IN PR HEAD; NOT IN CURRENT MAIN.** The PR-head `package-lock.json` still declares only `pg` and `argon2` at the root and contains no `node_modules/@aws-sdk/client-s3` entry. The lockfile was not updated by this commit sequence. Do not treat the S3 dependency change as install-reproducible; reconcile package.json and lockfile before any package installation/build. Current main has neither AWS SDK dependency. |
-| 646 | `273c414` | Adds private S3 configuration variables to candidate `.env.example`, with storage disabled by default, TLS guidance and secret placeholders. | **DONOR-ONLY / NOT IN CURRENT MAIN SAMPLE.** Current-main `.env.example` has no `KEY_ATTACHMENT_S3_*` settings. The sample is configuration documentation, not provider provisioning or evidence that credentials/bucket exist. |
-| 647 | `e82fb9d` | Adds source-contract assertions that Event Core mounts ClamAV and private S3 through the canonical pool and rejects S3 enablement without ClamAV. | **DONOR-ONLY / NOT CURRENT-MAIN WIRING COVERAGE.** Current-main `tests/server-wiring.test.mjs` has no S3/ClamAV attachment-composition assertions because the server is not wired. |
-| 648 | `0cf07f8` | Adds fail-closed tests for disabled storage, missing bucket/region, credential-pair mismatch, non-TLS production endpoint, session-token dependency and invalid boolean configuration. | **KEEP / ALREADY PRESENT IN CURRENT MAIN TEST SOURCE.** Current-main `attachment-storage-runtime.test.mjs` is byte-for-byte identical to the PR-head test file. Test source only; not executed. |
-| 649 | `3249082` | Rewrites server-wiring regex assertions while correcting the previous test change. | **TRANSIENT REGRESSION / SUPERSEDED BY 650.** This intermediate commit over-escapes regular-expression patterns, so they would match literal backslashes rather than the intended source syntax. Do not port this intermediate version. |
-| 650 | `609061b` | Repairs the server-wiring test expressions after position 649. | **KEEP AS FINAL DONOR TEST FIX / NOT IN CURRENT MAIN.** The PR-head test file has the corrected single-level regex escapes and asserts the intended S3/ClamAV composition. It remains donor-only because the corresponding server wiring is absent from main; tests were not run. |
-
-### Current-main reconciliation
-
-- The S3 runtime factory (641/643) and fail-closed configuration test (648) are already present in current main and byte-for-byte match the PR-head files. This is reusable source/test material, not proof that S3 is active.
-- Current-main Event Core startup and CRM runtime do not instantiate or inject attachment storage/scanning. The current-main `server.mjs` and `first-slice-crm-runtime.mjs` remain unchanged; HTTP and Local Admin integration gaps recorded in §13.1FF remain.
-- The PR branch's runtime wiring is fail-closed in design: storage defaults disabled, partial configuration throws, production custom endpoints require TLS, and enabling storage without ClamAV aborts startup. No real provider or clamd endpoint was provisioned or verified.
-- Position 645 is a concrete dependency-integrity blocker: candidate `package.json` adds AWS SDK packages, but the PR-head lockfile still has only the prior `pg` and `argon2` dependencies. Current main has the same missing dependencies. Do not install or enable S3 until the manifest/lockfile pair is reconciled.
-- Position 649 is only an intermediate test-expression regression; position 650 restores the intended regex source assertions. The final donor test source is not current-main coverage and was not executed.
-
-**Batch result:** positions 641–650 classified. Keep the existing fail-closed factory and its tests as already present in main; defer server/runtime wiring and S3 environment configuration; mark the candidate package/lockfile mismatch as a blocking repair; retain 650 as the final donor test expression repair and 649 as superseded.
-
-**Verification:** static commit/diff/raw PR-head/current-main file comparison only. No package install, tests, Actions, PostgreSQL, S3, ClamAV, browser, runtime or deployment was run.
-
-**Next chronological action:** inventory global PR #151 positions 651–660 from Compare API page 66, then continue sequentially through 717.
-
-
 ## 13.1FH. Global PR #151 commit positions 661–670 — product-scope correction and optional signed-contract evidence
 
 **Inventory basis:** Compare API page 66, positions 661–670; reviewed all ten diffs and compared them with current-main donor roadmap, files/attachments architecture, PR-level inventory, deal-lifecycle repository/tests and CRM HTTP handler.
@@ -5373,39 +5309,6 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 661–670 classified. Keep the developer-handoff product boundary already reflected in main; keep optional evidence semantics already present in main repository/tests; retain HTTP route/test as donor-only; reject the candidate PR-head S3 wiring claim as a statement about main. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 671–680 from Compare API page 67.
-
-
-## 13.1FH. Global PR #151 commit positions 661–670 — product-boundary correction and optional signed-contract evidence
-
-**Inventory basis:** GitHub Compare API base 27124329e1b2cd1e0f994f1a0991fbcebb117a45...head 1fa2084685d6b5cb7eb2436139e1cf3542be9880, page 66, per_page=10, total 717 commits. All ten commit diffs were inspected. Relevant current-main roadmap, attachment architecture, PR #151 research inventory, lifecycle repository/test and CRM HTTP source were read back.
-
-| Position | Commit | Change / evidence | Current-main reconciliation and disposition |
-|---:|---|---|---|
-| 661 | b0e60c1 | Adds an S3 runtime progress addendum to the PR #151 implementation inventory, claiming the active Event Core composition imports and injects attachmentStorage. | **KEEP ONLY AFTER STATUS CORRECTION.** The document exists in current main, but the claim is contradicted by current-main candidate server.mjs blob 92da6c7c5535bd75a90c0d3ae30365bcc936d84, which has no S3 factory import, initialization or attachmentStorage injection. §13.1FG records this concrete source/document discrepancy. Correct the research inventory before using it as evidence of integration. |
-| 662 | 0661eb2 | Aligns the donor roadmap with single-agency developer handoff and removes the implication that KEY OS should build a legal-document approval platform. | **KEEP / CURRENT-MAIN POLICY ALIGNMENT.** Current-main roadmap contains the developer-owned legal process, lightweight agency handoff, conditional file retention and no mandatory manager legal review. |
-| 663 | acc9e10 | Defines the agency document boundary and narrows secure file scope to agency-held records where operationally necessary. | **KEEP / CURRENT-MAIN POLICY ALIGNMENT.** Current-main attachment architecture states the developer legal team owns legal preparation/review/registration; KEY OS tracks agency-side progress and retains only justified minimum evidence. |
-| 664 | f7b9cff | Adds the single-agency document workflow scope decision to the PR #151 implementation inventory. | **KEEP / CURRENT-MAIN POLICY ALIGNMENT.** Current-main research inventory records the owner decision: no duplicate legal department, no default file-review gate, minimal retention, technical security for any retained file, AI/OCR outside V1. |
-| 665 | b321496 | Marks historical legal-review workflow notes as superseded by the single-agency developer-handoff decision. | **KEEP / CURRENT-MAIN HISTORICAL RECONCILIATION.** Current-main roadmap labels the earlier agent-upload → manager-review sequence as superseded and preserves optional manager review only as an internal completeness control. |
-| 666 | d406bf4 | Makes upload/list/download acceptance conditional on the agency's actual retention need and treats manager review as optional. | **KEEP / CURRENT-MAIN POLICY ALIGNMENT.** Current-main attachment architecture says verify the existing UI only if approved retention policy requires uploads; manager review is not malware verdict or legal review. |
-| 667 | 3c6369c | Decouples contract_signed from mandatory evidence and manager approval; signed_at remains mandatory, while a supplied attachment must be same-deal, available, clean and integrity-verified. | **KEEP / CURRENT-MAIN SOURCE BEHAVIOR PRESENT.** Current-main candidate deal-lifecycle-repository.mjs blob 5f5b8f20f38dc89fa32f0d2fbfedb9a2f1c58eee has the equivalent optional-evidence rule: signed date required; evidence validation runs only when an attachment ID is supplied; no review_status='approved' gate. The source blob differs from this commit, so record semantic equivalence, not exact-commit identity. |
-| 668 | 5fe016c | Updates lifecycle repository validation test to require signed date but allow an absent attachment. | **KEEP / CURRENT-MAIN TEST SOURCE PRESENT.** Current-main lifecycle test blob 5785005e13c5fff0ef376aa077ca5b33422223c2 contains the signed-date requirement and validation cases. It is source presence only; no test execution or full database-backed success is claimed. |
-| 669 | f812a16 | Changes the CRM HTTP lifecycle boundary to accept a missing evidenceAttachmentId while still requiring signedAt and validating a supplied UUID. | **DONOR-ONLY / NOT PRESENT IN THE CORRESPONDING CURRENT-MAIN CRM HTTP FILE.** Current-main candidate crm-http.mjs blob 78342539c6dfb989189b54251260a24f052ea433 has no contract_signed/evidenceAttachmentId branch or matching lifecycle handler. Do not claim this HTTP-boundary correction is integrated from the repository-level rule alone; trace the actual mounted current-main route before accepting it. |
-| 670 | 036a8ea | Adds HTTP-boundary tests for signed date required, invalid optional evidence rejected, and confirmation accepted without an attachment. | **DONOR-ONLY / NOT IN CURRENT-MAIN TEST FILE.** Current-main crm-http.test.mjs blob 66ab0e62a8020a24725f27ac5336644f699533de does not contain the new contract_signed/evidenceAttachmentId cases. Preserve the test as candidate acceptance material; first locate/verify the actual current-main HTTP lifecycle boundary. |
-
-### Current-main reconciliation
-
-- Positions 662–666 establish and document the correct single-agency product boundary. Retain these decisions as canonical: developer legal team owns legal review; KEY OS owns agency CRM progress and handoff status; file retention is conditional; manager review is optional; AI/OCR and legal-document tooling remain outside V1.
-- Positions 667–668 are represented in current-main lifecycle repository and test source: signed date is mandatory; attachment is optional; if supplied, it must be same-deal, available, clean and integrity-verified; manager review does not gate signing.
-- Positions 669–670 are not represented in the corresponding current-main CRM HTTP handler/test files inspected. Repository-level behavior does not prove that the mounted HTTP boundary accepts the optional evidence shape. This remains a concrete integration traceability gap.
-- Position 661's research addendum incorrectly claims current-main S3 server wiring. The source read-back in §13.1FG disproves that claim; update the research document's status statement before treating it as reliable.
-- No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
-
-**Verification:** static commit/diff/current-main source and documentation inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
-
-**Batch result:** positions 661–670 classified. Keep the product-boundary corrections and current-main optional-evidence repository rule; correct the false S3 integration claim; keep the HTTP-boundary optional-evidence change and tests donor-only until the actual current-main lifecycle route is located and reconciled.
-
-**Next chronological action:** inventory global PR #151 commit positions 671–680 from Compare API page 67, preserving the exact base/head SHA sequence.
-
 
 
 ## 13.1FI. Global PR #151 commit positions 671–680 — no-file signing acceptance, optional evidence and handoff documentation
@@ -5533,3 +5436,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 681–690 classified. Keep future-date validation/tests and policy corrections already represented in main; record Decision Register and Event Core README alignment; retain standalone scope/transfer audits as donor provenance rather than duplicate current-main docs. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 691–700 from Compare API page 69.
+
+
+## 13.1FJ. Global PR #151 commit positions 681–690 — developer signing milestone, future-date validation and policy reconciliation
+
+**Inventory basis:** ten consecutive single-parent commits immediately after position 680 (5e87b671), reviewed individually. Candidate source/tests were separated from current-main documentation and historical PR inventory snapshots.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 681 | 5507b96 | Rewrites signed-contract V1 scope around the agency's developer-handoff model: manager confirms developer-reported signing; file copy is optional; legal process remains with developer. | **KEEP / POLICY-ALIGNED.** The exact scope-correction file is absent from the current-main path inspected, but its decision is represented in current-main roadmap and signed-contract design. |
+| 682 | e728cc9 | Candidate Event Core README clarifies manager review is optional, not legal approval, and does not gate signing. | **KEEP IN CANDIDATE.** Correctly supersedes older mandatory-review wording; not evidence of production integration. |
+| 683 | c1715f8 | Transfer audit changes manager review to optional internal completeness and makes developer confirmation plus signed date the signing basis. | **KEEP AS DONOR DOCUMENTATION.** The referenced dated transfer-audit file is not present at the current-main path checked; canonical main architecture/design documents carry the policy. |
+| 684 | b05e3c4 | Candidate lifecycle repository rejects signed dates more than five minutes in the future, allowing for clock skew. | **KEEP / PRESENT IN CURRENT-MAIN CANDIDATE SOURCE.** Static read-back confirms future_signed_at guard. No runtime execution is claimed. |
+| 685 | 1580e59 | Adds a unit test for future signed-date rejection. | **KEEP / PRESENT IN CURRENT-MAIN CANDIDATE TEST SOURCE.** Static read-back confirms the assertion; test not run. |
+| 686 | 0cda7ef | Candidate decision register updates commercial outcome: won follows authorized manager confirmation from trusted developer status and signed date; file copy optional. | **KEEP AS DESIGN-BASELINE EVIDENCE.** Does not finalize unrelated open lifecycle decisions or authorize schema/API changes by itself. |
+| 687 | 4b06ae2 | Candidate ClamAV document separates malware scanning from legal approval and says optional review does not gate signing. | **KEEP IN CANDIDATE DOCS.** Preserve the distinction: ClamAV is technical malware scanning, not legal review or authenticity validation. |
+| 688 | 79f68cd | PR implementation inventory updates migration/file/UI counts and optional-evidence scope. | **KEEP AS DATED PR SNAPSHOT.** Do not treat PR branch counts or claimed UI/runtime status as current-main integration evidence; preserve the NOT_RUN acceptance boundary. |
+| 689 | a4b9f53 | Adds superseding owner decision to a Twenty file-storage transfer audit: developer legal team owns legal process; optional same-deal clean evidence; manager review not a gate. | **KEEP AS HISTORICAL DONOR AUDIT.** Its source-status statements must be reconciled with current-main architecture; do not treat optional S3 wiring claims as production acceptance. |
+| 690 | 170a0fb | Updates signed-contract design status to source implementation present on feature branch, with unit/PostgreSQL/browser/migration acceptance pending. | **KEEP WITH STATUS QUALIFICATION.** Correctly distinguishes feature-branch source from accepted release; current main still lacks full runtime/HTTP/UI and migration acceptance. |
+
+### Current-main reconciliation
+
+- The controlling business rule remains: authorized manager confirms developer-reported signing; signed_at is mandatory; attachment evidence is optional. If supplied, it must belong to the same deal and be technically available, malware-clean and SHA-256 verified. Internal manager review is optional and is not legal approval or a signing gate.
+- Positions 684–685 are present in current-main candidate lifecycle repository/test source. They add a reasonable future-date guard with five-minute clock-skew tolerance; source presence is not test execution or production acceptance.
+- Positions 682 and 687 keep the candidate server/UI documentation aligned with the policy distinction between technical malware scanning and optional internal completeness review.
+- Positions 681, 683 and 689 are donor/scope documents; preserve their decision content as provenance but do not assume every dated file is present in main or let historical audit language override the canonical main architecture/design.
+- Position 688 is a PR-level inventory snapshot. Its counts and source claims must remain tied to the PR head, not generalized to current main. PR #151 remains CLOSED / NOT MERGED.
+- No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment were run. No application code, SQL, active configuration, branches, refs or PRs were changed.
+
+**Batch result:** positions 681–690 classified. Keep developer-handoff/optional-evidence policy, retain future-date validation and its test as source artifacts, preserve candidate docs with explicit scope, and keep PR inventory metrics historical. No test or runtime acceptance is claimed.
+
+**Next chronological action:** inventory global PR #151 positions 691–700 from the exact ordered ancestry after 170a0fb5, then continue sequentially through 717.
