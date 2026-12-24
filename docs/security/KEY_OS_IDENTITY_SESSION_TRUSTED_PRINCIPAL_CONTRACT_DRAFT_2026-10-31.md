@@ -1,6 +1,6 @@
 # KEY OS — identity, session and trusted-principal contract (D-03 / D-04)
 
-**Status:** OWNER-APPROVED D-03/D-04 DECISIONS / IMPLEMENTATION PENDING / INTERNAL_ONLY  
+**Status:** OWNER-APPROVED D-03/D-04 DECISIONS / LOGIN+CRM SOURCE MOUNTED; LOGOUT+SESSION RESTORE NOT WIRED / RUNTIME ACCEPTANCE PENDING / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-10-31  
 **Scope:** one agency, one legal entity; Event Core is the sole CRM backend/API/persistence owner (D-01). Local Admin is a client only.  
 **Purpose:** define a provider-neutral security contract that can be implemented and tested without prematurely selecting an identity vendor.
