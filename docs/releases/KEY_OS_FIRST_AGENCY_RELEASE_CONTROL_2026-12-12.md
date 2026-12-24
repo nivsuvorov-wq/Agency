@@ -1525,3 +1525,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only update to this Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, PR, branch or ref was changed. |
 | Next action | Close out the remaining non-PR-head refs using the live branch census and existing semantic review; then proceed to the 47 closed-unmerged PRs, checking exact ancestry, unique commits, changed paths and dependencies before assigning dispositions. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 641–650)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation against current main; PR #151 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `06e236761723c7bb55d6034347d5c9fde34c856a`. |
+| Completed | Added §13.1G7 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #151 positions 641–650 of 717. |
+| Commit classification | Ten one-parent commits, all with changed files. Exact same-path current-main blobs: positions 643 and 648. |
+| Current-main S3 boundary | Standalone lazy S3 factory and disabled-by-default config test are present. Active `server.mjs`, package manifest/lockfile and server-wiring tests do not include S3/ClamAV composition or AWS SDK dependencies. PR #151 runtime wiring commits are donor-only, not current-main runtime integration. |
+| Acceptance | Static Compare API, commit/diff, parent and current-main source/config/docs inspection only. No tests, Actions, package installation, DB, migrations, runtime, browser, S3, ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #151 Compare API positions 651–660, then sequentially. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
