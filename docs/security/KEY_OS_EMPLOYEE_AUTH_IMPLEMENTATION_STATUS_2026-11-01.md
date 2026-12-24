@@ -1,8 +1,8 @@
 # Employee authentication implementation status — 2026-11-01
 
-**Status:** INTERNAL_ONLY / NOT PRODUCTION APPROVED. Event Core remains the sole canonical backend; Local Admin is client-only.
+**Current repository/product status (2026-12-24):** Repository visibility is PUBLIC; product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Employee login and CRM handlers are source-mounted in the internal Event Core candidate. MFA is deferred for every role in the first slice; the reserved MFA route returns 404. Production configuration and acceptance remain incomplete. The dated implementation history below preserves earlier states and owner decisions.
 
-## Owner-approved model
+**Historical status as of 2026-11-01:** INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Event Core remains the sole canonical backend; Local Admin is client-only.## Owner-approved model
 
 - Native employee accounts; immutable assigned username is the login identity; work email is optional metadata.
 - Administrator provisions an account; employee sets their own password through one-time activation. No public self-registration, shared accounts or default passwords.
