@@ -6135,6 +6135,15 @@ Current-main reference at source review: 90752e48f5455f4090d525391b1e956b46782b4
 - Local Admin UI and BFF now contain manager lead-intake and employee-directory paths. The README catalog-routing statement has been corrected; the separate contacts-path limitation remains accurate.
 - The Local Admin workflow includes browser script syntax checks and npm test, but was not run. Event Core tests and PostgreSQL acceptance were also not run in this review.
 
+
+**Cross-document route/action discrepancy — manual contact search:**
+
+- Current `crm-http.mjs` supports manager `POST /api/crm/leads` with `lead.create` and `GET /api/crm/agents` authorized by `lead.assign`. It explicitly returns `404 not_found` for `GET /api/crm/contacts`; only `GET /api/crm/contacts/{id}` is supported within assigned-lead contact scope. Current Local Admin proxy has no `/api/crm/contacts` route.
+- The current `manual-lead-repository.mjs` creates a new contact and lead atomically, and rejects an existing normalized phone/email identity with `contact_identity_conflict`. It does not implement `lead.create_from_existing_contact` or link an existing contact.
+- However, `KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md` currently lists manager `GET /api/crm/contacts?q=...` and describes `POST /api/crm/leads` as accepting `lead.create` or `lead.create_from_existing_contact`. Those claims exceed the current handler and proxy. Mark them deferred/remove them unless separately implemented and approved.
+- The D-05 capability catalogue omits a `lead.create` row even though `authz.mjs`, the current route-role matrix and `crm-http.mjs` use manager-only `lead.create`. The 2026-12-13 Lead Request Data Contract confirms purchase-only business scope but labels detailed schema/API/UI as recommendations. Reconcile D-05, the route-role matrix and the action policy to one authoritative owner-approved permission record; do not broaden to existing-contact linking by inference.
+- The route-role matrix also contains an older paragraph saying active server mounting is prohibited, contradicted by its later server-composition update and current `server.mjs`. Preserve the later source-mounted statement and mark the earlier paragraph historical.
+
 Acceptance boundary: static Compare API commit/diff review, current-main tree/blob and source inspection only. No tests, Actions, package installation, database, migration execution, runtime startup, browser or deployment was performed. No source, SQL, manifest, config, PR, branch or ref was changed.
 
 Batch result: PR #160 positions 241–260 classified. Keep the authenticated CRM workspace, trusted identity endpoint, manager-only manual lead/contact command, active-agent directory and Local Admin proxy routes. Workflow and tests remain unexecuted.
