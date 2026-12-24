@@ -1149,3 +1149,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 121–140, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 101–120)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `091af4d64bb7fa8c1340b8699e386548aab5764f`. |
+| Completed | Added §13.17 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 Compare API positions 101–120 of 336. |
+| PR #160 coverage | Positions 1–120 of 336 are classified in the inventory. Older duplicate blocks for positions 1–20 and 21–40 remain visible; they are documentation duplication, not additional unreviewed commits. Preserve them until exact-content/dependency comparison authorizes cleanup. |
+| Classification | All 20 commits are single-parent. Exact current-main blobs: positions 102, 107 and 112. Position 112 branches from position 102. Other changed-file results are integrated/evolved. |
+| Important technical findings | MFA enrollment expiry is checked before DB writes; MFA remains deferred in login. Interaction/follow-up and manager assignment routes are source-integrated. Migration 018 is registered, not proven applied. Runtime config requires explicit HTTPS Origin, Argon2, rate-limit/HMAC, session-lifetime and body-size settings; no production environment or secrets were inspected. |
+| Acceptance | Static commit/diff and current-main source/tree/manifest inspection only. No tests, Actions, package installation, database access, migration execution, runtime startup, browser, S3/ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #160 Compare API positions 121–140, then sequentially through all 336. After PR #160, complete PR #168's 43 commit rows and reconcile remaining repository objects. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
