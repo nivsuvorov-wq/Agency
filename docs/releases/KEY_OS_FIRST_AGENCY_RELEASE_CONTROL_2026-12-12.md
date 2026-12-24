@@ -2,7 +2,8 @@
 
 **Control version:** 2026-12-15  
 **Repository:** `nivsuvorov-wq/Agency`  
-**Product status:** `INTERNAL_ONLY / NOT_RELEASE_READY`  
+**Repository visibility:** `PUBLIC`  
+**Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`  
 **Authority:** this is the only active release plan, ordered backlog and work-selection document.
 
 > If another document, PR description, issue, chat message or historical note conflicts with this file, stop and reconcile the evidence here before acting. Supporting documents may contain detailed contracts and evidence; they do not create a competing task order.
@@ -90,7 +91,7 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 - PR #204 is open, Draft and unmerged. Migration preparation is parked; it does not authorize activation of deferred migrations.
 - Other open Draft PRs are candidates, not accepted capabilities. No PR is considered delivered until its exact change is merged into `main` and its acceptance boundary is recorded.
 - Test sources that were not executed remain `AUTHORED_NOT_RUN`. No test, runtime, browser, PostgreSQL, migration, deployment or CI pass may be inferred from source inspection.
-- Current CRM protected surface remains unavailable for operational use pending the release/security gates. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+- Current CRM protected surface remains unavailable for operational use pending the release/security gates. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; public repository visibility does not authorize operational or production use.
 
 ## 3. Single ordered backlog
 
@@ -211,7 +212,7 @@ Current source refs:
 - Event Core runtime composition: `c86e4663618bb48519ed4fb0397c5236093d2d3e`
 - Active Event Core server: `cf93816b3fa7d04fc5318f3be9e39fa65852f463`
 
-The active Event Core entrypoint source-mounts employee auth and `crmRuntime.handleCrmRequest`. This is INTERNAL_ONLY source composition, not runtime acceptance. No server was started.
+The active Event Core entrypoint source-mounts employee auth and `crmRuntime.handleCrmRequest`. This is internal-product source composition, not runtime acceptance; public repository visibility does not change the acceptance boundary. No server was started.
 
 **Policy reconciliation completed in source documentation:**
 - D-05 §17 confirms agent/manager catalogue read and manager-only create/update, with no delete.
