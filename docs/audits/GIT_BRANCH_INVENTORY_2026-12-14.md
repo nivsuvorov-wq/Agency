@@ -432,3 +432,16 @@ The 22 live `backup/*` refs resolve to **21 unique head SHAs** (one SHA is share
 ### Branch disposition result
 
 All 17 currently live non-backup unassociated refs now have a semantic disposition: 15 divergent refs are reviewed in the semantic-review document, and two behind-only refs are confirmed ancestors of main. The 22 backup refs are also confirmed ancestor-only. No branch content needs to be merged or restored from these unassociated sets. Preserve all refs unless the owner separately authorizes exact deletions.
+
+
+## Live ref/PR refresh — 2026-12-24 (G156)
+
+**Current main:** `3f71b3f5bbf681ca337667400c85b5d787d5548d`. The branch and PR APIs were fully paginated again after the G155 audit-document commits.
+
+- Branch API pages: 100 + 100 + 33 + 0 = **233** refs; 233 unique branch names.
+- PR API pages: 100 + 99 = **199** unique PR numbers; **13 open / 139 merged / 47 closed-unmerged**. All 13 open PRs are Draft.
+- The 13 open PRs and their declared base/head refs are unchanged from the prior inventory. All stacked calendar/showing/AP-01 PRs remain dependent on their declared base branches; do not merge intermediate layers independently.
+- Compared current main HEAD with the three main-based open candidates: PR #180 is **6 ahead / 1,572 behind**; PR #192 is **5 ahead / 1,572 behind**; PR #209 is **9 ahead / 1,338 behind**. All three are divergent and require explicit base refresh/reconciliation before review. The counts are commit-graph comparison results, not changed-file counts or acceptance results.
+- Declared base/head comparisons for the stacked open PRs remain ahead-only at their recorded PR base snapshots: #181 25, #182 10, #183 7, #184 32, #186 5, #187 67, #196 12, #201 4, #202 5, #204 63 commits ahead respectively, zero behind. These are dependency-relative snapshots; do not compare them as if each were based directly on main.
+
+**Disposition:** KEEP all 233 refs and all open PRs. No branch deletion, force-push, base refresh, PR edit/close/merge or code change was performed. Historical branch comparison tables above remain dated snapshots; this section is the current 2026-12-24 live refresh. Static GitHub metadata only; no tests, Actions, runtime, database or deployment.
