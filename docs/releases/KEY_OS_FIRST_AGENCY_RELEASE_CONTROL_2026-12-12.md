@@ -721,3 +721,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Current state | Attachment scanner/content validation source exists; recovery source is wired into the standalone background-worker entrypoint, but worker launch is unverified. HTTP/BFF/UI routes and active schema remain absent/deferred. Current one-scan process cap is retained. |
 | Next action | Continue with global PR #151 commit positions 541–550 from Compare API page 10, then proceed sequentially through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 22)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 541–550 in §13.1EV. Positions 531–540 remain in §13.1EU; 521–530 in §13.1ET; 511–520 in §13.1ES. |
+| Evidence examined | Compare API page 54; all ten commit diffs; current-main ClamAV scanner, attachment scanner runtime, content validator, attachment repository, unit tests and PostgreSQL acceptance harness. |
+| Changes made | Added §13.1EV to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Positions 547–550 are reflected in current-main content/OOXML validator and tests, but attachment runtime/routes remain unmounted. Branch positions 541–543 propose concurrency default 2/max 16; current main remains capped at one scan per process. Position 546's PostgreSQL acceptance claim is not supported by current-main acceptance tests; migration 058 remains deferred. |
+| Dispositions | Keep validator and tests; keep corrected scanner fixture; do not port higher concurrency defaults; correct donor roadmap's unsupported PostgreSQL acceptance claim. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
+| Next action | Inventory global PR #151 positions 551–560 from Compare API page 55, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
