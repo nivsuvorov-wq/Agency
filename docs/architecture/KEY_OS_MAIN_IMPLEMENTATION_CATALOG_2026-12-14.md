@@ -259,14 +259,14 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 9. Проверки и ограничения аудита
 
-- Tree inventory полный: 911 tracked blobs, GitHub tree не truncated.
+- Tree inventory полный: 917 tracked blobs на audited main tree `97e4b8e91ecd13a058a4f54a9223581036359200`, GitHub tree не truncated (сверено в §13.1G85 Release Control).
 - Проведена статическая инвентаризация/чтение исходников всех **130 Event Core server modules**, **8 Local Admin source modules** и **5 root finance/object-capability modules**; отдельно проверены entrypoints, runtime composition, CRM HTTP handler, BFF router/proxy, UI callsites и ключевые repositories.
-- Прочитаны все **102 SQL-файла** Event Core в предыдущем полном аудите; актуальный manifest теперь содержит 25 активных миграций (001–025), включая 024–025. Ни одна миграция не исполнялась.
+- Прочитаны все **100 SQL-файлов** Event Core по текущему manifest; активный manifest содержит 25 зарегистрированных миграций (001–025), включая 024–025. Ни одна миграция не исполнялась.
 - Проинвентаризированы все **147 Event Core server test files**, **20 Local Admin test files** и **5 root finance test files**; тесты не запускались. В них есть unit/contract и PostgreSQL assertion harnesses, но наличие теста не является результатом прохождения.
 - Все **911 tracked paths** перечислены через полный Git tree. Из 242 документов прочитаны ключевые актуальные документы; `archive/` (30), `releases/internal/` (12) и `spikes/` (36) проинвентаризированы, но не проходили построчную функциональную проверку и не включены в current runtime.
-- Автоматический push-trigger после документационного коммита `ecc23b9` создал 15 GitHub check jobs; все завершились `failure` примерно за 3 секунды, при этом у всех `steps=[]` и `runner_name` пустой. Логи одного проверочного job недоступны (`BlobNotFound` 404). Это не доказывает провал тестов приложения: ни один шаг тестирования не стартовал. Повторный запуск CI не выполнялся из-за ранее исчерпанного месячного лимита.
+- Исторический автоматический push-trigger после документационного коммита `ecc23b9` создал 15 GitHub check jobs, завершившихся до назначения runner (пустые steps и runner); это не является результатом тестирования приложения. В текущей инвентаризации GitHub Actions не запускались.
 - PostgreSQL, browser, staging, deployment и production acceptance не выполнялись.
-- Текущий source baseline этого каталога: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. Управляющие коммиты после него не меняли application source. PR #175 объединён; BFF route gap каталога закрыт на уровне source. Миграции 024–025 добавлены в manifest/runner, но не применялись к базе.
+- Application-source baseline каталога: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`; repository-tree baseline: `97e4b8e91ecd13a058a4f54a9223581036359200` (917 blobs). Управляющие коммиты после source baseline не меняли application source. PR #175 объединён; BFF route gap каталога закрыт на уровне source. Миграции 024–025 зарегистрированы в manifest/runner, но не применялись к базе.
 
 **Итог:** KEY OS не нужно начинать заново. В main уже лежит значительный объём Auth, CRM, buyer intake, developer catalogue, matching, calendar, deal, finance, jobs и CFO Cockpit кода. Главный незакрытый объём — не повторная разработка этих модулей, а правильное подключение существующих частей, устранение конкретных route/schema gaps и доказательная приёмка сквозного процесса.
 
@@ -328,7 +328,7 @@ PR #160 (336 commits / 87 changed paths) and PR #168 (43 commits / 14 changed pa
 
 ### Refreshed inventory counts
 
-The current main tree has 917 tracked files: 559 under candidate/, 467 Event Core files, 75 Local Admin files, 130 Event Core server source modules, 147 Event Core server test files, 100 Event Core SQL-directory files, 252 docs files, 30 archive files and 36 spike files. The machine-readable source manifest is refreshed alongside this addendum.
+The current main tree has 917 tracked files: 559 under candidate/, 465 Event Core files, 74 Local Admin files, 130 Event Core server source modules, 147 Event Core server test files, 100 Event Core SQL-directory files, 252 docs files, 29 archive files and 36 spike files. These counts match the machine-readable source manifest snapshot at `97e4b8e91ecd13a058a4f54a9223581036359200`.
 
 
 ### Employee-auth runtime status correction — 2026-12-24
