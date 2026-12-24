@@ -45,3 +45,7 @@ KEY_OS_TEST_DATABASE_URL=postgres://... KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 npm run
 ```
 
 The PostgreSQL test refuses to run unless both an explicit disposable database URL and the destructive-test opt-in are supplied.
+
+## Current-main precedence — 2026-12-24 (G161)
+
+This package remains an isolated historical proof and is not itself wired into the canonical runtime. Its INTERNAL_ONLY label describes the proof's scope, not repository visibility; the repository is PUBLIC and product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Current main separately contains active migration 017 and a manager lead-assignment preview/command route in Event Core, allowlisted by Local Admin BFF. That canonical route does not mean every policy question in this spike is resolved: task-recipient eligibility and task lifecycle remain gated, and assignment acceptance is not established. Use the Implementation Catalog and Release Control for current behavior. Keep the spike for provenance; do not mount or deploy this package.
