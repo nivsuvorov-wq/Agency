@@ -313,3 +313,8 @@ Static inspection compared the Event Core server startup, its SQL directory and 
 - The Event Core SQL directory has duplicate numbered prefixes and no canonical ordered migration manifest, as already recorded in the PostgreSQL dependency map.
 
 Decision: do not alter the Local Admin runner to consume Event Core SQL and do not execute migration 066. Before any DB change, establish a separate, reviewed Event Core migration manifest/runner and reconcile its existing schema history. PostgreSQL execution and migration acceptance remain NOT RUN. The document register is source-wired but cannot be called database-operational until this blocker is resolved.
+
+
+## Current-main status clarification — 2026-12-24
+
+The `NOT IMPLEMENTED` header is a design-status label, not a claim that no source exists. Current main contains `deal-document-register-repository.mjs` and migration asset 066, but migration 066 is deferred outside active manifest 001–025; the repository is not composed in the first-slice runtime and its HTTP/BFF/UI route path is not mounted. Treat the register as SOURCE_PRESENT / NOT_MOUNTED / NOT_DATABASE_OPERATIONAL / NOT_ACCEPTED. Migration 061 lifecycle is likewise deferred. The document design and its owner-approved manual-entry direction do not authorize DDL, routes, UI, permissions or production document processing. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
