@@ -1583,3 +1583,22 @@ It is a traceability archive only. It is not a second Release Control and must n
 ### Correction — PR #151 signed-contract lifecycle is candidate source, not mounted runtime
 
 Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.mjs` contains the optional-evidence rule, but `first-slice-crm-runtime.mjs` does not compose it and `crm-http.mjs` does not expose deal-lifecycle routes. Active migration manifest ends at 025; PR #151 migrations 026, 056 and 060 are under `sql/deferred/pr151/`. Therefore this is retained candidate source/tests, not an active CRM capability. No migrations or tests were run. Keep deferred pending explicit scope/integration review.
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 661–670; integration-boundary correction)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #151 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `fa92c806c3c29a3ab3ae4b2764dd438e63086bdb`. |
+| Completed | Added §13.1G9 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`; inventory commit: `cfd9b223056f75a641863c575425b4f933d99aa7`. |
+| Commit classification | PR #151 positions 661–670: ten one-parent commits, all with changed files. Exact current-main blob matches: position 666 and 669 design documents. Position 665 migration 060 is an exact blob relocated under `sql/deferred/pr151/`. |
+| Corrected §13.1G8 statement | Positions 657–658 are exact current-main blob matches. The deal-lifecycle repository and unit test are present, but not composed into current HTTP/runtime. The earlier “all ten later blobs/no exact matches” statement is superseded. |
+| Current integration boundary | Current `crm-http.mjs`/tests, `first-slice-crm-runtime.mjs`, `server.mjs`, Local Admin `app.js`, PostgreSQL acceptance harness and active migration manifest do not provide the PR #151 deal attachment/signed-contract workflow. Migrations 056/060 are deferred; active manifest is 001–025. S3/ClamAV composition and AWS SDK dependencies are absent from current main. |
+| Business rule retained | Manager-authorized `contract_signed` requires a valid signed date; attachment is optional and, if supplied, must be same-deal, available, clean and integrity-verified. Developer legal team owns legal processing; internal review is optional. This is repository-source present, not end-to-end accepted. |
+| Documentation disposition | Keep the attachment architecture and signed-contract design records. **KEEP + UPDATE** the PR #151 implementation inventory and donor master roadmap where branch-only S3/UI/acceptance claims are described as current-main integration; correct PR #151 status to CLOSED / UNMERGED. |
+| Acceptance | Static Compare API, commit/diff, parent, exact tree/blob, current-main source, migration-manifest and documentation inspection only. No tests, Actions, package installation, database, migrations, runtime, browser, S3, ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #151 Compare API positions 671–680, then sequentially. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
