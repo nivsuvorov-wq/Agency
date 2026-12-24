@@ -141,3 +141,17 @@ The outbox and execution layers use **two different job types**:
 - `crm.workflow.execute.v1`: emitted by `crm-workflow-execution-repository.mjs` after a workflow occurrence is dispatchable. An execution handler must claim the execution/step, process conditions and actions, and persist effects/wake state.
 
 The current worker registers neither type. These are separate missing runtime layers, not one handler omission.
+
+
+## 10. Current-main runtime reconciliation — 2026-12-24
+
+The preceding source audit is consistent with the current-main worker and repository source re-read. This section makes the present wiring boundary explicit; source presence is not runtime acceptance.
+
+- Current `background-worker.mjs` registers only `system.noop.v1` and `calendar.meeting_reminder.v1`. It also periodically calls `createAttachmentScanRecovery()` to return stale attachment scan claims to retryable quarantine. It does not register either `crm.workflow.trigger.dispatch.v1` or `crm.workflow.execute.v1`.
+- The worker's generic queue retry, lease heartbeat, expired-lease recovery and graceful shutdown do not execute workflow steps. Unknown job types are permanent `unknown_job_handler` failures.
+- `crm-workflow-trigger-outbox-repository.mjs` exposes caller-transaction-owned `enqueuePending()`, but no active Event Core runtime caller/dispatcher loop was found. The job scheduler is a separate process and calls `materializeDue()`; it is not the workflow outbox dispatcher.
+- Workflow execution, wake-receipt, step-claim and effect repositories remain source-level foundations. Workflow migrations remain under `sql/deferred/pr151/`; the active manifest remains 001–025. No workflow migration is active or applied by this reconciliation.
+- Event Core package metadata exposes the API `start` command, but no worker or scheduler start script. Their source entrypoints therefore require a separately defined/supervised process contract before operational use.
+- No worker, scheduler, queue, database, migration, test, Actions, browser, provider, KMS or deployment was executed. Do not register a success-shaped placeholder handler or infer that the presence of queue infrastructure means workflow automation is available.
+
+**Disposition:** KEEP the workflow audit and integration design as implementation gates. Generic workflow automation remains NOT_OPERATIONAL / NOT_ACCEPTED; no user-facing automation feature or release claim is authorized.
