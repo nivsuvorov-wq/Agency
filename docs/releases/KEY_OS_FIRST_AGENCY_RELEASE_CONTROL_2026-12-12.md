@@ -541,3 +541,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Multi-property showing is not end-to-end integrated. Do not mark the feature complete or activate migration 057. Keep one calendar event per client appointment. Continue Release Control. No tests, Actions, runtime, browser, database or deployment. Positions 461–717 remain. |
 | Next action | Inventory global PR #151 commit positions 461–470 from Compare API page 5, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 14)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 461–470 in §13.1EN. Positions 451–460 are in §13.1EM; 441–450 in §13.1EL. |
+| Evidence examined | Compare API page 6 positions 461–470: ten consecutive single-parent commits. Read current-main calendar repository, timeline-scope repository, Local Admin UI, multi-property/timeline source-contract tests and master roadmap; checked current-main tree for the donor transfer audit. |
+| Changes made | Added per-commit dispositions and calendar timeline source/schema/UI reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EN. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Calendar repository and timeline read-model code are present but depend on deferred migrations 054/057. Current Local Admin UI lacks multi-property and timeline rendering; present source-contract tests expect missing UI patterns. Donor transfer audit referenced by roadmap is absent from main. Task/interaction aggregates remain canonical. |
+| Blockers / decisions | Multi-property showing and timeline are not end-to-end integrated. Do not mark the UI complete or activate migrations. Keep task/interaction storage unchanged. Continue Release Control. No tests, Actions, runtime, browser, database or deployment. Positions 471–717 remain. |
+| Next action | Inventory global PR #151 commit positions 471–480 from Compare API page 6, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
