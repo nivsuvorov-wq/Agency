@@ -941,3 +941,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 601–610 from Compare API page 60, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 29: PR #151 Compare API index correction)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Correction | Compare API page numbers with `per_page=10` map as follows: page 60 = positions 591–600; page 61 = positions 601–610; page 62 = positions 611–620. The prior continuation 28 incorrectly treated page 60 as positions 601–610. Its referenced §13.1FB table begins with `2a674b4` and ends with `fba04f6`, which are positions 591–600. It is not evidence that 601–610 were complete. |
+| Last completed step | Classified global PR #151 positions 601–610 in new §13.1FC of `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. The previous §13.1FB table is reinterpreted as positions 591–600. |
+| Evidence examined | Exact Compare API ordered SHA sequence for positions 561–610; all ten position-601–610 commit diffs; current-main attachment repository/tests, active migration manifest and deferred SQL directory, deal repository/acceptance fixture, CRM HTTP handler, Local Admin and ClamAV attachment contract. |
+| Changes made | Appended §13.1FC with the canonical page-to-position mapping, explicit correction of the mislabelled/duplicate prior sections, and dispositions for positions 601–610. No prior inventory evidence was deleted. Updated only repository inventory/release-control documentation. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Key findings | Repository-level manager-review methods and focused unit tests are present in current main, but migration 059 is deferred, active manifest remains 001–025, and HTTP/UI integration is absent. Current-main deal signing does not require manager approval; donor migration 060 and current ClamAV contract retain optional evidence. Positions 602–610 are not current-main PostgreSQL/HTTP/UI acceptance. |
+| Dispositions | Keep current-main repository source/unit-test evidence as incomplete; defer migration and acceptance; do not adopt mandatory manager approval for signing; retain donor UI/routes as provenance only. |
+| Verification | Static commit/diff/tree/source inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 611–620 from Compare API page 62, then continue sequentially through 717. Use exact SHA sequence and explicit position range; do not equate page number with position number. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
