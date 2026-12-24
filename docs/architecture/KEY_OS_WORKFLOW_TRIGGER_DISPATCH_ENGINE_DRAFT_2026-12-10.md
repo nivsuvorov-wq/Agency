@@ -287,6 +287,11 @@ The latest GitHub Actions checks were created but all jobs ended before executin
 
 **Status:** `OUTBOX_AND_PRODUCERS_IMPLEMENTED / IMMUTABLE_VERSION_REPOSITORY_IMPLEMENTED / ACTIVATION_REPOSITORY_IMPLEMENTED / PURE_DISPATCH_PLANNER_IMPLEMENTED / ACCEPTANCE_PENDING / NO_ACTIVATION_OR_DISPATCH_RUNTIME / INTERNAL_ONLY`.
 
+
+
+## Repository/product status clarification — 2026-12-24
+
+The `INTERNAL_ONLY` token in the historical status line above records the original document context; it is not the current repository-visibility label. The repository is `PUBLIC`; the product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The G125 correction remains controlling for producer/outbox/dispatcher status. This document is design and implementation provenance only, not authorization to activate dispatch, register handlers, apply deferred migrations or deploy workers.
 ## Current-main producer and dispatch correction — 2026-12-24 (G125)
 
 The earlier implementation-branch statement that all five registered trigger producers were wired to the outbox is superseded for current main. The three domain producer repositories write canonical audit rows but have no outbox append calls. The isolated showing-feedback outbox call is in a repository not composed by the current first-slice runtime and depends on deferred 040/064. The outbox relay has no runtime caller; worker does not register `crm.workflow.trigger.dispatch.v1` or `crm.workflow.execute.v1`. The active manifest remains 001–025. Keep this document as a design/implementation provenance artifact, not proof of a functioning dispatch engine.
