@@ -442,3 +442,12 @@ Recommended sequence:
 7. Add snapshots, alerts and forecasting only after reproducibility, governance and validation gates pass.
 
 **Release boundary:** documentation only. No code, schema, migration, route, permission, UI, query, materialized view, warehouse, source event, metric definition, dashboard, alert, task, decision, finance event, payment, agent financial feature, employee evaluation, provider, credential, test, CI, runtime, browser, database, environment, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. Existing specialized analytics remain canonical. WP-09P/Q/R gates remain open, Gate B remains closed, release remains INTERNAL_ONLY / NOT_RELEASE_READY, and `main` is untouched.
+
+
+## Current-main availability reconciliation — 2026-12-24
+
+This WP-10M document remains a target architecture / owner-review draft, not an implemented management analytics product. The current-main implementation catalog and source manifest are authoritative for source and runtime availability. Sales analytics, KPI, operations, marketing analytics/spend and workflow foundations must not be treated as mounted management reporting merely because repositories, query contracts, UI fragments or candidate-branch routes exist.
+
+Current first-slice runtime composition does not mount a management analytics dashboard or the broader sales/KPI/marketing/operations read models. The root CFO Cockpit remains a separate local application and is not a canonical Event Core Finance or live CRM reporting source. Finance Core is not mounted. No metric catalogue, metric owner/versioning process, cohort/freshness/coverage publication contract, approved agent-comparison policy, management snapshot retention policy or export permission model is accepted as a production reporting control.
+
+The WP-10M recommendations and its owner questions remain proposals. Do not create a warehouse, snapshot store, alerting system, forecasts, employee ranking, compensation/disciplinary metric or financial KPI on the basis of this draft. First reconcile each proposed metric to a mounted canonical source, define its formula/denominator/time basis/coverage/freshness and access policy, and obtain owner approval. Static documentation reconciliation only; no source, schema, query, UI, metric, policy, test, database or deployment change was made.
