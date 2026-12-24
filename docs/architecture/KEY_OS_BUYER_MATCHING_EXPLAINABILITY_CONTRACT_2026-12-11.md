@@ -1,7 +1,9 @@
 # KEY OS — Buyer Matching Explainability Audit and Contract
 
 Date: 2026-12-11
-Status: source audit complete; explainability implementation not started; runtime acceptance not run.
+Status: source audit complete; first explainability slice is source-present in this branch snapshot; runtime acceptance NOT_RUN.
+
+> **Current-main status (2026-12-24):** Buyer Matching source, evaluator and HTTP/BFF/UI composition are present on main, with active migrations 024/025. This document's 2026-12-11 branch audit and source findings are historical evidence, not the current implementation inventory. Tests, PostgreSQL, browser and end-to-end acceptance remain NOT_RUN; Buyer Matching V2 hardening PR #192 remains a Draft candidate. Use the Main Implementation Catalog, Source Manifest and Release Control for current status.
 
 ## 1. Scope and source trace
 
