@@ -4086,3 +4086,32 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the reuse audit and the existing-reporting backend extension. Classify backend as SOURCE_PRESENT / SCHEMA DEFERRED, UI as NOT PORTED, and end-to-end analytics as NOT ACCEPTED. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 371–380 from Compare API page 4.
+
+
+
+### 13.1EE — Showing metric semantics, management analytics integration and metric dictionary (global PR #151 positions 371–380)
+
+**Scope:** Compare API page 4 positions 371–380, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `16700b259a5f81f9994a2db549b4bd6ab847f93a`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 371 | `11e4675a80f6c8bd8077d9adf4c6296afe88b073` | Aligns showing metric labels and agent rows with the held-follow-up denominator and coverage percentages. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate Local Admin `app.js` has no showing analytics panel to update. |
+| 372 | `deaff3d37358c7a6761b7ccfbc608b26c8c9b0d3` | Aligns the empty Sales Analytics response with `held_follow_up_denominator`. | SOURCE PRESENT — current-main candidate `crm-sales-analytics-repository.mjs` uses the denominator key. The query remains schema-dependent on deferred migrations 054/055. |
+| 373 | `4288a3cbc3abd79f4f88384bba167206c8dd9e7e` | Clarifies the selected-range upcoming label and removes a duplicate denominator row from the showing comparison table. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate Local Admin lacks the comparison table and showing metric labels. |
+| 374 | `7c4587b24165c602944ad30461d80744d5008b4c` | Clarifies upcoming-range and held-follow-up coverage semantics in the showing analytics contract. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT_2026-12-12.md` is absent from the current-main tree. |
+| 375 | `5f0f905e568fe6c5fa953a86fab36ccc6e2251ba` | Adds the same cohort and coverage clarification to the implementation roadmap. | KEEP — roadmap text is present, but its implementation claims must be reconciled with the missing current-main UI and deferred schema. |
+| 376 | `309c8179cda288954324223066857e62b98317ea` | Clarifies the held-follow-up denominator label in the Local Admin showing report. | KEEP AS CANDIDATE / UI NOT PORTED — no corresponding showing report exists in current-main candidate `app.js`. |
+| 377 | `409549a45bf2b7820b42de4fff592c331547863b` | Creates the management analytics integration audit across Sales, Marketing, Showings, Agent KPI and Finance. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_MANAGEMENT_ANALYTICS_INTEGRATION_AUDIT_2026-12-12.md` is absent from the current-main tree. |
+| 378 | `3d2e6cdc14db6dd8589ddbacb229218f08ada5db` | Records the management analytics integration boundaries in the roadmap. | KEEP — current-main roadmap contains the domain-separation decision; do not infer that the absent companion audit has been integrated. |
+| 379 | `746133e33818f0d4fc8a9e0ae152fc55fe4b9ce3` | Adds a working-branch finance status reconciliation to the finance architecture decision document. | KEEP AS CANDIDATE / NOT PORTED — current-main finance decision document ends at the earlier §12.5 plan and does not contain this working-branch status addendum. Preserve the historical baseline; reconcile separately against current finance source before porting. |
+| 380 | `fa09e07249009c914e109aad67c85cdc520aa0f8` | Creates a source-aligned management metric dictionary for Sales, Showing Operations, Marketing, Agent KPI and Finance. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_MANAGEMENT_METRIC_DICTIONARY_2026-12-12.md` is absent from the current-main tree. |
+
+**Cross-range correction to §13.1ED:** the showing analytics contract changed at positions 362/367/374, management analytics integration audit at 377 and metric dictionary at 380 are not present in the current-main tree. Their earlier KEEP classifications mean retain the PR-branch evidence for review, not that those documents are integrated into main. The current-main roadmap references these missing paths, creating unresolved documentation links. Do not silently treat the references as proof that the files exist.
+
+**Main-roadmap/source mismatch:** current-main roadmap text describes the showing analytics panel as implemented in Local Admin, but current-main candidate `apps/local-admin/public/app.js` has no showing panel. Backend Sales Analytics and Widget Aggregation source is present, but depends on deferred migrations 054/055. Therefore the roadmap's branch implementation statement overstates current-main integration. This is a documentation reconciliation item; do not port UI or activate migrations as part of this inventory pass.
+
+**Domain boundary:** keep Sales/Marketing/Showing operational reporting in their existing read models and Widget Aggregation; Agent KPI remains a separately versioned monthly plan/actuals contour; Finance remains a separate permission-gated read model. Do not create a mega-dashboard, duplicate KPI store or cross-domain finance join. Cohorts and attribution roles must remain distinct. `meetings_logged` remains outbound `channel='meeting'` interactions, not held showings.
+
+**Batch result:** retain the backend denominator/aggregation changes as SOURCE_PRESENT / SCHEMA DEFERRED; UI refinements as NOT PORTED; companion analytics documents and finance status addendum as candidate-only pending reconciliation. Record the missing-document references and roadmap overstatement for a later bounded documentation repair. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 381–390 from Compare API page 4.
