@@ -8910,3 +8910,31 @@ Static package/source/config/document inspection only. No Node process, test, bu
 Static inspection of `server.mjs`, `http-server.mjs`, migrations 005/006, `.env.example`, AP-01 role proposal and current operational documents only. No database connection, role/grant query, health request, process start, test, Actions, runtime, browser, migration, secret access, external operational register access or deployment was performed. No source, SQL, manifest, credential, policy, route, permission, PR, branch, ref or data was changed; no object was deleted.
 
 **Disposition:** KEEP existing append-only audit controls and current deny-by-default audit-read boundary; **DEFER** audit reader/export, production DB-role grants, periodic access review, break-glass and operational owner/on-call assignment until explicit owner policy and verifiable operational controls exist. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G106. Observability, backup and recovery evidence — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile application/process logging, metrics and alerting, health/readiness, automated backup/export and restore evidence against the current source and operational documents. Static GitHub source/document review only; no provider account or external monitoring/backup system was accessed.
+
+| Area | Verified evidence | Disposition |
+|---|---|---|
+| HTTP liveness | Current Event Core exposes `GET /health` with a static `{ok:true}` response. It does not check database connectivity or application/dependency readiness. | **LIVENESS ONLY** — no readiness acceptance. |
+| Application logging | HTTP server creates request IDs for login, MFA and CRM handler contexts, but the reviewed request path does not provide a complete structured/redacted request log or central log sink. Event Core startup uses console output. | **PARTIAL SOURCE SIGNALS** — request IDs and console messages are not an operational logging pipeline. |
+| Worker/scheduler telemetry | Worker and scheduler emit selected startup, shutdown and polling/queue events to stdout/stderr. No metrics exporter, tracing integration, alert delivery or durable process-health record was found in the reviewed entrypoints. | **BASIC PROCESS OUTPUT ONLY** — no monitoring/alerting acceptance. |
+| Metrics / alerts | Targeted source searches did not identify a metrics client/exporter or alert-delivery integration. Current operational docs list metrics, alerting, health/readiness and independent monitoring as prerequisites, not implemented services. | **NOT ESTABLISHED** — no SLO dashboard, threshold, alert route or acknowledgement process. |
+| Backup automation | Targeted repository searches for `pg_dump`, `pg_basebackup`, WAL archive automation and backup scripts returned no implementation evidence. Infrastructure Design and DR Runbook describe backup/WAL/PITR/export as future topology requirements. | **NO REPOSITORY BACKUP AUTOMATION EVIDENCED** — external provider backups were not accessed or verified. |
+| Independent backup domain | No backup provider/account, independent credential domain, object/file copy or DNS/control-plane provider is selected in the reviewed current-main operational documents. Railway remains a candidate only. | **NOT PROVISIONED / NOT VERIFIED** — no provider independence claim. |
+| Restore / failover | DR Runbook v1 remains draft/non-executable; no restore rehearsal, failover exercise, integrity report or measured recovery timestamp is recorded. RPO ≤60 minutes and RTO ≤4 hours remain proposed targets. | **NOT EXERCISED / NOT ACCEPTED** — no demonstrated RPO/RTO or recovery SLA. |
+| Operational evidence ownership | The DR runbook requires per-exercise timestamps, source/target, recovery point, test results, deviations and corrective-action owners, but no named accountable owner/on-call register is evidenced in repository documents. | **EVIDENCE CONTRACT ONLY** — ownership and retention of operational evidence remain open. |
+
+### Cross-document consistency
+
+- The current-main Railway Staging Readiness Audit, Infrastructure Design v1, Disaster Recovery Runbook v1 and Runtime Configuration Contract agree that health/readiness, monitoring, alerting, backups, independent export, restore and recovery are not operationally accepted.
+- The DR checklist's daily/monthly/quarterly cadence is a proposed future schedule, not evidence that checks or rehearsals are running.
+- The static `/health` route must not be used as a readiness probe or as proof of database availability.
+
+### Acceptance boundary and decision
+
+Static source searches and review of `http-server.mjs`, `server.mjs`, worker/scheduler entrypoints and current infrastructure/DR documents only. No health request, process start, metrics endpoint, alert channel, provider console, backup, restore, WAL archive, DNS, external account, database, test, Actions or deployment was accessed or executed. No source, configuration, secret, policy, provider, PR, branch, ref or data was changed; no object was deleted.
+
+**Disposition:** KEEP current source and future recovery documentation; **DEFER operational readiness claims** until an accountable owner, selected independent backup domain, automated backup/monitoring, restore evidence, readiness checks and alert delivery are implemented and accepted. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
