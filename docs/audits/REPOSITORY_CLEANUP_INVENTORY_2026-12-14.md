@@ -4873,3 +4873,46 @@ The current-main tree already contains a baseline calendar repository file, but 
 PR #196's own reconciliation attempt was stopped without writing because of overlapping edits. Keep that fact, but replace its stale 12/42 divergence figure with the current 12/64 direct comparison. No tests, Node, PostgreSQL, browser, Actions, runtime or deployment were run.
 
 **Next action:** proceed to the #201/#202/#204 migration reconciliation and then map all non-PR-head branch refs. Do not treat #196 as an outstanding unique product capability.
+
+
+## 13.8. AP-01 migration preparation and reconciliation — PRs #201, #202 and #204 (2026-12-24)
+
+**Comparison base:** exact main SHA at review `dbbe1938e3a21dbb61559a634021ed834d1f3d60`.
+
+### PR #201 — deferred calendar migration 029
+
+- Open / Draft; 4 commits, 2 files; head `ccc5b80388419752fab5d36e373048470dc8deee`; base is #187.
+- Adds `sql/deferred/ap01/029_crm_calendar_events.sql` and preparation documentation. The SQL blob `62c5b08c` is byte-identical in #201 and descendant #204.
+- PR description explicitly says this is not independently mergeable, remains unregistered/deferred, and depends on #187 and attachment-first migration 028. It also notes the old #187 calendar migration 028 must be moved to 029 and that migration 035 must lose its outer transaction wrapper before registration.
+- **Disposition:** **KEEP AS PROVENANCE / CONTENT CARRIED BY #204.** Do not merge or register separately.
+
+### PR #202 — deferred attachment migration 028
+
+- Open / Draft; 5 commits, 2 files; head `1a9a4b2ff7e6ec27c0f5de50e38b5b4c1c4f1e0b`; base is #201.
+- Adds `sql/deferred/ap01/028_crm_attachments.sql` and preparation evidence. SQL blob `e747a06c` is byte-identical in #202 and descendant #204.
+- The candidate consolidates donor attachment metadata/audit, scanner state and optional manager-review schema. It records a test-path mismatch: an existing source test expects root `sql/058_crm_attachment_scanning_state.sql`, while the canonical candidate 058 material is deferred and consolidated into 028. The mismatch must be resolved as part of future acceptance; do not activate 058 to satisfy the stale path.
+- **Disposition:** **KEEP AS PROVENANCE / CONTENT CARRIED BY #204.** Do not merge or register separately.
+
+### PR #204 — consolidated attachment-first AP-01 reconciliation
+
+- Open / Draft; 63 commits, 27 files; head `c7ff22afe283654e3153607a6a588fc01f4af2e0`; base is #202.
+- Current-main comparison: **diverged, 224 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Canonical deferred migration sequence in its description: 028 attachments; 029 calendar events/attendees; 030 showing integrity; 031 deferred no-show recontact task; 032 calendar/property links; 033 command idempotency; 034 intentionally unused because Buyer Matching V2 metadata already exists as active main migration 025; 035 per-property feedback.
+- Exact branch checks:
+  - All six AP-01 SQL files exist under `sql/deferred/ap01/`; none of 028/029/030/032/033/035 is in the active root SQL path.
+  - Active manifest blob is identical to current main and still has exactly the 001–025 sequence: `9656df2ba9514deec38ba4bfa5d6ba17945ec453`.
+  - Deferred SQL 028 and 029 are byte-identical to #202 and #201 respectively. Migration 035 has no outer BEGIN/COMMIT wrapper.
+  - Migration-runner source blob is identical to #180's sparse-ID implementation; its test file is extended with AP-01 deferred-path and acceptance-fixture assertions.
+  - Attachment repository and scan-recovery source are changed relative to main. Candidate source includes parent-first authorization locking, attachment row locking, audit-state distinctions and source-level concurrency assertions.
+- The PR description records static checks and a PostgreSQL concurrency harness but explicitly says Node, PostgreSQL 16 acceptance, full Event Core suite, Local Admin suite, browser/E2E and Actions were NOT_RUN. The automatic Actions jobs had `runner_id=0` and zero steps; these are not code-level test results.
+- The candidate also records unresolved security/release gates: production cleanup worker/alerting for private orphan objects; owner decision on non-uploader deletion; no attachment/deal-lifecycle HTTP/runtime wiring; short-lived quarantine PUT URL cannot be revoked on reassignment before TTL. Parent-first locking is source-reviewed only; concurrency acceptance is not executed.
+- **Documentation contamination:** #204 changes the Release Control document to a different 1,866-line / 207,918-byte branch version (blob `798b8216`) versus current main's 773-line / 112,847-byte version (blob `a7d7fcce` at the source baseline) and deletes `docs/releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_SNAPSHOT_2026-12-14.md`. Main retains the archive; #181 and #204 do not. These unrelated control/history changes must not replace the current main Release Control or remove the archive.
+- **Disposition:** **KEEP AS THE SINGLE LATEST AP-01 RECONCILIATION CANDIDATE; KEEP DRAFT; DO NOT MERGE.** It carries #180 sparse-ledger source, #201 calendar 029, #202 attachment 028 and later attachment fixes. The active manifest remains 001–025; all AP-01 SQL stays deferred. Before any future integration, rebase/reconcile the whole chain to current main, preserve current Release Control/archive, review the attachment schema/runtime contract and run the authorized Node/PostgreSQL/browser gates after capacity/permission is available.
+
+### Consolidated AP-01 result
+
+- #201 and #202 are preparation/provenance branches; their SQL content is carried unchanged in #204.
+- #204 is the only current stack-level AP-01 reconciliation surface. It does not activate migrations, mount attachment/calendar APIs or constitute release acceptance.
+- The stack remains dependent on #180–#187 and is deeply diverged from current main. No PR was merged/closed; no branch/ref was changed/deleted; no tests, Actions, package installation, database, migrations, runtime, browser, S3, ClamAV or deployment were run.
+
+**Next action:** inspect remaining #204 file-level deltas and reconcile its attachment/runtime/Release Control scope, then map all 233 branch refs and 47 closed-unmerged PRs. Preserve the archive snapshot and keep AP-01 SQL deferred.
