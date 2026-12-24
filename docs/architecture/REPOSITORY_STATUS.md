@@ -840,3 +840,13 @@ This addendum supersedes older §31–§32 snapshots and any earlier rows in thi
 - Current root workflow's 2026-11-01 lockfile sidecar is stale for apps/event-core/server/package-lock.json after commit a7f3b73: expected SHA-256 starts 5eba221a, current computed hash starts 3cbada53. Other two lockfiles match. Do not edit the sidecar or run Actions without an authorized CI window.
 
 No source, schema, route, BFF, UI, business policy, migration, database or production data changed. No tests/Actions/runtime/browser/database/migration/deployment was run.
+
+## 39. Current-main lead lifecycle and post-show follow-up boundary — 2026-12-24 (G157)
+
+- Migration 017 is active in manifest 001–025 and supplies key_leads.assignment_version, assignment history and command receipts. The manager assignment preview/command route is mounted in Event Core and allowlisted in Local Admin BFF. Older lifecycle-contract text claiming no assignment route is superseded.
+- Current main has no dedicated lead status-transition route or UI. Manual creation accepts an initial legacy status allowlist; descriptive lead PATCH does not change status. The owner-approved lifecycle dimensions and proposed transition graph remain a contract, not an accepted lifecycle workflow.
+- Current main exposes generic POST /api/crm/leads/:id/interactions with interaction.record_and_followup, creating an interaction plus next task. It does not accept calendarEventId or verify a showing. Calendar event/showing/no-show recontact routes are absent; calendar migrations 035/036 remain deferred.
+- Current CRM interaction repository writes audit but does not append workflow outbox. The showing-feedback repository is source-only and not composed; no general workflow dispatcher is active. The branch-specific post-show/no-show/recontact path is NOT_CURRENT_MAIN / NOT_ACCEPTED.
+- Buyer request scope remains purchase-only. Request discriminator/details schema, provider mapping and qualification workflow remain design-only. Showing feedback remains a design contract; current main does not mount it.
+
+No source, schema, route, policy, UI or workflow behavior changed. No tests/Actions/runtime/browser/database/migration/deployment was run.
