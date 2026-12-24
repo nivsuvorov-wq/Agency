@@ -49,3 +49,12 @@
 
 - [Архитектурное решение и план интеграции CRM + Finance в KEY OS](../architecture/KEY_OS_UNIFIED_FINANCE_DOMAIN_DECISION_AND_PLAN_2026-11-01.md) — утверждённое владельцем направление единого продукта и Event Core finance bounded context; реализация и production-допуск остаются поэтапными.
 - [Предыдущий проект решения об источнике финансовых данных](CFO_COCKPIT_DATA_SOURCE_DECISION_DRAFT_v0.1.md) — исторический DRAFT, superseded архитектурным решением от 2026-11-01; не использовать как актуальное описание выбранного направления.
+
+
+## Current-main implementation boundary — 2026-12-24
+
+- Current Local Admin `public/app.js` is CRM-only; it has no Finance workspace or Finance API request. The separate `apps/cfo-cockpit/src/CFOCockpit.jsx` is an isolated localStorage prototype with no package entrypoint or Local Admin route.
+- Event Core finance repository/read-model modules and migration 012 are source-present, but `server.mjs` does not import the modules; Event Core HTTP/CRM and Local Admin BFF expose no Finance route.
+- The CFO kernel/adapters still use JavaScript `Number`/floating-point rounding. `src/finance/rubMoney.mjs` is an exact BigInt/minor-unit primitive, but it is imported only by its unit test, not by the application kernel/adapters. The exact-money migration is therefore not complete.
+- The repository's decimal-string contract and SQL NUMERIC read model must not be connected to the Number-based view-model. Finance API, bank import, automated payouts, accounting close and production data flow remain unimplemented/unaccepted.
+- Owner-approved compensation rules remain a working commercial policy requiring legal review; their presence in an isolated calculation kernel is not an implemented payroll or payment workflow. Product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
