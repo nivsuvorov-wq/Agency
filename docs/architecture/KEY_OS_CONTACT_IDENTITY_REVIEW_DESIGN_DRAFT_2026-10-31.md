@@ -160,3 +160,15 @@ No migration or runtime behavior is changed by this design document.
 - Direct SQL constraints and API commands enforce the same relationships.
 
 **Decision state:** proposal only. Keep issue #33 open until the model, reviewer permission and manual merge semantics are explicitly approved. KEY OS remains `INTERNAL_ONLY`.
+
+## Current-main implementation reconciliation — 2026-12-24 (G131)
+
+The original design above remains a proposal and must not be read as implemented. Current main still has the legacy single phone/email columns and global unique indexes. Active migration 007 aligns the generated phone key with the provider application's Russian 10/11-digit leading 7/8 normalization, but this is not an approved universal/international normalization policy. Email application lookup trims/lowercases while SQL unique index lowercases without trimming legacy stored values.
+
+The composed provider ingress still auto-attaches a new lead to a single matching contact and stores differing contact values in `raw_metadata.contactConflicts`; phone/email matches to different contacts return 409 without a durable review case. The composed manual purchase intake instead rejects any existing phone/email match with 409 and creates neither a provisional contact nor review case. Therefore the owner-approved warning/manual-review invariant is not consistently implemented across the two current writers.
+
+The isolated `spikes/contact-identity-review` proof demonstrates a safer provisional-contact + contact-point + all-candidate review-case approach, but it is not wired to current runtime, does not alter canonical schema/indexes or backfill, and is not a production cutover. Its normalizers are injected test seams, not an approved production policy. PR #52 remains closed-unmerged; PR #54/#55 evidence does not make the spike the canonical writer.
+
+`crm-record-command-repository.mjs::updateContactDetails` is another source-level write method, but no current runtime composition or contact PATCH HTTP/BFF route was found. Keep it classified as dormant source until route wiring is authorized; if ever enabled it must share the same identity normalization/collision protocol.
+
+**Current disposition:** CONTACT IDENTITY = PARTIAL / INCONSISTENT ACROSS WRITERS / NOT RELEASE ACCEPTED. Preserve current schema/indexes until a versioned normalizer, read-only collision preflight, full writer/reader inventory, additive contact-point migration, idempotent backfill, single-writer cutover, queue/permission/privacy decisions and rollback are approved. No auto-merge, silent attach, destructive index removal, dual-writer window or production migration is authorized.
