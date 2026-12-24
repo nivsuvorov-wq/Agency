@@ -190,3 +190,8 @@ Do not return SQL errors, stack traces, provider payloads, session details or re
 - Voice proxy-header trust: startup now fails closed unless the service binds to loopback when proxy trust is enabled; remote/container proxy allowlisting, trusted session integration, header stripping verification, CSRF/Origin, rate limits and privacy/consent remain open.
 
 **Release remains INTERNAL_ONLY.** This draft must be reviewed and approved before implementing a canonical session adapter or mounting protected CRM routes.
+
+
+## Current-main implementation reconciliation — 2026-12-24
+
+The implementation-status bullets in §13 are historical and superseded by current main. Native employee login and the first-slice CRM handler are source-mounted in Event Core; the owner-selected single-agency / single-legal-entity boundary remains current. However, provisioning/activation/reset, logout dispatch, hard-reload session restoration and full employee lifecycle are not wired; migration 014 is active in manifest 001–025 but unapplied/unaccepted. MFA is deferred by owner for the first slice. Voice proxy safeguards do not establish remote proxy deployment or privacy acceptance. The model decision does not authorize production credential handling, protected-route release or a broader tenant schema. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
