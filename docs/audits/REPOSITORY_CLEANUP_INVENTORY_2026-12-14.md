@@ -9287,3 +9287,26 @@ A reminder handler is registered in the worker source, but it depends on deferre
 **Acceptance boundary:** static source/document read-back only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, email, push or deployment was executed. No source, schema, route, BFF, UI, notification policy, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP calendar/notification source and design documents with corrected current-main boundaries; UPDATE the two stale planning documents identified above. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G124. Notification repository and route-scope matrices — current-main composition correction (2026-12-24)
+
+**Scope:** reconcile notification repository, calendar/reminder source and dated security/caller matrices against current Event Core runtime composition, HTTP routes, Local Admin BFF/UI and migration manifest. Static source/document review only.
+
+| Artifact | Current-main evidence | Disposition |
+|---|---|---|
+| `crm-notification-repository.mjs` | Repository contains actor-scoped notification queries and read-receipt writes, but current first-slice runtime does not construct/inject it; current CRM HTTP has no notification GET/POST route family. | **SOURCE ONLY / NOT_MOUNTED**. |
+| UI/BFF/Event Core caller matrix | Earlier Notifications row and §10 claim of current repository injection are from a candidate snapshot. Current-main runtime/HTTP/BFF/UI contain no notification route/workspace. | **UPDATED**; commit `26a79e5375467fb81119e0c25b3b9f5856373ffb`; blob `4acba2a43ab05d3a6f8f89ba8edf0fe86eaff871`; re-fetched and verified. |
+| Authorization route-scope trace | Earlier notification/calendar route and role rows describe branch snapshot; current-main route-level matrix does not mount these paths. | **UPDATED**; commit `fec38d9cbf5486e7b00d0b478f4f01dd4f122272`; blob `9f08f568cefc33b59ae40314738ca59c8df1892b`; re-fetched and verified. |
+| Reminder handler | Worker source registers `calendar.meeting_reminder.v1`; handler only writes an in-app notification row after revalidating event and attendee. | **SOURCE_REGISTERED / IN-APP DB INSERT ONLY**. |
+| Reminder/calendar schema | Calendar event/attendee migration 035 and reminder notification migration 036 are deferred outside active manifest 001–025. | **DEFERRED / NOT ACTIVE**. |
+| Calendar route/UI | Current first-slice runtime does not compose calendar repository; CRM HTTP and Local Admin BFF/app.js have no calendar route/UI. | **NOT_MOUNTED / NOT_EXPOSED**. |
+| External delivery | No email/push provider invocation exists in the reminder handler; no provider delivery path is accepted. | **NOT_IMPLEMENTED / NOT_ACCEPTED**. |
+
+### Consolidated disposition
+
+The branch-level notification repository SQL scope and role checks remain useful source evidence, but they do not prove a live mainline inbox. Current main has no notification repository injection or HTTP/BFF/UI route. Calendar reminder handler registration is real source state, but its schema dependencies are deferred and the calendar producer/runtime is absent. Do not equate this with operational notifications or reminders.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, email, push or deployment was executed. No source, schema, route, repository composition, BFF, UI, permission, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP notification and reminder source as historical/current source foundations; UPDATE stale caller and authorization matrices to mark route claims as branch-only. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
