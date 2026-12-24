@@ -3,7 +3,7 @@
   "snapshot_date": "2026-12-24",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "6c1d21fc6ba54ae0da38f4f735f649796784866b",
+  "audited_commit": "61335b66846b5f31e3b340d62eecc0e7f08200ed",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
@@ -899,7 +899,7 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "repository_inventory_snapshot": "9586c1e60c5664efb38ef186c5a280028efab074",
+  "repository_inventory_snapshot": "e0a91188d1e740fd0d1305c575a5fd3e77ce5303",
   "source_baseline": {
     "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
     "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
@@ -930,7 +930,7 @@
     "acceptance_matrix_checks": "IDs refer to Gate A matrix rows. An empty array means the capability is outside Gate A; it is not implicitly accepted or tested."
   },
   "current_main_reconciliation": {
-    "audited_commit": "6c1d21fc6ba54ae0da38f4f735f649796784866b",
+    "audited_commit": "61335b66846b5f31e3b340d62eecc0e7f08200ed",
     "mainline_merge_commit": "b6681b8cfafb1d1744c2ad120d2dc7727b3cf848",
     "merged_prs": [
       {
@@ -972,7 +972,7 @@
       "postgres16_acceptance": "AUTHORED_NOT_RUN"
     },
     "source_state": {
-      "employee_auth": "SOURCE_COMPOSED",
+      "employee_auth": "LOGIN_AND_CRM_HTTP_HANDLERS_SOURCE_MOUNTED",
       "crm_runtime_http": "SOURCE_COMPOSED",
       "real_estate_catalog": "REPOSITORY_HTTP_RUNTIME_LOCAL_ADMIN_SOURCE_PRESENT",
       "buyer_matching": "SOURCE_PRESENT",
@@ -980,7 +980,9 @@
       "event_core_proxy": "OPT_IN_CONFIGURATION",
       "attachments": "SOURCE_ONLY_SERVER_NOT_WIRED",
       "aws_sdk_dependencies": "ABSENT",
-      "production_acceptance": "NOT_RUN"
+      "production_acceptance": "NOT_RUN",
+      "mfa": "DEFERRED_FOR_ALL_ROLES_BY_OWNER_DECISION; /api/auth/mfa/* RETURNS 404 mfa_deferred",
+      "auth_runtime_configuration": "REQUIRED_EXPLICIT_VALUES; .env.example CONTAINS LOCAL PLACEHOLDERS ONLY; PRODUCTION VALUES NOT APPROVED"
     },
     "acceptance": {
       "node_tests": "NOT_RUN",
@@ -988,7 +990,8 @@
       "browser_e2e": "NOT_RUN",
       "github_actions": "NOT_RUN",
       "production_runtime": "NOT_ACCESSED",
-      "deployment": "NOT_ACCESSED"
+      "deployment": "NOT_ACCESSED",
+      "auth_login_and_crm_runtime": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED"
     }
   }
 }
