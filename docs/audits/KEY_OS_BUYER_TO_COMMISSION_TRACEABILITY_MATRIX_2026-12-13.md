@@ -5,7 +5,7 @@
 **Date:** 2026-12-13  
 **Status:** STATIC SOURCE / DOCUMENT TRACEABILITY REVIEW; ACCEPTANCE NOT RUN  
 **Scope:** first-release buyer journey for an agency working with developer inventory; operating scale up to 10 people.  
-**Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+**Release boundary at 2026-12-13 snapshot:** INTERNAL_ONLY / NOT PRODUCTION APPROVED (historical label; current product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY).
 
 ## 1. Purpose and interpretation
 
@@ -152,7 +152,7 @@ The AP-00…AP-08 sequence is defined in `KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_
 
 This matrix is a static traceability artifact. It changes no source code, schema, migration, API, UI, permissions or financial calculations. It does not claim that any test passed. CI is not run because the monthly runner quota is exhausted; no PostgreSQL, browser, deployment or staging acceptance was run.
 
-**Release status remains: INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
+**Historical 2026-12-13 release label:** INTERNAL_ONLY / NOT PRODUCTION APPROVED. Current product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY, as recorded in the current-main correction below.
 
 
 ### AP-01 second-pass SQL review update (2026-12-13)
