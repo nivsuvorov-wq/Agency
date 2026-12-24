@@ -8598,3 +8598,27 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - Read `docs/audits/KEY_OS_TRUSTED_PROXY_AND_LOGIN_RATE_LIMITING_GAP_2026-12-11.md` current-main addendum and retained it; no change needed.
 - No source, configuration, secret, credential, route, permission, proxy, network resource, PR, branch or ref was changed. No object was deleted.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G95. Identity lifecycle, retention, attachments and workflow operations — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the historical capability register with the current-main identity/session contract, attachment architecture and workflow runtime audit. Static documentation/source-reference review only.
+
+| Area | Current-main evidence | Disposition |
+|---|---|---|
+| Identity/logout/session restore | `KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` §§13–14 explicitly correct the old branch-era claim: logout handler is isolated, not composed into login runtime, Event Core HTTP, Local Admin BFF or browser sign-out; CSRF restore is in-memory only and no authenticated bootstrap restores it. Session-store revocation methods exist but are not exposed through current HTTP surface. | **KEEP contract / CORRECT capability register** — login is source-mounted; logout, browser session restore, admin revoke-all and offboarding HTTP flow are NOT_WIRED / NOT_ACCEPTED. |
+| Employee credential lifecycle | Current-main `employee-credential-repository.mjs` blob `382c7cff3a2c17ec5ffa63ba1330f34e0bfae39a` contains one-time activation/reset and deactivation operations; password changes and deactivation revoke sessions and write audit events at repository level. This does not establish a composed employee administration HTTP surface or accepted operational offboarding. | **KEEP source / NOT_END_TO_END** — do not claim employee lifecycle workflow is available. |
+| Audit and privacy retention | `key_audit_events` append-only integrity and mutation audit writes are present, but reviewed records do not define an approved retention duration, legal-hold, audit read/export access policy, automatic purge/archive or complete erasure procedure. | **POLICY / OPERATIONS GAP** — append-only is not an approved retention policy. |
+| Attachment pipeline | `KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md` §§12–13 identifies repository/storage/scanner source as dormant: no Event Core runtime composition, HTTP routes or Local Admin UI; migrations 034/056/058/059/060 deferred; AWS SDK dependencies and provider/clamd provisioning absent. | **KEEP dormant source / FEATURE UNAVAILABLE** — no upload, download, scan or review capability claim for current app. |
+| Attachment deletion/cleanup | Soft-delete tombstone and signed-contract evidence guard exist in dormant repository source; object deletion is best-effort and may return cleanup-pending. No general retention schedule, legal hold, deletion SLA, automatic purge, orphan/quarantine reconciliation or full export/erasure procedure is established. PR #154 commission-evidence constraints are deferred, not active schema. | **KEEP source / NOT_OPERATIONAL** — signed-contract reference guard is not a general retention regime. |
+| Workflow outbox | `KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md` §10 confirms selected producers and outbox repository exist, but no runtime caller/dispatcher invokes `enqueuePending()`. | **KEEP / NOT_WIRED** — pending outbox rows are not operationally dispatched. |
+| Workflow worker/execution | Current-main audit and integration design agree: worker registry only `system.noop.v1` and `calendar.meeting_reminder.v1`; trigger-dispatch and execute handlers are absent; provider adapters and safe action recovery are not wired; workflow migrations remain deferred. | **KEEP / NOT_OPERATIONAL / NOT_ACCEPTED** — generic workflow expansion remains deferred. |
+| Migration runner | Earlier capability row says missing. Current package exposes a manifest-backed runner; AP-01 remains blocked and no DB acceptance or migration execution is claimed. | **CORRECT HISTORICAL CLAIM** — runner source exists, acceptance and operational authorization do not. |
+
+### Documentation reconciliation
+
+- Updated `docs/architecture/KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md` with a current-main reconciliation superseding false historical ID-01 logout/session-restore claims and stale OPS/SEC status rows. Commit `c7010c9e54a19f2aaaab4fe1484f7aaff2dc1a35`; blob `17228720eb69d893cc72f0b92c67ec02dd7dec8a`. Re-fetched and verified.
+- Existing current-main corrections in the identity/session contract, attachment architecture and workflow runtime audit were checked and retained; no duplicate addendum was necessary in those files.
+- No source, SQL, migration manifest, package dependency, config, workflow, PR, branch, ref, credential, storage provider, object or employee account was changed. No object was deleted.
+- No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, S3, ClamAV, backup/restore or deployment was executed.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
