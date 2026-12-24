@@ -1486,3 +1486,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Latest completed repository-wide work | §§13.11–13.13: live branch-ref census, identity/workflow branches, Finance and PR145 A1 review branches. |
 | Next action | Inspect the remaining archive/session/security divergent branch group, including normalized ZIP/checksum provenance and CI workflow permissions. Then close out remaining non-PR-head refs and proceed to the 47 closed-unmerged PRs. |
 | Guardrails | Preserve refs until content, ancestry, unique commits, paths and dependencies are reviewed. No tests/Actions, runtime, browser, DB, migrations, S3, ClamAV, deployment, PR merges/closures or branch/ref changes/deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 631–640)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation against current main; PR #151 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `f38955801a1eb4cf3350f667361ecf72b4937f59`. |
+| Completed | Added §13.1G6 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #151 positions 631–640 of 717. |
+| Commit classification | Ten one-parent commits, all with changed files. Exact same-path current-main blobs: positions 631–632. |
+| Security finding | OOXML local-header CRC/size integrity hardening and its regression test are present in current main. Test not executed. |
+| UI/runtime finding | Donor upload-intent UI fix and “UI complete” docs are not evidence of current-main UI. PR #151 head, octopus merge and current main Local Admin app.js have no attachment UI. Current architecture says HTTP/runtime/UI integration incomplete; S3 disabled by default and production S3/ClamAV acceptance absent. |
+| Business rule | Signed-contract manager confirmation requires signed date; attachment optional. If supplied, it must be same-deal, clean, available and integrity-verified. Manager attachment review is not a signing prerequisite. |
+| Acceptance | Static Compare API, commit/diff, parent, current-main/head/merge tree and docs inspection only. No tests, Actions, runtime, browser, DB, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #151 Compare API positions 641–650, then sequentially. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
