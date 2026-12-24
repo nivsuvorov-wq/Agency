@@ -1029,3 +1029,23 @@ Repaired truncated `listPage()` and restored standalone `count()` in `real-estat
 The account-balance read model and manager GET `/api/crm/finance/accounts/balances` route were already present in this candidate; no duplicate endpoint or balance implementation was added. The read model calculates a per-account, per-currency confirmed balance from the immutable opening baseline plus reconciled movements. An internal transfer contributes only when both legs are reconciled. Pending inflows/outflows and movements without a usable account remain separate; currencies are never combined.
 
 Extended `tests/finance-postgres-assertions.mjs` to exercise the actual read model against the disposable PostgreSQL acceptance client: reconciled paired transfer legs, pending account inflow/outflow, a separate EUR account, and an unallocated USD movement. Expected balances and pending/unallocated amounts are asserted independently. Source test authored but NOT_RUN; PostgreSQL, CI, browser and deployment acceptance remain NOT_VERIFIED. No production migration or data was touched.
+
+
+## 39. Current-main identity lifecycle correction — 2026-12-24
+
+This section supersedes §§32 and 32.1 above where they state that logout and browser session/CSRF restoration are source-wired. The 2026-12-24 current-main identity/session contract re-read is more recent and explicitly traces the active runtime, HTTP server, BFF and browser auth UI.
+
+- Login remains source-mounted through Event Core employee-login runtime.
+- Logout is **NOT WIRED**: the isolated employee-logout-http.mjs handler is not returned by login runtime; Event Core server does not import/pass it; HTTP server has no logout dispatch; Local Admin BFF route allowlist and Local Admin auth-route handling do not include /api/auth/logout; browser auth-ui.js has no sign-out action.
+- Browser session restore/CSRF rehydration is **NOT WIRED**: CSRF token is held in an in-memory module variable; no cookie restore or authenticated bootstrap endpoint rehydrates it after a hard reload.
+- Session store primitives revokeCurrentSession(), revokeAllSessions() and rotateSession() exist, but current HTTP surface does not expose them. Current runtime does not supply the authorization callback required by revokeAllSessions().
+- Employee credential repository source supports password reset/deactivation operations and session revocation/audit at repository level. This does not establish a complete administrator-facing employee lifecycle route or operational offboarding workflow.
+- MFA remains deferred for every first-slice role. The reserved route returns 404 mfa_deferred.
+
+**Corrected status:** LOGIN SOURCE-MOUNTED; LOGOUT NOT_WIRED; SESSION RESTORE NOT_WIRED; ADMIN REVOKE-ALL / OFFBOARDING HTTP NOT_WIRED; RUNTIME AND BROWSER ACCEPTANCE NOT_RUN. Do not rely on §§32–32.1 as current evidence for logout or reload restoration. This correction does not change owner policy or authorize implementation/testing.
+
+### Secret and runtime-configuration boundary
+
+The current runtime requires explicit Origin allowlist, Argon2id parameters, HMAC login-rate-limit secret and policy, session idle/absolute lifetimes, and login body-size limit. The .env.example file contains local sample values only. No production secret set, external secret manager, rotation cadence, key version overlap/rollover procedure, emergency revocation/recovery procedure or named operational owner was evidenced. Runtime configuration validation is not a secrets lifecycle. Production secret provisioning and rotation remain release gates.
+
+No tests, Actions, runtime, browser, PostgreSQL, migration, deployment or secret operation was performed. Product status remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
