@@ -4560,3 +4560,34 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 541–550 classified. Keep current-main content validation and its tests; retain the corrected ClamAV test fixture; reject the branch's higher concurrency defaults; correct the donor roadmap's unsupported PostgreSQL acceptance claim. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 551–560 from Compare API page 55.
+
+
+## 13.1EW. Global PR #151 commit positions 551–560 — stale-scan recovery, worker integration, bounded OOXML memory, deletion tombstones and empty documentation commits
+
+**Inventory basis:** Compare API page 55, positions 551–560; reviewed all available commit diffs and compared current-main recovery module, background worker, attachment repository, validator, scanner, unit tests, PostgreSQL acceptance harness, migration manifest and attachment deployment note. The ten commits are donor-branch history; do not infer every donor change is integrated.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 551 | `c0423f9` | Adds `original_filename` to the scan repository test fixture. | **KEEP**. Current-main scan test fixture includes the filename field. |
+| 552 | `fdf9f56` | Adds transactional recovery of stale `scanning` rows to retryable `quarantined`, with error result and audit evidence; never marks a recovered item clean. | **KEEP**. Current-main `attachment-scan-recovery.mjs` contains this recovery behavior. |
+| 553 | `dec15d9` | Adds periodic stale-scan recovery to the existing background worker with bounded interval and stale-age settings. | **KEEP**. Current-main `background-worker.mjs` imports and invokes the recovery service. This is code-level worker wiring, not proof the worker is deployed or running in production. |
+| 554 | `8cd0217` | Adds unit tests for stale-scan recovery, retryable quarantine state, audit and bounds. | **KEEP**. Current-main recovery test file exists and includes the recovery path; test execution was not performed. |
+| 555 | `ab6d8a5` | Adds a PostgreSQL acceptance assertion that inserts a stale scan, invokes recovery and checks state/audit. | **NOT PRESENT IN CURRENT MAIN ACCEPTANCE HARNESS**. The inspected current-main `tests/postgres-acceptance.mjs` contains no `assertAttachmentScanGate`, recovery import or `stale_scan_recovered` assertion. Keep as donor candidate; do not claim PostgreSQL acceptance. Migration 058 remains deferred. |
+| 556 | `d276006` | Bounds OOXML XML-part extraction to 10 MiB and retains only required parts instead of holding every expanded ZIP entry. | **KEEP**. Current-main `attachment-content-validator.mjs` includes `MAX_XML_PART_BYTES = 10 MiB` and applies it to required XML parts. |
+| 557 | `7bef9a2` | Raises ClamAV scanner concurrency default from 1 to 4. | **DO NOT PORT**. Current main keeps the scanner and full attachment processing capped at one concurrent scan per Event Core process. The branch increase conflicts with the explicit memory/backpressure safety policy. |
+| 558 | `d51173b` | Changes deletion to commit a database tombstone and audit event before attempting object deletion; failed storage cleanup returns `storageCleanupPending` instead of rolling back access state. | **KEEP**. Current-main repository has the tombstone-first sequence, refuses deletion during scanning, protects signed-contract evidence, and reports pending cleanup. This still requires a durable reconciliation process for failed/orphaned storage cleanup. |
+| 559 | `e11bf52` | Commit message: retain bounded scanner concurrency. GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
+| 560 | `8b0981f` | Commit message: document bounded scanner concurrency. GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
+
+### Current-main reconciliation and release blockers
+
+- Current main contains stale-scan recovery source and invokes it periodically from the background worker. This is stronger than the earlier §13.1EU summary implied; that earlier note should be read as referring to missing PostgreSQL acceptance, not absence of all recovery code. Update the wording in §13.1EU if it states that recovery itself is absent.
+- Current-main recovery unit tests are present, but the inspected PostgreSQL acceptance harness does not contain the donor's stale-scan acceptance assertion. Therefore the position-546 claim about PostgreSQL acceptance must not be repeated as accepted evidence; position 555 remains donor-only for this specific acceptance assertion.
+- The current-main active migration manifest still contains only migrations 001–025. Attachment migrations 034/056/058/059/060 remain deferred under `sql/deferred/pr151/`; do not run or activate them as part of this inventory.
+- Current main applies a 10 MiB XML-part bound to OOXML validation. It also retains one full attachment processing pipeline per Event Core process. Do not adopt position 557's concurrency default of four without a separate approved capacity/security review.
+- Current main commits deletion tombstones before storage cleanup and prevents deletion while scanning or while signed-contract evidence retention applies. A cleanup failure can leave an orphaned private object; the deployment note correctly identifies a still-missing durable storage reconciliation pass. Tombstone-first behavior prevents access restoration but does not itself delete orphaned objects.
+- These source modules and worker code do not change the overall attachment release status: active Event Core server/runtime composition, HTTP/BFF/UI, active schema migrations, AWS SDK dependency/lockfile and provisioned private S3/ClamAV services remain unaccepted or absent as documented in the current-main integration reconciliation.
+
+**Batch result:** positions 551–560 classified. Keep stale-scan recovery and worker wiring, recovery unit tests, bounded OOXML validation and tombstone-first deletion; keep position 555 as donor-only PostgreSQL acceptance work; reject the concurrency increase; retain positions 559–560 as no-diff history. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 561–570 from Compare API page 56.
