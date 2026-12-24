@@ -110,3 +110,7 @@ PR #92 merged: actual loopback HTTP acceptance can inject a CRM handler for test
 CI: PR #93 12/12; post-merge main 12/12; canonical Event Core/contact/assignment proof passed.
 
 Still open: credential lifecycle and password-policy correction; actual Origin/TLS/proxy configuration; manager assignment/handoff command port; idempotency receipt retention/scope; external legacy `responsible_id` consumer inventory. No CRM routes or production migrations are enabled.
+
+## Current-main reconciliation — 2026-12-24
+
+This 2026-10-31 mapping is a historical normalized-archive comparison, not the current schema/wiring register. Later owner decisions and main implementation supersede several statuses above: D-01 Event Core backend ownership and D-03 native employee identity are owner-decided; migration 017 now supplies lead/task assignment versions, history and command receipts; migrations 022–025 add purchase request type, developer catalogue and Buyer Matching; first-slice runtime composes the selected CRM repositories and catalogue. Legacy `responsible_id` remains preserved pending Issue #45 external consumer verification. Use the current Main Implementation Catalog, Source Manifest, active migration manifest and Release Control for present facts. The `INTERNAL_ONLY` label is historical; repository PUBLIC / product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No data migration or schema action is authorized by this mapping.
