@@ -8185,3 +8185,20 @@ This pass establishes the full-tree baseline and dispositions the seven workflow
 - All four files were re-read after their updates. No source, SQL, manifest, workflow, PR, branch or ref changed. No tests, Actions, runtime, browser, database, migrations or deployment were run.
 
 **Batch result:** historical D-03/D-04 and route-mounting contradictions are now explicitly superseded. D-05 business policy is recorded, but full route × method × role × capability × SQL scope × field projection certification remains incomplete. Continue with route-level evidence and unresolved authorization questions; do not infer permissions.
+
+
+## 13.1G88. Architecture contracts and audit snapshots — current-main reconciliation cluster (2026-12-24)
+
+The following current-state corrections were applied without deleting or rewriting the dated historical evidence:
+
+- Showing feedback contract: corrected the false statement that main's interaction command already supports calendarEventId. Main does not; PR #187 adds overall reaction/next-task and append-only per-property feedback on an unmerged Draft branch. The older no-new-table design is superseded as the full candidate feedback model; #196 overlaps and is BLOCKED / DIRTY.
+- Calendar/showing acceptance audit: added a current-main reconciliation. The branch audit describes feature/key-os-phase2-won-milestone-ui; main has no mounted calendar/showing HTTP/runtime/UI and active migrations remain 001–025. #181–#187/#204 remain unmerged candidates.
+- Booking/deal lifecycle acceptance audit: clarified that the deal-lifecycle repository and unit test are present on main, but migration 061 is deferred, no HTTP/runtime route is mounted, and the PR151 Local Admin handoff UI is not in main.
+- Finance UI/BFF/Event Core audit: corrected branch-specific claims. Main Local Admin proxy allowlist and Event Core crm-http/first-slice runtime do not mount Finance routes or repositories; the root CFO Cockpit is a separate local UI/model surface, not a connected Finance runtime.
+- Catalogue/Buyer Matching contract audit: updated the old NO_FOCUSED_TEST_FOUND conclusion. Main now has catalogue/Buyer Matching runtime composition, migrations 023/024/025 and focused test sources (NOT_RUN); booking and end-to-end acceptance remain open. #192 and #209 are unmerged candidates; #209's catalogue repository blob is unusable.
+- Buyer Matching V2 contract: marked branch-only showing/calendar appendices and migrations 063/064 as not current main; the current main active manifest remains 001–025. #187/#204 are the current calendar/showing candidate sequence.
+- Donor-to-implementation register: clarified it is an initial donor reference, not current implementation inventory or task order; current catalog/manifest/Release Control are authoritative.
+- PR145 extraction map and PostgreSQL migration dependency map: added historical-snapshot notices. PR145's workspace work was carried through #170; main uses catalogue 023 and Buyer Matching 024/025. The old 69-SQL-asset/no-canonical-manifest snapshot is superseded by main's 100 SQL files, 25 active migrations and 70 deferred SQL files.
+
+**Disposition:** retain these dated contracts/audits as historical design and review evidence. Current-main facts belong in the implementation catalog, source manifest and Release Control; no branch snapshot is to be treated as proof of runtime acceptance. No source, SQL, manifest, workflow, tests, PR, branch or ref was changed. No tests/Actions/runtime/DB/browser/migrations/deployment were run.
+
