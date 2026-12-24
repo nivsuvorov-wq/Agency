@@ -27,7 +27,8 @@ No other document, issue, PR description, branch name or chat message may establ
 - Never claim a feature is live because code exists. Verify runtime wiring, configuration, permissions and required acceptance layers.
 - A test is `AUTHORED_NOT_RUN` until it has actually executed. CI results are valid only for the exact commit and jobs that ran; missing logs, skipped jobs or runner failures are not passes.
 - Do not manually dispatch GitHub Actions or create commits only to trigger CI. A substantive approved push may trigger workflows automatically; report only observed results.
-- No production/shared DB, migration, deployment or real client data by inference. Keep product `INTERNAL_ONLY / NOT RELEASE READY`.
+- Repository visibility is `PUBLIC`; product lifecycle is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public source visibility does not authorize production use.
+- No production/shared DB, migration, deployment or real client data by inference. Real client data, production migrations and deployment remain prohibited without separate explicit owner approval.
 
 ## Before a PR or repository cleanup
 
