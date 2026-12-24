@@ -2184,3 +2184,21 @@ The earlier PR #24 checkpoint marked `workflowNodeModulesPrune=false` and stated
 `find "$ROOT" -type d -name node_modules -prune -exec rm -rf {} +`
 
 The original PR #24 step placement/variable name is not byte-identical, but the archive-hygiene behavior is present in evolved current main. Correct interpretation: `workflowNodeModulesPruneExact=false`; `workflowNodeModulesPruneEquivalent=true`. Keep the workflow read-only and do not restore any temporary archive-rebuild helper. The inventory's supplementary PR #24 row 10 has been corrected accordingly.
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #70 and shared seven-parent merge; next PR #71)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `16e93acc2510bcdea6709ead508db56ae37bcb08`. |
+| Current main after documentation checkpoint | `0cb6a2e138b3544d958c59c99d8be1fd017bcece`. |
+| Completed | PR #70 and sibling PRs #26, #43, #73, #127, #129 reconciled through shared seven-parent merge `ea09a46df4c1984426d6d4fdcd8368dd6509b4b8`. Six exact PR heads are parents of the merge commit; 171 single-parent commits across the six PRs. |
+| Main findings | 44 unique changed paths (45 PR path entries because #43/#73 both change `REPOSITORY_STATUS.md`); all present in the merge tree and current main. Current-main blobs: 16 exact, 28 evolved, none absent. Fourteen net-new paths relative to the merge's first parent. PR #26 strategy/market docs remain hypotheses and dated research; PR #73 is a process draft; PR #127 records Railway preference but not production approval; PR #129 records Argon2id package selection, now integrated at source level with runtime acceptance pending. |
+| Cross-document follow-up | D-04 and Argon2id decision docs retain historical manager/admin MFA-mandatory wording. Current 2026-12-12/13 owner policy defers MFA for every role; current auth/status docs supersede the old wording. D-04 also has a stale proposal-only disposition. Carry these as documentation-alignment items; do not restore mandatory MFA. |
+| Inventory record | Added §13.1G27 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. Commit `9e281e1a8536c7694c18928a27d9aa520c7e6a98`; Markdown code-span normalization commit `0cb6a2e138b3544d958c59c99d8be1fd017bcece`. |
+| Acceptance | Static GitHub PR/commit/diff/parent/tree/blob and documentation inspection only. No tests or Actions were run; no package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
+| Next action | Inspect PR #71, then PR #72, continuing ascending. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
