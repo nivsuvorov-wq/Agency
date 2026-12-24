@@ -6980,3 +6980,27 @@ Commit `5b3a13756b9f3c6ac0e1aa82886405ccfaa23324` (`docs(inventory): checkpoint 
 **Batch result:** PR #29 is CLOSED / UNMERGED. Keep the manager-wide lead list/detail behavior and full-queue PostgreSQL acceptance as integrated/evolved in current main; preserve PR #29 as provenance. Do not restore temporary privileged archive workflows or branch archives. No cherry-pick or merge.
 
 **Next chronological action:** continue with PR #30, as directed by the latest Release Control checkpoint. After the active PR sequence, resume PR #151 at positions 691–700 and continue the remaining repository-wide objects.
+
+## 13.1G15. PR #57 commit-level inventory — Node.js compatibility matrix (2026-12-24)
+
+**PR metadata:** #57, "ci: validate canonical KEY OS candidate on Node 22, 24 and 26"; MERGED 2026-10-31; base `main` at `c4fcf27cc1b7854fc49bc5d38e5c96401c950cc0`; head `ci/node-compatibility-matrix-2026-11-01` at `036b4d1085a56bd6b34ded57a3d84faa5f41298a`; merge commit `7d24de71081f8970d049390e4ae9e410f33f51a5`. PR reports one changed path.
+
+Compare base/head: **2 commits ahead, 0 behind**, merge base equals the base SHA. Both commits are single-parent and form a linear chain.
+
+| # | Commit | Purpose / source effect | Disposition |
+|---:|---|---|---|
+| 1 | `daa9a893e522` | Adds a Node.js compatibility matrix (22.23.4, 24, 26) to source integrity/unit/build, Local Admin PostgreSQL 16 acceptance and Event Core PostgreSQL 16 acceptance jobs; replaces fixed Node 22 selection with `matrix.node-version`; disables fail-fast. | **KEEP — merged into main and expanded by later workflow revisions.** |
+| 2 | `036b4d1085a5` | Corrects job-level YAML indentation for the matrix strategy. | **KEEP — required syntax correction in merged workflow.** |
+
+### Current-main reconciliation
+
+- The PR's one changed path is `.github/workflows/key-os-source-tree-ci.yml`. The PR merge-result blob is `89fe474fe4c3b7e0b48e395e456baa2512c27264`; current main has a later blob (`96f51978deec489807269502ae8112320383fc22`). The path and Node matrix remain present.
+- The merge commit `7d24de71081f8970d049390e4ae9e410f33f51a5` is an ancestor of current main. Compare merge...main reports 7,320 commits ahead and 0 behind.
+- Current main preserves Node versions `22.23.4`, `24`, and `26` in the three jobs introduced by PR #57 and extends the same matrix to two additional jobs. Each matrix has `fail-fast: false`. Current workflow permissions are explicitly `contents: read`; the PR introduces no write permission or secret mutation.
+- The matrix covers the committed candidate source integrity/unit/build path, Local Admin PostgreSQL 16 acceptance and Event Core PostgreSQL 16 acceptance. Later current-main additions include further auth/UI/runtime checks; do not attribute those extra jobs to PR #57.
+- The inventory's PR #58 record documents historical run `41245380978` as SUCCESS (12/12 jobs) after the matrix merge. That is dated CI evidence, not proof that the current later source revision or production deployment has passed.
+- Current workflow configuration is source evidence only. No tests, GitHub Actions, package installation, database, migrations, runtime, browser or deployment were executed in this inventory.
+
+**Disposition:** **KEEP — MERGED / ACTIVE CI CONFIGURATION PROVENANCE.** The Node 22/24/26 matrix is present in current main and has been expanded. No cherry-pick, revert or workflow permission change is required.
+
+**Next action:** continue with PR #58 and subsequent ascending PRs; use its recorded CI run as historical evidence only.
