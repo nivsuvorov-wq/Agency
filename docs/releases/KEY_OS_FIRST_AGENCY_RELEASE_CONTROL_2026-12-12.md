@@ -880,3 +880,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Live PR metadata; exact Compare API ancestry; migration manifest/path and SQL blob checks across #201/#202/#204; attachment repository/scan-recovery blobs; Release Control/archive presence checks. Static only. |
 | Next action | Inspect remaining #204 file-level deltas and reconcile attachment/runtime/Release Control scope, then map all 233 branch refs and 47 closed-unmerged PRs. Preserve archive and keep AP-01 SQL deferred. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 49 — PR #181 control-document blocker)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation beyond PR #151; preserve the active Release Control and audit PR-stack collateral changes. |
+| State | ACTIVE |
+| Last completed step | Added §13.9 to REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md (inventory commit `99e2df398d7c259d54d90e49aceccb7cce9c01c3`) documenting PR #181's Release Control replacement and archive deletion. |
+| PR #181 finding | PR #181 is Draft, 25 commits / 16 files, based on #180. Its description covers migrations/repository foundations but omits two changed docs: it replaces the active Release Control (+1,813/−131) with a different 1,866-line `first-agency release control`, and deletes the 1,917-line historical archive snapshot. |
+| Authority conflict | Main's active Release Control is the 883-line `KEY OS — Release Control` with §3C repository-wide inventory authority. The PR branch version asserts a separate backlog authority, carries old INTERNAL_ONLY status and includes an `owner-approved manual deal-document register` claim contradicted by main's `DESIGN PROPOSAL — NOT IMPLEMENTED` document. |
+| Stack impact | PR #181 is inherited by #182/#183/#184/#186/#187/#201/#202/#204. The #204 tree also lacks the archive and contains the alternate Release Control. Any future integration must exclude the alternate control replacement and archive deletion; preserve main's active control and archive. |
+| Dispositions | Keep PR #181 technical work as dependent donor only; reject its collateral Release Control replacement and archive deletion; audit any unique evidence section-by-section. No PR merge/closure or branch/ref change. |
+| Changes made | Added §13.9 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs were changed. |
+| Verification | PR #181 live metadata/file list/body; current-main and branch Release Control blob/line comparisons; archive presence/absence; current canonical document-register status. Static only; no tests, Actions, runtime, browser, database, migrations or deployment. |
+| Next action | Continue #204 attachment/runtime/security file-level reconciliation. Then inventory the 41 branches without PR-head matches and the remaining 47 closed-unmerged PRs, preserving all refs until ancestry/content/dependencies are checked. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
