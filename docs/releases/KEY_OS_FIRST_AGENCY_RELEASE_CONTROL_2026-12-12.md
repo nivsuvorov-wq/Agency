@@ -3767,3 +3767,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G145; Release Control remains authoritative. Evidence: exact current-main directory listings and fetched `.editorconfig`, `.env.example`, `.gitignore`. |
 | Next action | Continue §3C with recursive per-file docs/configuration inventory and remaining capability claims. Use directory API for exact trees rather than relying solely on code search; do not treat dated snapshot counts as live. |
 | Explicitly not authorized | No license/security-policy decisions, issue-template creation, tests/Actions, package installation, runtime/browser/database/migration/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G146: complete recursive current-main tree reconciled with Source Manifest for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G146: fetched GitHub's recursive Git tree for current `main`; response `truncated=false`. Current HEAD/tree commit is `746ee3fadb748f111505a900329d2760b97f6ab5`; 1,037 tree entries = 917 blobs/files + 120 directories. |
+| Top-level counts | 917 files total; `candidate/` 559; `docs/` 252; `archive/` 29; `spikes/` 36; `releases/internal/` 12; root `apps/` 4; root `src/` 4; root `tests/` 5; `.github/` 8; root files 8. Every checked count matches the current Source Manifest inventory. |
+| Candidate counts | Event Core 465; Local Admin 74; Event Core server `src/` 130; Event Core server `tests/` 147; Event Core server `sql/` 100; Local Admin `src/` 8; Local Admin `tests/` 20. All match the manifest. |
+| Docs structure | 3 direct files (`INDEX.md`, `PROJECT_CONTEXT_PASSPORT.md`, `WORKING_AGREEMENT.md`) plus 16 subdirectories. Recursive per-directory counts: academy 5; agent-profession 2; analytics 1; architecture 92; audits 44; business-plan 3; decisions 1; finance 29; infrastructure 4; integration 1; operations 10; product 1; releases 2; research 25; security 20; strategy 9. Sum = 252. |
+| GitHub structure | `.github/` 8 files exactly: one PR template plus seven workflow YAMLs. No issue-template directory. Matches G145 and manifest. |
+| Snapshot provenance | Current HEAD `746ee3f...` is later than the manifest's historical `repository_inventory_snapshot` `61335b...`; current tree counts remain identical. Keep `61335b...` as the explicitly dated inventory snapshot and use `746ee3f...` as the current tree read. The Source Manifest is a dated snapshot, not an automatically refreshed mirror. |
+| Disposition | KEEP Source Manifest counts; no count mismatch found. The earlier invalid `de97...` pointer was corrected in G143. No file, source, schema, workflow, branch, ref, PR, issue or data changed during this read-only tree check. |
+| Updated inventory | §13.1G146; Release Control remains authoritative. Evidence: complete current-main recursive tree response, `truncated=false`, SHA `746ee3f...`, plus the fetched Source Manifest and Catalog. |
+| Next action | Continue §3C with semantic review of the remaining `docs/architecture/` and `docs/audits/` clusters against current-main source; prioritize docs whose top-level status/claims may still be read as current rather than historical. |
+| Explicitly not authorized | No tests/Actions, package installation, runtime/browser/database/migration/deployment, license/security-policy decisions, PR/issue changes, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
