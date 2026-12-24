@@ -4822,3 +4822,21 @@ Merged-PR head inventory remains 129 unique refs, 126 exact current tips and thr
 Snapshot: main `dde469e14f7c0310204f1733bcb8ebc4101a1202`; candidate #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 14 behind / 60 changed paths. PR #213 remains Draft.
 
 Next active item: BRANCH-SYNC-06 — continue the 63 closed-unmerged PR-head review in bounded groups, prioritizing branches not already superseded by later merged work. Preserve all refs; do not delete, rebase or force-push.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G194: closed-unmerged legacy PR review, batch 1)
+
+Reviewed the remaining older closed-unmerged PRs against their documented successor chains and current main:
+
+- #8 → #9 → merged #10; #11/#12/#13 and #31/#41/#42 are historical architecture/tenant-boundary reviews. Their docs/tests are present in main in later versions; no independent source port.
+- #19–#22 session resolver experiments are superseded by the more complete isolated `spikes/postgres-session-resolver` proof in main. They remain non-production spikes.
+- #24 auth-store outage semantics (401 invalid identity, 503 dependency outage, 403 explicit denial) are present in current main with expanded authz/CRM HTTP tests. The donor's authz/CRM HTTP code and tests are older.
+- #51 lead-assignment code/tests are present in main under `spikes/lead-assignment/`; it remains INTERNAL_ONLY and is not wired into the production runtime.
+- #77 is the only distinct content set in this batch: 23 changed paths, 14 absent from main (business plan, academy, legacy HTML, strategy and design-reference materials). Keep the branch as a separate historical business-knowledge snapshot. Do not copy these materials into product source or overwrite current docs without owner review.
+- #153's two validation-only source changes were applied to the Phase2 branch, which is already contained in main. #172 is superseded by merged #175; #173/#177 by merged #178; #179 by the later AP-01 reconciliation; #200's append-only-manifest intent is represented in the filename-derived sparse-ID runner contract. No donor is to be merged independently.
+
+This batch adds no production source change. Closed-unmerged branches remain preserved; no branch refs were deleted or updated. No tests, Actions, PostgreSQL, SQL, runtime or deployment executed.
+
+Snapshot: main `4a9d286afd68b074460d073af4a462f211ec4a11`; candidate #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 15 behind / 60 changed paths. PR #213 remains Draft.
+
+Next active item: continue the remaining closed-unmerged PR-head audit, grouping older branches by their explicit superseding PRs and isolating any genuinely unique files before considering cleanup.

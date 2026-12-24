@@ -654,3 +654,23 @@ The earlier G191 backup-only statement remains correct: 22 backup refs resolve t
 Both branches were reviewed against their merged PR heads. #145's extra migration 044 is byte-identical to the deferred PR150 copy; repository/tests/docs are older than main. #10's only post-merge change is an older source-tree CI workflow; main has the later workflow and voice-proxy guard. Neither branch is a current implementation candidate. No branch was deleted or updated.
 
 Merged-PR head counts: 129 unique refs; 126 current branch tips still exactly match a merged PR head; the three moved refs are `main`, #145 and #10.
+
+
+## 13.1G194 — closed-unmerged legacy PR review, batch 1 (2026-12-25)
+
+| PR | Current disposition |
+|---|---|
+| #8, #9 | Superseded in sequence by merged #10; no source delta to port |
+| #11, #12, #13 | Historical architecture/relational-integrity/tenant-acceptance artifacts; current main contains later docs/tests |
+| #19, #20, #21, #22 | Session-resolver spikes superseded by the more complete isolated main spike; no production wiring |
+| #24 | Auth dependency outage semantics (401/503/403) are present in main with expanded authz/CRM HTTP tests; donor code/tests are older |
+| #31, #41, #42 | Documentation superseded by merged PR #43 |
+| #51 | Lead-assignment source/tests are present in main under `spikes/lead-assignment/`; INTERNAL_ONLY, not production-wired |
+| #77 | Separate business-knowledge snapshot: 23 changed paths, 14 absent from main (business plan, academy, legacy HTML, strategy/design references). KEEP branch; no copy into product source without owner review |
+| #153 | Validation-only changes already applied to the Phase2 branch now contained in main |
+| #172 | Superseded by merged PR #175 |
+| #173, #177 | Superseded by merged PR #178 |
+| #179 | Stale AP-01 documentation (028/030/032); superseded by the later 028/029 reconciliation |
+| #200 | Append-only manifest design superseded by filename-derived sparse-ID contract in #187/#203/#204 |
+
+No branch ref changed. PR #77 remains the only distinct documentation snapshot in this batch; retain it separately. The other donors are superseded by later main/candidate content and remain as provenance.
