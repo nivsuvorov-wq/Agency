@@ -215,3 +215,10 @@ The earlier sections describing the canonical lead-version migration as missing 
 Therefore Lead Lifecycle does not need a new lead-version migration. It must use the existing shared `key_leads.assignment_version`, which is already incremented by lead-details and assignment commands. Remaining implementation blockers are the unresolved product transition policy, action/HTTP/BFF/UI wiring, and unexecuted PostgreSQL acceptance under the January gate.
 
 See `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`. This correction supersedes Sections 12–13 where they imply the version column is absent from canonical SQL.
+
+## Current-main assignment and lead-status boundary — 2026-12-24 (G157)
+
+Sections 12–13 contain historical schema/route statements that are superseded by later mainline evidence. Migration 017_lead_assignment.sql is active in manifest 001–025 and creates key_leads.assignment_version, assignment history and idempotency receipts; it is not spike-only. Current first-slice runtime composes createLeadAssignmentRuntime, Event Core mounts manager GET/POST /api/crm/leads/:id/assignment, and Local Admin BFF allowlists the assignment preview/command. Therefore the statement in §13 that assignment is not exposed through a dedicated HTTP route is no longer current-main truth.
+
+This does not mean lead lifecycle status transitions are implemented. Current crm-http has no POST /api/crm/leads/:id/status-transitions route; lead-details command updates descriptive fields only; manual lead creation still accepts its initial legacy status allowlist. No status-transition command, named action, BFF route or UI control is mounted. The owner-approved four-dimension lifecycle model remains a business contract; exact transition graph, lost reason/evidence, reopen/correction policy and acceptance remain gated. Migration 017 resolves the shared version schema prerequisite, not the product lifecycle policy. No source, schema, route, permission or business behavior changed.
+
