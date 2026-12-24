@@ -357,3 +357,8 @@ Credential lifecycle modules are source-present, not mounted:
 - The public completion handler requires a mandatory rate-limit dependency; issue/delivery requires explicitly configured relay endpoint/token/public origin. No relay is provisioned.
 - Migration 014 is present in the active manifest but unapplied/unaccepted. The local-only first-manager bootstrap was not executed.
 - Thus owner-approved native employee accounts are a policy decision, not a delivered provisioning/activation/reset/offboarding workflow. Mark the lifecycle PARTIAL SOURCE / NOT MOUNTED / NOT ACCEPTED. No tests, mail relay, bootstrap, migration or deployment were run.
+
+
+### Current-main worker/scheduler packaging and runtime boundary — 2026-12-24
+
+The queue and scheduler source are separate entrypoints, not automatically started by Event Core HTTP. Current Event Core `package.json` has no `start:worker` or `start:scheduler` scripts; the entrypoint files are `src/background-worker.mjs` and `src/job-scheduler.mjs`. The worker registry contains only `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is a separate periodic routine. Neither workflow trigger-dispatch nor workflow-execution handler is registered. The scheduler materializes recurring schedules only and does not dispatch the workflow outbox. No approved process supervisor, health/readiness, metrics/alerting or deployment acceptance is established. Treat background jobs as **SOURCE PRESENT / SEPARATE ENTRYPOINTS / NOT OPERATIONALLY DEPLOYED / GENERAL WORKFLOW NOT OPERATIONAL**.
