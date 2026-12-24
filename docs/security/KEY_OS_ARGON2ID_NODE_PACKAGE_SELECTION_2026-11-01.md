@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-01  
 **Status:** Decision recorded; implementation integrated into the internal Event Core candidate; runtime acceptance pending  
-**Security boundary:** `INTERNAL_ONLY / NOT PRODUCTION APPROVED`
+**Security boundary:** `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`
 
 ## Decision summary
 
@@ -83,3 +83,8 @@ The package-selection decision is therefore implemented at source level, but its
 - production Argon2id parameters and the complete operational key/security policy remain unapproved.
 
 This decision record does not authorize production login or deployment. The runtime remains internal-only until the full acceptance and security gates are completed.
+
+
+## Current-main policy and acceptance note — 2026-12-24
+
+The Argon2id package-selection decision is integrated into the current Event Core server package; the current server manifest declares `argon2@0.45.1`. Native KEY OS employee accounts remain the owner-approved first-slice model; no external identity provider is required. MFA is deferred for every first-slice role, superseding §5's historical manager/admin MFA gate. Concrete Argon2id parameters still require target-hardware benchmarking, and production secret/configuration provisioning remains open. No test, package installation, runtime, browser, PostgreSQL, migration or deployment acceptance was performed.
