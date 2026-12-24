@@ -754,3 +754,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Re-fetched Compare API pages 54–70; matched SHA ranges to existing canonical rows; checked PR #152's 22-commit cross-reference and position-717 merge record. Static only. |
 | Next action | Continue §3C after the completed PR #151/152 history. Use the existing PR #160 and PR #168 inventory/merge records to identify the next unclassified commit batches, then reconcile branches/refs, docs, configurations, candidate/archive/spike/release trees against current main. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 42 — open PR and branch snapshot)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; current open-PR dependency graph and branch refs. |
+| State | ACTIVE |
+| Last completed step | Completed the 717-position PR #151 base-to-head chronological pass (§§13.1FN–13.1FP) and captured the live PR/branch inventory in §13.2 of REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. |
+| Repository snapshot | Public repository; default branch main; current main at capture cf4fe14a7812ffa3dab83d622f77a3f3d74a255d. 199 PRs total: 139 merged, 47 closed/unmerged, 13 open. 233 branches: 192 match a PR head ref; 41 do not, including 22 backup branches. |
+| Open PR findings | #209 and #192 are direct-main candidates but their bases are stale against current main (respectively 9 ahead / 632 behind and 5 ahead / 866 behind). #180 is the root of the calendar/AP-01 stack and is 6 ahead / 866 behind current main. The dependency chain is #180 → #181 → #182 → #183 → #184 → #186 → #187 → #201 → #202 → #204. #196 is explicitly BLOCKED / DIRTY and its body reports 12 ahead / 42 behind #187 with overlapping files. |
+| Dispositions | Keep #209 as replacement for #207; keep #192 as consolidated replacement for #191/#193/#194/#195; retain #180–#204 as one draft dependency stack with #204 the latest migration reconciliation; preserve #196 separately until conflicts are deliberately reconciled. Recently closed unmerged PR supersession links are recorded in §13.2. No branch or PR was merged/closed/deleted. |
+| Changes made | Added §13.2 to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md (commit 38a3a7f9a63ee7c7e9ec1ff86a5e185c06d3f344). No source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, branches, refs or PRs were changed. |
+| Verification | Live PR/branch pagination, PR metadata, changed-file lists, dependency/base refs, Compare API ahead/behind checks and PR body review. No tests, Actions, package installation, database, migrations, browser, runtime or deployment was run. |
+| Next action | Inventory the 13 open PRs against current-main source and their dependency graph, beginning with direct-main candidates #209 and #192 and root migration-runner candidate #180. Then reconcile the remaining 47 closed-unmerged PRs and all 233 branch refs. Inspect branch content/dependencies before any keep/update/merge/postpone/delete decision. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
