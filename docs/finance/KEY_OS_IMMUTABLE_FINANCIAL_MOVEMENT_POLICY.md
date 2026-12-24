@@ -28,6 +28,11 @@ Two different events must not be conflated:
 
 ## Implementation boundary
 
-This policy is accepted and WP-0.4ax has implemented the first alignment across repository commands, schema triggers, read models, Local Admin, CFO Cockpit, and source-contract/database acceptance assertions. Historical rows and the original base migration remain unchanged. Remaining legacy references are archival documentation/schema metadata only; runtime acceptance and historical-data inventory remain outstanding.
+This policy is accepted. Source-level first alignment exists in the finance repository commands, schema triggers and read-model modules; however, current main has no mounted Finance HTTP/API path or Local Admin Finance UI, and the separate CFO Cockpit is an isolated localStorage prototype. Do not describe the policy as implemented end-to-end across Local Admin/CFO Cockpit. Historical rows and the original base migration remain unchanged; tests are authored/not-run and runtime acceptance remains outstanding.
 
 Do not apply migrations, rewrite historical records, or claim runtime correctness as part of the policy decision. Reversal-oriented tests and SQL acceptance assertions have been replaced with immutable-movement assertions. They are authored but have not been run.
+
+
+## Current-main implementation boundary — 2026-12-24
+
+The immutable-movement business rule remains accepted. The repository and SQL trigger source provide partial implementation guards, but the finance repository/read-model are not composed by Event Core `server.mjs`, no Finance HTTP/BFF route is exposed, and current Local Admin has no Finance UI. The separate CFO Cockpit prototype is not a live ledger client. No real financial movement can be entered/reconciled through a current supported app workflow on this evidence alone. Preserve this distinction between an approved policy and an operationally accepted implementation.
