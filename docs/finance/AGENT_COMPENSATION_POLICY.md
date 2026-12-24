@@ -73,3 +73,15 @@
 - Юридическая проверка модели ИП и риска переквалификации отношений.
 
 Эти вопросы не следует решать произвольными удержаниями или задним числом; требуется отдельная процедура и юридико-бухгалтерская проверка.
+
+
+## Current CRM attribution and implementation boundary — 2026-12-24
+
+This note clarifies implementation boundaries without changing the owner-approved commercial percentages, guarantee, commission base or payout date above.
+
+- **Booking terminology:** “booking” for commission attribution means the developer-confirmed booking recorded by the agency. The developer owns availability and reservation confirmation; KEY OS records the confirmed fact. This policy does not authorize KEY OS to reserve, hold, lock, release or mutate developer inventory.
+- **Agent attribution:** the policy's “one client — one responsible agent” wording must not be implemented as a contact-level uniqueness rule. The CRM identity model permits one shared contact to link to multiple leads/deals with separate responsible agents. The intended scope of the compensation policy's exclusivity phrase (per lead, per deal or per client across all leads) requires owner clarification before automation. Until then, preserve the explicit rule that the agent associated with the developer-confirmed booking receives the deal's attribution, and do not silently reassign historical attribution.
+- **Cash basis:** tier counts and commission base remain tied to commission actually received by the agency, not to a showing, booking date, expected commission or signed contract alone. Expected commission, receivable/basis, cash receipt, reconciliation and agent payout are separate states/events.
+- **Implementation status:** the current Finance API/workspace is not mounted in Event Core or Local Admin. This document is an owner-approved working commercial policy, not an implemented payroll, payable ledger, legal contract or automated payout workflow. Legal/accounting review and the open refund/clawback questions remain outstanding.
+
+No rate, guarantee, deduction rule, payout date, employee permission or contract term is changed by this clarification.
