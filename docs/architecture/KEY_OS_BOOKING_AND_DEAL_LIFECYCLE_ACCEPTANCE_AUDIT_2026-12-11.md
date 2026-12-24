@@ -136,3 +136,12 @@ No code changes, tests, CI, PostgreSQL, browser or deployment acceptance were pe
 ### Follow-up UI data-quality correction — 2026-12-12
 
 Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This audit is a static snapshot of feature/key-os-phase2-won-milestone-ui. Current main contains deal-lifecycle-repository.mjs and its unit test (exact source blobs from PR151 history), but migration 061 remains under sql/deferred/pr151/. first-slice-crm-runtime.mjs does not compose the deal-lifecycle repository; crm-http.mjs has no deal-lifecycle routes; and the current main Local Admin app.js does not contain the PR151 developer-handoff UI. The source is present, but the booking/deal/document workflow is not an operational main feature.
+
+PR #151 is CLOSED / UNMERGED; its head is an ancestor of the multi-parent main integration, but this does not mean the whole PR was merged or accepted. The developer handoff V1 domain boundary remains: developer legal teams own legal preparation, review and registration; KEY OS tracks agency-side operational handoff. Migration 061 and attachments remain deferred; no file upload, signed-contract evidence workflow or manager-confirmed won lifecycle is mounted.
+
+The audit's PostgreSQL fixture defect remains a branch-specific static finding. No tests, PostgreSQL, browser, Actions or runtime acceptance was run. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
