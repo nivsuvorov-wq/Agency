@@ -5211,3 +5211,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Verification:** static commit/diff/current-main source inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run.
 
 **Next chronological action:** inventory global PR #151 positions 641–650 from Compare API page 65, then continue sequentially through 717.
+
+## 13.1FG. Global PR #151 commit positions 641–650 — OOXML local-header consistency, candidate upload correction and manager-review policy drift
+
+**Inventory basis:** ordered PR #151 ancestry immediately after position 640 (e23d2c8); ten consecutive single-parent commits 641–650 reviewed individually. All implementation changes in this batch are under the tracked candidate tree, not the active Event Core runtime. Documentation changes were compared with current-main attachment policy and release gates.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 641 | b22a91a | Candidate OOXML parser compares local-header CRC and compressed/expanded sizes with the central directory when data-descriptor mode is not used. | **KEEP IN CANDIDATE / NOT RUNTIME-INTEGRATED.** Useful parser hardening. Do not treat as active production protection until candidate code is explicitly integrated and accepted. |
+| 642 | aed7fd7 | Candidate validator test rejects local-header CRC/size disagreement. | **KEEP IN CANDIDATE / NOT EXECUTED.** Focused regression fixture; no test run is authorized or claimed. |
+| 643 | ffed775 | Candidate Local Admin reads upload-intent ID from intent.attachment.id rather than intent.item.id. | **KEEP IN CANDIDATE / CONTRACT CORRECTION.** Corrects the response-shape mismatch previously recorded in §13.1FD for this candidate UI. It does not integrate the UI or establish that current-main HTTP/proxy routes exist. |
+| 644 | bfa2fcc | Research audit marks deal upload/list/download UI implemented and repeats that signed-contract confirmation requires manager approval. | **UPDATE / PARTIAL ACCEPTANCE.** Candidate UI may be described as source-present in the candidate tree, not integrated or runtime-accepted. Reject mandatory manager approval as a signing gate; current canonical policy makes review optional internal completeness control. |
+| 645 | 17d8677 | Candidate PostgreSQL assertion expects a clean attachment with pending manager review to block contract_signed. | **DEFER / POLICY CONFLICT / NOT RUN.** The assertion encodes the rejected mandatory-review gate and must not be used as current acceptance criteria unless the owner explicitly changes policy. |
+| 646 | 6a387b3 | Donor roadmap updates ETag-bound S3 promotion and describes manager-approved attachment as required for signed-contract transition. | **KEEP SECURITY DETAIL; REJECT POLICY CLAIM.** ETag-bound promotion is useful candidate evidence; the mandatory approval requirement conflicts with current-main policy. Candidate source and tests remain unaccepted. |
+| 647 | d460f16 | Architecture document marks candidate agent deal-page upload/list/download UI complete. | **UPDATE.** Mark complete only within candidate UI scope; current-main UI integration and browser acceptance remain outstanding. |
+| 648 | cad45ce | Transfer audit marks candidate UI controls done and inserts AI analysis as a separate step. | **UPDATE / SCOPE CONTROL.** Candidate UI status only. AI/OCR remains deferred and must not become a V1 upload prerequisite. |
+| 649 | fcb93b7 | Architecture document adds manager review queue/review endpoints and says proxy/UI expose them. | **PARTIAL / VERIFY AGAINST MAIN.** Candidate branch documents these routes; do not infer active current-main HTTP/proxy integration. Preserve optional-review policy and existing security gates. |
+| 650 | ed4fd1b | Adds a source-recheck addendum to the PR #151 implementation inventory, including attachment status and release blockers. | **KEEP AS HISTORICAL PR EVIDENCE; UPDATE METADATA WHEN NEEDED.** It is a PR-head snapshot, not authoritative current-main release status. Its claims about mandatory manager approval are superseded by current policy. |
+
+### Current-main reconciliation
+
+- The batch's executable changes are confined to candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/...; they remain candidate material, not proof of active Event Core runtime integration.
+- Position 643 fixes the candidate UI's upload-intent response lookup from item.id to attachment.id. This supersedes the earlier candidate-only response-shape defect recorded in §13.1FD; it does not authorize or prove HTTP/proxy/UI integration into the active runtime.
+- Positions 641–642 add useful local-header CRC/size consistency validation and a regression fixture. Keep them in candidate source; execution and security acceptance remain NOT_RUN.
+- Positions 644–649 repeatedly describe manager review as a mandatory condition for signed-contract confirmation. This conflicts with the current canonical policy: manager review is optional internal completeness control, not legal approval and not a prerequisite for recording developer-confirmed signing. Do not port this gate or its test expectation.
+- Positions 647–649 describe candidate UI and review endpoints as complete. Their scope must remain explicitly candidate-only until current-main runtime, HTTP, proxy and UI integration is separately evidenced.
+- Position 650 is a dated PR implementation-inventory addendum; it does not supersede Release Control or establish that PR #151 was merged. Current PR #151 remains closed and unmerged.
+- No application code outside the candidate tree, SQL, active configuration, branches, refs or PRs were changed. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** positions 641–650 classified. Keep OOXML local-header hardening and its regression fixture in candidate source; keep the upload-intent response correction in candidate UI; retain documentation as provenance with candidate-only qualifiers; defer the manager-review schema/assertion and reject mandatory review as a signing gate. No tests or runtime acceptance are claimed.
+
+**Next chronological action:** inventory global PR #151 positions 651–660 from the exact ordered ancestry after ed4fd1b, then continue sequentially through 717.
