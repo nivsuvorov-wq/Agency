@@ -113,3 +113,12 @@ No tests, PostgreSQL, browser, worker, scheduler or server were run.
 The previously queryless BFF route `GET /api/crm/finance/deals` now allows only unique `limit` and `offset` parameters. Event Core validates integer bounds (limit 1–200; offset 0–100000) and forwards them to `financeReadModel.listDeals`. The read model fetches one extra row, returns at most the requested limit, and reports `hasMore` plus the applied offset. The Local Admin finance panel now requests and appends subsequent pages for this picker and for reconciliation, expenses, compensation and payout history. Compensation and payout continuation flags are independent.
 
 Regression tests were added/updated at the BFF, Event Core HTTP and finance read-model layers. They are authored but **NOT_RUN**. No runtime, browser, PostgreSQL, CI or deployment acceptance is implied.
+
+
+## Current-main reconciliation — 2026-12-24
+
+The preceding audit describes feature/key-os-phase2-won-milestone-ui, not the current main composition. On main, Local Admin server.mjs forwards only the explicit auth and CRM me/agents/leads/tasks/catalogue routes; its BFF route table has no Finance route family. Event Core crm-http.mjs has no Finance handlers, and first-slice-crm-runtime.mjs does not compose Finance repositories/read models or Finance authorization callbacks. The current main CFO Cockpit is a separate local UI/view-model surface and is not connected to an active Finance API runtime.
+
+Finance repositories, read models, adapter/kernel/snapshot modules, BFF/HTTP tests and UI source exist in the repository, but source presence is not runtime wiring. The current main source manifest and implementation catalog are authoritative for the present boundary. The branch audit's statements that Finance routes and policies are composed in the active runtime must not be applied to main.
+
+All Finance tests remain authored/not-run for this inventory; no Event Core Finance route, PostgreSQL, browser, Actions or deployment acceptance is claimed. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
