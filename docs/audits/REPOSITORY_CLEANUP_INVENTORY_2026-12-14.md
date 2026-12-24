@@ -4430,3 +4430,32 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain canonical storage-key validation and its test; retain the full attachment architecture document but flag route/UI/runtime claims for correction; classify lead-tab deep links as not ported; keep donor audits as candidate-only with missing roadmap links. No application code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 491–500 from Compare API page 7.
+
+
+
+### 13.1EQ — ClamAV scanner, quarantine promotion and runtime composition (global PR #151 positions 491–500)
+
+**Scope:** Compare API page 7 positions 491–500, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `644913f31406e84db7e791ebdb6dbb99e4f7f0e6`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 491 | `58c19ba7a052384cfde845322aae03c5bfdf7298` | Creates the expanded Twenty file-storage/attachment transfer audit, including storage driver, quarantine and lifecycle gaps. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDIT_2026-12-12.md` is absent from the current-main tree. |
+| 492 | `100d3c955b907d0302b21f90e98d7697afd22554` | Updates the master roadmap with the expanded storage audit and no-scanner gap. | KEEP WITH STATUS-DRIFT FLAG — roadmap section 6J is present, but its audit link is absent and its “no scanner source” finding is superseded by positions 494–500. |
+| 493 | `6415de2af419a1688e71c766f3a497a270dd58d9` | Clarifies attachment API completion remains quarantined and deletion is synchronous inside the DB transaction. | KEEP / PRESENT IN MAIN — current attachment architecture doc preserves the distinction between upload completion and trusted clean scan, and flags synchronous delete as a cleanup/transaction concern. Its route-presence statements still need source reconciliation. |
+| 494 | `26314c08f1f68b221bbce2757cfecfb094d04611` | Adds a bounded ClamAV INSTREAM scanner that streams bytes and computes server-side SHA-256. | SOURCE PRESENT — current-main `clamav-scanner.mjs` implements the INSTREAM client, byte cap, timeout, fail-closed verdict handling and hash calculation. |
+| 495 | `a0142bf8f96cf038947754aa5474ea1dfdf201e8` | Adds tests for clean/infected ClamAV verdicts, digest and invalid/empty input. | TEST PRESENT — current-main `clamav-scanner.test.mjs` exists. Tests were not run. |
+| 496 | `76f696e7ca2060369dfaad125109241f1f56ba58` | Adds quarantine-only object streaming and same-attachment quarantine-to-blob promotion to S3 storage. | SOURCE PRESENT — current-main `s3-compatible-attachment-storage.mjs` has `readObject` and `promoteObject` with key/suffix and same-ID constraints. Later hardening adds ETag preconditions. |
+| 497 | `a058f7cb0a1dc7451c7e12ae016349faed461aa4` | Adds tests for quarantine reads, promotion and invalid cross-attachment keys. | TEST PRESENT — current-main `s3-compatible-attachment-storage.test.mjs` covers these operations and fail-closed disabled storage. Tests were not run. |
+| 498 | `6f1a7d93b4ea8e656b0bf2def57cca549e9fb58e` | Adds explicit `scanning` state and recovery index to attachment schema. | KEEP / DEFERRED — migration 058 is under `sql/deferred/pr151/`, outside active manifest 001–025. |
+| 499 | `d1d4702349d87bd3f969f2287f9bb4f85c002b7d` | Makes upload completion require a scanner, read/validate/hash bytes, scan, promote and only then mark available. | SOURCE PRESENT / RUNTIME NOT COMPOSED — current-main `crm-attachment-repository.mjs` has the scanner-gated flow and `available` transition. It is not instantiated by current-main `first-slice-crm-runtime.mjs`. |
+| 500 | `6fde49d32eac99184c1d86fdba459c2a85c5fe35` | Adds `attachmentScanner` injection to first-slice CRM runtime composition. | NOT PRESENT IN CURRENT MAIN — current `first-slice-crm-runtime.mjs` signature is only `{ pool, authRuntime }`; it does not import or instantiate attachment storage/scanner/repository. Current `server.mjs` does not call `createAttachmentStorageFromEnv` or `createAttachmentScannerFromEnv`. This branch wiring is absent in the current-main snapshot. |
+
+**Pipeline status refinement:** the earlier donor audit's “no scanner code exists” finding is superseded. Current main has scanner, content validator, private storage read/promotion, runtime factory modules, scan-recovery module, scanner tests and repository scan-gate source. These are source modules, not a running attachment feature.
+
+**End-to-end integration gap:** current-main `first-slice-crm-runtime.mjs` does not compose the attachment repository; Event Core `server.mjs` does not create storage/scanner runtimes; `crm-http.mjs` contains no attachment endpoints; Local Admin proxy `event-core-auth-proxy.mjs`, Local Admin `server.mjs` and browser `app.js` contain no attachment routes/controls. The architecture document's statements that routes, proxy and deal-page UI are present are not substantiated by these current-main files. The attachment metadata and scanning migrations 034/058/059 are deferred, while active manifest lists only 001–025. Storage is disabled by default; no S3 bucket/credentials or clamd endpoint is provisioned.
+
+**Correct classification:** ATTACHMENT MODULES PRESENT / REPOSITORY SCAN LOGIC PRESENT / RUNTIME NOT COMPOSED / HTTP+BFF+UI NOT WIRED / SCHEMA DEFERRED / PROVIDERS UNPROVISIONED / TESTS NOT RUN / PRODUCTION NOT APPROVED. Do not equate scanner source code with an operational scanner or a trusted available attachment.
+
+**Batch result:** retain the scanner, validator, storage and repository modules as candidate implementation; retain their tests as unrun evidence; defer migrations and do not claim end-to-end availability. The donor audit remains candidate-only; roadmap §6J needs later status correction. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 501–510 from Compare API page 7.
