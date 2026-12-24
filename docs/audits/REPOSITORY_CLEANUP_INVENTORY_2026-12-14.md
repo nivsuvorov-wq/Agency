@@ -7622,3 +7622,22 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch result:** PR #83 is reconciled. All three paths remain in current main in evolved form; no reapplication is required.
 
 **Next chronological action:** inspect PR #84 and continue ascending. Preserve the remaining closed-unmerged PR review as a separate pending stream.
+
+
+## 13.1G40. PR #84 — mutation request-integrity ordering before task action authorization (2026-12-24)
+
+- PR #84: CLOSED / MERGED 2026-11-01; two single-parent commits and two changed paths. Commits: `2e4e73481d28e3908bd241ad8234b3c7368a11a4` (move request-integrity verification before action policy) and `1ecb5e1641e7554e1b9f55f8c52dd8e20bb50068` (regression test). Merge commit `28fa8f47c4ab4db8b3f7193500aedbf294d7c731` is an ancestor of current main (7,320 commits ahead / 0 behind at verification).
+- Changed paths and current-main comparison:
+  - `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs`: PR blob `ed25ecf6`; current main `78342539`. The current task-status PATCH handler retains the intended order: validate request integrity, then call named `task.status.complete/cancel` authorization, then write through the scoped repository. Current main has evolved error handling that preserves a 503 from the integrity dependency rather than converting every thrown error into a generic rejection.
+  - `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs`: PR blob `441fc03d`; current main `66ab0e62`. The regression assertion remains: a rejected integrity guard results in zero calls to the action authorizer, and no repository write occurs.
+- **Decision: KEEP CURRENT MAIN; KEEP PR #84 AS MERGED HISTORY; NO REAPPLICATION.** The task-status request-integrity ordering and regression assertion are present in current main. This is candidate-handler behavior only; it does not prove that the CRM handler is mounted or that the host's CSRF/Origin guard is configured in production.
+
+### Adjacent current-main ordering finding — separate follow-up, not part of PR #84
+
+Static inspection of current `crm-http.mjs` also finds two catalog write branches where `authorizeAction(principal, 'catalog.manage')` is called before `verifyMutationRequest`: item `PATCH /api/crm/catalog/{developers|projects|properties}/{id}` (around lines 79–82) and collection `POST /api/crm/catalog/{developers|projects|properties}` (around lines 113–116). The manual-lead create, assignment, interaction, buyer-requirement/shortlist and task-status mutation paths inspected in the same file place request-integrity verification before action authorization. The catalog ordering is a separate consistency gap to audit before any catalog route activation; PR #84 did not change those branches. No source fix is authorized or applied in this inventory step.
+
+**Acceptance:** static PR metadata, two-commit ancestry/diff, current-main source/test reads and mutation-order inspection only. No tests, Actions, runtime, browser, database or deployment was run.
+
+**Batch result:** PR #84 is reconciled. Both changed paths are present in current main in evolved form; the task-status ordering remains. A separate catalog write-order follow-up is recorded without changing code.
+
+**Next chronological action:** inspect PR #85 and continue ascending; keep the adjacent catalog ordering item in the existing security/HTTP boundary follow-up inventory.
