@@ -4621,3 +4621,34 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 561–570 classified. Keep the recovery migration guard, unit tests, ZIP local-header validation and current-main deployment-guide content; mark positions 567–568 as donor-only documentation; correct roadmap §6L's concurrency and PostgreSQL acceptance claims; do not port the 2/4 concurrency text. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 571–580 from Compare API page 57.
+
+
+
+## 13.1EY. Global PR #151 commit positions 571–580 — conditional object promotion, OOXML root validation and bounded scan concurrency
+
+**Inventory basis:** Compare API page 58 with `per_page=10`, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `d75cac92cd8015226fb65d5d9609a61ee70c009e`.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 571 | `3c35b7d` | Adds assertions for S3 conditional promotion preconditions and source ETag identity in the attachment scan-gate test. | **KEEP**. Current source-contract test checks `CopySourceIfMatch: sourceETag` and repository ETag equality before promotion. |
+| 572 | `25cf98b` | Requires source ETag on promotion and rejects missing ETag. | **KEEP**. Current `s3-compatible-attachment-storage.test.mjs` asserts the source ETag condition and missing-ETag rejection. |
+| 573 | `e978a2d` | Tests that object replacement between HEAD and GET cannot be scanned or promoted. | **KEEP**. Current `crm-attachment-repository-scan.test.mjs` simulates ETag replacement and verifies quarantine state/no promotion. |
+| 574 | `80ea634` | Updates the attachment architecture contract after scanner hardening. | **KEEP / PRESENT IN MAIN**. Current architecture doc now distinguishes candidate modules from current-main integration and explicitly records runtime/HTTP/UI/schema/dependency gaps. |
+| 575 | `41479ba` | Refreshes the Twenty file-storage transfer audit to reflect transferred scanner/storage patterns and remaining production gates. | **KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN**. `KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDIT_2026-12-12.md` is absent from current main. Preserve the donor analysis in PR provenance; do not treat it as an authoritative current-main inventory. |
+| 576 | `f6d8ab9` | Accepts valid empty OOXML ZIP entries and validates document/workbook package roots and required parts. | **KEEP**. Current `attachment-content-validator.mjs` handles zero-size entries and checks content-types root, expected main part and document/workbook root. |
+| 577 | `0a367f8` | Corrects escaping in OOXML root regular expressions. | **KEEP**. Current validator contains the corrected regex expressions. |
+| 578 | `80676a7` | Adds a regression test for two concurrent full-buffer validation/scan pipelines. | **SUPERSEDED**. Current-main test now asserts one active attachment pipeline; do not restore the two-scan test contract. |
+| 579 | `e724f23` | Serializes the memory-bounded validation/scan pipeline to one active attachment. | **KEEP**. Current repository uses `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; this is the current memory-safety policy. |
+| 580 | `9c6917b` | Caps ClamAV scanner concurrency at one per process. | **KEEP**. Current scanner defaults to and enforces a maximum of one active scan per process. |
+
+### Current-main reconciliation
+
+- Conditional S3 copy-source ETag, repository HEAD/GET ETag equality, and the replacement-race test are present. This closes the object-replacement race at source level, not at runtime acceptance.
+- OOXML package validation now verifies required package roots/parts and accepts valid empty entries. Keep the current corrected regex and local/central ZIP consistency checks.
+- Current repository and scanner enforce one active full-buffer validation/scan pipeline per process. Position 578's two-pipeline test is superseded by positions 579/580 and the current-main one-pipeline test; do not reintroduce concurrency two.
+- The attachment architecture doc now states that the detailed lifecycle describes PR #151 candidate source, while current main still lacks runtime composition, HTTP routes, Local Admin UI, active schema migrations and AWS SDK dependencies. Keep this explicit distinction.
+- The refreshed Twenty file-storage audit remains absent from current main. Its donor-source analysis may inform later implementation, but it does not supersede the current-main architecture contract or Release Control.
+
+**Batch result:** retain ETag preconditions, replacement-race protection, corrected OOXML validation and one-scan concurrency. Treat the two-scan test as superseded and the donor audit as branch-only. No code, tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 581–590 from Compare API page 59.
