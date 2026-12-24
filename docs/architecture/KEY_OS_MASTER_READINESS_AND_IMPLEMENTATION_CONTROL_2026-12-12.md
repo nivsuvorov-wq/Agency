@@ -1579,3 +1579,18 @@ A future real `outstanding_as_of` calculation requires, at minimum: (1) a separa
 The many dated WP-0.4* and historical readiness sections above preserve their original status at the time of each proposal/review. Their `INTERNAL_ONLY / NOT_RELEASE_READY` labels must not be read as the current repository visibility or product-status string. Current repository visibility is `PUBLIC`; current product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 The current Implementation Catalog and Release Control determine which source is mounted and which acceptance gates remain open. No historical WP row, UI screenshot, test source, isolated calculation module or donor branch establishes current runtime availability. This status correction does not change owner policy, authorize tests/Actions, activate Finance/Marketing/Analytics, or permit production deployment or real customer data.
+
+
+## Current-main notification and reminder composition correction — 2026-12-24
+
+The historical readiness sections above that state the notification repository is injected into the current CRM HTTP runtime are superseded by direct current-main source inspection.
+
+- `crm-notification-repository.mjs` and its actor-scoped query/read-receipt logic remain source-present, but `first-slice-crm-runtime.mjs` does not construct or inject it. Current `crm-http.mjs` has no notification GET/POST route.
+- Current Local Admin BFF and app.js have no notification inbox route/UI. Therefore no current-main user-facing notification list or read-receipt flow is mounted.
+- `key_notification_receipts` is not defined in active migrations 001–025. The notification read model also queries deferred workflow/calendar tables, including workflow notifications and calendar event/reminder tables.
+- The worker does register `calendar.meeting_reminder.v1`, but its schema dependencies (calendar migration 035 and reminder migration 036) are deferred. The handler inserts an in-app database row only; no external email/push provider delivery is implemented.
+- Current CRM task/assignment producers write selected audit events, but no current route invokes the notification read model. Do not equate audit/outbox production with user-visible notifications.
+
+**Correct current-main status:** notification repository = SOURCE ONLY / NOT_MOUNTED; inbox/read receipts = NOT_AVAILABLE_ON_CURRENT_MAIN; meeting reminder handler = SOURCE_REGISTERED / SCHEMA_NOT_ACTIVE; external notification delivery = NOT_IMPLEMENTED. The first-automation and first-response SLA design notes have separate current-main corrections and remain proposals, not operational inbox acceptance.
+
+No source, route, repository composition, schema, migration, permission, test, Actions, worker, scheduler, provider, email, push, database or deployment was changed or executed.
