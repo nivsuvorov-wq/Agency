@@ -7500,3 +7500,35 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge commit metadata, ancestry comparisons, current-main recursive tree/blob comparisons and targeted current-document inspection for PRs #81–#95. All 67 commits in merged PRs #82–#95 are single-parent; PR #81's three commits remain closed-unmerged provenance. No tests or GitHub Actions were run or rerun; no package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, manifest, workflow, config, PR, branch or ref was changed.
 
 **Batch result:** PRs #82–#95 are reconciled; #81 is retained as closed-unmerged/superseded by #95. Every changed path from #82–#95 is present on current main; exact and evolved blobs are identified above. No changed content path is absent. Continue with PR #96.
+
+
+## 13.14. Divergent archive/session/security branch reconciliation (2026-12-24)
+
+**Comparison baseline:** main `832992b1daa5bb91834abcac52c6adb599672220`. During this review, main advanced to `0701b0b23c1d860b83f49dd2ec75b39824e7186c` through the documentation-only PR #80 inventory checkpoint; no source, SQL, manifest, workflow or runtime change was introduced by that checkpoint.
+
+### Live branch census and ancestry
+
+- Re-paginated all branch refs and compared names with the current branch inventory: **233 refs, no added or removed branch names**. The only ref-head movement relative to the captured table was `main`; the other recorded branch heads remain unchanged.
+- The 41 unique non-PR-head branch SHAs remain grouped as 17 divergent refs, five ancestor-only non-backup refs, and 22 `backup/*` refs representing 19 unique SHAs. The five ancestor-only refs and all 19 unique backup SHAs have no commits ahead of main; they remain provenance pointers, not merge candidates.
+- Revalidated the 17 divergent refs against the comparison baseline. Current ahead/behind counts: architecture source mapping 27/7384; lockfile repair 1/4733; policy v2 4/7366; policy v3 6/7363; contact preflight 5/7306; developer handoff 6/4742; workflow-step persistence 4/5526; CFO Cockpit UI 5/7292; finance evidence gate 1/7283; contact-identity warning 8/7370; interaction-owner scope 2/7362; PR145 A1 v1 3/7191; PR145 A1 v2 2/7180; normalized archive rebuild 31/7380; voice-proxy boundary 33/7384; opaque-session proof 10/7380; trusted-session resolver 9/7380.
+
+### Archive and session branches
+
+| Branch | Static result against current main | Disposition |
+|---|---|---|
+| `ops/rebuild-normalized-archive-v1` | 31 unique commits / 15 changed paths. Its `authz.mjs` is an older host-session variant; current main has the evolved server-session principal contract. The branch source-tree workflow is read-only but older than main. Its normalized ZIP blob and checksum differ from current main; the branch checksum records `927e5f4d...`, while current main records `e60e5b74...`. | **KEEP AS PROVENANCE; DO NOT RESTORE ITS ZIP/CHECKSUM OR WORKFLOW.** Current main is authoritative. No archive rebuild was run. |
+| `spike/opaque-session-proof-v3` | 10 commits / nine changed paths. Its migration stores token hash, expiry and revocation only; its cookie is the older `key_os_session` form. Current main's isolated spike has the `__Host-key_os_session` boundary, CSRF-token hash, absolute and idle expiry, sliding last-seen handling, and a user-loader boundary. The branch-only PostgreSQL 16 workflow is read-only and tests an isolated disposable database. | **SUPERSEDED BY EVOLVED MAIN SPIKE; KEEP REF AS PROVENANCE.** Not active auth runtime; no workflow or tests run. |
+| `spike/postgres-trusted-session-resolver` | Nine commits / two candidate files. The alternative candidate resolver accepts the older cookie name and checks token hash, revocation, absolute expiry and active user, but has no idle-expiry or CSRF-hash integration. It is not mounted by runtime composition. | **KEEP AS ALTERNATIVE HISTORICAL SPIKE; DO NOT MERGE OR SELECT AS PRODUCTION AUTH.** Main's isolated spike is more complete but remains non-production. |
+| `security/voice-proxy-boundary-2026-10-31` | The loopback proxy guard source is byte-identical to current main; branch `server.mjs` is older. Its archive bootstrap refresh workflows live under `archive/ci-bootstrap/`, not the active `.github/workflows/` path, and request `contents: write`. | **KEEP ARCHIVE/PROVENANCE ONLY; DO NOT RESTORE OR RUN ARCHIVED WORKFLOWS.** |
+| `architecture/canonical-source-mapping-main-2026-10-31` | 27 unique commits. Its candidate refresh workflow is branch-scoped and `contents: read`; the branch retains source-mapping/identity design evidence and an older normalized ZIP/checksum. The loopback guard is already in main. | **KEEP INDIVIDUAL DESIGN EVIDENCE; REJECT WHOLE-BRANCH REPLACEMENT.** Do not run its workflow or adopt its archive. |
+
+### Consolidated disposition
+
+- The lockfile-repair branch remains blocked: its sole commit adds a branch-scoped workflow with `contents: write`; it changes no lockfile. Do not dispatch or merge it.
+- Policy v2/v3 remain overlapping historical document donors. The contact-identity preflight is already in main in evolved form; the former-owner interaction invariant is already implemented in current main. Developer handoff migration 061 and workflow-step migration 044 remain deferred and outside the active 001–025 manifest.
+- The CFO Cockpit UI remains a separate historical finance donor; the movement-evidence validation requires a current-source reconciliation and tests before reuse. PR145 A1 review branches contain the same review blob and remain audit evidence, not catalogue implementation.
+- All branch refs are retained. No PR was merged or closed; no branch/ref was changed or deleted. No tests, GitHub Actions, package installation, database, migration, runtime, browser, S3, ClamAV or deployment was used.
+
+**Batch result:** all 17 divergent non-PR-head branches now have a file-level disposition. The five ancestor-only refs and 22 backup refs have no unique commits ahead of main and remain preserved pending owner retention decisions. PR #204 remains OPEN / DRAFT (63 commits, 27 changed paths); its AP-01 SQL remains deferred and active manifest remains 001–025.
+
+**Next action:** continue the existing Release Control PR inventory with PR #81; then resume the still-open closed-unmerged PR and remaining repository-object reconciliation without restarting earlier completed ranges.
