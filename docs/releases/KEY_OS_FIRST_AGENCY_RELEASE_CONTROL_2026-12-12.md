@@ -2425,3 +2425,22 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to repository cleanup inventory. No source, SQL, manifest, workflow, tests, PR, branch or ref was changed. |
 | Next action | Prepare a clean file-level #209 reconstruction specification from current main, explicitly preserving #192's authorization/eligibility coverage and #204's external-availability + parent-row lock behavior. Keep AP-01 deferred; no code/branch operation without explicit authorization. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PRs #121–#209 reconciled; remaining repository-wide work retained)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main. |
+| State | ACTIVE — not complete. |
+| Main SHA at start of this batch | de6f49ed6fcad9abf14e6cbd6a01e0cffd82d416. |
+| Documentation commits | Inventory batch dc653124d0de68a4891655e6a238559026beac1b; correction commit 68644e17e06df963f230313692483d742ff07121. Application source was not changed. |
+| Completed | PRs #121–#209 reviewed for metadata, base/head/dependency, commit history, changed paths and current-main blob/provenance. Added §§13.1G72–G79 to the repository cleanup inventory. |
+| Key integration result | #160 is a four-parent octopus integration of #151/#160/#168; #170 then merges the #145 workspace head. The migration families from #145/#151/#168 are preserved byte-for-byte under deferred namespaces rather than activated. Active manifest remains 001–025. |
+| Open candidate set | 13 Draft PRs: #180, #181, #182, #183, #184, #186, #187, #192, #196, #201, #202, #204 and #209. #196 remains BLOCKED / DIRTY; #204 is the single AP-01 deferral candidate; #192 is the consolidated Buyer Matching hardening candidate; #209 must not be used as a source for its corrupted catalogue repository file. |
+| Main technical boundary | CRM, catalogue and Buyer Matching source are present and partially runtime-wired. Calendar/showing feedback, attachment storage/scanning, workflow execution, deal lifecycle and Finance remain incomplete or deferred. MFA is owner-deferred. Product remains PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
+| Acceptance | Static GitHub PR/commit/diff/ancestry/tree/blob/source/manifest/document inspection only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only update to repository cleanup inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
+| Next action | Continue the remaining repository-wide inventory: inspect PR #151 Compare API positions 691–717; disposition the 23 PR151 research documents absent from main; then inspect the 19 non-backup branches with no current PR association and reconcile any remaining unclassified repository objects. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
