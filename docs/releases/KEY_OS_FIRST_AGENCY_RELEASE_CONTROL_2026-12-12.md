@@ -3329,3 +3329,22 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, email, push or deployment. No source, schema, route, composition, BFF, UI, permission, PR, branch, ref or data changed. |
 | Next action | Continue §3C by reconciling notification producer and recipient semantics, task/assignment/reminder event paths, and migration dependency map. Identify which notification types have current producer evidence versus branch-only SQL/UI contracts; verify that no current first-slice event producer silently queues calendar reminders. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (notification inbox and reminder delivery reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G123: notification read model, calendar reminder producer/handler, queue/worker/scheduler, migration state and historical route documents reconciled. |
+| Notification repository | Source derives inbox candidates and per-actor read receipts, but current first-slice runtime does not construct/inject it; CRM HTTP has no notification route; Local Admin BFF/UI have no notification caller. |
+| Calendar reminder producer | Calendar repository contains queue enqueue logic but is not composed or routed. Its current constructor does not implement the previously proposed `scheduleReminders` option. |
+| Reminder handler | Worker registers `calendar.meeting_reminder.v1`; handler revalidates event/version/attendee and writes an idempotent in-app reminder row only. No external email/push/SMS/messenger delivery. |
+| Schema | Active manifest remains 001–025. Calendar/reminder schema is deferred; historical `036_calendar_reminder_notifications.sql` path is absent. No database readiness or migration acceptance. |
+| Process operations | Worker/scheduler are separate entrypoints without accepted process supervision/readiness/metrics/alerting/deployment. Scheduler materializes recurring schedules only; it is not the notification dispatcher. |
+| Updated documents | Queue design, caller matrix, master capability register and main implementation catalog updated with current-main notification/reminder boundaries; all re-fetched and verified after commit. |
+| Updated inventory | §13.1G123; commit recorded after documentation reconciliation and read-back. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, database, migration, worker, scheduler, browser, provider, runtime or deployment. No source, SQL, manifest, route, BFF, UI, policy, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the next unreconciled capability and its exact source/configuration wiring; prioritize the remaining current-main source-of-truth artifacts rather than repeating workflow/notification review. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
