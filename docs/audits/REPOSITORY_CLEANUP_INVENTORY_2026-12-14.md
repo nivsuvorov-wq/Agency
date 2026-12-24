@@ -8021,3 +8021,30 @@ All 23 files were read from PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be98
 **Acceptance boundary:** Compare API pages 70–72, commit metadata/diffs/parents, current-main tree/blob comparison, deferred migration path, active manifest, runtime imports, CRM HTTP and Local Admin source inspection only. No tests, Actions, package installation, database, migration execution, runtime startup, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
 
 **Batch result:** PR #151 positions 691–717 classified. The 717-commit Compare API inventory is now complete. The PR151 branch remains CLOSED / NOT MERGED; its head/PR152 merge commit is in current main ancestry, but only selected source/docs are retained and migration 061 remains deferred. Continue with the 23 branch-only PR151 research documents and 19 non-backup branches without current PR association; do not declare the repository inventory complete yet.
+
+
+## 13.1G84. Live unassociated branch reconciliation and completion of the branch-disposition stream (2026-12-24)
+
+**Live comparison baseline:** `db47223f524e34612c92b463e750248a73507e18`. The branch and PR APIs were read across all pages; all 233 live branch refs and 199 PR records were included.
+
+| Measure | Live result |
+|---|---:|
+| Branch refs | 233 |
+| PR records | 199 (13 open, 139 merged, 47 closed-unmerged) |
+| Distinct PR head refs / base refs | 192 / 22 |
+| Refs with no current PR head/base association | 39 |
+| Unassociated backup refs | 22 (21 unique head SHAs) |
+| Unassociated non-backup refs | 17 |
+| Divergent non-backup unassociated refs | 15 |
+| Behind-only non-backup unassociated refs | 2 |
+
+### Semantic disposition
+
+- The 15 divergent non-backup refs are individually classified in `docs/audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md`. This includes the finance movement-evidence gate branch, which is superseded by a newer main adapter; the CFO UI branch remains a separate preserved workstream, not a CRM merge candidate.
+- The two behind-only non-backup refs are `docs/reconcile-key-os-policy-implementation-2026-10-31` and `docs/record-http-acceptance-and-password-policy-review-2026-11-01`. Their tips have `ahead_by=0` against the live comparison baseline; they are ancestors of main and contain no unique commits to port. Keep as historical refs; do not restore or merge.
+- All 22 backup refs were compared by unique head SHA. They resolve to 21 unique SHAs (one duplicated SHA across two refs); all 21 have `ahead_by=0` against the live comparison baseline. Keep as provenance; no content restore or merge is required.
+- The prior inventory statements of 19 non-backup unassociated refs and 19 unique backup SHAs are stale. The earlier four-behind-only count included refs no longer live as unassociated refs; the workspace-foundation ref is a merged-PR head and the PR151 preservation ref is no longer in the live branch list.
+
+### Result and limits
+
+**The live unassociated-branch stream is complete:** all 17 currently live non-backup unassociated refs have semantic dispositions, and all 22 backup refs are confirmed ancestor-only. No branch deletion, branch update, PR merge/closure, source change, test, Actions run, database operation, migration, runtime, browser, S3, ClamAV or deployment was performed. No deletion is authorized by this inventory.
