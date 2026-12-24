@@ -335,3 +335,15 @@ A future import/export capability must not be implemented as unrestricted SQL or
 5. The legacy `responsible_id` external-consumer inventory (BI, spreadsheets, scheduled reports, integrations and operator SQL) remains a separate unresolved compatibility gate. The absence of an in-product exporter does not prove there are no external consumers.
 
 **Disposition:** KEEP donor/roadmap materials as future design references; classify OPS-05 as **MISSING / NOT_IMPLEMENTED / NOT_AUTHORIZED**. Do not add a generic ETL platform, bulk importer or raw export during inventory. Static source/document review only; no source, schema, route, UI, data, provider or policy changed. No tests, Actions, runtime, browser, database, migration, import, export or deployment was run.
+
+
+## Current-main CRM-04 contact capability correction — 2026-12-24
+
+The historical CRM-04 row's generic contact browser/contact-leads widget description is not current-main UI availability.
+
+- Contact-scope repository is composed; its only mounted route is direct Event Core `GET /api/crm/contacts/:id`, guarded by active-agent validation and SQL EXISTS scope through an assigned lead. It returns minimized contact fields only.
+- Contact collection list/search returns 404; no contact-leads widget or generic record list/detail route is mounted.
+- Local Admin BFF does not allowlist contact/generic-record routes; current Local Admin app has no contact workspace. Contact fields are shown only inside the assigned agent's lead detail; manager views withhold them.
+- No manager contact-detail endpoint exists. The direct Event Core route does not explicitly invoke the named D-05 `contact.read.via_assigned_lead` action; retain this as an authorization-wiring gap for reconciliation.
+
+**Correct CRM-04 status:** REPOSITORY_COMPOSED / AGENT_ASSIGNED_LEAD_DETAIL_ONLY / NO_CONTACT_LIST_OR_SEARCH / NO_LOCAL_ADMIN_WORKSPACE / NO_MANAGER_DETAIL / D-05_ACTION_GAP / NOT_A_COMPLETE_CONTACT_WORKSPACE.
