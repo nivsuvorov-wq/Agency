@@ -10448,3 +10448,32 @@ Release Control §G182 is authoritative. Candidate base is main `4d666795a8f7e5f
 - Static diff/file review only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser or deployment executed.
 
 Disposition: KEEP PR #213 as Draft; KEEP #204/#210/#211/#212 as unmerged donors; KEEP original #181–#187 branches unchanged; KEEP #196 closed with its branch retained. MERGE none. DELETE none. Next: review PR #213's shared-file behavior and attachment gates, then run unit/PostgreSQL/browser acceptance when the Actions/runtime capacity is available. RC-0.3 remains DEFERRED BY OWNER.
+
+
+## 13.1G182 — BRANCH-SYNC-01: consolidated AP-01 current-main reconstruction (2026-12-25)
+
+Release Control §G182 is authoritative. Current main baseline: `b715be911bed53ef20c80eb12190700710035728`.
+
+### Candidate created
+
+- Open Draft PR #214: https://github.com/nivsuvorov-wq/Agency/pull/214.
+- Branch: `reconcile/ap01-calendar-showing-current-main-2026-12-25`; head `5e6763a5367818c97a8b630e8008bcce723ddf1c`.
+- Compare: 70 commits ahead / 1 behind; 58 changed paths; GitHub reported mergeable=false. The one-behind ancestry is the main documentation commit after branch creation; the latest Release Control and repository inventory text were copied onto the candidate, but ancestry is still behind. Do not treat file-content synchronization as a rebase.
+- 932 blobs in recursive candidate tree; tree is not truncated.
+
+### 58-path scope summary
+
+- Event Core: calendar/showing repositories, runtime composition, HTTP routes, authorization, Buyer Matching read/add safeguards, CRM interaction/task projection, attachment repository/scan recovery, deal-lifecycle boundary, timeline/task/catalogue scope and sparse migration runner.
+- Tests/acceptance source: calendar purchase/availability/idempotency/property contracts, showing feedback HTTP/repository/source fixtures, attachment concurrency/scan/repository tests, runtime/HTTP/authz tests, Buyer Matching cross-agent/inventory/evidence tests, migration-runner sparse-ledger fixtures, PostgreSQL acceptance harness and Local Admin UI/BFF contracts.
+- Local Admin: calendar workspace, BFF route allowlist and tests; Buyer Matching required-criteria/evidence display and held-showing guidance. Current-main privacy guidance for buyer notes was explicitly retained.
+- AP-01: six SQL files 028/029/030/032/033/035 added only under `sql/deferred/ap01/`; attachment/calendar preparation records and static audit documents added; migration registry proposal updated; migration runner audit receives the sparse filename-version contract.
+- Release Control and repository inventory files are synchronized from current main into the candidate; no separate RC authority was created.
+
+### Integration points deliberately preserved
+
+- #210 read policy/projection deltas are carried into `crm-http.mjs`, Buyer Matching repository projection, catalogue/task repositories and HTTP regression coverage. Buyer Matching read routes now require named `lead.read.assigned` / `lead.read.agency` actions; suggestion responses are bounded to consumed fields.
+- #211/#192 Buyer Matching shortlist-add eligibility is combined with #204's external-availability field: property, project and developer rows are locked and checked; UI distinguishes required criteria, evidence/confidence and held-showing prerequisite. Existing buyer-note privacy warning remains.
+- #212 sparse migration runner is carried alongside #204's AP-01 deferral tests. Active manifest remains 001–025; all six AP-01 files remain deferred.
+- #196 is not included; its unique event-level reaction/next-task slice and branch-only UI test remain separately preserved for G183 conflict reconciliation.
+
+Disposition: KEEP original #181–#187/#196/#201–#204/#209–#212 refs unchanged; KEEP Draft PR #214 as the consolidated current-main candidate. MERGE none. DELETE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. Next: reconcile #196 against #214, then review the complete candidate diff and resolve its one-commit ancestry gap before acceptance.
