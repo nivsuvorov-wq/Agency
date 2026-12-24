@@ -2711,3 +2711,18 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, backup/restore or deployment. No source, SQL, config, manifest, workflow, PR, branch, ref or provider resource changed. |
 | Next action | Continue §3C with the next unreviewed security/data lifecycle and workflow-operation documentation cluster. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (security identity and D-05 documents reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide file/document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Main SHA at start of this batch | `95b607d34f309a73347cad4fd5cdc8b00eaf0141`. |
+| Completed | Inventory §13.1G94: reconciled current security/identity document statuses, Argon2id/IdP/rate-limiter records, implementation catalog and source manifest auth lifecycle notes. Identity/session, D-04 and D-05 headers now reflect current owner decisions and product status. |
+| Key corrections | Native KEY OS employee accounts are the owner-approved first-slice model; no external IdP dependency. MFA is deferred for all roles. Login+CRM are source-mounted; logout and CSRF session restoration are not wired. D-05 explicitly lists manager-only purchase-only `lead.create`; 13 action keys are present. Named lead-read action keys remain unused by current GET handlers; PR #209 remains OPEN / DRAFT / UNMERGED. |
+| Specialist route documents | Caller matrix, route-scope trace and CRM route-role matrix remain historical and unchanged while RC-0.3 is DEFERRED BY OWNER. Current-source corrections are retained in inventory §§13.1G90–G94 and negative-test inventory §20; no route-hardening implementation or permission change was made. |
+| Acceptance | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migrations, bootstrap, backup/restore, S3, ClamAV or deployment. |
+| Next action | Continue §3C deployment/configuration, backup/restore, observability and operational-support source/document clusters; preserve historical proposals and distinguish design from provisioned/verified operations. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration, bootstrap, backup/restore drill, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
