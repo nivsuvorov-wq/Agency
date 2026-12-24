@@ -992,3 +992,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Documentation updated | AP00, AP01 and Phase A readiness historical snapshots now carry 2026-12-24 current-state addenda. Main implementation catalog and source manifest refreshed; manifest records 917 tracked files and current PR160/168 integration. PR consolidation register and branch inventory already carry merged status. |
 | Next action | Begin PR #160 commit-level purpose classification using Compare API, first 20 commits; then continue sequentially through all 336. After that, complete PR #168's 43 commit rows and reconcile any remaining file-level differences. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no PR merges/closures; no branch/ref deletion. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 1–20)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Current main before this documentation update | `40cffce88cdbdb64eaef00239bda969dab0bd5a7`. |
+| Completed | Added §13.1FO to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 Compare API positions 1–20 of 336. Inventory update commit: `25fe535498998d5d77dfca521a229471e83d8740`. |
+| Classification | All 20 commits are single-parent. Six result blobs remain exact on current main (positions 3, 11, 12, 16, 18, 19); seven are integrated/evolved (1, 2, 5, 6, 9, 17, 20); seven are transient workflow/debug steps later removed or reversed (4, 7, 8, 10, 13, 14, 15). No missing unique feature identified in this slice. |
+| Important technical findings | Native Argon2id dependency/adapter, PHC ordering compatibility, CI runtime matrix and migration 015 are present in current main. Temporary write-permission bootstrap workflows are not present. Final adapter keeps strict PHC output validation. Migration 015 is registered, not proven applied. |
+| Acceptance | Static commit and current-main blob/source inspection only. No tests, Actions, package installation, database, migration execution, runtime or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 21–40, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
