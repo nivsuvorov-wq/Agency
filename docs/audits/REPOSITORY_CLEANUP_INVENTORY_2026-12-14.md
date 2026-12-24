@@ -5579,3 +5579,53 @@ The current login runtime still requires explicit environment configuration: all
 - PostgreSQL acceptance and unit-test files are source artifacts only. No tests or Actions were run.
 
 **Next action:** continue PR #160 Compare API positions 81–100.
+
+
+## 13.1FQ. PR #160 commit-level purpose inventory — positions 41–60 of 336 (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API base `cc2896037fc4eaa385b1113c9f3d8b7511ffdbd5`, head `a89fae5b59904e1966e12a7aa82e78404bbfd518`; 336 commits total. This section covers Compare API positions 41–60, page 3 at `per_page=20`. All 20 commits are single-parent commits.
+
+**Current-main reference at source review:** `40cffce88cdbdb64eaef00239bda969dab0bd5a7`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 41 | `b8b9f3ed488e` | Adds fail-closed employee login service: credential verification, generic failures, rate limiter and session issuance. | Current login service exists with a later blob. | **KEEP — integrated/evolved.** |
+| 42 | `5f1904f58d22` | Adds service tests for login outcomes and session/credential behavior. | Current test file exists with a later blob. | **KEEP — integrated/evolved; NOT_RUN in this review.** |
+| 43 | `ddf3b7546013` | Composes the canonical login runtime over one PostgreSQL pool. | Current runtime exists with later additions, including explicit action authorization and deferred MFA behavior. | **KEEP — integrated/evolved.** |
+| 44 | `825e7e83ecff` | Prevents nested limiter/session configuration from overriding the canonical pool by placing `pool` last in dependency composition. | Current runtime evolved and retains the canonical-pool construction. | **KEEP — invariant preserved in evolved source.** |
+| 45 | `c3dfbb32a34e` | Initially adds a generic unit-test file for runtime composition. | The test file is removed at position 49; its test coverage is moved to the native runtime acceptance suite introduced at position 47, which is evolved on current main. | **KEEP AS HISTORICAL TEST REORGANIZATION; do not restore the removed duplicate suite.** |
+| 46 | `f43f4b11fc97` | Updates the employee-auth status document to record consolidated runtime composition. | Current document evolved, but retains stale historical claims that active `server.mjs` does not inject login/CRM handlers. | **KEEP — correct status document after complete auth/CRM source reconciliation.** |
+| 47 | `753a94b0c28b` | Moves native login-runtime composition coverage into a dedicated acceptance test. | Current acceptance file exists with later blob. | **KEEP — integrated/evolved acceptance source; NOT_RUN here.** |
+| 48 | `8083b6094d96` | Adds runtime acceptance to the explicit `test:argon2` command. | Current package metadata evolved; inspect current script before claiming the exact command remains unchanged. | **KEEP — integrated/evolved test-script history.** |
+| 49 | `87585af1ce17` | Removes the generic runtime test after moving the native-runtime check to acceptance. | Removed test file is absent from current main; the dedicated acceptance file remains. | **KEEP AS HISTORICAL CLEANUP; do not restore the removed test.** |
+| 50 | `efa661c7a2ca` | Adds bounded employee-login handler injection seam to HTTP server and a generated request ID. | Current HTTP server has a later blob with login/MFA body limits and route dispatch. | **KEEP — integrated/evolved.** |
+| 51 | `31b8e6cb203f` | Enforces login request-body size before JSON parsing. | Current HTTP server has evolved; this guard remains in its login route path. | **KEEP — invariant retained in evolved source.** |
+| 52 | `532606b0d209` | Changes wiring guard to assert the login route stays disabled in the active entrypoint at that historical point. | Current wiring test is evolved and now asserts the active server injects login and CRM handlers. | **KEEP AS HISTORICAL RELEASE-GATE TRANSITION; do not read this intermediate test as current behavior.** |
+| 53 | `10168d503bba` | Adds actual Node HTTP-boundary login acceptance coverage, including cookie and handler behavior. | Exact test blob remains on current main. | **KEEP — exact current-main blob; NOT_RUN in this review.** |
+| 54 | `28b391d73820` | Updates employee-auth status with actual HTTP login acceptance and green CI evidence. | Current document evolved but the historical section still contains outdated “not mounted” assertions. | **KEEP — preserve historical CI provenance, add current-state correction after source reconciliation.** |
+| 55 | `e44932bf21ac` | Adds immutable named first-slice action authorizer; separates role/action capability from SQL resource ownership. | Current `authz.mjs` is evolved. | **KEEP — integrated/evolved.** |
+| 56 | `d2a259279171` | Exposes the owner-approved action authorizer through the employee-auth runtime composition. | Current runtime evolved and exports `authorizeAction`. | **KEEP — integrated/evolved.** |
+| 57 | `e869ac699eb6` | Adds tests for the first-slice named action policy. | Current authz tests evolved. | **KEEP — integrated/evolved test source; NOT_RUN here.** |
+| 58 | `5143ee970d3c` | Adds acceptance assertions that D-05 action policy is part of the composed runtime. | Current runtime acceptance file evolved. | **KEEP — integrated/evolved acceptance source; NOT_RUN here.** |
+| 59 | `1725128faa26` | Adds first-slice CRM runtime composition from scoped lead/task/contact repositories and the CRM HTTP handler. | Current CRM runtime exists with later additions, including CRM command, assignment, manual lead, employee directory, catalogue and buyer-matching repositories. | **KEEP — integrated/evolved.** |
+| 60 | `88ad0594e754` | Adds Node HTTP-boundary tests for the composed CRM runtime and its authorization behavior. | Current test file exists with later blob. | **KEEP — integrated/evolved test source; NOT_RUN here.** |
+
+### Current-main reconciliation and corrected route state
+
+At source-review baseline `40cffce88cdbdb64eaef00239bda969dab0bd5a7`, all source paths from positions 41–60 are represented in current main except the generic runtime unit-test file deliberately removed at position 49. The dedicated runtime acceptance file remains and has evolved. Position 53's Node HTTP login test is an exact blob match; the other surviving source/test/docs files are later versions.
+
+The current `server.mjs` imports and composes `createEmployeeLoginRuntime()` and `createFirstSliceCrmRuntime()`, then injects `employeeLoginHandler: authRuntime.handleLoginRequest`, `employeeMfaHandler: authRuntime.handleMfaRequest`, and `crmHandler: crmRuntime.handleCrmRequest` into `createKeyHttpServer()`. The current `server-wiring.test.mjs` explicitly asserts these injections. Thus the old status document statements that login and CRM are not mounted are stale. The active MFA handler is deliberately a 404 `mfa_deferred` response; its injection is a compatibility seam, not an enabled MFA flow. Current `server.mjs` also logs that this is an internal product, not production-ready.
+
+The current runtime configuration reader requires explicit values for HTTPS Origins, Argon2 parameters, HMAC/rate-limit policy, session lifetimes and login body size; it provides no silent security defaults. The source review does not establish that production environment values are provisioned or that the server has been started.
+
+### Slice conclusion
+
+- Exact commit-result blob on current main: position **53**.
+- Integrated/evolved source, test or documentation: positions **41–44, 46–48, 50–52, 54–60**.
+- Historical test reorganization/removal: positions **45 and 49**.
+- No unique login/CRM source file from positions 41–60 is missing from current main.
+- The principal documentation defect remains the stale employee-auth status claims about route wiring. Preserve the document's top-level `INTERNAL_ONLY / NOT PRODUCTION APPROVED` boundary; update only the outdated integration facts after the remaining auth/CRM release gates are reconciled.
+
+**Acceptance boundary:** static commit metadata/diff, current-main tree/blob, manifest, runtime configuration, server entrypoint and wiring-test source inspection only. No tests, Actions, PostgreSQL, migration execution, browser, runtime startup, environment-secret inspection or deployment was performed. Historical CI run references were not rerun.
+
+**Next action:** continue PR #160 Compare API positions 61–80 in order, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the wider repository inventory.
