@@ -185,3 +185,18 @@ The journal response now includes `bank_movement_traceability`, scoped by the re
 ## 11. Tochka Bank candidate source boundary
 
 Tochka Bank is the likely first statement provider per owner indication, not yet a final provider approval. Its public API documents an asynchronous JSON statement flow with `Init Statement` followed by retrieval by `statementId`, `ReadStatements` permission, opening/closing balances, transactions in final `Ready` status, a 24-hour retrieval window, account-currency `amount`, RUB-converted `amountNat`, and credit/debit direction. The future adapter must preserve both amount fields and provider status, use account-currency amount for matching, and must not treat amountNat as an approved FX basis. The journal remains read-only. Payment creation/signing and payment execution permissions are explicitly excluded. See the bank statement design §16 for the source-specific implementation boundary and open owner confirmations.
+
+
+## Current-main availability correction — 2026-12-24
+
+The WP-0.4cb/cc sections above record implementation on a historical candidate branch/source snapshot. They must not be interpreted as an endpoint available on current `main`.
+
+Current-main verification:
+- `first-slice-crm-runtime.mjs` blob `c86e4663618bb48519ed4fb0397c5236093d2d3e` does not compose the finance read model/repository.
+- `crm-http.mjs` blob `78342539c6dfb989189b54251260a24f052ea433` contains no `/api/crm/finance/journal` route or finance route family.
+- Local Admin BFF `event-core-auth-proxy.mjs` blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` has no finance journal allowlist entry.
+- The current-main implementation catalog §4.8 classifies Finance Core as source/schema primitives not mounted; §4.11 classifies CFO Cockpit as isolated and not ledger-connected.
+
+**Corrected status:** journal API implementation described in WP-0.4cb/cc is candidate-branch provenance, not current-main source wiring. The journal contract remains useful design material, but the endpoint is NOT_MOUNTED / NOT_AVAILABLE on current main; its tests and PostgreSQL assertions are not current-main acceptance evidence. Do not connect a UI, claim a live financial journal, or use these historical routes as an implementation instruction without a separately authorized current-main integration plan.
+
+No finance route, BFF allowlist, UI, schema, migration, ledger or financial record was changed. No test, Actions, database, runtime, browser or deployment was executed.
