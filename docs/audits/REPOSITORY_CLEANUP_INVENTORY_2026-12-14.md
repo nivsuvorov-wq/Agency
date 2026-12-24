@@ -3965,3 +3965,43 @@ Current deferred migration 051 blob `e5922d5da6e366024b4fd6e0bc275b747c603a69` c
 **Batch result:** retain the fixed first-response and post-showing inbox signals as source-present, unaccepted capabilities. Do not create a task-overdue workflow, scheduler, external message or duplicate workflow engine for these read-time projections. No tests, Actions, runtime, browser, database, migration or deployment were executed.
 
 **Next chronological action:** classify global PR #151 commit positions 341–350 from Compare API page 3.
+
+
+### 13.1EA.1 — Current-main wiring correction for the PR151 showing slice
+
+**This cross-check supersedes any earlier batch wording that could be read as saying the entire PR151 showing implementation is wired in current main.** PR ancestry and a surviving file are not proof that every commit's source delta remains.
+
+| Current-main file | Blob SHA | Read-only finding |
+|---|---|---|
+| `src/crm-calendar-event-repository.mjs` | `da144e065b8901577fa36ec0d9f6fece8fc91e9c` | Showing purpose, responsible agent, attendance, property links and event-linked task/interaction lookups are present in this repository module. |
+| `src/crm-notification-repository.mjs` | `6f76191f4c27820c69f451bcbfe5a7267dca915b` | First-response SLA and showing completion/attendance/follow-up/no-show projections are present. These queries depend on schema columns from deferred migrations. |
+| `src/crm-repository.mjs` | `39028217b20dcda1c09f322b386bb96c74c72fc1` | No `calendarEventId` / event-linked interaction or recontact-task command path. |
+| `src/task-scope-repository.mjs` | `3f636b3876635db22982fa0a597e3a2db3e7e253` | No `calendar_event_id` task read projection. |
+| `src/crm-http.mjs` | `78342539c6dfb989189b54251260a24f052ea433` | No calendar-event route or showing command matchers. |
+| `src/first-slice-crm-runtime.mjs` | `c86e4663618bb48519ed4fb0397c5236093d2d3e` | No calendar repository composition/wiring. |
+| `src/authz.mjs` | `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72` | No `calendar.event.*` or recontact-task named actions. |
+
+Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the active migration tree remains 001–025. Consequently the showing feature is **PARTIAL_SOURCE / NOT_WIRED / NOT_RUNTIME_ACCEPTED**. The surviving calendar repository and notification projections are not an operable end-to-end feature. The event-linked reaction/task commands, route/action policy and active schema prerequisites must be reconciled as one bounded slice after the migration gate; do not activate migrations or claim delivery based on source presence alone.
+
+### 13.1EB — Buyer no-show recontact task design and partial source implementation (global PR #151 positions 341–350)
+
+**Scope:** Compare API page 3 positions 341–350. Ten consecutive single-parent commits. Review baseline main: `7f0c592ef8d5b35c8b1d854da11b118694c87807`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 341 | `0d1af7b044dbfa843e9280dab9cdd6e6a624a0e4` | Updates the roadmap with the query-driven post-showing follow-up slice. | KEEP — accurate as a design/roadmap record; database/runtime prerequisites remain deferred. |
+| 342 | `350b6228a942e2d5fb93383968db02456982c685` | Adds post-showing follow-up donor alignment. | KEEP — reuses calendar, interaction, task and notification primitives; no separate engine. |
+| 343 | `d6b0af2800399ed24a0c3faed3df93127ba09764` | Audits buyer-no-show recontact and identifies the missing event-specific task link. | KEEP — distinguishes buyer no-show from a real client interaction and from `other_not_held`. |
+| 344 | `672e4e3f8db5bda61adbeb0dfc3f9c2731cbf335` | Adds the proposed nullable task-to-calendar-event link and event-scoped task command to the roadmap. | KEEP AS DESIGN — not current-main implementation. |
+| 345 | `4d663682bf1d9bf08670eab325a3ae44767f92d0` | Records owner approval: every `buyer_no_show` requires a recontact task; event-time responsible agent owns first-slice creation. | KEEP — owner decision; no fixed delay or automatic client contact. |
+| 346 | `5269858177b69b0986b7c3de44703ddcf2d5b595` | Updates the roadmap for the approved recontact rule and migration 055. | KEEP — implementation order and constraints. |
+| 347 | `a6d8c027da8bca54e1a3462d6276a2562604f623` | Adds migration 055 for nullable interaction linkage plus event-linked recontact tasks. | KEEP / DEFERRED — current main stores it under `sql/deferred/pr151/055_crm_showing_recontact_tasks.sql`; it is not active. |
+| 348 | `a4ddd8673b873a9464dd73b5c92984787242fe23` | Adds event-linked task persistence and idempotency to the interaction/task command. | NOT PRESENT IN CURRENT MAIN — current `crm-repository.mjs` has no `calendarEventId` command path; preserve the PR commit as provenance. |
+| 349 | `269768cf6691505c4e8ec61d8d778b91fd086eff` | Adds `calendar_event_id` to the task read projection. | NOT PRESENT IN CURRENT MAIN — current `task-scope-repository.mjs` does not expose that field. |
+| 350 | `a89569d54a8705bfeda3a7d7c8d9adf72bd6c626` | Registers the responsible-agent no-show recontact task action. | NOT PRESENT IN CURRENT MAIN — current `authz.mjs` has no `calendar.event.recontact_task.create` action. |
+
+**Current-main source cross-check:** migration 055 is deferred; the current notification repository has a no-show follow-up projection that queries `key_tasks.calendar_event_id`, but the active task repository, interaction/task command and action policy do not expose the corresponding event-linked task creation/read path. The business decision is approved, and the migration plus branch implementation are preserved, but the end-to-end no-show recontact capability is NOT WIRED / NOT ACCEPTED in current main.
+
+**Batch result:** KEEP the owner rule and design/implementation provenance; KEEP migration 055 deferred; do not describe recontact task creation as delivered. The smallest reconciliation target is the current-main command/read/authz/runtime contract after the migration activation gate, not a new task aggregate.
+
+**Next chronological action:** classify global PR #151 commit positions 351–360 from Compare API page 3.
