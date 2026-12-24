@@ -769,3 +769,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 571–580 from Compare API page 57, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 24)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 571–580 in §13.1EY. Positions 561–570 are in §13.1EX; 551–560 in §13.1EW. |
+| Evidence examined | Compare API page 58 (`per_page=10`): ten consecutive single-parent commits. Read current-main S3 adapter/tests, attachment repository scan tests, OOXML validator, attachment architecture doc and donor-audit tree presence. |
+| Changes made | Added per-commit dispositions and ETag/OOXML/concurrency reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EY. No code, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Verification | Conditional promotion/ETag race checks and corrected OOXML validation are present. Current pipeline concurrency is one; two-concurrent test is superseded. Current architecture doc distinguishes candidate source from missing main runtime/HTTP/UI/schema/dependencies. Donor audit remains absent. |
+| Blockers / decisions | Preserve one-scan cap and fail-closed object promotion. No production acceptance. Continue sequentially. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment. Positions 581–717 remain. |
+| Next action | Inventory global PR #151 commit positions 581–590 from Compare API page 59, then continue sequentially through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
