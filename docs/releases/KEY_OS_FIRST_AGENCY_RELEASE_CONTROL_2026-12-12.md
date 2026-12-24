@@ -893,3 +893,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source, diff and tree inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 611–620 from Compare API page 61, then continue sequentially through 717. Separately reconcile duplicate inventory headings and stale checkpoint ordering without losing evidence. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 25)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 571–580 in §13.1EY. Positions 561–570 are in §13.1EX. |
+| Evidence examined | Compare API page 57; all ten commit diffs; current-main attachment repository, S3 adapter, scanner, source-contract/unit tests and deferred migration 058 path. |
+| Changes made | Added §13.1EY to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Current main has active-scan deletion protection, one-scan full pipeline cap and ETag-bound validation/read/promotion. Donor concurrency limits 2/4 are superseded. Current-main crm-attachment-scan-gate.test.mjs has two static defects: migration path points to absent active-root file, and promoteObject regex omits sourceETag. |
+| Dispositions | Keep current-main safety controls and tests; reject higher concurrency; record source-contract test repairs for later authorized implementation. |
+| Verification | Static source/diff inspection only. No tests, Actions, S3, PostgreSQL, migrations, browser or runtime was run. |
+| Next action | Inventory global PR #151 positions 581–590 from Compare API page 58, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
