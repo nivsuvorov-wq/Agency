@@ -94,3 +94,13 @@ D-01 is owner-approved: Event Core is the sole CRM backend/API/persistence owner
 - No task visibility or status-transition policy selected.
 - No admin/operations client-data permission granted.
 - No production data accessed or changed.
+
+
+## Current-main route/status precedence — 2026-12-24 (G161)
+
+This report is a dated source audit of the isolated PR #55 integration-audit branch, not a current-main route inventory. Its statements that the handler factory is unmounted and that interaction/assignment have no HTTP routes are historical and superseded by later current-main composition.
+
+- Current main composes the first-slice CRM HTTP runtime. Manager lead-assignment preview/command is mounted and BFF-allowlisted; generic lead interaction + next-task is exposed through the current interaction command. These routes do not establish complete policy acceptance.
+- Current main has no dedicated lead status-transition route/UI. Contact detail remains Event-Core-only and agent-scoped through an assigned lead; no Local Admin contact workspace/BFF is mounted. Named action-policy traceability gaps remain in the current authorization route-scope trace.
+- The report's manager-scope, task-read, shared-contact, D-03/D-04/D-05 and CSRF/Origin findings remain useful historical/design questions only where they are still open in current decision and security registers. Do not copy its old handler table as current routing truth.
+- **Disposition: KEEP** as dated authorization provenance. Current source/wiring comes from Implementation Catalog; current open policy gates come from Release Control and the authorization matrix. No permission, route, source or test was changed/run by this notice.
