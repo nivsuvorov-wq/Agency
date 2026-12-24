@@ -5436,3 +5436,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Verification:** static commit/diff/current-main source/document/live-PR metadata inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
 
 **Next chronological action:** inventory global PR #151 positions 691–700 from Compare API page 69, then continue sequentially through 717.
+
+
+## 13.1FJ. Canonical Compare API page mapping — verified PR #151 positions 631–690
+
+**Purpose:** resolve conflicting page-to-position statements and repeated/mislabelled §13.1F* headings. This section is the controlling index for the final PR #151 sequence; older checkpoints and repeated tables remain historical evidence and must not be counted as additional commits.
+
+**Verification method:** fetched the GitHub Compare API independently for each page 63–68 using the same exact base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 head 1fa2084685d6b5cb7eb2436139e1cf3542be9880, and per_page=10. Compared all ten ordered SHA values returned for each page.
+
+| Compare API page | Global positions | First SHA | Last SHA | Canonical inventory batch |
+|---:|---|---|---|---|
+| 63 | 631–640 | 199cb63 | e23d2c8 | §13.1FE |
+| 64 | 641–650 | b22a91a | ed4fd1b | §13.1FF |
+| 65 | 651–660 | c76a481 | 609061b | §13.1FG |
+| 66 | 661–670 | b0e60c1 | 036a8ea | §13.1FH |
+| 67 | 671–680 | f782824 | 5e87b67 | §13.1FI |
+| 68 | 681–690 | 5507b96 | 170a0fb | Next batch |
+
+**Correction to prior Release Control entries:** later checkpoints stating page 65 = 641–650, page 66 = 651–660, page 67 = 661–670 and page 68 = 671–680 are incorrect by one page. They are superseded by this verified map. The correct mapping is page 64 = 641–650, page 65 = 651–660, page 66 = 661–670, page 67 = 671–680 and page 68 = 681–690. Page 63 = 631–640.
+
+### Duplicate and mislabelled section handling
+
+- Use the SHA range above as the identity of a batch; a repeated heading or matching table is not a new batch.
+- Canonical batches are identified by their first SHA: §13.1FE begins 199cb63; §13.1FF begins b22a91a; §13.1FG begins c76a481; §13.1FH begins b0e60c1; §13.1FI begins f782824.
+- The §13.1FG block that begins c76a481 but labels the range 641–650 is a mislabelled duplicate of positions 651–660, not a second 641–650 batch.
+- The §13.1FH block that begins b0e60c1 but labels the range 651–660 is a mislabelled duplicate of positions 661–670, not a second 651–660 batch.
+- Repeated §13.1FH and §13.1FI tables for the same SHA ranges are duplicate drafts. Preserve them for now; use the latest full source/diff comparison for each SHA range as the canonical disposition. A later documentation-consistency pass must reconcile duplicate headings and stale checkpoint records without deleting evidence before dependency/provenance checks.
+- No inventory totals or commit counts may be increased by counting any duplicate table a second time.
+
+**Current continuation point:** positions 671–680 are complete (page 67, first SHA f782824, last SHA 5e87b67). The next and only next chronological batch is positions 681–690 from page 68, first SHA 5507b96, last SHA 170a0fb.
+
+**Verification:** static Compare API pagination and document-index comparison only. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment was run. No source code or configuration was changed.
