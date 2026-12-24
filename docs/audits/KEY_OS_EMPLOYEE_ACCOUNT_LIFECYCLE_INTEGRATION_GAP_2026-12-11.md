@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-11  
 **Status:** repository/service primitives exist; authenticated HTTP and UI lifecycle are not composed  
-**Release:** `INTERNAL_ONLY`
+**Current repository/product status (2026-12-24):** `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The original `INTERNAL_ONLY` release label describes the 2026-12-11 snapshot and is historical.
 
 ## Executive finding
 
