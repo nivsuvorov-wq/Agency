@@ -9456,7 +9456,7 @@ Relevant source identities re-fetched: CFO snapshot parser `a33bda3d18fdb08828a3
 
 **Acceptance boundary:** static source/README review only. No tests, parser invocation, bank API, S3, storage, network, database, migration, import, export, payment, reconciliation or deployment.
 
-## 13.1G128. Legacy lead assignee field, assignment migration and external-consumer compatibility — current-main reconciliation (2026-12-24)
+## 13.1G130. Legacy lead assignee field, assignment migration and external-consumer compatibility — current-main reconciliation (2026-12-24)
 
 **Scope:** reconcile `responsible_id` schema/preflight/backfill, `responsible_user_id` application readers/writers, active migration 017, assignment runtime/HTTP/BFF wiring, stale schema/assignment inventories and Issue #45 external evidence. Static source/document review only.
 
