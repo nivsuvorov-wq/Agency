@@ -135,3 +135,10 @@ The worker and scheduler are separate processes. Their deployment, supervision, 
 ## 8. Safe use of this inventory
 
 This inventory is for planning a synthetic staging configuration. It is not a ready-to-copy `.env`, does not select security policy values, and does not authorize deployment, production migrations, public exposure or real client/employee PII. Keep the product `INTERNAL_ONLY` until the release gates and separate owner approval are complete.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This inventory remains a source-derived configuration contract, not a deployment approval or ready-to-copy environment file. The current repository/product labels are `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; historical `INTERNAL_ONLY` wording below describes the earlier release boundary and does not describe repository visibility. Employee login and CRM handlers are now composed/mounted in the internal Event Core candidate, but this is source wiring only—not runtime, HTTP, PostgreSQL, security or production acceptance.
+
+The listed configuration names and validation rules remain source-derived requirements. Their presence in `.env.example` does not mean production values have been selected or provisioned. Argon2id parameters, login throttling policy, session lifetimes, exact HTTPS Origin allowlist, TLS termination/proxy trust, secret provisioning/rotation, monitoring, backups and incident response remain open for target-environment review. The separate worker and scheduler remain separate operational processes without accepted supervision/health/alerting. Do not expose publicly, process real client/employee data or deploy based on this document.
