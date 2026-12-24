@@ -718,3 +718,16 @@ The manual CRM intake contract was changed in the same branch:
 Source tests were updated for purchase-only ingress, seller/rental rejection, server-owned initial status and request_type projection. These tests have not been executed because the available GitHub Actions jobs did not start and no local Node/PostgreSQL runtime is connected in this work session.
 
 This records the owner's direction for the bounded first-release implementation; it does not authorize applying migrations. The canonical runner/manifest, checksum ledger, preflight and disposable PostgreSQL acceptance gates remain open.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This AP-01 document remains a historical design/provenance proposal, not the current migration runner or an authorization to apply SQL. Its 2026-12-13 statements that no manifest-backed runner exists and that the PR #168 catalogue migration is only a donor collision are superseded by current main.
+
+- PR #160 and PR #168 are CLOSED / MERGED through octopus merge b6681b8cfafb1d1744c2ad120d2dc7727b3cf848; current main is a descendant.
+- Current main has a canonical contiguous migrations.manifest.json sequence 001–025, including 020_crm_history_integrity.sql and 023_real_estate_catalog.sql. The PR #168 file 020_real_estate_catalog.sql is not in the active SQL root; its catalogue schema was reconciled under 023. The standalone PR #168 MIGRATION_REGISTRY.md was not adopted.
+- Current main contains src/migration-runner.mjs and npm run migrate. The runner requires a dedicated DATABASE_MIGRATION_URL and migration role, explicit confirmation, a non-production environment/target, role separation from the runtime account, no superuser/CREATEDB/CREATEROLE privileges, contiguous manifest order and checksum/history consistency; migrations are applied transactionally.
+- A PostgreSQL 16 migration-runner acceptance script and unit tests are present. They have not been executed. The runner is not evidence that any migration has been applied.
+- Migration 023 is registered in the current manifest, but its applied status is unknown. Before any database action, reconcile the target database's actual migration ledger and checksums; do not infer application from file or manifest presence.
+- No migration, database, test, Actions, runtime, browser or deployment operation was performed during this reconciliation.
+- This addendum supersedes only the proposal's current-state claims. The historical collision analysis, original donor filenames and blob provenance remain useful and must be preserved.
