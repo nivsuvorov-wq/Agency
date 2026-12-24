@@ -1679,3 +1679,19 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only update to this Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, PR, branch or ref was changed. |
 | Next action | Continue with PR #9's exact 26-commit sequence; distinguish its unique source/docs from duplicated PR #8 history and branch-scoped write workflow before final disposition. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 671–680)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation against current main; PR #151 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `2895322e31ca7d63ace011ef8e5f83859e27be6e`. |
+| Completed | Added §13.1G10 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #151 positions 671–680 of 717. |
+| Commit classification | Ten one-parent commits, all with changed files. No exact same-path blobs; current files are evolved or donor-only docs are absent. |
+| Source finding | Candidate deal-lifecycle module retains future signed-date rejection with five-minute clock-skew allowance; test source evolved but NOT_RUN. Module is not composed by first-slice runtime; CRM HTTP has no lifecycle routes; migrations 026/056/060 remain deferred. |
+| Business boundary | Developer legal team owns legal preparation/validation/registration. ClamAV is technical malware scanning, not legal approval. Manager attachment review is optional and not a prerequisite for the signed milestone. |
+| Acceptance | Static Compare API, commit/diff, parent, current-main source, migration and docs inspection only. No tests, Actions, DB, migrations, runtime, browser, S3, ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #151 Compare API positions 681–690, then sequentially. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
