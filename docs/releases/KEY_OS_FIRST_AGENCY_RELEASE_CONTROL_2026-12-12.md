@@ -1090,3 +1090,20 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 641–650 from Compare API page 65, using §13.1FC mapping. Continue through 717 without restarting prior audits. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 31)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 631–640 in §13.1FF. Positions 621–630 are in §13.1FE; positions 611–620 are in the first §13.1FD block. |
+| Position-mapping correction | The second block previously headed “§13.1FD … positions 621–630” repeats the exact SHA sequence already classified in §13.1FD as positions 611–620. It is now explicitly marked as a superseded duplicate, not a second batch. Use §13.1FE for the verified 621–630 sequence and §13.1FF for 631–640. |
+| Evidence examined | Compare API page 64; all ten commit diffs; current-main OOXML validator/tests, deal-lifecycle repository/tests, files-and-attachments architecture contract, Local Admin app and auth proxy. |
+| Changes made | Added §13.1FF to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`; marked the duplicate §13.1FD block as superseded. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Positions 631–632 are already present in current-main OOXML validation/test source. Position 636's ETag-bound promotion contract is already documented in main. Position 633 is a valid donor UI response-shape correction but no attachment UI exists in current main. Position 635 and position 640 repeat the rejected mandatory manager-review signing gate. Candidate UI/proxy claims in 634 and 637–640 are not current-main integration evidence. |
+| Dispositions | Keep existing OOXML hardening/tests; retain donor UI fix/docs as provenance only; preserve ETag contract as already reconciled; reject mandatory manager-review signing semantics; keep attachment UI/routes donor-only until separately authorized and integrated. |
+| Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, browser, API runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 641–650 from Compare API page 65, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
