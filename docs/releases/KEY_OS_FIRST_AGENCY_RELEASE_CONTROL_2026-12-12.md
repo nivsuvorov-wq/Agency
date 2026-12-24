@@ -4618,3 +4618,8 @@ The #213 candidate retains the calendar-required shortlist `property_id`, named 
 | Next active item | Reconcile the remaining original open donors against #213/main: #209 read-policy branch, #192 Buyer Matching hardening branch and #180 sparse-ledger branch are now superseded by code carried into #213. Confirm their residual deltas are empty or documented, then move to the remaining independent open PR families outside this AP-01 chain. Keep original branches intact; no merge/delete. |
 
 G184 selects #213 as the sole current-main AP-01 candidate and removes duplicate open integration paths (#210–#212 and #214) without deleting their branches. #196 is confirmed superseded by #187 and remains closed. The repository is not fully synchronized: original donor PRs and the other open feature branches still require reconciliation.
+
+
+### G183 final synchronization snapshot — 2026-12-25
+
+At main `b6d3cc6bcb2ed9088bf10081ab6349ed1de353e9`, the sole active candidate is Draft PR #213, head `a53a111b57e5e94a8af9688d927afc48ff50562c`. Comparing main to that candidate returned **9 commits ahead / 0 behind / 57 changed paths**. The branch includes the G183 main checkpoint and preserves current Release Control/archive content. PR #214 and PR #196 are closed as superseded; both branches remain preserved. No tests, SQL or database operations were run. Any subsequent main-only Release Control update may put the Draft one documentation commit behind; this is not source acceptance or a reason to merge.

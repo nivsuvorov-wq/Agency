@@ -10559,3 +10559,13 @@ Release Control §G184 is authoritative.
 - Closed historical superseded donors #185, #191, #193–#195, #197–#200 and #203 remain closed; no branches deleted.
 
 Disposition: KEEP #213 as canonical Draft candidate; KEEP original donor branches for provenance; CLOSE only duplicate reconstructed PRs #210–#212/#214 and superseded #196; DELETE none; MERGE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
+
+
+### 13.1G183 final synchronization snapshot — 2026-12-25
+
+- Main checkpoint at record: `b6d3cc6bcb2ed9088bf10081ab6349ed1de353e9`.
+- Sole active candidate: Draft PR #213, branch `reconcile/ap01-stack-current-main-2026-12-25-g182`, head `a53a111b57e5e94a8af9688d927afc48ff50562c`.
+- Compare at record: 9 commits ahead / 0 behind / 57 changed paths.
+- PR #214 and PR #196 closed as superseded; branches preserved.
+- Current Release Control and archive are present in the candidate. Active manifest remains 001–025; AP-01 SQL remains deferred.
+- No tests, Actions, PostgreSQL, SQL, runtime or browser acceptance executed. PR #213 remains Draft.
