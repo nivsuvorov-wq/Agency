@@ -481,3 +481,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Signed-contract confirmation is not wired end-to-end. Do not apply migrations or claim API acceptance. The manual V1 decision is already embedded in the design/roadmap; standalone scope-correction file is missing. No tests, Actions, runtime, browser, database or deployment. Positions 411–717 remain. |
 | Next action | Inventory global PR #151 commit positions 411–420 from Compare API page 5, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 8)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 411–420 in §13.1EI. Positions 401–410 are in §13.1EH; positions 391–400 in §13.1EG. |
+| Evidence examined | Compare API page 5 positions 411–420: ten consecutive single-parent commits. Read current-main signed-contract design/roadmap, deal lifecycle repository, CRM HTTP, Local Admin UI, authorization policy and HTTP/PostgreSQL/authz test sources. |
+| Changes made | Added per-commit dispositions and manual-V1/source-wiring reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EI. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Manual V1 and AI deferral are present in current design/roadmap. Manager role check exists in lifecycle repository, but named action registration, runtime callback, HTTP route/payload, Local Admin lifecycle UI and associated tests are absent from current-main candidate source. Migrations 056/060 remain deferred. |
+| Blockers / decisions | Signed-contract confirmation remains NOT ACCEPTED end-to-end. Do not re-enable AI or expose generic contract_signed selection. No tests, Actions, runtime, browser, database or deployment. Positions 421–717 remain. |
+| Next action | Inventory global PR #151 commit positions 421–430 from Compare API page 5, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
