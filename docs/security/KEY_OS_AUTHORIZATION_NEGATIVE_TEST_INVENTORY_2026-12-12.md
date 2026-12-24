@@ -1232,3 +1232,16 @@ Any historical `INTERNAL_ONLY / NOT_RELEASE_READY` wording in earlier sections i
 The earlier statements that manager global search is an agency-wide active read path and that the UI renders global-search results are historical source/feature-branch findings. Current main has no active search route: repository not composed, Event Core HTTP does not dispatch `/api/crm/search`, BFF does not allowlist it, and current app.js has no authenticated search caller. Search is SOURCE_ONLY / NOT_MOUNTED / NOT_ACCEPTED; do not write route-negative tests as if a current route exists until an owner-approved activation plan exists.
 
 The dormant repository itself is not policy-ready: manager mode removes CRM row predicates across contacts/tasks/interactions/deals and would expose fields outside current manager scope; interaction subtitles include free-text notes; developer phone/email match predicates create a FIELD-05 discovery side channel. Agent predicates are present in source but unaccepted. The interaction test file expects UI result-label/navigation patterns absent from current app.js. Keep this as a source-contract mismatch and pre-activation blocker, not as a test result or live exposure. No source/action grant changed; no tests run.
+
+
+## Current-main route and owner-action status correction — 2026-12-24 (G174)
+
+This addendum supersedes earlier §8–§18 statements that assignment POST was absent, interaction POST was absent, or Buyer Matching write actions remained only proposed. Those statements describe earlier snapshots and conflict with current main.
+
+- Current Event Core crm-http implements assignment GET/POST and interaction POST. Current Local Admin BFF allowlist explicitly forwards assignment GET/POST and interaction POST; event-core-auth-proxy.test.mjs asserts the assignment POST and interaction POST forwarding paths. Current app.js calls these routes.
+- Assignment commit is manager-only and uses approved lead.assign/reassign action, CSRF/mutation integrity, lead/task version and recipient checks in the transaction-owning assignment runtime/repository. Interaction POST is agent-only on a currently assigned lead and checks interaction.record_and_followup plus CSRF before the atomic interaction/next-task/audit command. There is no interaction GET/read route.
+- PR #178 owner-accepted buyer_requirement.update, buyer_shortlist.add and buyer_shortlist.update for agent/manager with agent assigned-purchase-lead and manager agency-wide purchase-lead scope. The current action map, Event Core routes, BFF allowlist and UI calls are present. Runtime/PostgreSQL/browser acceptance remains NOT_RUN. Buyer Matching GET still has no dedicated named read action; that separate G170 gap remains.
+- The current BFF auth allowlist remains POST login only; MFA endpoints are 404/deferred and logout is not mounted. The UI's hidden MFA panels and MFA footnote are unreachable scaffolding; password login immediately establishes the normal session.
+- Keep all older negative-test specifications as historical evidence, but classify the assignment/interaction absence claims and pre-PR178 Buyer Matching policy as superseded. Do not treat source/BFF tests as runtime acceptance.
+
+No route, policy, permission, test, source or UI changed. No tests, Actions, HTTP, database or browser acceptance was run.
