@@ -9885,3 +9885,18 @@ No Actions, Node/npm, install, Docker, PostgreSQL, test, runtime, browser, secre
 - INTERNAL_ONLY labels in spike docs describe isolated proof scope, not repository visibility (PUBLIC) or product status (INTERNAL_PRODUCT / NOT_PRODUCTION_READY).
 - Disposition: KEEP all 12 release files, 36 spike files and 29 archive files; UPDATE status addenda only. No merge, delete, runtime promotion, test, Actions, database or deployment.
 
+
+
+## 13.1G162 — Candidate operational scripts and migration safety (2026-12-24)
+
+Release Control §13.1G162 is the authoritative work-order record. Static review used current-main tree baseline 12a55b67c3f1d1bce8b0b370aa249636bf92bae4 (complete tree; 559 candidate files).
+
+- KEEP the baseline helper and historical V46.8 builder as provenance. scripts/verify-baselines.sh runs npm tests/build and overwrites tracked evidence output files; apps/event-core/build/build.py writes a generated prototype bundle. Neither was run.
+- KEEP the first-manager bootstrap script, but treat it as a consequential local-only DB write requiring TTY, hidden password and exact confirmation. It was not executed.
+- Canonical Event Core migration entry point is package command migrate → src/migration-runner.mjs, consuming the 25-entry 001–025 JSON manifest. Applied DB state remains UNKNOWN / NOT VERIFIED.
+- scripts/migrate-event-core.mjs is an unreferenced legacy alternative with a separate migration history table and env contract; keep pending provenance/dependency review and do not invoke alongside the canonical runner.
+- test:migrations:postgres harness is stale: it hardcodes 23 rows / 001–023 while the active manifest has 25 entries / 001–025. No tests/Actions or DB connection was attempted.
+- Local Admin launchers start a loopback UI/BFF or synthetic Local JSON demo. Its db:migrate:internal package command bypasses the wrapper's loopback/database-name guard: the underlying draft migrator itself checks only KEY_ALLOW_INTERNAL_MIGRATIONS=1 and KEY_DATABASE_URL before connecting. Do not execute it; these two Local Admin draft migrations are not Event Core schema.
+- Local Admin PostgreSQL wrapper creates and removes temporary failure-injection SQL/triggers and applies draft migrations; rollback assertion scripts query DB state. KEEP as isolated test helpers, but do not run in this inventory. verify-artifact.sh is a local artifact/checksum helper.
+- Disposition: KEEP all reviewed helpers; document the Local Admin migrator safety gap and stale Event Core migration acceptance harness. POSTPONE legacy script deletion. No source, package, SQL, config, workflow, artifact, test or database changed.
+
