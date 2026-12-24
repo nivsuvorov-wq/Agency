@@ -3246,3 +3246,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No bank/provider, storage, database, migration, tests, Actions, runtime, browser, payment, payout or deployment. No source, schema, route, UI, ledger, metric, policy, credential, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the remaining analytics/KPI and marketing governance documents, ensuring historical candidate route/metric claims remain distinct from current-main implementation and owner-approved metric policy. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (KPI, marketing and automation branch provenance reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G120: KPI/marketing/automation trace and Topnlab domain-workflow audit reconciled against current-main source composition. |
+| KPI / marketing | Feature-branch KPI plans, marketing spend/analytics and workflow routes are historical source provenance; current main does not mount these route/UI families. |
+| Source fixes / tests | KPI idempotency and marketing decimal-validation fixes remain branch provenance; tests authored but NOT_RUN. No CI/Actions or runtime acceptance. |
+| Metric governance | Cohort maturity, ownership-at-event, booking/signed/completed semantics, qualification/loss reasons, KPI target governance, campaign attribution and ROMI denominator/source policy remain unresolved. No ranking, target or automated action approved. |
+| Updated documents | KPI/marketing/automation trace commit `138f7a90e3fb3459fbf6ef9164385e1f9eb6796d`; Topnlab gap audit commit `449bc00116f8169726c6cfe91e930c42ce68b5bd`. Both re-fetched and verified. |
+| Updated inventory | §13.1G120; commit `b09400848a0f8cccbfca606a7ee07e00fcf889e6`; blob `760c6acc20215f1411d871343c5559724494fcbb`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, database, migration, campaign, bank, payment, financial data or deployment. No source, schema, route, BFF, UI, KPI target, scoring rule, policy, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the next unreconciled operational/source-of-truth artifacts. Reconcile workflow/automation and notifications documentation against the current queue, worker and scheduler entrypoints, registry and active server/BFF composition; do not infer execution from repository presence. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
