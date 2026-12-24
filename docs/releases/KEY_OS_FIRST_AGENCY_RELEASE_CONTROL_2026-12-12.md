@@ -2081,3 +2081,20 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
 | Next action | Continue with PR #60 and subsequent ascending PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #59 complete: 6/6 commits)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory/reconciliation against current main; merged PR #59 voice response bounds and immutable CI artifact model. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `45c9cde1c92f5796e73b68f7bed98b3419fec62f`. |
+| Completed | Added §13.1G17 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying all six PR #59 commits and the five-path final diff. |
+| PR #59 | MERGED at `62c86f451549712b0fe45a38bd4fb4b387431375`; 6 single-parent commits; merge commit is an ancestor of current main. |
+| Current-main state | Exact voice source and test blobs retained; README, workflow and status docs evolved. Provider JSON capped at 64 KiB; process-local limiter bounded at 10,000 principals; 45-second default timeout. Current CI creates deterministic per-commit source ZIP artifacts (30-day retention) and treats versioned archives as immutable historical snapshots. |
+| Remaining limitation | Rate limiting is process-local, not distributed; browser/device HTTPS acceptance and production gateway quotas remain open. |
+| Historical CI evidence | PR #59 run `41246025122` SUCCESS 12/12; later current-main run `41246338819` SUCCESS 12/12. No tests or Actions were run in this review. |
+| Acceptance | Static PR/Compare API, commit ancestry, source/test/workflow/README/status inspection only. No tests, Actions, package installation, database, migration, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
+| Next action | Continue with PR #60, then proceed ascending through subsequent PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
