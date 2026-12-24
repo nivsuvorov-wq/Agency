@@ -1,8 +1,8 @@
 # KEY OS — актуальный каталог реализации main
 
-**Срез:** 2026-12-14  
+**Срез:** 2026-12-24 (source-status refresh; filename retained for provenance)  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — baseline реализации, зафиксированный Release Control. **Repository inventory snapshot:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` (915 tracked files / 250 docs); это более поздний срез дерева после repository stabilization. Последующие commits `594ede95b4df0313641e1ae24993a8e6764dcdd8` и текущие documentation-only updates не меняют application-source baseline. Buyer Matching PR #178 merged; hardening PR #192 — Draft candidate. Тесты и runtime acceptance не считаются выполненными.  
+**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — baseline реализации, зафиксированный Release Control. **Repository inventory snapshot:** `61335b66846b5f31e3b340d62eecc0e7f08200ed` (917 tracked files / 252 docs); это текущий проверенный срез дерева. Последующие main commits — documentation-only и не меняют application-source baseline. Buyer Matching PR #178 merged; hardening PR #192 — Draft candidate. Тесты и runtime acceptance не считаются выполненными.  
 **Статус репозитория:** `PUBLIC`. **Статус продукта:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` — внутренняя система; production acceptance не подтверждён, реальные клиентские данные не разрешены.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
@@ -40,7 +40,7 @@
 
 ## 2. Что находится в main
 
-**Два разных среза, не противоречие:** application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` содержал 911 tracked files (`truncated=false`). Более поздний repository-stabilization snapshot `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19` содержит 915 tracked files и 250 docs; этот прирост/сокращение относится к последующей repository cleanup/documentation reconciliation, а не к новому application feature baseline.
+**Два разных среза, не противоречие:** application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` содержал 911 tracked files (`truncated=false`). Более поздний repository-stabilization snapshot `61335b66846b5f31e3b340d62eecc0e7f08200ed` содержит 917 tracked files и 252 docs; этот прирост относится к repository cleanup/documentation reconciliation, а не к новому application feature baseline.
 
 | Зона | Файлов | Как трактовать |
 |---|---:|---|
@@ -148,7 +148,7 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 **PARTIAL SOURCE / NOT MOUNTED**
 
-Есть `deal-repository.mjs`, `deal-lifecycle-repository.mjs`, `deal-document-register-repository.mjs` и базовая таблица сделок из migration `011_crm_deals.sql`. При этом deal lifecycle/document modules не подключены к `first-slice-crm-runtime.mjs` или CRM HTTP routes; в активном migration manifest нет полного набора donor lifecycle/document migrations.
+Есть `deal-repository.mjs`, `deal-lifecycle-repository.mjs`, `deal-document-register-repository.mjs` и базовая таблица сделок из migration `011_crm_deals.sql`. При этом deal lifecycle/document modules не подключены к `first-slice-crm-runtime.mjs` или CRM HTTP routes; в активном migration manifest нет полного набора donor lifecycle/document migrations. На 2026-12-24 `deal-lifecycle-repository.mjs` и его unit test присутствуют в main (источник из истории PR #151), но migration 061 сохранена только в `sql/deferred/pr151/`; Local Admin UI handoff из PR #151 в main не интегрирован. Это source presence, не рабочий handoff workflow.
 
 Нельзя считать реализованными: developer booking confirmation, one-deal-per-booking, immutable booked-agent snapshot, signed-contract → `won`, document handoff и lifecycle transitions. Не писать их с нуля до проверки существующих modules и миграций.
 
@@ -185,7 +185,7 @@ Local Admin содержит UI каталога. PR #175 добавил `/api/c
 
 **Банковский импорт:** `tochka-bank-statement-adapter.mjs`, `tochka-statement-archive-storage.mjs`, `tochka-statement-import-pipeline.mjs` и registry contracts присутствуют в исходниках. Подключение к реальному банку, credentials, operational import, reconciliation и acceptance не подтверждены. Не считать это работающей банковской интеграцией.
 
-**Вложения:** `crm-attachment-repository.mjs`, storage/scanner/ClamAV/S3 modules присутствуют; user-facing route, полноценный BFF workflow, storage deployment, retention и security acceptance не подтверждены. Их SQL находится среди deferred migration packages, а не в активном manifest 001–023.
+**Вложения:** `crm-attachment-repository.mjs`, storage/scanner/ClamAV/S3 modules присутствуют; user-facing route, полноценный BFF workflow, storage deployment, retention и security acceptance не подтверждены. Их SQL находится среди deferred migration packages, а не в активном manifest 001–025.
 
 **Local Admin:** `src/repositories/postgres-repository.mjs` присутствует, но текущий `src/server.mjs` в demo mode создаёт `LocalJsonRepository`, а в Event Core proxy mode отключает demo API. Не превращать Local Admin в параллельный canonical backend.
 
