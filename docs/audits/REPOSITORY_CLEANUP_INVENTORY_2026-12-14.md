@@ -9931,3 +9931,12 @@ Release Control §13.1G162 is the authoritative work-order record. Static review
 - Timeout/retry logs are partial historical captures. Candidate README now records evidence scope and prohibits rerunning/overwriting as part of inventory.
 - Disposition: KEEP all evidence and manifest files; no regeneration, deletion, test, Actions, package installation, database, build or deployment.
 
+
+
+## 13.1G165 — Exact recursive tree and Source Manifest count reconciliation (2026-12-24)
+
+- Complete recursive Git tree at main eed6b01ac111b137192d99faffe593ad78affed0: 917 blobs, candidate 559, docs 252 (audits 44), archive 29, spikes 36, releases/internal 12, .github 8, root files 8. Candidate subcounts: Event Core 465, Local Admin 74, server source 130, server tests 147, server SQL 100, Local Admin source 8 and tests 20.
+- All counts match the dated Source Manifest, although its audited_commit is the earlier snapshot 29241533427ff03d88a3906ab22f3d7b5ca5c465. README and docs/INDEX already clarify the snapshot boundary; no manifest rewrite required.
+- Active migration manifest contains 25 unique contiguous entries and every referenced SQL file exists. No database application/acceptance is inferred.
+- Disposition: KEEP counts and historical manifest provenance; no code, SQL, database, test or deployment change.
+
