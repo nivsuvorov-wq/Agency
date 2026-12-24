@@ -432,3 +432,16 @@ Infrastructure portability design (containers, standard PostgreSQL/migrations, S
 ### Current-main lead assignment and legacy assignee status — 2026-12-24 (G128)
 
 Migration 017 is active in manifest 001–025 and provides assignment versions, lead/task assignment history and command receipts. The first-slice runtime composes the manager assignment runtime; CRM HTTP and Local Admin BFF expose the assignment preview/command path. The command updates `responsible_user_id`, task `assigned_to`, history, receipt and audit transactionally; it does not write legacy `responsible_id` or workflow outbox. Targeted source search in Event Core `server/src` and Local Admin `src` found no runtime `responsible_id` reference. Migration 001 defines the legacy field; migration 004 preflight/backfill reads it once and preserves it. Issue #45 external consumer verification remains OPEN; no change to legacy field is authorized.
+
+
+### Current-main voice transcription boundary — 2026-12-24
+
+- Event Core `server.mjs` mounts `POST /api/voice/transcribe` through `http-server.mjs`; this is a separate optional server-side path, not part of the first-slice CRM runtime.
+- Authentication accepts either a server-to-server `VOICE_API_TOKEN` bearer or `X-Authenticated-User` only when `VOICE_TRUST_PROXY_AUTH=true`. The latter is fail-closed to loopback binds by `assertSafeVoiceProxyBinding`; a trusted same-host proxy must strip client-supplied identity headers and inject the authenticated session identity. Remote/container proxy support is not established.
+- The service-token path has no application-level source-IP allowlist; keep it private to trusted server-to-server callers and do not expose the token to a browser.
+- Audio up to 20 MiB is sent to OpenAI Audio Transcriptions. The handler returns transcript/model metadata and intentionally does not persist or log audio/transcript content. The default per-principal limiter is process-local (12 requests / 60 seconds), timeout 45 seconds, provider response cap 64 KiB; these are not distributed production quotas.
+- Current Local Admin BFF/server has no voice route and current app.js does not configure `window.KEYVoiceCloudConfig`; there is no current authenticated browser/device workflow.
+- `OPENAI_API_KEY` is server-side configuration only; the checked-in `.env.example` contains a placeholder, not a credential. Provider readiness is not verified.
+- Consent, lawful basis, purpose limitation, provider data-processing terms, retention/deletion, user disclosure, CSRF/Origin/session integration and device/browser acceptance remain open. D-12 remains OPEN.
+
+**Status:** HTTP_HANDLER_MOUNTED / OPTIONAL_SERVER_SIDE_ONLY / NO_LOCAL_ADMIN_UI_OR_BFF / AUTH_AND_PROVIDER_NOT_ACCEPTED / PRIVACY_POLICY_OPEN. Do not treat route presence as a user-facing or production-ready transcription capability. No provider call, test, Actions, runtime, browser, source, secret or deployment was performed.
