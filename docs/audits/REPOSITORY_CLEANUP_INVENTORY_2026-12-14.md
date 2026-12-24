@@ -7607,3 +7607,18 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch result:** PR #82 is reconciled; all three paths remain in main in evolved form. No content reapplication is required.
 
 **Next chronological action:** inspect PR #83 and continue ascending; retain the remaining closed-unmerged PR review as a separate unfinished inventory stream.
+
+
+## 13.1G39. PR #83 — session-context and PR-queue documentation refresh (2026-12-24)
+
+- PR #83: CLOSED / MERGED 2026-11-01; one single-parent commit `045b9d4d32e3090bd1183907f34ef0dcf1178eaf`, three changed paths. Merge commit `d1cb0da8973115d0a2ba5c766c808dc237fceaa7` is an ancestor of current main (7,319 commits ahead / 0 behind at verification).
+- The PR rebases the PR #82 context-loading/technical-queue material onto the post-#69/#71 main and updates three documentation paths. All three are present in current main with later/evolved blobs:
+  - `docs/INDEX.md`: PR blob `574c04ba`; current main `f8256ef0`. Current index replaces the PR-era reading order with a curated map, explicitly establishes Release Control as the sole active queue, and links current catalog/manifest/inventory evidence.
+  - `docs/WORKING_AGREEMENT.md`: PR blob `184af9b0`; current main `ab51b86f`. Current agreement retains the operative controls in a concise form: one active Release Control item, verify current main/evidence/open PRs, no parallel backlogs, explicit test/CI status, and no unauthorized merge/ref/production actions. The branch's expanded business-first workflow and session-context checklist are historical; do not overwrite the current agreement with the larger branch version.
+  - `docs/architecture/REPOSITORY_STATUS.md`: PR blob `61e74d9f`; current main `697e3281`. The branch refreshes the old #69/#71 state and records a dated technical queue; current main is much later and has a substantially evolved status history. Use Release Control and current live GitHub state, not the PR's 2026-11-01 queue snapshot.
+- **Decision: KEEP CURRENT MAIN; KEEP PR #83 AS MERGED HISTORY; NO CHERRY-PICK / NO RESTORATION.** No missing changed path or unique runtime capability. The context-loading principles are represented in evolved current controls; the PR-era queue is historical.
+- **Acceptance:** static PR metadata, commit ancestry, changed-file list and current-main blob/document comparison only. No tests, Actions, runtime, database, migrations or deployment were run.
+
+**Batch result:** PR #83 is reconciled. All three paths remain in current main in evolved form; no reapplication is required.
+
+**Next chronological action:** inspect PR #84 and continue ascending. Preserve the remaining closed-unmerged PR review as a separate pending stream.
