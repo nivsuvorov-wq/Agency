@@ -2815,3 +2815,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static documentation/source-reference review only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, S3, ClamAV, backup/restore or deployment. No source, SQL, manifest, dependency, config, workflow, PR, branch, ref, credential, storage provider, object or employee account changed. |
 | Next action | Continue §3C through remaining data governance, audit-read access, configuration/secret lifecycle and workflow/scheduler deployment contracts. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (authentication and secret lifecycle reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G96: corrected historical authentication baseline statements and reconciled current login/session wiring, employee lifecycle, rate-limit configuration and production secret-management gaps. |
+| Authentication | Password login is source-mounted. Logout, browser session/CSRF restore, admin revoke-all and offboarding HTTP flow are not wired. Repository-level reset/deactivation/revocation primitives do not establish end-to-end employee administration. MFA remains deferred for every first-slice role. |
+| Secrets | Runtime validates explicit Origin, Argon2id, HMAC/rate-limit, session lifetime and body-size configuration. Local .env samples are not production secrets. No production secret manager, rotation cadence, version overlap, emergency revoke/recovery procedure or named owner is approved. |
+| Rate limiting | HMAC bucket primitives are source-present; thresholds, trusted public client-key topology, HMAC key lifecycle, cleanup ownership and alert routing remain open. |
+| Updated baseline | `docs/architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md` §39; commit `9a8a01292f6f5160b3613d6d8520eb7bd0974cfa`; blob `a964b01011b3deac13b01106feb63d3418cedb0d`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G96; commit `4c2257e0296d7941423d5a565e732a5157936f15`; blob `e73323cedfafe892fc8c5289912aa80cdf1f56d6`. Re-fetched and verified. |
+| Acceptance boundary | Static document/source-reference review only. No tests, Actions, runtime, browser, PostgreSQL, migration, key rotation, secret provisioning, backup/restore or deployment. No source, SQL, config, sample secret, credential, session, employee, workflow, PR, branch, ref, external secret manager or deployment resource changed. |
+| Next action | Continue §3C with remaining audit-log read/export controls, incident response/break-glass and operational ownership; reconcile any historical status claims before using them as current evidence. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
