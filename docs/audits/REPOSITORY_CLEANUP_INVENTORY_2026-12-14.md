@@ -5277,3 +5277,35 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 641–650 classified. Keep the OOXML local-header integrity check and regression test already present in the candidate snapshot; retain the upload-intent fix as donor-only; reject mandatory manager-review signing semantics; preserve canonical current-main qualification of candidate UI status.
 
 **Next chronological action:** classify global PR #151 commit positions 651–660 from Compare API page 65, continuing the same exact base/head SHA sequence.
+
+
+## 13.1FG. Global PR #151 commit positions 651–660 — private S3 factory, partial main integration and wiring-test repairs
+
+**Inventory basis:** Compare API page 65, positions 651–660; reviewed all ten diffs and current-main storage runtime factory/tests, Event Core server/runtime, package manifest/lockfile, environment sample and server-wiring tests.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 651 | c76a481 | Adds fail-closed private S3 storage factory with bucket/region requirements, credential-pair validation, TLS-only non-local production endpoints, and disabled-by-default behavior. | **KEEP / FACTORY PRESENT IN MAIN.** Current main contains attachment-storage-runtime.mjs with this configuration validation. |
+| 652 | 50120d0 | Wires storage factory and ClamAV scanner into Event Core server startup and passes both into CRM runtime; requires ClamAV whenever storage is enabled. | **DONOR-ONLY / NOT IN MAIN.** Current main server.mjs does not import/create the storage runtime or inject attachmentStorage into CRM runtime. Current runtime does not compose the attachment repository. |
+| 653 | 93fd622 | Changes S3 SDK imports to dynamic imports inside enabled-storage path. | **KEEP / PRESENT IN MAIN.** Current factory lazily imports AWS SDK packages only when storage is explicitly enabled; disabled mode does not load them. |
+| 654 | abb4792 | Awaits asynchronous storage factory initialization in server startup. | **DONOR-ONLY / DEPENDENT ON 652.** Current main server has no factory call to await. |
+| 655 | 662609e | Adds AWS SDK S3 client and presigner dependencies to package.json. | **NOT PRESENT IN CURRENT MAIN; UPDATE REQUIRED BEFORE ENABLEMENT.** Current package.json and lockfile contain only pg and argon2; do not enable S3 until dependency and lockfile are reconciled. |
+| 656 | 273c414 | Adds private S3 configuration variables and safe disabled defaults to .env.example. | **NOT PRESENT IN CURRENT MAIN SAMPLE.** The current sample lacks KEY_ATTACHMENT_S3_ENABLED, bucket/region/endpoint/credentials and force-path-style settings. |
+| 657 | e82fb9d | Adds server-wiring source assertions for S3 factory and ClamAV requirement; patch contains literal escaped newline artifacts in the assertion edit. | **DONOR TEST INTERMEDIATE; SUPERSEDED BY 660.** Do not port this malformed intermediate test state. |
+| 658 | 0cf07f8 | Adds unit tests for disabled-by-default storage and fail-closed partial/unsafe S3 configuration. | **KEEP / PRESENT IN MAIN.** Current attachment-storage-runtime.test.mjs includes these tests; not executed. |
+| 659 | 3249082 | Attempts to repair server-wiring regexes but over-escapes regular expressions. | **REJECT AS BROKEN TEST INTERMEDIATE.** Position 660 corrects the expressions. |
+| 660 | 609061b | Repairs server-wiring test regex expressions after position 659. | **KEEP AS DONOR TEST REPAIR; NOT IN MAIN.** Current-main server-wiring.test.mjs does not contain S3 storage-wiring assertions because the server wiring itself is absent. |
+
+### Current-main reconciliation and activation boundary
+
+- Current main contains the private S3 runtime factory and its unit tests. The factory is fail-closed and dynamically loads AWS SDK modules only when KEY_ATTACHMENT_S3_ENABLED=true.
+- Current main does not wire that factory into server.mjs or inject storage into createFirstSliceCrmRuntime. The attachment repository is not composed into the active runtime/HTTP surface.
+- Current main package.json and package-lock.json do not declare AWS SDK packages. The current .env.example does not document S3 settings. These are prerequisites for any future activation, not permission to activate it.
+- Position 652 is not a complete feature integration by itself: it still depends on runtime composition, HTTP/BFF/UI routes, active attachment schema, private bucket/provider configuration and real acceptance. ClamAV must be present whenever storage is enabled; absent scanner must fail startup/feature enablement closed.
+- Positions 657/659 are malformed test-edit intermediates; 660 repairs the regex syntax on the donor branch. The current-main server-wiring test does not yet contain the corresponding S3 assertions.
+- Keep the storage factory and tests in main as reusable source, but classify S3 as **FACTORY PRESENT / SERVER NOT WIRED / AWS SDK DEPENDENCIES MISSING / ENV SAMPLE INCOMPLETE / PROVIDER UNPROVISIONED / ACCEPTANCE NOT RUN**.
+- No tests, Actions, runtime, S3 provider, database, migrations or deployment were run.
+
+**Batch result:** positions 651–660 classified. Keep fail-closed lazy S3 factory and unit tests; do not claim S3 runtime integration; record missing server wiring, SDK dependencies and environment sample; reject malformed intermediate test edits and retain final donor repair only as provenance. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 661–670 from Compare API page 66.
