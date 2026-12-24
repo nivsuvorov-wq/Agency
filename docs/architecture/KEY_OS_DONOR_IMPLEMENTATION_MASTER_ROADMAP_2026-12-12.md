@@ -453,7 +453,7 @@ Implementation candidate on the integration branch:
 - Added migration 059 with separate `review_status`, reviewer identity/time/note and a pending-review partial index. Malware scan state remains independent.
 - A clean ClamAV result moves the attachment to `available` and `review_status='pending'`. Managers can query the review queue and approve, reject or request corrections; every decision is append-only audited.
 - Deal lifecycle transition to contract_signed now requires signed_at; a clean, available, SHA-256-verified same-deal attachment is optional. Manager review status no longer gates the transition. Migration 060 supersedes the mandatory-evidence constraint from migration 056.
-- Local Admin has a manager review workspace with open-document, approve, reject and return-for-correction actions, plus deal-page upload/list/download and status controls for agents/managers. AI document analysis remains outstanding and is explicitly shown as not connected.
+- The PR #151 donor branch contains a manager review workspace and deal-page upload/list/download/status controls; these controls are NOT present in current default main and browser acceptance is unverified. AI document analysis remains separate work and is not connected.
 - PostgreSQL acceptance fixture now applies migrations 034, 056, 058, 059 and 060; it covers optional pending-review evidence and signing without a copied contract. The suite remains unexecuted because no Actions run is available.
 
 
