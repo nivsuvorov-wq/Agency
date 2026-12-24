@@ -4175,3 +4175,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue candidate documentation inventory for remaining Event Core and Local Admin source-adjacent reports; reconcile all remaining status statements against the Implementation Catalog, Source Manifest and Release Control, then review the remaining candidate evidence outputs and branch manifest as dated provenance. |
 | Explicitly not authorized | No source/permission/route change, test/Actions, database/migration, runtime/browser/provider/deployment, workflow/package change, PR/branch/ref manipulation or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (G164: candidate evidence outputs and branch manifest provenance)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G164: reviewed BRANCH_MANIFEST.json and 12 dated evidence/test-output files across candidate/evidence and Event Core. Verified candidate README's existing historical-snapshot boundary and added a concise evidence-output clarification. |
+| Branch Manifest | BRANCH_MANIFEST.json is explicitly HISTORICAL_CANDIDATE_SNAPSHOT_2026-10-25. Its hashes, release_status INTERNAL_ONLY and test evidence describe that candidate snapshot, not current main. It already points to current Implementation Catalog and machine manifest; KEEP unchanged. |
+| Unit/build evidence | ADMIN_TEST_OUTPUT, CRM_BUILD_OUTPUT, CRM_TEST_OUTPUT, CRM_TEST_OUTPUT_R01 and TESTS_INDIVIDUAL_FINAL record historical candidate results only. CRM_TEST_OUTPUT and R01 show candidate suite PASS; the build log records artifact integrity PASS for its exact output. None establishes current-main or production acceptance. |
+| PostgreSQL evidence | POSTGRES16_RUNNER_UNIT_TESTS (69/69) and POSTGRES16_SAFETY_TESTS (6/6) are unit/guard evidence only. POSTGRES16_RUNNER_FAIL_CLOSED_CHECK and POSTGRES_ACCEPTANCE_NOT_RUN record refusal because explicit disposable-target confirmation/connection was absent. They are not live PostgreSQL PASS. |
+| Timeout evidence | TEST_OUTPUT_ROOT_NPM_TEST_TIMEOUT and RETRY are partial historical logs (62 tests in the captured tail); preserve as evidence of those exact runs, not as current-main status. |
+| Updated document | Candidate root README now states exact scope of evidence outputs and that no log should be rerun or overwritten during inventory. Commit: f4eb3c3c902a9082d3a3f4fa7677dde22365939e. |
+| Disposition | KEEP BRANCH_MANIFEST and all historical evidence logs. No deletion, rewrite, regeneration, test rerun, archive rebuild or checksum update. |
+| Acceptance boundary | Static GitHub text review only. No tests, Actions, Node, package installation, build, ZIP, PostgreSQL, database, runtime, browser or deployment. |
+| Next action | Continue the remaining candidate source-adjacent documentation and evidence inventory; compare dated reports against current Catalog/Release Control, then review the remaining source and SQL inventory by subsystem without executing it. |
+| Explicitly not authorized | No tests/Actions, Node/npm, package installation, build, ZIP extraction, DB/migration, runtime/browser/deployment, evidence rewrite, branch/ref/PR manipulation or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
+
