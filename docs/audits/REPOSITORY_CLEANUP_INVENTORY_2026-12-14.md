@@ -4115,3 +4115,30 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the backend denominator/aggregation changes as SOURCE_PRESENT / SCHEMA DEFERRED; UI refinements as NOT PORTED; companion analytics documents and finance status addendum as candidate-only pending reconciliation. Record the missing-document references and roadmap overstatement for a later bounded documentation repair. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 381–390 from Compare API page 4.
+
+
+
+### 13.1EF — Donor capability, workflow runtime and property publication audit documents (global PR #151 positions 381–390)
+
+**Scope:** Compare API page 4 positions 381–390, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `a4f3054c0e62a8726e73c1f0baf300ef690e81ac`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 381 | `784d6274ee185d49bcabd43592d0f68b8c0b23b1` | Adds the management metric dictionary to the implementation roadmap and restates cohort/attribution boundaries. | KEEP ROADMAP ENTRY WITH BROKEN-REFERENCE FLAG — the referenced `docs/research/KEY_OS_MANAGEMENT_METRIC_DICTIONARY_2026-12-12.md` is absent from current main (see §13.1EE). |
+| 382 | `5738f517fd14ef7b92dff85383e7330d9e6ff84f` | Creates the consolidated Twenty + Topnlab donor capability audit. | KEEP / PRESENT IN MAIN — `docs/research/KEY_OS_FULL_DONOR_CAPABILITY_AUDIT_2026-12-11.md` exists in the current-main tree. Its PR-size and branch references are dated audit-snapshot facts, not live metadata. |
+| 383 | `49c056a02b1afdd84e9aa5f3a13a34f7e7eecbad` | Links the full donor capability audit from the implementation roadmap. | KEEP — target document is present; this reference resolves. |
+| 384 | `39b8d4edbf722df1d1c082967add81a2f3f0709c` | Creates the deep Twenty workflow runtime audit, distinguishing persistence contracts from an actual registered execution handler. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_TWENTY_WORKFLOW_RUNTIME_DEEP_AUDIT_2026-12-11.md` is absent from current main. |
+| 385 | `5313a854f1cf8285716a63134f63bda02f7d47a9` | Adds the workflow runtime findings and gates to the roadmap. | KEEP WITH BROKEN-REFERENCE FLAG — roadmap section is present but links to the absent document from position 384. Its source-level findings still require current-main reconciliation before reuse. |
+| 386 | `7196145d94874b277e5de49607439cedaa7366d8` | Creates a deep Topnlab domain/API audit with evidence-quality classifications. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_TOPNLAB_DOMAIN_API_DEEP_AUDIT_2026-12-11.md` is absent from current main. |
+| 387 | `4fe50f11044b606c07a0d475f37114203526cbfc` | Adds Topnlab deep-audit findings and conditional priorities to the roadmap. | KEEP WITH BROKEN-REFERENCE FLAG — roadmap section is present but links to the absent document from position 386. |
+| 388 | `8a762bb6121a7891b845065b66c892b92074a491` | Creates the conditional property publication domain design. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_PROPERTY_PUBLICATION_DOMAIN_DESIGN_2026-12-11.md` is absent from current main. |
+| 389 | `d1cf0fa7abde83f495914c5e026824fd40becca5` | Adds the property publication model, provider-authority boundary and implementation gate to the roadmap. | KEEP WITH BROKEN-REFERENCE FLAG — roadmap section is present but links to the absent document from position 388. No publication implementation is authorized by the design. |
+| 390 | `9fff228b78f2c66311a3de5a778f81092913f71d` | Creates the provider-neutral property publication readiness checklist. | KEEP AS CANDIDATE DOCUMENT / NOT IN MAIN — `docs/research/KEY_OS_PROPERTY_PUBLICATION_PROVIDER_NEUTRAL_CHECKLIST_2026-12-11.md` is absent from current main. |
+
+**Document-tree reconciliation:** recursive current-main tree confirms that the full donor capability audit from position 382 is present. The deep Twenty workflow audit, Topnlab domain/API audit, property publication domain design and provider-neutral checklist are not present. The roadmap contains sections referencing all four absent documents. The metric dictionary referenced by the preceding §13.1EE is also absent. These are dangling references, not proof that the referenced documents were integrated.
+
+**Current decision boundary:** preserve the donor strategy: Twenty is a behavior/engineering donor; Topnlab is a real-estate domain evidence source; KEY OS remains the only product. Do not embed either donor, create a generic process constructor, duplicate CRM entities, or implement publication without first-release scope and a selected provider. Sensitive identity/legal-party fields are not imported by default. Workflow execution must not be described as operational merely because persistence/lease/effect contracts exist.
+
+**Batch result:** retain the full donor audit already present in main; retain the remaining deep audits/checklist as candidate evidence pending content review and explicit disposition. Keep roadmap sections but flag their missing references for a bounded documentation reconciliation. No feature, code, SQL, config, tests, Actions, runtime, browser, database or deployment changes were made.
+
+**Next chronological action:** classify global PR #151 commit positions 391–400 from Compare API page 4.
