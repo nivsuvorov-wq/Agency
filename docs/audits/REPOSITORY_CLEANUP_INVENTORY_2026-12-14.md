@@ -10227,3 +10227,18 @@ The 917-file tree is now accounted for by exact top-level counts, candidate sub-
 ### 13.1G175 supplement — manifest snapshot content drift (2026-12-24)
 
 A final tree-to-manifest comparison at main 57ff47f0f95b140476db4f43175275ecfb8b1cc2 against the manifest audited_commit 29241533427ff03d88a3906ab22f3d7b5ca5c465 confirms identical 917-path sets (zero additions, zero removals) and 176 changed blob contents: 152 docs, 15 candidate files, 7 spikes, README and CHANGELOG. The only candidate source-code blob among those changes is lead-assignment-repository.mjs; its diff changes only a comment clarifying runtime-wrapper injection. All other candidate changes are documentation/README/manifest text. The 250-file docs register plus its two research additions matches all 252 current docs paths exactly once. Source Manifest remains a dated summary snapshot, not a per-file hash mirror. No source behavior or tracked path changed; no tests/Actions/runtime/DB/deployment executed.
+
+
+## 13.1G176 — live branch/PR synchronization baseline (2026-12-25)
+
+Release Control §G176 is authoritative for the owner-directed synchronization phase. Exact current main at this checkpoint: bfef6bfaf934bdd956cce42bbeb80b236cc13721.
+
+- The three commits after G175 (57ff47f, bc48a3e, bfef6bf) modify only documentation: live branch/PR inventory and exact manifest-drift records. No application-source path changed.
+- GitHub branch API pages were re-read (100 + 100 + 33): 233 unique refs. All 233 names are in the complete branch register; 232 non-main tips still match their recorded SHA prefixes. Only main advanced. The 13 open PR head refs still match their branch tips.
+- PR totals remain 199: 139 merged, 47 closed-unmerged, 13 open; all 13 open PRs remain Draft.
+- Main-based candidates remain divergent: #209 9/1,433; #192 5/1,667; #180 6/1,667 (ahead/behind). The dependent stack remains #181 25/0, #182 10/0, #183 7/0, #184 32/0, #186 5/0, #187 67/0, #201 4/0, #202 5/0 and #204 63/0 relative to declared bases. #204 is 224/1,667 against main. #196 is 12/64 against its current #187 base and remains dirty; against main it is 115/1,682.
+- Exact re-fetch of #209 catalogue repository confirms five duplicate exported declarations at lines 889, 1774, 2679, 3564 and 4461 (4,611 lines / 297,310 bytes), versus one declaration at line 137 on main (287 lines / 18,661 bytes). Raw #209 must not be merged. Preserve the remaining donor changes for reconstruction.
+- 22 backup refs still resolve to 21 unique ancestor-only SHAs. The 15 divergent non-backup unassociated refs remain covered by the semantic-review document; two behind-only refs remain historical ancestors. Preserve all closed-unmerged heads until unique changes are mapped. No branch deletion was performed.
+- Synchronization does not mean force-moving every branch tip to main. Historical refs and stacked candidates have independent ancestry. Preserve each original head; port only reviewed unique changes into current-main candidates. No PR was merged/closed, no branch/ref was changed, and no test/Actions/Node/PostgreSQL/database/migration/runtime/browser/deployment was run.
+
+Disposition: UPDATE the live baseline in Release Control and Git Branch Inventory; KEEP all 917 tracked paths and all 233 refs. MERGE none. DELETE none. RC-0.3 remains DEFERRED BY OWNER. Product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
