@@ -4465,3 +4465,21 @@ G177 confirms that the G176 document updates changed only documentation and did 
 | Next active item | Continue BRANCH-SYNC-01 with PR #192 Buyer Matching hardening as a separate current-main donor. Preserve #192's original head; inspect its 8 changed files and exact commits, identify unique changes already present in main, then rebuild only non-duplicated and owner-approved deltas. Do not start RC-0.3 or the dependent AP-01 chain yet. |
 
 G178 advances the branch-reconciliation phase by producing a reviewable current-main candidate for the non-duplicated PR #209 changes. It does not synchronize all branches, accept the candidate, or complete repository/product readiness.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G179: BRANCH-SYNC-01 / PR #192 Buyer Matching reconstruction)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. |
+| Main baseline | `fff1fecb709dd9d562afd393e36a8b7401e52e9d`, including G178's documentation-only records. |
+| Original PR #192 | Preserved unchanged: open Draft; head `3cf3d645c3740c1e82610371075d03fb690b0284`; base metadata SHA `bc3a40db8b4572a26bc199c6ab3586837301e5d8`. Its raw branch remains a historical donor, not the current-main integration candidate. |
+| Reconstructed candidate | Created `reconcile/pr192-buyer-matching-hardening-2026-12-25` from exact main `fff1fec`. Opened Draft PR **#211** to main: https://github.com/nivsuvorov-wq/Agency/pull/211. Head SHA `d3a84113e6dd3efbadcc2049a7d9d913473392a8`; 8 commits ahead / 0 behind at comparison; 8 changed paths. PR #211 is unmerged and not release acceptance. GitHub reported mergeable=false at creation. |
+| Unique source delta | The add-to-shortlist path now locks property, project and developer rows and checks property available + project active/completed + developer active. Current main already had the same eligibility rule for shortlist status transitions, but not for initial add. |
+| Test/fixture delta | Added role/capability coverage, inventory eligibility tests, cross-agent and unsupported-role repository coverage, direct HTTP unassigned-lead tests, and bounded top-k ranking-prefix assertion. Corrected the PostgreSQL acceptance fixture from nonexistent/deferred `062` path to existing active `025_buyer_matching_v2_requirement_metadata.sql`; no SQL file was run or changed. |
+| UI delta | Added user-readable required-criteria gate, criterion importance/status, confidence labels, held-showing prerequisite and error mapping. Preserved current main's stronger financial/privacy guidance in buyer notes instead of reverting to older donor wording. |
+| Compatibility | The direct HTTP test explicitly permits the existing `lead.read.assigned` action, so it remains compatible with the separate PR #210 read-policy candidate. PR #210 and #211 are independent main-based Draft candidates; their shared test-file changes require final combined review before either is merged. |
+| Verification boundary | Static diff, existing migration-path tree and UI-contract inspection only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. No original branch/PR changed; no merge, close, force-push or deletion. |
+| Next active item | Continue BRANCH-SYNC-01 with PR #180 sparse migration-ledger foundation. Inspect its two changed files and exact commits against current main; port only code/document changes that remain valid. Do not execute migrations or tests; preserve #180 and its dependent #181–#204 stack. |
+
+G179 advances the branch-reconciliation phase by producing a separate current-main candidate for the unique PR #192 Buyer Matching hardening. It does not complete synchronization or authorize migration/test execution.
