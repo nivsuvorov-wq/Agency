@@ -2444,3 +2444,8 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Next action | Continue the remaining repository-wide inventory: inspect PR #151 Compare API positions 691–717; disposition the 23 PR151 research documents absent from main; then inspect the 19 non-backup branches with no current PR association and reconcile any remaining unclassified repository objects. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
+
+
+### Comparison-baseline refresh — 2026-12-24
+
+The current-main comparison table in repository inventory §13.15 was refreshed against main `9681894029d1958a4c07312a629645c7ee1614d2` after the prior documentation-only checkpoint. The behind counts are now #180–#187/#201/#202/#204/#192 = 1081, #196 = 1096 and #209 = 847. No source or PR branch changed. Current main after the inventory refresh is `763ae7fec976283b76e6b57d52f4ee220fd01e87`.
