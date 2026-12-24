@@ -4676,3 +4676,45 @@ G186 consolidates the entire AP-01 PR stack into one Draft current-main candidat
 | Next active item | Continue the pre-existing G175 branch inventory rather than restarting it. Reconcile non-AP01 branch families using the existing branch/provenance register: first security/auth/CRM interaction fixes, then finance and workflow branches, then docs/architecture/spikes and backup refs. For each branch, compare exact head to main/#213 and classify KEEP / UPDATE / MERGE / POSTPONE / DELETE; do not move refs unless fast-forward ancestry and all unique deltas are proven. |
 
 G187 records the seven-branch delta and resolves both orphan reconciliation branches. The 240 refs are inventoried at name/head-SHA level, not all content-synchronized. The AP-01 PR queue is consolidated; repository-wide branch synchronization remains active.
+
+
+### G186 follow-up — live branch-ref inventory, first pass (2026-12-25)
+
+| Measure | Snapshot |
+|---|---:|
+| Live branch refs | 240 |
+| PRs in GitHub inventory | 200 |
+| Open PRs | 1 — #213 |
+| Closed PRs | 199 (136 merged, 63 closed unmerged) |
+| Unique PR head refs / local branches linked to PRs | 193 / 193 |
+| Unlinked branch refs | 47 |
+| Unlinked `backup/*` refs | 22 (21 unique head SHAs; one duplicate pair) |
+| Unlinked non-backup refs | 25: 5 fully contained in main, 20 with unique commits |
+
+The 22 backup refs remain immutable checkpoints. The duplicate-head pair is `backup/post-auth-foundation-integration-2026-12-13` and `backup/pre-crm-runtime-integration-2026-12-13` (same SHA `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`). The 5 non-backup refs with zero commits ahead / zero changed files against main are `chore/repository-foundation-2026-10-31`, `docs/reconcile-key-os-policy-implementation-2026-10-31`, `docs/record-http-acceptance-and-password-policy-review-2026-11-01`, `feature/key-os-phase2-won-milestone-ui`, and `integration/pr-1-151-preservation-2026-12-13`. Keep them as historical refs; do not delete.
+
+The 20 unlinked non-backup refs with unique commits are recorded in the repository inventory §13.1G186. First-pass comparison against main and #213 shows independent or divergent content in architecture/organization docs, CI acceptance, contact identity, developer handoff, workflow persistence, finance, archive rebuild, catalogue review, and session-resolver spikes. The two `reconcile/*` donor refs are provenance for work already represented in #213, but their branch-specific test/source blobs differ and remain preserved. No unlinked branch was merged, deleted, force-pushed or rebased.
+
+Candidate #213 at this snapshot: head `6f7eec24d5797678dc8f4eaf11962fc9205953be`; main `0a9476e6b877929e61cd7f70dcb8ac82d7c4b94d`; compare 18 ahead / 2 behind / 60 changed paths; GitHub reports mergeable=true. This is not a merge decision. The comparison is a snapshot; branch-ref reconciliation remains incomplete.
+
+Next: perform file-level review of the 20 unique unlinked refs, prioritizing the 209-file CI acceptance branch and the unregistered migration candidates 010/044/061. Then review PR-linked branches in bounded groups. Preserve all refs until dependencies and unique deltas are reconciled.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G188: BRANCH-SYNC-02 / security, auth and CRM branch family)
+
+| Field | Current record |
+|---|---|
+| Active workstream | BRANCH-SYNC-02: reconcile non-AP01 security/auth/CRM branch families using G175 branch register. RC-0.3 remains DEFERRED BY OWNER. |
+| Merged security/auth branches | `auth/argon2id-runtime-2026-11-01` (#131), `security/argon2id-package-selection-2026-11-01` (#129), `security/approved-session-principal-policy-2026-11-01` (#90), `security/shared-task-version-status-transition-2026-11-01` (#93), `security/testable-crm-http-boundary-2026-11-01` (#92), `security/voice-proxy-boundary-2026-10-31` (#10), `security/voice-response-bounds-2026-11-01` (#59) all map to merged PRs. KEEP branch refs as historical provenance; do not force-update squashed/older merge heads. |
+| Employee login | `auth/employee-login-service-2026-11-01` (#130, closed unmerged) is superseded by current-main employee-login source. The branch's manager/admin `additional_verification_required` gate differs from current main's explicit first-slice policy: MFA is deferred for every role and valid password creates the normal server-side session. Do not port old gate. KEEP branch as provenance. No login route is mounted by this source alone. |
+| Auth outage status | `fix/auth-store-outage-status-v1` (#24, closed unmerged) is an older snapshot. Current main has the expanded authz/CRM HTTP dependency-outage boundary and the current postgres session resolver; the branch's shorter resolver/authz/http snapshots are not a safe replacement. KEEP branch as provenance; no cherry-pick. |
+| CRM interaction ownership orphan | `fix/interaction-command-lead-owner-scope-2026-10-31` has no PR. It contains an older lead/contact/agent lock implementation; current main and merged #69 tests implement the current trusted-principal + named-action + lead-row-lock contract. No distinct delta proven. KEEP as provenance; do not overwrite current source. |
+| CRM atomicity donor | `fix/crm-interaction-audit-atomicity-v1` (#30, closed unmerged) is a large old snapshot based on the opaque-session spike, including authz/CRM files, PostgreSQL acceptance changes, spike files and a release ZIP. Current main has later interaction/task/audit transaction and authorization code. KEEP the branch and artifact as historical provenance; do not transplant its mixed snapshot. |
+| Contact identity warning orphan | `fix/contact-identity-warning-no-auto-merge-2026-10-31` has no PR and adds `010_contact_identity_warnings_manual_review.sql`. That migration conflicts with the immutable active 001–025 sequence because 010 is already `010_task_assignment_version.sql`. Current main uses explicit `KEY_CONTACT_IDENTITY_CONFLICT` fail-closed/manual-review behavior rather than this warning-table migration. POSTPONE; do not register or renumber the migration. |
+| Catalogue BFF | `fix/catalogue-bff-route-current-main` (#175 merged) is historical. `fix/local-admin-catalog-bff-routing` (#172 closed unmerged) is superseded by #175. KEEP both refs; do not port old BFF routing. |
+| Merged CRM fixes | `fix/crm-http-explicit-action-authorization` (#71), `fix/crm-interaction-lead-owner-lock` (#69), `fix/crm-request-integrity-before-action` (#84), `fix/event-core-relational-integrity` (#15), and `fix/task-visibility-owner-rule` (#35) are merged. KEEP as provenance; current main contains later/current policy contracts. |
+| Candidate state | #213 remains the sole open Draft PR. Current source fixes in this family are not being added to #213 unless a concrete missing delta is found; AP-01 candidate remains separate. |
+| Verification boundary | Static branch metadata, file existence/blob comparisons, and source/test text only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. |
+| Next active item | Continue BRANCH-SYNC-02 with remaining CRM and task-scope branches not yet covered, then finance/workflow branches. For each, compare current-main implementation and exact branch delta; only promote demonstrably unique, still-valid changes. Preserve historical branches and artifacts. |
+
+G188 classifies the first security/auth/CRM branch family. No branch ref was changed. The only clearly non-integrable orphan in this pass is the contact-identity warning migration because it collides with immutable migration ID 010; it remains POSTPONED. Merged branches are kept as provenance rather than artificially fast-forwarded.
