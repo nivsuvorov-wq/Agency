@@ -571,3 +571,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Do not mark interaction search UI or catalogue navigation complete. Retain manager/agent policy; do not expand roles. Missing donor audit links remain documentation-reconciliation items. No tests, Actions, runtime, browser, database or deployment. Positions 491–717 remain. |
 | Next action | Inventory global PR #151 commit positions 491–500 from Compare API page 5, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 16)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 481–490 in §13.1EP. Positions 471–480 are in §13.1EO; 461–470 in §13.1EN; 451–460 in §13.1EM. |
+| Evidence examined | Compare API page 7 positions 481–490: ten consecutive single-parent commits. Read current-main storage/scanner/content-validation modules, CRM attachment repository, server/runtime composition, CRM HTTP, Local Admin proxy/UI, migration manifest and restored attachment architecture document. |
+| Changes made | Added per-commit dispositions and attachment runtime/API/UI/schema reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EP. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Storage-key validation and scanner/content-validation modules are present, but attachment runtime is not composed into `server.mjs`/first-slice runtime; attachment HTTP/BFF/UI routes are absent; migrations 034/058/059 remain deferred; storage/scanner providers are unprovisioned. Lead-tab deep-link code is absent while its source-contract test is present. Event Core banner still says INTERNAL_ONLY. |
+| Blockers / decisions | Attachment pipeline is SOURCE MODULES PRESENT / NOT WIRED / SCHEMA DEFERRED / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT RUN. Do not claim attachment endpoints/UI are available. Status banner requires later terminology reconciliation. No tests, Actions, runtime, browser, database or deployment. Positions 491–717 remain. |
+| Next action | Inventory global PR #151 commit positions 491–500 from Compare API page 7, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
