@@ -1848,3 +1848,36 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only update to this Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, PR, branch or ref was changed. |
 | Next action | Continue with PR #24's 15-commit sequence, then PR #25 and #29; reconcile auth 401/503 semantics and same-agency lead-scope behavior with current main before final dispositions. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #24 auth dependency outage sequence)
+
+| Field | Verified current-main state |
+|---|---|
+| Active gate / item | §3C — commit-level inventory of closed-unmerged PRs; trusted-principal and authorization dependency boundary. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `0780e8c3fe3b9802e9b72461a7e79c8817caecac`. |
+| PR metadata | PR #24, “Distinguish auth dependency outages from invalid sessions”, CLOSED / DRAFT / UNMERGED; 15 single-parent commits. Head `fdb8e59dadf28bd5af2ae5364e4d5ee7c116b8c9`. Its recorded base is `spike/opaque-session-proof-v2` at `1427d8db519c`, an intermediate PR #22 commit; the branch later advanced to `68e8e9736274`. Do not merge or replay without rebasing and revalidating the full boundary. |
+| Position 1 — `20469823ae8e` | Adds a generic 503 `authentication_service_unavailable` error. Explicit invalid session status 401 remains an authentication denial; session-provider and authoritative-user-store dependency failures become 503. |
+| Position 2 — `a6c4379cec50` | Splits unit assertions for invalid/disabled/mismatched identities (401) from session/user-store dependency failures (503), without leaking internal errors. |
+| Position 3 — `408a54cd520d` | Adds CRM HTTP boundary tests: user-store outage → generic 503; explicit invalid session → 401; repositories must not be queried before identity resolution. |
+| Position 4 — `33d780b29160` | Temporarily changes inactive/unsupported-role expectations to 503. |
+| Position 5 — `0aa5a17ad744` | Corrects position 4: inactive/unsupported identities remain 401; only actual database/provider exceptions become 503. This is the final intended classification. |
+| Position 6 — `a4d9d4d173d0` | Extends principal integration tests through the CRM HTTP handler for 401/503 and non-disclosure. |
+| Position 7 — `ddb9e580e993` | Changes CRM HTTP handling to preserve 401/403 and map unexpected identity dependency failures to generic 503. |
+| Position 8 — `e9f0d9b5f824` | Adds Event Core server unit/contract tests independently of the archive-integrity gate. |
+| Position 9 — `d0c17ad56c03` | Moves Local Admin/Event Core/server test steps before the normalized archive comparison, so an archive mismatch does not hide test failures. |
+| Position 10 — `03023ff7c3e9` | Removes installed `node_modules` directories before comparing the candidate tree with the archive, avoiding dependency-install noise in source/archive parity checks. |
+| Position 11 — `91c366612c94` | Changes object-level authorization checker exceptions to generic 503; an explicit false result remains 403. |
+| Position 12 — `3fb2e5cf5bbc` | Adds tests for object-level authorization dependency outages (503) versus negative/malformed decisions (403). |
+| Position 13 — `6d0a1fb38f8c` | Temporarily adds a PR-branch-scoped archive rebuild helper with `contents: write` and persisted checkout credentials. It is limited to the same-repository `fix/auth-store-outage-status-v1` PR branch. |
+| Position 14 — `9d8d00ccef75` | Regenerates the branch normalized ZIP and sidecar; branch sidecar declares `927e5f4d...`. These are branch artifacts, not current main. |
+| Position 15 — `fdb8e59dadf2` | Removes the one-time privileged archive rebuild helper. The final PR tree does not retain it. |
+| Current-main code reconciliation | Current `authz.mjs`, `crm-http.mjs`, `authz.test.mjs`, `crm-http.test.mjs` and the spike principal-integration test have evolved blobs, but current source retains the same behavior: invalid identity 401; session/user-store outage 503; explicit object denial 403; object-checker outage 503; generic public error bodies. Verification flags: `{"authz503":true,"authz401":true,"objectChecker503":true,"http503":true,"workflowReadOnly":true,"workflowNoRebuildHelper":true,"workflowServerTests":true,"workflowNodeModulesPrune":false}`. |
+| Current-main CI reconciliation | Current source-tree workflow is read-only (`contents: read`), has independent Event Core server tests and removes `node_modules` before archive comparison. It contains no temporary rebuild helper. No workflow was run. |
+| Archive reconciliation | PR #24 ZIP blob `82b291ae48967f53a4b2b934c050b07624432d22`, sidecar blob `13579e76e1024c79666746a8838178f1e6799851`, declared digest `927e5f4d...`; current main ZIP blob `b30f099ea1cc85fca99f00eaf9a4a97658b95201`, sidecar blob `8bce9c1fa6bb64376b2eda058900992dcd2e207a`, declared digest `e60e5b74...`. Do not copy the PR artifact or sidecar. |
+| Overall disposition | **CLOSED / UNMERGED / SUPERSEDED BY CURRENT-MAIN AUTHORIZATION IMPLEMENTATION. KEEP the 401/503/403 contract and tests as provenance; no code cherry-pick required. Do not restore the temporary write-enabled archive helper or branch ZIP.** |
+| Acceptance | Static PR metadata, 15-commit/one-parent sequence, per-commit diffs, final PR changed-file list, current-main source/test/workflow/blob comparison only. Historical Actions run #86 was not rerun. No tests, Actions, package installation, database, migrations, runtime, browser or deployment. |
+| Changes made | Documentation-only Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
+| Next action | Continue with PR #25, then PR #29, as directed by the preceding checkpoint. Reconcile same-agency lead-scope behavior with current main; do not reopen the already reviewed session-spike branch family. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
