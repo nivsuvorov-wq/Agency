@@ -40,7 +40,7 @@ const server = createKeyHttpServer({
   mfaMaxBodyBytes: authConfig.maxLoginBodyBytes,
 });
 const port = Number(process.env.PORT || 8787);
-server.listen(port, host, () => console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, deferred MFA route and CRM handlers mounted; INTERNAL_ONLY, not production approved)`));
+server.listen(port, host, () => console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, deferred MFA route and CRM handlers mounted; internal product, not production-ready, production use not approved)`));
 const shutdown = async () => {
   server.close();
   await pool.end();
