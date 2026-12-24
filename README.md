@@ -30,7 +30,7 @@ KEY OS фиксирует работу агентства и подтвержд�
 - `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/` — Local Admin UI и BFF.
 - `apps/cfo-cockpit/`, `src/finance/`, `tests/finance/` — отдельная CFO/Finance наработка; не считать её подключённым финансовым runtime Event Core.
 - `spikes/` — изолированные эксперименты, не production runtime.
-- `archive/` и `releases/internal/` — provenance и внутренние артефакты, не активная поставка.
+- `archive/` и `releases/internal/` — исторические исходники и релизные артефакты, публично доступные в этом репозитории. Эти каталоги не ограничены правами доступа и не являются активной поставкой; не размещайте в них секреты или реальные данные клиентов.
 
 Имя `candidate/` историческое: актуальные интегрированные исходники находятся там и присутствуют в `main`. Наличие модуля в каталоге не доказывает runtime wiring или acceptance.
 
