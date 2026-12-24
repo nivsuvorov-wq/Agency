@@ -47,7 +47,7 @@
 | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | 559 (current inventory; 561 at source baseline) | Основной внутренний исходный кандидат; несмотря на историческое имя папки, это код, находящийся в main |
 | └ Event Core | 465 (current inventory; 467 at source baseline) | Сервер, UI-артефакты, SQL, тесты и документы |
 | └ Local Admin | 74 | Интерфейс, BFF, локальный demo adapter, тесты и документы |
-| `docs/` | 250 (current inventory; 242 at source baseline) | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
+| `docs/` | 252 (current inventory; 242 at source baseline) | Проектные решения, архитектура, аудит, финансы, операции, безопасность, стратегия и обучение |
 | `archive/` | 29 (current inventory; 30 at source baseline) | Исторические материалы; не активный runtime |
 | `spikes/` | 36 | Изолированные эксперименты; не считать автоматически частью продукта |
 | `releases/internal/` | 12 | Внутренние архивы/контрольные суммы, не production release |
@@ -263,7 +263,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 - Проведена статическая инвентаризация/чтение исходников всех **130 Event Core server modules**, **8 Local Admin source modules** и **5 root finance/object-capability modules**; отдельно проверены entrypoints, runtime composition, CRM HTTP handler, BFF router/proxy, UI callsites и ключевые repositories.
 - Прочитаны все **102 SQL-файла** Event Core в предыдущем полном аудите; актуальный manifest теперь содержит 25 активных миграций (001–025), включая 024–025. Ни одна миграция не исполнялась.
 - Проинвентаризированы все **147 Event Core server test files**, **20 Local Admin test files** и **5 root finance test files**; тесты не запускались. В них есть unit/contract и PostgreSQL assertion harnesses, но наличие теста не является результатом прохождения.
-- Все **911 tracked paths** перечислены через полный Git tree. Из 242 документов прочитаны ключевые актуальные документы; `archive/` (30), `releases/internal/` (12) и `spikes/` (36) проинвентаризированы, но не проходили построчную функциональную проверку и не включены в current runtime.
+- Все **911 tracked paths** перечислены через полный Git tree. Из 242 документов прочитаны ключевые актуальные документы; `archive/` (29), `releases/internal/` (12) и `spikes/` (36) проинвентаризированы, но не проходили построчную функциональную проверку и не включены в current runtime.
 - Автоматический push-trigger после документационного коммита `ecc23b9` создал 15 GitHub check jobs; все завершились `failure` примерно за 3 секунды, при этом у всех `steps=[]` и `runner_name` пустой. Логи одного проверочного job недоступны (`BlobNotFound` 404). Это не доказывает провал тестов приложения: ни один шаг тестирования не стартовал. Повторный запуск CI не выполнялся из-за ранее исчерпанного месячного лимита.
 - PostgreSQL, browser, staging, deployment и production acceptance не выполнялись.
 - Текущий source baseline этого каталога: `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. Управляющие коммиты после него не меняли application source. PR #175 объединён; BFF route gap каталога закрыт на уровне source. Миграции 024–025 добавлены в manifest/runner, но не применялись к базе.
