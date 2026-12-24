@@ -8202,3 +8202,66 @@ The following current-state corrections were applied without deleting or rewriti
 
 **Disposition:** retain these dated contracts/audits as historical design and review evidence. Current-main facts belong in the implementation catalog, source manifest and Release Control; no branch snapshot is to be treated as proof of runtime acceptance. No source, SQL, manifest, workflow, tests, PR, branch or ref was changed. No tests/Actions/runtime/DB/browser/migrations/deployment were run.
 
+
+
+## 13.1G90. Current-main Event Core HTTP, Local Admin BFF and D-05 route evidence (2026-12-24)
+
+**Scope:** static source-to-document reconciliation within the owner-directed §3C inventory workstream. This is not a restart or activation of RC-0.3, which remains DEFERRED BY OWNER. No route, role, field or runtime capability is newly approved by this inventory entry.
+
+### Source objects inspected
+
+| Object | Current fetched source evidence | Disposition |
+|---|---|---|
+| `candidate/.../apps/event-core/server/src/crm-http.mjs` | 456-line handler; blob `78342539c6dfb989189b54251260a24f052ea433`. Route dispatch, request validation, named-action checks, role gates and repository delegation inspected in two chunks. | **KEEP / RECONCILE DOCS LATER** — current source is the route implementation reference; do not infer runtime acceptance. |
+| `candidate/.../apps/event-core/server/src/first-slice-crm-runtime.mjs` | Blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`; composes lead, task, contact, CRM interaction, assignment, manual lead, employee directory, catalogue and Buyer Matching repositories. Injects auth runtime callbacks. | **KEEP** — canonical composition evidence. |
+| `candidate/.../apps/event-core/server/src/server.mjs` and `http-server.mjs` | Blobs `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` and `79417a779fe8019febd2e472e51d3df87b077138`; server creates employee-auth and first-slice CRM runtimes and injects `crmHandler`; HTTP server forwards `/api/crm/*` to it. | **KEEP / HISTORICAL CLAIMS SUPERSEDED** — source mounting is present; this is not successful startup, HTTP/DB acceptance or production approval. |
+| `candidate/.../apps/event-core/server/src/authz.mjs` | Blob `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`; known roles are agent/manager/admin/operations; first-slice named action policy is explicit and fail-closed. | **KEEP** — no blanket role grant. |
+| `candidate/.../apps/event-core/server/src/lead-assignment-repository.mjs` | Blob `cacab263dd9ba89d8081f885ced565c4d26e40ba`; trusted manager session, named action callback, active-agent recipient validation, lead/task locking, version checks, explicit open-task handoffs, audit and idempotency are source-present. | **KEEP** — source evidence only; acceptance remains NOT_RUN. |
+| `candidate/.../apps/event-core/server/src/task-scope-repository.mjs` | Read source inspected; agent-only principal validation, mandatory linked-lead join, assignee OR current lead owner read predicate, assignee-only mutation predicate and hard-coded open-to-terminal transition graph. | **KEEP / FIELD REVIEW OPEN** — returned task projection still includes description and created_by; free-text and field-minimization review is not closed. |
+| `candidate/.../apps/local-admin/src/event-core-auth-proxy.mjs` | Blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`; exactly 15 explicit CRM route patterns. | **KEEP / RECONCILE DOCS LATER** — the live allowlist differs from several historical statements in specialist documents. |
+| `candidate/.../apps/local-admin/src/server.mjs` | Blob `c8ed169b618a1cb29562671b5e221e1fff5419f5`; Local Admin route gate admits `/me`, agents, leads, tasks and catalogue families; contacts are not forwarded through this BFF gate. | **KEEP** — BFF exposure is narrower than Event Core handler capability. |
+
+### Route and policy findings
+
+1. **Current Event Core source mounting:** `server.mjs` composes employee login and `createFirstSliceCrmRuntime`, then injects `crmRuntime.handleCrmRequest` into `createKeyHttpServer`. The HTTP layer dispatches `/api/crm/*` to that handler. This supersedes older unmounted-server claims, but does not establish runtime or production readiness.
+
+2. **Current Local Admin BFF allowlist (15 patterns):**
+   - `GET /api/crm/me`; `GET /api/crm/agents`;
+   - `GET/POST /api/crm/leads`; `GET /api/crm/leads/:id`;
+   - `GET/POST /api/crm/leads/:id/assignment`;
+   - `POST /api/crm/leads/:id/interactions`;
+   - `GET /api/crm/tasks`; `GET /api/crm/tasks/:id`; `PATCH /api/crm/tasks/:id/status`;
+   - `GET/POST /api/crm/catalog/{developers,projects,properties}`; `PATCH /api/crm/catalog/{kind}/:id`;
+   - `GET /api/crm/leads/:id/buyer-matching`;
+   - `POST /api/crm/leads/:id/buyer-requirement`;
+   - `POST /api/crm/leads/:id/shortlist`; `PATCH /api/crm/leads/:id/shortlist/:itemId`.
+   
+   The BFF applies exact path/method/query allowlists, requires a session cookie for CRM, requires a syntactically valid CSRF token for mutations, replaces browser Origin with the configured Event Core HTTPS Origin, and bounds request/response sizes. This is static code evidence only.
+
+3. **Contact route distinction:** Event Core recognizes `GET /api/crm/contacts/:id` and the contact repository is composed, but Local Admin's server gate and BFF allowlist do not expose that route. Contact collection GET returns 404. Therefore the Event Core handler's contact capability is not a Local Admin workspace capability.
+
+4. **D-05 alignment in inspected source:**
+   - Assignment preview/commit is manager-only in the assignment repository; the runtime derives `lead.assign` versus `lead.reassign`, checks the named action, and restricts recipients to active agents.
+   - Interaction + follow-up is agent-only, checks `interaction.record_and_followup` and request integrity, resolves contact/actor from trusted server state, and delegates to a repository that rechecks current lead ownership transactionally.
+   - Task status checks request integrity and `task.status.complete/cancel`; repository requires an agent principal, current task assignee, locked row and the `open → completed|cancelled` graph. Manager task list/detail and admin/operations task access fail closed at the repository boundary.
+   - Buyer requirement and shortlist mutations use the owner-accepted named actions and repository lead/property scope checks; BFF currently admits their exact POST/PATCH patterns.
+   - Catalogue reads require `catalog.read`; create/update require manager `catalog.manage` plus request-integrity verification; no delete route is present.
+   - Admin/operations receive no client-data grant merely from role recognition. No blanket `crm.read`, `manager.all` or generic task mutation capability is present.
+
+5. **Current source does not equal complete authorization certification:** this pass did not enumerate every SQL predicate, every returned field, every UI callsite, or every conditional request branch. The task repository currently selects fields including `description` and `created_by`; free-text classification and response minimization remain open. No claim is made that every route has a dedicated role-negative test.
+
+### Stale-document findings and dispositions
+
+| Document | Discrepancy | Disposition |
+|---|---|---|
+| `docs/security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md` | Contains old source hashes/counts (76 BFF patterns), an earlier statement that assignment preview/commit is absent from BFF, and a route table broader than the currently inspected 456-line handler. | **KEEP / UPDATE WHEN RC-0.3 IS REAUTHORIZED** — retain as historical/static evidence; do not use old counts or route exposure statements as current. |
+| `docs/audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md` | Its current-main refresh correctly records 17 callers/15 patterns, but early sections still describe only nine callers and its final crosswalk retains claims that Buyer Matching/catalogue writes are outside the first-slice allowlist. Those claims conflict with the current BFF source and owner-approved D-05 decisions. | **KEEP / UPDATE WHEN RC-0.3 IS REAUTHORIZED** — specialist route contract; no edit made while RC-0.3 is deferred. |
+| `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` | Owner-approved action table and §§17–18 match the current first-slice capabilities. Some historical paragraphs in §4 still say active-server mounting is prohibited, while the 2026-12-24 reconciliation correctly says it is source-mounted. | **KEEP / HISTORICAL CONTRADICTION EXPLICITLY SUPERSEDED** — later current-main reconciliation controls; consolidate wording only if RC-0.3 is reauthorized. |
+| `docs/security/KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md` | Previously reconciled in §13.1G89 for source mounting, but its route-family trace predates the current 15-pattern BFF allowlist and current route source hashes. | **KEEP / REFRESH LATER** — not a current exact route certificate. |
+
+### Limits and next action
+
+- This was a bounded static route/source inventory, not completion of RC-0.3. RC-0.3 remains **DEFERRED BY OWNER**; no authorization workstream was reactivated.
+- No tests, Actions, package installation, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run. No source, SQL, manifest, workflow, PR, branch or ref was changed.
+- No source file or specialist route matrix was edited. No permissions were widened.
+- Next §3C work remains documentation/configuration inventory and reconciliation of the next unreviewed cluster; do not turn this evidence entry into a route-hardening implementation task without an explicit owner decision.
