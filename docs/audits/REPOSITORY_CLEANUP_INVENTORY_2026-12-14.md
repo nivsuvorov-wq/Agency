@@ -5114,3 +5114,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 631–640 classified. Keep OOXML hardening/tests and exact-origin CORS policy; defer manager-review schema test; keep deal UI and proxy additions donor-only; reject mandatory review gate and AI-provider expansion of V1 release gates. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 641–650 from Compare API page 64.
+
+
+## 13.1FF. Global PR #151 commit positions 641–650 — ZIP local metadata, upload response correction and attachment status addenda
+
+**Inventory basis:** Compare API page 64, positions 641–650; reviewed all ten diffs and compared current-main validator/tests, Local Admin app, canonical attachment architecture, PR-level inventory and current ClamAV contract.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 641 | b22a91a | Validates local ZIP header CRC, compressed size and expanded size against central-directory metadata when no data descriptor is used. | **KEEP / PRESENT IN MAIN.** Current validator includes the local-header CRC/size consistency check. |
+| 642 | aed7fd7 | Adds test for local-header CRC/size mismatch. | **KEEP / PRESENT IN MAIN.** Current validator tests include the mismatch case; not executed. |
+| 643 | ffed775 | Corrects deal upload UI to read attachment ID from intent.attachment.id rather than intent.item.id. | **KEEP AS DONOR FIX / NOT IN MAIN.** This fixes the response-shape defect recorded in §13.1FD on the candidate branch. Current main still has no deal upload UI, so the fix is not integrated into main. |
+| 644 | bfa2fcc | Updates the Twenty transfer audit to say deal upload/list/download UI is implemented in the candidate branch. | **DONOR-ONLY STATUS UPDATE.** The referenced research audit is not present at that path in current main. Its candidate-branch status must not be copied as current-main integration. |
+| 645 | 17d8677 | Adds deal acceptance assertion that clean but pending-review evidence cannot confirm a signed contract. | **REJECT / POLICY CONFLICT.** It tests the mandatory manager-review signing gate, which is not part of the agreed product contract. A clean/available attachment may be supplied as evidence; manager review remains optional. |
+| 646 | 6a387b3 | Updates donor roadmap with ETag identity and says signed-contract transition requires manager-approved evidence; describes UI as implemented. | **KEEP TECHNICAL ETag DETAIL; REJECT SIGNING GATE; DONOR STATUS ONLY.** Current-main runtime/HTTP/UI integration is still absent. The manager-approved signing requirement must be removed. |
+| 647 | d460f16 | Marks agent deal-page upload/list/download UI as done in candidate UI. | **KEEP AS CANDIDATE BRANCH STATUS ONLY.** Current-main app has no deal attachment UI; do not convert this to current-main completion. |
+| 648 | cad45ce | Updates transfer audit to mark UI done and place AI document analysis as separate provider-backed work. | **KEEP SEPARATION; DO NOT MAKE AI A V1 RELEASE GATE.** AI analysis is outside V1. Current-main upload integration and real storage/scanner acceptance remain blockers independently. |
+| 649 | fcb93b7 | Adds manager review queue/decision routes to the architecture route contract and claims Event Core/BFF/UI expose them. | **DONOR-ONLY CONTRACT; UPDATE CURRENT-MAIN STATUS IF REUSED.** Current-main crm-http/proxy/UI do not expose attachment routes. Also remove the implication that review is a signing prerequisite. |
+| 650 | ed4fd1b | Adds source-recheck addendum to the PR #151 implementation inventory, updating the candidate branch's attachment status and remaining gates. | **KEEP AS PR-LEVEL EVIDENCE, NOT MAIN EXECUTION CONTROL.** The addendum describes the PR head, not current main. It correctly identifies no S3 provider, object reconciliation or runtime acceptance, but repeats the manager-approved signing gate and says UI/API are source-present. Keep it as branch provenance; do not treat it as current-main acceptance or override Release Control §3C. |
+
+### Current-main reconciliation
+
+- Current main contains the local ZIP header CRC/size checks and corresponding test. These are source/test artifacts, not executed security acceptance.
+- Position 643 fixes the earlier donor UI/server response mismatch, but only on the candidate branch. Current main has no deal attachment UI or upload route; therefore the bug remains relevant to any future port, and the fix is available in donor history.
+- The PR-level implementation inventory's current-main version ends with a metadata recheck and an explicit statement that it is not the live execution control. Position 650's later addendum is a PR-head document change and does not change current main's status.
+- Positions 645, 646, 649 and 650 repeat the mandatory manager-review signing gate. Reject that policy consistently. Current main's deal lifecycle accepts optional clean evidence and does not require manager review.
+- AI document analysis remains outside V1 and must not be used to hold basic manual file retention hostage. Real private S3, ClamAV, object cleanup/reconciliation and PostgreSQL/S3/ClamAV staging acceptance remain independent release blockers.
+- No tests, browser, API runtime, database, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** positions 641–650 classified. Keep ZIP local metadata validation/tests; record the candidate UI response-shape fix as donor-only; keep candidate status updates as provenance only; reject manager-review signing gate; preserve AI as separate deferred scope. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 651–660 from Compare API page 65.
