@@ -912,7 +912,7 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "repository_inventory_snapshot": "de97d3dbe886909dd14b346f9709473f5d4925ef",
+  "repository_inventory_snapshot": "61335b66846b5f31e3b340d62eecc0e7f08200ed",
   "source_baseline": {
     "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
     "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
