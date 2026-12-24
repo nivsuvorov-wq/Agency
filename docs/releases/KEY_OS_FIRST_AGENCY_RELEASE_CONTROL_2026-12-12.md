@@ -1240,3 +1240,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static Compare API pagination and document-index comparison only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 681–690 from Compare API page 68, beginning 5507b96 and ending 170a0fb; continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 38: PR #151 positions 681–690)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 681–690 in §13.1FK. Positions 671–680 are complete in §13.1FI; canonical page mapping is §13.1FJ. |
+| Evidence examined | Compare API page 68, per_page=10, fixed base/head SHA sequence; all ten commit diffs; current-main signed-contract design, Decision Register, Event Core README/ClamAV guide, lifecycle repository/tests and PR implementation inventory. |
+| Changes made | Added §13.1FK to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md (commit e9826d7bb5617368c53d282bc909a1bd21b4c611). No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Key findings | Positions 684–685 (future signed-date guard and unit test) are already present in current main. The D-INT-06 Decision Register wording remains ambiguous about optional file evidence; PR inventory status claims about S3/UI remain stale against main source. The standalone scope and Twenty audit documents are absent from main but their policy is already represented elsewhere. |
+| Dispositions | Keep current source/design; record D-INT-06 and PR inventory status as documentation follow-ups; retain missing transfer-audit files as donor provenance; do not import duplicate policy docs or claim donor runtime/UI/acceptance. |
+| Verification | Static commit/diff/blob/document comparison only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 691–700 from Compare API page 69, continuing sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
