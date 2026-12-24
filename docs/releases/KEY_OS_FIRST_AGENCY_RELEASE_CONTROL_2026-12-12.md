@@ -1360,3 +1360,16 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #160 Compare API positions 281–300, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative correction — 2026-12-24 (phone-key normalization: migration 007 supersedes 001/002)
+
+| Field | Verified current-main state |
+|---|---|
+| Main SHA | cce1c682c60a69b74e24cf1a63607106490273b7 |
+| Application normalizer | manual-lead-repository.mjs removes non-digits and strips the leading 7/8 from 11-digit Russian phone values to produce a 10-digit key. |
+| Final registered schema definition | migrations.manifest.json lists 001, 002, then 007_phone_key_ru_normalization.sql. Migration 007 drops/recreates phone_key using the same 7/8-prefix-to-10-digit normalization as the application. |
+| Prior error | The previous phone-key regression addendum read only 001_init.sql and omitted registered migration 007. Its claim that current generated phone_key preserves all digits and conflicts with application normalization was incorrect. Position 254's preserve-all-digits change was later superseded; current application code and final registered migration definition align. |
+| Remaining unknown | No database was queried. It is not verified whether any target database has actually applied migration 007. Its read-only preflight must be reviewed against a non-production copy before applying; the unique index intentionally fails on collisions and does not merge/delete contacts. |
+| Disposition | Remove the alleged source/schema mismatch as a current-main defect. Keep migration 007 and its preflight. Treat target DB migration status and preflight results as UNKNOWN until separately verified. No code, SQL, manifest or DB changed. |
+| Next action | Continue PR #160 Compare API positions 261–280. |
+
