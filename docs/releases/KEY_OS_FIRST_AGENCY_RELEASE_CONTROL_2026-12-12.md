@@ -2778,3 +2778,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance | Static document/source inspection only. No tests, Actions, package installation, server, browser, PostgreSQL, migration, bootstrap, backup/restore, S3, ClamAV, failover or deployment. |
 | Next action | Continue §3C finance, analytics, marketing and strategy document clusters. Separate owner-approved business rules, draft models, source-only calculation code, active route wiring and executed acceptance. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration, bootstrap, backup/restore, S3, ClamAV, failover or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (BFF and trusted-proxy boundary reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G97: reconciled Local Admin BFF route allowlist, login/logout/session restoration, MFA deferral, TCP-peer trust and shared-proxy rate-limit behavior. |
+| BFF | Current proxy has 15 explicit CRM route patterns. Auth allowlist contains only `POST /api/auth/login`; older 81/85 pattern counts and MFA route allowlist statements are historical. |
+| Session lifecycle | Logout is absent from Event Core HTTP, BFF and UI. CSRF token is in module memory; no session bootstrap/rehydration exists after hard reload. |
+| Trust boundary | Local Admin and Event Core remain loopback-bound; BFF upstream must be loopback and exact HTTPS Origin is required. Event Core ignores forwarded headers and uses TCP peer for login client bucket. A shared proxy may collapse multiple employees into one client bucket. |
+| Owner policy | MFA remains deferred for all first-slice roles. No public edge, trusted proxy propagation or public multi-user deployment is approved. |
+| Updated BFF audit | `docs/security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md`; commit `bef1d32b893a62e4566bdf4642d6c0b0c43e9723`; blob `17303ec09f69faef263c27aea3b4599d9ed2f81b`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G97; commit `061abc57514b2a4402bc0274485f52d570262a6c`; blob `5bf2a3d268d3c8d0c7381693298ad6a1c101714f`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document inspection only. No HTTP, browser, proxy, network, database, test, Actions or deployment run. No source/config/secret/route/permission/PR/branch/ref changed. |
+| Next action | Continue §3C with the next unreviewed security policy and data-governance documents; preserve owner decisions and historical provenance. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
