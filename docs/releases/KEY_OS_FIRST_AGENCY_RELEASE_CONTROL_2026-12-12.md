@@ -631,3 +631,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Attachment capability remains SOURCE MODULES PRESENT / NOT MOUNTED / SCHEMA DEFERRED / AWS SDK DEPENDENCIES MISSING / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN. Do not claim upload/download/review capability. Do not enable S3 or apply migrations. Positions 511–717 remain. |
 | Next action | Inventory global PR #151 commit positions 511–520 from Compare API page 8, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 19)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 511–520 in §13.1ES. Positions 501–510 are in §13.1ER; 491–500 in §13.1EQ; 481–490 in §13.1EP. |
+| Evidence examined | Compare API page 8: positions 511–520 are ten consecutive single-parent commits. Current main before this checkpoint: b6f05056153aeb918d1da69a396bef82e2b541b5; PR #151 HEAD remains an ancestor (main ahead 4,400 / behind 0). Read current-main scanner/runtime factory, ClamAV client, storage adapter, attachment repository, server composition, first-slice runtime, CRM HTTP, .env.example, tests and deferred migration 058. |
+| Changes made | Added §13.1ES to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md with per-commit dispositions and current-main scanner wiring/configuration reconciliation. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | ClamAV scanner, content validator and storage/repository modules are source-present, but active server and first-slice runtime do not instantiate them; old CLAMAV_HOST server wiring is not ported; newer KEY_ATTACHMENT_CLAMAV_* factory is also not composed; migration 058 remains deferred; tests remain NOT_RUN. |
+| Blockers / decisions | Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / DEPENDENCIES AND PROVIDERS NOT READY / ACCEPTANCE NOT_RUN. Do not enable storage, claim usable endpoints/UI or apply migrations. The old mandatory attachment/manager approval signing rule is superseded by the later optional-evidence developer-confirmed rule. Positions 521–717 remain. |
+| Next action | Inventory global PR #151 commit positions 521–530 from Compare API page 9, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
