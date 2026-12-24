@@ -103,3 +103,7 @@ This proof is deliberately not wired into the CRM runtime.
 - **Issues #49/#50:** buyer lifecycle, exchange claim and related task behavior are separate and remain gated.
 
 No production migration, route, UI, identity provider, real client data or deployment is included.
+
+## Current-main precedence — 2026-12-24 (G161)
+
+The statement above that this spike has no protected HTTP route is scoped to this isolated package and its original review date. Current main separately mounts the manager assignment preview/command route backed by migration 017 and Local Admin BFF allowlisting. The isolated spike's callbacks and recipient eligibility policy are not thereby promoted to canonical authorization decisions; Issue #48 remains open and task-transition policy remains gated. The package remains KEEP / historical proof, not a runtime dependency or release acceptance.
