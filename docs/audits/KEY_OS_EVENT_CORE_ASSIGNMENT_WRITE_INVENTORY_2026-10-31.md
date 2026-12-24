@@ -98,3 +98,34 @@ Issue #45 requires named consumer owners, exact data sources/queries, representa
 This inventory is a 2026-10-31 source snapshot. Main now contains the lead-assignment repository/command and CRM HTTP route, composed by first-slice-crm-runtime.mjs. Task visibility/status mutation and interaction-plus-next-task commands are also present. The old conclusion that there is no lead assignment/reassignment write command is no longer current. Current-main implementation catalog, source manifest and Local Admin route contract matrix supersede the route inventory in this file.
 
 The security ordering in current main is important: crm-repository.mjs locks and validates the current lead owner before returning an idempotent interaction replay. The unassociated fix/interaction-command-lead-owner-scope branch is weaker because it replays before the owner check; do not reapply it. The external legacy responsible_id consumer inventory remains an open compatibility gate, so preserve the legacy column and do not claim its retirement. No tests or PostgreSQL acceptance were run by this inventory.
+
+## Current-main legacy assignee field reconciliation — 2026-12-24 (G128)
+
+**Current source finding:** `key_leads.responsible_id` remains a legacy text column and is not read/written by current Event Core or Local Admin application source after lead creation. The current assignment/authorization path uses `responsible_user_id` exclusively. This is an in-repository source result only; it does not close Issue #45.
+
+- `001_init.sql` creates `responsible_id text NOT NULL DEFAULT ''` as part of the original lead schema.
+- `004_responsible_user_preflight.sql` reads legacy values and reports blank, UUID-shaped values matching a current user, unresolved UUIDs and non-UUID values. Its detail query includes lead IDs and legacy values and explicitly warns not to export the output outside the authorized review group.
+- `004_responsible_user_fk.sql` adds nullable `responsible_user_id uuid`, FK and index; it performs a one-time backfill only where the legacy value is a syntactically valid UUID matching an existing `key_users.id`. It does not update, normalize, null or drop `responsible_id`.
+- Targeted source search under Event Core `server/src` and Local Admin `src` returned no `responsible_id` references. Current lead scope, contact scope, filter/relation scope, deal scope, calendar and operations read models use `responsible_user_id`.
+- `lead-assignment-repository.mjs` changes the canonical UUID field `responsible_user_id`, increments `assignment_version`, writes append-only lead/task assignment history, command receipt and audit rows. It does not dual-write `responsible_id` and does not append workflow outbox rows.
+- Active migration 017 is present in the current manifest 001–025. It adds lead/task assignment versions, lead/task assignment history, command receipts and append-only guards. It does not alter or retire the legacy text column and does not itself wire an outbox producer.
+- Tests and historical spikes/docs retain `responsible_id` references as schema fixtures, migration compatibility evidence and assertions; these are not current application runtime consumers.
+
+### External consumer register remains unverified
+
+The worksheet categories—BI/dashboard, scheduled reports, spreadsheets/manual import, CSV/XLSX exports, warehouse/mart, integrations/webhooks, scripts/automation, ad-hoc SQL/saved queries and operator procedures—remain **NOT CHECKED OUTSIDE THE REPOSITORY**. No accountable external operator, exact query/API, refresh cadence, current-vs-historical representation or validation evidence has been recorded. Do not mark any category “none” based on repository search.
+
+**Issue #45 remains OPEN.** Its acceptance requires checks by the actual reporting/export/integration/operator owners. Until then preserve `responsible_id` byte-for-byte: no dual-write, type/default/nullability change, repurpose, repeat backfill, nulling or drop. Current Event Core may continue to use `responsible_user_id` under its separate approved migration/route gates.
+
+### Current-main assignment writer correction — 2026-12-24
+
+This addendum supersedes §3.1's earlier statement that no application source updates `responsible_user_id` after creation. Current `lead-assignment-repository.mjs` is now a canonical writer: it updates `key_leads.responsible_user_id` and `assignment_version` inside the manager assignment transaction; it also writes lead/task assignment history, idempotency receipt and append-only audit events. It does not read or write legacy `responsible_id` and does not append a workflow outbox row. Migration 017 in active manifest 001–025 provides the assignment version/history/receipt schema.
+
+Current in-repository writer classification:
+
+| Field | Current writers/readers | Compatibility disposition |
+|---|---|---|
+| `responsible_id` | Initial schema 001; read-only preflight 004; one-time migration 004 backfill source. No current application source read/write found after lead creation. | Preserve byte-for-byte; no dual-write, re-backfill, type/nullability change or drop until Issue #45 closes. |
+| `responsible_user_id` | Migration 004 backfill; manager assignment command update; lead/contact/deal/calendar/filter/operations scope reads. | Canonical current authorization/assignment field. |
+
+The targeted source search returned no `responsible_id` matches under Event Core `server/src` or Local Admin `src`. This does not inspect external BI, reports, exports, spreadsheets, warehouses, integrations, saved SQL or operator procedures. Issue #45 remains OPEN.
