@@ -8267,3 +8267,44 @@ The following current-state corrections were applied without deleting or rewriti
 - No tests, Actions, package installation, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run. No source, SQL, manifest, workflow, PR, branch or ref was changed.
 - No source file or specialist route matrix was edited. No permissions were widened.
 - Next §3C work remains documentation/configuration inventory and reconciliation of the next unreviewed cluster; do not turn this evidence entry into a route-hardening implementation task without an explicit owner decision.
+
+
+## 13.1G91. Native field classification and negative-test evidence — current-main recheck (2026-12-24)
+
+**Scope:** bounded static verification of the known field-minimization and negative-test gaps discovered during §13.1G90. This is inventory only. RC-0.3 remains **DEFERRED BY OWNER**; no authorization, field visibility or retention policy is newly approved.
+
+### Current source and test evidence
+
+| Object | Verified evidence | Disposition |
+|---|---|---|
+| `apps/event-core/server/src/authz.mjs` | Blob `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`; 13 first-slice action keys, including `lead.read.assigned` and `lead.read.agency`. | **KEEP** — action policy is explicit and deny-by-default. |
+| `apps/event-core/server/src/crm-http.mjs` | Blob `78342539c6dfb989189b54251260a24f052ea433`; GET `/api/crm/leads` selects manager-wide vs assigned-agent repository by role but does not invoke `authorizeAction` for either named lead-read key. | **KEEP / DOCUMENTED CONSISTENCY GAP** — repository role/SQL scope is present; named read-action enforcement is not wired on this handler branch. No bypass is established by this finding. |
+| `apps/event-core/server/src/task-scope-repository.mjs` | Blob `3f636b3876635db22982fa0a597e3a2db3e7e253`; list/detail SELECTs return `title`, `description`, `assigned_to`, `created_by`, due date, priority, status and linked IDs/timestamps. | **KEEP / FIELD-MINIMIZATION REVIEW OPEN** — description is free text and the observed Local Admin caller does not render it; creator ID is also returned. |
+| `apps/event-core/server/tests/task-scope-repository.test.mjs` | Blob `3fd13026a47221b5d60296a846f461598d1f4fd1`; tests cover assignee-OR-current-lead-owner reads, agent-only principal, assignee-only status mutation, forbidden transitions, rollback, invalid roles/IDs/limits and DB failure. | **KEEP / TEST COVERAGE PARTIAL** — assertions inspect SQL scope and transaction behavior; they do not assert the complete response-field allowlist or prohibit `description`/`created_by`. |
+| `docs/security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md` | Blob `4b3905bd5736fa230169e0cdb64fb681326a9906`; §§8–9 already contain current-main reconciliation for FIELD-01..05, task description and dormant global-search/record repositories. | **KEEP / CURRENT FACTS RETAINED** — no source change or owner decision to mask fields. |
+| `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md` | Blob `604b49e9a331c052e7b21e4ecbc7a9f84f28c9dc`; §19 contains 2026-12-14 current-main reconciliation; §20 contains 2026-12-24 identity/lead-read correction. | **KEEP / HISTORICAL MATRIX QUALIFIED BY §§19–20** — early broad route rows must not be read as proof that all those routes are mounted or accepted. |
+
+### Specific current-main findings
+
+1. **Lead read-action mismatch:** `authz.mjs` declares `lead.read.assigned` for agents and `lead.read.agency` for managers. The current GET leads branch in `crm-http.mjs` does not call the authorizer; it branches on `principal.role` and delegates to the corresponding lead repository method. The repository is the effective record-scope enforcement layer. Admin/operations are not granted manager scope: they fall into the agent repository path, whose principal validation rejects non-agent roles. This is a D-05 implementation-consistency and negative-test gap, not evidence that cross-agent data is exposed. The existing §20 note already calls this out; it remains unresolved.
+
+2. **Task response minimization:** list/detail SQL returns `description` and `created_by` in addition to the task fields used by the observed UI. The UI not consuming a field does not itself make its exposure acceptable. Existing repository tests verify scope, role denial, status transition, audit rollback and database-failure behavior, but do not assert a minimal response projection. Do not remove fields or change visibility without an authorized implementation decision.
+
+3. **Free-text boundaries:** active interaction POST accepts `notes` and next-task description, but the command response returns IDs only. No active interaction-read route is mounted. Generic record reads and global search are not composed into the first-slice runtime or recognized by the current CRM HTTP handler; dormant global-search SQL includes interaction notes in a subtitle projection and must not be exposed without a separate content/retention decision and projection review.
+
+4. **Developer contact fields:** FIELD-05 remains an unresolved owner decision. The active catalogue returns developer `phone`/`email` to both agent and manager reads and the current detail renderer displays non-null returned fields. This is a confirmed source/UI exposure with unresolved policy, not a confirmed authorization breach. No masking or broader visibility is authorized by this inventory.
+
+5. **Negative-test inventory status:** authored tests are not execution evidence. The task suite contains meaningful negative repository assertions, but the route-wide role × action × resource × field matrix remains incomplete. In particular, there is no current test evidence that missing/denied `lead.read.assigned` or `lead.read.agency` blocks the GET leads handler, because the handler currently does not consult those action keys. No tests were run.
+
+### Document dispositions
+
+- `KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md`: **KEEP**. Its current-main §§8–9 are consistent with the inspected source; no new policy decision exists. Treat the initial §§3–5 as historical baseline, superseded by §§8–9.
+- `KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md`: **KEEP**. Its §§19–20 are the current authority for source/wiring state; earlier broad matrices remain test-design history, not current route inventory or acceptance.
+- `KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md` and `KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md`: **KEEP / REFRESH ONLY IF RC-0.3 IS REAUTHORIZED**. They remain useful historical audit evidence but do not represent a complete current route × role × action × SQL × response-field certificate.
+
+### Verification boundary and next action
+
+- Static source/document/test-source inspection only. No test, Actions, syntax check, runtime, browser, PostgreSQL, migration, S3, ClamAV or deployment was run.
+- No source, SQL, manifest, workflow, PR, branch, ref, role grant or field projection was changed.
+- No document or source object was deleted. No permissions were widened or narrowed.
+- Continue §3C inventory with the next unreviewed security/configuration cluster. Do not start RC-0.3 implementation or acceptance work without an explicit owner decision.
