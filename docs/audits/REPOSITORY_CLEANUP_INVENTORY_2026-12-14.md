@@ -4533,94 +4533,130 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Next chronological action:** classify global PR #151 commit positions 541–550 from Compare API page 10.
 
 
-## 13.1EV. Global PR #151 commit positions 541–550 — concurrency proposal, ClamAV test correction and content/OOXML validation
+| 540 || 539 || 538 || 537 || 536 || 535 || 534 || 533 || 532 || 531 |## 13.1EU. Global PR #151 commit positions 531–540 — concurrency proposal, ClamAV test correction and content/OOXML validation
 
-**Inventory basis:** Compare API page 54 (ten commits, positions 541–550). Reviewed all ten diffs and compared branch claims with the current-main implementation and the existing reconciliation at the end of §13.1EU.
+**Inventory basis:** Compare API page 54 (ten commits, positions 531–540). Reviewed all ten diffs and compared branch claims with the current-main implementation and the existing reconciliation at the end of §13.1EU.
 
 | Position | Commit | Change / evidence | Disposition |
 |---:|---|---|---|
-| 541 | `1b928f0` | Adds `CLAMAV_MAX_CONCURRENT_SCANS`, default 2, to the candidate Event Core server configuration. | **DO NOT PORT DEFAULT**. Current main deliberately enforces one concurrent scan per process in `clamav-scanner.mjs` and `attachment-scanner-runtime.mjs`. Keep the safer current-main cap; any increase requires explicit capacity/DoS review and load evidence. |
-| 542 | `e3135e9` | Adds concurrency variable to `.env.example`. | **DO NOT PORT** the default-two value into current main; keep the example aligned with the one-scan policy unless the owner approves a tested change. |
-| 543 | `22587d4` | Documents concurrency cap default 2/max 16 and coordinated clamd scaling. | **UPDATE REQUIRED**. Preserve operational guidance about monitoring/backpressure, but replace default-two/max-16 claims with current-main one-scan-per-process policy. |
-| 544 | `62f45f0` | Adds a concurrency-cap test, but its ClamAV fixture initially uses an incorrectly escaped null terminator. | **KEEP ONLY WITH POSITION 545 CORRECTION**. Do not treat this intermediate fixture as valid. |
-| 545 | `c3677b0` | Corrects the fixture to send the actual ClamAV protocol null terminator. | **KEEP**. Current-main scanner tests contain the corrected fixture; tests remain unexecuted in this inventory pass. |
-| 546 | `7087aa0` | Updates donor roadmap with concurrency/DB acceptance statements. | **KEEP WITH STATUS-DRIFT CORRECTION**. The branch's default-two concurrency does not match current main. The roadmap says PostgreSQL acceptance was added, but current-main `tests/postgres-acceptance.mjs` has no attachment scan-state acceptance block; migration 058 remains deferred. Do not repeat the claim as verified. |
-| 547 | `41bd7be` | Adds bounded content validator for allowed file signatures, MIME/extension agreement and DOCX/XLSX ZIP/OOXML structure, including traversal, encryption, CRC and expansion checks. | **KEEP**. Current-main validator source is present. It does not establish PDF/image active-content sanitization, document authenticity or legal validity. |
-| 548 | `74b7155` | Integrates content validation before malware scanning; compares size and SHA-256 from the validated bytes with the scanner result. | **KEEP**. Current-main attachment repository contains this bounded validation/scanning path, but it is not mounted through active attachment HTTP/runtime routes. It buffers up to 50 MiB in memory; do not describe it as direct S3-to-ClamAV streaming. |
-| 549 | `ff0ae1e` | Adds MIME and OOXML validator tests. | **KEEP**. Current-main tests are present; not executed. |
-| 550 | `5e71e7b` | Corrects a hard-coded PDF fixture byte count and removes an unused malicious fixture. | **KEEP**. Current-main validator test includes the corrected byte-length assertion. |
+| 531 | `1b928f0` | Adds `CLAMAV_MAX_CONCURRENT_SCANS`, default 2, to the candidate Event Core server configuration. | **DO NOT PORT DEFAULT**. Current main deliberately enforces one concurrent scan per process in `clamav-scanner.mjs` and `attachment-scanner-runtime.mjs`. Keep the safer current-main cap; any increase requires explicit capacity/DoS review and load evidence. |
+| 532 | `e3135e9` | Adds concurrency variable to `.env.example`. | **DO NOT PORT** the default-two value into current main; keep the example aligned with the one-scan policy unless the owner approves a tested change. |
+| 533 | `22587d4` | Documents concurrency cap default 2/max 16 and coordinated clamd scaling. | **UPDATE REQUIRED**. Preserve operational guidance about monitoring/backpressure, but replace default-two/max-16 claims with current-main one-scan-per-process policy. |
+| 534 | `62f45f0` | Adds a concurrency-cap test, but its ClamAV fixture initially uses an incorrectly escaped null terminator. | **KEEP ONLY WITH POSITION 535 CORRECTION**. Do not treat this intermediate fixture as valid. |
+| 535 | `c3677b0` | Corrects the fixture to send the actual ClamAV protocol null terminator. | **KEEP**. Current-main scanner tests contain the corrected fixture; tests remain unexecuted in this inventory pass. |
+| 536 | `7087aa0` | Updates donor roadmap with concurrency/DB acceptance statements. | **KEEP WITH STATUS-DRIFT CORRECTION**. The branch's default-two concurrency does not match current main. The roadmap says PostgreSQL acceptance was added, but current-main `tests/postgres-acceptance.mjs` has no attachment scan-state acceptance block; migration 058 remains deferred. Do not repeat the claim as verified. |
+| 537 | `41bd7be` | Adds bounded content validator for allowed file signatures, MIME/extension agreement and DOCX/XLSX ZIP/OOXML structure, including traversal, encryption, CRC and expansion checks. | **KEEP**. Current-main validator source is present. It does not establish PDF/image active-content sanitization, document authenticity or legal validity. |
+| 538 | `74b7155` | Integrates content validation before malware scanning; compares size and SHA-256 from the validated bytes with the scanner result. | **KEEP**. Current-main attachment repository contains this bounded validation/scanning path, but it is not mounted through active attachment HTTP/runtime routes. It buffers up to 50 MiB in memory; do not describe it as direct S3-to-ClamAV streaming. |
+| 539 | `ff0ae1e` | Adds MIME and OOXML validator tests. | **KEEP**. Current-main tests are present; not executed. |
+| 540 | `5e71e7b` | Corrects a hard-coded PDF fixture byte count and removes an unused malicious fixture. | **KEEP**. Current-main validator test includes the corrected byte-length assertion. |
 
 ### Current-main reconciliation
 
-- The source and test changes from positions 547–550 are represented in current main and were already described in the §13.1EU current-main source review. Their presence does not make attachment upload available: the server/runtime still does not compose S3/scanner/attachment repository or expose attachment routes/BFF/UI.
+- The source and test changes from positions 537–540 are represented in current main and were already described in the §13.1EU current-main source review. Their presence does not make attachment upload available: the server/runtime still does not compose S3/scanner/attachment repository or expose attachment routes/BFF/UI.
 - Current main uses a one-scan concurrency cap, not the branch's default 2/max 16. Keep the one-scan cap. A concurrency increase is a separate capacity/security decision, not an automatic donor transfer.
 - The donor roadmap's statement that PostgreSQL acceptance assertions were added is not supported by current-main `tests/postgres-acceptance.mjs`; the attachment scan-state block is absent and migration 058 is not active. This is a documentation accuracy issue to correct in the roadmap.
 - The content validator checks file signatures and OOXML package structure. It is not antivirus by itself, does not sanitize PDF/image active content, and does not establish authenticity. ClamAV and manager review remain separate controls.
 
-**Batch result:** positions 541–550 classified. Keep current-main content validation and its tests; retain the corrected ClamAV test fixture; reject the branch's higher concurrency defaults; correct the donor roadmap's unsupported PostgreSQL acceptance claim. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+**Batch result:** positions 531–540 classified. Keep current-main content validation and its tests; retain the corrected ClamAV test fixture; reject the branch's higher concurrency defaults; correct the donor roadmap's unsupported PostgreSQL acceptance claim. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
-**Next chronological action:** classify global PR #151 commit positions 551–560 from Compare API page 55.
+**Next chronological action:** classify global PR #151 commit positions 541–550 from Compare API page 55.
 
 
-## 13.1EW. Global PR #151 commit positions 551–560 — stale-scan recovery, worker integration, bounded OOXML memory, deletion tombstones and empty documentation commits
 
-**Inventory basis:** Compare API page 55, positions 551–560; reviewed all available commit diffs and compared current-main recovery module, background worker, attachment repository, validator, scanner, unit tests, PostgreSQL acceptance harness, migration manifest and attachment deployment note. The ten commits are donor-branch history; do not infer every donor change is integrated.
+
+| 540 || 539 || 538 || 537 || 536 || 535 || 534 || 533 || 532 || 531 |## 13.1EV. Global PR #151 commit positions 541–550 — stale-scan recovery, worker integration, bounded OOXML memory, deletion tombstones and empty documentation commits
+
+**Inventory basis:** Compare API page 55, positions 541–550; reviewed all available commit diffs and compared current-main recovery module, background worker, attachment repository, validator, scanner, unit tests, PostgreSQL acceptance harness, migration manifest and attachment deployment note. The ten commits are donor-branch history; do not infer every donor change is integrated.
 
 | Position | Commit | Change / evidence | Disposition |
 |---:|---|---|---|
-| 551 | `c0423f9` | Adds `original_filename` to the scan repository test fixture. | **KEEP**. Current-main scan test fixture includes the filename field. |
-| 552 | `fdf9f56` | Adds transactional recovery of stale `scanning` rows to retryable `quarantined`, with error result and audit evidence; never marks a recovered item clean. | **KEEP**. Current-main `attachment-scan-recovery.mjs` contains this recovery behavior. |
-| 553 | `dec15d9` | Adds periodic stale-scan recovery to the existing background worker with bounded interval and stale-age settings. | **KEEP**. Current-main `background-worker.mjs` imports and invokes the recovery service. This is code-level worker wiring, not proof the worker is deployed or running in production. |
-| 554 | `8cd0217` | Adds unit tests for stale-scan recovery, retryable quarantine state, audit and bounds. | **KEEP**. Current-main recovery test file exists and includes the recovery path; test execution was not performed. |
-| 555 | `ab6d8a5` | Adds a PostgreSQL acceptance assertion that inserts a stale scan, invokes recovery and checks state/audit. | **NOT PRESENT IN CURRENT MAIN ACCEPTANCE HARNESS**. The inspected current-main `tests/postgres-acceptance.mjs` contains no `assertAttachmentScanGate`, recovery import or `stale_scan_recovered` assertion. Keep as donor candidate; do not claim PostgreSQL acceptance. Migration 058 remains deferred. |
-| 556 | `d276006` | Bounds OOXML XML-part extraction to 10 MiB and retains only required parts instead of holding every expanded ZIP entry. | **KEEP**. Current-main `attachment-content-validator.mjs` includes `MAX_XML_PART_BYTES = 10 MiB` and applies it to required XML parts. |
-| 557 | `7bef9a2` | Raises ClamAV scanner concurrency default from 1 to 4. | **DO NOT PORT**. Current main keeps the scanner and full attachment processing capped at one concurrent scan per Event Core process. The branch increase conflicts with the explicit memory/backpressure safety policy. |
-| 558 | `d51173b` | Changes deletion to commit a database tombstone and audit event before attempting object deletion; failed storage cleanup returns `storageCleanupPending` instead of rolling back access state. | **KEEP**. Current-main repository has the tombstone-first sequence, refuses deletion during scanning, protects signed-contract evidence, and reports pending cleanup. This still requires a durable reconciliation process for failed/orphaned storage cleanup. |
-| 559 | `e11bf52` | Commit message: retain bounded scanner concurrency. GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
-| 560 | `8b0981f` | Commit message: document bounded scanner concurrency. GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
+| 541 | `c0423f9` | Adds `original_filename` to the scan repository test fixture. | **KEEP**. Current-main scan test fixture includes the filename field. |
+| 542 | `fdf9f56` | Adds transactional recovery of stale `scanning` rows to retryable `quarantined`, with error result and audit evidence; never marks a recovered item clean. | **KEEP**. Current-main `attachment-scan-recovery.mjs` contains this recovery behavior. |
+| 543 | `dec15d9` | Adds periodic stale-scan recovery to the existing background worker with bounded interval and stale-age settings. | **KEEP**. Current-main `background-worker.mjs` imports and invokes the recovery service. This is code-level worker wiring, not proof the worker is deployed or running in production. |
+| 544 | `8cd0217` | Adds unit tests for stale-scan recovery, retryable quarantine state, audit and bounds. | **KEEP**. Current-main recovery test file exists and includes the recovery path; test execution was not performed. |
+| 545 | `ab6d8a5` | Adds a PostgreSQL acceptance assertion that inserts a stale scan, invokes recovery and checks state/audit. | **NOT PRESENT IN CURRENT MAIN ACCEPTANCE HARNESS**. The inspected current-main `tests/postgres-acceptance.mjs` contains no `assertAttachmentScanGate`, recovery import or `stale_scan_recovered` assertion. Keep as donor candidate; do not claim PostgreSQL acceptance. Migration 058 remains deferred. |
+| 546 | `d276006` | Bounds OOXML XML-part extraction to 10 MiB and retains only required parts instead of holding every expanded ZIP entry. | **KEEP**. Current-main `attachment-content-validator.mjs` includes `MAX_XML_PART_BYTES = 10 MiB` and applies it to required XML parts. |
+| 547 | `7bef9a2` | Raises ClamAV scanner concurrency default from 1 to 4. | **DO NOT PORT**. Current main keeps the scanner and full attachment processing capped at one concurrent scan per Event Core process. The branch increase conflicts with the explicit memory/backpressure safety policy. |
+| 548 | `d51173b` | Changes deletion to commit a database tombstone and audit event before attempting object deletion; failed storage cleanup returns `storageCleanupPending` instead of rolling back access state. | **KEEP**. Current-main repository has the tombstone-first sequence, refuses deletion during scanning, protects signed-contract evidence, and reports pending cleanup. This still requires a durable reconciliation process for failed/orphaned storage cleanup. |
+| 549 | `e11bf52` | Commit message: retain bounded scanner concurrency. GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
+| 550 | `8b0981f` | Commit message: document bounded scanner concurrency. GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
 
 ### Current-main reconciliation and release blockers
 
 - Current main contains stale-scan recovery source and invokes it periodically from the background worker. This is stronger than the earlier §13.1EU summary implied; that earlier note should be read as referring to missing PostgreSQL acceptance, not absence of all recovery code. Update the wording in §13.1EU if it states that recovery itself is absent.
-- Current-main recovery unit tests are present, but the inspected PostgreSQL acceptance harness does not contain the donor's stale-scan acceptance assertion. Therefore the position-546 claim about PostgreSQL acceptance must not be repeated as accepted evidence; position 555 remains donor-only for this specific acceptance assertion.
+- Current-main recovery unit tests are present, but the inspected PostgreSQL acceptance harness does not contain the donor's stale-scan acceptance assertion. Therefore the position-536 claim about PostgreSQL acceptance must not be repeated as accepted evidence; position 545 remains donor-only for this specific acceptance assertion.
 - The current-main active migration manifest still contains only migrations 001–025. Attachment migrations 034/056/058/059/060 remain deferred under `sql/deferred/pr151/`; do not run or activate them as part of this inventory.
-- Current main applies a 10 MiB XML-part bound to OOXML validation. It also retains one full attachment processing pipeline per Event Core process. Do not adopt position 557's concurrency default of four without a separate approved capacity/security review.
+- Current main applies a 10 MiB XML-part bound to OOXML validation. It also retains one full attachment processing pipeline per Event Core process. Do not adopt position 547's concurrency default of four without a separate approved capacity/security review.
 - Current main commits deletion tombstones before storage cleanup and prevents deletion while scanning or while signed-contract evidence retention applies. A cleanup failure can leave an orphaned private object; the deployment note correctly identifies a still-missing durable storage reconciliation pass. Tombstone-first behavior prevents access restoration but does not itself delete orphaned objects.
 - These source modules and worker code do not change the overall attachment release status: active Event Core server/runtime composition, HTTP/BFF/UI, active schema migrations, AWS SDK dependency/lockfile and provisioned private S3/ClamAV services remain unaccepted or absent as documented in the current-main integration reconciliation.
 
-**Batch result:** positions 551–560 classified. Keep stale-scan recovery and worker wiring, recovery unit tests, bounded OOXML validation and tombstone-first deletion; keep position 555 as donor-only PostgreSQL acceptance work; reject the concurrency increase; retain positions 559–560 as no-diff history. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+**Batch result:** positions 541–550 classified. Keep stale-scan recovery and worker wiring, recovery unit tests, bounded OOXML validation and tombstone-first deletion; keep position 545 as donor-only PostgreSQL acceptance work; reject the concurrency increase; retain positions 549–550 as no-diff history. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
-**Next chronological action:** classify global PR #151 commit positions 561–570 from Compare API page 56.
+**Next chronological action:** classify global PR #151 commit positions 551–560 from Compare API page 56.
 
 
-## 13.1EX. Global PR #151 commit positions 561–570 — recovery migration guard, ZIP local-header consistency and documentation status drift
 
-**Inventory basis:** Compare API page 56, positions 561–570; all ten single-parent diffs reviewed. Compared current-main recovery service/unit tests, OOXML validator, active migration manifest, attachment deployment note, server `.env.example` and donor implementation roadmap.
+
+| 550 || 549 || 548 || 547 || 546 || 545 || 544 || 543 || 542 || 541 |## 13.1EW. Global PR #151 commit positions 551–560 — recovery migration guard, ZIP local-header consistency and documentation status drift
+
+**Inventory basis:** Compare API page 56, positions 551–560; all ten single-parent diffs reviewed. Compared current-main recovery service/unit tests, OOXML validator, active migration manifest, attachment deployment note, server `.env.example` and donor implementation roadmap.
 
 | Position | Commit | Change / evidence | Disposition |
 |---:|---|---|---|
-| 561 | `d9cbceb` | Updates ClamAV attachment guide to describe content validation and background stale-scan recovery, while retaining S3/ClamAV/E2E gates. | **KEEP / ALREADY REPRESENTED**. Current-main `docs/CLAMAV_ATTACHMENT_SCANNING.md` includes the bounded validation, recovery and remaining integration gates. |
-| 562 | `f1989bf` | Adds a `to_regclass('key_crm_attachments')` guard so the worker safely skips recovery before attachment schema is installed. | **KEEP**. Current-main recovery module includes the guard and returns `{ recovered: 0, skipped: true }` if the relation is absent. This is necessary because migration 058 remains deferred. |
-| 563 | `26849c0` | Updates recovery unit test for the migration-presence query. | **KEEP / ALREADY REPRESENTED**. Current-main unit test asserts the relation check and recovery SQL ordering. |
-| 564 | `2c270f7` | Adds consistency checks between ZIP central-directory metadata and local file headers (flags, compression method, CRC and sizes where applicable), plus filename consistency. | **KEEP**. Current-main OOXML validator includes these checks and additional safeguards (duplicate local offsets/ranges and Unix file type validation). |
-| 565 | `635a8fc` | Adds a unit test proving recovery safely skips when attachment migrations are absent. | **KEEP / ALREADY REPRESENTED**. Current-main recovery unit test includes this case. |
-| 566 | `17f99ca` | Renames a test from “encrypted and traversal ZIP entries” to “traversal ZIP entries”; the shown diff removes the encrypted claim from the test title. | **KEEP THE ACCURATE TEST SCOPE**. Do not claim that this specific test covers encrypted ZIP entries unless a separate fixture/assertion proves it. Inspect the complete test suite before asserting encryption coverage. |
-| 567 | `41f3745` | Adds background-worker recovery settings to Event Core `.env.example`. | **NOT PRESENT IN CURRENT-MAIN `.env.example`**. The worker currently uses bounded code defaults (60-second recovery interval, 900-second stale age); donor sample settings are not integrated. This is optional configuration documentation, not a blocker to the code defaults. |
-| 568 | `5b5318f` | Adds content validation/recovery section to Event Core README. | **NOT PRESENT IN CURRENT-MAIN Event Core README**. Keep as donor documentation; if later ported, preserve its explicit candidate/not-production-enabled qualification. |
-| 569 | `17a66e5` | Adds roadmap §6L describing content validation, recovery, deletion ordering, tests and acceptance. It states concurrency default 2/max 16 and claims PostgreSQL acceptance coverage was added. | **KEEP WITH STATUS CORRECTION REQUIRED**. Both claims conflict with current main: current scanner/processing cap is one per process, and current `tests/postgres-acceptance.mjs` lacks the donor stale-scan/attachment gate assertion. The migration remains deferred. The roadmap must distinguish donor-authored tests from current-main acceptance evidence. |
-| 570 | `cbeddc5` | Updates ClamAV deployment guide to document concurrency default 2/max 4 and recovery settings. | **DO NOT PORT CONCURRENCY CLAIM**. Current-main guide correctly states one full validation/scan pipeline per Event Core process. Recovery settings are already documented in the current-main ClamAV guide, even though they are not duplicated in the server `.env.example`. |
+| 551 | `d9cbceb` | Updates ClamAV attachment guide to describe content validation and background stale-scan recovery, while retaining S3/ClamAV/E2E gates. | **KEEP / ALREADY REPRESENTED**. Current-main `docs/CLAMAV_ATTACHMENT_SCANNING.md` includes the bounded validation, recovery and remaining integration gates. |
+| 552 | `f1989bf` | Adds a `to_regclass('key_crm_attachments')` guard so the worker safely skips recovery before attachment schema is installed. | **KEEP**. Current-main recovery module includes the guard and returns `{ recovered: 0, skipped: true }` if the relation is absent. This is necessary because migration 058 remains deferred. |
+| 553 | `26849c0` | Updates recovery unit test for the migration-presence query. | **KEEP / ALREADY REPRESENTED**. Current-main unit test asserts the relation check and recovery SQL ordering. |
+| 554 | `2c270f7` | Adds consistency checks between ZIP central-directory metadata and local file headers (flags, compression method, CRC and sizes where applicable), plus filename consistency. | **KEEP**. Current-main OOXML validator includes these checks and additional safeguards (duplicate local offsets/ranges and Unix file type validation). |
+| 555 | `635a8fc` | Adds a unit test proving recovery safely skips when attachment migrations are absent. | **KEEP / ALREADY REPRESENTED**. Current-main recovery unit test includes this case. |
+| 556 | `17f99ca` | Renames a test from “encrypted and traversal ZIP entries” to “traversal ZIP entries”; the shown diff removes the encrypted claim from the test title. | **KEEP THE ACCURATE TEST SCOPE**. Do not claim that this specific test covers encrypted ZIP entries unless a separate fixture/assertion proves it. Inspect the complete test suite before asserting encryption coverage. |
+| 557 | `41f3745` | Adds background-worker recovery settings to Event Core `.env.example`. | **NOT PRESENT IN CURRENT-MAIN `.env.example`**. The worker currently uses bounded code defaults (60-second recovery interval, 900-second stale age); donor sample settings are not integrated. This is optional configuration documentation, not a blocker to the code defaults. |
+| 558 | `5b5318f` | Adds content validation/recovery section to Event Core README. | **NOT PRESENT IN CURRENT-MAIN Event Core README**. Keep as donor documentation; if later ported, preserve its explicit candidate/not-production-enabled qualification. |
+| 559 | `17a66e5` | Adds roadmap §6L describing content validation, recovery, deletion ordering, tests and acceptance. It states concurrency default 2/max 16 and claims PostgreSQL acceptance coverage was added. | **KEEP WITH STATUS CORRECTION REQUIRED**. Both claims conflict with current main: current scanner/processing cap is one per process, and current `tests/postgres-acceptance.mjs` lacks the donor stale-scan/attachment gate assertion. The migration remains deferred. The roadmap must distinguish donor-authored tests from current-main acceptance evidence. |
+| 560 | `cbeddc5` | Updates ClamAV deployment guide to document concurrency default 2/max 4 and recovery settings. | **DO NOT PORT CONCURRENCY CLAIM**. Current-main guide correctly states one full validation/scan pipeline per Event Core process. Recovery settings are already documented in the current-main ClamAV guide, even though they are not duplicated in the server `.env.example`. |
 
 ### Current-main reconciliation
 
 - Stale-scan recovery is implemented in current-main source, called by the background worker and protected by a missing-table guard. Unit tests cover successful recovery, bounds and missing-migration skip. This does not establish worker deployment, PostgreSQL acceptance, or production operation.
-- The current-main validator has stronger local/central ZIP header consistency checks than the minimum diff at position 564. Keep the current implementation; no further source change is implied by this donor commit.
+- The current-main validator has stronger local/central ZIP header consistency checks than the minimum diff at position 554. Keep the current implementation; no further source change is implied by this donor commit.
 - Current-main ClamAV deployment documentation is aligned to the one-scan-per-process memory policy and describes recovery settings. The server `.env.example` does not expose those settings; code defaults are already bounded and configurable through environment variables. Decide later whether duplicating optional settings in the sample file improves operator clarity.
 - The donor roadmap's §6L overstates current-main acceptance: the donor branch added PostgreSQL assertion source, but that assertion is absent from current-main `tests/postgres-acceptance.mjs`. Its default-two/max-sixteen concurrency description is also stale against current main. Mark these as donor-only claims and correct the roadmap status before treating it as an authoritative current implementation record.
 - Content validation and recovery still do not close the overall attachment release gate. Current-main server/runtime composition, attachment HTTP/BFF/UI, active schema migrations, AWS SDK dependencies/lockfile and provisioned private S3/ClamAV remain absent/unaccepted. Keep uploads unavailable.
 
-**Batch result:** positions 561–570 classified. Keep the recovery migration guard, unit tests, ZIP local-header validation and current-main deployment-guide content; mark positions 567–568 as donor-only documentation; correct roadmap §6L's concurrency and PostgreSQL acceptance claims; do not port the 2/4 concurrency text. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+**Batch result:** positions 551–560 classified. Keep the recovery migration guard, unit tests, ZIP local-header validation and current-main deployment-guide content; mark positions 557–558 as donor-only documentation; correct roadmap §6L's concurrency and PostgreSQL acceptance claims; do not port the 2/4 concurrency text. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
-**Next chronological action:** classify global PR #151 commit positions 571–580 from Compare API page 57.
+**Next chronological action:** classify global PR #151 commit positions 561–570 from Compare API page 57.
+
+
+
+
+
+| 560 || 559 || 558 || 557 || 556 || 555 || 554 || 553 || 552 || 551 |## 13.1EX. Global PR #151 commit positions 561–570 — scan-safe deletion, bounded processing and ETag-bound object promotion
+
+**Inventory basis:** Compare API page 57, positions 561–570; all ten single-parent diffs reviewed. Compared current-main attachment repository, S3 adapter, scanner, scan-gate tests and S3 adapter tests.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 561 | `c5762a1` | Prevents deleting an attachment while its state is `scanning`. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main repository returns conflict `attachment_scan_in_progress` before tombstoning. |
+| 562 | `eb97f8a` | Adds source-contract coverage for content validation, scan-gated availability, tombstone-before-storage-cleanup and active-scan deletion rejection. | **KEEP / ALREADY REPRESENTED**. Current-main `crm-attachment-scan-gate.test.mjs` includes the scan guard and tombstone ordering assertions. |
+| 563 | `124cb6d` | Raises full content-validation/scan concurrency to two per repository instance. | **DO NOT PORT**. Current main explicitly keeps `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; this donor increase conflicts with the memory/backpressure limit. |
+| 564 | `0cc64d7` | Aligns ClamAV scanner concurrency default to two to match position 563. | **DO NOT PORT**. Current main's scanner and repository caps remain one per process. |
+| 565 | `01e65eb` | Adds source-contract assertions for a two-operation content pipeline. | **DO NOT PORT AS WRITTEN**. Current-main scan-gate test asserts `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; preserve that safer invariant. |
+| 566 | `5731d09` | Updates documentation to say scanner/validation concurrency default two. | **DO NOT PORT**. Current-main deployment guide correctly states one full validation/scan pipeline per Event Core process. |
+| 567 | `df24d87` | Adds S3 `ETag` return from object reads and requires `sourceETag` on promotion; uses `CopySourceIfMatch` to prevent copying a changed quarantine object. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main S3 adapter returns ETag and requires the conditional copy precondition. |
+| 568 | `35e4cf6` | Binds scan to the same object version: HEAD ETag is required, GET ETag must match, and the ETag is passed to promotion. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main repository enforces HEAD/GET ETag equality and passes source ETag to the storage adapter. |
+| 569 | `530d277` | Adds S3 adapter test assertions for ETag propagation and conditional copy. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main S3 adapter tests assert returned ETag and `CopySourceIfMatch`. |
+| 570 | `48baa44` | Updates repository scan fixture to include ETag and asserts the exact source ETag is used during promotion. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main scan-gate test asserts ETag binding and conditional promotion; current-main repository tests also carry matching ETag fixtures. |
+
+### Current-main reconciliation
+
+- Current main contains all key safety behavior from positions 561–562 and 567–570: deletion is blocked during scanning; the database tombstone precedes storage cleanup; scan is bound to the object read by matching HEAD and GET ETags; S3 promotion uses `CopySourceIfMatch`; source-contract tests cover the invariants.
+- Positions 563–566 propose a two-scan limit, but current main deliberately uses a single active full attachment-processing pipeline and scanner limit of one. Keep the one-operation cap; do not treat the donor's intermediate concurrency change as accepted merely because its scanner and repository limits were aligned with each other.
+- Conditional ETag promotion addresses a meaningful TOCTOU risk between object verification/scanning and promotion. Keep the adapter precondition and repository ETag equality checks together; neither alone is the complete guarantee.
+- These improvements remain source-level controls only. They do not change the overall attachment release gate: the active server/runtime and HTTP/BFF/UI composition, schema migrations, dependencies, and private provider provisioning remain unaccepted/absent as recorded above.
+
+**Batch result:** positions 561–570 classified. Keep scan-safe deletion and ETag-bound scanning/promotion with tests; reject the concurrency increase and its corresponding test/documentation expectation. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 571–580 from Compare API page 58.
 
 
 
@@ -4654,120 +4690,35 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Next chronological action:** classify global PR #151 commit positions 581–590 from Compare API page 59.
 
 
-## 13.1EY. Global PR #151 commit positions 571–580 — scan-safe deletion, bounded processing and ETag-bound object promotion
 
-**Inventory basis:** Compare API page 57, positions 571–580; all ten single-parent diffs reviewed. Compared current-main attachment repository, S3 adapter, scanner, scan-gate tests and S3 adapter tests.
 
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 571 | `c5762a1` | Prevents deleting an attachment while its state is `scanning`. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main repository returns conflict `attachment_scan_in_progress` before tombstoning. |
-| 572 | `eb97f8a` | Adds source-contract coverage for content validation, scan-gated availability, tombstone-before-storage-cleanup and active-scan deletion rejection. | **KEEP / ALREADY REPRESENTED**. Current-main `crm-attachment-scan-gate.test.mjs` includes the scan guard and tombstone ordering assertions. |
-| 573 | `124cb6d` | Raises full content-validation/scan concurrency to two per repository instance. | **DO NOT PORT**. Current main explicitly keeps `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; this donor increase conflicts with the memory/backpressure limit. |
-| 574 | `0cc64d7` | Aligns ClamAV scanner concurrency default to two to match position 573. | **DO NOT PORT**. Current main's scanner and repository caps remain one per process. |
-| 575 | `01e65eb` | Adds source-contract assertions for a two-operation content pipeline. | **DO NOT PORT AS WRITTEN**. Current-main scan-gate test asserts `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; preserve that safer invariant. |
-| 576 | `5731d09` | Updates documentation to say scanner/validation concurrency default two. | **DO NOT PORT**. Current-main deployment guide correctly states one full validation/scan pipeline per Event Core process. |
-| 577 | `df24d87` | Adds S3 `ETag` return from object reads and requires `sourceETag` on promotion; uses `CopySourceIfMatch` to prevent copying a changed quarantine object. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main S3 adapter returns ETag and requires the conditional copy precondition. |
-| 578 | `35e4cf6` | Binds scan to the same object version: HEAD ETag is required, GET ETag must match, and the ETag is passed to promotion. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main repository enforces HEAD/GET ETag equality and passes source ETag to the storage adapter. |
-| 579 | `530d277` | Adds S3 adapter test assertions for ETag propagation and conditional copy. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main S3 adapter tests assert returned ETag and `CopySourceIfMatch`. |
-| 580 | `48baa44` | Updates repository scan fixture to include ETag and asserts the exact source ETag is used during promotion. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main scan-gate test asserts ETag binding and conditional promotion; current-main repository tests also carry matching ETag fixtures. |
+| 580 || 579 || 578 || 577 || 576 || 575 || 574 || 573 || 572 || 571 |## 13.1EZ. Global PR #151 commit positions 581–590 — single-scan documentation/tests, XLSX fixtures and server-wiring boundary
 
-### Current-main reconciliation
-
-- Current main contains all key safety behavior from positions 571–572 and 577–580: deletion is blocked during scanning; the database tombstone precedes storage cleanup; scan is bound to the object read by matching HEAD and GET ETags; S3 promotion uses `CopySourceIfMatch`; source-contract tests cover the invariants.
-- Positions 573–576 propose a two-scan limit, but current main deliberately uses a single active full attachment-processing pipeline and scanner limit of one. Keep the one-operation cap; do not treat the donor's intermediate concurrency change as accepted merely because its scanner and repository limits were aligned with each other.
-- Conditional ETag promotion addresses a meaningful TOCTOU risk between object verification/scanning and promotion. Keep the adapter precondition and repository ETag equality checks together; neither alone is the complete guarantee.
-- These improvements remain source-level controls only. They do not change the overall attachment release gate: the active server/runtime and HTTP/BFF/UI composition, schema migrations, dependencies, and private provider provisioning remain unaccepted/absent as recorded above.
-
-**Batch result:** positions 571–580 classified. Keep scan-safe deletion and ETag-bound scanning/promotion with tests; reject the concurrency increase and its corresponding test/documentation expectation. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
-
-**Next chronological action:** classify global PR #151 commit positions 581–590 from Compare API page 58.
-
-## 13.1EZ. Global PR #151 commit positions 581–590 — conditional-promotion tests, OOXML root validation and final single-scan cap
-
-**Inventory basis:** Compare API page 58, positions 581–590; all ten single-parent diffs reviewed. Compared current-main S3 adapter/repository/validator/scanner, focused source-contract and storage tests, and current-main attachment architecture contract.
+**Inventory basis:** Compare API page 59, positions 581–590; all ten single-parent diffs reviewed. Compared current-main Event Core .env.example, scanner/repository/server, validator tests, scan-gate tests, ClamAV guide and architecture/roadmap records.
 
 | Position | Commit | Change / evidence | Disposition |
 |---:|---|---|---|
-| 581 | `3c35b7d` | Adds source-contract assertions that promotion uses `CopySourceIfMatch` and that the repository checks GET ETag against HEAD ETag. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main `crm-attachment-scan-gate.test.mjs` asserts both invariants. |
-| 582 | `25cf98b` | Adds S3 adapter tests rejecting promotion without a source ETag. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main S3 adapter tests require a source ETag and assert the conditional-copy parameter. |
-| 583 | `e978a2d` | Adds repository test proving object replacement between HEAD and GET cannot be scanned or promoted and leaves the record quarantined. | **KEEP / ALREADY REPRESENTED**. Current-main repository scan test includes an object-replacement test; static source-contract coverage also binds HEAD/GET/promotion ETags. |
-| 584 | `80ea634` | Rewrites the attachment architecture contract to describe the hardened candidate lifecycle, ETag-bound promotion, validation, recovery and remaining integration gates. | **KEEP / CURRENT-MAIN ARCHITECTURE RECORD UPDATED**. Current-main `docs/architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md` has the revised architecture and a §12 current-main reconciliation. Preserve the distinction between candidate source and unintegrated runtime/UI/schema. |
-| 585 | `41479ba` | Refreshes the Twenty attachment donor-transfer audit to reflect transferred candidate patterns and remaining production gates. | **KEEP AS DONOR AUDIT UPDATE**. Retain its source snapshot and explicit branch provenance; do not treat its candidate-branch inventory as current-main integration evidence. |
-| 586 | `f6d8ab9` | Adds OOXML package-root checks for [Content_Types].xml, expected main document/workbook part and root element; handles valid zero-length ZIP entries. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main validator includes zero-length entry handling and required OOXML root/part checks. |
-| 587 | `0a367f8` | Corrects over-escaped regular expressions in the OOXML root checks. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main validator uses the corrected word-character and word-boundary regex semantics. |
-| 588 | `80676a7` | Adds an intermediate source test expecting two simultaneous validation/scan operations. | **SUPERSEDED BY POSITION 589**. Do not retain the two-operation expectation; position 589 deliberately lowers the cap to one. |
-| 589 | `e724f23` | Changes repository-wide active content-processing cap from two to one. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main repository defines `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; its scan-gate test asserts the same. |
-| 590 | `9c6917b` | Changes ClamAV scanner default and maximum concurrency from two to one per process. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main scanner defaults `maxConcurrentScans=1` and validates a maximum of one. |
+| 581 | `4f45566` | Changes the donor Event Core .env.example scanner concurrency example from two to one and includes recovery settings. | **PARTIAL / NOT IN CURRENT-MAIN SAMPLE ENV**. Current-main Event Core .env.example contains neither scanner concurrency nor attachment recovery settings. The actual current-main source defaults remain one scan and bounded recovery settings. If sample configuration is later updated, use one, never two. |
+| 582 | `b8f1b9e` | Updates the deployment guide from two to one concurrent scanner operation. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main ClamAV guide states one full validation/scan pipeline per Event Core process. |
+| 583 | `399e55a` | Changes source-contract test expectation to one active validation pipeline. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main scan-gate test asserts MAX_ACTIVE_ATTACHMENT_PROCESSING=1. |
+| 584 | `b58cdfc` | Renames/updates the behavioral concurrency test to require one active attachment pipeline. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main repository scan test contains the one-active-attachment behavioral gate. Test was not executed. |
+| 585 | `35d8b64` | Adds ClamAV scanner construction and injection into the candidate Event Core server/runtime. | **NOT IN CURRENT MAIN; KEEP AS DONOR-ONLY WIRING**. Current-main server.mjs imports no attachment scanner and still calls createFirstSliceCrmRuntime({ pool, authRuntime }). This commit does not by itself solve the missing storage runtime/dependency, active HTTP routes or Local Admin UI. |
+| 586 | `a721f3c` | Updates donor roadmap scanner concurrency wording to default one; retains a statement that guarded PostgreSQL acceptance assertions were added. | **KEEP WITH PARTIAL CORRECTION REQUIRED**. The one-scan default matches current main. The PostgreSQL acceptance statement is donor-branch evidence only: current-main tests/postgres-acceptance.mjs still lacks the attachment scan-state/recovery assertion, and migration 058 remains deferred. |
+| 587 | `c3f297b` | Adds a structurally valid XLSX package test with required OOXML parts. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main attachment-content-validator.test.mjs includes a valid XLSX package fixture and acceptance assertion. |
+| 588 | `ab14e73` | Corrects the expected error for arbitrary ZIP masquerading as DOCX from invalid OOXML document to invalid OOXML ZIP. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main validator test expects invalid_ooxml_zip for arbitrary ZIP input. |
+| 589 | `d4856e0` | Simplifies deployment guide wording to state one full content-validation/scan pipeline per process. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main ClamAV guide uses the same operational statement. |
+| 590 | `9c24409` | Commit message says it records object identity checks; GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
 
 ### Current-main reconciliation
 
-- Current main contains the conditional object identity chain: HEAD requires an ETag; GET must return the same ETag; promotion passes that ETag; S3 CopyObject includes CopySourceIfMatch. Keep these four elements together as a single TOCTOU protection invariant.
-- Current main contains OOXML package-root and required-part checks, zero-length entry handling and corrected regular expressions. This validates package structure only; it is not full document rendering, active-content sanitization, malware scanning or legal authenticity review.
-- The current-main architecture contract was updated to reflect candidate-side hardening while clearly separating source presence from current-main runtime/HTTP/UI/schema integration. Keep §12 as the current-main integration reconciliation; do not collapse candidate implementation into a claim of released capability.
-- The concurrency sequence is deliberately convergent: an intermediate two-operation test at 588 is superseded by the one-operation repository cap at 589 and matching scanner cap at 590. Current main follows the final single-operation policy. Do not port position 588's intermediate expectation.
-- The donor-transfer audit at 585 remains useful for provenance and donor-pattern rationale; its source-level findings are not a substitute for checking each current-main file or active integration path.
-
-**Batch result:** positions 581–590 classified. Keep ETag conditional-promotion tests, object-replacement protection, architecture/audit updates, OOXML root checks and final one-scan cap; mark the two-operation test as superseded. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
-
-**Next chronological action:** classify global PR #151 commit positions 591–600 from Compare API page 59.
-
-## 13.1FA. Global PR #151 commit positions 591–600 — single-scan documentation/tests, XLSX fixtures and server-wiring boundary
-
-**Inventory basis:** Compare API page 59, positions 591–600; all ten single-parent diffs reviewed. Compared current-main Event Core .env.example, scanner/repository/server, validator tests, scan-gate tests, ClamAV guide and architecture/roadmap records.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 591 | `4f45566` | Changes the donor Event Core .env.example scanner concurrency example from two to one and includes recovery settings. | **PARTIAL / NOT IN CURRENT-MAIN SAMPLE ENV**. Current-main Event Core .env.example contains neither scanner concurrency nor attachment recovery settings. The actual current-main source defaults remain one scan and bounded recovery settings. If sample configuration is later updated, use one, never two. |
-| 592 | `b8f1b9e` | Updates the deployment guide from two to one concurrent scanner operation. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main ClamAV guide states one full validation/scan pipeline per Event Core process. |
-| 593 | `399e55a` | Changes source-contract test expectation to one active validation pipeline. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main scan-gate test asserts MAX_ACTIVE_ATTACHMENT_PROCESSING=1. |
-| 594 | `b58cdfc` | Renames/updates the behavioral concurrency test to require one active attachment pipeline. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main repository scan test contains the one-active-attachment behavioral gate. Test was not executed. |
-| 595 | `35d8b64` | Adds ClamAV scanner construction and injection into the candidate Event Core server/runtime. | **NOT IN CURRENT MAIN; KEEP AS DONOR-ONLY WIRING**. Current-main server.mjs imports no attachment scanner and still calls createFirstSliceCrmRuntime({ pool, authRuntime }). This commit does not by itself solve the missing storage runtime/dependency, active HTTP routes or Local Admin UI. |
-| 596 | `a721f3c` | Updates donor roadmap scanner concurrency wording to default one; retains a statement that guarded PostgreSQL acceptance assertions were added. | **KEEP WITH PARTIAL CORRECTION REQUIRED**. The one-scan default matches current main. The PostgreSQL acceptance statement is donor-branch evidence only: current-main tests/postgres-acceptance.mjs still lacks the attachment scan-state/recovery assertion, and migration 058 remains deferred. |
-| 597 | `c3f297b` | Adds a structurally valid XLSX package test with required OOXML parts. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main attachment-content-validator.test.mjs includes a valid XLSX package fixture and acceptance assertion. |
-| 598 | `ab14e73` | Corrects the expected error for arbitrary ZIP masquerading as DOCX from invalid OOXML document to invalid OOXML ZIP. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main validator test expects invalid_ooxml_zip for arbitrary ZIP input. |
-| 599 | `d4856e0` | Simplifies deployment guide wording to state one full content-validation/scan pipeline per process. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main ClamAV guide uses the same operational statement. |
-| 600 | `9c24409` | Commit message says it records object identity checks; GitHub commit response reports no changed files. | **KEEP AS EMPTY / NO-DIFF HISTORY**. No source or documentation delta to port; retain provenance only. |
-
-### Current-main reconciliation
-
-- Current main has a consistent one-operation policy across repository processing cap, scanner default, scan-gate source test, behavioral test and ClamAV deployment guide. This is the final state after the intermediate two-operation changes in positions 573–588.
+- Current main has a consistent one-operation policy across repository processing cap, scanner default, scan-gate source test, behavioral test and ClamAV deployment guide. This is the final state after the intermediate two-operation changes in positions 563–578.
 - Current-main Event Core .env.example does not document attachment scanner/recovery environment settings. This does not change the actual source defaults or the separate requirement to configure a private scanner only after integration approval. Avoid copying the donor sample as proof of configured infrastructure.
-- Position 595 is a key integration boundary: candidate server code constructs/injects the scanner, but current main does not. Current-main startup remains scanner/storage-unwired, HTTP attachment routes are absent, schema migrations remain deferred and AWS SDK dependencies are missing. The attachment feature remains unavailable.
+- Position 585 is a key integration boundary: candidate server code constructs/injects the scanner, but current main does not. Current-main startup remains scanner/storage-unwired, HTTP attachment routes are absent, schema migrations remain deferred and AWS SDK dependencies are missing. The attachment feature remains unavailable.
 - The donor roadmap's one-scan wording is correct for current main, but its PostgreSQL acceptance statement is not. Separate authored acceptance source on the donor branch from assertions actually present in current-main tests; no database acceptance was run.
 - Current main has valid XLSX and arbitrary-ZIP rejection fixtures. These tests are authored source evidence only; they were not run during this inventory.
 
-**Batch result:** positions 591–600 classified. Keep one-scan documentation/tests and XLSX/ZIP validation tests; mark sample env as not ported, server wiring as donor-only, roadmap acceptance claim as requiring correction, and position 600 as empty history. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+**Batch result:** positions 581–590 classified. Keep one-scan documentation/tests and XLSX/ZIP validation tests; mark sample env as not ported, server wiring as donor-only, roadmap acceptance claim as requiring correction, and position 590 as empty history. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 601–610 from Compare API page 60.
 
 
-## 13.1EW. Global PR #151 commit positions 551–560 — stale scan recovery, background worker, bounded OOXML parsing and deletion tombstones
-
-**Inventory basis:** Compare API page 55, positions 551–560; reviewed all ten commit records/diffs and current-main source, tests, package scripts, migration manifest and attachment deployment note. Positions 559 and 560 are empty commits (zero changed files, zero additions/deletions), not content changes.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 551 | `c0423f9` | Adds `original_filename` to the scan repository test fixture, required by content validation. | **KEEP**. Current-main test fixture includes the filename. |
-| 552 | `fdf9f56` | Adds stale scan-claim recovery: locks expired `scanning` rows with `FOR UPDATE SKIP LOCKED`, returns them to `quarantined`, marks scan result `error` and appends retryable audit evidence. | **KEEP, WITH SCHEMA GATE**. Current-main recovery module is present and includes a `to_regclass` guard that skips safely when the attachment table is absent. Migration 058 is not in the active manifest, so recovery cannot operate against the active schema yet. |
-| 553 | `dec15d9` | Adds periodic recovery invocation to the background worker, with bounded interval and stale-age environment settings. | **KEEP AS SOURCE IMPLEMENTATION; ACTIVATION UNVERIFIED**. Current-main worker source imports and invokes recovery, but package.json has no worker start script; no process manager/deployment configuration or running worker was verified. |
-| 554 | `8cd0217` | Adds unit tests for stale-row recovery, audit evidence and bounds validation. | **KEEP**. Current-main unit test exists; not executed. |
-| 555 | `ab6d8a5` | Adds PostgreSQL acceptance coverage for stale scan recovery and audit evidence. | **KEEP AS DONOR TEST CHANGE; NOT IN CURRENT MAIN.** Current-main `tests/postgres-acceptance.mjs` contains no attachment table, scan-gate or stale-recovery acceptance block. The test in the donor commit depends on attachment schema/migration that remains deferred. |
-| 556 | `d276006` | Bounds OOXML memory use by retaining only required XML parts and imposing a 10 MiB cap per required XML part. | **KEEP**. Current-main validator has the bound and required-part-only parsing. |
-| 557 | `7bef9a2` | Reduces default ClamAV scanner concurrency from 16 to 4. | **KEEP AS HISTORICAL HARDENING, SUPERSEDED BY CURRENT MAIN.** Current-main scanner default and repository-level active processing cap are both one per Event Core process. Do not restore 4. |
-| 558 | `d51173b` | Changes deletion to commit a DB tombstone/audit event before attempting object deletion; reports `storageCleanupPending` when cleanup fails. | **KEEP**. Current-main repository has this ordering and also blocks deletion during scanning and retention of signed-contract evidence. However, failed cleanup is not durably queued/retried by this code; the deployment note still requires a dedicated reconciliation pass/outbox. |
-| 559 | `e11bf52` | Empty commit: zero changed files, zero additions/deletions. | **NO-OP / NO CONTENT TO PORT**. Preserve only as a historical commit record; no independent implementation or documentation change. |
-| 560 | `8b0981f` | Empty commit: zero changed files, zero additions/deletions. | **NO-OP / NO CONTENT TO PORT**. Preserve only as a historical commit record; no independent implementation or documentation change. |
-
-### Current-main reconciliation and remaining gates
-
-- Current main contains the corrected scan fixture, stale recovery module, background-worker call site, unit tests, OOXML XML-part cap, one-scan concurrency cap and tombstone-before-storage-delete logic.
-- The stale recovery module first checks `to_regclass('key_crm_attachments')`; if the table is absent it returns `{ skipped: true }`. The active migration manifest still contains only migrations 001–025, while attachment migrations 058 and related PR #151 schema files are deferred. The presence of recovery code therefore does not mean recovery is effective against the active schema.
-- The background worker source contains the recovery call, but Event Core package.json exposes only `start: node src/server.mjs` and no worker script. No worker process manager, deployment unit or runtime execution was inspected/verified. Do not claim scheduled recovery is operational.
-- Current-main PostgreSQL acceptance tests contain no attachment scan gate or stale-recovery assertion. The donor test at position 555 must remain deferred until schema activation and a separate authorized test run.
-- Position 558 improves deletion safety by committing a tombstone before storage cleanup, preventing a cleanup failure from restoring access. It does not create a durable retry queue; failed cleanup/orphan cleanup still needs an outbox/reconciliation worker. Do not mark storage lifecycle complete.
-- Current-main attachment pipeline concurrency remains one per process, more restrictive than the donor intermediate value 4 at position 557. Keep the one-at-a-time memory-safety policy.
-- The current-main ClamAV deployment note also records a stale startup-banner label `INTERNAL_ONLY`, which conflicts with the repository's current `PUBLIC` visibility and `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` status. This is a separate code/configuration consistency item for later inventory; it was not changed in this documentation-only batch.
-
-**Batch result:** positions 551–560 classified. Keep current-main recovery/worker source, unit tests, OOXML bound, one-scan cap and tombstone ordering; retain position 555 only as deferred donor acceptance coverage; classify 559–560 as empty no-op commits. Recovery and deletion lifecycle remain incomplete until schema activation, worker activation and durable cleanup reconciliation are separately approved and verified. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
-
-**Next chronological action:** classify global PR #151 commit positions 561–570 from Compare API page 56.
