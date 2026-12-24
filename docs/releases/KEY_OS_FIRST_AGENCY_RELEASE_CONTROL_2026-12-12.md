@@ -1235,3 +1235,14 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 181–200, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative correction — 2026-12-24 (PR #160 position 180 exact blob)
+
+| Field | Verified current-main state |
+|---|---|
+| Main SHA | `a3eae71e418e63202ef59f8350e973d33cd98c3c` |
+| Position 180 | Commit `2a5440060d68` changes `employee-login-credential-reader.mjs` to the exact blob `c57135c6bb56d66fe4c52b3cc95a262f2be5a90a`, which is still the current-main blob. Add position 180 to the exact-blob set for §13.1FW. |
+| Credential-state semantics | The current reader does select and return `mfa_state` as `mfaState`. The current `employee-login-service.mjs` explicitly ignores that state under the 2026-12-12 owner policy and issues a normal session after password verification for every role. Do not confuse “read from DB” with “used as an MFA gate.” |
+| Correction | §13.1FW's prior wording that the reader does not select MFA state, and its exact-blob list omitting position 180, are corrected in inventory commit to follow. |
+| Next action | Continue PR #160 Compare API positions 181–200. |
