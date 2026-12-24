@@ -5718,3 +5718,44 @@ This qualifies the broader wording in §13.1FQ: “MFA handler passed to HTTP se
 - No tests or Actions were run.
 
 **Next action:** continue PR #160 Compare API positions 121–140.
+
+
+## 13.1FU. PR #160 commit-level purpose inventory — positions 121–140 of 336 (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 7, `per_page=20`, positions 121–140. All 20 commits are single-parent commits.
+
+**Current-main reference at source review:** `bde6fe28f65b652be48ef912be5fe98f104014dd`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 121 | `54533e4a5052` | Adds validation tests for explicit first-slice runtime security configuration. | Test file exists with later additions/changes. | **KEEP — evolved test source; NOT_RUN here.** |
+| 122 | `e76fb64d64f1` | Mounts employee login and first-slice CRM runtimes in Event Core server composition. | Current `server.mjs` has the evolved composition, passes login/MFA/CRM handlers into HTTP server and uses one canonical PostgreSQL pool. | **KEEP — integrated/evolved; current main confirms mounted login and CRM.** |
+| 123 | `f1134b159cbd` | Enforces login byte limit while streaming and passes socket peer address as trusted client context. | Current `http-server.mjs` has evolved streaming body-size enforcement and passes `req.socket.remoteAddress`; it does not trust forwarding headers. | **KEEP — integrated/evolved security boundary.** |
+| 124 | `9ddca77bd74c` | Clarifies first-slice CRM runtime composition after mounting. | Current runtime documentation/comments have evolved; active server does mount the handler. | **KEEP — superseded wording, retain historical commit.** |
+| 125 | `83525aa5649b` | Adds HTTP tests for bounded login stream and trusted socket identity. | Test blob is exact on current main. | **KEEP — exact current-main blob; NOT_RUN here.** |
+| 126 | `793d40b5e0bd` | Adds local runtime guide describing mounted auth/CRM composition and operational limits. | Guide exists with later additions/changes. | **KEEP — integrated/evolved documentation.** |
+| 127 | `0e91955f31ff` | Updates server-wiring tests to assert explicit runtime config and mounted CRM/auth composition. | Test file subsequently evolved; current test asserts login/MFA/CRM handler injection and required config. | **KEEP — integrated/evolved wiring guard; NOT_RUN here.** |
+| 128 | `bdf240fbdc7d` | Adds first-manager bootstrap service, intended for one-time local owner setup rather than public registration. | Service exists on current main with later changes. | **KEEP — integrated/evolved local bootstrap component.** |
+| 129 | `b4592180c9c0` | Adds interactive local CLI to collect bootstrap input and call the first-manager service. | CLI exists on current main with later changes. | **KEEP — integrated/evolved local-only command.** |
+| 130 | `684295895499` | Adds unit tests for one-time first-manager bootstrap behavior. | Test file exists with later changes. | **KEEP — evolved test source; NOT_RUN here.** |
+| 131 | `460e83cf229a` | Corrects bootstrap to honor credential activation lifecycle rather than directly inserting an already-active credential. | Current service follows the credential activation transition and audit path. | **KEEP — integrated/evolved lifecycle correction.** |
+| 132 | `307d1b6caaa2` | Adds assertions that bootstrap uses the credential activation transition. | Test file subsequently evolved. | **KEEP — evolved test source.** |
+| 133 | `89bb1ed45fe5` | Corrects bootstrap credential assertions after the activation lifecycle change. | Test file subsequently evolved. | **KEEP — historical test correction.** |
+| 134 | `b80d76efa63f` | Exposes `bootstrap:first-manager` command in Event Core package scripts. | Current package.json includes the command alongside later scripts. | **KEEP — integrated/evolved.** |
+| 135 | `2f29b830ee70` | Documents local owner-only first-manager bootstrap and its operational boundary. | Local runtime guide has since evolved. | **KEEP — current guide is authoritative.** |
+| 136 | `6571574b997d` | Fixes SQL string quoting in first-manager bootstrap insert. | Service blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 137 | `db6c6905b84d` | Gives the inline MFA state CHECK constraint an explicit name. | Migration 018 blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 138 | `6673e0114e2b` | Removes a duplicate assertion from first-manager bootstrap test. | Test file has since evolved. | **KEEP — historical test cleanup.** |
+| 139 | `77218dbdfeba` | Corrects bootstrap test to await asynchronous validation rejection. | Test blob is exact on current main. | **KEEP — exact current-main blob.** |
+| 140 | `37d90098421e` | Adds PostgreSQL acceptance assertions for first-manager bootstrap, activated credential state and audit events. | Assertion module exists on current main. | **KEEP — integrated/evolved acceptance source; NOT_RUN here.** |
+
+### Slice conclusion
+
+- Exact commit-result blobs on current main: positions **125, 136, 137, 139**.
+- Other changes in this slice are integrated/evolved.
+- Current candidate Event Core entrypoint mounts employee login and CRM. Login request bodies are bounded while streaming; trusted client context is taken from the socket peer, not forwarded headers.
+- First-manager bootstrap is a local CLI/service path, not public self-registration. It uses the credential activation lifecycle and audit events. This source review does not authorize or perform bootstrap against any database.
+- The mounted MFA handler remains a deferred 404 as recorded in §13.1FS; the presence of the MFA schema and repository does not change that status.
+- No tests, Actions, package installation, database access or bootstrap operation were performed.
+
+**Next action:** continue PR #160 Compare API positions 141–160.
