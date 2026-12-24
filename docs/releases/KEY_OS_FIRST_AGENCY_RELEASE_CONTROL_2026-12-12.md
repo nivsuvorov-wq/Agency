@@ -708,3 +708,16 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / POSTGRES ACCEPTANCE ABSENT / S3+CLAMAV PROVIDERS UNPROVISIONED / WORKER LAUNCH UNVERIFIED / ACCEPTANCE NOT_RUN. Do not enable attachment endpoints or alter the one-scan cap. Positions 541–717 remain. |
 | Next action | Inventory global PR #151 commit positions 541–550 from Compare API page 10, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 22: inventory deduplication)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | PR #151 positions 531–540 are recorded in §13.1EU. §13.1ER covers positions 501–510; its current-main worker/source reconciliation is now a distinct §13.1ER.1 addendum. Duplicate position tables were removed. |
+| Changes made | Deduplicated the second §13.1ER table, retained its current-main attachment source/worker findings as §13.1ER.1, and aligned the first §13.1ER compare reference to page 51. No application code, SQL, config, migration, branch or PR was changed. |
+| Current state | Attachment scanner/content validation source exists; recovery source is wired into the standalone background-worker entrypoint, but worker launch is unverified. HTTP/BFF/UI routes and active schema remain absent/deferred. Current one-scan process cap is retained. |
+| Next action | Continue with global PR #151 commit positions 541–550 from Compare API page 10, then proceed sequentially through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
