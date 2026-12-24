@@ -1344,3 +1344,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Acceptance | Static source/schema/history inspection only. No tests, Actions or database queries were run to reproduce the case. |
 | Next action | Continue PR #160 Compare API positions 261–280. |
 
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 261–280)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1G1 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 261–280. Inventory commit: `eaa6d55f9d40f9dee4b68f4c11baa88b0d1695a0`. |
+| PR #160 coverage | Positions 1–280 of 336 classified. Continue sequentially; do not restart. |
+| Findings | Manager lead-intake and active-agent-directory routes are integrated in current source; manager-only authorization, CSRF, payload allowlist, idempotency hash, trusted principal and audit actor are enforced. The current UI creates first and assigns separately; do not infer atomic create-and-assign. |
+| Important current-main discrepancy | Manual-lead input normalization strips a leading 7/8 from 11-digit numbers, while schema-generated `phone_key` preserves all digits. PR #160 position 254 corrected this historically, but a later import reintroduced the mismatch. Treat as a potential duplicate-identity gap; no code or SQL changed. |
+| Documentation boundary | The D-05/route matrix mismatch for `lead.create`, `lead.create_from_existing_contact` and manager contact search remains recorded in §13.1G0. Keep current narrow implementation; do not expand route/action scope by inference. |
+| Acceptance | Static commit, source and schema inspection only. No tests, Actions, package installation, database queries, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #160 Compare API positions 281–300, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
