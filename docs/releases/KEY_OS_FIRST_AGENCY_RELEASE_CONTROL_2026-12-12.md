@@ -2693,3 +2693,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, backup/restore, S3, ClamAV or deployment. No source, SQL, config, manifest, workflow, PR, branch, ref, role, credential or deployment resource changed. |
 | Next action | Continue §3C with the next unreviewed deployment/configuration and observability source cluster; do not execute acceptance or operational drills. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/bootstrap/storage/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (deployment and observability evidence reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G94: reconciled Event Core/Local Admin package scripts and entrypoints, health/shutdown behavior, infrastructure proposal and Railway staging audit. |
+| Current source boundary | Event Core auth/CRM handlers are mounted at source level. Event Core defaults to loopback; Local Admin remains loopback-only. `GET /health` is basic `{ok:true}`, not DB-aware readiness. SIGTERM/SIGINT close handlers exist, but bounded drain/supervisor/restart/worker-recovery acceptance is absent. |
+| Observability | Startup/error output exists; structured redacted logs, metrics, tracing, alert routing, incident runbook and access-review acceptance remain unverified. Event Core package exposes one API start command; no worker/scheduler start script is listed in that package. |
+| Migration correction | Current Event Core package exposes a manifest-backed migration runner; the old Railway audit statement that no runner exists is historical. AP-01 remains blocked and no migration was executed. |
+| Updated Railway audit | `docs/infrastructure/RAILWAY_STAGING_READINESS_AUDIT_2026-11-01.md` current-main addendum; commit `bbc352229ec17e249e3fc700a9d42ae1bbad30e1`; blob `4631f05b8eda889ec39a2095edbf134b8e53282b`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G94; commit `95b607d34f309a73347cad4fd5cdc8b00eaf0141`; blob `1defb6d4c0234149f228dfd9f7a4e2d29e5d6050`. Re-fetched and verified. |
+| Deployment status | Railway remains a candidate only for future synthetic staging. No provider, deployment topology, production resource, DB, secret, bucket or real-data flow is approved or provisioned. |
+| Acceptance boundary | Static source/document inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, backup/restore or deployment. No source, SQL, config, manifest, workflow, PR, branch, ref or provider resource changed. |
+| Next action | Continue §3C with the next unreviewed security/data lifecycle and workflow-operation documentation cluster. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
