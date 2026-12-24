@@ -7050,3 +7050,31 @@ Compare base/head: **1 commit ahead, 0 behind**, merge base equals the base SHA.
 **Disposition:** **KEEP — MERGED / HISTORICAL CI RESULT.** Preserve run `41245380978` in the inventory as dated evidence; retain the later current-main `REPOSITORY_STATUS.md` as authoritative current status.
 
 **Next action:** continue with PR #59 and subsequent ascending PRs.
+
+## 13.1G16. PR #59 commit-level purpose inventory — bounded voice transcription responses and immutable per-commit CI artifacts (2026-12-24)
+
+**PR metadata:** #59, "security: bound voice transcription provider responses"; MERGED 2026-10-31. Base `bc89a8eb4ca693fc1c2ecc1027bc9ccd35ac952c`; head `299107a033de920a7e8b1022d69b96c83f2f6b7f`; merge commit `62c86f451549712b0fe45a38bd4fb4b387431375`. Six commits, one changed-parent each, linear sequence. Five changed paths.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 1 | `0eee5369df44` | Adds a 64 KiB streamed provider-response cap, cancels oversized/unneeded bodies, validates timeout/limiter configuration, caps in-memory limiter principals at 10,000 and prunes expired entries. | Exact current-main blob in `voice-transcription.mjs` (`4b2272c88a86`). | **KEEP — exact current-main source.** |
+| 2 | `b38980aa4dc0` | Adds tests for bounded provider response parsing/cancellation, safe provider errors, limiter capacity and configuration. | Exact current-main blob in `voice-transcription.test.mjs` (`2c88f1f8e8f9`). | **KEEP — exact current-main test source; NOT_RUN in this inventory pass.** |
+| 3 | `ca47b8c1295a` | Documents the 64 KiB response bound, 10,000-principal process-local limiter, 45-second timeout and configuration validation in Event Core README. | README has a later current-main blob. | **KEEP — integrated/evolved documentation.** |
+| 4 | `ca1407927189` | Changes CI from comparing current source against an old versioned archive to deterministic per-commit source ZIP creation, ZIP integrity/SHA-256 verification and 30-day artifact upload keyed by commit and Node line. | Workflow has a later current-main blob; current workflow retains deterministic ZIP creation, integrity check, SHA-256 and artifact upload. | **KEEP — integrated/evolved CI design.** |
+| 5 | `4333d5417175` | Removes obsolete extraction of the historical CRM-audit archive from the active CI workflow. | Workflow has a later current-main blob and retains immutable archive verification without extracting the old snapshot as current source. | **KEEP — integrated/evolved workflow correction.** |
+| 6 | `299107a033de` | Clarifies that versioned release ZIPs are immutable historical snapshots and that each CI run packages its exact committed source independently. | `REPOSITORY_STATUS.md` has a later current-main blob. It retains the immutable-snapshot and per-commit artifact model and records later CI runs. | **KEEP — integrated/evolved status documentation.** |
+
+### Current-main and CI reconciliation
+
+- Compare base/head confirms six commits. Positions 1–2 are exact current-main blobs; positions 3–6 have later current-main blobs. No commit in this PR changes production credentials, database schema or migration state.
+- Current `voice-transcription.mjs` keeps the 20 MiB input cap, streams provider JSON with a 64 KiB hard response bound, cancels oversized/unneeded response bodies, validates the configured timeout (default 45 seconds), maps timeout to 504, provider rate-limit to 429 and oversized provider response to 502. The process-local limiter has a 10,000-principal ceiling and expiry pruning; it is not a distributed/shared quota.
+- Current unit tests preserve coverage for response-size bounds, cancellation, provider error handling and limiter capacity. Their presence is source evidence, not a test execution in this inventory pass.
+- Current source-tree workflow is read-only (`permissions: contents: read`). It deterministically packages the exact source tree, validates ZIP integrity, calculates SHA-256 and uploads a 30-day artifact per commit/Node line. Versioned release ZIPs remain immutable historical snapshots; current source is not compared against an older archive.
+- Historical post-merge run `41246025122` was verified directly: completed / SUCCESS, head SHA `62c86f451549712b0fe45a38bd4fb4b387431375` (PR #59 merge), 12/12 jobs successful across Node 22.23.4, 24.x and 26.x, including source integrity/unit/build, Local Admin PostgreSQL 16 acceptance, Event Core PostgreSQL 16 acceptance and opaque-session resolver tests.
+- The later current-main `REPOSITORY_STATUS.md` records this hardening and newer CI runs; do not overwrite it with PR #59's historical one-line snapshot.
+
+**Acceptance boundary:** static PR/Compare API, commit/diff and current-main source/workflow inspection; historical Actions run/job metadata read only. No tests or Actions were run or rerun. No package installation, database, migrations, runtime, browser or deployment was performed. No application source, SQL, manifest, workflow, archive, PR, branch or ref was changed.
+
+**Batch result:** PR #59 is MERGED. Keep the bounded voice provider response handling, tests, immutable archive model and per-commit CI artifacts. The two source/test blobs are exact current-main matches; documentation and workflow have later current-main revisions. Historical run #41246025122 is verified 12/12 but does not certify later source or production readiness.
+
+**Next chronological action:** continue with PR #60, then proceed ascending according to Release Control.
