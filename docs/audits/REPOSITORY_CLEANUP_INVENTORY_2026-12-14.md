@@ -5627,3 +5627,89 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 701–710 classified. Keep lifecycle source/tests as candidate-only; defer migration 061 and schema/UI integration; reconcile lifecycle statuses against the canonical manual document register and registration semantics before activation; correct S3 and PR status claims.
 
 **Next chronological action:** inventory global PR #151 positions 711–717 from the exact ordered ancestry after 6670854b, then close the PR #151 chronological pass and continue the wider repository inventory.
+
+
+## 13.1FN. Canonical Compare API position map and correction of shifted batch labels
+
+**This section is authoritative and supersedes the older §13.1FJ page-map addendum and any later heading that assigns a page's SHA range to the next ten positions.** The Compare API pages 63–72 were re-fetched with the same base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, head `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, and `per_page=10`. The response reports 717 total commits. The correct mapping is:
+
+| Compare API page | Global positions | First SHA | Last SHA |
+|---:|---|---|---|
+| 63 | 621–630 | `199cb63` | `e23d2c8` |
+| 64 | 631–640 | `b22a91a` | `ed4fd1b` |
+| 65 | 641–650 | `c76a481` | `609061b` |
+| 66 | 651–660 | `b0e60c1` | `036a8ea` |
+| 67 | 661–670 | `f782824` | `5e87b67` |
+| 68 | 671–680 | `5507b96` | `170a0fb` |
+| 69 | 681–690 | `0005ccf` | `293fa4f` |
+| 70 | 691–700 | `20c8c77` | `6670854` |
+| 71 | 701–710 | `9504e11` | `94d5b95` |
+| 72 | 711–717 | `953840b` | `1fa2084` |
+
+### Corrections to existing section labels
+
+- §13.1FG's page-65 SHA sequence (`c76a481`–`609061b`) is positions **641–650**, not 651–660.
+- §13.1FH's page-66 SHA sequence (`b0e60c1`–`036a8ea`) is positions **651–660**, not 661–670.
+- §13.1FI's page-67 SHA sequence (`f782824`–`5e87b67`) is positions **661–670**, not 671–680.
+- The §13.1FJ blocks beginning `5507b96` on page 68 are positions **671–680**, not 681–690.
+- The §13.1FK/§13.1FL blocks beginning `0005ccf` on page 69 are positions **681–690**, not 691–700.
+- The §13.1FK/§13.1FM blocks beginning `20c8c77` on page 70 are positions **691–700**, not 701–710.
+- The duplicate blocks are retained as provenance. Do not count a repeated SHA table as another ten commits. Use this map and the SHA values, not the old headings, to determine the canonical position range.
+- Positions 701–710 and 711–717 are classified in §13.1FO and §13.1FP below.
+
+### Correction to the deal-document-register status
+
+The canonical `docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md` is explicitly **DESIGN PROPOSAL — NOT IMPLEMENTED**. Its section 10 lists unresolved owner decisions on document categories, conditional packs, physical-only receipt, external acknowledgements, waiver permissions and milestone gates. Therefore prior inventory wording that called the register owner-approved or described migration 066 as an approved implementation is unsupported. Treat the register as a proposal only. Do not implement or activate migration 066 or combine it with lifecycle migration 061 without explicit owner approval of one coherent model.
+
+**Verification:** Compare API page/SHA re-fetch, exact current-main design-document read-back and source/path checks. No tests, Actions, database, migrations, browser, runtime or deployment was run.
+
+## 13.1FO. Global PR #151 positions 701–710 — handoff gate, CI baseline and immutable transition policy
+
+**Inventory basis:** Compare API page 71, `per_page=10`, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, head `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Reviewed all ten diffs and compared current-main lifecycle source/unit test, schema test, Local Admin app, handoff design, PR inventory and saved-view audit.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 701 | `9504e11` | Updates the donor roadmap with the developer handoff implementation and references stacked PR #152 / migration 061. | **KEEP AS HISTORICAL ROADMAP CONTEXT.** The roadmap is marked historical/donor reference, not active engineering task-order authority. Its implementation claims must be checked against current-main files. |
+| 702 | `bc94ac3` | Requires explicit handoff before developer contract preparation, including legacy and mortgage paths. | **SOURCE PRESENT IN CURRENT MAIN.** Current lifecycle repository enforces request → receipt → handoff → contract-preparation. Migration 061 and schema activation remain absent. |
+| 703 | `cf5f51b` | Replaces a weak database-touch test with direct assertions for mandatory handoff transitions. | **UNIT TEST SOURCE PRESENT IN CURRENT MAIN.** Assertions exist; they were not run. |
+| 704 | `10f2e01` | Updates candidate UI transition options to enforce handoff before contract preparation. | **NOT PRESENT IN CURRENT MAIN UI.** The inspected Local Admin app has no deal lifecycle handoff panel/status labels. Keep as donor UI work. |
+| 705 | `023b56a` | Adds schema-test assertions that contract preparation cannot bypass handoff. | **NOT PRESENT IN CURRENT MAIN SCHEMA TEST.** Retain with migration 061 as deferred acceptance material. |
+| 706 | `f6f8a92` | Clarifies legacy-state compatibility and the mandatory handoff sequence. | **KEEP AS OPERATING-MODEL DOCUMENTATION.** Existing deals already at contract preparation or later are not to be rewritten; mortgage approval, when used, precedes handoff. |
+| 707 | `14d9892` | Records inherited CI failures on PR #151 base and required diagnosis before acceptance. | **KEEP AS BLOCKER HISTORY.** Failure records do not reveal root cause; no passing tests or acceptance are established. |
+| 708 | `cadf550` | Refreshes PR #151 file inventory to 139 changed files and reclassifies source/test/UI/documentation groups. | **HISTORICAL SNAPSHOT ONLY.** Live PR #151 reports 141 changed files and 717 commits. |
+| 709 | `1f46b51` | Corrects saved-view filter audit after a full-tree UI fix and records three failing workflow runs with unavailable logs. | **KEEP AUDIT CORRECTION WITH VERIFICATION LIMIT.** Static source correction is reported; browser acceptance and exact CI failure causes remain unverified. |
+| 710 | `94d5b95` | Deep-freezes lifecycle transition arrays and the transition map. | **SOURCE PRESENT IN CURRENT MAIN.** Current lifecycle repository has frozen transition arrays/map; retain as invariant protection. |
+
+**Current-main reconciliation:** lifecycle transition source and unit-test assertions are present; schema migration 061 and its schema assertions are absent; the Local Admin handoff UI is absent. CI failure records are unresolved evidence, not diagnosed test failures.
+
+**Batch result:** keep lifecycle source/tests and compatibility policy; defer migration/schema/UI integration; retain CI failures as unresolved; do not claim operational handoff acceptance.
+
+**Verification:** static commit/diff/current-main source/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
+
+## 13.1FP. Global PR #151 positions 711–717 — final CI/lockfile clarification and PR #152 merge boundary
+
+**Inventory basis:** Compare API page 72 returned the final seven commits (positions 711–717), completing the 717-commit comparison. Reviewed all seven diffs, current-main lifecycle source/unit/schema tests/UI/documentation, live PR #151/#152 metadata and commit ancestry.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 711 | `953840b` | Adds tests that the lifecycle transition policy and each transition list are immutable. | **UNIT TEST SOURCE PRESENT IN CURRENT MAIN.** Assertions exist; not executed in this pass. |
+| 712 | `31db828` | Adds a current CI and handoff verification refresh to the PR #151 implementation inventory. | **KEEP AS HISTORICAL VERIFICATION ADDENDUM; RECONCILE LIVE STATUS.** It records PR #151/152 state and unavailable job logs at that time; live metadata supersedes old open/draft labels. |
+| 713 | `adb76db` | Prioritizes regenerating the Event Core lockfile and diagnosing inherited CI baseline failures. | **KEEP AS RELEASE BLOCKER RECORD.** Do not hand-edit the lockfile or remove declared AWS SDK dependencies; use a trusted registry-connected lockfile-generation process if/when authorized. |
+| 714 | `0367f35` | Temporarily changes authz module comments to describe active runtime composition. | **SUPERSEDED BY POSITION 715.** Do not treat this intermediate comment as final state. |
+| 715 | `ba0eabc` | Reverts the authz comment to say the host must inject trusted session/user resolvers and no CRM route is wired to those primitives. | **FINAL CHANGE IN THIS COMMIT SEQUENCE.** Keep the corrected non-wired description unless a current-main source read proves later integration. |
+| 716 | `3d9f864` | Clarifies AWS SDK dependencies are required by the optional S3 adapter; lockfile mismatch is a clean-install defect but not a proven cause of CI failures; failed jobs exposed no usable step logs. | **KEEP AS CI/LOCKFILE EVIDENCE.** Do not infer tests actually started or that the lockfile defect caused the failures. |
+| 717 | `1fa2084` | Merge commit for PR #152, adding the explicit developer document handoff slice to the PR #151 branch. | **KEEP AS MERGE/PROVENANCE RECORD; NOT TEST OR RELEASE ACCEPTANCE.** PR #152 is merged at this SHA. PR #151 itself is closed with `merged=false`. The exact SHA `1fa2084` is nevertheless an ancestor of current `main` (the ancestry comparison's merge base equals `1fa2084`). Later current-main tree state does not preserve every file from this merge: migration 061 is absent and the inspected Local Admin UI lacks the handoff panel, while lifecycle repository/unit-test portions remain present. |
+
+### Live PR and current-main reconciliation
+
+- Repository visibility: public; default branch: `main`; inspected current-main HEAD: `0d7b437787018f933bc0caf4d972f61acc068c23`.
+- PR #151: closed, not marked merged; head `1fa2084685d6b5cb7eb2436139e1cf3542be9880`; live metadata reports 717 commits and 141 changed files.
+- PR #152: closed and merged at `2026-12-13T22:01:48Z`; merge commit `1fa2084685d6b5cb7eb2436139e1cf3542be9880`; 9 changed files, 22 PR commits.
+- The PR #152 merge commit is in current-main ancestry, but the current tree is not identical to that historical merge tree. Exact current-main checks: lifecycle repository contains handoff statuses/gates; lifecycle unit test contains transition assertions; migration 061 path returns 404; schema test lacks migration-061 assertions; Local Admin app lacks handoff lifecycle strings/panel; the V1 handoff design document exists but says tests were not executed and migration was not applied.
+- The deal-document-register design is a separate **proposal, not approved or implemented**. It has open owner decisions. Do not treat it as an approved replacement for migration 061, and do not activate either model without explicit owner approval.
+
+**Batch result:** positions 711–717 classified; the full 717-position PR #151 comparison is complete. Preserve final authz/CI/lockfile facts, distinguish PR #152 merge history from current-main file state, and do not claim tests, migrations, browser acceptance or deployment.
+
+**Verification:** Compare API page 72 and all seven diffs; current-main source/blob reads; live repository and PR metadata; ancestry comparison. No tests, Actions, package installation, database, migration, browser, runtime, S3, ClamAV or deployment was run.
+
+**Next repository-wide action:** continue §3C beyond PR #151: reconcile remaining PRs, all branches/refs, candidate/archive/spikes/releases trees, documents and configurations against current main. Do not restart RC-01 or RC-0.2; do not delete objects until contents and dependencies are inventoried.
