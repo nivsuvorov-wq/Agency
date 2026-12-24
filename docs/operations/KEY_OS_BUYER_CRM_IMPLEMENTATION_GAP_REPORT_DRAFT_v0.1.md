@@ -1,7 +1,7 @@
 # KEY OS — buyer CRM implementation gap report (single-agency model)
 
 **Версия:** 0.2  
-**Статус:** SOURCE REVIEW / PROPOSAL / INTERNAL_ONLY  
+**Статус:** HISTORICAL SOURCE REVIEW / PROPOSAL / SUPERSEDED FOR CURRENT IDENTITY AND ROUTE STATUS / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Дата:** 2026-10-31  
 **Scope:** один бизнес-контур агентства и одно юридическое лицо. Multi-tenant/SaaS не проектируется.
 
@@ -170,3 +170,6 @@ The owner has resolved the following policy questions. They are approved busines
 - Contact merge procedure, duplicate-review lifecycle and schema constraints require design before changing the current unique indexes.
 - Exchange pre-claim preview fields remain unresolved; do not infer contact access from preview visibility.
 - These decisions do not authorize production migration, route activation, real client data or deployment.
+
+
+> **Current-main notice — 2026-12-24:** This 2026-10-31 gap report is a historical source snapshot. Its statements that D-03 is open, CRM HTTP is unmounted and the full login/session lifecycle is absent are superseded by later owner decisions and current source composition. Current truth: native KEY OS employee accounts and immutable username are selected; password login and CRM handlers are source-mounted; MFA is deferred for all first-slice roles; logout and CSRF session restoration are not wired; runtime, browser, PostgreSQL and production acceptance remain NOT_RUN / NOT_VERIFIED. Use the current Release Control, implementation catalog, source manifest, identity/session contract and D-05 policy for current status. This historical proposal does not authorize implementation or broaden scope.
