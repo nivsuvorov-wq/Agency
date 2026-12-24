@@ -1,6 +1,6 @@
 # KEY OS Local Admin — UI и Backend-for-Frontend
 
-**Статус:** `INTERNAL_ONLY`. Это интерфейс и локальный BFF для внутреннего кандидата KEY OS. Не production-приложение.
+**Статус:** `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Это браузерный интерфейс и loopback-only BFF внутреннего продукта; не production-приложение.
 
 ## Роль в архитектуре
 
@@ -53,3 +53,13 @@ npm start
 - Наличие тестовых файлов не означает, что они выполнены на текущем main commit.
 - Полный браузерный сценарий, PostgreSQL acceptance, security review, backup/restore и deployment rehearsal не подтверждены.
 - Не использовать Local JSON mode для реальных клиентских данных.
+
+
+## Current lifecycle and historical checkpoint boundary — 2026-12-24
+
+- Current Event Core login and CRM source handlers are mounted in the candidate server. The catalog route gate is present in `src/server.mjs`; the earlier `manifest.json` claim that `/api/crm/catalog/*` was not gated was stale and has been corrected.
+- Local Admin auth proxy exposes `POST /api/auth/login` only. It does not expose logout; the UI has no sign-out action. MFA routes are not proxied and MFA remains deferred for every first-slice role.
+- The CSRF token is held in memory only. There is no `__Host-key_os_csrf` cookie or hard-reload session rehydration.
+- Local Admin remains loopback-only. Local JSON mode is synthetic demo data only; Event Core is the sole canonical CRM/backend owner. No public client topology, runtime/browser/PostgreSQL acceptance, backup/restore rehearsal or deployment approval exists.
+- The `AUTHENTICATION_*`, `AUTH_SCHEMA_*` and `POSTGRES_*` checkpoint/report files dated 2026-10-23 are historical diagnostic snapshots. They describe the earlier standalone Local Admin/JSON/PostgreSQL draft and must not be used as current auth/runtime status or as instructions to execute migrations. Current source/runtime truth is in the main implementation catalog, source manifest, Release Control and current security/operations documents.
+- `POSTGRES_ACCEPTANCE_RUNBOOK_2026-10-23.md` is a historical isolated-database procedure. Its `KEY_DATABASE_URL` / `KEY_ALLOW_INTERNAL_MIGRATIONS` variables and old Local Admin migration context are not the current Event Core acceptance path. Do not execute it as a current acceptance instruction; reconcile any future test plan against the active 001–025 manifest and obtain explicit authorization first.
