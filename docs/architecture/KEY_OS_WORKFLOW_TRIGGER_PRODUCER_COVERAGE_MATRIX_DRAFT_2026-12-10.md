@@ -1,7 +1,7 @@
 # KEY OS — Workflow Trigger Producer Coverage Matrix
 
 **Дата:** 2026-12-10  
-**Статус:** SOURCE AUDIT / COVERAGE DRAFT / INTERNAL_ONLY  
+**Статус:** SOURCE AUDIT / COVERAGE DRAFT / PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY (feature-branch evidence; current-main G125 correction below)  
 **Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`
 
 ## 1. Вывод
