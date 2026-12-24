@@ -4531,3 +4531,32 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** retain the current-main one-scan safety cap, ClamAV hardening, content validator and associated unrun unit/source tests. Do not port the branch's default-two environment setting. Correct §13.1ER's recovery description to reflect the standalone worker entrypoint; worker launch remains unverified. Keep migration 058 deferred and attachment endpoints unavailable.
 
 **Next chronological action:** classify global PR #151 commit positions 541–550 from Compare API page 10.
+
+
+## 13.1EV. Global PR #151 commit positions 541–550 — concurrency proposal, ClamAV test correction and content/OOXML validation
+
+**Inventory basis:** Compare API page 54 (ten commits, positions 541–550). Reviewed all ten diffs and compared branch claims with the current-main implementation and the existing reconciliation at the end of §13.1EU.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 541 | `1b928f0` | Adds `CLAMAV_MAX_CONCURRENT_SCANS`, default 2, to the candidate Event Core server configuration. | **DO NOT PORT DEFAULT**. Current main deliberately enforces one concurrent scan per process in `clamav-scanner.mjs` and `attachment-scanner-runtime.mjs`. Keep the safer current-main cap; any increase requires explicit capacity/DoS review and load evidence. |
+| 542 | `e3135e9` | Adds concurrency variable to `.env.example`. | **DO NOT PORT** the default-two value into current main; keep the example aligned with the one-scan policy unless the owner approves a tested change. |
+| 543 | `22587d4` | Documents concurrency cap default 2/max 16 and coordinated clamd scaling. | **UPDATE REQUIRED**. Preserve operational guidance about monitoring/backpressure, but replace default-two/max-16 claims with current-main one-scan-per-process policy. |
+| 544 | `62f45f0` | Adds a concurrency-cap test, but its ClamAV fixture initially uses an incorrectly escaped null terminator. | **KEEP ONLY WITH POSITION 545 CORRECTION**. Do not treat this intermediate fixture as valid. |
+| 545 | `c3677b0` | Corrects the fixture to send the actual ClamAV protocol null terminator. | **KEEP**. Current-main scanner tests contain the corrected fixture; tests remain unexecuted in this inventory pass. |
+| 546 | `7087aa0` | Updates donor roadmap with concurrency/DB acceptance statements. | **KEEP WITH STATUS-DRIFT CORRECTION**. The branch's default-two concurrency does not match current main. The roadmap says PostgreSQL acceptance was added, but current-main `tests/postgres-acceptance.mjs` has no attachment scan-state acceptance block; migration 058 remains deferred. Do not repeat the claim as verified. |
+| 547 | `41bd7be` | Adds bounded content validator for allowed file signatures, MIME/extension agreement and DOCX/XLSX ZIP/OOXML structure, including traversal, encryption, CRC and expansion checks. | **KEEP**. Current-main validator source is present. It does not establish PDF/image active-content sanitization, document authenticity or legal validity. |
+| 548 | `74b7155` | Integrates content validation before malware scanning; compares size and SHA-256 from the validated bytes with the scanner result. | **KEEP**. Current-main attachment repository contains this bounded validation/scanning path, but it is not mounted through active attachment HTTP/runtime routes. It buffers up to 50 MiB in memory; do not describe it as direct S3-to-ClamAV streaming. |
+| 549 | `ff0ae1e` | Adds MIME and OOXML validator tests. | **KEEP**. Current-main tests are present; not executed. |
+| 550 | `5e71e7b` | Corrects a hard-coded PDF fixture byte count and removes an unused malicious fixture. | **KEEP**. Current-main validator test includes the corrected byte-length assertion. |
+
+### Current-main reconciliation
+
+- The source and test changes from positions 547–550 are represented in current main and were already described in the §13.1EU current-main source review. Their presence does not make attachment upload available: the server/runtime still does not compose S3/scanner/attachment repository or expose attachment routes/BFF/UI.
+- Current main uses a one-scan concurrency cap, not the branch's default 2/max 16. Keep the one-scan cap. A concurrency increase is a separate capacity/security decision, not an automatic donor transfer.
+- The donor roadmap's statement that PostgreSQL acceptance assertions were added is not supported by current-main `tests/postgres-acceptance.mjs`; the attachment scan-state block is absent and migration 058 is not active. This is a documentation accuracy issue to correct in the roadmap.
+- The content validator checks file signatures and OOXML package structure. It is not antivirus by itself, does not sanitize PDF/image active content, and does not establish authenticity. ClamAV and manager review remain separate controls.
+
+**Batch result:** positions 541–550 classified. Keep current-main content validation and its tests; retain the corrected ClamAV test fixture; reject the branch's higher concurrency defaults; correct the donor roadmap's unsupported PostgreSQL acceptance claim. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 551–560 from Compare API page 55.
