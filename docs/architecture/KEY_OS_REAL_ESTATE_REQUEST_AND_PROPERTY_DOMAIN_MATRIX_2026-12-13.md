@@ -109,3 +109,8 @@ It reports district as unknown and property type, payment methods, mortgage pref
 The KEY OS donor roadmap records Topnlab distinctions between buyer/order, property and service request, and between owned property, publication listing, partner inventory and parser/comparable. A directly accessible Topnlab source tree was not available for a field-level schema audit; no individual field names are attributed to Topnlab here.
 
 **Disposition:** buyer + developer inventory domain baseline. No code/schema/API/UI/data changes. Source and acceptance tests not run. INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+
+## Current-main implementation boundary — 2026-12-24
+
+This matrix remains the owner-confirmed business/domain scope, not an implementation or acceptance record. Current main has buyer intake, developer/project/unit catalogue and Buyer Matching source composition. Calendar/showing source is not mounted in the first-slice runtime/BFF/UI; booking/deal lifecycle and document register source is not mounted; lifecycle migration 061 and document register migration 066 are deferred outside active manifest 001–025. Therefore the full journey shown above is a target workflow, not an operational end-to-end capability. The original `INTERNAL_ONLY / NOT PRODUCTION APPROVED` disposition is historical; current status is repository `PUBLIC` / product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No source, schema, policy, route or release status changed.
