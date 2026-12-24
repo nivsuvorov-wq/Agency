@@ -161,6 +161,8 @@ No migration or runtime behavior is changed by this design document.
 
 **Decision state:** proposal only. Keep issue #33 open until the model, reviewer permission and manual merge semantics are explicitly approved. KEY OS remains `INTERNAL_ONLY`.
 
+**Current repository/product status (2026-12-24):** repository `PUBLIC`; product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The `INTERNAL_ONLY` wording above is historical. The G131 current-main implementation reconciliation remains controlling: identity handling is partial and inconsistent across writers; the contact-identity spike is isolated and not the canonical writer. This proposal does not authorize contact-point schema, backfill, writer cutover, auto-merge or production use.
+
 ## Current-main implementation reconciliation — 2026-12-24 (G131)
 
 The original design above remains a proposal and must not be read as implemented. Current main still has the legacy single phone/email columns and global unique indexes. Active migration 007 aligns the generated phone key with the provider application's Russian 10/11-digit leading 7/8 normalization, but this is not an approved universal/international normalization policy. Email application lookup trims/lowercases while SQL unique index lowercases without trimming legacy stored values.
