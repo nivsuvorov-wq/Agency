@@ -4534,3 +4534,37 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain storage-key validation and its tests as source-level work; classify lead-tab deep links as NOT PORTED; retain donor research as provenance/candidate material; mark the temporary document replacement superseded; correct the attachment architecture/ClamAV availability claims. No code, SQL activation, branch or PR was changed.
 
 **Next chronological action:** classify global PR #151 commit positions 501–510 from Compare API page 8.
+
+
+### 13.1ER — Attachment scanner, content validation and quarantined-object promotion (global PR #151 positions 501–510)
+
+**Scope:** Compare API page 8, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline: b6f05056153aeb918d1da69a396bef82e2b541b5.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 501 | 58c19ba7a052384cfde845322aae03c5bfdf7298 | Documents the Twenty file-storage transfer audit and attachment lifecycle gaps. | KEEP AS CANDIDATE / NOT IN MAIN — the donor audit is absent. Its original scanner-gap statement is superseded by current source modules, but the donor comparison remains provenance. |
+| 502 | 100d3c955b907d0302b21f90e98d7697afd22554 | Updates the donor roadmap with the file-storage transfer audit. | KEEP WITH BROKEN-REFERENCE FLAG — the roadmap points to the absent donor audit; preserve the intended research question but repair the reference in a later documentation pass. |
+| 503 | 6415de2af419a1688e71c766f3a497a270dd58d9 | Clarifies attachment API completion and deletion semantics. | KEEP AS SOURCE CONTRACT WITH INTEGRATION QUALIFICATION — the current-main attachment repository contains upload intent, scan, download and tombstone/delete logic, but the repository is not mounted behind an HTTP route. |
+| 504 | 26314c08f1f68b221bbce2757cfecfb094d04611 | Adds the ClamAV INSTREAM scanner client. | SOURCE PRESENT — current-main clamav-scanner.mjs implements the clamd INSTREAM protocol, bounded input, timeout/concurrency controls and SHA-256 calculation. It is not configured in the active server composition. |
+| 505 | a0142bf8f96cf038947754aa5474ea1dfdf201e8 | Adds ClamAV streaming scanner tests. | TEST PRESENT / NOT_RUN — tests cover clean/infected verdicts, SHA-256, empty stream and concurrency. No test was executed. |
+| 506 | 76f696e7ca2060369dfaad125109241f1f56ba58 | Adds private quarantined-object read and clean-object promotion to storage. | SOURCE PRESENT — current-main s3-compatible-attachment-storage.mjs exposes readObject and ETag-conditional promoteObject with same-attachment key checks. S3 remains unprovisioned and unmounted. |
+| 507 | a058f7cb0a1dc7451c7e12ae016349faed461aa4 | Adds tests for quarantined-object streaming and promotion. | TEST PRESENT / NOT_RUN — corresponding storage and repository scan tests exist; no test was executed. |
+| 508 | 6f1a7d93b4ea8e656b0bf2def57cca549e9fb58e | Adds the explicit attachment scanning database state. | PRESERVED / DEFERRED — exact migration blob is at sql/deferred/pr151/058_crm_attachment_scanning_state.sql; it is not in the active migration manifest. |
+| 509 | d1d4702349d87bd3f969f2287f9bb4f85c002b7d | Gates attachment availability on successful scan, content validation and promotion. | SOURCE PRESENT / NOT MOUNTED — current-main crm-attachment-repository.mjs refuses completion without a scanner and keeps failures quarantined; no active HTTP route invokes it. |
+| 510 | 6fde49d32eac99184c1d86fdba459c2a85c5fe35 | Injects the scanner into the CRM runtime. | NOT WIRED IN CURRENT MAIN — first-slice-crm-runtime.mjs and server.mjs do not instantiate or inject the attachment repository/scanner. Retain the branch implementation as provenance; do not mark the feature active. |
+
+**Cross-file current-main verification:**
+
+- clamav-scanner.mjs, attachment-content-validator.mjs, attachment-scanner-runtime.mjs, attachment-scan-recovery.mjs, attachment-storage-runtime.mjs, s3-compatible-attachment-storage.mjs and crm-attachment-repository.mjs are present.
+- The scanner client uses clamd INSTREAM and computes SHA-256. Content validation checks actual file signatures, filename/MIME agreement and OOXML ZIP structure with entry/expanded-size limits. The repository currently buffers a bounded object (maximum 50 MiB) for validation before passing the bytes to the scanner; this is bounded and diskless, but not a direct S3-to-ClamAV stream.
+- Stale-scan recovery source exists, but the active server/background-worker composition does not instantiate the attachment repository or recovery worker.
+- server.mjs only composes createFirstSliceCrmRuntime({ pool, authRuntime }); first-slice-crm-runtime.mjs has no attachment composition. crm-http.mjs has no attachment routes; Local Admin event-core-auth-proxy.mjs and app.js have no attachment endpoints or upload/list/download/review controls.
+- Migration 034 and migrations 058/059 are preserved under sql/deferred/pr151/. Active migration manifest remains limited to migrations 001–025.
+- Current-main package.json and package-lock.json contain only pg and argon2 at the root. attachment-storage-runtime.mjs dynamically imports @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner. Those packages are not declared/locked in current main; storage activation therefore requires dependency and lockfile repair as well as runtime composition.
+- The source modules are not evidence of usable attachment functionality. No S3 bucket/credentials, ClamAV daemon, production retention policy, HTTP/BFF/UI wiring or end-to-end acceptance is present.
+- The current docs/CLAMAV_ATTACHMENT_SCANNING.md claim that Local Admin upload/list/download controls and a manager review queue are implemented is not supported by current-main app.js and route source. Correct this claim in a later documentation-only reconciliation.
+- No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** retain scanner, content-validation and storage adapter modules as candidate source; preserve migration 058 under deferred/pr151; classify the attachment feature as SOURCE MODULES PRESENT / NOT MOUNTED / SCHEMA DEFERRED / AWS SDK DEPENDENCIES MISSING / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN. Do not activate or advertise the feature. No application code, SQL activation, branch or PR was changed.
+
+**Next chronological action:** classify global PR #151 commit positions 511–520 from Compare API page 8.
