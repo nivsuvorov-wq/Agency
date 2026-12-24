@@ -511,3 +511,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | WP-02 recursive filter UI round-trip remains open. Do not mark saved views complete. Continue Release Control, not a fresh audit. No tests, Actions, runtime, browser, database or deployment. Positions 441–717 remain. |
 | Next action | Inventory global PR #151 commit positions 441–450 from Compare API page 5, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 12)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 441–450 in §13.1EL. Positions 431–440 are in §13.1EK; 421–430 in §13.1EJ; 411–420 in §13.1EI. |
+| Evidence examined | Compare API page 5 positions 441–450: ten consecutive single-parent commits. Read current-main Local Admin app.js, filter-tree source-contract test, local-admin test, saved-view audit, master roadmap, record-page repository/test and record-page audit. |
+| Changes made | Added per-commit dispositions and filter-tree source/test/roadmap mismatch to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EL. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | Current-main Local Admin `app.js` has no recursive filter-tree editor symbols, while a present source-contract test expects them and the audit/roadmap claim the fix is implemented. Record-page `instanceId` repository/test fix is present, but migrations remain deferred. No tests were run. |
+| Blockers / decisions | WP-02 filter-tree UI must remain OPEN / NOT PORTED until main source is reconciled; do not mark it fixed based on branch test/docs. Record-page feature remains schema-deferred. No tests, Actions, runtime, browser, database or deployment. Positions 451–717 remain. |
+| Next action | Inventory global PR #151 commit positions 451–460 from Compare API page 5, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
