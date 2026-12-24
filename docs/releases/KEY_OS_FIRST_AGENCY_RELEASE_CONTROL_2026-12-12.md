@@ -2872,3 +2872,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document/source inspection only. No tests, Actions, runtime, browser, PostgreSQL, migration, bank import, payment, reconciliation or deployment. No source, SQL, schema, finance record, credential, provider, PR, branch, ref or business policy changed. |
 | Next action | Continue §3C with strategy/management reporting, sales analytics and operating-process documents; distinguish draft targets and metrics from mounted sources and owner-approved rules. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/worker/scheduler/backup/storage/bank/payment/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (strategy, lifecycle and management intelligence reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository document/configuration inventory and reconciliation against current main. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G99: reconciled historical readiness/roadmap authority, Agency Workflow Map, lead lifecycle contract and WP-10M management intelligence draft. |
+| Lead lifecycle | Four dimensions remain distinct. Buyer purchase enquiries with developer-owned supply is the controlling first-release scope; earlier sale/seller-side wording in §17 is superseded by owner decision §18. Full qualification/loss/archive transition workflow is not mounted/accepted on current main. |
+| Management intelligence | WP-10M remains a target architecture / owner-review draft. Sales/KPI/marketing/operations read models and Finance Core are not mounted as a management analytics product. No approved metric catalogue, agent ranking, compensation/disciplinary use, snapshot retention or export policy. |
+| Historical readiness | Master readiness document is explicitly superseded/reference-only. Release Control remains the sole active work order; no historical roadmap or old gate sequence is reactivated. |
+| Updated lead lifecycle contract | Commit 323c11574d69e72a88197c49c390d874d6038058; blob ddba278d24f498cb24023568faed39e1275c4c5d. Re-fetched and verified. |
+| Updated WP-10M draft | Commit 77f07a75f7925f0dcc3108c454c31a4ce3f44000; blob 1475442ede85d3c403bed380937e3a9f737f31fd. Re-fetched and verified. |
+| Updated inventory | §13.1G99; commit ff2e1f5c38cc86eec737fb45f6db0176d3ca1db7; blob ce7b814d3c11e94f5dad12266b151692d1cd90ff. Re-fetched and verified. |
+| Acceptance boundary | Static document/source review only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, export or deployment. No source, schema, query, UI, metric, permission, business policy, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the remaining product guardrails, working agreement, role/permission and owner decision records; reconcile stale status and scope claims without starting RC-0.3. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/export/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
