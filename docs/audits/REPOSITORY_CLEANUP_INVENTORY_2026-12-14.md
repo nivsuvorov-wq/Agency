@@ -4953,3 +4953,40 @@ PR #181 is an ancestor of #182, #183, #184, #186, #187, #201, #202 and #204. The
 **Verification:** live PR #181 metadata and changed-file list; exact main/branch Release Control blob and line-count comparison; main archive presence and descendant #204 tree absence; canonical deal-document-register design status read-back. Static only. No tests, Actions, runtime, browser, database, migrations or deployment was run.
 
 **Next action:** continue the #204 file-level security/runtime reconciliation without changing source. After that, map the 41 branches not matched to PR head refs and reconcile the remaining 47 closed-unmerged PRs; no branch/ref deletion until ancestry and dependencies are checked.
+
+
+## 13.10. PR #204 remaining attachment/runtime/security and acceptance-harness deltas (2026-12-24)
+
+**Comparison basis:** current main at the start of this pass `704bc704725b3154c7f35e4907588dfa01ac35b2`; PR #204 head `c7ff22afe283654e3153607a6a588fc01f4af2e0`. Current compare remains diverged at 224 ahead / 890 behind (merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`). PR #204 is OPEN / DRAFT (63 commits, 27 changed paths).
+
+### Additional source-level findings
+
+| Area | Exact evidence at PR #204 head vs current main | Disposition |
+|---|---|---|
+| Parent-first attachment authorization | PR-head `crm-attachment-repository.mjs` contains `FOR SHARE OF d,l` for deal/lead authorization and equivalent parent-row locks for lead/contact/property/showing scopes before attachment-row operations. It revalidates the attachment parent reference after locks. Current-main candidate blob `a4108e4f` does not contain this complete lock protocol; PR-head blob `12006c12` does. | **KEEP AS SECURITY DONOR; STATIC ONLY.** The original ATT-AUTH-RACE-01 finding is source-addressed in the later PR-head implementation, but concurrency proof remains NOT RUN. |
+| Former booking-agent access | PR-head repository tests explicitly verify that an immutable former booking agent can list/download deal attachments but cannot upload/delete; agent list projections omit manager-only reviewer/uploader/verification metadata. | **KEEP.** This is read-only deal-scoped access, not lead/contact access and not write authorization. |
+| Retryable scan recovery audit | Current-main candidate recovery blob `a9676f26` records stale-scan recovery as `scan_rejected`; PR-head blob `b2f106ef` records `quarantined`. The updated recovery unit test asserts the quarantine action. | **KEEP PR-HEAD CORRECTION AS DONOR.** Retryable scanner/storage failures and stale recovery are not malware rejection. Test not executed. |
+| Attachment concurrency harness | New branch-only `attachment-concurrency-postgres-assertions.mjs` adds deterministic barriers for reassignment-vs-former-owner download, reassignment-vs-delete, reassignment-vs-manager contract confirmation, and confirmation-vs-delete. | **KEEP AS AUTHORED ACCEPTANCE FIXTURE; NOT RUN.** Requires disposable PostgreSQL 16 acceptance; no concurrency result is established. |
+| Migration-runner PostgreSQL harness | Main candidate harness blob `7008e139` still assumes recovery only through 023 and uses synthetic ledger version 24, despite the current 001–025 manifest. PR-head blob `4f9857aa` derives expected recovery suffix from the manifest and chooses the unknown-version probe above the maximum registered filename version. | **KEEP AS REQUIRED TEST-HARNESS DONOR.** Static mismatch corrected in PR #204, but Node/PostgreSQL acceptance remains NOT RUN. |
+| Migration-runner unit fixture | PR-head `migration-runner.test.mjs` adds sparse filename-version coverage and deferred AP-01 paths. Main candidate blob `a78fab78` is the older fixture. | **KEEP WITH THE HARNESS CORRECTION.** Runner, unit fixture, PostgreSQL harness and docs must be reconciled as one future change. |
+| Deal lifecycle boundary | PR-head lifecycle repository and test carry the former booking agent's read-only history scope while transition operations remain current-owner/manager-only. The #197 source correction removes property catalogue/history side effects from agency deal lifecycle. | **KEEP AS DONOR.** Agency lifecycle must not mutate `key_properties` or `key_property_history`. No runtime/HTTP integration is present in main. |
+| Calendar/showing source tests | PR-head idempotency, property-link and feedback tests point to deferred AP-01 artifacts and preserve the deal/property lifecycle boundary. They remain source-contract fixtures only. | **KEEP AS DEFERRED ACCEPTANCE MATERIAL.** Do not interpret as activated calendar/showing runtime or schema. |
+| Attachment preparation document | Branch-only `AP01_ATTACHMENT_MIGRATION_028_PREPARATION_2026-12-14.md` records parent-first locking, booking-agent read policy, quarantine audit semantics and residual cleanup/policy/capability gates. It also distinguishes source implementation from tests not executed. | **KEEP AS BRANCH EVIDENCE.** Main does not contain this exact preparation file. |
+| AP-01 registry proposal | PR head adds a prominent current-state notice: older proposal sections are historical/superseded, active manifest is 001–025, and AP-01 candidates remain deferred/unregistered. | **KEEP NOTICE / PROVENANCE.** The document remains a historical proposal, not task-order authority; Release Control remains authoritative. |
+
+### Residual gates after source reconciliation
+
+- **ATT-AUTH-RACE-01:** source lock order is implemented at PR head; concurrency acceptance is still pending. Do not call it an unresolved source omission, and do not call it proven safe.
+- **ATT-CLEANUP-01:** production reconciliation worker and alerting for private orphan objects remain absent.
+- **ATT-DELETE-POLICY-01:** deletion by an in-scope non-uploader still requires an owner decision.
+- **ATT-ROUTE-WIRING-01:** current-main HTTP/runtime does not mount attachment or deal-lifecycle repositories; this branch is not a live API.
+- **ATT-UPLOAD-CAPABILITY-01:** an issued quarantine PUT URL cannot be revoked immediately after reassignment before TTL expiry; completion rechecks scope and data remains private/quarantined until scanning.
+- **Acceptance:** Node, PostgreSQL 16, full Event Core, Local Admin, browser/E2E and Actions remain NOT RUN. Automatic CI jobs with `runner_id=0` and zero steps did not execute tests.
+
+### Disposition
+
+Keep PR #204 as the single Draft AP-01 reconciliation candidate, with parent-first attachment locking, quarantine audit correction, former-booking-agent read-only scope, lifecycle-boundary correction and sparse migration harness fixes preserved as donor changes. Keep all AP-01 SQL deferred and the active manifest unchanged at 001–025. Do not merge, activate migrations, or treat authored tests as passed. PRs #201/#202 remain provenance; #203 is redundant harness alignment carried into #204; #197/#198 are superseded source/proposal corrections carried into the stack.
+
+**Verification:** live PR #204 metadata and 27-path changed-file list; current-main/PR-head blob reads for attachment repository, scan recovery, concurrency and unit tests, migration harness, migration manifest, lifecycle source/tests and AP-01 preparation/registry documents; current compare against main. Static only. No tests, Node, PostgreSQL, Actions dispatch, migration, runtime, browser, S3, ClamAV or deployment was run.
+
+**Next action:** begin the non-PR-head branch inventory from the freshly paginated live branch list. For each branch, record exact head SHA, associated PR head match (if any), ancestry/merge base, unique commits and unique tree paths; classify before proposing keep/update/merge/postpone/delete. Do not delete refs.
