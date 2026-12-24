@@ -4260,3 +4260,32 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the repository hardening, won analytics source and unit-test artifacts. Keep the missing PostgreSQL assertions and UI implementation as candidate work. Do not activate migration 026/056/060, and do not claim a usable signed-contract workflow. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 441–450 from Compare API page 5.
+
+
+
+### 13.1EL — Recursive filter tree, record-page widget IDs and WP-02 audit (global PR #151 positions 441–450)
+
+**Scope:** Compare API page 5 positions 441–450, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits. Current-main baseline before this inventory update: `a7be0ca08bfcdd997319149c72c656d87b48047c`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 441 | `ce713b6f8bfd711dbfbad27352d409d0b9f90def` | Adds source-contract tests for complete filter-tree restore/save/request/snapshot and sibling reordering. | TEST PRESENT / SOURCE MISMATCH — `crm-object-workspace-filter-tree.test.mjs` exists and asserts `nestedFilterGroups[]` and recursive editor patterns, but current-main `apps/local-admin/public/app.js` contains none of those patterns. Test was not run. |
+| 442 | `9be6fbb45aac4dfcbd3a8431765ab4bd98f1f001` | Fixes nested group reordering to operate on the selected parent's `groups` array or root sibling array. | KEEP AS CANDIDATE / UI NOT PORTED — current-main `app.js` has no recursive filter editor or `data-crm-filter-group-move` handler. |
+| 443 | `63ccc74963b48a6dda9c0aa2391d3fc15023ecb7` | Aligns the source-contract test with the corrected sibling reorder implementation. | TEST PRESENT / SOURCE MISMATCH — current test expects the `siblings=...` expression absent from current-main `app.js`. |
+| 444 | `6712bdcd054ecc96529e7c1670a83f3e71036c99` | Updates the saved-view audit to state that full filter-tree round-trip is implemented. | KEEP, BUT CURRENT-MAIN CLAIM IS CONTRADICTED — audit file is present and says the defect is fixed; direct read of current-main `app.js` shows no recursive filter state/editor. Treat the claim as PR-branch evidence, not current-main truth. |
+| 445 | `581d1d96db8f511eef96a49cb0e93a3963d69d4b` | Updates the master roadmap to mark WP-02 filter-tree UI defect fixed. | KEEP, BUT CURRENT-MAIN CLAIM IS CONTRADICTED — master roadmap contains the fix claim, while the current-main UI source does not. This is a source/roadmap mismatch requiring later correction or source port. |
+| 446 | `427e3a75dfc9a7bdcb30927414086fdeb32d643a` | Updates Local Admin tests to assert full recursive filter-tree preservation. | KEEP AS CANDIDATE / TEST NOT PORTED — current-main `local-admin/tests/local-admin.test.mjs` does not contain these assertions. A separate server-side source-contract test exists but references UI code that lacks the expected patterns. |
+| 447 | `217ab4e62579d8b88a9c32bd992e91fd39266b0c` | Refines the master roadmap's WP-02 checkpoint after the UI fix. | KEEP, BUT CURRENT-MAIN CLAIM IS CONTRADICTED — roadmap states the full UI fix and regression source are committed; current source/test comparison does not substantiate that claim. |
+| 448 | `c8fb2d66835c9b9f2d8ece114d6d9cf86816cf2b` | Allows stable `instanceId` alongside widget key and roles in record-page layout validation. | SOURCE PRESENT / SCHEMA DEFERRED — current-main `record-page-layout-repository.mjs` accepts and validates `instanceId`. Migration 037/039 layout schema remains outside active migrations manifest 001–025. |
+| 449 | `841dba937098038fd01921cdd163139e83430251` | Adds regression coverage for explicit widget instance IDs and rejection of unknown widget properties. | TEST PRESENT — current-main `record-page-layout-repository.test.mjs` contains these assertions. Tests were not run; schema activation remains deferred. |
+| 450 | `be935e15dbb4fbe262c2178caf5db96943fcbb35` | Creates the record-pages, metadata-fields and relations static audit. | KEEP / PRESENT IN MAIN — the audit is present and correctly records the widget `instanceId` validator correction; it remains static source evidence, not runtime acceptance. |
+
+**Critical source/test/document mismatch:** current-main `apps/local-admin/public/app.js` is 666 lines and has no `nestedFilterGroups`, `renderNestedFilterGroup`, `filterGroups` or filter-group editor symbols. Yet current-main `crm-object-workspace-filter-tree.test.mjs` asserts those exact patterns, and the saved-view audit plus master roadmap claim the fix is implemented. This is not a passing-test claim; the test was not executed. It is a directly observed source mismatch and likely a failing source-contract test if run against the current file. The PR-branch UI fix must remain NOT PORTED until the actual current-main source is reconciled.
+
+**Record-page boundary:** widget `instanceId` validation is present in current-main source and its unit test. The related schema migrations (including object page layouts/widget configuration) are deferred, not active in `migrations.manifest.json`. Thus repository-level source support does not establish a working persisted record-page feature against the active schema.
+
+**Control-document correction:** the master donor roadmap is the program-level priority document; the legacy Twenty roadmap is a historical technical log. Neither replaces Release Control. The saved-view and record-page audits are retained, but their status claims must be reconciled against current-main source and active migrations.
+
+**Batch result:** retain the record-page instanceId source/test fix as SOURCE PRESENT / SCHEMA DEFERRED. Keep the recursive filter-tree UI changes as candidate-only; correct the audit/roadmap claim after a bounded source reconciliation. Do not mark WP-02 complete. No code, tests, Actions, runtime, browser, database, migrations or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 451–460 from Compare API page 5.
