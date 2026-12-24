@@ -1063,3 +1063,16 @@ This baseline is a dated source snapshot. The following entries in its initial t
 - Current repository/product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Historical INTERNAL_ONLY labels are not current status.
 
 Use the current Implementation Catalog and Release Control for present wiring and task order. This addendum does not change any source, schema, route, permission or owner policy. No tests, Actions, runtime, browser, database, migration or deployment were run.
+
+## Current-main workflow producer and notification source correction — 2026-12-24 (G125)
+
+This correction supersedes §§15.1 and the earlier statement that all five enabled workflow triggers have same-transaction outbox producers. Current source inspection shows:
+
+- `manual-lead-repository.mjs`, `crm-repository.mjs` and `lead-assignment-repository.mjs` write canonical audit rows for the five registry events, but do not import/call the outbox repository or insert `key_workflow_trigger_outbox` rows.
+- `task.reassigned` is an audit event but is not in the five-entry workflow trigger registry or migration 040 allowlist.
+- The only outbox call site found outside the outbox repository/tests is `crm-showing-feedback-repository.mjs`; it is not composed by the current first-slice runtime and requires deferred outbox migration 040 plus deferred allowlist extension 064.
+- Outbox `enqueuePending` has no current runtime caller; worker has no trigger-dispatch or workflow-execute handler. Generic workflow trigger delivery remains NOT_OPERATIONAL.
+- Notification repository is a 14-branch derived read model, not an event dispatcher. It depends on deferred migrations 030/031/032/035/036 and showing columns from 054; its `Promise.all` means missing one dependency rejects the list. It is not composed or routed in current main.
+- Calendar event repository does enqueue 24h/1h reminder jobs on create/update in the same transaction, but it is not composed/routed by the current first slice. Worker handler only revalidates and inserts a deduplicated in-app reminder row; no external channel exists.
+
+**Correct status:** registered workflow triggers = AUDIT_EVENT_SOURCE_PRESENT / OUTBOX_APPEND_NOT_WIRED; property-feedback outbox = SOURCE_PRESENT / UNMOUNTED / DEFERRED_SCHEMA; notifications = SOURCE_PRESENT / NOT_MOUNTED / SCHEMA_INCOMPLETE; calendar reminder producer = SOURCE_PRESENT / NOT_REACHABLE_FROM_FIRST_SLICE; reminder handler = SOURCE_REGISTERED / IN_APP_ONLY. Active manifest remains 001–025. This is a static current-main correction; no source, SQL, route, policy or owner decision changed. No tests, Actions, worker, scheduler, database, migration, browser or deployment were run.
