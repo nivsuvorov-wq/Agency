@@ -3364,7 +3364,7 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Next action | Continue §3C with the next unreconciled capability and exact current-main source/configuration wiring; do not repeat workflow/notification review. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
 
-### Authoritative session checkpoint — 2026-12-24 (workflow producer and notification chain reconciled for §3C)
+### Technical supplement to G125 — workflow producer and notification chain reconciled for §3C
 
 | Field | Current record |
 |---|---|
@@ -3399,3 +3399,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, package installation, worker, scheduler, database, migration, S3, ClamAV, browser, upload/download or deployment. No source, dependency, lockfile, schema, route, UI, provider, object, PR, branch, ref or data changed. |
 | Next action | Continue §3C with the import/export and data portability surface. Reconcile current-main export/import source, authorization, privacy/retention constraints and any dormant donor contracts; distinguish absent general-purpose platform from any narrow existing download/export endpoints. |
 | Explicitly not authorized | No tests/Actions, package installation, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (import/export and data portability reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G127: current Event Core/Local Admin import/export surface, narrow attachment download primitive, infrastructure portability design, privacy/authorization and legacy external-consumer boundaries reconciled. |
+| General import/export | No CSV/XLSX importer, exporter, export job, generated-file route or data portability UI/API in current first-slice CRM HTTP, Local Admin BFF or authenticated UI. OPS-05 = MISSING / NOT_IMPLEMENTED / NOT_AUTHORIZED. |
+| Narrow download primitive | Attachment repository `createDownload` exists as source only; not composed/routed, no BFF allowlist, storage disabled by default. Not a current download endpoint or general export. |
+| Infrastructure portability | PostgreSQL/S3-compatible/container/independent-copy principles are design guidance, not an implemented user-level export or verified recovery/exit drill. |
+| Privacy and compatibility gates | Named source/use case, canonical external IDs, no-auto-merge duplicate review, idempotency, scoped row/field export, provenance/audit, lawful purpose and retention/deletion are prerequisites. Legacy `responsible_id` external consumers remain unresolved separately. |
+| Updated documents | Master capability register `d34e0b16cd65e04f3a3b7fa2f3fcc3457a791c50`; main implementation catalog `470d0d1442f889bb07e4e90f9018d31086d75611`; Twenty feature transfer plan `3d12d34b81d3b69047b4e9d9fbd2cda814df1445`; Twenty implementation roadmap `fcf695f976884734ba721cdbc6998e308d2012a3`; full donor capability audit `748f187055364195d2f7fc715759da8eb433115d`; master donor coverage matrix `f38c6ea8424d267a70b979016e39e056f8e37098`; donor implementation roadmap `7dc5db281b45c284c5b0a48804dfe5cee89a50c7`; infrastructure design `9b34df9a446c39f29995ae51fcd9cde1b8c80251`; current implementation baseline `5e4adde555ec1bc33a7f1fd44c21bd73db9711a6`. |
+| Updated inventory | §13.1G127; commit `ae2698dfff5619b61223a30736525747eb2392dc`; blob `5fdec7950d4120691729c869983879d2ab17df58`; re-fetch verification pending. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, parser, import, export, browser, server, database, migration, backup, storage, provider, recovery drill or deployment. No source, schema, route, UI, data, policy, PR, branch, ref or object changed. |
+| Next action | Continue §3C with the next unreconciled capability and exact current-main source/configuration wiring; keep external `responsible_id` consumer verification separate until its evidence is available. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
