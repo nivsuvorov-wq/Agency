@@ -8101,3 +8101,18 @@ This pass establishes the full-tree baseline and dispositions the seven workflow
 - No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment were run. No source or configuration was changed.
 
 **Batch result:** stale counts and one misleading infrastructure-status sentence were corrected without rewriting historical evidence or changing application behavior. Continue §3C with the next unreviewed document/configuration cluster; do not repeat PR, branch or workflow inventory.
+
+
+## 13.1G87. Current-main architecture audit and migration harness reconciliation (2026-12-24)
+
+| Object | Static finding | Disposition |
+|---|---|---|
+| `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md` | Historical opening inventory still described 911 files / 242 docs / 467 Event Core / 102 SQL. Later sections already declared reference-only and subordinate to Release Control. | **UPDATE** — appended current-main reconciliation: tree 917 blobs at `97e4b8e91ecd13a058a4f54a9223581036359200`; active migrations 001–025; historical counts are not current. Reference-only status retained. |
+| `docs/audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md` | Top reconciliation explicitly records current manifest 001–025 and stale PostgreSQL harness assumptions: 023 treated as final, rollback expects 001–022 then one migration, ledger expects 23 rows, version 024 treated as unknown. | **KEEP / UPDATE LATER** — warning is already explicit and accurate. Do not execute harness. A future correction requires separate authorization and current-main review; PR #199/#203/#204 are candidate provenance only. |
+| `candidate/.../apps/event-core/server/tests/postgres-acceptance.mjs` | Static inspection only; no run. Migration runner audit provides exact stale-assertion evidence; no claim that this large end-to-end harness was fully line-by-line audited in this pass. | **DEFER** — leave source unchanged; do not cite as valid migration acceptance until dedicated static patch and explicit authorization. |
+| `docs/INDEX.md` | Already labels the migration-runner document as a safety contract and warns that PostgreSQL acceptance harness has stale 001–023 assertions. | **KEEP** — warning is accurate; no edit required. |
+| `docs/audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md` | Prepared reference matrix, NOT EXECUTED; explicitly subordinate to Release Control. | **KEEP** — no change; do not treat as permission to run checks. |
+
+**Verification:** architecture audit update committed as `1a18f313b0a6f3b077bb6ba901c6e3466b620d4d`, resulting blob `11d6e8a63b0718c6c24a8ba8cd96cbe7b69ef17f`, and re-read successfully. Migration-runner audit, PostgreSQL harness, docs index and Gate A matrix were read only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment were run. No source, SQL, manifest, workflow, PR, branch or ref changed.
+
+**Batch result:** historical architecture inventory is now explicitly reconciled with current main; the stale migration harness is clearly classified as NOT RUN / NOT VALIDATED, and its unsafe old command sequence remains historical only. Next: continue static document/configuration inventory; do not start test execution or migration repair without owner authorization.
