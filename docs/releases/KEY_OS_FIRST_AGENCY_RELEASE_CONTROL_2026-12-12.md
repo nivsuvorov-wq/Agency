@@ -2513,3 +2513,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Changes made | Documentation-only update to repository cleanup inventory. No source, workflow, config, SQL, manifest, PR, branch or ref changed. |
 | Next action | Reconcile source manifest/catalogue against root apps/src/tests and candidate/deferred namespaces; continue file/document/configuration inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (first file-tree and canonical inventory reconciliation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide file/document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — not complete. |
+| Verified inventory baseline | Commit/tree `61335b66846b5f31e3b340d62eecc0e7f08200ed`; recursive Git tree complete (`truncated=false`), 917 blobs. |
+| Verified counts | 917 total; 559 candidate; 465 Event Core; 74 Local Admin; 252 docs; 29 archive; 36 spikes; 12 internal release artifacts; 8 .github entries. |
+| Canonical files reconciled | Implementation Catalog and Source Manifest now agree on 917/559/465/74/252/29 and the same audited snapshot `61335b66846b5f31e3b340d62eecc0e7f08200ed`. Source Manifest JSON was parsed after update and its complete inventory object was verified. |
+| Documentation decisions | KEEP `README.md`, `AGENTS.md`, `docs/INDEX.md` and `archive/README.md` as navigation/guardrail documents. `docs/architecture/REPOSITORY_STATUS.md` is explicitly historical/reference-only and must not be used as current backlog. Candidate directory name is historical; its code is in main, but file presence does not prove runtime wiring or acceptance. |
+| Changes made | Documentation-only: corrected current tree counts in Implementation Catalog and Source Manifest, aligned their audited snapshot, and verified the resulting blobs. No application source, SQL, manifest allowlist, workflow, tests, PR, branch or ref was changed. |
+| Acceptance | Static recursive Git tree, file/blob and JSON inspection only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Next action | Continue file-level review of the remaining 252 docs and 29 archive files by clusters, beginning with canonical architecture/audit claims versus current source/runtime wiring. Preserve unique provenance; no deletion without dependency review. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
