@@ -2529,3 +2529,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance | Static recursive Git tree, file/blob and JSON inspection only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
 | Next action | Continue file-level review of the remaining 252 docs and 29 archive files by clusters, beginning with canonical architecture/audit claims versus current source/runtime wiring. Preserve unique provenance; no deletion without dependency review. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (source catalog and infrastructure proposal reconciled)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current `main`; continue file/document/configuration semantic review. |
+| State | ACTIVE — not complete. |
+| Tree baseline | `97e4b8e91ecd13a058a4f54a9223581036359200`; 917 blobs; `truncated=false`. |
+| Completed | Inspected current implementation catalog, source manifest, README, AGENTS, REPOSITORY_STATUS and infrastructure design proposal. Added inventory §13.1G86. Corrected stale catalog counts/migration range and clarified that Railway is a candidate only, not an approved deployment. |
+| Changed documents | Catalog blob `2152a24e0fab3cc3da88175efc674ce256bb389c`; infrastructure design blob `bb1c534206d892359efe36e89fa3b3c2527d767b`; repository inventory blob `1bca3c5c69379fed034934dfbb973a9d95b96855`. All were re-read after update. Manifest blob `cefecd854a56cfba7030e8749ac2a76dc77d2af8` was already consistent and was not changed. |
+| Key correction | Current tree counts and active migration registration are 917 tracked files and migrations 001–025. Application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` remains distinct from repository-tree baseline. Repository is PUBLIC; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
+| Acceptance | Static GitHub file/tree/content inspection and documentation reconciliation only. No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only; no application source, SQL, manifest, workflow, PR, branch or ref changed. |
+| Next action | Continue with the next unreviewed document/configuration cluster, comparing each current claim against source, manifest and runtime wiring; do not repeat PR, branch or workflow inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
