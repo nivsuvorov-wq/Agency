@@ -7906,3 +7906,57 @@ PR status check for the surrounding block: #205, #206 and #208 are CLOSED / MERG
 ### Comparison-baseline refresh — 2026-12-24
 
 The PR ancestry table in §13.15 was re-run against main `9681894029d1958a4c07312a629645c7ee1614d2` after the documentation-only checkpoint. Ahead counts and branch-to-branch ancestry are unchanged; behind counts now read #180–#187/#201/#202/#204/#192 = 1081, #196 = 1096, and #209 = 847. The raw #209 catalogue branch blob remains `5be866fe02cd06a4ec4c4de906419bda255513a7` (297310 bytes / 1 lines). This refresh is static only; no branch or source changed.
+
+
+## 13.1G80. PR #151 final-range cross-reference and 23 branch-only research documents (2026-12-24)
+
+**Current-main baseline before this documentation update:** `0956cba53a84ea35f39b12dfef954ad1838980c5`.
+
+### Corrected PR #151 completion boundary
+
+The Release Control checkpoint in §3C said PR #151 Compare positions 691–717 remained pending. That pointer is stale relative to this inventory's existing records:
+
+- Positions 688–694, including the four direct PR #151 commits at 691–694, are already classified in §13.1CR (lines 3091–3107). A fresh Compare API read confirms the exact SHAs and subjects.
+- Positions 695–716 are the 22 commits of PR #152 and are already classified in §§13.1BT–BU. Their exact membership in global PR #151 positions 695–716 is recorded in §§13.1CS and 13.1CR.
+- Position 717 is the two-parent merge of PR #152 into the PR #151 feature branch and is classified in §13.1CS.
+- Therefore all 717 global positions are accounted for as 694 direct PR #151 commits + 22 PR #152 commits + one branch merge event. Do not append another 691–717 inventory batch or count PR #152 twice.
+
+The recheck of positions 691–694 confirms: (691) an intermediate fixed-count inventory snapshot superseded by later inventory updates; (692) a roadmap cross-link to the minimum handoff design, not retained in the current roadmap; (693) removal of a stale fixed PR count, only partially reflected in the current inventory; and (694) a donor-branch S3/lockfile status refresh, not proof of current-main S3 composition. These are already captured in §13.1CR; this section corrects only the stale continuation pointer.
+
+### Semantic disposition of the 23 PR-branch research documents
+
+All 23 files were read from PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. They are absent as exact-blob files from the current-main tree. The following are semantic mappings, not claims of byte-for-byte replacement or equivalent acceptance. **Retain every original in reachable branch history; do not restore or delete them wholesale.**
+
+| # | PR #151 document | Current-main relationship and disposition |
+|---:|---|---|
+| 1 | `KEY_OS_MANAGEMENT_ANALYTICS_INTEGRATION_AUDIT_2026-12-12.md` | Its separation of Sales/Marketing, Showing Operations, Agent KPI and Finance ownership is summarized in the current management analytics/KPI framework draft and donor roadmap. **KEEP IN BRANCH HISTORY; no duplicate restore.** The current framework remains a draft, not cross-domain KPI acceptance. |
+| 2 | `KEY_OS_MANAGEMENT_METRIC_DICTIONARY_2026-12-12.md` | Metric/cohort/attribution safeguards are partly carried in the current analytics framework and donor roadmap. **KEEP IN BRANCH HISTORY; no standalone canonical dictionary currently established.** Do not treat summary coverage as proof of data completeness or deployed analytics. |
+| 3 | `KEY_OS_POST_SHOWING_FOLLOW_UP_MINIMUM_SLICE_2026-12-12.md` | Superseded as the current reference by the post-show follow-up/lead-progress audit and buyer no-show recontact minimum-slice document. **KEEP IN BRANCH HISTORY; current workflow remains partial and unaccepted.** |
+| 4 | `KEY_OS_PROPERTY_PUBLICATION_DOMAIN_DESIGN_2026-12-11.md` | The provider-neutral domain proposal is superseded as the immediate provider choice by the Avito publication integration design. **KEEP IN BRANCH HISTORY; Avito implementation remains deferred and its real account/template mapping is still required.** |
+| 5 | `KEY_OS_PROPERTY_PUBLICATION_PROVIDER_NEUTRAL_CHECKLIST_2026-12-11.md` | Its generic readiness categories inform the later Avito-specific design, but are not a complete provider acceptance checklist. **KEEP IN BRANCH HISTORY; no generic publication runtime or channel synchronization is present.** |
+| 6 | `KEY_OS_SHOWING_IMPLEMENTATION_SLICE_2026-12-12.md` | Historical PR #151 implementation snapshot. Current references are the Calendar/Showing MVP plan, calendar/showings acceptance audit and later #187/#204 candidate chain. **KEEP IN BRANCH HISTORY; do not count donor UI/routes or deferred migrations as current-main integration.** |
+| 7 | `KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT_2026-12-12.md` | Its reporting safeguards are partly carried by the management analytics/KPI framework and current analytics read-model documentation. **KEEP IN BRANCH HISTORY; no showing KPI target, complete data coverage or runtime acceptance is established.** |
+| 8 | `KEY_OS_SHOWING_MINIMAL_CRM_EXTENSION_DESIGN_2026-12-12.md` | The no-new-showing-aggregate and reuse-of-calendar/interaction/task decisions are carried by the showing feedback/next-action contract and current calendar plan. **KEEP IN BRANCH HISTORY; design provenance, not a second implementation backlog.** |
+| 9 | `KEY_OS_SHOWING_MINIMAL_DOMAIN_CONTRACT_2026-12-12.md` | Its domain boundary is reflected in the current calendar plan, showing feedback contract and calendar acceptance audit. **KEEP IN BRANCH HISTORY; do not restore as a competing domain contract.** |
+| 10 | `KEY_OS_SHOWING_PERMISSION_AND_STATE_TRANSITIONS_2026-12-12.md` | Its policy and transition evidence is reflected in the calendar/showings acceptance audit and later #187 candidate. **KEEP IN BRANCH HISTORY; current-main runtime/HTTP/UI and schema activation remain incomplete.** |
+| 11 | `KEY_OS_SHOWING_POSTGRESQL_MIGRATION_CONTRACT_2026-12-12.md` | Its schema/command proposal is now read with the calendar acceptance audit and AP-01 deferral records. PR #151 showing migrations remain deferred; active manifest is 001–025. **KEEP IN BRANCH HISTORY; do not activate or replay its migration sequence.** |
+| 12 | `KEY_OS_SIGNED_CONTRACT_V1_SCOPE_CORRECTION_2026-12-11.md` | The owner-approved developer-legal handoff boundary, manager-confirmed signing and optional evidence are preserved in the current signed-contract design and workflow map. **SUPERSEDED AS A STANDALONE NOTE; no restore.** |
+| 13 | `KEY_OS_TOPNLAB_DOMAIN_API_DEEP_AUDIT_2026-12-11.md` | API evidence and capability distinctions are summarized in the full donor capability audit and Topnlab workflow-gap audit. **KEEP IN BRANCH HISTORY; API extracts are third-party material, not live vendor validation or Topnlab source.** |
+| 14 | `KEY_OS_TOPNLAB_DOMAIN_CAPABILITY_AUDIT_2026-12-11.md` | Its capability map is covered at a higher level by the full donor capability audit and Topnlab workflow-gap audit. **KEEP IN BRANCH HISTORY; no separate restore required.** |
+| 15 | `KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANSFER_AUDIT_2026-12-12.md` | The decision to preserve canonical tasks/interactions and avoid a generic Activity aggregate is reflected in the donor-alignment audit, roadmap and current workflow contracts. **KEEP IN BRANCH HISTORY; no duplicate activity/task subsystem.** |
+| 16 | `KEY_OS_TWENTY_ENGINEERING_AUDIT_2026-12-11.md` | Workflow-runtime findings are carried by the current workflow runtime end-to-end audit and integration design. **KEEP IN BRANCH HISTORY; the generic workflow runtime remains not operational and no new worker/queue is justified by this audit.** |
+| 17 | `KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDIT_2026-12-12.md` | Technical storage/scanning patterns are retained in the current files-and-attachments architecture and ClamAV operational documentation. **KEEP IN BRANCH HISTORY; current-main attachment runtime/HTTP/UI are not wired and production storage is not provisioned.** |
+| 18 | `KEY_OS_TWENTY_FILE_STORAGE_TRANSFER_AUDIT_2026-12-12.md` | Earlier version superseded by the later attachment-transfer audit and current files-and-attachments architecture. **KEEP AS HISTORICAL PROVENANCE; no restore.** |
+| 19 | `KEY_OS_TWENTY_GLOBAL_SEARCH_TRANSFER_AUDIT_2026-12-12.md` | Search donor patterns are summarized in the full donor capability audit, object-by-object coverage audit, donor roadmap and current implementation catalog. **KEEP IN BRANCH HISTORY; current global-search behavior remains bounded by current-main source and scope, not by donor feature parity.** |
+| 20 | `KEY_OS_TWENTY_PERMISSION_MODEL_TRANSFER_AUDIT_2026-12-12.md` | Permission principles are reflected in the current CRM route/role/action matrix, authorization negative-test inventory and donor adoption audit. **KEEP IN BRANCH HISTORY; do not import a generic Twenty permission engine or expand roles without owner policy.** |
+| 21 | `KEY_OS_TWENTY_RECORD_NAVIGATION_TRANSFER_AUDIT_2026-12-12.md` | Record-page findings are partly reflected in the record-pages/fields/relations audit and capability register. Its lead-tab deep-link change is explicitly NOT PORTED in current main. **KEEP AS UNIQUE DONOR PROVENANCE; do not claim deep-link parity.** |
+| 22 | `KEY_OS_TWENTY_WORKFLOW_RUNTIME_DEEP_AUDIT_2026-12-11.md` | Superseded as the current workflow-status reference by the workflow runtime end-to-end audit and integration design. **KEEP IN BRANCH HISTORY; no active general-purpose execution/provider runtime is established.** |
+| 23 | `TOPNLAB_DOMAIN_AND_INTEGRATION_RESEARCH_2026-12-11.md` | Its public/third-party evidence boundary and domain findings are summarized in the full donor capability audit, Topnlab workflow-gap audit and donor-alignment audit. **KEEP IN BRANCH HISTORY; no proprietary Topnlab source or live API validation is claimed.** |
+
+### Repository-wide consequence
+
+- PR #151's 717-position commit history is fully reconciled; the remaining PR #151 issue is not commit inventory but preserving branch-only research provenance and ensuring current-main documents do not overstate source/runtime integration.
+- The 23 research files remain reachable from the PR #151 head, which is an ancestor of the main octopus merge. No copy, move, archive, deletion or branch operation is required to preserve them.
+- No tests, Actions, runtime, browser, PostgreSQL, migration execution, S3, ClamAV or deployment were run. No source, SQL, manifest, PR, branch or ref was changed in this review.
+
+**Batch result:** PR #151 positions 691–717 are already covered by §§13.1CR, 13.1BT–BU and 13.1CS. All 23 branch-only research documents now have semantic dispositions; retain them in history, do not restore/delete wholesale, and use current-main canonical documents as the active references. The remaining §3C stream is the 19 non-backup branches without current PR association and any other unclassified repository objects.
