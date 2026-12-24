@@ -363,3 +363,8 @@ Recommended sequence:
 7. Consider provider integrations or historical migration only after data provenance, privacy, credentials and reconciliation acceptance are established.
 
 **Release boundary:** documentation only. No source, schema, migration, route, permission, UI, partner record, contact, catalogue item, inventory state, contract, document, task, interaction, campaign, attribution rule, finance event, payment, employee record, provider, credential, test, CI, runtime, browser, database, environment, export or deployment change is made. All 40 scenarios are NOT RUN. Agent finance remains DEFERRED. WP-09P/Q/R gates remain open, Gate B remains closed, release remains INTERNAL_ONLY / NOT_RELEASE_READY, and `main` is untouched.
+
+
+## Current repository/product status and implementation boundary — 2026-12-24
+
+This work package remains a documentation-only target contract requiring owner review; it is not an implemented KEY OS capability, accepted workflow or approved release scope. Its proposed records, lifecycle, metrics, permissions and integrations must not be inferred from existing CRM, catalogue, task, knowledge, finance or audit source components. Any integration must reuse canonical domain owners and pass separate scope, privacy, security and acceptance gates. The `INTERNAL_ONLY` / `main is untouched` wording above describes the draft's original preparation boundary, not current repository visibility or a current release authorization. Repository visibility is PUBLIC; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No implementation or production use is authorized by this document.
