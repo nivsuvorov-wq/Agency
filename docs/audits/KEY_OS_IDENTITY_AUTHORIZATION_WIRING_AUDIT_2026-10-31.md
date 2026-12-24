@@ -99,3 +99,10 @@ This is a least-privilege implementation recommendation, not an expansion of own
 - D-07 task assignee/visibility/per-task handoff: OWNER-DECIDED; eligible recipient role set and mutation policy remain open.
 
 No application source, SQL migration, schema, active route, production configuration or data was changed by this audit.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This 2026-10-31 PR43 candidate audit is historical. Main now composes the Event Core employee-login/session runtime and mounts the CRM HTTP handler through server.mjs; first-slice-crm-runtime.mjs wires CRM, lead assignment, catalogue and Buyer Matching repositories. The statements above that the CRM handler is unmounted and no login/session lifecycle exists describe the inspected 2026-10-31 snapshot, not current main.
+
+Current main still does not provide the full employee account lifecycle UI/API, MFA is owner-deferred, and calendar/showing, deal lifecycle, Finance, attachments and generic workflow routes are not mounted. The current authorization/action matrix and source manifest are authoritative. No production acceptance is implied; tests/Actions/browser/PostgreSQL remain NOT_RUN for this inventory. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
