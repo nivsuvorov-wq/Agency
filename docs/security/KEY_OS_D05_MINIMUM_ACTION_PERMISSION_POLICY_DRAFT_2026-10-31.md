@@ -1,6 +1,6 @@
 # KEY OS — D-05 minimum action-permission policy
 
-**Status:** OWNER-APPROVED FIRST-SLICE POLICY / LOGIN-MFA-CRM SOURCE MOUNTED IN INTERNAL CANDIDATE — RUNTIME ACCEPTANCE PENDING / INTERNAL_ONLY  
+**Status:** OWNER-APPROVED FIRST-SLICE POLICY / LOGIN+CRM SOURCE MOUNTED; MFA DEFERRED; LOGOUT AND SESSION RESTORE NOT WIRED / RUNTIME ACCEPTANCE PENDING / PUBLIC REPOSITORY — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-10-31  
 **Scope:** first CRM vertical slice for one agency and one legal entity  
 **Dependencies:** D-03, D-04, Issues #34, #46, #47; D-01 and D-02 owner-decided
@@ -214,3 +214,17 @@ The current main Event Core entrypoint composes employee login and CRM handlers;
 The policy rows and owner decisions in §§9, 17 and 18 remain the business-permission source for this first slice, subject to the explicitly stated record/field scopes and independent request-integrity checks. This policy file does not certify every route or repository implementation. Route-level authorization, SQL predicates, field projections, migration consistency, HTTP behavior and positive/negative acceptance must be reconciled against current main and remain unaccepted where not evidenced. No new capability is granted by this addendum.
 
 No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were executed for this reconciliation. Production secret/configuration provisioning and all release gates remain outstanding.
+
+
+## 19. Current-main action-map and authentication wiring reconciliation — 2026-12-24
+
+**Current-main baseline before this documentation batch:** `7c42ee58ca308a209697faf8ed64772cd9f53f5f`. This addendum supersedes older INTERNAL_ONLY labels and implementation claims where they conflict with current source.
+
+- Repository visibility is PUBLIC; product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Employee password login and CRM handlers are source-mounted in the internal Event Core candidate; runtime/browser/PostgreSQL/security acceptance remains NOT_VERIFIED. MFA is deferred for every role; the reserved MFA route returns `404 mfa_deferred`.
+- The current `KEY_OS_FIRST_SLICE_ACTION_POLICY` in `authz.mjs` contains 13 named keys: `lead.read.assigned`, `lead.read.agency`, `lead.create`, `lead.assign`, `lead.reassign`, `interaction.record_and_followup`, `task.status.complete`, `task.status.cancel`, `catalog.read`, `catalog.manage`, `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`. The older master capability register's count of 26 is a historical snapshot, not the current first-slice action-map count.
+- The current D-05 table above omits `lead.create`, although it is present in the action map, is checked by `crm-http.mjs`, and the current route/caller matrices describe it as manager-only with a strict purchase-only payload and idempotent repository command. **Documentation correction required:** add this explicit row to the capability catalogue in a future focused edit; do not broaden the action or payload while reconciling it.
+- `lead.read.assigned` and `lead.read.agency` are present in the action map, but current `crm-http.mjs` does not call `authorizeAction` for lead list/detail. Those reads currently rely on role branching plus repository SQL scope. PR #209 proposes named-action enforcement, but it remains OPEN / DRAFT / UNMERGED and is not current-main implementation or acceptance evidence.
+- The current BFF has 15 explicit CRM route patterns and the Local Admin UI has 17 direct `crmRequest()` call sites. Calendar, attachment, deal-document, finance and other advanced route families are not part of this current first-slice BFF/handler surface.
+- Logout and browser CSRF restoration are not wired in current main: the logout handler exists only as an isolated module/test; no Event Core HTTP, Local Admin BFF or UI logout route is connected. The CSRF token is in-memory only; the previously proposed `__Host-key_os_csrf` cookie restoration is absent. See the current-main security wiring reconciliation in the identity/session contract and caller matrix.
+
+Named-action permission, request integrity, record scope, field projection and transaction invariants remain separate controls. No test, Actions, runtime, browser, PostgreSQL, migration or deployment acceptance was performed.
