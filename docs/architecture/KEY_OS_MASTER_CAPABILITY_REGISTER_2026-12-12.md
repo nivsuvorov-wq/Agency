@@ -228,3 +228,29 @@ This section supersedes contradictory historical row text and later branch-era a
 - **SEC-02:** the old row's "MISSING in inspected Event Core server package" is superseded. Current Event Core package exposes a manifest-backed migration runner. AP-01 remains blocked by migration ID/dependency reconciliation, owner decisions, database-role separation and unexecuted PostgreSQL acceptance. Source presence is not migration acceptance.
 - **SEC-03/04/05:** backup/restore, RPO/RTO, structured observability/alerting and approved process supervision remain unaccepted. Railway is a candidate only; no staging/production resources or recovery drill are evidenced.
 - **Product status:** `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. This addendum changes no owner policy and authorizes no tests, Actions, runtime, browser, database, migrations, storage, backup, provider, or deployment activity.
+
+
+## Current-main finance, analytics and marketing status correction — 2026-12-24
+
+This section supersedes earlier branch-era capability rows and route assertions above where they imply that Finance, Marketing or Analytics are mounted in the current first-slice application.
+
+| Capability | Current-main status | Evidence / boundary |
+|---|---|---|
+| FIN-01 Finance API/workspace | **SOURCE + SCHEMA PRIMITIVES / NOT MOUNTED** | Current-main catalog §4.8; first-slice runtime does not compose finance repositories/read model; CRM HTTP and Local Admin BFF have no finance route family. Historical Finance UI/BFF/API maps describe candidate-branch state only. |
+| FIN-02 Commission basis/allocation/payout | **SOURCE ONLY / NOT_OPERATIONAL** | Repository/schema primitives and policy drafts exist; no mounted finance HTTP/UI path or accepted commission evidence → receipt → agent accrual → payout flow. Recognition and agent-month close remain owner-review drafts, not statutory accounting policy. |
+| FIN-03 Expenses/cash/reconciliation | **SOURCE ONLY / NOT_OPERATIONAL** | Finance source contains movement/expense/reconciliation primitives; no current mounted route or operational ledger acceptance. No bank statement import, reconciled statement provenance or production financial data flow is accepted. |
+| FIN-04/05 Sales and showing analytics | **SOURCE ONLY / NOT_MOUNTED** | Analytics repositories/designs exist but are not composed into current first-slice runtime. |
+| FIN-06 Marketing spend/ROMI | **SOURCE ONLY / NOT_END_TO_END** | Campaign/spend/analytics modules exist, but there is no mounted route chain or accepted campaign → lead → reconciled receipt → ROMI attribution. |
+| FIN-07 Agent KPI | **SOURCE ONLY / NOT_MOUNTED** | KPI repository and metric design exist; target governance, historical ownership-at-event, period closure and runtime acceptance remain open. |
+| FIN-08 CFO Cockpit | **ISOLATED / NOT_LEDGER_CONNECTED** | Root UI/kernel/adapters are separate from Event Core and are not a canonical live finance dashboard. |
+
+### Corrective evidence
+
+- `KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` §§4.8–4.11 and current-main reconciliation classify Finance Core as source/schema primitives not mounted, Marketing and Analytics as source-only/partial, and CFO Cockpit as isolated.
+- Current `first-slice-crm-runtime.mjs` blob `c86e4663618bb48519ed4fb0397c5236093d2d3e` contains no finance/marketing/analytics/KPI composition.
+- Current `crm-http.mjs` blob `78342539c6dfb989189b54251260a24f052ea433` contains no finance/marketing/analytics/KPI route family.
+- Current Local Admin BFF `event-core-auth-proxy.mjs` blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` contains no finance/marketing route allowlist.
+
+The financial source-to-API map and journal API contract have current-main addenda identifying their endpoint lists and WP-0.4cb/cc implementation records as historical candidate-branch provenance, not current-main availability. The management analytics and marketing attribution documents are design-only. Do not revive a stale route list or integrate a parallel CFO ledger from those documents.
+
+**No new policy is approved.** Commission recognition event, agent-month close, payout allocation, campaign attribution, ROMI denominator/cost scope, FX, bank provenance and target/KPI governance require explicit owner decisions. No financial operation, schema, migration, API, UI, target, scoring rule, test, Actions, runtime, browser or deployment was changed or executed.
