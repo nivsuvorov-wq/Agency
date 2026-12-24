@@ -224,3 +224,14 @@ Current-main verification:
 - Relation DDL `022_object_relation_metadata.sql` and `023_record_relations.sql` remains under `sql/deferred/pr151/`, not the active 001–025 migration manifest.
 
 Do not use the historical SOURCE_TRACED labels in §2 as current-main route evidence. For current route and caller status, the current-main corrections in the implementation catalog, route contract matrix and caller matrix control. Generic record/relation routes remain NOT CURRENT-MAIN / NOT MOUNTED / NOT ACCEPTED. No routes, permissions or source were changed.
+
+## Current-main linked-contact and relationship route correction — 2026-12-24 (G134)
+
+The current first-slice route list above is the controlling API surface. Additional repository source does not add routes:
+
+- `lead-relations-scope-repository.mjs` and `crm-record-scope-repository.mjs` are not composed by `first-slice-crm-runtime.mjs`; no generic `/api/crm/records` or contact-leads route exists in `crm-http.mjs`.
+- The only direct contact route is Event Core `GET /api/crm/contacts/:id`, scoped to an active agent with at least one currently assigned lead. It is not allowlisted by Local Admin BFF and is not a current standalone UI caller. It still lacks the named `contact.read.via_assigned_lead` action check.
+- Manager lead list/detail projections omit contact ID and contact PII. Do not treat manager agency-wide lead access as manager contact-detail/search permission.
+- Dormant `lead-relations-scope-repository` manager projection includes contact PII, interaction notes and task descriptions; dormant `crm-record-scope-repository` manager contact and related-field projections include contact name/phone/email. These projections conflict with the current manager contact/interaction separation and are **NOT APPROVED FOR ROUTE WIRING**.
+
+No new route, role grant or named action is created by this correction. Keep both repositories source-only until owner policy, field projection, SQL scope and acceptance are reconciled.
