@@ -2372,3 +2372,21 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
 | Next action | Inspect PR #101 and continue ascending. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PRs #101–#110 reconciled; next PR #111)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `a8ec0018a5c966a20e1fc484e4be48bf6a827f23`. |
+| Current main after inventory checkpoint | `bf5c01e00767694736a43a279f08f311bea00f51`. |
+| Completed | PRs #101–#110 reconciled; added §§13.1G52–G61 to the repository inventory. All ten PRs are CLOSED / MERGED and contain 64 single-parent commits. |
+| Main findings | #101 establishes strict register adapters and contract validation; #102 isolates the CFO UI working copy; #103 adds the register-backed view model; #104 removes misleading demo-profit/ROMI claims; #105 adds a no-data-safe register panel; #106–#107 align CI coverage and implementation status; #108 adds identity/link integrity; #109 records the 52-test integrity checkpoint; #110 adds a versioned in-memory snapshot parser, schema, empty template and tests. |
+| Current-main reconciliation | Every changed path is present. Exact/evolved blob dispositions are recorded per PR in §§13.1G52–G61. Historical CI runs are retained as evidence but were not rerun. The snapshot parser is in-memory only; the finance flow has no production import, persistence, real-data access, audit trail or payout operation. |
+| Inventory record | §§13.1G52–G61 added in commit `bf5c01e00767694736a43a279f08f311bea00f51`. |
+| Acceptance | Static GitHub PR/commit/diff/merge/ancestry/tree/blob and document inspection only. No tests or Actions were run or rerun; no package installation, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
+| Next action | Inspect PR #111 and continue ascending. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
