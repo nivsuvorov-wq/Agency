@@ -6259,3 +6259,52 @@ Next chronological action: classify PR #160 Compare API positions 281–300, the
 - The prior phone-key mismatch claim is withdrawn: application normalizer matches registered migration 007; only actual database application remains unknown.
 
 **Next action:** continue PR #160 Compare API positions 301–320 in order, then sequentially through all 336.
+
+## 13.1G3. PR #160 commit-level purpose inventory — positions 301–320 of 336; task actions and nested MVP integration merges (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED into `main` at merge commit `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`; head `a89fae5b59904e1966e12a7aa82e78404bbfd518`, base `cc2896037fc4eaa385b1113c9f3d8b7511ffdbd5`. Compare API page 16, `per_page=20`, positions 301–320.
+
+**Current-main reference at source review:** `ea8aa31e373effca0fdefbdcb772b45fdec67cf2`.
+
+| # | Commit | Parent count | Purpose / source effect | Current-main comparison / disposition |
+|---:|---|---:|---|---|
+| 301 | `f6b6ec15e83e` | 1 | Removes a duplicated malformed tail from Local Admin CRM proxy allowlist. | Proxy has a later blob. **KEEP — cleanup correction integrated/evolved.** |
+| 302 | `4b58ac164392` | 1 | Adjusts PostgreSQL directory acceptance to account for already-existing active agents. | Acceptance harness later evolved. **KEEP — fixture robustness; NOT_RUN.** |
+| 303 | `7ff725cae697` | 1 | Aligns lead-intake authorization tests with manager-only route policy. | CRM HTTP tests later evolved. **KEEP — test-source correction; NOT_RUN.** |
+| 304 | `9d86392e787d` | 1 | Uses unique phone identities in manual-lead PostgreSQL acceptance fixture. | Harness later evolved. **KEEP — avoids cross-test identity collision; NOT_RUN.** |
+| 305 | `fbc24b79b527` | 1 | Expects a deliberately disabled manual-lead dependency to remain unavailable. | CRM HTTP tests later evolved. **KEEP — fail-closed negative test; NOT_RUN.** |
+| 306 | `10585403c859` | 1 | Generates numeric phone keys for manual-lead acceptance input. | Harness later evolved; current acceptance uses numeric test values. **KEEP — test-fixture correction; NOT_RUN.** |
+| 307 | `e78fb34e2cae` | 1 | Casts manual-lead request digest to text for JSONB insertion. | Current manual-lead repository has later blob and retains the typed digest expression. **KEEP — integrated SQL correction.** |
+| 308 | `d2512c98f6aa` | 1 | Adds current-assignee task completion/cancellation controls to Local Admin CRM UI. | Current app.js has later blob and exposes the task actions for the agent workspace. **KEEP — integrated/evolved UI.** |
+| 309 | `5ec1f9f065a8` | 1 | Adds compact styling for task action controls. | Stylesheet later evolved. **KEEP — integrated/evolved styling.** |
+| 310 | `db16e393f9a0` | 1 | Adds CSRF-protected task-status proxy route tests. | Proxy tests later evolved. **KEEP — integrated/evolved test source; NOT_RUN.** |
+| 311 | `3563e70c7eec` | 1 | Documents assigned-task completion/cancellation behavior in Local Admin README. | README later evolved. **KEEP — documentation provenance.** |
+| 312 | `897c22193676` | 2 | Merge commit integrates the Argon2id/employee credential-session foundation, MFA persistence primitives, login limiter, migrations 015–018, D-05 action policy, non-mounted first-slice CRM composition, tests, lockfiles and source-tree CI workflow into the internal MVP integration branch. | 45 changed paths; all remain in current main (24 exact blobs, 21 evolved). **KEEP AS INTEGRATION MERGE PROVENANCE.** Do not re-merge or treat as production approval. |
+| 313 | `0b20eaf319e2` | 2 | Merge commit syncs the latest main documentation baseline into the MVP integration branch: docs index, recovery checkpoint, Phase A readiness audit and product strategy. | Four paths remain; recovery checkpoint is exact, three docs have later blobs. Phase A audit has a 2026-12-14 current-state notice and §Current-main reconciliation. **KEEP AS DATED DOCS SNAPSHOT; not current control.** |
+| 314 | `c95d424a8e7e` | 1 | Updates MVP integration register with auth foundation/current gates. | Current integration register has later blob and §9 superseding-mainline notice. **KEEP AS HISTORICAL INTEGRATION REGISTER; current RC controls.** |
+| 315 | `ee892fefa6dd` | 1 | Updates integration inventory recovery checkpoint with progress. | Current checkpoint blob differs. **KEEP AS HISTORICAL RECOVERY CHECKPOINT; not current work order.** |
+| 316 | `32e5a4b263e4` | 2 | Merge commit integrates first-slice CRM runtime into the MVP candidate: CRM HTTP, CRM repository, first-slice runtime, runtime config, HTTP server, server composition, tests and local runtime guide. Its commit message says manager/admin login remains blocked until MFA challenge/recovery. | 12 changed paths; all remain in current main (2 exact blobs, 10 evolved). Current owner policy later defers MFA for all roles while current main source-mounts password login and CRM with an `mfa_deferred` route. **KEEP AS INTEGRATION MERGE PROVENANCE; commit-message MFA gate is superseded.** |
+| 317 | `a988429452d4` | 1 | Commit subject says record CRM runtime candidate integration. | Commit has no changed files. **NO SOURCE/DOC DELTA — retain history only.** |
+| 318 | `1479420c6f0a` | 1 | Adds CRM runtime integration checkpoint to recovery audit. | Recovery checkpoint has later blob. **KEEP AS HISTORICAL DOC UPDATE.** |
+| 319 | `790d01cc5ad3` | 1 | Adds merge disposition to MVP integration register. | Current register has later blob and explicitly distinguishes branch merge from main integration. **KEEP AS HISTORICAL DOC UPDATE.** |
+| 320 | `b31841855de6` | 2 | Merge commit syncs PR preservation register and docs index into the MVP integration branch. | Both paths remain in current main with later blobs; preservation register has a 2026-12-15 status notice and is historical provenance. **KEEP AS DOCS-ONLY MERGE PROVENANCE.** |
+
+### Merge and current-main reconciliation
+
+- This 20-position slice contains **four two-parent merge commits**: positions 312, 313, 316 and 320; **one empty commit**: position 317; the remaining 15 commits are single-parent. Do not flatten these merge commits into ordinary one-parent changes or mistake their commit subjects for the full diff.
+- Position 312's 45 changed paths all exist on current main: 24 exact blobs and 21 evolved blobs. It is an internal integration snapshot for auth/credential/session/rate-limit/MFA persistence and non-mounted CRM foundations. The current main later evolved and mounted the authorized login/CRM composition; this merge is not a second integration instruction.
+- Position 316's 12 changed paths all exist on current main: 2 exact blobs and 10 evolved blobs. The historical message's MFA challenge/recovery prerequisite is superseded by the 2026-12-12 owner policy deferring MFA for every role. Current login remains password-only with `mfa_deferred` / 404; do not restore the historical MFA gate or challenge route.
+- Positions 313–315 and 318–320 are documentation baseline/recovery/integration-register checkpoints. `KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md` includes a later §9 notice superseding its initial “no code merged” snapshot. `KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md` has a current-state notice and §Current-main reconciliation. `KEY_OS_INTEGRATION_INVENTORY_RECOVERY_CHECKPOINT_2026-12-13.md` remains a dated recovery snapshot, not the current Release Control. `KEY_OS_PRODUCT_STRATEGY_AND_PHASED_ROADMAP_2026-12-13.md` remains OWNER-REVIEW DRAFT. `KEY_OS_PR_001_151_PRESERVATION_INTEGRATION_REGISTER_2026-12-13.md` is historical PR provenance, not a substitute for current §3C.
+- Position 308's task completion/cancellation UI is integrated with the current-assignee command boundary. D-05 names `task.status.complete` and `task.status.cancel`; current repository/HTTP policy permits the current task assignee to complete/cancel open tasks only. UI presence is not acceptance evidence.
+- `.github/workflows/key-os-source-tree-ci.yml` remains a workflow definition in main. It was not run; no workflow result is inferred.
+
+**Acceptance boundary:** static Compare API commit/parent/diff, current-main tree/blob and documentation status inspection only. No tests, Actions, package installation, database, migrations, runtime, browser or deployment was performed. No source, SQL, manifest, config, tests, workflows, PRs, branches or refs were changed.
+
+### Slice conclusion
+
+- Positions **312, 313, 316 and 320** are two-parent merges; position **317** is empty; all other commits in this slice are single-parent.
+- All source/document paths introduced by the two integration merge commits remain present on current main, with later evolution; they are provenance checkpoints, not candidates to merge again.
+- The task completion/cancellation UI and corresponding route/proxy tests are retained as current candidate work; acceptance remains NOT_RUN.
+- The dated integration and recovery documents are preserved as historical evidence. Current work order remains Release Control §3C.
+
+**Next action:** continue PR #160 Compare API positions 321–336, then close the 336-position commit sequence before proceeding to PR #168 and the remaining repository-wide objects.
