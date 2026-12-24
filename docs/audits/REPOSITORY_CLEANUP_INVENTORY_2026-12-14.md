@@ -5049,3 +5049,36 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 621–630 classified. Keep donor upload/UI work only as unintegrated candidate material; correct the upload-intent response mismatch before reuse; reject broken proxy snapshot 628 and retain 629 only as a donor repair; reject mandatory manager-review signing semantics in 621–624; keep 630's conditional rendering only after policy decoupling. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 631–640 from Compare API page 63.
+
+
+## 13.1FE. Global PR #151 positions 621–630 — OOXML overlap hardening, candidate UI polish and storage CORS
+
+**Inventory basis:** Compare API page 63 with `per_page=10`, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive single-parent commits reviewed. Current-main comparison covered the OOXML validator/tests, schema test and active migration manifest, Local Admin UI/CSS/proxy/tests, ClamAV deployment contract and canonical attachment architecture.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 621 | `199cb63` | Adds responsive CSS for the candidate deal-attachment panel and upload form. | **DONOR-ONLY / NOT IN CURRENT MAIN.** Current-main Local Admin stylesheet has no deal-attachment panel classes; the corresponding upload/review UI is not integrated. |
+| 622 | `33b11e9` | Adds a schema test for migration 059's manager-review columns, states, audit action and queue index. | **DONOR-ONLY / NOT ACTIVE-SCHEMA COVERAGE.** Current-main `tests/schema.test.mjs` does not apply/assert migration 059; the migration remains under `sql/deferred/pr151/` and is absent from the active manifest (001–025). Do not count this as current-main schema coverage. |
+| 623 | `804c06f` | Updates candidate Event Core README to claim deal-page upload/list/download and manager review UI are implemented. | **CANDIDATE DOCUMENTATION ONLY.** Current-main candidate README does not contain this status paragraph. Current-main ClamAV/architecture docs correctly qualify the UI as PR #151 candidate-only and not present in main. Do not copy the unqualified implementation claim. |
+| 624 | `a529358` | Changes the candidate architecture's upload-unavailable condition to include production storage, reconciliation, AI-provider decision and staging acceptance. | **NO PORT REQUIRED / CURRENT GATE REMAINS FAIL-CLOSED.** Current-main architecture already states that uploads remain unavailable until private storage, malware scanning, object reconciliation and staging acceptance are complete; AI/OCR remains deferred. Keep the current explicit release gate rather than treating this candidate wording change as evidence of integration. |
+| 625 | `7c493a0` | Updates candidate ClamAV documentation to say deal-page upload/list/download and manager-review queue are implemented. | **KEEP ONLY WITH CANDIDATE QUALIFICATION.** Current-main ClamAV contract already says these controls exist on the PR #151 candidate branch and are not present in current main. It also correctly states manager review is optional and does not gate signed-contract confirmation. Do not port the donor's mandatory-review wording. |
+| 626 | `8b88f87` | Hardens OOXML parsing: rejects duplicate local offsets, overlapping local-file ranges and Unix symlink/non-regular entries; permits only regular files/directories for Unix-made entries. | **KEEP / ALREADY PRESENT IN CURRENT MAIN.** Current-main `attachment-content-validator.mjs` contains `localOffsets`, sorted `localRanges` overlap rejection and Unix entry-type checks. No source port is required. |
+| 627 | `0e269f7` | Refreshes the candidate attachment list after an upload fails once an upload-intent/attachment ID has been created; also uses `redirect:'error'` for the signed PUT. | **DONOR-ONLY / NOT IN CURRENT MAIN UI.** Current-main Local Admin `app.js` has no attachment upload form or `recordAttachments` state. Preserve as a candidate reliability improvement for any later UI integration. |
+| 628 | `a3f00c1` | Adds tests for overlapping OOXML local entries and Unix symlink entries. | **KEEP / ALREADY PRESENT IN CURRENT MAIN TEST SOURCE.** Current-main `attachment-content-validator.test.mjs` contains both overlap and symlink rejection cases. Tests were not executed. |
+| 629 | `f96fce5` | Adds proxy tests for attachment upload-intent, completion, download and signed-contract lifecycle routes, including CSRF and unknown-route rejection. | **DONOR-ONLY / NOT CURRENT-MAIN PROXY COVERAGE.** Current-main `event-core-auth-proxy.mjs` has no attachment routes and its test file has no attachment-route cases. The backend attachment routes are also not mounted in current main. |
+| 630 | `e23d2c8` | Documents exact-origin bucket CORS for signed PUT and Content-Type, explicitly prohibiting wildcard origins. | **KEEP / ALREADY PRESENT IN CURRENT MAIN CLAMAV CONTRACT.** Current-main ClamAV deployment documentation already specifies the exact Local Admin HTTPS origin, signed PUT and Content-Type only, and rejects wildcard origins. |
+
+### Current-main reconciliation
+
+- The security hardening in positions 626 and 628 is not merely donor-only: both the OOXML parser controls and focused overlap/symlink test cases are present in current main. This is source/test presence only; no test execution is claimed.
+- The storage CORS requirement from position 630 is already present in the current-main ClamAV deployment contract. It remains a deployment requirement, not proof that a bucket has been provisioned or configured.
+- Positions 621, 623, 625 and 627 are candidate UI/documentation changes. Current-main Local Admin `app.js`, stylesheet and auth proxy still contain no attachment upload/review UI or attachment routes.
+- Position 622 depends on deferred migration 059. The active migration manifest remains 001–025; a donor schema test cannot establish that the current-main schema supports manager review.
+- Position 629 tests a donor proxy surface that is not present in current main. It cannot be counted as current-main HTTP/BFF coverage.
+- The canonical business rule remains unchanged: manager review is optional internal completeness control; signed-contract confirmation is a manager-confirmed commercial milestone with signed date, and an attachment is optional supporting evidence. The malware-scan/security gate still applies to any attachment that is retained or downloaded.
+
+**Batch result:** positions 621–630 classified. Keep OOXML overlap/symlink protections and tests as already present in main; keep exact-origin CORS documentation as already present; retain UI, schema-test and proxy-route work as donor-only pending the deferred integration decision. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Verification:** static commit/diff/current-main source inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run.
+
+**Next chronological action:** inventory global PR #151 positions 631–640 from Compare API page 64, then continue sequentially through 717.
