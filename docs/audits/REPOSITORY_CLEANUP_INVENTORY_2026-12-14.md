@@ -9723,3 +9723,22 @@ The feature-branch transfer plan and metadata write trace must not be used as ev
 **Disposition:** KEEP the current narrow contact repository/route and manager lead projection. KEEP the generic record and lead-relations modules as dormant source/provenance; do not delete them without dependency review, but do not compose, route or expose them as-is. Before any future activation require owner-approved manager contact/interactions policy, named action mapping, explicit field projections, direct-ID/list/search/count/group/related-query scope parity, PII minimization, negative tests and acceptance. No source, schema, route, role, field policy or data was changed.
 
 **Inventory integrity:** G134 follows the verified G133 contact route/workspace entry. Existing duplicate/out-of-order G123/G125/G128 historical identifiers are preserved; no renumbering is performed.
+
+
+## 13.1G136. Internal release snapshots, checksum sidecars and active workflow consumption — Release Control synchronization (2026-12-24)
+
+**Purpose of this entry:** reconcile the existing authoritative Release Control checkpoint into the repository-wide inventory so §3C's inventory and control records agree. This is a documentation synchronization of the already-recorded G136 work, not a second ZIP/archive audit or fresh checksum execution.
+
+| Artifact group | Existing verified checkpoint | Disposition |
+|---|---|---|
+| Versioned ZIP snapshots | Five dated snapshots under releases/internal/: KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip (SHA-256 e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414); KEY_OS_CANDIDATE_RELATIONAL_INTEGRITY_2026-10-31.zip (61e3bb1cf7ec91be525f89370e9c4054c93dff3f8d138bc9ebcfc4c3d4f9d88c); KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip (34918c9697c4529c978b7af5e7defd2ccac7b8685d8e4e9b3e7063fa9721ef3d); KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.zip (d71d7df821ab3c0d0078f3de4e9a4a627ac74a2cda05d5c6e218d40394723993); KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.zip (4cda3b6a641ec95ab18217b8a55f77ae1409ee47f98c9ee1af548d98b8aba43f). Each has its own committed .sha256 sidecar. | KEEP AS IMMUTABLE HISTORICAL PROVENANCE; do not overwrite or treat as latest source. |
+| Lockfile manifests | KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256 and KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256 are distinct dated manifests. Event Core server lockfile hash differs; Event Core root and Local Admin hashes are unchanged. | KEEP BOTH; the later 2026-11-01 manifest is the one consumed by current source-tree workflow. |
+| Active workflow | .github/workflows/key-os-source-tree-ci.yml verifies SHA-256 and ZIP integrity for four snapshots (Relational Integrity, Task Visibility, Manager Lead Read, CRM Audit) and checks the lockfiles against the 2026-11-01 manifest. The normalized 10-31 ZIP has a sidecar but is not included in that four-snapshot block. | KEEP CURRENT WORKFLOW BOUNDARY; no archived workflow is reactivated. |
+| Current source packaging | The active workflow separately builds a deterministic ZIP from the exact committed candidate tree and uploads it with checksum as a 30-day Actions artifact named with commit SHA and Node line. This is ephemeral source packaging, not another committed versioned release. | KEEP DISTINCT FROM DATED SNAPSHOTS. |
+| Evidence limit | Prior checkpoint fetched sidecars, blob identities and workflow references; it did not run Actions, extract ZIPs, independently re-hash archives or regenerate current lockfiles. | A sidecar/workflow definition is not proof of a fresh CI pass or current runtime acceptance. |
+
+**Disposition:** KEEP all five snapshots, their five sidecars and both lockfile manifests. No ZIP extraction, archive rewrite, checksum mutation, package-lock change, workflow change, source change, PR/branch/ref mutation or deletion is authorized. No fresh Actions or tests were run for this synchronization.
+
+**Control linkage:** mirrors the already-recorded Release Control checkpoint G136: internal release snapshots and checksum/CI consumption reconciled for §3C. The detailed checkpoint remains authoritative for the previous evidence acquisition; this entry closes the missing inventory cross-reference only.
+
+**Inventory integrity:** G134 has two separate current-main addenda and G135 was used by parallel saved-view and archive work. Existing entries are preserved; this synchronization uses the next recorded unoccupied inventory identifier, §13.1G136.
