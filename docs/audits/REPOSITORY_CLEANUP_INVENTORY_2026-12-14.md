@@ -10142,3 +10142,34 @@ The Event Core root UI test test_voice_controller_cloud.cjs remains present in t
 ### Disposition
 
 KEEP all 130 Event Core source modules, 8 Local Admin source modules, 4 Local Admin public files and all tests unchanged. Mark unmounted Event Core modules as SOURCE_ONLY / NOT_COMPOSED / NOT_ROUTED. Mark Local JSON as DEMO_ONLY and Local Admin PostgreSQL adapter as DORMANT. Mark the 15 stale default-suite files UPDATE/POSTPONE candidates pending an authorized test-suite reconciliation; do not activate routes or promote SQL to satisfy them. No source, UI, test, SQL, package or configuration changed; no test, HTTP server, browser, database or migration was run.
+
+ 
+## 13.1G174 — root CFO workstream, release/archive provenance and configuration closure (2026-12-24)
+
+Release Control §G174 is authoritative. Exact baseline: c5926cb11aa768c9de5ad6a00179601a2d58ae87; recursive tree remains complete at 917 blobs.
+
+### Root CFO / Finance workstream (13 files)
+
+- Four UI files under apps/cfo-cockpit, four pure calculation/adaptation modules under src/finance and five tests under tests/finance are a separate isolated CFO prototype/kernel. They are not Event Core Finance persistence or an authenticated CRM finance runtime.
+- CFOCockpit.jsx accepts optional financeRegisters and renders CFORegisterStatusPanel. With no registers the panel explicitly reports that factual financial data is not connected. The component has no fetch/XHR/WebSocket network call; legacy demo records are persisted in browser localStorage and remain demo-only. The README prohibits real client/bank/partner data and rejects the demo net-profit metric as accounting P&L.
+- financeViewModel maps supplied register arrays through cfoCockpitAdapters into the exact-money cfoCockpitKernel. rubMoney uses exact minor-unit arithmetic; cfoCockpitSnapshot parses a bounded versioned JSON snapshot (2 MiB default) and does not persist or transmit it. No import source, CRM/bank connector, authentication, upload storage, permission model, audit of ingestion or primary-document confirmation is implemented.
+- Five root finance test files exercise adapters, exact-money calculations, snapshot validation and no-data semantics with synthetic fixtures. README describes 62 assertions/tests in CI and JSX bundle validation; this is workflow documentation, not evidence that Actions ran or tests passed. No workflow was executed.
+- Disposition: KEEP all 13 files as isolated demo/calculation source. Do not connect real ledgers, CRM or bank data; do not treat demo data as actual or the CFO view as production accounting.
+
+### Internal release snapshots and checksum sidecars
+
+- releases/internal contains 5 dated ZIP artifacts and 7 SHA-256 sidecars. Five sidecars name the corresponding ZIP artifacts. Two POSTGRES16_LOCKFILES sidecars are not ZIP checksums: each records hashes for the three package-lock.json files.
+- The 2026-10-31 lockfile sidecar records server package-lock hash 99b63c3d...; the 2026-11-01 sidecar updates it to 5eba221a.... Current Event Core server package-lock is different (the CI sidecar expects 5eba221a while the current lockfile hash prefix is 3cbada53). Both sidecars are retained as dated provenance; do not regenerate or replace them in this inventory.
+- ZIP sidecars are present, but ZIP bytes were not downloaded, extracted or independently rehashed. Treat each artifact as a dated candidate snapshot, not an accepted release. Keep all 12 files unchanged.
+- archive/ contains 29 blobs: three audit-package ZIPs, archived CI bootstrap workflows/scripts/lockfiles/patch, legacy business/financial/CFO materials, strategy and skills, plus reference ZIP libraries. archive/README explicitly says the audit ZIPs were not unpacked and that the duplicate BUG_DIAGNOSTICS archive was removed by PR #188. No other duplicate removal is approved. Keep; do not execute archive workflows or scripts and do not extract binary libraries as part of this phase.
+
+### Root workflows and configuration closure
+
+- .github contains seven active workflow files plus the PR template. G85/G159 already inspected all seven workflows and root environment/configuration files; G174 rechecked the current path set and confirmed no new workflow or root config appeared.
+- The CFO workflow is a test/bundle check for the isolated prototype; Event Core, Local Admin and finance workflows cover their declared package scopes; the two spike workflows remain isolated proofs. Workflow presence is not a successful run. GitHub Actions remain unexecuted.
+- README and docs/INDEX preserve the single-source hierarchy: Release Control is the sole work order, Implementation Catalog the capability/source/wiring map, Source Manifest a dated snapshot, INDEX curated navigation and Repository Cleanup Inventory the later repository/PR provenance. README correctly states PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY and warns that public archive paths are not access-controlled.
+- The Source Manifest audited_commit remains 29241533427ff03d88a3906ab22f3d7b5ca5c465. Its 917-file counts still match the exact current tree; the snapshot is not silently refreshed on documentation-only commits. Root governance files and docs navigation need no update.
+
+### Disposition
+
+KEEP all root CFO files, internal release artifacts, archive files, seven workflows, PR template and root configuration. No ZIP extraction or rehash, no checksum regeneration, no workflow edit, no config/package change, no file deletion or merge. No tests/Actions, Node/npm, HTTP, browser, database, migration, provider or deployment was run. No source or data was changed. RC-0.3 remains DEFERRED BY OWNER.
