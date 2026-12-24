@@ -1446,3 +1446,13 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Resume PR #151's 717-position commit history from the last verified checkpoint (positions 621–630 completed; next 631–640), then continue remaining repository PRs, branches, docs and configuration objects. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative correction — 2026-12-24 (PR #168 catalogue audit evidence)
+
+| Field | Current record |
+|---|---|
+| Inventory update | Added the A1 audit-document reconciliation to §13.1G5 in `REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, commit `78241329a0815896a7d713cbc6e4e16793a76888`. |
+| Current price handling | Catalogue server/write path uses decimal strings and PostgreSQL `numeric(18,2)`; the old A1-B2 Number-coercion claim is superseded for catalogue persistence. A later PR #178 buyer-matching card display still formats via JavaScript Number, a separate display-only precision risk. |
+| Current schema | Donor migration 020 is deferred; registered canonical 023 contains freshness constraints and no generic metadata dependency. No database application is established. |
+| Acceptance gap | `real-estate-catalog-postgres-assertions.mjs` remains standalone; current PostgreSQL acceptance runner does not invoke `assertRealEstateCatalog`. Unit/HTTP test source exists but no tests were run. |
+| Next action | Resume PR #151 from last verified positions 621–630; next positions 631–640. Reconcile all claims against the four-parent octopus merge and current main. |
