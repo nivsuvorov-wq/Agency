@@ -1142,3 +1142,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 
 **Checkpoint correction:** an earlier draft of continuation 33 used the preceding batch's commits for positions 641–650. That draft is superseded; §13.1FG and this checkpoint now use the verified sequence c76a481–609061b after position 640.
 
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 34: PR #151 positions 651–660)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 651–660 in §13.1FG of REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. |
+| Evidence examined | Compare API page 65 (base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, head 1fa2084685d6b5cb7eb2436139e1cf3542be9880; 717 total commits); all ten commit diffs; final candidate-head storage factory/server/package/env/test files; exact current-main blob comparison. |
+| Key findings | Current main contains the lazy-loaded fail-closed S3 factory (position 653) and its fail-closed configuration test (658), but current-main server.mjs does not wire the factory or inject attachmentStorage. Candidate PR head adds server wiring and AWS dependencies, but package.json declares AWS SDK packages absent from package-lock.json, making the clean-install pair inconsistent. Candidate env settings and final server-wiring test remain donor-only. |
+| Dispositions | Keep the current lazy-loaded factory and config tests; do not claim active S3 runtime integration; retain candidate wiring/env/test changes as donor-only pending explicit integration decision and lockfile regeneration in a trusted registry-connected environment. No npm ci or tests were run. |
+| Changes made | Added §13.1FG to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md (commit 88dc5082cc8f33e3698966860000aeba1b690710). No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed. |
+| Verification | Static commit/diff/current-main blob comparison and candidate-head file inspection only. No tests, npm install/ci, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Next action | Inventory global PR #151 positions 661–670 from Compare API page 66, preserving the exact base/head SHA sequence. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
