@@ -4010,7 +4010,7 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 ### 13.1EC — Buyer no-show recontact task, notification and Local Admin UI (global PR #151 positions 351–360)
 
-**Scope:** Compare API page 36 positions 351–360, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `5d310871a1782749bb9e558155a0643061c8c7dd`.
+**Scope:** Compare API page 4 positions 351–360, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `5d310871a1782749bb9e558155a0643061c8c7dd`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
@@ -4031,13 +4031,13 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the no-show recontact design and implementation evidence, but classify the end-to-end feature as PARTIAL / NOT ACCEPTED in current main. Migration 055 remains deferred; API command, task projection and UI affordance require explicit reconciliation before this slice can be considered integrated. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 361–370 from Compare API page 37.
+**Next chronological action:** classify global PR #151 commit positions 361–370 from Compare API page 4.
 
 
 
 ### 13.1ED — Showing calendar UI, manager correction and downstream integrity (global PR #151 positions 361–370)
 
-**Scope:** Compare API page 37 positions 361–370, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `d2f7a4e89d67a14f82f13bdfddb6aac8c303766b`.
+**Scope:** Compare API page 4 positions 361–370, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `d2f7a4e89d67a14f82f13bdfddb6aac8c303766b`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
@@ -4058,13 +4058,13 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the backend downstream integrity guard and the decision/audit documents. Treat calendar UI integration as candidate-only and not ported. No source, schema, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 371–380 from Compare API page 38.
+**Next chronological action:** classify global PR #151 commit positions 371–380 from Compare API page 4.
 
 
 
 ### 13.1EE — Existing Sales Analytics extension for showings (global PR #151 positions 371–380)
 
-**Scope:** Compare API page 38 positions 371–380, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `68207c1db0d57b0de34ee4426b621095d7d2ebca`.
+**Scope:** Compare API page 4 positions 371–380, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `68207c1db0d57b0de34ee4426b621095d7d2ebca`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
@@ -4085,13 +4085,13 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the reuse audit and the existing-reporting backend extension. Classify backend as SOURCE_PRESENT / SCHEMA DEFERRED, UI as NOT PORTED, and end-to-end analytics as NOT ACCEPTED. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 381–390 from Compare API page 39.
+**Next chronological action:** classify global PR #151 commit positions 381–390 from Compare API page 4.
 
 
 
 ### 13.1EF — Showing metric semantics, management analytics integration and metric dictionary (global PR #151 positions 381–390)
 
-**Scope:** Compare API page 39 positions 381–390, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `16700b259a5f81f9994a2db549b4bd6ab847f93a`.
+**Scope:** Compare API page 4 positions 381–390, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `16700b259a5f81f9994a2db549b4bd6ab847f93a`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
@@ -4114,13 +4114,13 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the backend denominator/aggregation changes as SOURCE_PRESENT / SCHEMA DEFERRED; UI refinements as NOT PORTED; companion analytics documents and finance status addendum as candidate-only pending reconciliation. Record the missing-document references and roadmap overstatement for a later bounded documentation repair. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 391–400 from Compare API page 40.
+**Next chronological action:** classify global PR #151 commit positions 391–400 from Compare API page 4.
 
 
 
 ### 13.1EG — Donor capability, workflow runtime and property publication audit documents (global PR #151 positions 391–400)
 
-**Scope:** Compare API page 40 positions 391–400, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `a4f3054c0e62a8726e73c1f0baf300ef690e81ac`.
+**Scope:** Compare API page 4 positions 391–400, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `a4f3054c0e62a8726e73c1f0baf300ef690e81ac`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
@@ -4141,13 +4141,13 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the full donor audit already present in main; retain the remaining deep audits/checklist as candidate evidence pending content review and explicit disposition. Keep roadmap sections but flag their missing references for a bounded documentation reconciliation. No feature, code, SQL, config, tests, Actions, runtime, browser, database or deployment changes were made.
 
-**Next chronological action:** classify global PR #151 commit positions 401–410 from Compare API page 41.
+**Next chronological action:** classify global PR #151 commit positions 401–410 from Compare API page 5.
 
 
 
 ### 13.1EH — Avito publication decision and booking-to-signed-contract lifecycle (global PR #151 positions 401–410)
 
-**Scope:** Compare API page 41 positions 401–410, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `a376758f9dd79abedfa3c438702bfdc09f46762f`.
+**Scope:** Compare API page 5 positions 401–410, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `a376758f9dd79abedfa3c438702bfdc09f46762f`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
@@ -4172,26 +4172,26 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the Avito design as deferred reference, retain the corrected booking lifecycle and signed-contract design as current product evidence, and keep the provider-neutral checklist as an unresolved missing artifact. No application code, schema, SQL, config, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 411–420 from Compare API page 42.
+**Next chronological action:** classify global PR #151 commit positions 411–420 from Compare API page 5.
 
 
 
-### 13.1EH — Signed-contract confirmation policy, repository, authorization and evidence migration (global PR #151 positions 401–410)
+### 13.1EI — Signed-contract confirmation policy, repository, authorization and evidence migration (global PR #151 positions 411–420)
 
-**Scope:** Compare API page 5 positions 401–410, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `25772a7dd4f4b590e7decec2d8db8ae1ab983ba8`.
+**Scope:** Compare API page 5 positions 411–420, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `25772a7dd4f4b590e7decec2d8db8ae1ab983ba8`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
-| 401 | `a04f863f61f31006e7e85b32c60b4c26e31f364d` | Expands signed-contract design to AI document review followed by manager confirmation. | KEEP AS SUPERSEDED DESIGN HISTORY — current signed-contract design and roadmap later explicitly defer AI/OCR/LLM for V1; manual manager review is the current rule. |
-| 402 | `c1e129d6f11a78f27fbaac936137f178713b3f12` | Adds the AI-assisted contract review workflow to the roadmap. | KEEP AS SUPERSEDED HISTORY — current roadmap later contains the V1 scope correction deferring AI. Do not revive the AI workflow from this earlier section. |
-| 403 | `41822bc9f4ff95a06e9c58d01959926f5f127076` | Creates the explicit V1 scope correction: agent uploads, manager manually reviews, manager confirms; AI is deferred. | KEEP DECISION / STANDALONE ARTIFACT NOT IN MAIN — the correction file is absent from the current-main tree, but its decision is incorporated into the current signed-contract design and roadmap. The missing standalone file is a documentation gap, not an unresolved product decision. |
-| 404 | `7191cf33dcaa981747ab86902bb5f94fd58aa5f8` | Extends the existing deal lifecycle repository to require signed date and evidence attachment for `contract_signed`. | KEEP AS INTERMEDIATE IMPLEMENTATION — current-main repository requires `signedAt` but permits optional evidence. Mandatory evidence was superseded by the later owner decision and migration 060. |
-| 405 | `c0270e88d833a431a4d771c32576b91ddcfa6bd7` | Corrects the signed-date ISO timestamp validation expression. | KEEP SOURCE — current-main `deal-lifecycle-repository.mjs` contains the corrected validator, including calendar-date and future-date checks. |
-| 406 | `f5a3253c506c7a55fa3663f99775e2bff9bce3b1` | Adds manager-only `deal.contract.confirm_signed` to the named action policy. | KEEP AS CANDIDATE / NOT WIRED — current-main candidate `authz.mjs` does not register this action. |
-| 407 | `ddab9037c826c013838141fb8d85174d79712104` | Wires manager-only authorization into runtime composition through `authorizeConfirmSigned`. | KEEP AS CANDIDATE / NOT WIRED — current-main `first-slice-crm-runtime.mjs` does not construct the deal lifecycle repository with the authorization callback. The repository defaults to deny when the callback is absent. |
-| 408 | `3f941135c0d5fb65e9e6403a1df84494043485bb` | Extends lifecycle HTTP payload validation with optional evidence attachment and signed date. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-http.mjs` has no lifecycle route or corresponding evidence/date payload validation. |
-| 409 | `61d90eacb82a54c174c4a98c825d1debe34e753e` | Prevents deletion of an attachment referenced by a signed lifecycle event. | SOURCE PRESENT / SCHEMA DEFERRED — current-main `crm-attachment-repository.mjs` contains `signed_contract_evidence_retention_required`; it queries `evidence_attachment_id`, supplied by deferred migration 056/060. |
-| 410 | `bdbdff71001a9ec1f38886d4b3d24c70a53548ad` | Adds migration 056 for signed date and evidence attachment columns with a mandatory-evidence constraint. | KEEP / DEFERRED / SUPERSEDED CONSTRAINT — migration 056 is under `sql/deferred/pr151/`, not active. Migration 060 in the same deferred area later makes evidence optional while retaining mandatory `signed_at`. |
+| 411 | `a04f863f61f31006e7e85b32c60b4c26e31f364d` | Expands signed-contract design to AI document review followed by manager confirmation. | KEEP AS SUPERSEDED DESIGN HISTORY — current signed-contract design and roadmap later explicitly defer AI/OCR/LLM for V1; manual manager review is the current rule. |
+| 412 | `c1e129d6f11a78f27fbaac936137f178713b3f12` | Adds the AI-assisted contract review workflow to the roadmap. | KEEP AS SUPERSEDED HISTORY — current roadmap later contains the V1 scope correction deferring AI. Do not revive the AI workflow from this earlier section. |
+| 413 | `41822bc9f4ff95a06e9c58d01959926f5f127076` | Creates the explicit V1 scope correction: agent uploads, manager manually reviews, manager confirms; AI is deferred. | KEEP DECISION / STANDALONE ARTIFACT NOT IN MAIN — the correction file is absent from the current-main tree, but its decision is incorporated into the current signed-contract design and roadmap. The missing standalone file is a documentation gap, not an unresolved product decision. |
+| 414 | `7191cf33dcaa981747ab86902bb5f94fd58aa5f8` | Extends the existing deal lifecycle repository to require signed date and evidence attachment for `contract_signed`. | KEEP AS INTERMEDIATE IMPLEMENTATION — current-main repository requires `signedAt` but permits optional evidence. Mandatory evidence was superseded by the later owner decision and migration 060. |
+| 415 | `c0270e88d833a431a4d771c32576b91ddcfa6bd7` | Corrects the signed-date ISO timestamp validation expression. | KEEP SOURCE — current-main `deal-lifecycle-repository.mjs` contains the corrected validator, including calendar-date and future-date checks. |
+| 416 | `f5a3253c506c7a55fa3663f99775e2bff9bce3b1` | Adds manager-only `deal.contract.confirm_signed` to the named action policy. | KEEP AS CANDIDATE / NOT WIRED — current-main candidate `authz.mjs` does not register this action. |
+| 417 | `ddab9037c826c013838141fb8d85174d79712104` | Wires manager-only authorization into runtime composition through `authorizeConfirmSigned`. | KEEP AS CANDIDATE / NOT WIRED — current-main `first-slice-crm-runtime.mjs` does not construct the deal lifecycle repository with the authorization callback. The repository defaults to deny when the callback is absent. |
+| 418 | `3f941135c0d5fb65e9e6403a1df84494043485bb` | Extends lifecycle HTTP payload validation with optional evidence attachment and signed date. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-http.mjs` has no lifecycle route or corresponding evidence/date payload validation. |
+| 419 | `61d90eacb82a54c174c4a98c825d1debe34e753e` | Prevents deletion of an attachment referenced by a signed lifecycle event. | SOURCE PRESENT / SCHEMA DEFERRED — current-main `crm-attachment-repository.mjs` contains `signed_contract_evidence_retention_required`; it queries `evidence_attachment_id`, supplied by deferred migration 056/060. |
+| 420 | `bdbdff71001a9ec1f38886d4b3d24c70a53548ad` | Adds migration 056 for signed date and evidence attachment columns with a mandatory-evidence constraint. | KEEP / DEFERRED / SUPERSEDED CONSTRAINT — migration 056 is under `sql/deferred/pr151/`, not active. Migration 060 in the same deferred area later makes evidence optional while retaining mandatory `signed_at`. |
 
 **Current-main source reconciliation:** the candidate `deal-lifecycle-repository.mjs` supports mandatory signed date, optional same-deal clean attachment, idempotency comparison and a manager authorization callback. However, the current-main candidate does not register `deal.contract.confirm_signed` in `authz.mjs`, does not pass `authorizeConfirmSigned` from `first-slice-crm-runtime.mjs`, and does not expose the corresponding lifecycle route/payload in `crm-http.mjs`. Therefore the repository method is SOURCE_PRESENT but the manager confirmation command is not wired end-to-end. The current-main design document's statement that the API accepts no-file confirmation is ahead of the inspected HTTP source.
 
@@ -4203,26 +4203,26 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the corrected manual V1 decision and existing lifecycle repository design; classify authorization/HTTP wiring as NOT PORTED, migrations 056/060 as DEFERRED, and attachment retention code as SOURCE_PRESENT / SCHEMA DEFERRED. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 411–420 from Compare API page 5.
+**Next chronological action:** classify global PR #151 commit positions 421–430 from Compare API page 5.
 
 
 
-### 13.1EI — Signed-contract validation, manual V1 correction and manager-only UI boundary (global PR #151 positions 411–420)
+### 13.1EJ — Signed-contract validation, manual V1 correction and manager-only UI boundary (global PR #151 positions 421–430)
 
-**Scope:** Compare API page 5 positions 411–420, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `8bc4c67aab83b1335ad831591414cb476ec5ee78`.
+**Scope:** Compare API page 5 positions 421–430, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `8bc4c67aab83b1335ad831591414cb476ec5ee78`.
 
 | Position | Commit | Purpose | Current-main disposition |
 |---:|---|---|---|
-| 411 | `7669e3f4dd4417f73b0436b8b368adb130d6eba1` | Corrects the HTTP signed-date validation regex. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-http.mjs` has no deal-lifecycle route or signed-date payload validator to correct. |
-| 412 | `1acdffe014d2de4b13508d3efc87fb087b3a382e` | Adds HTTP tests for mandatory evidence/date in the signed-contract request. | KEEP AS CANDIDATE / NOT PORTED — current-main `crm-http.test.mjs` contains no signed-contract lifecycle payload tests; its HTTP adapter lacks the route. |
-| 413 | `88831207a6ec1427cfcd827d487e1d5b9e7dbc2a` | Adds PostgreSQL assertions for manager confirmation, evidence identity, idempotency and attachment retention. | KEEP AS CANDIDATE / NOT PORTED — current-main `deal-postgres-assertions.mjs` has no signed-contract confirmation assertions. |
-| 414 | `f4228dc96f5ce7b87a7e86448b4e107ed3a04711` | Adds tests asserting manager permission and denying agents for `deal.contract.confirm_signed`. | KEEP AS CANDIDATE / NOT PORTED — current-main `authz.test.mjs` has no such permission assertions, and current `authz.mjs` does not register the action. |
-| 415 | `3a18ad18801cd343b65498cee5212c20fd7c3271` | Rewrites the signed-contract design to manual V1, deferring AI/OCR and requiring manager review. | KEEP / PRESENT IN MAIN — current signed-contract design contains the manual V1 decision and explicit AI deferral; earlier AI workflow sections remain historical and are superseded. |
-| 416 | `873b7e3162cf7163a05d1a2ae2fc170fdf6e2d81` | Adds the manual V1 scope correction and implementation gates to the roadmap. | KEEP / PRESENT IN MAIN — roadmap includes the later manual-V1 correction, which supersedes its earlier AI-assisted workflow section. |
-| 417 | `921e17777609d38e1c8d09be6068de675605d7c4` | Enforces manager role at the deal lifecycle repository boundary in addition to the named authorization callback. | SOURCE PRESENT — current-main `deal-lifecycle-repository.mjs` requires `principal.role === 'manager'` and a successful callback. Runtime callback and action registration remain absent as recorded in §13.1EH. |
-| 418 | `fb2eaa497aaf9c608c35d10bc0c38842115743d3` | Removes `contract_signed` from the generic lifecycle-stage selector and adds a manager-review prerequisite hint. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate Local Admin `app.js` has no matching deal lifecycle selector or contract-signing UI. |
-| 419 | `0f2b6767c0d8115ac05c8e22f31a5af02d1f0b2e` | Clarifies the prerequisite as technical upload validation rather than generic security wording. | KEEP AS CANDIDATE / UI NOT PORTED — the corresponding lifecycle UI hint is absent from current-main candidate `app.js`. |
-| 420 | `e3d1925157cb86254900ba7bec4b30f66892dcd4` | Adds PostgreSQL assertions that a manager without the named confirmation permission is denied. | KEEP AS CANDIDATE / TEST NOT PORTED — current-main `deal-postgres-assertions.mjs` lacks the denial assertion. No tests were run. |
+| 421 | `7669e3f4dd4417f73b0436b8b368adb130d6eba1` | Corrects the HTTP signed-date validation regex. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-http.mjs` has no deal-lifecycle route or signed-date payload validator to correct. |
+| 422 | `1acdffe014d2de4b13508d3efc87fb087b3a382e` | Adds HTTP tests for mandatory evidence/date in the signed-contract request. | KEEP AS CANDIDATE / NOT PORTED — current-main `crm-http.test.mjs` contains no signed-contract lifecycle payload tests; its HTTP adapter lacks the route. |
+| 423 | `88831207a6ec1427cfcd827d487e1d5b9e7dbc2a` | Adds PostgreSQL assertions for manager confirmation, evidence identity, idempotency and attachment retention. | KEEP AS CANDIDATE / NOT PORTED — current-main `deal-postgres-assertions.mjs` has no signed-contract confirmation assertions. |
+| 424 | `f4228dc96f5ce7b87a7e86448b4e107ed3a04711` | Adds tests asserting manager permission and denying agents for `deal.contract.confirm_signed`. | KEEP AS CANDIDATE / NOT PORTED — current-main `authz.test.mjs` has no such permission assertions, and current `authz.mjs` does not register the action. |
+| 425 | `3a18ad18801cd343b65498cee5212c20fd7c3271` | Rewrites the signed-contract design to manual V1, deferring AI/OCR and requiring manager review. | KEEP / PRESENT IN MAIN — current signed-contract design contains the manual V1 decision and explicit AI deferral; earlier AI workflow sections remain historical and are superseded. |
+| 426 | `873b7e3162cf7163a05d1a2ae2fc170fdf6e2d81` | Adds the manual V1 scope correction and implementation gates to the roadmap. | KEEP / PRESENT IN MAIN — roadmap includes the later manual-V1 correction, which supersedes its earlier AI-assisted workflow section. |
+| 427 | `921e17777609d38e1c8d09be6068de675605d7c4` | Enforces manager role at the deal lifecycle repository boundary in addition to the named authorization callback. | SOURCE PRESENT — current-main `deal-lifecycle-repository.mjs` requires `principal.role === 'manager'` and a successful callback. Runtime callback and action registration remain absent as recorded in §13.1EI. |
+| 428 | `fb2eaa497aaf9c608c35d10bc0c38842115743d3` | Removes `contract_signed` from the generic lifecycle-stage selector and adds a manager-review prerequisite hint. | KEEP AS CANDIDATE / UI NOT PORTED — current-main candidate Local Admin `app.js` has no matching deal lifecycle selector or contract-signing UI. |
+| 429 | `0f2b6767c0d8115ac05c8e22f31a5af02d1f0b2e` | Clarifies the prerequisite as technical upload validation rather than generic security wording. | KEEP AS CANDIDATE / UI NOT PORTED — the corresponding lifecycle UI hint is absent from current-main candidate `app.js`. |
+| 430 | `e3d1925157cb86254900ba7bec4b30f66892dcd4` | Adds PostgreSQL assertions that a manager without the named confirmation permission is denied. | KEEP AS CANDIDATE / TEST NOT PORTED — current-main `deal-postgres-assertions.mjs` lacks the denial assertion. No tests were run. |
 
 **Cross-file reconciliation:** the current-main design and roadmap correctly state manual manager review and defer AI. The current-main lifecycle repository contains the manager-role guard and optional evidence/signed-date contract. However, the current-main candidate lacks the corresponding HTTP route/payload, named action registration, runtime authorization callback, Local Admin lifecycle UI, and HTTP/PostgreSQL/authz tests. This remains a repository-level partial implementation, not a usable signed-contract confirmation workflow.
 
@@ -4230,4 +4230,4 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 
 **Batch result:** retain the manual V1 policy and manager-role repository guard. Classify HTTP, named action/runtime wiring, UI and acceptance tests as NOT PORTED; schema remains DEFERRED. The signed-contract confirmation slice remains NOT ACCEPTED end-to-end. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
-**Next chronological action:** classify global PR #151 commit positions 421–430 from Compare API page 5.
+**Next chronological action:** classify global PR #151 commit positions 431–440 from Compare API page 5.
