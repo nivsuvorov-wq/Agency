@@ -1206,3 +1206,14 @@ This is source-composition evidence only. No server, session store, PostgreSQL, 
 - Buyer Matching tests, SQL/JS parity, disposable PostgreSQL, browser/E2E acceptance and deferred-calendar positive showing evidence remain NOT_RUN / NOT_ACCEPTED.
 - No test, syntax check, CI/Actions, PostgreSQL, migration, server, browser, deployment or production operation was run in this reconciliation.
 
+
+
+## 20. Current-main identity and lead-read enforcement correction — 2026-12-24
+
+**Current-main baseline before this documentation batch:** `7c42ee58ca308a209697faf8ed64772cd9f53f5f`. Earlier test mappings for logout, CSRF-cookie session restoration and broader route families must be treated as historical candidate-branch evidence unless the exact code is present and wired in current main.
+
+- `employee-logout-http.test.mjs` exists, but its handler is not constructed by `employee-login-runtime.mjs`, not passed by `server.mjs`, and not dispatched by `http-server.mjs`; Local Admin BFF/UI have no logout route. These tests are isolated unit tests, not current HTTP/BFF/UI integration coverage.
+- Current `auth-ui.js` keeps the CSRF token in module memory; no `__Host-key_os_csrf` cookie or hard-reload restore exists. Current browser session restoration is therefore NOT WIRED.
+- Current `crm-http.mjs` enforces lead list/detail scope through role branches and repository methods, but does not invoke `authorizeAction` for `lead.read.assigned` / `lead.read.agency`. Those action keys are present in `authz.mjs`; PR #209 is an open draft and is not main. Add explicit negative tests for missing/denied read-action policy only after the source change is merged or otherwise owner-authorized.
+- The current action map contains 13 first-slice named keys. Admin and operations remain known principal roles but receive no first-slice CRM action grants.
+- All test files and PostgreSQL assertion modules remain authored/not-run. No Actions, test process, browser, PostgreSQL or migration was executed in this reconciliation.
