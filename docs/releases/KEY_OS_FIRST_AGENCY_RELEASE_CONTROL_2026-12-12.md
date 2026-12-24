@@ -1414,3 +1414,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #160 Compare API positions 321–336, then close the 336-position commit sequence before proceeding to PR #168 and the remaining repository-wide objects. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #160 complete: 336/336 head positions)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation against current main; close PR #160 commit sequence and reconcile its octopus-merge parents. |
+| State | ACTIVE |
+| Completed | Added §13.1G4 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 321–336 and the merge result. Inventory commit: `d3d39f59097656c7daa88195d822a1e7868499a9`. |
+| PR #160 coverage | **336/336 positions classified.** The 336-position Compare API head sequence is closed. |
+| Merge finding | PR #160 merged at `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`, a four-parent octopus merge with parents: pre-merge main `ea09a46`; PR #151 head `1fa2084`; PR #160 head `a89fae5`; PR #168 head `6f4e7ca`. Current main is a descendant (`ahead_by=3894`, `behind_by=0`). |
+| PR #151 status nuance | GitHub marks PR #151 CLOSED / UNMERGED (`merged_at=null`, `merge_commit_sha=null`), but its head SHA `1fa2084` is a direct parent of the octopus merge. Its branch content is therefore integrated into main through the PR #160/#168 octopus merge. Do not treat PR #151 as donor-only or delete its branch based solely on PR metadata. |
+| PR #168 | GitHub marks PR #168 MERGED at the same octopus merge; head `6f4e7ca`. Its commit sequence still requires separate purpose inventory. |
+| Next action | Inventory PR #168's exact base/head commit sequence, then resume PR #151 from the last verified checkpoint (positions 621–630 completed; next 631–640), using the octopus merge ancestry and current main as the comparison baseline. |
+| Acceptance | Static Compare API, PR metadata, commit-parent, diff and current-main ancestry inspection only. No tests, Actions, runtime, browser, database, migrations or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
