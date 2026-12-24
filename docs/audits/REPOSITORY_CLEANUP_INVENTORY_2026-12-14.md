@@ -8079,3 +8079,25 @@ All 23 files were read from PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be98
 ### Result and next action
 
 This pass establishes the full-tree baseline and dispositions the seven workflow files plus three root governance/environment files. It does not complete the 917-file inventory. Next: reconcile source manifests/catalogue against the actual root `apps/src/tests` set and candidate/deferred namespaces; then continue through docs clusters for stale implementation/readiness claims. No source, workflow, config, branch, PR or ref was changed in this section.
+
+
+## 13.1G86. Current-main source manifest/catalogue and infrastructure-document reconciliation (2026-12-24)
+
+**Baseline:** repository tree `97e4b8e91ecd13a058a4f54a9223581036359200` (917 blobs, `truncated=false`), as recorded in Release Control §13.1G85. This pass is documentation-only; no application source, manifest data, SQL, workflow, PR, branch or ref was changed.
+
+### Files inspected and dispositions
+
+| Path | Finding | Disposition |
+|---|---|---|
+| `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` | Section 9 retained stale 911-file / 242-doc figures, stale archive counts, and a 001–023 migration reference. The 2026-12-24 addendum also had category counts inconsistent with the machine-readable manifest. | **UPDATE** — aligned inventory statements to 917 tracked paths, 252 docs, 29 archive files, 12 internal release files, 36 spikes, 100 SQL files and registered migrations 001–025. Aligned Event Core/Local Admin/archive category counts in the addendum to manifest values (465 / 74 / 29). Application-source baseline and repository-tree baseline remain distinct. |
+| `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` | Snapshot is dated 2026-12-24, audited commit `97e4b8e91ecd13a058a4f54a9223581036359200`, 917 blobs, untruncated; capability states distinguish source/wiring/acceptance. | **KEEP** — no discrepancy requiring a manifest edit found in this pass. It remains the machine-readable mirror, not an independent task order. |
+| `docs/infrastructure/INFRASTRUCTURE_DESIGN_V1.md` | Proposal's 2026-12-13 checkpoint said “runtime remains internal-only”, which can be misread as repository visibility and is now stale relative to current repository/product labels. | **UPDATE** — appended current-main reconciliation: repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY; Railway remains a preference/candidate only; no provider, deployment, production topology or recovery plan is approved. Historical checkpoint retained. |
+
+### Verification and limits
+
+- Both modified documents were re-read after their writes; resulting blob SHAs: catalog `2152a24e0fab3cc3da88175efc674ce256bb389c`; infrastructure design `bb1c534206d892359efe36e89fa3b3c2527d767b`.
+- Manifest blob inspected: `cefecd854a56cfba7030e8749ac2a76dc77d2af8`. It already agrees with the 917-file tree and 001–025 migration registration; no edit made.
+- README and AGENTS were read and their source-of-truth / non-production boundaries are consistent with Release Control. `REPOSITORY_STATUS.md` identifies itself as a historical technical summary with current status clarified; retain as reference, not active task order.
+- No tests, Actions, package installation, runtime, browser, database, migrations, S3, ClamAV or deployment were run. No source or configuration was changed.
+
+**Batch result:** stale counts and one misleading infrastructure-status sentence were corrected without rewriting historical evidence or changing application behavior. Continue §3C with the next unreviewed document/configuration cluster; do not repeat PR, branch or workflow inventory.
