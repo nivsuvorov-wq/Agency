@@ -4850,3 +4850,34 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 581–590 classified. Keep ETag protections/tests, canonical architecture contract, OOXML hardening/tests and one-scan cap; retain position 585 as donor-only evidence pending provenance reconciliation. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 591–600 from Compare API page 59.
+
+
+## 13.1FA. Global PR #151 commit positions 591–600 — final single-scan alignment, XLSX validation and documentation-only tail
+
+**Inventory basis:** Compare API page 59, positions 591–600; reviewed all ten commit diffs and current-main .env.example, ClamAV contract, scanner/server source, tests and attachment documentation. Position 600 is an empty commit (zero changed files, zero additions/deletions).
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 591 | 4f45566 | Changes the sample CLAMAV_MAX_CONCURRENT_SCANS from 2 to 1. | **UPDATE REQUIRED / NOT PRESENT IN CURRENT MAIN SAMPLE.** Current .env.example still lacks the scanner/recovery settings added in the donor sequence. If/when the sample is updated, the concurrency value must be one. |
+| 592 | b8f1b9e | Aligns the ClamAV deployment contract to one scan per process and retains recovery settings. | **KEEP / PRESENT IN MAIN.** Current contract documents the one-at-a-time full validation/scan pipeline. |
+| 593 | 399e55a | Changes source-contract assertion to repository processing cap one. | **KEEP / PRESENT IN MAIN.** Current scan-gate test asserts MAX_ACTIVE_ATTACHMENT_PROCESSING=1; not executed. |
+| 594 | b58cdfc | Changes repository concurrency test to one active attachment. | **KEEP / PRESENT IN MAIN.** Current repository test title and fixture assert one active pipeline; not executed. |
+| 595 | 35d8b64 | Wires optional ClamAV scanner into Event Core server startup and passes it into CRM runtime. | **DONOR-ONLY / NOT INTEGRATED INTO CURRENT MAIN.** Current-main server/runtime still does not instantiate the scanner or compose the attachment repository. This change alone would not enable uploads: storage adapter/dependencies, schema, routes, BFF/UI and providers remain unresolved. |
+| 596 | a721f3c | Updates roadmap concurrency claim from default 2 to default 1, but still says configurable up to 16. | **UPDATE REQUIRED.** Current source fixes the scanner and full processing pipeline at one; it is not configurable up to 16. The same roadmap section's PostgreSQL attachment acceptance claim remains unsupported by current-main tests. |
+| 597 | c3f297b | Adds a structurally valid XLSX package test with required OOXML parts. | **KEEP / PRESENT IN MAIN.** Current validator test includes the valid XLSX fixture; not executed. |
+| 598 | ab14e73 | Corrects arbitrary-ZIP rejection expectation to invalid_ooxml_zip. | **KEEP / PRESENT IN MAIN.** Current test expects invalid_ooxml_zip and separates ZIP structure rejection from OOXML semantic validation; not executed. |
+| 599 | d4856e0 | Removes numeric concurrency values from ClamAV docs and states the full pipeline is fixed at one per process. | **KEEP / PRESENT IN MAIN.** Current contract uses the fixed one-scan wording and documents recovery settings and remaining deployment gates. |
+| 600 | 9c24409 | Empty commit: zero changed files, zero additions/deletions. | **NO-OP / NO CONTENT TO PORT.** Preserve only as a historical commit record. |
+
+### Current-main reconciliation
+
+- The final source-level concurrency policy is one active full content-validation/scan pipeline per Event Core process. Current scanner, repository, tests and ClamAV contract agree. Donor intermediate values 2/4/16 are superseded.
+- Current .env.example does not expose CLAMAV_MAX_CONCURRENT_SCANS or the two recovery worker variables. The contract documents the variables, but the sample configuration remains incomplete; add them only in a controlled documentation/config update and keep the one-scan value.
+- Position 595 is not in the active current-main server composition. The current-main architecture contract confirms the scanner/storage/repository source exists without runtime/HTTP/UI integration. Do not equate donor server wiring with a running feature.
+- The donor roadmap's “configurable up to 16” and PostgreSQL acceptance claims need correction. The current-main test file has no attachment schema/scan/recovery acceptance block, and migration 058 remains deferred.
+- Current main contains valid XLSX and arbitrary-ZIP test fixtures, as well as local-header integrity checks. These are authored tests only, not passing test evidence.
+- Position 600 has no source or documentation content and should not receive a separate implementation task.
+
+**Batch result:** positions 591–600 classified. Keep final one-scan policy, tests, valid XLSX/ZIP checks and ClamAV contract; retain position 595 as donor-only integration work; flag the incomplete .env.example and stale roadmap statements; mark position 600 as empty. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 601–610 from Compare API page 60.
