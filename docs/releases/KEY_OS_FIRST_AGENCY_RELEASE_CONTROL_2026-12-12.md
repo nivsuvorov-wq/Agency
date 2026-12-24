@@ -3229,3 +3229,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, payment, finance operation or deployment. No source, schema, route, permission, rate, guarantee, deduction rule, payout date, policy or data changed. |
 | Next action | Continue §3C with the next unreconciled finance/operations source-of-truth artifacts, especially historical CFO, marketing and bank-import plans, distinguishing isolated proposals from current-main wiring. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (bank import, journal and marketing draft boundaries reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G119: bank statement import, unified financial journal and marketing attribution drafts reconciled against current-main source wiring. |
+| Bank import | Adapter/pipeline and pure draft-builder source only; registry SQL remains deferred `.sql.draft`; builder returns `not_persisted`. No batch/line persistence, API route, live bank connection or accepted import. |
+| Finance journal | Candidate WP-0.4cb/cc endpoints are not current-main routes. Finance repository/read model are not composed into first-slice runtime; Local Admin has no Finance BFF/UI. |
+| Marketing | Query-engine remains design-only; campaign/spend/analytics modules are source-only/partial and not mounted. No accepted campaign-to-receipt-to-ROMI chain. |
+| Updated documents | Bank import design commit `54603a2206b0e4125d9d1ca3e91bbb35c7858637`; journal design commit `a6e4c0457f1fc6d218699c8088540d89cbaa7d70`; marketing query-engine commit `6384cce4b4348bfad26fc98d32d85a2cd910e270`. All three re-fetched and verified. |
+| Updated inventory | §13.1G119; commit `87178170aaf4409e65e58e3aafa62ee98e849c65`; blob `a07fd28481433b6574d2b2432b466e9f667c2ad4`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No bank/provider, storage, database, migration, tests, Actions, runtime, browser, payment, payout or deployment. No source, schema, route, UI, ledger, metric, policy, credential, PR, branch, ref or data changed. |
+| Next action | Continue §3C with the remaining analytics/KPI and marketing governance documents, ensuring historical candidate route/metric claims remain distinct from current-main implementation and owner-approved metric policy. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
