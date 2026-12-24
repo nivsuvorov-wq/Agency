@@ -8567,3 +8567,34 @@ The false AWS SDK / stale-lockfile explanatory comment in `.github/workflows/eve
 - No test, GitHub Actions, package installation, server, browser, PostgreSQL, migration, bootstrap, backup/restore, S3, ClamAV, failover or deployment was executed.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
 - Next §3C cluster: finance, analytics, marketing and strategy documents; distinguish owner-approved business rules, draft models, source-only calculation code and actually wired/accepted runtime.
+
+
+## 13.1G97. BFF session lifecycle and trusted-proxy boundary — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the Local Admin ↔ Event Core integration audit and trusted-proxy/login-rate-limit gap against current BFF, Event Core runtime configuration and server composition. Static inspection only.
+
+| Component | Current evidence | Disposition |
+|---|---|---|
+| Local Admin BFF `event-core-auth-proxy.mjs` | Blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`; exactly 15 explicit CRM route patterns. `AUTH_ROUTES` contains only `POST /api/auth/login`. | **KEEP / LOOPBACK-ONLY SOURCE PATH** — older 81/85 route-pattern counts and multi-route MFA allowlist statements are historical. |
+| Event Core auth HTTP | Login route is mounted; reserved MFA route returns `404 mfa_deferred`. No logout handler/dispatch is wired. | **PARTIAL / NOT_COMPLETE** — MFA is owner-deferred; logout absent. |
+| Browser session state | CSRF synchronizer token is held in module memory; no CSRF-cookie rehydration/session-bootstrap path. Hard reload loses in-memory token. | **GAP / NOT_ACCEPTED** — no complete session restoration contract. |
+| Local Admin / upstream boundary | Local Admin rejects non-loopback binds; BFF requires a loopback Event Core URL and exact HTTPS Event Core Origin. | **KEEP / NOT_PUBLIC_DEPLOYMENT** — no production edge topology approved. |
+| Client-address trust | `resolveSocketClientKey()` returns only TCP peer address and ignores forwarding headers. | **KEEP / FAIL-CLOSED** — no trusted proxy/client-address propagation contract. |
+| Login rate limiting | PostgreSQL limiter consumes username, TCP peer and username/peer HMAC buckets. A shared BFF/proxy peer may cause unrelated employees to share the client bucket. | **OPERATIONS GAP** — preserve current buckets; define and test trusted topology before multi-user exposure. |
+| Trusted proxy audit | Current-main addendum confirms loopback-only boundary and no public-edge trust implementation. | **KEEP / CURRENT-MAIN STATUS VALID** — no source change required. |
+
+### Security conclusions
+
+1. **Authentication routes are intentionally narrow.** Current BFF allows only password login. The reserved Event Core MFA route is not exposed through BFF and returns `mfa_deferred`; this reflects the owner-approved MFA deferral.
+2. **Logout and session restoration are separate missing capabilities.** No logout route is present through Event Core HTTP, BFF or UI. The session-store revoke primitive is not equivalent to a connected logout. The in-memory CSRF token is lost on reload and no safe bootstrap path restores it.
+3. **Do not trust forwarded headers by default.** Current TCP-peer resolution deliberately ignores `X-Forwarded-For`, `X-Real-IP` and custom identity headers. A future edge must strip caller-supplied values and provide a separately authenticated/private propagation contract accepted only from a trusted immediate peer.
+4. **Shared-proxy rate-limit behavior is material.** If multiple employees reach Event Core through one BFF, the TCP-peer bucket is shared. A future design must preserve per-account abuse controls while avoiding unrelated users being throttled as one source; no new resolver or bypass is authorized here.
+5. **Exact HTTPS Origin validation is not a public deployment design.** Runtime config validates exact HTTPS origins, but current Local Admin/BFF remains loopback-only. Do not relax bind or upstream checks to simulate production.
+6. **No runtime acceptance was performed.** No HTTP server, browser, proxy, network probe, database, test, Actions or deployment was run.
+
+### Documentation update and verification
+
+- Updated `docs/security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md` with current-main route/session reconciliation. Commit `bef1d32b893a62e4566bdf4642d6c0b0c43e9723`; blob `17303ec09f69faef263c27aea3b4599d9ed2f81b`. Re-fetched and verified.
+- Read `docs/audits/KEY_OS_TRUSTED_PROXY_AND_LOGIN_RATE_LIMITING_GAP_2026-12-11.md` current-main addendum and retained it; no change needed.
+- No source, configuration, secret, credential, route, permission, proxy, network resource, PR, branch or ref was changed. No object was deleted.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
