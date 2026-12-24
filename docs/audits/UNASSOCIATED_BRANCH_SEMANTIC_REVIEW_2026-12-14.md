@@ -1,7 +1,7 @@
 # Semantic review of unassociated divergent branches — 2026-12-14
 
 **Repository:** `nivsuvorov-wq/Agency`  
-**Main baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` (intervening main commits updated control/documentation only).  
+**Original review baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`. Live branch membership and ancestry were refreshed against `main` `db47223f524e34612c92b463e750248a73507e18` on 2026-12-24; see the live branch reconciliation in `GIT_BRANCH_INVENTORY_2026-12-14.md`.  
 **Scope:** 15 branches with commits not reachable from main and no current open-PR head/base association. This is a source-level comparison, not a runtime acceptance report.
 
 ## Executive result
@@ -11,7 +11,7 @@ The 15 branches are not all disposable. After the archive and identity-spike che
 - **Historical/duplicate documentation:** 4 branches (two policy-draft refs and two identical catalogue-review refs).
 - **Preserve for explicit follow-up:** 1 branch with a potentially useful finance UI variant that needs a dedicated comparison.
 
-No branch was deleted, no code was merged, and no tests were run as part of this review. Live branch-ref reconciliation now confirms 233 refs. This review covers 15 divergent unassociated branches; four additional unassociated refs are behind-only/history and are covered by GIT_BRANCH_INVENTORY. The two refs added after the 231-ref snapshot are PR #207 and PR #209 heads, both PR-associated. No new unassociated branch was introduced.
+No branch was deleted, no code was merged, and no tests were run as part of this review. Live branch-ref reconciliation on 2026-12-24 confirms 233 refs and 17 currently unassociated non-backup refs: these 15 divergent branches plus two behind-only refs (`docs/reconcile-key-os-policy-implementation-2026-10-31` and `docs/record-http-acceptance-and-password-policy-review-2026-11-01`). Both behind-only tips have `ahead_by=0` against current main and are retained as historical pointers. The earlier count of four behind-only unassociated refs is stale; two previously listed refs are no longer live as unassociated refs. The workspace-foundation ref is a merged-PR head, not an unassociated ref, and the PR151 preservation ref is absent from the live branch list.
 
 ## Branch-by-branch disposition
 
@@ -68,6 +68,10 @@ The copy prominently warns that its PR attribution is wrong and its technical fi
 - The lockfile repair workflow is restricted by an `if` guard to its own branch and pushes only to that branch, but requests repository `contents: write`; it should remain a one-off maintenance option, not be enabled broadly without review.
 - The contact-identity warning migration removes unique phone/email indexes and creates `key_contact_identity_warnings`; this changes duplicate-contact policy. The branch repository inserts warnings transactionally and returns warning counts/types. The migration filename `010_*` collides with main's existing `010_task_assignment_version.sql`, and its assumptions predate the current migration ledger.
 - The `ops/rebuild-normalized-archive-v1` ZIP is not byte-identical to main's release snapshot: branch blob SHA `82b291ae48967f53a4b2b934c050b07624432d22` (1,271,805 bytes), main blob SHA `b30f099ea1cc85fca99f00eaf9a4a97658b95201` (1,271,169 bytes). Its central directory was inspected: identical 196 paths and four older/different file entries; the branch lockfile checksum manifest is stale.
+
+## Live membership correction — 2026-12-24
+
+The 15 divergent branch dispositions below remain valid and were rechecked against current live branch heads. The two remaining non-backup unassociated refs are behind-only ancestors of current main and have no unique commits to port. See `docs/audits/GIT_BRANCH_INVENTORY_2026-12-14.md` for exact current counts, SHAs and Compare API behind values. No ref was deleted or changed.
 
 ## Verification boundary
 
