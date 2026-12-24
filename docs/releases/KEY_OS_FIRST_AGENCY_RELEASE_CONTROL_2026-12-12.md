@@ -1329,3 +1329,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Inventory update | Addendum committed in `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` at `ce96d34d475fcbbf03aa25f1a1f6ccb20042961e`. |
 | Next action | Continue PR #160 Compare API positions 261–280. |
 | Acceptance | Static source/document inspection only; no tests, Actions, runtime, browser, database or deployment. |
+
+
+### Authoritative correction — 2026-12-24 (manual lead phone-key normalization regression)
+
+| Field | Verified current-main state |
+|---|---|
+| Source | Current manual-lead-repository.mjs blob b5538af87fc2a8c50d901fa1c3fca3f4de2ce596 strips a leading 7/8 from 11-digit numbers in normalizePhone. Current 001_init.sql generated phone_key strips non-digits only and preserves all digits. |
+| Historical correction | PR #160 position 254 (2fca8f6a02c4) changed the normalizer to preserve all digits; its blob was b7d92115e2b06058f5fd865da7a22e1ec20e00a6. |
+| Regression provenance | PR #164 merge/import commit c01d2d46c0339437d46e44a5a0efdb644898a3cd imported the earlier prefix-stripping implementation. PR #169 commit acf89b28a8fd02cbeb6ee5babe8b4dc725773961 narrowed manual intake but did not change the normalizer. |
+| Risk | App-side lookup may miss the same identity when a stored 11-digit number and a new 10-digit national form differ by country prefix; the generated unique key preserves all digits, so those representations can produce distinct keys. This is a potential duplicate-identity gap, not evidence that duplicate rows already exist. |
+| Disposition | UPDATE/FIX CANDIDATE. Choose one canonical phone-key policy and align manual input normalization, SQL generated key and existing data/backfill. Do not silently auto-merge contacts. No code/SQL changed. |
+| Inventory update | Recorded in §13.1G0 and phone-key regression addendum; inventory update commit caba02fde332a83be577927928ed2565d41e542e. |
+| Acceptance | Static source/schema/history inspection only. No tests, Actions or database queries were run to reproduce the case. |
+| Next action | Continue PR #160 Compare API positions 261–280. |
+
