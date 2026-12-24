@@ -69,3 +69,8 @@ These are test-harness corrections. They do not change production application be
 - The normalized artifact now contains 234 candidate entries, including all three lockfiles.
 - The workflow uses `cancel-in-progress: false`, so a later branch update does not cancel an already-running acceptance job.
 - Remaining reproducibility hardening: pin `postgres:16-alpine` to an immutable image digest and decide whether to pin the full Node patch line in a checked-in toolchain file.
+
+
+## Current-main evidence precedence — 2026-12-24 (G155)
+
+This acceptance record documents a historical CI run against the named 2026-10-31 candidate commit. Its PASS evidence applies only to that exact historical workflow/commit and must not be generalized to current main, current migration manifest 001–025, or production readiness. Current main has a migration runner, but its PostgreSQL acceptance harness has a known stale assertion set relative to the 25-entry manifest and has NOT been executed. Applied database migration state is UNKNOWN / NOT VERIFIED. The `INTERNAL_ONLY` label is historical; repository PUBLIC / product INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Use Release Control §3C for any future acceptance authorization. No database or current test was run by this notice.
