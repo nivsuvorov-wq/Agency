@@ -271,3 +271,7 @@ Legacy processor сейчас:
 - Не утверждает business policies и не разрешает production use.
 
 **Статус:** `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+## Current-main provenance note — 2026-12-24
+
+The `INTERNAL_ONLY` token above is the original document's product/release label, not current repository visibility. The repository is `PUBLIC`; the product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. This document remains a specification draft, not an execution contract authorized for runtime. Current main contains partial durable execution/step/effect persistence foundations, but workflow migration 053 is deferred outside active manifest 001–025; `crm.workflow.execute.v1` has no registered worker handler; orchestration, safe action-effect recovery and provider dispatch remain incomplete. No routes, permissions or production workflow execution are authorized. Use Release Control, Main Implementation Catalog and Source Manifest for current status. No tests, database, migrations or runtime were executed.
