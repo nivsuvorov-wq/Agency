@@ -379,3 +379,29 @@ The dependency analysis above remains useful for understanding legacy candidate 
 - Local Admin's separate migration utility remains a separate schema track; it must not be treated as the Event Core migration runner.
 
 **Disposition:** KEEP this dependency map as historical/static provenance; UPDATE its current-state interpretation only through this addendum. Use migrations.manifest.json and Release Control as the sole active sequence. No migration, database, test, Actions, runtime or deployment operation was performed.
+
+## Current-main notification, calendar and outbox dependency correction — 2026-12-24 (G125)
+
+The numbered rows in this document are historical branch-derived proposals, not an active execution sequence. Current `migrations.manifest.json` remains 001–025. The following candidate assets are deferred and must not be inferred active from their numeric prefixes:
+
+| Candidate asset | Current path | Purpose / source dependency | Current status |
+|---|---|---|---|
+| 030 notification receipts | `sql/deferred/pr151/030_notification_receipts.sql` | `key_notification_receipts(actor_id, notification_key)` read-state store; FK to users | DEFERRED; not in active manifest |
+| 031 workflow policies | `sql/deferred/pr151/031_crm_workflow_policies.sql` | First-response/lead-inactivity/task-overdue policy rows | DEFERRED; not in active manifest |
+| 032 workflow engine | `sql/deferred/pr151/032_crm_workflow_engine.sql` | Workflow definitions, runs and persisted notifications; depends on users and audit | DEFERRED; not in active manifest |
+| 035 calendar events | `sql/deferred/pr151/035_crm_calendar_events.sql` | Calendar event + attendee tables; depends on active leads/contacts/users | DEFERRED; not in active manifest |
+| 036 reminder notifications | `sql/deferred/pr151/036_calendar_reminder_notifications.sql` | Actor-scoped in-app reminder rows; FK to calendar events/users | DEFERRED; not in active manifest |
+| 040 workflow trigger outbox | `sql/deferred/pr151/040_workflow_trigger_outbox.sql` | Immutable audit-to-queue outbox; requires active queue 020 and audit append-only 006 | DEFERRED; not in active manifest |
+| 054 showing integrity | `sql/deferred/pr151/054_crm_showing_integrity.sql` | Adds `event_purpose`, `responsible_agent_id`, `attendance_result` and interaction/event linkage | DEFERRED; not in active manifest |
+| 057 calendar event properties | deferred candidate asset | Calendar-to-catalogue property links; depends on active catalogue 023 and calendar 035/showing extensions | DEFERRED; not in active manifest |
+| 063 property feedback | `sql/deferred/pr154/063_calendar_event_property_feedback.sql` | Append-only per-property showing reactions | DEFERRED |
+| 064 outbox feedback allowlist | `sql/deferred/pr154/064_workflow_outbox_property_feedback_events.sql` | Extends 040 event/entity constraints for property-feedback audit events | DEFERRED; requires 040 |
+
+### Source-to-schema implications
+
+- Notification list queries reference 030, 031, 032, 035, 036 and 054 in addition to active CRM tables. Because the repository executes its query branches with `Promise.all`, missing one required table/column rejects the entire list; it is not a graceful partial inbox.
+- Calendar create/update source enqueues 24h/1h reminder jobs, but the calendar producer is not composed/routed by the current first slice. The registered worker handler inserts only in-app reminder rows, requiring 035/036; calendar showing/property source additionally requires 054/057 and catalogue 023.
+- Workflow outbox migration 040 is deferred. The five trigger types have audit-row producers in source but no current calls to `appendAuditOccurrence` in manual lead, CRM interaction/task or lead-assignment repositories. The only other source call site is unmounted showing-feedback code and depends on 064 to admit its event types.
+- Do not use the historical branch-derived order as an executable chain. Keep active manifest 001–025 as the only current migration sequence until the full deferred dependency registry is reconciled and explicitly approved.
+
+Static inspection only; no migration, database, test, Actions, runtime or deployment operation was performed.
