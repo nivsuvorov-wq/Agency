@@ -1246,3 +1246,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Credential-state semantics | The current reader does select and return `mfa_state` as `mfaState`. The current `employee-login-service.mjs` explicitly ignores that state under the 2026-12-12 owner policy and issues a normal session after password verification for every role. Do not confuse “read from DB” with “used as an MFA gate.” |
 | Correction | §13.1FW's prior wording that the reader does not select MFA state, and its exact-blob list omitting position 180, are corrected in inventory commit to follow. |
 | Next action | Continue PR #160 Compare API positions 181–200. |
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 181–200)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1FX to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 181–200. Inventory update commit: `45dbb8b5b8922d7490a15f2699c00dd43263ef12`. |
+| PR #160 coverage | Positions 1–200 of 336 classified. Continue sequentially; do not restart. |
+| Findings | Positions 181–200 continue the historical MFA challenge/login integration. Current owner policy still defers MFA for every role; login runtime excludes the challenge/enrollment services and the MFA route remains `mfa_deferred` / 404. Migration 019 and its schema/challenge acceptance assertions remain in candidate source; no database application or test execution was established. |
+| Disposition | Keep dormant MFA source, schema and acceptance evidence as historical/candidate material. Do not restore challenge login, MFA-specific config or enrollment routes without a new owner decision. |
+| Acceptance | Static commit and source inspection only. No tests, Actions, PostgreSQL, migration execution, KMS, secret inspection, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 201–220, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
