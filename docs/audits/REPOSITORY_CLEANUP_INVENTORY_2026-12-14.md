@@ -6308,3 +6308,51 @@ Next chronological action: classify PR #160 Compare API positions 281–300, the
 - The dated integration and recovery documents are preserved as historical evidence. Current work order remains Release Control §3C.
 
 **Next action:** continue PR #160 Compare API positions 321–336, then close the 336-position commit sequence before proceeding to PR #168 and the remaining repository-wide objects.
+
+## 13.1G4. PR #160 final positions 321–336 and four-parent octopus merge reconciliation (2026-12-24)
+
+**PR #160:** CLOSED / MERGED on 2026-12-13. Compare API page 17, `per_page=20`, returns the final 16 positions (321–336) of the 336-commit PR head sequence.
+
+**PR #160 merge result:** `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`, message `Merge preserved KEY OS integration work from PRs #151 #160 #168`. This is a **four-parent octopus merge**, not a normal two-parent merge:
+
+| Parent | SHA | PR / ref meaning | GitHub PR metadata |
+|---:|---|---|---|
+| 1 | `ea09a46df4c1984426d6d4fdcd8368dd6509b4b8` | Pre-merge `main` base. | PR #160 base ref was `main`. |
+| 2 | `1fa2084685d6b5cb7eb2436139e1cf3542be9880` | Head of `feature/key-os-workflow-steps-integrated`. | PR #151 is CLOSED with `merged_at=null` and `merge_commit_sha=null`, but its head is a direct parent of the octopus merge. |
+| 3 | `a89fae5b59904e1966e12a7aa82e78404bbfd518` | Head of `integration/mvp-code-2026-12-13`. | PR #160 is MERGED at this octopus merge. |
+| 4 | `6f4e7ca89b3f8c6de9993a5ac072925e676ea818` | Head of `integration/pr145-phase-a-a1-catalogue-2026-12-13`. | PR #168 is MERGED at the same octopus merge. |
+
+GitHub reports PR #151 as closed/unmerged, but the branch head is nevertheless a direct parent of the merge commit. Therefore the PR status alone does not establish that PR #151's branch content is absent from `main`. The PR #151 head was integrated into `main` through the PR #160/168 octopus merge. Keep this distinction in all later PR #151 and branch inventory; do not treat the branch as unmerged donor-only work or delete it on the basis of PR status.
+
+Current `main` is a descendant of `b6681b8c`; Compare API `b6681b8c...main` returns `ahead_by=3894`, `behind_by=0`. The octopus merge changed 205 files with 28,369 additions and zero deletions. Its merge result is in current main history; it must not be re-applied.
+
+### Final PR #160 head positions
+
+| # | Commit | Parent count | Purpose / source effect | Current-main comparison / disposition |
+|---:|---|---:|---|---|
+| 321 | `71e9cb8d56ea` | 2 | Merge owner-only first-manager bootstrap CLI, repository, tests and local runtime documentation into the MVP integration branch. | All 7 paths remain on main (3 exact, 4 evolved). Bootstrap remains a local-only CLI, not an HTTP endpoint. The PostgreSQL assertion module is standalone and is not called by current PostgreSQL acceptance runner. **KEEP AS MERGE PROVENANCE; no production bootstrap claim.** |
+| 322 | `a31de82a2850` | 2 | Merge MFA enrollment, challenge persistence/login services, MFA HTTP handler, migration 019, session/credential integration and acceptance material into the integration branch. | All 24 paths remain on main (13 exact, 11 evolved). MFA code is dormant under the later 2026-12-12 owner policy; current login runtime returns `mfa_deferred`. **KEEP AS MERGE PROVENANCE; do not restore active MFA.** |
+| 323 | `092594ec9863` | 2 | Merge Local Admin login/MFA UI, local-auth workflow, proxy and integration tests. | All 10 paths remain on main (1 exact, 9 evolved). MFA panels remain stale/unreachable as §13.1FY records. Workflow is present but NOT_RUN. **KEEP AS MERGE PROVENANCE.** |
+| 324 | `cadd9524a5b4` | 2 | Merge Local Admin Event Core auth proxy and server routing. | All 4 paths remain on main with later blobs. Current proxy is loopback-only, bounded and allowlisted. **KEEP AS MERGE PROVENANCE.** |
+| 325 | `ecace9b07039` | 2 | Merge authenticated CRM workspace and Event Core CRM route integration; includes local-admin auth workflow. | All 10 paths remain on main (1 exact workflow blob, 9 evolved). **KEEP AS MERGE PROVENANCE; no workflow run inferred.** |
+| 326 | `60a00aff699f` | 2 | Merge manager manual lead intake, employee directory, scoped lead/contact reads, CRM runtime and related tests/UI. | All 14 paths remain on main (3 exact, 11 evolved). **KEEP AS MERGE PROVENANCE; current behavior is inventoried in §§13.1G0–G2.** |
+| 327 | `5985d22c9572` | 2 | Merge task completion/cancellation UI and Local Admin task action styling/tests. | All 4 paths remain on main with later blobs. **KEEP AS MERGE PROVENANCE; current-assignee-only behavior is inventoried in §13.1G3.** |
+| 328 | `7e6941ab111f` | 1 | Updates MVP integration register after first-slice integration. | Current register has later blob and a 2026-12-24 historical snapshot notice. **KEEP AS SUPPORTING HISTORICAL REGISTER.** |
+| 329 | `809adb2c7432` | 1 | Updates integration inventory recovery checkpoint. | Current checkpoint has later blob and an explicit historical snapshot notice. **KEEP AS HISTORICAL PROVENANCE; not current work order.** |
+| 330 | `88d16f08ff19` | 2 | Merge docs index and PR #1–151 first technical reconciliation into integration branch. | Both paths remain on main with later blobs. The first technical reconciliation still lacks a prominent snapshot notice and contains stale claims that later auth/CRM additions are absent from main. **KEEP, but requires historical-state notice and targeted correction.** |
+| 331 | `bbfb8075a814` | 1 | Updates MVP integration register with technical-reconciliation references. | Current register has later blob. **KEEP AS HISTORICAL DOC UPDATE.** |
+| 332 | `629f4c20a85d` | 1 | Updates docs index to link technical reconciliation. | Current index has later blob. **KEEP AS DOCS INDEX UPDATE.** |
+| 333 | `f184eae029e8` | 1 | Updates recovery checkpoint with PR #1–151 reconciliation progress. | Current checkpoint has later blob and a snapshot notice. **KEEP AS HISTORICAL DOC UPDATE.** |
+| 334 | `5083e01c28f5` | 2 | Merge-syncs the PR #1–151 technical reconciliation document. | Path remains on main with later blob. **KEEP AS DOCS-ONLY MERGE PROVENANCE.** |
+| 335 | `c0aef5451220` | 1 | Updates MVP integration register with PR preservation/reconciliation note. | Current register has later blob and snapshot notice. **KEEP AS HISTORICAL DOC UPDATE.** |
+| 336 | `a89fae5b5990` | 2 | Final merge commit syncing PR #1–151 technical reconciliation into the integration branch head. | Path remains on main with later blob. **KEEP AS FINAL DOCS MERGE PROVENANCE.** |
+
+### Final-sequence conclusions and follow-up
+
+- Final 16 positions contain **10 two-parent merge commits** (321–327, 330, 334, 336) and **6 single-parent commits** (328, 329, 331–333, 335). All changed paths remain on current main; the source merge commits are historical integration points, not merge instructions.
+- The four-parent main merge `b6681b8c` is outside the 336 PR #160 head positions. It simultaneously incorporates the PR #151 head, PR #160 head and PR #168 head into the pre-merge main base. This is the controlling ancestry fact for later PR/branch reconciliation.
+- PR #151's GitHub status is CLOSED / UNMERGED, but its head is integrated through the octopus merge. PR #168 and PR #160 are both MERGED at that same merge SHA. Do not equate PR metadata state with branch-content reachability.
+- `KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md` and `KEY_OS_INTEGRATION_INVENTORY_RECOVERY_CHECKPOINT_2026-12-13.md` now have prominent historical snapshot notices. `KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md` still requires one: its dated sample audit says later auth/CRM additions are absent from main, which is false after the octopus merge. Preserve it as a bounded historical sample audit; do not delete it or treat it as current inventory.
+- PR #160's full 336-position commit sequence is now classified in §§13.1FC–G4 (with duplicate/legacy numbering to be normalized only after the sequence is complete). No tests, Actions, runtime, browser, database, migrations or deployment were run.
+
+**Next action:** close PR #160's 336-position sequence, then reconcile PR #168's head/commit inventory and PR #151's 717-position history against the four-parent octopus merge and current main. Continue the repository-wide inventory of all PRs, commits, branches, docs and configuration; do not stop at this merge.
