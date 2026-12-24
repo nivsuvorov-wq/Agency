@@ -149,3 +149,10 @@ The 2026-12-24 source re-read confirms the §12 integration status and narrows t
 - The architecture's data-minimization rule remains controlling: do not collect passports, bank statements, income proofs or other highly sensitive documents merely because a developer requests them. A concrete purpose, lawful basis, minimum data, access scope, controller/processor allocation and retention/deletion decision are prerequisites before any such collection.
 
 **Current decision:** attachment upload remains unavailable. Preserve the source as dormant reusable implementation material; do not activate attachment routes, storage, scanner or retention behavior without owner-approved scope, active migration reconciliation and end-to-end security/operations acceptance. No source, migration, storage provider, object or real file was changed or accessed in this review.
+
+
+## Current-main startup-banner status correction — 2026-12-24
+
+The §12 sentence claiming that current Event Core startup still prints `INTERNAL_ONLY, not production approved` is stale. Re-fetched `server.mjs` blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` prints: “employee login, deferred MFA route and CRM handlers mounted; internal product, not production-ready, production use not approved”. The current product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; repository visibility is public.
+
+This correction is limited to the banner/status wording. The attachment boundary in §§12–13 remains unchanged: storage/scanner source exists but is not composed; attachment routes/UI/schema remain deferred; AWS SDK dependencies/provider provisioning are absent; upload remains unavailable; general retention, legal hold, cleanup, export and erasure remain unapproved. No source, dependency, schema, route, storage provider or file was changed.
