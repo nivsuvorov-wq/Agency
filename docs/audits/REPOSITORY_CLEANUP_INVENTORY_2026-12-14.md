@@ -6355,4 +6355,79 @@ Current `main` is a descendant of `b6681b8c`; Compare API `b6681b8c...main` retu
 - `KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md` and `KEY_OS_INTEGRATION_INVENTORY_RECOVERY_CHECKPOINT_2026-12-13.md` now have prominent historical snapshot notices. `KEY_OS_PR_1_151_FIRST_TECHNICAL_RECONCILIATION_2026-12-13.md` still requires one: its dated sample audit says later auth/CRM additions are absent from main, which is false after the octopus merge. Preserve it as a bounded historical sample audit; do not delete it or treat it as current inventory.
 - PR #160's full 336-position commit sequence is now classified in §§13.1FC–G4 (with duplicate/legacy numbering to be normalized only after the sequence is complete). No tests, Actions, runtime, browser, database, migrations or deployment were run.
 
-**Next action:** close PR #160's 336-position sequence, then reconcile PR #168's head/commit inventory and PR #151's 717-position history against the four-parent octopus merge and current main. Continue the repository-wide inventory of all PRs, commits, branches, docs and configuration; do not stop at this merge.
+**Next action (superseded by §13.1G5):** PR #160 is closed at 336/336. PR #168's 43-position sequence is now separately inventoried. Continue with PR #151's 717-position history from the last verified checkpoint (positions 621–630 completed; next 631–640), using the four-parent octopus merge and current main as the comparison baseline.
+
+## 13.1G5. PR #168 commit-level purpose inventory — Phase A A1 real-estate catalogue (2026-12-24)
+
+**PR metadata:** #168, title "Phase A A1: bounded real-estate catalogue foundation"; CLOSED / MERGED; base ref `main`, base SHA `bac11174d2eec0959e57723545c7cd4a2ac797c5`; head ref `integration/pr145-phase-a-extraction-2026-12-13`, head SHA `6f4e7ca89b3f8c6de9993a5ac072925e676ea818`; merge result `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. GitHub reports 14 changed files.
+
+**Compare API:** base `bac11174d2eec0959e57723545c7cd4a2ac797c5` ... head `6f4e7ca89b3f8c6de9993a5ac072925e676ea818`; merge base equals the base SHA; 43 commits ahead, 0 behind. The head is parent 4 of the four-parent octopus merge already documented in §13.1G4. Current main at review: `59b5d840086a2c53e3f293b10b5a5d3a3db79f4d`; it is a descendant of the octopus merge (3,897 ahead, 0 behind).
+
+### Commit-level purpose inventory — all 43 positions
+
+| # | Commit | Parent count | Purpose / source effect | Disposition |
+|---:|---|---:|---|---|
+| 1 | `2d3010c55c4e` | 1 | Adds donor migration `020_real_estate_catalog.sql` for developer, project and property catalogue tables, source/freshness fields, history and command ledger. | **KEEP AS DONOR PROVENANCE — later adapted/renumbered to canonical migration 023.** |
+| 2 | `e872d3881ee8` | 1 | Adds catalogue repository with exact-decimal money and source provenance. | **KEEP — current main repository blob is exact.** |
+| 3 | `f4cbbf23ff2e` | 1 | Adds optimistic concurrency/version columns and database trigger guards to donor migration. | **KEEP — incorporated into canonical migration 023.** |
+| 4 | `c1ac3872da2c` | 1 | Enforces versioned catalogue updates and required fields in repository contract. | **KEEP — integrated/evolved.** |
+| 5 | `17d0ec5a7906` | 1 | Repairs catalogue repository structure and versioned writes. | **KEEP — integrated/evolved.** |
+| 6 | `1f3ab77e0ae9` | 1 | Validates catalogue enums and stable sort order. | **KEEP — integrated/evolved.** |
+| 7 | `7d4e40669458` | 1 | Adds contract tests for exact money and provenance behavior. | **KEEP — test source retained/evolved; NOT_RUN in this review.** |
+| 8 | `9c7d316b3746` | 1 | Empty commit; no changed files. | **NO SOURCE/DOC DELTA — retain history only.** |
+| 9 | `4cb5900670ae` | 1 | Corrects PL/pgSQL function delimiter in donor catalogue migration. | **KEEP — SQL correction carried into canonical migration 023.** |
+| 10 | `bcb230642127` | 1 | Restores clean repository implementation after intermediate repair attempts. | **KEEP — integrated/evolved.** |
+| 11 | `8074bb48dcaa` | 1 | Clears stale price/availability verification timestamps when the corresponding fact becomes null/unknown. | **KEEP — current repository normalizer retains the rule.** |
+| 12 | `d61585581f82` | 1 | Tests stale verification timestamp clearing. | **KEEP — current contract test retained/evolved; NOT_RUN.** |
+| 13 | `5b07e98262a5` | 1 | Synchronizes Phase A extraction decisions into the work branch. | **KEEP AS HISTORICAL DESIGN CHECKPOINT.** |
+| 14 | `46b1a47becd7` | 1 | Records A1 catalogue extraction status in Event Core README. | **KEEP — README provenance; current README needs targeted reconciliation.** |
+| 15 | `22153bb6f245` | 1 | Composes catalogue repository into first-slice CRM runtime. | **KEEP — current runtime composition evolved.** |
+| 16 | `155c2f1ba4ea` | 1 | Exposes scoped catalogue HTTP routes. | **KEEP — current CRM handler evolved and retains catalogue endpoints.** |
+| 17 | `870abad78fe6` | 1 | Adds HTTP tests for catalogue access and mutation boundaries. | **KEEP — tests retained/evolved; NOT_RUN.** |
+| 18 | `8ad5a53bfbf1` | 1 | Adds authenticated catalogue workspace UI. | **KEEP — current Local Admin UI evolved and retains catalogue workspace.** |
+| 19 | `cdcaa0eefe94` | 1 | Requires refreshed source timestamps when catalogue facts change. | **KEEP — current repository retains freshness enforcement.** |
+| 20 | `1115ac545249` | 1 | Wires catalogue navigation, filters and forms. | **KEEP — integrated/evolved UI.** |
+| 21 | `c18bf9dd61d4` | 1 | Adds compact catalogue workspace styling. | **KEEP — integrated/evolved CSS.** |
+| 22 | `2c79fc2a12e6` | 1 | Aligns property-area validation with SQL constraints. | **KEEP — integrated/evolved validation.** |
+| 23 | `5fa5601b1e57` | 1 | Tightens catalogue form validation and authentication-expiry handling. | **KEEP — integrated/evolved UI behavior.** |
+| 24 | `e594487d0b88` | 1 | Updates A1 route/UI progress documentation. | **KEEP AS HISTORICAL CHECKPOINT; reconcile current status later.** |
+| 25 | `a237b0176c5d` | 1 | Records Phase A catalogue extraction checkpoint and domain boundaries. | **KEEP AS HISTORICAL DESIGN CHECKPOINT.** |
+| 26 | `6cfcf255784e` | 1 | Adds positive property-area constraint test. | **KEEP — test retained/evolved; NOT_RUN.** |
+| 27 | `ca3dfec9385a` | 1 | Updates catalogue contract-test count. | **KEEP AS TEST-DOCUMENTATION PROVENANCE.** |
+| 28 | `7c55d8157682` | 1 | Reconciles catalogue README implementation status. | **KEEP — historical README correction; later migration/current-state notice required.** |
+| 29 | `ea7b88aff356` | 1 | Adds PostgreSQL acceptance assertions for catalogue repository, authorization, idempotency, audit and concurrency. | **KEEP — acceptance source retained; NOT_RUN.** |
+| 30 | `60b96f2158e1` | 1 | Adds catalogue assertions to the PostgreSQL acceptance runner. | **KEEP — runner later evolved; NOT_RUN.** |
+| 31 | `2603fa4b7065` | 1 | Bounds catalogue numeric inputs to PostgreSQL precision. | **KEEP — integrated/evolved numeric validation.** |
+| 32 | `7ec7542b3b51` | 1 | Corrects decimal validation regular expression. | **KEEP — current repository retains corrected decimal parsing.** |
+| 33 | `c76c3e8f957f` | 1 | Tests PostgreSQL precision limits for non-money numeric attributes. | **KEEP — test retained/evolved; NOT_RUN.** |
+| 34 | `7d904b5b5547` | 1 | Updates catalogue acceptance coverage inventory. | **KEEP AS HISTORICAL TEST-DOCUMENTATION UPDATE.** |
+| 35 | `f710de0565e8` | 1 | Records prepared PostgreSQL catalogue acceptance. | **KEEP — documentation provenance; do not imply execution.** |
+| 36 | `15de656dfb1a` | 1 | Adds donor `MIGRATION_REGISTRY.md` with an ordered 001–020 list. | **KEEP AS DEFERRED DONOR ARTIFACT — relocated to `sql/deferred/pr168/`; not the current runner allowlist.** |
+| 37 | `544dd433c04b` | 1 | Links the donor migration registry from README. | **KEEP AS HISTORICAL DOC CHANGE; current runner uses JSON manifest.** |
+| 38 | `957eaef61925` | 1 | Records explicit registry in Phase A extraction map. | **KEEP AS HISTORICAL EXTRACTION CHECKPOINT.** |
+| 39 | `aac6370f9a17` | 1 | Updates CRM handler documentation to acknowledge active Event Core composition. | **KEEP — source boundary remains; later current-main docs supersede dated state.** |
+| 40 | `11d0979ccd8c` | 2 | Merges then-current main (`bac11174`) into the Phase A extraction branch; brings the current auth/CRM foundation and current-main documentation into the branch before the final proxy integration. | **KEEP AS BRANCH-SYNC MERGE PROVENANCE — not a merge into main.** |
+| 41 | `3feac55fb81d` | 1 | Adds authenticated catalogue collection/item routes to Local Admin Event Core proxy allowlist. | **KEEP — current proxy evolved and includes catalogue route/method/query allowlist.** |
+| 42 | `78f51ddd84c7` | 1 | Repairs collection-route regular-expression construction. | **KEEP — integrated/evolved route matcher.** |
+| 43 | `6f4e7ca89b3f` | 1 | Tests catalogue proxy routes, query validation, session cookie and CSRF behavior. | **KEEP — current proxy test evolved; NOT_RUN.** |
+
+### Current-main reconciliation
+
+- The PR head's final changed-file list contains 14 paths. At the same path in current main: **3 exact blobs** (`real-estate-catalog-repository.mjs`, `real-estate-catalog-contract.test.mjs`, `real-estate-catalog-postgres-assertions.mjs`) and **9 later blobs** (Event Core README, CRM HTTP/runtime/tests, PostgreSQL runner, Local Admin app/CSS/proxy/tests). The two donor SQL paths were relocated with their original blobs preserved exactly under `sql/deferred/pr168/`: `020_real_estate_catalog.sql` and `MIGRATION_REGISTRY.md`. All 14 PR paths are therefore accounted for; no donor artifact needs deletion.
+- The donor migration filename `020_real_estate_catalog.sql` conflicts with main's existing `020_crm_history_integrity.sql`. Current main resolves this by using canonical `023_real_estate_catalog.sql` (current blob `d85a834704bb060cba9e57fa787198914e629091`), whose header explicitly records that it was renumbered from PR #168's donor 020 and that the canonical migration runner owns the transaction. Current `migrations.manifest.json` explicitly registers `023_real_estate_catalog.sql`. The donor 020 and donor registry remain under `sql/deferred/pr168/`; they are historical provenance, not executable current migrations.
+- Current `real-estate-catalog-repository.mjs` is the exact PR blob. It uses decimal strings for prices (not JavaScript floating-point money), tracks source kind/label/note and independent price/availability verification timestamps, enforces optimistic `expectedVersion`, payload-bound command idempotency, audit writes and manager-only mutations. Active agents and managers can read the allowed catalogue scope; only managers can create/update.
+- Current `crm-http.mjs` composes catalogue routes with explicit `catalog.read` / `catalog.manage` authorization. Current Local Admin proxy has explicit method/query allowlists for catalogue collections/items; the authenticated workspace includes catalogue navigation, filters and forms. These are source-level findings, not browser acceptance.
+- The current Event Core README's opening notice acknowledges the catalogue and manifest-driven migration runner, but its older migration prose still lists the historical 001–020 chain and older subsections contain statements that CRM routes are unmounted. It also says the manifest-driven runner is the only current migration procedure. **KEEP + UPDATE** in the later documentation reconciliation pass: make canonical 023/current route state explicit and label old sections as historical. Do not follow the older manual list as an alternative runner.
+- `sql/deferred/pr168/MIGRATION_REGISTRY.md` still describes donor migration 020 in its original 001–020 sequence. **KEEP AS DEFERRED PROVENANCE;** it is not the active migration registry. The current JSON manifest is authoritative for the candidate runner.
+- `docs/architecture/KEY_OS_PR145_PHASE_A_EXTRACTION_MAP_2026-12-13.md` and `docs/audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md` contain dated pre-merge statements (PR #168 open/draft, A1 not yet extracted, proposed migration sequence). **KEEP + ADD HISTORICAL SNAPSHOT NOTICE / UPDATE STATUS**, not delete; preserve design rationale and donor provenance.
+- Current main contains catalogue unit-contract and PostgreSQL acceptance source. The README says the actual PostgreSQL acceptance result remains unverified until the guarded command runs. No test runner, GitHub Actions, PostgreSQL instance, migration, browser, runtime or deployment was executed in this inventory.
+
+### PR #168 structural summary
+
+- Compare sequence: **43 commits**; **42 one-parent commits** and **one two-parent merge** at position 40. Position 8 is an empty commit. No other empty commit was found.
+- PR merge status: GitHub says MERGED at the four-parent octopus merge `b6681b8c`; PR #168 head is its fourth parent. It is not a second merge instruction.
+- PR-level final diff: 14 paths; all 14 are represented on current main, either exact, evolved, or relocated to the deferred donor area.
+- Canonical implementation decision: **KEEP** catalogue repository, runtime/API composition, Local Admin workspace and proxy routes; **KEEP** donor SQL/registry under deferred provenance; **KEEP + UPDATE** historical docs; do not reintroduce donor migration 020 at the root or run the donor registry.
+- Acceptance remains **NOT_RUN / UNKNOWN** for PostgreSQL and browser. File presence and authored acceptance tests do not establish that migration 023 has been applied to any database or that the catalogue is production-ready.
+
+**Next action:** resume PR #151's 717-position commit history from the last verified checkpoint (positions 621–630 completed; next 631–640), reconcile against the four-parent octopus merge and current main, then continue remaining PRs, branches, documents and configuration objects.
