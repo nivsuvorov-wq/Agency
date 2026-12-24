@@ -930,3 +930,13 @@ No scripts, packages, SQL, manifest, workflow, lockfile, test, database, runtime
 - Acceptance_TESTS is a checklist, not evidence of execution. Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.
 
 No source, route, policy, test, database, worker, provider or deployment changed or was executed.
+
+
+## 46. Candidate evidence outputs and branch manifest provenance — 2026-12-24 (G164)
+
+- BRANCH_MANIFEST.json explicitly describes an October 25/26 historical candidate snapshot; its hashes, INTERNAL_ONLY label and verification fields do not describe current main. It already points to current-main Catalog/Manifest. KEEP unchanged.
+- Dated ADMIN_TEST_OUTPUT, CRM_BUILD_OUTPUT, CRM_TEST_OUTPUT, CRM_TEST_OUTPUT_R01 and TESTS_INDIVIDUAL_FINAL record V46.8 candidate test/build results only. PASS is scoped to the exact candidate snapshot and environment.
+- POSTGRES16_RUNNER_UNIT_TESTS (69/69) and POSTGRES16_SAFETY_TESTS (6/6) are unit/guard evidence only. POSTGRES16_RUNNER_FAIL_CLOSED_CHECK and POSTGRES_ACCEPTANCE_NOT_RUN record refusal without disposable-target consent/connection; no live PostgreSQL acceptance is established.
+- Timeout/retry output files are partial historical logs, not current main failures or passes. Candidate README now states this scope explicitly.
+
+KEEP all manifests and evidence logs; no regeneration, deletion, rerun, archive rebuild, checksum update, test or deployment.
