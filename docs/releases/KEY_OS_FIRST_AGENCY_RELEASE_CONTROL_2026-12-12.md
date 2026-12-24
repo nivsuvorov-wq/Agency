@@ -4448,3 +4448,20 @@ G176 boundary: this checkpoint refreshes the synchronization baseline; it does n
 | Next active item | BRANCH-SYNC-01 remains active: reconstruct #209's intended non-duplicated donor changes on current main, preserve original #209 head, then reconcile #192 and #180. Do not start RC-0.3. |
 
 G177 confirms that the G176 document updates changed only documentation and did not reduce the divergence of any open candidate. Repository synchronization remains incomplete.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G178: BRANCH-SYNC-01 / PR #209 donor reconstruction)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. |
+| Main baseline | `7c2f6d72d489880d8a8ff596f57f7aa6fecc5e59`. This was the exact main SHA used as the reconciliation branch parent and PR #210 base. |
+| Original PR #209 | Preserved unchanged: still open Draft, head `39092d3fe46b01df102567e5f7e288f722eb6015`, base SHA `97e1389072b29b454dd03606bc438c1714fdd5f4`. Its five duplicate exported catalogue repository declarations remain a hard blocker; raw #209 is not mergeable as a donor. |
+| Reconstructed candidate | Created `reconcile/pr209-approved-read-projections-2026-12-25` from the exact current-main baseline. Opened Draft PR **#210** to main: https://github.com/nivsuvorov-wq/Agency/pull/210. Head SHA `44f249aed1c4523294d163616566268bf2f56408`; 9 commits from main (7 reconciliation commits plus the 2 subsequent policy/test completions), 7 changed paths. PR #210 is not merged and is not release acceptance. |
+| Reconstructed scope | Current-main based, bounded changes: role-specific named lead-read checks for lead list/detail, Buyer Matching GET and agent-only contact detail; fail-closed missing/denied policy with 503 preserved; Buyer Matching requirement/shortlist SQL and suggestion response projection; removal of internal actor IDs from catalogue read projections while preserving contact fields and optimistic version; task read projection narrowed to fields consumed by current first-slice UI; regression tests added for policy and projection behavior. |
+| Exclusions and preservation | The duplicated catalogue repository body from raw #209 was not copied. No manager contact permission was added. Original #209 head and all pre-existing refs remain untouched. Only the new reconciliation branch and PR #210 were created. |
+| Static review | Compared the seven-file candidate diff against current main, inspected raw #209 patches for the relevant routes, and checked the current Local Admin UI contract: task list consumes id/title/status/priority/due_at; Buyer Matching uses shortlist item id/status and suggestion id/project/unit/developer/city/price/currency/matchingV2; catalogue edit forms use version and ordinary business fields, not actor IDs. This is static compatibility review, not runtime proof. |
+| Verification boundary | No tests, Node/npm, GitHub Actions, database, migrations, runtime, browser, provider or deployment were executed. PR #210 was opened as Draft only; no merge, close, force-push or deletion. GitHub reported mergeable=false at creation; do not infer merge readiness. |
+| Next active item | Continue BRANCH-SYNC-01 with PR #192 Buyer Matching hardening as a separate current-main donor. Preserve #192's original head; inspect its 8 changed files and exact commits, identify unique changes already present in main, then rebuild only non-duplicated and owner-approved deltas. Do not start RC-0.3 or the dependent AP-01 chain yet. |
+
+G178 advances the branch-reconciliation phase by producing a reviewable current-main candidate for the non-duplicated PR #209 changes. It does not synchronize all branches, accept the candidate, or complete repository/product readiness.
