@@ -3885,3 +3885,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G150; Release Control remains authoritative. |
 | Next action | Continue §3C with remaining architecture domains (finance, files/attachments, marketing attribution, real-estate/deal/showing contracts, import donor artifacts and long-range WP drafts), then reconcile the audit directory. |
 | Explicitly not authorized | No feature expansion, contact identity cutover, permission changes, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G151: finance, attachments and marketing architecture domains reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G151: seven architecture documents reviewed across Finance, files/attachments and Marketing Attribution/Directory. |
+| Finance boundary | Finance UI/BFF/Event Core audit's current-main correction is controlling: no Finance routes, BFF allowlist, runtime composition or Finance workspace are present on main. Finance source/schema primitives remain unmounted; CFO Cockpit is an isolated local prototype not connected to the Event Core ledger; compensation/payout is policy, not operational workflow. Unified Finance plan already contains this current-main correction; keep. |
+| Attachments boundary | Architecture document's current-main corrections remain consistent: upload unavailable; attachment schema/routes/UI/storage/scanner are not wired into first-slice runtime; active manifest 001–025 does not include deferred attachment migrations; S3 SDK dependencies/provider provisioning are absent; general retention/legal hold/orphan cleanup/export/erasure are not approved. Preserve dormant source; no activation. |
+| Marketing boundary | Attribution Engine remains design-only/not mounted; no accepted campaign→lead→reconciled commission receipt→ROMI workflow. Query engine remains specification-only; CAC/ROAS/ROMI and contribution metrics lack approved agency revenue, cost-scope, attribution, maturity, FX/refund/credit and causal methodology. Marketing Directory Data Model and Review Workflow lacked a current product-status note; added PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY clarification and reiterated that taxonomy, permissions, persistence, review writes and migrations are not approved. Commits `4715cb8e8baac2f24db61d0f83ea2aaded70ae28` and `3242d95f6835a7de20080ad0ca3f296031686d31`; both fetched back and verified. |
+| Kept unchanged | Finance UI/BFF audit, unified Finance domain plan, files/attachments architecture, Marketing Attribution Engine and Query Engine. Their current-main corrections are already explicit and align with the Catalog/Manifest. |
+| Disposition | UPDATE two marketing draft status notes; KEEP the other five architecture documents and their current-main boundaries. No finance calculation, ledger, campaign metric, taxonomy, review permission, attachment route, storage provider, retention policy, schema, migration, source, UI or runtime changed. No tests/Actions/DB/browser/deployment run. |
+| Updated inventory | §13.1G151; Release Control remains authoritative. |
+| Next action | Continue §3C with real-estate/deal/showing contracts, migration/dependency maps, import/donor artifacts and long-range WP drafts; then move to the remaining architecture files and audit directory. |
+| Explicitly not authorized | No Finance integration, attachment activation, marketing attribution or directory writes, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
