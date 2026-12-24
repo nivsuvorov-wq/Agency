@@ -6855,7 +6855,7 @@ Compare base/head: **15 commits ahead, 0 behind**, merge base equals the base SH
 
 **Next action:** inspect PR #25, then PR #29, against current main. Preserve the verified one-agency lead scope and 401/403/503 contract as comparison baselines.
 
-## 13.1G12. Closed-unmerged PR #24 commit-level purpose inventory — 15/15 commits; authentication dependency outage semantics and CI/archive repair (2026-12-24)
+## 13.1G12A. Supplementary per-commit matrix for PR #24 — 15/15 commits (2026-12-24)
 
 **PR:** #24, CLOSED / UNMERGED (`merged_at=null`), title “Distinguish auth dependency outages from invalid sessions”; 15 commits, 7 final changed paths. The non-null `merge_commit_sha` field in a closed/unmerged PR record is not proof of merge. All 15 commits have exactly one parent.
 
@@ -6894,6 +6894,45 @@ Compare base/head: **15 commits ahead, 0 behind**, merge base equals the base SH
 
 **Batch result:** PR #24 is CLOSED / UNMERGED; preserve its 401-versus-503 correction and test/CI intent as historical provenance because the behavior and evolved workflow are present on current main. Do not treat its non-null `merge_commit_sha` field as a merge, do not retain the transient position-4 test expectation, and do not restore the temporary privileged archive-rebuild workflow.
 
-**Cross-control reconciliation:** PR #151 positions 691–700 remain unclassified in that PR's local sequence, as stated by §13.1G11. The later Release Control checkpoints record the closed-unmerged structural pass and explicitly select PR #24, then PR #25 and PR #29, as the active sequence. This section supersedes the inventory's immediate “next chronological action” pointer to PR #151 691–700; retain that range as pending and return to it after the active closed-unmerged PR sequence.
+**Cross-control reconciliation:** PR #151 positions 691–700 remain unclassified in that PR's local sequence, as stated by §13.1G11. The later Release Control checkpoints record the closed-unmerged structural pass and explicitly select PR #24, then PR #25 and PR #29, as the active sequence. This section supersedes the inventory's immediate “next chronological action” pointer to PR #151 691–700; retain that range as pending and return to it after the active closed-unmerged PR sequence. PR #25 was subsequently completed in the latest Release Control checkpoint and is now separately inventoried in §13.1G13.
 
-**Next chronological action:** classify PR #25's exact commit sequence, then PR #29, in accordance with the latest Release Control checkpoint. After those PRs, resume PR #151 at positions 691–700 and continue the remaining repository-wide objects.
+**Next chronological action:** classify PR #29, in accordance with the latest Release Control checkpoint. After PR #29, resume PR #151 at positions 691–700 and continue the remaining repository-wide objects.
+
+## 13.1G13. Closed-unmerged PR #25 commit-level purpose inventory — 9 positions; two-agent lead isolation acceptance and temporary archive regeneration (2026-12-24)
+
+**PR:** #25, “Add PostgreSQL acceptance for two-agent lead isolation”, CLOSED / DRAFT / UNMERGED (`merged_at=null`); 9 commits, 4 final changed paths. Head `75af09a0d742d9f550614971ebb586385838dcab`. Base was PR #24 branch `fix/auth-store-outage-status-v1` at intermediate commit `3fb2e5cf5bbc`. Position 6 is a two-parent merge; the other eight commits have one parent.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 1 | `32c1660df591` | Adds PostgreSQL 16 acceptance for two active agents, one shared contact, two assigned leads and one unassigned lead. Each agent must list only its own lead, must not fetch the other agent's lead by guessed UUID, must not see the unassigned lead, and must still fetch its own lead. | `server/tests/postgres-acceptance.mjs` has a later blob. Current DB acceptance has evolved shared-contact/two-agent lead checks, but not this exact unassigned-lead fixture. | **KEEP — lead-isolation test intent partly evolved into current DB acceptance; unassigned DB case not retained.** |
+| 2 | `5bcea6fe5a9c` | Fixes the unassigned fixture to use empty legacy `responsible_id` plus null `responsible_user_id`, satisfying the existing legacy constraint without assigning the lead. | The corresponding PR-specific unassigned fixture is absent from current main's DB acceptance file. | **KEEP AS TEST-FIX PROVENANCE; final fixture not retained.** |
+| 3 | `6d0a1fb38f8c` | Exact duplicate of PR #24 position 13: temporary branch-scoped archive-rebuild helper with `contents: write`. | Removed by PR #24 position 15 and not present in current main. | **DUPLICATE HISTORY — do not count as a new PR #25 capability; do not restore.** |
+| 4 | `9d8d00ccef75` | Exact duplicate of PR #24 position 14: regenerates the branch normalized ZIP and sidecar, digest `927e5f4d...`. | Branch artifact only; current main retains different archive/sidecar blobs and digest. | **DUPLICATE ARTIFACT HISTORY — do not adopt.** |
+| 5 | `fdb8e59dadf2` | Exact duplicate of PR #24 position 15: removes the one-time auth-fix archive-rebuild helper. | Current workflow is later/evolved and has no helper. | **DUPLICATE HISTORY — cleanup retained; no new PR #25 source behavior.** |
+| 6 | `faa9e393228f` | Two-parent merge of refreshed PR #24 head `fdb8e59dadf2` and the lead-scope test branch at `5bcea6fe5a9c`. | Merge commit changes the PostgreSQL acceptance file; current main has a later blob. | **KEEP AS MERGE PROVENANCE — not an independent product feature.** |
+| 7 | `7b06e84862c7` | Adds a second one-time branch-specific `contents: write` archive-rebuild helper for `test/lead-scope-postgres-acceptance-v1`. | Removed by position 9; current main workflow is read-only and has no helper. | **TEMPORARY PRIVILEGED CI — do not restore.** |
+| 8 | `12f481fe7ac6` | Regenerates the PR branch normalized ZIP and sidecar; sidecar declares digest `4eb20267...`. | Branch artifact only; current main has different later blobs and retains its own archive provenance. | **KEEP AS BRANCH ARTIFACT PROVENANCE ONLY; do not adopt.** |
+| 9 | `75af09a0d742` | Removes the temporary lead-scope archive-rebuild helper. | Current workflow is later/evolved and contains no branch-scoped rebuild helper. | **KEEP — final branch cleanup; no privileged helper in final PR state.** |
+
+### Current-main reconciliation
+
+- The PR sequence has nine positions: positions 1–5 and 7–9 have one parent; position 6 is a two-parent merge. All nine commit-result blobs are different from current-main blobs for their changed paths. No exact blob match.
+- PR #25's final four changed paths are the source-tree workflow, Event Core `tests/postgres-acceptance.mjs`, normalized ZIP and SHA-256 sidecar. All four paths exist on current main with later blobs.
+- Current `lead-scope-repository.mjs` binds agent list/read queries to the trusted `principal.userId`; the manager list/read methods intentionally have no assignment predicate and expose the agency-wide lead queue, including unassigned leads. This is a one-agency scope, not proof of multi-agency tenant isolation.
+- Current `server/tests/postgres-acceptance.mjs` contains an evolved `assertContactScope` scenario: two agents share one contact through separate assigned leads, a third agent with no assigned lead cannot read that contact, agent A cannot fetch agent B's lead, and the manager can read/list both assigned leads. It does **not** create an unassigned lead fixture or prove manager visibility of an unassigned row in PostgreSQL acceptance.
+- Current `lead-scope-repository.test.mjs` has unit-level coverage that a manager query can return a simulated unassigned lead and has separate two-agent query-scope assertions. This is mocked repository testing, not PostgreSQL acceptance.
+- Therefore the PR #25 unassigned-lead PostgreSQL acceptance was **not retained as the same DB test**. Current source SQL and unit test support manager visibility of unassigned leads, but the live-database acceptance case remains a coverage gap. Do not repeat the earlier overstatement that current PostgreSQL acceptance contains the exact PR #25 `assertLeadScopeIsolation` scenario.
+- The current root workflow has an Event Core PostgreSQL 16 acceptance job invoking `npm run test:postgres:safe`; this establishes configured CI coverage, not a successful run in this review. No Actions or tests were run.
+- Positions 3–5 duplicate PR #24 positions 13–15 and must not be counted twice as unique implementation changes. Positions 7–9 are a separate temporary helper / branch archive regeneration / helper removal cycle. Neither branch ZIP nor sidecar is current-main provenance.
+
+**Acceptance boundary:** static PR metadata, 9-commit parent graph/diffs, final changed-file list, current-main lead-scope source, PostgreSQL acceptance source, unit tests and workflow comparison only. No tests, Actions, package installation, database, migrations, runtime, browser, deployment or binary archive extraction was performed. No source, SQL, manifest, config, workflow, PR, branch or ref was changed.
+
+**Batch result:** PR #25 is CLOSED / UNMERGED. Keep its lead-isolation acceptance intent as provenance and recognize that current main contains evolved two-agent/shared-contact DB coverage, but the PR's explicit unassigned-lead DB fixture is absent. The manager unassigned-lead behavior is represented in repository SQL and mocked unit tests only. Do not port duplicate commits, branch ZIPs or temporary write-enabled workflow helpers.
+
+**Cross-control correction:** the previous Release Control checkpoint said current PostgreSQL acceptance retained an evolved `assertLeadScopeIsolation` with an unassigned lead. Direct inspection of current `postgres-acceptance.mjs` does not support that claim. The actual DB-backed test is `assertContactScope`, which covers two assigned leads/shared contact and a third agent with no lead; the unassigned manager case is only mocked in `lead-scope-repository.test.mjs`. This is a coverage qualification, not evidence that the source manager query excludes unassigned leads.
+
+**Next chronological action:** continue with PR #29, as directed by the latest Release Control checkpoint. After PR #29, resume PR #151 at positions 691–700 and continue the remaining repository-wide objects.
+
+### Mainline housekeeping commit recorded during this session
+
+Commit `5b3a13756b9f3c6ac0e1aa82886405ccfaa23324` (`docs(inventory): checkpoint write access`) appends one trailing blank line to this inventory file only. It has no semantic or source effect. **KEEP as formatting-only documentation maintenance;** record it in the later mainline commit census. It was created while recovering the authorized documentation write path and is not part of PR #24 or PR #25.
