@@ -22,6 +22,7 @@ function fakePool() {
       if (sql.includes('FROM key_contacts AS c')) return { rows: [] };
       if (sql.includes('FROM key_users') && sql.includes("role='agent'")) return { rows: [{ id: 'd8b0d1e2-1234-4234-9234-123456789abc', display_name: 'Agent One', email: 'agent@example.test' }] };
       if (sql.includes('FROM key_tasks AS t') && sql.includes('JOIN key_leads')) return { rows: [] };
+      if (sql.includes('FROM key_calendar_events e')) return { rows: [] };
       throw new Error('unexpected_pool_query');
     },
     async connect() {
@@ -237,5 +238,20 @@ test('actual Node HTTP boundary denies manager task status and rejects bad CSRF 
     });
     assert.equal(response.status, 403);
     assert.equal(agentPool.calls.some(x => x.kind === 'client' && x.sql.includes('UPDATE key_tasks')), false);
+  });
+});
+
+
+test('composed CRM runtime mounts the calendar repository behind the authenticated HTTP boundary', async () => {
+  const pool = fakePool();
+  const crm = createFirstSliceCrmRuntime({ pool, authRuntime: authRuntime('agent') });
+  await withServer({ crmHandler: crm.handleCrmRequest }, async baseUrl => {
+    const response = await fetch(baseUrl + '/api/crm/calendar/events?from=2026-12-14T00%3A00%3A00.000Z&to=2026-12-21T00%3A00%3A00.000Z', {
+      headers: { origin }
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { items: [] });
+    assert.ok(pool.calls.some(call => call.kind === 'pool' && call.sql.includes('FROM key_calendar_events e')),
+      'calendar request must reach the composed calendar repository');
   });
 });
