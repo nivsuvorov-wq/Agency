@@ -4002,3 +4002,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G155; Release Control remains authoritative. |
 | Next action | Continue the remaining audit-directory semantic pass: PR/branch inventory and cleanup chronology, route/role/security audits, top-level repository structure and any stale current-state claims. Then complete a cross-directory consistency check of the architecture/audit counts and ensure Release Control G152–G155 is the latest contiguous work log. |
 | Explicitly not authorized | No migration, tests/Actions, PostgreSQL, runtime/browser, deployment, PR/branch/ref manipulation, deletions, source changes or policy changes. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (G157: lead lifecycle and post-show follow-up current-main boundary reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G157: corrected the lifecycle command contract's obsolete assignment-route claim; separated current generic interaction/follow-up from branch-only showing/no-show flows; clarified request-data and showing-feedback release status. |
+| Assignment | Migration 017 is active and supplies shared lead version/history/idempotency schema. Manager GET/POST assignment route is mounted in Event Core and allowlisted in Local Admin BFF. The older §13 statement that assignment lacks an HTTP route is superseded. |
+| Lead lifecycle | No dedicated lead status-transition route or UI exists on current main. Manual create accepts an initial legacy status allowlist; descriptive lead PATCH does not mutate status. Owner-approved lifecycle dimensions remain a business contract, not an accepted transition graph/command. |
+| Post-show | Current main exposes generic lead interaction + next-task command, but not calendarEventId or showing-event verification. Calendar/showing/no-show recontact routes are absent; 035/036 remain deferred. The showing-feedback repository is source-only/not composed. CRM interaction writes audit but no workflow outbox; no general dispatcher is active. Branch-specific held-showing/no-show/recontact flows are NOT_CURRENT_MAIN / NOT_ACCEPTED. |
+| Buyer request | Purchase-only scope is owner-confirmed. Request type/details schema and provider mapping remain design-only. Historical INTERNAL_ONLY labels are clarified as dated snapshots; current product status remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
+| Updated documents | Lead Lifecycle Command Contract b7c28b9accc71f657357ac65b8ca80516a98d147; Post-Show Follow-Up Audit bf5a1099f284779197a06b6dabfda8dc187a2e2e; Buyer Request Data Contract aadffe4d7fdd29a8aff7fa49a7b1412205051a51; Showing Feedback Contract 3f71b3f5bbf681ca337667400c85b5d787d5548d. |
+| Updated inventory/status | Inventory §13.1G157 pending read-back; Repository Status §39 pending read-back. |
+| Acceptance boundary | Static source/document review only. No tests/Actions, PostgreSQL, migration, runtime, browser, worker, scheduler or deployment was run. |
+| Next action | Continue the audit-directory semantic pass: PR/branch inventory and cleanup chronology, route/role/security audits, top-level repository structure and stale current-state claims; then cross-check architecture/audit counts and reconcile the non-monotonic Release Control checkpoint sequence. |
+| Explicitly not authorized | No lead lifecycle implementation, calendar/showing/no-show workflow, outbox/worker activation, schema/permission change, tests/Actions, database/migration/runtime/browser/deployment, PR/branch/ref manipulation or deletion. **RC-0.3 remains DEFERRED BY OWNER.** |
