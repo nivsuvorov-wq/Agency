@@ -380,3 +380,8 @@ The earlier gap list in this section has been superseded by merged PR #35. The c
 5. The candidate acceptance uses disposable PostgreSQL and synthetic records. It is not production deployment or production security certification.
 
 **Status correction:** task read visibility and shared-contact two-agent/two-lead isolation are implemented in the candidate and were covered by merged PR #35. Do not describe these specific read-scope rules as outstanding. Do not infer that lead assignment, task handoff, manager task access, or production route wiring is implemented.
+
+
+## Current-main implementation reconciliation — 2026-12-24
+
+The historical “not implemented / not approved” bullets above describe the 2026-10-31 draft baseline and must not be read as the current implementation state. Current main includes migration 017 in active manifest 001–025, assignment version/history/command-receipt tables, `lead-assignment-repository.mjs` composed in `first-slice-crm-runtime.mjs`, and the CRM HTTP assignment route plus Local Admin BFF allowlist. The command writes `responsible_user_id`, assignment history, command receipt and audit; it does not write the legacy `responsible_id` field or a workflow outbox event. This source wiring does not prove runtime, PostgreSQL, browser or production security acceptance. External compatibility of legacy `responsible_id` remains OPEN under Issue #45; preserve it unchanged. Task-recipient eligibility and manager per-task handoff policy must be taken from current Release Control/decision records, not inferred from this draft. Repository PUBLIC; product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
