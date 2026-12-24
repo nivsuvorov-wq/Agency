@@ -9873,3 +9873,15 @@ No Actions, Node/npm, install, Docker, PostgreSQL, test, runtime, browser, secre
 - Passport received a G160 clarification preventing source-presence statements for calendar/showing, deal lifecycle, Finance and CFO Cockpit from being interpreted as operational availability.
 - Disposition: KEEP root docs and index; UPDATE Passport clarification only. No file deletion, code, test, workflow, runtime or deployment change.
 
+
+
+## 13.1G161 — Spikes, release snapshots and archive provenance (2026-12-24)
+
+- Exact current tree counts: releases/internal = 12 files; spikes = 36 files across four packages; archive = 29 files. Keep all.
+- releases/internal contains dated candidate ZIPs and SHA-256 sidecars consumed by root source-tree CI. No archive/checksum refresh or deletion; release-path edits trigger root CI, and the known Event Core lockfile sidecar mismatch remains unresolved.
+- Four spike packages (contact identity, first CRM cycle, lead assignment, PostgreSQL session resolver) remain isolated proofs/proposals. Their tests/SQL are not current production migrations or runtime acceptance. Current-main assignment, interaction/follow-up and login/session source are separate canonical implementations; do not infer wholesale promotion of the spikes. Contact identity remains partial/inconsistent.
+- The first-CRM-cycle authorization audit's old unmounted-handler/no-route claims are dated PR #55 branch findings; G161 adds current-main route/status precedence while preserving open policy gaps.
+- archive/ci-bootstrap contains historical inactive workflows/scripts/patches; archive/audit-packages and reference/skills ZIPs remain provenance. No ZIP was unpacked or executed.
+- INTERNAL_ONLY labels in spike docs describe isolated proof scope, not repository visibility (PUBLIC) or product status (INTERNAL_PRODUCT / NOT_PRODUCTION_READY).
+- Disposition: KEEP all 12 release files, 36 spike files and 29 archive files; UPDATE status addenda only. No merge, delete, runtime promotion, test, Actions, database or deployment.
+
