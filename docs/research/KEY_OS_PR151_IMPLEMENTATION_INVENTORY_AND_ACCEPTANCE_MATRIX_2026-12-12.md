@@ -479,3 +479,9 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **ACCEPTANCE NOT RUN:** tests, CI, runtime role scenarios, PostgreSQL and browser acceptance remain NOT_RUN. Source verification is not deployment acceptance.
 
 This section supersedes the earlier `NOT_VERIFIED` note about the action-policy grant configuration; the grant map is now statically confirmed in source, while runtime acceptance remains open.
+
+## 12. Live PR metadata recheck — 2026-12-24
+
+The dated counts in this document are historical snapshots, not current PR metadata. GitHub now reports PR #151 as **CLOSED / NOT MERGED** with 717 commits, 141 changed files, 15,808 additions and 317 deletions; reviewed HEAD remains `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, based on `feature/key-os-twenty-workspace-foundation`. Earlier snapshots in this document recorded 88/443 and later 139/694. Do not compare those counts as though they describe one unchanged PR state.
+
+This PR-level inventory is an acceptance-matrix artifact, not the live execution control for the complete repository. Full reconciliation of all commits, documents, branches and current-main dispositions continues under `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` §3C. The current metadata does not establish that the PR was merged or that any of its capabilities passed runtime acceptance.
