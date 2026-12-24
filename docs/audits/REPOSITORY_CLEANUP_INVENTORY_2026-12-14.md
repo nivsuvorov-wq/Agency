@@ -5437,3 +5437,35 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 671–680 classified. Keep the optional-evidence business rule and developer-handoff wording; keep candidate UI/test changes as donor material; defer migration 060 and its PostgreSQL acceptance; correct stale PR status claims using live metadata.
 
 **Next chronological action:** inventory global PR #151 positions 681–690 from the exact ordered ancestry after 5e87b671, then continue sequentially through 717.
+
+
+## 13.1FI. Global PR #151 commit positions 671–680 — no-file signing acceptance, optional evidence and handoff documentation
+
+**Inventory basis:** Compare API page 67, positions 671–680; reviewed all ten diffs and compared them with current-main deal lifecycle repository/tests, deferred migrations 056/060, CRM HTTP handler, Local Admin UI, signed-contract design and PR-level implementation inventory.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 671 | f782824 | Changes PostgreSQL deal assertion so pending-review but technically clean evidence can be attached to a signed event, and adds a no-file signed confirmation case. | **KEEP AS DONOR ACCEPTANCE CHANGE; NOT IN CURRENT MAIN.** Current deal-postgres-assertions.mjs has no attachment/evidence cases. This is the correct business behavior, but the test must be brought in only with the deferred schema/acceptance harness. |
+| 672 | d5a2812 | Adds migrations 056 and 060 (alongside 034/058/059) to PostgreSQL acceptance setup. | **DEFER / NOT IN CURRENT MAIN.** Current postgres-acceptance.mjs has no attachment migration setup. Migrations 056/060 remain under sql/deferred/pr151 and are not in the active manifest. |
+| 673 | 59af6fa | Simplifies deal signing UI: manager may confirm signed milestone without an attachment; if supplied, any available clean attachment may be selected; copy says internal review is optional and not legal review. | **KEEP AS CANDIDATE UI / NOT IN MAIN.** Current Local Admin app has no deal attachment panel or signed-contract evidence selector. The product behavior is correct and aligns with the owner decision. |
+| 674 | 6e32ae0 | Adjusts PostgreSQL assertion to keep pending-review evidence optional and reuse it for signing without requiring approval. | **KEEP AS DONOR TEST FOLLOW-UP; NOT IN CURRENT MAIN.** Current deal-postgres-assertions.mjs does not contain this scenario; no PostgreSQL acceptance was run. |
+| 675 | ca4950f | Adds migration 060 to replace mandatory evidence constraint with signed_at-only requirement and nullable optional evidence reference. | **KEEP AS DEFERRED MIGRATION / NOT ACTIVE.** Current main contains 060 under sql/deferred/pr151. It supersedes 056's mandatory-evidence constraint when an approved migration sequence is eventually designed; it is not in the active manifest and was not applied. |
+| 676 | e0e849b | Updates signed-contract design: signed_at mandatory, evidence optional; supplied evidence must be same-deal, clean/available/integrity-verified; manager review is not a gate. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current design document contains the optional-evidence rule and superseding developer-handoff decision. |
+| 677 | e8d34e4 | Corrects PR implementation inventory to describe optional evidence and no manager-review gate; identifies secure file handling as conditional on agency retention need. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current PR-level inventory contains these corrected statements. |
+| 678 | 5437f7d | Changes upload UI copy from generic “send for review” to “check security,” clarifying technical checks are not legal approval. | **KEEP AS DONOR UI COPY / NOT IN MAIN.** Current Local Admin has no deal attachment panel. The distinction is correct if this UI is later integrated. |
+| 679 | b93eab8 | Adds superseding owner decision to signed-contract design: developer legal team owns legal process; manager confirmation is a commercial milestone; optional evidence; review_status not a gate. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current design document contains the superseding decision and implementation reconciliation. |
+| 680 | 5e87b67 | Adds implementation addendum to PR inventory for optional signed-contract evidence and no-file signing, with tests/migrations still unaccepted. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current PR-level inventory records optional evidence and no-file signing, while retaining the NOT_RUN boundary. |
+
+### Current-main reconciliation
+
+- The owner-approved policy is now consistent across the current-main roadmap, canonical attachment architecture, signed-contract design and PR-level inventory: manager-only confirmation requires a valid signed date; attachment evidence is optional; if supplied it must be same-deal, available, malware-clean and SHA-256 verified; manager review is not a gate.
+- Current main deal-lifecycle repository already implements optional evidence and the repository unit test allows no-file signing. This source is not equivalent to a working end-to-end feature: current crm-http has no lifecycle route, Local Admin has no deal attachment/signing UI, and schema migrations 056/060 are deferred.
+- The donor PostgreSQL changes at 671/672/674 are not present in current main's deal-postgres-assertions or postgres-acceptance harness. Do not claim PostgreSQL acceptance or activate migrations as part of this inventory.
+- Migration 060 is the forward correction to migration 056's historical mandatory-evidence constraint. Both remain deferred under PR #151; no database was changed.
+- Position 661's claim that S3 runtime wiring is active applies to the PR head, not current main. Current main still has the S3 factory without server wiring, AWS SDK dependencies/lockfile entries, complete sample configuration or provisioned provider.
+- The optional evidence policy corrects the earlier donor commits that required manager approval. Keep the superseding policy and preserve earlier contradictory commits as historical records, not as active requirements.
+- No tests, Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** positions 671–680 classified. Keep optional evidence/no-file signing policy and documents already present in main; retain migration/acceptance/UI work as donor-only or deferred; do not activate 056/060 or claim route/UI/PostgreSQL acceptance. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 681–690 from Compare API page 68.
