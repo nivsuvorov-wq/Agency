@@ -358,3 +358,39 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 Snapshot note: this file retains the historical 231-ref / 196-PR capture at main `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`. The live reconciliation supersedes those counts: 233 branch refs and 199 PR records (13 open, 139 merged, 47 closed-unmerged), fully paginated across four branch pages and two PR search pages. PR #207 and #209 account for the two post-snapshot branch refs; PR #208 reused the existing #205 branch. No branch refs were deleted.
 
 Deletion candidates are not an active task queue and are not authorized for removal. The 22 backup checkpoints, 4 behind-only unassociated refs, 15 divergent unassociated refs and merged-PR head refs remain preserved. Revisit only when a supported branch-delete operation is available and the owner authorizes the exact refs.
+
+
+## Live revalidation — 2026-12-24 after PR #80 inventory checkpoint
+
+**Current main:** `832992b1daa5bb91834abcac52c6adb599672220` at the compare baseline; a subsequent documentation-only Release Control checkpoint advanced main to `0701b0b23c1d860b83f49dd2ec75b39824e7186c`. All 233 branch names in this inventory remain present; no branch was added or removed. Apart from main, recorded branch heads remain unchanged.
+
+**Current Compare API results against the compare baseline (ahead / behind):**
+
+| Branch | Ahead | Behind | Disposition |
+|---|---:|---:|---|
+| `architecture/canonical-source-mapping-main-2026-10-31` | 27 | 7384 | Divergent; keep source/design evidence, reject wholesale replacement. |
+| `chore/repair-event-core-server-lockfile` | 1 | 4733 | Divergent; privileged branch-only workflow, no lockfile change; blocked. |
+| `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | 4 | 7366 | Divergent; documentation donor. |
+| `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | 6 | 7363 | Divergent; overlapping later documentation donor. |
+| `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | 5 | 7306 | Divergent; preflight already represented in evolved main. |
+| `feature/key-os-developer-handoff-v1` | 6 | 4742 | Divergent; deferred donor, migration 061 not registered. |
+| `feature/key-os-workflow-step-persistence-rebased` | 4 | 5526 | Divergent; deferred workflow-engine donor, migration 044 not registered. |
+| `finance/cfo-cockpit-ui-v5-2026-11-01` | 5 | 7292 | Divergent; separate historical finance UI donor. |
+| `finance/cfo-movement-evidence-gate-2026-11-01` | 1 | 7283 | Divergent; finance-control donor, requires current-source reconciliation. |
+| `fix/contact-identity-warning-no-auto-merge-2026-10-31` | 8 | 7370 | Divergent; manual-review donor; migration 010 collides with active history. |
+| `fix/interaction-command-lead-owner-scope-2026-10-31` | 2 | 7362 | Divergent; owner-scope invariant already represented in main. |
+| `integration/pr145-phase-a-a1-catalogue-2026-12-13` | 3 | 7191 | Divergent; static review evidence only. |
+| `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | 2 | 7180 | Divergent; duplicate review blob. |
+| `ops/rebuild-normalized-archive-v1` | 31 | 7380 | Divergent; archive/session provenance, do not restore artifacts/workflows. |
+| `security/voice-proxy-boundary-2026-10-31` | 33 | 7384 | Divergent; proxy guard already in main; archived privileged workflows remain archived. |
+| `spike/opaque-session-proof-v3` | 10 | 7380 | Divergent; older isolated session spike, superseded by evolved main spike. |
+| `spike/postgres-trusted-session-resolver` | 9 | 7380 | Divergent; alternative non-production resolver spike. |
+| `docs/reconcile-key-os-policy-implementation-2026-10-31` | 0 | 7370 | Ancestor-only; provenance pointer. |
+| `docs/record-http-acceptance-and-password-policy-review-2026-11-01` | 0 | 7297 | Ancestor-only; provenance pointer. |
+| `feature/key-os-phase2-won-milestone-ui` | 0 | 1855 | Ancestor-only; provenance pointer. |
+| `feature/key-os-twenty-workspace-foundation` | 0 | 5415 | Ancestor-only; provenance pointer. |
+| `integration/pr-1-151-preservation-2026-12-13` | 0 | 7093 | Ancestor-only; provenance pointer. |
+
+The 22 `backup/*` refs remain ancestor-only (19 unique head SHAs; no unique commits ahead of main). These refs and all other non-PR-head refs remain preserved. The comparison baseline is explicitly recorded above; do not treat these behind counts as a live measurement after further main advancement.
+
+**Disposition:** no branch/ref changes or deletions. The branch-level security and content findings are recorded in §13.14 of the repository cleanup inventory.
