@@ -1,8 +1,20 @@
 # Changelog
 
-> **Current status (2026-12-24):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Historical visibility labels and file counts below describe earlier snapshots only. The current tree snapshot is 917 tracked files (559 candidate, 252 docs, 30 archive, 36 spikes, 12 internal release files); see the current source manifest and Repository Cleanup Inventory for authoritative counts.
+> **Current status (2026-12-24):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not grant production approval or authorize real client data. Current inventory snapshot: 917 tracked files; see the current source manifest and Release Control for authoritative counts and work status.
 
-## Unreleased
+## 2026-12-24 — Repository inventory and status reconciliation
+
+- Continued the repository-wide §3C inventory through checkpoints G135–G141: archive provenance, internal release snapshots and checksums, isolated spike clusters, seven active workflow definitions, package/configuration surfaces, governance documents and public repository metadata.
+- Reconciled the candidate workspace README with current main: Event Core is the canonical CRM backend/API/persistence owner; Local Admin is UI/BFF-only; source-level composition is not production readiness.
+- Reconciled current public repository visibility with the internal-product / not-production-ready boundary.
+- Confirmed that the repository root currently has no `LICENSE` or `SECURITY.md`. No license grant or vulnerability-reporting contact/channel is inferred. These require explicit owner/legal/security decisions before adding claims or terms.
+- Confirmed `.github/pull_request_template.md` exists. No issue-form/template files were found at the checked conventional paths; absence should be rechecked against a complete tree listing before adding them.
+- No tests, GitHub Actions, package installation, runtime, database, migrations or deployment were run as part of this documentation inventory.
+
+## Historical notes from earlier repository snapshots
+
+The following entries preserve the original change notes. They describe earlier work and are not an assertion that those items remain unreleased or that the repository is private/internal-only today.
+
 - Establish private repository foundation and working conventions.
 - Add repository map, security defaults and source-package provenance notes.
 - Preserve KEY OS release boundary as INTERNAL_ONLY.
@@ -11,8 +23,7 @@
 - Add MVP readiness and code-health audit; preserve the INTERNAL_ONLY release boundary.
 - Reconcile candidate snapshot documentation with the current Event Core / Local Admin ownership boundary and later PostgreSQL 16 CI evidence.
 - Align candidate package and lockfile Node engine declarations at `>=22`; refresh and verify the lockfile integrity manifest.
-
-- Audit the complete main tree inventory (905 tracked files) and add a current source/wiring catalog plus machine-readable manifest for the 2026-12-14 main snapshot.
+- Audit the main tree and add a source/wiring catalog plus machine-readable manifest for the 2026-12-14 snapshot.
 - Refresh root README, repository index, agent instructions, Local Admin README/manifest and technical status; mark pre-integration source baselines as historical.
-- Record the current BFF catalogue routing gap and distinguish mounted source from modules that are present but not runtime-wired.
-- Correct the inventory to 905 tracked files (241 docs, 556 candidate files, 7 workflows plus the PR template) and record the 15 automatic checks that failed before runner/steps started; no code-test result is inferred.
+- Record the BFF catalogue routing gap and distinguish mounted source from modules that are present but not runtime-wired.
+- Record the 905-file intermediate inventory and the 15 automatic checks that failed before runner/steps started; no code-test result was inferred.
