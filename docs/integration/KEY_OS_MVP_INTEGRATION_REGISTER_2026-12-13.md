@@ -136,3 +136,17 @@ This register's inventory and "no code merged" statements are a snapshot from be
 - Live guard checks exact `keyos_test` database and user, PostgreSQL 16, loopback URL plus loopback/RFC1918-private TCP server and client addresses (supports local Docker bridge; rejects null and public addresses), no relations/routines/types/extensions in `public`, and no stale `keyos_it_*` schemas.
 - Cleanup was statically reviewed: only current-run generated schemas are dropped; failure is non-zero and stale schemas block the next run.
 - Added unit tests for the live guard. **AUTHORED / NOT RUN** — no local tests or PostgreSQL command executed; no database contacted or changed.
+
+
+## Current-main source and integration-state precedence — 2026-12-24
+
+This is a current-state correction to the historical integration snapshot above; it does not rewrite the 2026-12-13 record.
+
+- Repository visibility is now `PUBLIC`; product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The repeated `private` and `INTERNAL_ONLY / NOT PRODUCTION APPROVED` labels in §§1–2 and §8 describe the original snapshot, not present status.
+- The initial `NO CODE MERGED` state and the PR #137 “source mounting blocked” wording are superseded by subsequent mainline integration. PR #160 and PR #168 were merged to `main`; the current source catalog and manifest are the present source-of-truth references.
+- Current Event Core `src/server.mjs` blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` imports and composes `createEmployeeLoginRuntime` and `createFirstSliceCrmRuntime`, passes login/MFA/CRM handlers to `createKeyHttpServer`, and starts the server with those handlers mounted. MFA remains deferred for all first-slice roles. Do not copy older branch-era route matrices that say the active entrypoint mounts ingress/voice only.
+- Current main contains the first-slice employee login/CRM source composition, catalogue and Buyer Matching source paths. This is source-level composition only; it is not proof of HTTP/browser/PostgreSQL acceptance, deployment, production configuration or permission to process real client data.
+- The current migration manifest is 001–025; its presence and runner source do not prove any migration was applied. PostgreSQL acceptance, Node tests, browser/E2E, Actions, runtime and deployment remain NOT_RUN / NOT_ACCESSED as recorded in the current Source Manifest.
+- PR/branch inventory counts and dependency topology in §§2–5 are bounded historical snapshots. They must not be used as current lifetime counts or as a current merge instruction. The active work order is the Release Control §3C inventory; do not resume the old integration sequence or merge any branch from this register.
+
+**Disposition:** KEEP this register as historical integration provenance with this current-main precedence note. Do not bulk-rewrite dated PR tables or old decisions. No source, SQL, manifest, config, route, permission, migration, test, PR, branch, ref or data was changed; no test, Actions, runtime, browser, database, migration or deployment was executed.
