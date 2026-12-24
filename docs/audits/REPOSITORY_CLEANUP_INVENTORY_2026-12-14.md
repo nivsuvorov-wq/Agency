@@ -7330,3 +7330,75 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 **Batch result:** PRs #26, #43, #70, #73, #127 and #129 are reconciled to the shared merge and current main. Keep all current paths; no missing files or duplicate application. Carry the D-04 and Argon2id-document MFA wording forward as documentation-alignment items.
 
 **Next chronological action:** inspect PR #71, then PR #72, continuing ascending from the current main checkpoint.
+
+
+## 13.1G28. PR #71 — task action authorization and status-transition guard (2026-12-24)
+
+- PR #71: CLOSED / MERGED 2026-11-01; one single-parent commit `0340ad6bdb3002fedc92c96d98094dce531fafa6`; five changed paths.
+- GitHub merge SHA: `1f1c57ba84b8741809c422535cb8909ce9e1b0cd`, a one-parent squash commit. It is an ancestor of current main.
+- Changed paths: `crm-http.mjs`, `task-scope-repository.mjs`, `first-slice-crm-runtime.mjs`, `crm-http.test.mjs`, and `task-scope-repository.test.mjs`. All five current-main paths are evolved, not absent.
+- The change adds named action authorization for task completion/cancellation; missing policy or denial fails closed. It rejects reopening through the generic status PATCH path. The repository checks the transition after locking the task row and keeps the status update plus audit event atomic.
+- Current main retains these protections in evolved form: `crm-http.mjs` validates the requested terminal status and named action; `task-scope-repository.mjs` checks the first-slice transition graph under the row lock and applies the injected policy; the first-slice runtime composes the authorization dependency. Unit and PostgreSQL acceptance tests are present.
+- The PR's historical merge note says the route should remain unmounted pending D-05/issue #47. Later owner-approved first-slice integration changed the current route-mounting state; use current server composition and Implementation Catalog, not the old PR note, for present wiring.
+- **Decision: KEEP** current evolved source and tests. No cherry-pick. Tests were not run in this inventory.
+
+## 13.1G29. PR #72 — working agreement (2026-12-24)
+
+- PR #72: CLOSED / MERGED; one single-parent documentation commit `aedd7815535e23ec303e332e48d8b7c07e6f7fb8`; one changed path, `docs/WORKING_AGREEMENT.md`.
+- Merge SHA `4f46bfb175a99c4b6c57182de11cabbe45fce4fe` is a one-parent squash commit and an ancestor of current main. PR #73 is based directly on this merge SHA; PR #73 was already reconciled in §13.1G27.
+- The current working-agreement blob is evolved. It establishes Release Control as the only active work queue, prohibits parallel backlogs/repeated audits, distinguishes source-present/wired/authored-not-run/tested/accepted/deferred/blocked, and preserves the restrictions on tests, Actions, destructive branch/ref operations and production activity.
+- **Decision: KEEP** current evolved agreement. Do not restore the original PR version over the current process rules.
+
+## 13.1G30. PR #74 — zero-change merge (2026-12-24)
+
+- PR #74: CLOSED / MERGED; one commit, zero changed files.
+- Merge commit `47649f5f537405094cff78cb0bdb9fd48fd1c41a` has two parents, zero additions/deletions and no changed paths; its tree is unchanged. It is an ancestor of current main.
+- **Decision: NO-OP / KEEP HISTORY.** No source or document changes to apply.
+
+## 13.1G31. PR #75 — business-plan source binaries (2026-12-24)
+
+- PR #75: CLOSED / MERGED; one commit; three binary paths. Merge commit `81222554210e8625b603d77b1af31901ce310220` has two parents and is an ancestor of current main. Binary GitHub diff statistics report zero text additions/deletions; that is not evidence that the files were empty.
+- The original root paths were subsequently relocated by PR #78, with exact blob identity:
+  - `KEY — Бизнес-план v3.PDF`, blob `53b2510b8f83325ba890be5d0b2ae98662d2a8f0` → `docs/business-plan/source/KEY_BUSINESS_PLAN_v3.pdf`.
+  - `KEY_Бизнес-план_полный_v2.pdf`, blob `ba9c7ad39e7d26ac37dc75dcfad9b44f24573e2a` → `docs/business-plan/source/KEY_Бизнес-план_полный_v2.pdf`.
+  - `KEY_Бизнес-план_полный_v2.pptx`, blob `ac54b3cbaba4e04c9140f11d4ab902d80fea88c5` → `docs/business-plan/source/KEY_Бизнес-план_полный_v2.pptx`.
+- Current finance documentation classifies these as historical source material, not a verified current forecast, budget or financial model. Binary contents were not extracted in this pass; conclusions are limited to path, provenance and exact blob preservation.
+- **Decision: KEEP** all three exact source blobs at their canonical paths. No restoration of root aliases.
+
+## 13.1G32. PR #76 — Academy and agent-profession source material (2026-12-24)
+
+- PR #76: CLOSED / MERGED; one single-parent commit; six changed paths. Merge commit `086c6ce327a5a61c102392e82dcb752f88808bbb` has two parents and is an ancestor of current main.
+- All six contents remain in current main by exact blob identity, though several are now in canonical subdirectories. The root `KEY_AGENT_PROFESSION_PASSPORT_v1.0.md` copy duplicated the pre-existing canonical `docs/agent-profession/KEY_AGENT_PROFESSION_PASSPORT_v1.0.md` blob; PR #78 removed the root alias.
+- The passport is a working profession/role draft, not an approved employment contract or final job description. Academy v0.4, values/standards and the full training text remain source versions; training/skill material is preserved in the appropriate Academy or archive paths.
+- **Decision: KEEP** canonical source blobs and archive paths; no duplicate root restoration.
+
+## 13.1G33. PR #77 — closed unmerged Academy/business/design-material branch (2026-12-24)
+
+- PR #77: CLOSED / UNMERGED; nine single-parent commits; 23 changed paths; no GitHub merge SHA. Its head `02b56e82658acc2bf2baee37627ab522805325cf` is not an ancestor of current main (compare is diverged; main is ahead and the PR branch remains behind).
+- Eighteen of its 23 content items are represented in current main through later canonical moves or independent commits. Five generic design-reference files are absent: design-first UI playbook, design-first prompting guide, high-end visual design reference, HTML-to-interaction prompt workflow, and the design-reference link list. Current `docs/INDEX.md` intentionally does not include a design-references section.
+- The owner-approved `docs/finance/AGENT_COMPENSATION_POLICY.md` blob from this PR branch is present in main, but **not through PR #77**: the exact content was independently integrated by PR #79 commit `5cb68efd786368a4cf883be95c25110a59025182`. The current finance README links it.
+- PR #77's README and docs-index versions are superseded by PR #78 and later current versions. The five absent design-reference documents have no current source/runtime dependency and are not required for the 10-agent CRM first slice.
+- **Decision: KEEP** content already represented in main; **DEFER / NO CHERRY-PICK** the five absent design-reference notes pending an actual UI-design need and owner decision. Do not delete the closed branch or rewrite its history.
+
+## 13.1G34. PR #78 — repository structure and documentation reorganization (2026-12-24)
+
+- PR #78: CLOSED / MERGED; two single-parent commits; 31 changed paths. Merge commit `5b1dd70a4ee417fe9d8112b9eeea7ff688960df0` has two parents and is an ancestor of current main.
+- All 31 path entries retain their content: 27 exact blobs at current canonical paths (including moved paths) and four evolved documentation files (root README, archive README, docs index and finance README). No changed content blob is missing.
+- The root profession-passport alias was removed while the exact blob remains at `docs/agent-profession/`. The two root ZIP aliases were removed while their exact blobs remain at canonical archive paths: `Диагностика багов.zip` → `archive/skills/OPERATIONS_IMPROVEMENT_SKILL.zip`; `Разработка моб приложений.zip` → `archive/reference-materials/MOBILE_APP_DEVELOPMENT.zip`. These are path cleanup/duplicate-alias operations, not data loss.
+- CFO Cockpit prototypes, old financial HTML, presentation and strategy source were relocated into `archive/legacy-business-materials/`; library ZIPs into `archive/reference-materials/library/`; Academy materials into `docs/academy/source/`; business-plan binaries into `docs/business-plan/source/`; strategy extract into `docs/strategy/source/`. Exact blob comparisons confirm preservation.
+- Current `docs/INDEX.md` is a curated technical navigation map, explicitly not a complete list or backlog; Release Control remains the sole active queue. Current `docs/finance/README.md` links the compensation policy and states that a verified full financial model and operational accounting system are not yet in place.
+- `docs/audits/REPOSITORY_STRUCTURE_AUDIT_2026-11-01.md` is a dated structural audit. It explicitly did not unpack ZIP contents; preserve it as historical evidence, not as a current content review.
+- **Decision: KEEP** the canonical organization and current evolved README/index/archive/finance docs. No root aliases or duplicate paths should be restored.
+
+## 13.1G35. PR #79 — owner-approved agent compensation policy (2026-12-24)
+
+- PR #79: CLOSED / MERGED; two single-parent commits; two changed paths. Merge SHA `5cb68efd786368a4cf883be95c25110a59025182` is a one-parent squash commit and is an ancestor of current main.
+- Adds `docs/finance/AGENT_COMPENSATION_POLICY.md` and links it from `docs/finance/README.md`. The policy blob is identical to the content that appeared on the closed-unmerged PR #77 branch, but PR #79 is the formal main integration point.
+- Owner-approved working commercial model: two agents at launch; first three months a 30,000 ₽ monthly minimum per agent, offset against variable compensation; after that, variable-only. Standard monthly rates are 30% for one paid deal, 35% for two, 40% for three or more; an agent-originated client meeting the stated CRM/booking criteria receives 45% on that deal. The calculation base is cash actually received from the developer less documented, pre-agreed direct deal deductions. The policy also defines attribution, post-departure commission, a monthly period and payment on the 15th of the following month.
+- The policy explicitly requires legal review and correct contract treatment for the agents' ИП status; unresolved questions include guarantee wording, exceptional direct costs, cancelled bookings/refunds and reclassification risk. It is not a legal opinion, signed contract, accounting system or verified financial model.
+- Current `docs/finance/README.md` remains evolved and explicitly says the full verified financial model and working accounting system are not yet introduced.
+- **Decision: KEEP** as the current owner-approved commercial rule, subject to its stated legal/accounting follow-up. Do not treat it as production finance functionality or a completed legal contract.
+
+**Batch acceptance boundary:** PR #71 source/test diffs and PR #72–#79 document/binary diffs, merge metadata, ancestry, current tree/blob mappings and document inspection only. No tests or GitHub Actions were run; no packages were installed; no runtime, browser, database, migrations, S3, ClamAV or deployment was used. No branch/ref was deleted or rewritten.
+
+**Next chronological action:** inspect PR #80. PR #73 was already reconciled in §13.1G27; PR #74 was a zero-change merge.
