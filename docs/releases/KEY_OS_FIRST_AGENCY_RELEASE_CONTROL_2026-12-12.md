@@ -2745,3 +2745,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document inspection only. No tests, Actions, worker, scheduler, queue, server, DB, migration, object storage, scanner, browser, provider or real-data operation. No source, SQL, manifest, config, PR, branch, ref, account or object changed. |
 | Next action | Continue §3C with the next unreviewed security policy, data governance and access/incident-control documents; reconcile only against current-main evidence. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (audit and database security controls reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G96: audit-ledger trigger boundary, migration/runtime DB identity split, least-privilege gap, identity/session controls and secret/proxy operations gates reconciled. |
+| Audit ledger | Active migration 006 blocks ordinary UPDATE/DELETE/TRUNCATE on `key_audit_events`. This is not absolute immutability; privileged owners can alter/disable triggers. Audit payload policy, reader/export authorization, monitoring, retention, backup and restore remain open. |
+| DB identities | Migration runner uses a distinct `DATABASE_MIGRATION_URL` and restricted migration role at source level. HTTP server uses `DATABASE_URL`. No effective runtime grants/ownership were inspected; non-owner least-privilege role remains NOT_ACCEPTED. |
+| Identity/session | Password login and opaque session handling are source-mounted. Logout, browser CSRF restoration after hard reload, revoke-all, deactivation/offboarding are not fully wired. MFA remains deferred by owner. |
+| Secrets/proxy | Production secret provisioning/rotation, exact Origin/TLS, trusted proxy/header stripping, rate-limit alerting and recovery remain unverified. |
+| Updated audit report | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/AUDIT_APPEND_ONLY_HARDENING_REPORT.md`; commit `855018df1433668f5cfd97338633d0d9cd3b53cf`; blob `c0236cbb6e9456423ae5e8011c9b5e264b25a05f`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G96; commit `d3dd3d3db4c518a105985deded5a7bdf9c04cdfe`; blob `d21738f5bfc4d00d6541754e252a8951c16b99fb`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document inspection only. No roles/grants/credentials/SQL/migrations/database/tests/Actions/runtime/browser/deployment changed or accessed. No object was deleted. |
+| Next action | Continue §3C with the next unreviewed security policy and production trust-boundary documents, checking current source wiring and preserving historical provenance. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
