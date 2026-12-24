@@ -67,3 +67,16 @@ Twenty remains the donor when KEY OS later needs configurable multi-step workflo
 ## Scope consequence for PR #151
 
 Do not add a generic workflow node, delay executor, new SLA execution table, new notification store or action-effect ledger behavior for this use case. Keep the existing implementation. The custom workflow runtime should be justified by a different, concrete agency process that cannot be handled by the fixed policy + existing command/read-model primitives.
+
+
+## Current-main implementation availability correction — 2026-12-24
+
+This document's source-level design for a derived first-response SLA signal remains a useful proposal, but the claims that it is implemented in an existing notification inbox and that `key_notification_receipts` is an available active table are superseded for current main.
+
+- `crm-notification-repository.mjs` exists as source but is not composed by `first-slice-crm-runtime.mjs`; `crm-http.mjs` has no notification read/receipt route; Local Admin BFF/server/app have no notification route or inbox UI.
+- The active migration manifest 001–025 has no `key_notification_receipts` definition. The notification repository also queries calendar and workflow tables outside the active manifest (calendar 035/036 and workflow 032 are deferred).
+- Consequently, the described dynamic alert, read receipt and notification/preview candidate-set agreement are not a current-main user-visible behavior. The existing `first_response` policy/preview source must not be conflated with an operational inbox.
+- No email/push delivery is part of this design. The calendar reminder handler is a separate registered worker handler and only inserts into the deferred in-app reminder table; it is not an external delivery adapter.
+- The current product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Tests and runtime/DB/browser acceptance remain NOT_RUN.
+
+Retain the design as a candidate specification; do not mark the SLA notification implemented or add a new notification store. No source, policy, route, schema or permission was changed.
