@@ -825,3 +825,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Live PR metadata; exact Compare API ancestry; current-main and branch file/blob reads for BFF, proxy tests, Local Admin UI and calendar UI tests. Static only. |
 | Next action | Inspect #186 shortlist-to-calendar handoff and #187 showing-feedback integration, then review #196 as a separate divergent candidate. Preserve the archive snapshot and keep AP-01 SQL deferred. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 46 — shortlist/showing PRs #186–#187)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation beyond PR #151; open-PR dependency audit. |
+| State | ACTIVE |
+| Main | Current HEAD before this Release Control update: `00f7433ccde30724e0804251cc5a5acedc2f6ae3`. Code comparisons use immutable source baseline `dbbe1938e3a21dbb61559a634021ed834d1f3d60`; later changes are documentation-only. |
+| Last completed step | Reviewed PR #186 shortlist-to-calendar handoff and PR #187 showing-feedback/next-task workflow; added §13.6 to repository inventory (commit `00f7433ccde30724e0804251cc5a5acedc2f6ae3`). |
+| #186 findings | 5 commits, 3 files; 85 ahead / 878 behind main, diverged. Adds retry-safe shortlist-to-showing prefill UI; no status graph, reservation, developer booking or reminders. Functionality is carried by descendant #187. |
+| #187 findings | 67 commits, 23 files; 152 ahead / 878 behind main, diverged. Adds calendar/showing HTTP, runtime, BFF, UI, held-showing and per-property feedback/next-task flow. Current main has baseline repositories but no calendar HTTP routes, runtime composition, BFF route or Calendar UI. Active manifest remains 001–025; #187's 028/030/032/033/035 activation is superseded by #204's deferred attachment-first AP-01 sequence. |
+| Acceptance boundary | #187's Node, PostgreSQL, HTTP/BFF, browser and Actions acceptance are explicitly NOT RUN. Held showing/feedback is not a booking, reservation or commission event. No workflow outbox, reminders or shortlist history is included. |
+| Dispositions | #186: keep as provenance/parent slice, no independent merge. #187: keep as primary showing-workflow donor, not accepted release; reconcile with #204 and #196 before any integration. |
+| Changes made | Added §13.6 to repository inventory. No source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs were changed. |
+| Verification | Live PR metadata; exact Compare API ancestry; current-main and #187 branch blob checks for UI, HTTP, runtime, BFF, manifest, calendar repository and showing-feedback repository. Static only. |
+| Next action | Inspect #196's unique event-level reaction/next-task delta and conflict surfaces against #187; then compare #201/#202/#204 and all non-PR-head branch refs. Preserve the archive snapshot and keep AP-01 migrations deferred. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
