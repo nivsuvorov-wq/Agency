@@ -8,7 +8,7 @@
 - Reconciled the candidate workspace README with current main: Event Core is the canonical CRM backend/API/persistence owner; Local Admin is UI/BFF-only; source-level composition is not production readiness.
 - Reconciled current public repository visibility with the internal-product / not-production-ready boundary.
 - Confirmed that the repository root currently has no `LICENSE` or `SECURITY.md`. No license grant or vulnerability-reporting contact/channel is inferred. These require explicit owner/legal/security decisions before adding claims or terms.
-- Confirmed `.github/pull_request_template.md` exists. No issue-form/template files were found at the checked conventional paths; absence should be rechecked against a complete tree listing before adding them.
+- Confirmed the complete `.github/` directory listing contains only `pull_request_template.md` and `workflows/`; the `ISSUE_TEMPLATE/` directory is absent. The workflows directory contains exactly seven YAML files.
 - No tests, GitHub Actions, package installation, runtime, database, migrations or deployment were run as part of this documentation inventory.
 
 ## Historical notes from earlier repository snapshots
