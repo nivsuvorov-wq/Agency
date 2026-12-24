@@ -366,3 +366,16 @@ The §10 notification-repository SQL-scope follow-up is a static analysis of sou
 The source repository references calendar/workflow/receipt tables outside active manifest 001–025 (calendar 035/036 and workflow 032 are deferred; `key_notification_receipts` is not defined by the active migration set). The meeting reminder worker handler is registered but requires deferred calendar/reminder schema and has no active calendar producer; it writes an in-app row only, not email/push/provider delivery.
 
 The old `INTERNAL_ONLY` product label in the 2026-12-12 header is historical. Current status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. This correction does not change the traced CRM caller matrix, permissions or source; no server, browser, test, database or worker was run.
+
+
+## Current-main contact caller and route correction — 2026-12-24
+
+The earlier contact-browser section describing generic record list/detail routes and a contact-leads widget is a historical caller snapshot, not the current Local Admin UI/BFF surface.
+
+- Current Local Admin `app.js` calls the lead/task/catalogue/Buyer Matching paths; it has no `/api/crm/contacts`, `/api/crm/records` or `/api/crm/contacts/:id/leads` caller and no dedicated contact workspace.
+- Current Event Core `crm-http.mjs` exposes only `GET /api/crm/contacts/:id`; `GET /api/crm/contacts` returns 404. No generic `/api/crm/records` or contact-leads widget route is mounted.
+- The direct contact-detail route delegates to `getContactForAssignedLead`; the repository requires an active agent and an assigned lead and returns minimized contact fields. The route is Event-Core-only and is not in the Local Admin BFF allowlist.
+- The current UI displays contact fields within an agent's lead detail. Manager lead views withhold contact fields; no manager contact-detail route is available.
+- The route does not explicitly invoke the named `contact.read.via_assigned_lead` action key. Repository role/SQL scoping exists, but D-05 action wiring remains a consistency gap.
+
+Do not infer a contact workspace or manager contact browser from the historical caller matrix. No route, role, permission, UI or source was changed.
