@@ -517,3 +517,20 @@ The compare counts above are graph ancestry, not a measure of changed-file count
 KEEP all 233 refs and all 13 open PRs in their present positions while unique changes are mapped. Do not force every branch to main: historical refs and stacked candidates have independent ancestry. Do not merge any candidate solely because GitHub reports mergeable. No branch/ref/PR operation, test, Actions, database, migration, runtime, browser or deployment was executed.
 
 **Next:** reconstruct #209's six unaffected donor paths as a fresh current-main candidate without the duplicated catalogue file; then reconcile #192 and #180. Handle #181–#204 as a dependent stack and #196 as a separate conflict-resolution task. All candidate tests remain NOT RUN.
+
+
+## Current-main compare refresh — 2026-12-25 (G177)
+
+Exact baseline: main bfbfb8616c4b942c2bcbfc5791373603654f56d3, after five G176 documentation-only commits. No application-source path changed in those commits. Live counts remain 233 branch refs and 199 PRs (139 merged, 47 closed-unmerged, 13 open; all open PRs Draft). All 13 open PR heads match live branch tips; 232 non-main refs match the last complete per-ref SHA table.
+
+| PR | Ahead of main | Behind main | Changed files | Status / disposition |
+|---:|---:|---:|---:|---|
+| #209 | 9 | 1,438 | 7 | Diverged; BLOCK RAW MERGE due five duplicate createRealEstateCatalogRepository declarations. |
+| #192 | 5 | 1,672 | 8 | Diverged; preserve Buyer Matching hardening donor; tests NOT RUN. |
+| #180 | 6 | 1,672 | 2 | Diverged; preserve sparse-ledger prerequisite; tests NOT RUN. |
+| #204 | 224 | 1,672 | 58 | Diverged; preserve AP-01 dependency stack; all AP-01 SQL remains deferred. |
+| #196 | 115 | 1,687 | 38 | Diverged; also 12 ahead / 64 behind current base #187; BLOCKED / DIRTY. |
+
+These are main-relative graph counts, not acceptance. Stack-relative comparisons remain #181 25/0, #182 10/0, #183 7/0, #184 32/0, #186 5/0, #187 67/0, #201 4/0, #202 5/0 and #204 63/0 to their declared dependency bases.
+
+No branch/ref/PR was changed. No candidate was merged or closed. No tests, Actions, runtime, browser, PostgreSQL, database, migrations or deployment were run. The next bounded action remains reconstruction of #209's intended donor changes from current main without the duplicated catalogue file; preserve its original head as provenance.
