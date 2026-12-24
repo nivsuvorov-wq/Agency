@@ -105,3 +105,10 @@ The 2026-12-13 source update removes the manager/admin challenge branch from `em
 - `first-slice-runtime-config.mjs` requires the password-login, rate-limit, session and Origin settings only; there are no MFA encryption/TOTP/challenge environment requirements. The config tests use a valid environment without MFA variables.
 - Login and CRM handlers are source-mounted in the internal Event Core candidate under the owner's 2026-12-13 authorization. Source mounting is not runtime or production acceptance. The release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 - The 2026-12-13 changes are source/test-specification updates only. Tests were not executed; CI quota is exhausted. No actual-server HTTP, PostgreSQL, deployment or network acceptance is claimed.
+
+
+## Current PR and runtime reconciliation — 2026-12-24
+
+The historical statement above that PR #131 remains Draft is superseded. PR #131 is CLOSED / MERGED into `integration/mvp-code-2026-12-13` through merge commit `897c22193676e0069c78fb6baf0ffb22313d8c58`; that integration branch is the head of PR #160 and entered current main through octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`.
+
+Current main's `server.mjs` composes the employee login runtime and mounts password login, the reserved MFA handler and CRM routes. The MFA handler returns `404 mfa_deferred` for every role under the owner decision. The runtime requires explicit Argon2 parameters, HMAC/rate-limit policy, session lifetimes, HTTPS Origin allowlist and login body limit. `.env.example` contains local-only sample values; production values remain unapproved. Migration 015/016 and the PostgreSQL acceptance assertions are present in source/manifest but have not been applied or run in this audit. No test, Actions, runtime, browser, database or deployment was executed.
