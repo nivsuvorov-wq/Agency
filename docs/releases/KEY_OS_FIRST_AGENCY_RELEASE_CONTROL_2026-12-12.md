@@ -3647,3 +3647,23 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G139; this Release Control checkpoint is the authoritative workstream record. Supporting current-main files: root .gitignore/.env.example; candidate Event Core UI/server and Local Admin package.json/package-lock.json/.env.example; first-slice-runtime-config.mjs; attachment-storage-runtime.mjs. |
 | Next action | Continue §3C with repository-wide public-facing and configuration claims: reconcile README, docs/INDEX, project context passport, product guardrails, architecture decision register, security/environment guidance and repository metadata against current Release Control and exact current-main wiring; preserve dated historical snapshots rather than rewriting chronology. |
 | Explicitly not authorized | No tests/Actions, npm install/ci, package changes, secret access, bootstrap, runtime/browser/database/migration, provider provisioning, deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G137: global search scope and dormant PII projection reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current main. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G137: global-search repository, role-specific SQL, result projection, route/BFF/UI composition, source-contract test and stale route/capability claims reconciled. Inventory §13.1G136 now mirrors the previously recorded internal-release snapshot/checksum checkpoint; this was documentation synchronization, not a second archive audit. |
+| Runtime boundary | crm-global-search-repository.mjs exists but is not composed by first-slice-crm-runtime.mjs; current crm-http.mjs has no /api/crm/search dispatch; Local Admin BFF has no search pattern; current app.js has no authenticated search caller. SOURCE_ONLY / NOT_MOUNTED / NOT_BFF_OR_UI_WIRED / NOT_ACCEPTED. |
+| Agent SQL scope | Leads by current responsible agent; contacts through any assigned lead; tasks by task assignee OR current lead owner; interactions/deals by current lead owner. Contact results include phone/email in subtitle; interaction results include free-text notes in subtitle. |
+| Manager SQL scope | agent=false removes CRM row predicates for lead/contact/task/interaction/deal branches. This would expose contact PII, tasks and interaction history outside current manager policy. Do not mount as-is. |
+| Catalogue search | Developer phone/email are searched but omitted from result fields; match/no-match is a FIELD-05 discovery side channel. Project/property search is not assignment-filtered. |
+| Test source | crm-global-search-interactions.test.mjs expects UI interaction-result label/navigation patterns absent from current app.js. Static source mismatch; test not run. |
+| Capability register | CRM-07 corrected to SOURCE_PRESENT / NOT_MOUNTED / NOT_BFF_OR_UI_WIRED / NOT_RELEASE_ACCEPTED. Main Source Manifest already records the advanced CRM search bundle as SOURCE_ONLY_NOT_MOUNTED. |
+| Updated documents | Inventory §13.1G137 commit 3f615aa4a7801c6a1889a050c583fbb91739fdd5; Main Implementation Catalog c0474f818a0d3d821f0a4a532d5ac02e9bcdf8cf; Native Field Classification 992eb5aba9d1056bcd119ea74ad1b5ece81b63bd; CRM Route Role Action Matrix bbbe68d341a177cc7d00b70c16ca4c5d2a54a86e; Authorization Route Scope Trace 395d3660d8a63b04518d7fef6dca2df5b0452568; UI/BFF Caller Matrix 7c596cfb3a5aa38e8bdc99828ac39e1b862b0473; Authorization Negative-Test Inventory 18530fe24a2f9e3f70f271532883a730d08f30a7; Master Capability Register 11c9381cd53447a2757caca496e9ca6de11dd7fb; Current Implementation Baseline d19f1ad1221c19a929c531b6b8a2da0dfde85b7a. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, runtime, browser, database, migration, preflight or real PII was used. No source, route, BFF, UI, role, field policy, schema or data changed. |
+| Next action | Continue §3C with the next unreconciled file/capability cluster; keep global search dormant until owner-approved manager/agent policy, named read action, result-field minimization, free-text policy, FIELD-05 searchability and route/UI acceptance are complete. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
+
