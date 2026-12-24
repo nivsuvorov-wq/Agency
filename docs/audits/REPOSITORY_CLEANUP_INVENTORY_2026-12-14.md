@@ -8308,3 +8308,34 @@ The following current-state corrections were applied without deleting or rewriti
 - No source, SQL, manifest, workflow, PR, branch, ref, role grant or field projection was changed.
 - No document or source object was deleted. No permissions were widened or narrowed.
 - Continue §3C inventory with the next unreviewed security/configuration cluster. Do not start RC-0.3 implementation or acceptance work without an explicit owner decision.
+
+## 13.1G92. Runtime configuration, MFA deferral and local trust boundary — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the runtime configuration contract with the active first-slice auth runtime, bootstrap script, Event Core entrypoint and Local Admin proxy. Static inventory only; no environment was provisioned or exercised.
+
+| Object | Current evidence | Disposition |
+|---|---|---|
+| docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md | Historical §2 says 25 auth variables are required and §5 says first manager must complete MFA. Its 2026-12-24 addendum now explicitly supersedes both statements. | **KEEP / UPDATED** — current-main addendum corrects stale MFA requirements and bootstrap semantics. |
+| apps/event-core/server/src/first-slice-runtime-config.mjs | Blob `1f7e89cdad812340df64da89c7b911ebbf307027`; REQUIRED array contains 15 auth variables. MFA encryption/TOTP/challenge variables are not required. | **KEEP** — fail-closed required config, no MFA config dependency. |
+| apps/event-core/server/tests/first-slice-runtime-config.test.mjs | Blob `ec5258d5e817c71f7ea841d54d80865968cc0a8c`; valid fixture supplies exactly the 15 current variables and no MFA variables. | **KEEP / AUTHORED_NOT_RUN** — test source agrees with current config contract. |
+| apps/event-core/server/.env.example | Blob `ae749e5735808b4058dc4df768ae9faa17b72fce`; includes the same 15 first-slice auth values and no MFA keys. | **KEEP** — local examples only, not production values. |
+| apps/event-core/server/src/employee-login-runtime.mjs | Blob `e04f62531ac82b2effc16f8ec7166fa2e2bfc1cc`; composes password login, session store, rate limiter, principal resolver, action authorizer and request verifier; MFA handler returns 404 mfa_deferred. | **KEEP** — source wiring only; MFA not operational. |
+| apps/event-core/server/scripts/bootstrap-first-manager.mjs | Blob `e25f957379b5afc5baca3d1fc19c210538a3b3d3`; local-only, interactive TTY, explicit database confirmation; outputs normal password-authenticated session and MFA deferred for all roles. | **KEEP** — no bootstrap command run. |
+| apps/event-core/server/src/server.mjs / http-server.mjs | Blobs `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` / `79417a779fe8019febd2e472e51d3df87b077138`; compose/mount login, reserved disabled MFA handler and CRM. Event Core listens on configured HOST, default loopback. | **KEEP / NOT PRODUCTION ACCEPTED** — source mount is not runtime or deployment acceptance. |
+| apps/event-core/server/src/first-slice-runtime-config.mjs resolveSocketClientKey() | Trusts request.remoteAddress; ignores forwarded headers. | **KEEP / TOPOLOGY GATE OPEN** — no trusted reverse-proxy client identity/IP contract. |
+| apps/local-admin/src/event-core-auth-proxy.mjs / server.mjs | BFF blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`; Local Admin server blob `c8ed169b618a1cb29562671b5e221e1fff5419f5`. Local Admin binds loopback only; upstream URL must be loopback and exact upstream Origin must be HTTPS. Auth proxy allowlist contains login only; no logout route. | **KEEP / LOCAL-ONLY BOUNDARY** — no public multi-user proxy topology. |
+
+### Corrections and remaining gates
+
+1. **Configuration count:** current auth runtime requires 15 variables, not 25. Historical §2's MFA encryption, issuer, TOTP, enrollment and challenge settings are not startup requirements because MFA is deferred. The .env.example and config test agree with the 15-variable source.
+2. **Bootstrap semantics:** historical §5's MFA enrollment/challenge statement is obsolete. Current bootstrap script says normal password-authenticated session; MFA is deferred for all roles.
+3. **Authentication/network topology:** the login rate-limit key uses TCP peer address only. Forwarded headers are ignored. Local Admin is loopback-only and upstream Event Core URL must be loopback; the configured upstream Origin must be exact HTTPS. This is not a public reverse-proxy contract.
+4. **Auth lifecycle gap:** the current BFF auth allowlist exposes login only; no logout endpoint is exposed. MFA paths remain unavailable/deferred. Session revocation on logout/offboarding remains a product/security gate, not evidence that a logout path is present.
+5. **Production requirements remain unresolved:** exact Origin and TLS termination, trusted proxy model, Argon2id benchmark, rate-limit tuning, numeric session lifetime approval, secrets and rotation, monitoring, backups/restore, incident response and accepted hosting topology. No production config values were selected or provisioned.
+
+### Documentation change and verification
+
+- Updated docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md with a current-main addendum explicitly superseding the stale 25-variable and MFA-bootstrap statements.
+- Documentation commit: `2d166f6059ae61e85cfa9c8334f419620e3b206c`; blob `447e355615e8d478a555192c33d50a20f3adde4a`. Re-fetched and verified.
+- No source, SQL, manifest, workflow, tests, PR, branch or ref changed. No environment file values were edited. No tests, Actions, runtime, browser, PostgreSQL, migration, bootstrap, deployment or network probe was run.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. RC-0.3 remains **DEFERRED BY OWNER**.
