@@ -5408,37 +5408,6 @@ Do not delete the older blocks during this correction. Preserve their provenance
 
 
 
-## 13.1FI. Global PR #151 commit positions 671–680 — optional evidence acceptance, developer handoff UI and migration boundary
-
-**Inventory basis:** ten consecutive single-parent commits immediately after position 670 (036a8ea3), reviewed individually. Candidate implementation, SQL and test changes were distinguished from root-level product/architecture documentation. Current PR #151 remains closed and unmerged.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 671 | f782824 | Candidate PostgreSQL assertion now accepts a clean available attachment with pending internal review as optional signed-contract evidence. | **KEEP IN CANDIDATE / NOT RUN.** Correctly removes the mandatory review gate from this fixture; database acceptance remains unexecuted. |
-| 672 | d5a2812 | Candidate PostgreSQL acceptance harness applies migrations 056 and 060 in addition to attachment/scanning/review migrations. | **DEFER / CANDIDATE ONLY.** Migration 060 is not active; do not activate the migration chain without the separate schema/provenance and release gate. |
-| 673 | 59af6fa | Candidate Local Admin relabels review states as internal completeness review and clarifies it is optional. | **KEEP IN CANDIDATE.** Corrects UI language so internal completeness is not confused with legal review or malware scanning. |
-| 674 | 6e32ae0 | Candidate PostgreSQL fixture simplifies the pending-review case and documents it as optional evidence. | **KEEP IN CANDIDATE / NOT RUN.** Consistent with optional-review policy; does not establish database acceptance. |
-| 675 | ca4950f | Adds candidate migration 060 to replace mandatory signed-contract evidence constraint with signed_at required and attachment optional. | **DEFER / NOT ACTIVE.** Correct policy direction, but migration remains candidate/deferred and requires explicit migration sequencing and acceptance before activation. |
-| 676 | e0e849b | Signed-contract design document makes attachment evidence optional and validates it only when supplied; review_status is not a signing gate. | **KEEP / POLICY-ALIGNED.** Preserve signedAt and manager-only confirmation authorization; supplied evidence must remain same-deal, available, clean and hash-verified. |
-| 677 | e8d34e4 | PR implementation inventory updates source/acceptance statements for optional evidence and claims broader attachment runtime/UI progress. | **KEEP WITH SCOPE QUALIFICATION.** This is PR-branch status; do not treat it as current-main runtime or browser acceptance. Reconcile against current-main server, HTTP and UI source. |
-| 678 | 5437f7d | Candidate upload button wording changes from sending for review to security checking. | **KEEP IN CANDIDATE.** Better separates mandatory technical security checks from optional internal completeness review. |
-| 679 | b93eab8 | Adds superseding owner decision: developer legal team owns legal processing; manager confirms commercial signing milestone; evidence optional; review not a gate. | **KEEP / AUTHORITATIVE PRODUCT POLICY.** Supersedes older mandatory-evidence/legal-review wording in this design document. |
-| 680 | 5e87b67 | PR implementation inventory records optional evidence implementation, migration 060 and acceptance scope. | **KEEP AS DATED PR-LEVEL RECORD.** Its historical statement that PR #151 was Draft/Open is superseded by live metadata: CLOSED / NOT MERGED. Do not treat authored tests as executed. |
-
-### Current-main reconciliation
-
-- Positions 671–675 are candidate test, UI, PostgreSQL harness and migration changes. Migration 060 must remain deferred until the migration chain and current-main schema are reconciled; no database acceptance was run.
-- Positions 676 and 679 establish the correct business rule: signed_at and manager-only confirmation remain required; attachment evidence is optional. If supplied, it must be same-deal, available, malware-clean and SHA-256 verified. Internal manager review is not a legal approval and does not gate signing.
-- Position 677 is PR-branch implementation/acceptance prose. It must not be used to claim current-main runtime, HTTP, proxy, UI or browser integration without direct source evidence. The current-main reconciliation recorded in §13.1FH remains controlling.
-- Position 678's wording is consistent with the distinction between security scanning and optional completeness review, but it is candidate UI only.
-- Position 680 is a dated PR inventory addendum. Its Draft/Open status is historical and superseded by the live PR metadata already recorded in the PR inventory; PR #151 is CLOSED / NOT MERGED. No test or migration acceptance is implied.
-- No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment were run. No active application code, SQL, main configuration, branches, refs or PRs were changed.
-
-**Batch result:** positions 671–680 classified. Keep the optional-evidence business rule and developer-handoff wording; keep candidate UI/test changes as donor material; defer migration 060 and its PostgreSQL acceptance; correct stale PR status claims using live metadata.
-
-**Next chronological action:** inventory global PR #151 positions 681–690 from the exact ordered ancestry after 5e87b671, then continue sequentially through 717.
-
-
 ## 13.1FI. Global PR #151 commit positions 671–680 — no-file signing acceptance, optional evidence and handoff documentation
 
 **Inventory basis:** Compare API page 67, positions 671–680; reviewed all ten diffs and compared them with current-main deal lifecycle repository/tests, deferred migrations 056/060, CRM HTTP handler, Local Admin UI, signed-contract design and PR-level implementation inventory.
