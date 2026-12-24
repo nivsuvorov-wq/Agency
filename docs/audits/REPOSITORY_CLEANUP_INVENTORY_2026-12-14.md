@@ -4652,3 +4652,32 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** retain ETag preconditions, replacement-race protection, corrected OOXML validation and one-scan concurrency. Treat the two-scan test as superseded and the donor audit as branch-only. No code, tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 581–590 from Compare API page 59.
+
+
+## 13.1EY. Global PR #151 commit positions 571–580 — scan-safe deletion, bounded processing and ETag-bound object promotion
+
+**Inventory basis:** Compare API page 57, positions 571–580; all ten single-parent diffs reviewed. Compared current-main attachment repository, S3 adapter, scanner, scan-gate tests and S3 adapter tests.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 571 | `c5762a1` | Prevents deleting an attachment while its state is `scanning`. | **KEEP / ALREADY IN CURRENT MAIN**. Current-main repository returns conflict `attachment_scan_in_progress` before tombstoning. |
+| 572 | `eb97f8a` | Adds source-contract coverage for content validation, scan-gated availability, tombstone-before-storage-cleanup and active-scan deletion rejection. | **KEEP / ALREADY REPRESENTED**. Current-main `crm-attachment-scan-gate.test.mjs` includes the scan guard and tombstone ordering assertions. |
+| 573 | `124cb6d` | Raises full content-validation/scan concurrency to two per repository instance. | **DO NOT PORT**. Current main explicitly keeps `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; this donor increase conflicts with the memory/backpressure limit. |
+| 574 | `0cc64d7` | Aligns ClamAV scanner concurrency default to two to match position 573. | **DO NOT PORT**. Current main's scanner and repository caps remain one per process. |
+| 575 | `01e65eb` | Adds source-contract assertions for a two-operation content pipeline. | **DO NOT PORT AS WRITTEN**. Current-main scan-gate test asserts `MAX_ACTIVE_ATTACHMENT_PROCESSING=1`; preserve that safer invariant. |
+| 576 | `5731d09` | Updates documentation to say scanner/validation concurrency default two. | **DO NOT PORT**. Current-main deployment guide correctly states one full validation/scan pipeline per Event Core process. |
+| 577 | `df24d87` | Adds S3 `ETag` return from object reads and requires `sourceETag` on promotion; uses `CopySourceIfMatch` to prevent copying a changed quarantine object. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main S3 adapter returns ETag and requires the conditional copy precondition. |
+| 578 | `35e4cf6` | Binds scan to the same object version: HEAD ETag is required, GET ETag must match, and the ETag is passed to promotion. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main repository enforces HEAD/GET ETag equality and passes source ETag to the storage adapter. |
+| 579 | `530d277` | Adds S3 adapter test assertions for ETag propagation and conditional copy. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main S3 adapter tests assert returned ETag and `CopySourceIfMatch`. |
+| 580 | `48baa44` | Updates repository scan fixture to include ETag and asserts the exact source ETag is used during promotion. | **KEEP / PRESENT IN CURRENT MAIN**. Current-main scan-gate test asserts ETag binding and conditional promotion; current-main repository tests also carry matching ETag fixtures. |
+
+### Current-main reconciliation
+
+- Current main contains all key safety behavior from positions 571–572 and 577–580: deletion is blocked during scanning; the database tombstone precedes storage cleanup; scan is bound to the object read by matching HEAD and GET ETags; S3 promotion uses `CopySourceIfMatch`; source-contract tests cover the invariants.
+- Positions 573–576 propose a two-scan limit, but current main deliberately uses a single active full attachment-processing pipeline and scanner limit of one. Keep the one-operation cap; do not treat the donor's intermediate concurrency change as accepted merely because its scanner and repository limits were aligned with each other.
+- Conditional ETag promotion addresses a meaningful TOCTOU risk between object verification/scanning and promotion. Keep the adapter precondition and repository ETag equality checks together; neither alone is the complete guarantee.
+- These improvements remain source-level controls only. They do not change the overall attachment release gate: the active server/runtime and HTTP/BFF/UI composition, schema migrations, dependencies, and private provider provisioning remain unaccepted/absent as recorded above.
+
+**Batch result:** positions 571–580 classified. Keep scan-safe deletion and ETag-bound scanning/promotion with tests; reject the concurrency increase and its corresponding test/documentation expectation. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 581–590 from Compare API page 58.
