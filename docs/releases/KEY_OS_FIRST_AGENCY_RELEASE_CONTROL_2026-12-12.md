@@ -830,3 +830,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff inspection only. No tests, Actions, PostgreSQL, migrations, S3, ClamAV, browser or runtime was run. |
 | Next action | Inventory global PR #151 positions 601–610 from Compare API page 60, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 23)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 551–560 in §13.1EW. Positions 541–550 are in §13.1EV. |
+| Evidence examined | Compare API page 55; all ten commit records; current-main scan recovery module, background worker, OOXML validator, ClamAV scanner, attachment repository, unit tests, PostgreSQL acceptance test, package.json, active migration manifest and ClamAV deployment note. |
+| Changes made | Added §13.1EW to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Current main contains stale scan recovery source and worker call site, but recovery safely skips when attachment schema is absent; active manifest remains 001–025 and no worker start script/process activation was verified. Donor PostgreSQL attachment acceptance test is absent from current main. OOXML cap and tombstone-before-delete are present; durable storage-cleanup retry remains missing. Commits 559–560 are empty. |
+| Dispositions | Keep source/unit tests/OOXML bound/one-scan cap/tombstone ordering; defer donor PostgreSQL test pending schema and authorization; no-op for empty commits 559–560. |
+| Verification | Static source/commit inspection only. No tests, Actions, PostgreSQL, migrations, worker, S3, ClamAV, browser or runtime was run. |
+| Next action | Inventory global PR #151 positions 561–570 from Compare API page 56, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
