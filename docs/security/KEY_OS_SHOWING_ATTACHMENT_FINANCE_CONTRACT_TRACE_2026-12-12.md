@@ -88,3 +88,15 @@ No definite UI payload mismatch was found in these commands.
 - No CI/GitHub Actions launched or rerun.
 - No PostgreSQL, migrations, browser acceptance, deployment or real data.
 - No claim of production readiness or end-to-end operational integration.
+
+
+## Current-main capability boundary — 2026-12-24 (G171)
+
+This document is explicitly a static source trace of feature/key-os-phase2-won-milestone-ui. Its MATCHED UI/HTTP/repository rows describe that branch snapshot only; they are not current-main route or runtime evidence.
+
+- Current main's first-slice-crm-runtime does not compose calendar-event, showing-feedback, attachment, deal-lifecycle/document-register or Finance repositories/read models. Current crm-http and Local Admin BFF do not expose those route families; current app.js is the smaller first-slice UI and has no calendar/showing, attachment-review or Finance workflow surface.
+- Supporting migrations for calendar/showing, attachment scanning, deal lifecycle/document register and finance evidence remain outside active manifest 001–025 in deferred donor directories. The current manifest is the only active Event Core migration sequence.
+- SHOW-PARTIAL-01, ATT-RETRY-01 and FIN-RETRY-01 remain useful branch-specific design/recovery issues if those features are reconsidered; they are not proof that the flows are available on current main. Preserve them as future design provenance, not current accepted capability.
+- Current product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No test, Actions, PostgreSQL, migration, browser, runtime, storage, scanner, finance operation or deployment acceptance is claimed.
+
+Disposition: KEEP this trace as branch-specific contract evidence. Current-main capability status is governed by Release Control, Implementation Catalog, Source Manifest and the current-main security traces. No code, route, policy, UI, schema or data changed.
