@@ -3935,3 +3935,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G153; Release Control remains authoritative. |
 | Next action | Continue §3C with the remaining architecture strategy/roadmap and WP 10K–10Q documents; distinguish future agency operating-model proposals from approved KEY OS scope and current implemented capabilities. Then reconcile the remaining audit directory. |
 | Explicitly not authorized | No identity/session lifecycle expansion, task-recipient policy decision, task override, tenant schema, permission change, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G154: donor roadmaps and WP-10K–10Q strategic contracts reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G154: reviewed donor implementation roadmap, Twenty parity/transfer/implementation references, Twenty+Topnlab adoption blueprint, comparative architecture audit, and strategic work packages WP-10K through WP-10Q. |
+| Donor strategy references | Donor Implementation Master Roadmap and Twenty implementation roadmap are explicitly historical/reference-only and subordinate to Release Control. Twenty feature-transfer plan and parity register are branch-specific donor provenance, not runtime dependencies or current capability registers. Topnlab proprietary source was not inspected; its materials are documented product/domain references only. No wholesale donor merge, license conclusion or platform migration inferred. |
+| Strategic work packages | WP-10K Developer/Partner Relations, WP-10L Business Development, WP-10N People/Talent, WP-10O Knowledge/Communications, WP-10P Quality/Continuous Improvement and WP-10Q Risk/Continuity remain documentation-only target contracts requiring owner review. Added explicit current status: repository PUBLIC / product INTERNAL_PRODUCT / NOT_PRODUCTION_READY; no proposed module, record, metric, workflow, permission or integration is implemented/approved by these documents. |
+| WP-10M | Already contains a current-main availability reconciliation: management analytics dashboards/read models are not mounted; Finance Core is not mounted; no production metric governance or employee ranking policy approved. Kept unchanged. |
+| Verified updates | WP-10K `a2bc2c8bb4d7944d4b401d20379ad7b5bb703be5`; WP-10L `f9d2ae1965120db60b601952d52bcc7e0452681f`; WP-10N `ed7d8e97b22fdd936d47bee9e6a8fbdec0ad015a`; WP-10O `a4c038c881b458a8fae99ca72c72c5dddf83e74c`; WP-10P `3aff0dd53e7976de5b3f4b2b07c4131c7dcc2ff6`; WP-10Q `c7bffb2a1408633e52d178f07fb15b42c3c5dd78`. All six were fetched back and verified. |
+| Disposition | UPDATE six strategic work-package documents for explicit current product/implementation boundaries; KEEP donor strategy and historical parity documents. No module, schema, route, permission, metric, finance, HR, partner, communications, quality, risk, policy, source, UI or runtime changed. No tests/Actions/DB/browser/deployment run. |
+| Updated inventory | §13.1G154; Release Control remains authoritative. |
+| Next action | Finish the remaining architecture directory review, especially `REPOSITORY_STATUS.md`, current catalog/manifest consistency, and any remaining domain-specific contracts. Then move to `docs/audits/` and reconcile historical audit conclusions with current main. |
+| Explicitly not authorized | No WP module implementation, donor import, platform migration, metric/HR/finance/risk policy, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
