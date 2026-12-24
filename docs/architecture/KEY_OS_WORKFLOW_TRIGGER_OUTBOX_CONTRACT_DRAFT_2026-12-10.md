@@ -144,3 +144,18 @@ Outbox отвечает только за атомарную передачу с
 - Никакие activation/execution semantics не выводятся из этого outbox contract.
 
 **Статус реализации:** SQL migration + repository + producer wiring + unit/PG acceptance assertions added; canonical audit row is re-read by ID and UTC timestamp is formatted in SQL before fingerprinting; tests and PostgreSQL acceptance not run; migration not applied outside guarded test harness; no dispatcher schedule/worker, activation resolution, execution creation, deployment or production acceptance.
+
+
+## Current-main producer, dispatch and retention reconciliation — 2026-12-24
+
+This addendum supersedes any earlier draft wording that could be read as a completed dispatch service.
+
+- The five currently registered producer paths are present and statically traced: manual lead creation; lead assignment; lead reassignment; interaction recording; and task creation. They append canonical audit and outbox occurrence data within the producer transaction.
+- The outbox repository exposes bounded `enqueuePending()`, which uses the existing background-job queue and a caller-owned transaction. **No active runtime caller/dispatcher loop invokes it.** A producer write therefore does not mean that a trigger job is dispatched.
+- The worker does not register `crm.workflow.trigger.dispatch.v1` or `crm.workflow.execute.v1`. Trigger dispatch and workflow execution are distinct missing runtime layers.
+- Outbox immutable event rows and delivery metadata are distinct. DELETE/TRUNCATE are blocked pending a retention decision. No owner-approved retention duration, archive/export procedure, purge schedule, legal-hold behavior or outbox cleanup operator runbook was found.
+- Per-entity ordering and dispatcher DB service identity remain owner-gated. Queue service identity, dead-letter/alert operations and retention cleanup are not accepted.
+- The generic job scheduler is a separate process and does not act as the outbox relay. The API package does not provide a worker/scheduler start script or accepted supervisor contract.
+- No outbox dispatcher, queue worker, scheduler, database, migration, test, Actions or deployment was executed.
+
+**Disposition:** KEEP the outbox contract and producer coverage matrix as design/source evidence. Status is PRODUCERS_SOURCE_WIRED / DISPATCH_NOT_WIRED / RETENTION_POLICY_UNDECIDED / ACCEPTANCE_PENDING. No generic workflow feature is enabled.
