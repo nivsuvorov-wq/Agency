@@ -2726,3 +2726,22 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance | Static source/document review only. No tests, Actions, runtime, browser, PostgreSQL, migrations, bootstrap, backup/restore, S3, ClamAV or deployment. |
 | Next action | Continue §3C deployment/configuration, backup/restore, observability and operational-support source/document clusters; preserve historical proposals and distinguish design from provisioned/verified operations. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration, bootstrap, backup/restore drill, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (data lifecycle and workflow operations reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G95: attachment retention/deletion, employee account lifecycle, free-text classification and workflow runtime operations reconciled. |
+| Attachments | Repository/scanner/storage source exists but attachment migrations remain deferred, routes/runtime/UI are not wired, AWS SDK dependencies/provider/ClamAV are not provisioned. Upload remains unavailable. Current delete source has a signed-contract evidence guard only; no approved general retention schedule or object-cleanup reconciler is evidenced. |
+| Employee lifecycle | Login/session handling exists; provisioning, activation/reset delivery, deactivation/offboarding and revoke-all are not composed into a complete operator HTTP/UI lifecycle. Logout remains unwired. |
+| Data policy | Free-text task descriptions are returned but unused by UI; interaction notes are accepted but not returned. Retention/visibility policy remains open. Do not mount dormant global search or expand fields. |
+| Workflow | Worker registers only `system.noop.v1` and `calendar.meeting_reminder.v1`, plus stale attachment scan recovery. No workflow outbox dispatcher or trigger/execute handler. Scheduler only materializes due schedules. Workflow migrations remain deferred; no workflow automation release claim. |
+| Updated workflow audit | `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md`; commit `3e76ede8001e548d466749310c51f60757d2e9ce`; blob `7755f686c3b859ad23f04dd425265204d4c3e854`. Re-fetched and verified. |
+| Updated attachment architecture | `docs/architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md`; commit `382937584c30aac6368983794199e679c9fd2bca`; blob `94c6c98b75470864ce5be91e4606602810c7d2ca`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G95; commit `830546ba94d0e24ccac18e988e5aab0ee29ea456`; blob `6d9a3c1c92a86aa71e109911479cb59b1982b4e2`. Re-fetched and verified. |
+| Acceptance boundary | Static source/document inspection only. No tests, Actions, worker, scheduler, queue, server, DB, migration, object storage, scanner, browser, provider or real-data operation. No source, SQL, manifest, config, PR, branch, ref, account or object changed. |
+| Next action | Continue §3C with the next unreviewed security policy, data governance and access/incident-control documents; reconcile only against current-main evidence. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
