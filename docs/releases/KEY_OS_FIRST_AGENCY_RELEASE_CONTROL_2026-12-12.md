@@ -1318,3 +1318,14 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #160 Compare API positions 261–280, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative correction — 2026-12-24 (PR #160 positions 251–258: manual contact route claims)
+
+| Field | Current record |
+|---|---|
+| Correction | Inventory §13.1G0 now records that the current handler explicitly returns 404 for `GET /api/crm/contacts`; the Local Admin proxy has no contacts route; manual lead repository rejects duplicate phone/email identity and does not implement `lead.create_from_existing_contact`. |
+| Documentation conflict | `KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md` nevertheless lists manager `GET /api/crm/contacts?q=...` and describes `lead.create_from_existing_contact` as an available POST capability. D-05 capability catalogue also omits `lead.create`, although current authz/handler/route matrix use it as manager-only. |
+| Disposition | Keep current narrow source behavior. Do not treat contact search/existing-contact linking as implemented. Reconcile D-05 and route-role matrix as a documentation-only follow-up after the PR #160 commit sequence; no feature or permission expansion is authorized. |
+| Inventory update | Addendum committed in `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` at `ce96d34d475fcbbf03aa25f1a1f6ccb20042961e`. |
+| Next action | Continue PR #160 Compare API positions 261–280. |
+| Acceptance | Static source/document inspection only; no tests, Actions, runtime, browser, database or deployment. |
