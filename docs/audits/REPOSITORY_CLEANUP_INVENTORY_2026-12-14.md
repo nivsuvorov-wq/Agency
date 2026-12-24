@@ -9383,3 +9383,33 @@ Do not treat audit rows as transactional outbox rows. The current first slice re
 **Acceptance boundary:** source/document read-back only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, KMS, runtime or deployment was run. No source, SQL, manifest, route, BFF, UI, policy, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** UPDATE historical outbox claims to AUDIT_ONLY / OUTBOX_NOT_WIRED; KEEP outbox and notification modules as source provenance; KEEP calendar reminder producer/handler as unmounted/in-app-only source. Active manifest remains 001–025. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G126. Attachment subsystem, private storage and malware-scan runtime — current-main wiring and dependency reconciliation (2026-12-24)
+
+**Scope:** reconcile attachment architecture, ClamAV runtime notes, donor roadmap and current-main source/configuration: Event Core composition, HTTP/BFF/UI, worker recovery, package dependencies and active/deferred migration boundary. Static source/document review only.
+
+| Layer | Current-main evidence | Disposition |
+|---|---|---|
+| Attachment repository and validation | `crm-attachment-repository.mjs`, content validator, S3-compatible adapter and ClamAV scanner sources are present. | **SOURCE PRESENT / NOT COMPOSED**. |
+| Event Core composition and routes | Current `server.mjs` does not instantiate attachment storage/scanner runtime; `first-slice-crm-runtime.mjs` does not compose attachment repository; `crm-http.mjs` has no attachment routes. | **NOT_WIRED / NOT_EXPOSED**. |
+| Local Admin | Current BFF and app.js have no attachment route or upload/list/download/review UI. | **NOT_ROUTED / NOT_UI_WIRED**. |
+| Schema | Migrations 034, 056, 058, 059 and 060 remain under `sql/deferred/pr151/`; active manifest remains 001–025. | **DEFERRED / NOT_ACTIVE**. |
+| S3 dependencies | Event Core `package.json` and `package-lock.json` include only `pg` and `argon2`; neither includes `@aws-sdk/client-s3` or `@aws-sdk/s3-request-presigner`, which are dynamically imported by `attachment-storage-runtime.mjs`. | **DEPENDENCY GAP / STORAGE CANNOT BE ENABLED AS-IS**. |
+| ClamAV configuration | Scanner runtime requires explicit private host/port when storage is enabled; no private clamd endpoint or private S3 bucket/credentials were provisioned or verified. | **PROVIDER NOT PROVISIONED**. |
+| Worker recovery | Background worker periodically calls attachment scan recovery. The recovery checks whether `key_crm_attachments` exists and safely skips if absent; it only returns stale `scanning` rows to retryable `quarantined` with audit evidence. It does not scan or promote files. | **SOURCE PRESENT / SCHEMA-GUARDED RECOVERY ONLY**. |
+| Retention/deletion | Attachment delete source uses a tombstone then best-effort object deletion; a failed cleanup may remain pending. No general retention period, legal-hold policy, export/erasure procedure or active cleanup/reconciliation worker is accepted. | **POLICY / OPERATIONS GAP**. |
+| Files and Attachments architecture | Current-main §§12–13 correctly distinguish dormant source, absent routes/UI, deferred schema, missing dependencies/provider and retention/legal-hold gates. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| ClamAV attachment scanning guide | Its §9 correctly records unmounted source and deferred migrations but had a stale startup-banner claim; corrected to match current server banner and clarified recovery semantics. | **UPDATED**; commit `74d4a6a052436f1e75eea79b44c621a048b1d922`; blob `8067e6f97e4796380e8141dcdb4191ecd869c8d2`; re-fetched and verified. |
+| Master Capability Register | Current-main security/retention section already marks attachment stack dormant/unwired, migrations deferred, AWS SDK/provider absent and uploads unavailable. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+| Cross-module source wiring audit | Current-main reconciliation already records attachments as source-only and absent from runtime/BFF. | **KEEP / CURRENT-MAIN CORRECTION PRESENT**. |
+
+### Consolidated disposition
+
+The attachment subsystem is reusable implementation material, not a deliverable feature. It has no current HTTP/BFF/UI path, no active attachment schema, no AWS SDK dependency, no provisioned private S3/ClamAV service and no accepted retention/deletion operations. The worker's attachment recovery routine is only a guarded stale-claim reset; it is not a scanner. Uploads and downloads must remain unavailable.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, package installation, worker, scheduler, database, migration, S3, ClamAV, browser, object storage, file upload/download or deployment was executed. No source, dependency, lockfile, schema, route, BFF, UI, provider, object, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP attachment repository/storage/scanner modules as dormant source; KEEP the architecture and capability boundaries; UPDATE the ClamAV guide's stale banner/recovery wording. Do not enable attachment functionality or collect sensitive files without owner-approved purpose, lawful basis, minimal scope, retention/legal-hold policy and full security/operations acceptance. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+**Inventory integrity note:** the current file contains two headings numbered §13.1G123, with §13.1G124 preceding the later duplicate. Existing entries are preserved unchanged. This entry uses the next unoccupied identifier, §13.1G126; §13.1G125 is already assigned to supplemental historical notification claim corrections.
