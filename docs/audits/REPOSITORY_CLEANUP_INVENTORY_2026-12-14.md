@@ -5279,39 +5279,6 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Next chronological action:** classify global PR #151 commit positions 651–660 from Compare API page 65, continuing the same exact base/head SHA sequence.
 
 
-## 13.1FG. Global PR #151 commit positions 641–650 — private S3 runtime factory, candidate server wiring and test repair
-
-**Inventory basis:** ten consecutive single-parent commits immediately after position 640 (ed4fd1b), reviewed individually. Changes are confined to the PR #151 candidate tree. Compared with current-main attachment architecture, active runtime composition, dependency declarations and release gates.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 641 | c76a481 | Adds environment-driven private S3 attachment-storage factory; disabled by default and rejects incomplete/unsafe configuration. | **KEEP IN CANDIDATE.** Useful fail-closed configuration boundary. Candidate-only; not active runtime integration or deployment evidence. |
-| 642 | 50120d0 | Wires the S3 storage factory and ClamAV requirement into candidate Event Core server composition. | **DONOR-ONLY / NOT IN MAIN RUNTIME.** Candidate integration step; must not be described as active Event Core composition. |
-| 643 | 93fd622 | Changes S3 SDK imports to lazy dynamic imports when storage is enabled. | **KEEP IN CANDIDATE.** Avoids loading AWS SDK when storage is disabled; runtime acceptance remains unverified. |
-| 644 | abb4792 | Awaits asynchronous S3 storage runtime initialization in candidate server startup. | **KEEP IN CANDIDATE.** Correct sequencing for lazy initialization; no startup/runtime test has been run. |
-| 645 | 662609e | Adds AWS S3 client and presigner dependencies to candidate server package.json. | **CANDIDATE DEPENDENCY ONLY.** Does not update the active Event Core package or lockfile. Do not treat S3 as enabled in current main. |
-| 646 | 273c414 | Documents private S3 environment variables and safe defaults in candidate .env.example. | **KEEP IN CANDIDATE.** Configuration documentation only; no provider, bucket, credentials or clamd provisioning is established. |
-| 647 | e82fb9d | Attempts to extend server-wiring test but inserts literal escaped newline sequences into an assertion line. | **REJECT AS BROKEN INTERMEDIATE.** Superseded by subsequent test edits; do not use as acceptance evidence. |
-| 648 | 0cf07f8 | Adds focused tests for disabled storage, missing configuration, credential pairing, TLS and invalid booleans. | **KEEP IN CANDIDATE / NOT RUN.** Useful fail-closed configuration coverage, but not executed and not current-main acceptance. |
-| 649 | 3249082 | Rewrites server-wiring assertions with over-escaped regular expressions and carries forward malformed assertion text. | **REJECT AS BROKEN INTERMEDIATE.** Superseded in part by position 650; do not count as a passing test state. |
-| 650 | 609061b | Repairs regex escaping in candidate server-wiring assertions after position 649. | **KEEP AS CANDIDATE TEST REPAIR / NOT RUN.** Static diff shows correction of escaped patterns; only test execution can establish validity, and tests are not authorized here. |
-
-### Current-main reconciliation
-
-- Positions 641–646 create a candidate-only S3 runtime factory, server wiring, lazy SDK loading, package dependencies and environment example. These changes do not update active Event Core source, package manifests or lockfile in main; the current canonical architecture still records storage as not wired and uploads as disabled.
-- The factory's fail-closed design is directionally consistent with the release requirement: storage remains disabled unless explicitly enabled, incomplete configuration fails, production endpoints require TLS, and enabled storage requires ClamAV. This is candidate source, not a provisioned or accepted storage service.
-- Position 648 adds useful configuration tests, but none were run. Positions 647 and 649 are malformed intermediate test edits; position 650 repairs the regex escaping in the wiring assertions but does not establish a passing suite.
-- No private bucket, credentials, AWS-compatible endpoint, KMS/encryption policy, IAM role, ClamAV daemon, or storage lifecycle/reconciliation worker was provisioned or verified.
-- PR #151 remains CLOSED / NOT MERGED. Do not infer that candidate runtime wiring is active in main or that production uploads can be enabled.
-- No active application code, SQL, main package manifest/lockfile, configuration, branches, refs or PRs were changed. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were run.
-
-**Batch result:** positions 641–650 classified. Keep fail-closed S3 factory, candidate server composition, lazy loading, dependencies, environment example and focused config tests as candidate implementation; reject malformed intermediate test edits and retain position 650 as an unexecuted repair. Current-main runtime remains not wired and uploads remain disabled.
-
-**Correction note:** the immediately preceding session-33 draft misidentified positions 641–650 by carrying forward the preceding ten-commit batch. This section replaces that draft using the exact ancestry after position 640; the authoritative sequence is c76a481 through 609061b.
-
-**Next chronological action:** inventory global PR #151 positions 651–660 from the exact ordered ancestry after 609061b, then continue sequentially through 717.
-
-
 ## 13.1FG. Global PR #151 commit positions 651–660 — private S3 runtime factory, incomplete server wiring and lockfile mismatch
 
 **Inventory basis:** GitHub Compare API base 27124329e1b2cd1e0f994f1a0991fbcebb117a45...head 1fa2084685d6b5cb7eb2436139e1cf3542be9880, page 65, per_page=10, total 717 commits. All ten commit diffs were inspected. The final candidate-branch versions of the storage factory, server, package manifest/lockfile, environment example and wiring tests were read at commit 609061bd060bcea108390984ab9e695fa50181fe and compared with current-main blobs.
