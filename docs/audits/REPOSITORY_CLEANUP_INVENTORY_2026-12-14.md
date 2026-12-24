@@ -5533,3 +5533,58 @@ The current login runtime still requires explicit environment configuration: all
 - The important remaining documentation debt is the stale auth-status description of server wiring; update it only after reconciling all current auth and CRM release gates.
 
 **Next action:** continue PR #160 Compare API positions 41–60 in order, preserving the distinction between historical commit purpose, current-main blob equality, active migration registration, route wiring and actual acceptance.
+
+
+## 13.1FQ. PR #160 commit-level purpose inventory — positions 41–60 of 336; correction to §13.1FP (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 3, `per_page=20`, positions 41–60. All 20 commits are single-parent commits.
+
+**Current-main reference at source review:** `de08539ed29b5afcaea1035d7990e5a0c4621ca9`.
+
+### Correction to §13.1FP — login and CRM routes are mounted
+
+The §13.1FP statement that current `server.mjs` does not import/mount login handlers was incorrect. It resulted from an incomplete search for direct handler imports; the actual entrypoint composes the runtime factories and passes their returned handlers to the HTTP server.
+
+Verified current-main source:
+- `server.mjs` imports `createEmployeeLoginRuntime` and `createFirstSliceCrmRuntime`, creates both with the same canonical PostgreSQL `pool`, then passes `authRuntime.handleLoginRequest`, `authRuntime.handleMfaRequest` and `crmRuntime.handleCrmRequest` to `createKeyHttpServer`.
+- `http-server.mjs` handles `/api/auth/login`, `/api/auth/mfa/*` and `/api/crm/*`, including bounded request bodies, JSON validation and server-generated request IDs.
+- Current `server-wiring.test.mjs` explicitly asserts that Event Core mounts CRM and employee login through one canonical pool, and that login/MFA/CRM handlers are passed to the HTTP server.
+- `employee-login-runtime.mjs` composes the credential reader, Argon2id adapter, PostgreSQL rate limiter, session store, principal resolver, CSRF verifier, login service and MFA services. Its parameters are read from required runtime configuration; no silent defaults are introduced.
+- Current `server.mjs` startup log itself labels this an internal candidate and says production use is not approved.
+
+**Correct disposition:** login, MFA and CRM are source-composed and mounted in the candidate Event Core server. This is stronger than dormant library code, but does not establish that the server is deployed, the registered migrations have been applied, required secrets/parameters are correctly provisioned, or production acceptance is complete. Section §13.1FP's sentence claiming the login endpoint is unmounted is superseded by this correction. The historical guard introduced at position 37 and amended at 38–39 was an intermediate state; later commits deliberately changed the entrypoint and wiring assertions.
+
+### Commit inventory
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 41 | `b8b9f3ed488e` | Adds fail-closed employee login service: credential verification, dummy-hash path, rate limiting and session issuance. | Service exists on current main with later blob changes. | **KEEP — integrated/evolved.** |
+| 42 | `5f1904f58d22` | Adds employee login service unit tests. | Test exists with later additions/changes. | **KEEP — evolved test source; NOT_RUN here.** |
+| 43 | `ddf3b7546013` | Composes canonical login runtime from Argon2id, credential reader, limiter, session store, principal resolver, CSRF verifier and HTTP handler. | Runtime exists on current main with later blob changes. | **KEEP — integrated/evolved.** |
+| 44 | `825e7e83ecff` | Corrects construction order so limiter and session store receive the one canonical PostgreSQL pool. | Runtime evolved further; current composition still receives one `pool`. | **KEEP — integrated/evolved.** |
+| 45 | `c3dfbb32a34e` | Adds tests for canonical login runtime composition. | Initial test file was moved to the dedicated native-runtime acceptance suite at position 47 and later extended. | **KEEP — superseded by acceptance-suite version.** |
+| 46 | `f43f4b11fc97` | Updates employee-auth status documentation for consolidated login runtime. | Status document has since evolved. | **KEEP — current main document is authoritative.** |
+| 47 | `753a94b0c28b` | Moves native runtime composition test out of generic unit suite into explicit acceptance suite. | Current `employee-login-runtime.acceptance.mjs` exists and has later additions. | **KEEP — integrated/evolved; NOT_RUN here.** |
+| 48 | `8083b6094d96` | Expands `test:argon2` to include composed login runtime acceptance. | Current package script has since expanded further and includes the runtime acceptance file. | **KEEP — integrated/evolved.** |
+| 49 | `87585af1ce17` | Removes duplicate generic-suite runtime test after moving it to acceptance suite. | Removed test path is absent from current main. | **KEEP AS HISTORICAL TEST-ORGANIZATION DECISION.** |
+| 50 | `efa661c7a2ca` | Adds bounded employee-login injection seam to the Node HTTP server. | Current `http-server.mjs` includes the handler injection point and has subsequently evolved. | **KEEP — integrated/evolved.** |
+| 51 | `31b8e6cb203f` | Enforces login request body limit before JSON parsing. | Current HTTP server applies the route-specific login limit while reading the request stream, before parsing. | **KEEP — integrated/evolved.** |
+| 52 | `532606b0d209` | Adds an intermediate wiring guard asserting login route remains disabled in the active entrypoint pending gates. | This was subsequently superseded by the composed runtime and mounted handlers. Current wiring test asserts login/MFA/CRM handlers are mounted and passed to the HTTP server. | **HISTORICAL INTERMEDIATE GUARD — do not use as current state.** |
+| 53 | `10168d503bba` | Adds actual Node HTTP server tests for login route behavior. | Test blob is exact on current main. | **KEEP — exact current-main blob; NOT_RUN here.** |
+| 54 | `28b391d73820` | Records actual HTTP login acceptance and a green CI result in employee-auth status document. | Status document has since evolved. The commit records historical acceptance evidence only; it is not proof of current CI or production readiness. | **KEEP AS HISTORICAL EVIDENCE, REVALIDATE BEFORE RELEASE CLAIMS.** |
+| 55 | `e44932bf21ac` | Adds named first-slice action authorizer, separating role/action capability from repository resource ownership checks. | Current `authz.mjs` contains the evolved authorizer. | **KEEP — integrated/evolved.** |
+| 56 | `d2a259279171` | Exposes the owner-approved action policy through login runtime composition. | Current login runtime exposes `authorizeAction` with later changes. | **KEEP — integrated/evolved.** |
+| 57 | `e869ac699eb6` | Adds tests for named first-slice action authorization. | Current authz tests have since evolved. | **KEEP — evolved test source; NOT_RUN here.** |
+| 58 | `5143ee970d3c` | Extends runtime acceptance tests to verify D-05 action-policy composition. | Current runtime acceptance suite includes `authorizeAction` assertions and later changes. | **KEEP — integrated/evolved acceptance source; NOT_RUN here.** |
+| 59 | `1725128faa26` | Adds first-slice CRM runtime composition over canonical pool and authenticated principal/action policy. | Current `first-slice-crm-runtime.mjs` exists with later changes and is instantiated by current `server.mjs`. | **KEEP — integrated/evolved and mounted in candidate server.** |
+| 60 | `88ad0594e754` | Adds Node HTTP-boundary tests for the composed first-slice CRM runtime. | Current test file exists with later changes. | **KEEP — evolved acceptance/test source; NOT_RUN here.** |
+
+### Slice conclusion
+
+- Exact commit-result blob retained on current main: position **53**.
+- Other changes in this slice are integrated/evolved, reorganized, or superseded by later commits. No missing unique feature was identified.
+- Current candidate Event Core entrypoint mounts employee login, MFA and CRM handlers through a single canonical pool. This is source-level composition, not proof of deployment or production acceptance.
+- The intermediate “login route disabled” guard at position 52 must not be used to describe current main. Current `server-wiring.test.mjs` asserts the opposite.
+- Historical “green CI” text in position 54 is not a substitute for checking current Actions status. No tests or Actions were run in this inventory.
+
+**Next action:** continue PR #160 Compare API positions 61–80.
