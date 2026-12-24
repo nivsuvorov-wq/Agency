@@ -1399,3 +1399,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
 | Next action | Continue PR #160 Compare API positions 301–320, then positions 321–336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 301–320)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1G3 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 301–320. Inventory commit: `a5b76c24c2663041ce5923adb6438f23227ecfee`. |
+| PR #160 coverage | Positions 1–320 of 336 classified. Continue with the final 16 positions; do not restart. |
+| Findings | Task completion/cancellation UI is integrated for current assignee. Positions 312/313/316/320 are two-parent integration/documentation merges; position 317 is empty. The auth/CRM foundation and CRM runtime paths from merges 312/316 are all present on current main, with later evolution. Historical “MFA required before manager/admin login” wording in merge 316 is superseded by the 2026-12-12 owner policy deferring MFA for every role. |
+| Documentation disposition | Integration/recovery/strategy/preservation documents from positions 313–320 remain historical snapshots or owner-review drafts; current Release Control §3C remains the work order. |
+| Acceptance | Static commit, parent/diff, current-main tree/blob and documentation inspection only. No tests, Actions, package installation, database, migrations, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #160 Compare API positions 321–336, then close the 336-position commit sequence before proceeding to PR #168 and the remaining repository-wide objects. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
