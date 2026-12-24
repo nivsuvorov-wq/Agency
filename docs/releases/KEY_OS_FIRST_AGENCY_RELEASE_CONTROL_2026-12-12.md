@@ -3553,3 +3553,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G135; this Release Control checkpoint is the authoritative workstream record. `archive/README.md` remains the canonical archive usage/provenance guide. |
 | Next action | Continue §3C with `releases/internal/`: enumerate all release artifacts and checksum sidecars, map each artifact to exact source tree/commit, CI run, checksum and consuming workflow/docs, and distinguish retained historical release evidence from active distributable/current source. Then proceed to `spikes/`, `.github/`, and package/configuration surfaces. |
 | Explicitly not authorized | No tests/Actions, package installation, ZIP extraction into repository, runtime/browser/database/migration/worker/scheduler/storage/provider/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+### Authoritative session checkpoint — 2026-12-24 (G134: contact relationships and dormant linked-record PII projections reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G134: active contact scope, manager lead/task projections, shared-contact behavior, dormant generic record/lead-relations repositories, linked PII projections and relational-integrity migration lineage reconciled. G129–G133 remain preserved as prior checkpoints. |
+| Active contact route | Event Core-only `GET /api/crm/contacts/:id`; active agent only; at least one currently assigned lead; returns ID/name/phone/email/timestamps. Not in Local Admin BFF allowlist or standalone UI. Named `contact.read.via_assigned_lead` action is not called by handler. |
+| Manager projections | Manager lead list/detail omit contact ID and direct contact PII. Agency-wide lead read does not grant contact detail/search or private interaction history. |
+| Task projections | Agent task read includes `contact_id`/`lead_id` linkable identifiers but no contact name/phone/email; visibility remains task assignee OR current linked-lead owner. It does not grant contact/lead detail. |
+| Dormant repositories | `lead-relations-scope-repository.mjs` and `crm-record-scope-repository.mjs` are not composed by first-slice runtime and have no current HTTP route. Their manager projections can expose contact PII; lead-relations additionally returns interaction notes/task descriptions. **Do not mount as-is.** |
+| Relational integrity | Active migration manifest lists 009 and 020. Source chain contains composite contact/lead and interaction/contact controls; target DB application state remains UNKNOWN because no DB was queried. |
+| Updated documents | Inventory §13.1G134 commit `23bcbae6969a100a0bb761be460a46498c6cf911`; Main Implementation Catalog `3e1c75ec99bb5d4941ec3a99b09c7c8a1b3de357`; Native Field Data Classification `6fa98969e3ba34823f79fa6713317d6d481f3b3d`; UI/BFF Caller Matrix `c2c671ba21adf795083969e4721da900fdc47cac`; CRM Route Role Action Matrix `bc329a11c8a3d78e3a8950e240bf5fcab23731bc`; Authorization Route Scope Trace `9f6c4bb3b1fc9caaffe922624b919b23c6112b85`; Object Capability Registry Spec `9d7b7bb4149977664577a4cea0fa2cabf0957f5e`. |
+| Acceptance boundary | Static source/document review only. Contact-scope unit/PostgreSQL test source was inspected but not run. No Actions, runtime, browser, database, migration, preflight or real PII was used. No source, schema, route, role, field policy or data changed. |
+| Next action | Continue §3C with the next unreconciled capability from current implementation catalog/source manifest; preserve G134's hold on generic/relationship repositories until owner policy, action mapping, field projection and complete scope acceptance exist. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
