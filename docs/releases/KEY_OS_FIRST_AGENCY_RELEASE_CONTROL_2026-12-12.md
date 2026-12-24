@@ -1037,3 +1037,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source review only. No tests, npm install, Actions, database, migration, runtime or deployment was run. |
 | Next action | Inventory PR #160 positions 21–40 from Compare API pages 3–4; continue sequentially through all 336 commits. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no database/migrations; no runtime, browser or deployment; no branch/ref deletion. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 41–60; runtime-state correction)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1FQ to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 41–60 and correcting the previous incomplete login-route inspection. Inventory update commit: `6f579b906ee09c5a463ef4d0cb4472a6e2e36770`. |
+| PR #160 coverage | Positions 1–60 of 336 classified in §13.1FO–FQ. Continue sequentially; do not restart. |
+| Corrected current source state | Current `server.mjs` composes `createEmployeeLoginRuntime` and `createFirstSliceCrmRuntime` over one PostgreSQL pool, and passes login, MFA and CRM handlers to `createKeyHttpServer`. Current `http-server.mjs` handles `/api/auth/login`, `/api/auth/mfa/*` and `/api/crm/*`. Current `server-wiring.test.mjs` asserts this composition. Candidate runtime source is mounted; deployment/production acceptance remains unproven. The contrary sentence in §13.1FP is superseded by the explicit correction in §13.1FQ. |
+| Important technical findings | Login service, Argon2id adapter, shared limiter, session/CSRF controls, named-action authorizer and CRM runtime are source-composed. Runtime configuration requires explicit parameters/secrets. No DB migration application or current CI acceptance was verified. |
+| Acceptance | Static commit and source inspection only. No tests, Actions, package installation, database access or migration execution. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 61–80, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
