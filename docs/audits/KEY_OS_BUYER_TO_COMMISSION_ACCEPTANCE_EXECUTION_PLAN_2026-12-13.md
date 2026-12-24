@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-13  
 **Status:** AP-00 STATIC BASELINE FROZEN; AP-01 BLOCKED BY MIGRATION ID COLLISION / NOT AN IMPLEMENTATION AUTHORIZATION  
-**Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED  
+**Release boundary at 2026-12-13 snapshot:** INTERNAL_ONLY / NOT PRODUCTION APPROVED (historical label; current product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY)  
 **Scope:** first agency team up to 10 people; buyer purchase requests and developer inventory only.
 
 ## 1. Objective
@@ -336,7 +336,7 @@ AP-01 execution remains BLOCKED: no applied migration history, disposable Postgr
 
 This is a dependency-ordered acceptance plan, not evidence that any package has passed. AP-00 is **STATIC REVIEW COMPLETE**. AP-01 is **PREPARATION IN PROGRESS / EXECUTION BLOCKED**; the registry proposal is not yet approved or executable. AP-02 through AP-08 are **NOT STARTED / NOT ACCEPTED** unless separate execution evidence is linked. Current release remains:
 
-**INTERNAL_ONLY / NOT PRODUCTION APPROVED.**
+**Historical 2026-12-13 release label:** INTERNAL_ONLY / NOT PRODUCTION APPROVED. Current product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY, as recorded in the current-main correction below.
 
 ### AP-01 runner-boundary reconciliation (2026-12-13)
 
