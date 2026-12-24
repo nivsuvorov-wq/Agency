@@ -4,7 +4,9 @@
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
   "audited_commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
-  "release_status": "INTERNAL_ONLY",
+  "repository_visibility": "PUBLIC",
+  "product_status": "INTERNAL_PRODUCT",
+  "release_status": "NOT_PRODUCTION_READY",
   "inventory": {
     "tracked_files": 915,
     "tree_truncated": false,
