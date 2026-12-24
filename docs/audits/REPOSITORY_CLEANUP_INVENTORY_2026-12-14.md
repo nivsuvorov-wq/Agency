@@ -8236,7 +8236,7 @@ The following current-state corrections were applied without deleting or rewriti
    - `POST /api/crm/leads/:id/buyer-requirement`;
    - `POST /api/crm/leads/:id/shortlist`; `PATCH /api/crm/leads/:id/shortlist/:itemId`.
    
-   The BFF applies exact path/method/query allowlists, requires a session cookie for CRM, requires a syntactically valid CSRF token for mutations, replaces browser Origin with the configured Event Core HTTPS Origin, and bounds request/response sizes. This is static code evidence only.
+   The BFF applies regex path/method/query allowlists against the URL-normalized pathname, requires a session cookie for CRM, requires a syntactically valid CSRF token for mutations, replaces browser Origin with the configured Event Core HTTPS Origin, and bounds request/response sizes. Raw-path/canonicalization hardening remains a separate defense-in-depth review item; no authorization bypass is established by this static pass. This is static code evidence only.
 
 3. **Contact route distinction:** Event Core recognizes `GET /api/crm/contacts/:id` and the contact repository is composed, but Local Admin's server gate and BFF allowlist do not expose that route. Contact collection GET returns 404. Therefore the Event Core handler's contact capability is not a Local Admin workspace capability.
 
@@ -8248,7 +8248,9 @@ The following current-state corrections were applied without deleting or rewriti
    - Catalogue reads require `catalog.read`; create/update require manager `catalog.manage` plus request-integrity verification; no delete route is present.
    - Admin/operations receive no client-data grant merely from role recognition. No blanket `crm.read`, `manager.all` or generic task mutation capability is present.
 
-5. **Current source does not equal complete authorization certification:** this pass did not enumerate every SQL predicate, every returned field, every UI callsite, or every conditional request branch. The task repository currently selects fields including `description` and `created_by`; free-text classification and response minimization remain open. No claim is made that every route has a dedicated role-negative test.
+5. **Dormant convenience-constructor gap:** `createAuthenticatedCrmHttpHandler()` does not accept or forward `buyerMatchingRepository`, although the primary `createCrmHttpHandler()` does. The active server path does not use this convenience constructor; it uses `createFirstSliceCrmRuntime()` and directly composes the Buyer Matching repository. **Disposition: DEFER / do not reuse this helper for Buyer Matching without a separate fix and review.**
+
+6. **Current source does not equal complete authorization certification:** this pass did not enumerate every SQL predicate, every returned field, every UI callsite, or every conditional request branch. The task repository currently selects fields including `description` and `created_by`; free-text classification and response minimization remain open. No claim is made that every route has a dedicated role-negative test.
 
 ### Stale-document findings and dispositions
 
