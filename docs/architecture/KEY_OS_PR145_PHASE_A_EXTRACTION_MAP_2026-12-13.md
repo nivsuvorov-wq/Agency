@@ -1,4 +1,4 @@
-# PR #145 — Phase A extraction map for the 10-person agency
+> **Current-main status notice — 2026-12-24:** This extraction map is a historical PR145 branch plan, not the current integration state or Release Control. PR145 was merged into the feature/local-admin-task-status-actions branch and its workspace source was later carried into main through PR170; PR145 itself is not an open merge candidate. Current main uses catalogue migration 023 and Buyer Matching migrations 024/025; the PR168 migration 020 catalogue variant remains deferred. The standalone A1 static review branch remains unmerged. Use the current implementation catalog, source manifest and Release Control §3C for current status. No PR145 branch should be re-applied wholesale.\n\n# PR #145 — Phase A extraction map for the 10-person agency
 
 **Дата:** 2026-12-13  
 **Статус:** extraction plan / static source review only  
