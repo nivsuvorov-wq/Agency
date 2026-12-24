@@ -9221,3 +9221,13 @@ The feature branch contains real source-level work and tests, but these artifact
 **Acceptance boundary:** static source/document read-back only. No tests, Actions, runtime, browser, database, migration, campaign, bank, payment, financial data or deployment. No source, schema, route, BFF, UI, KPI target, scoring rule, policy, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP both documents with current-main corrections and preserve feature-branch provenance. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G121. Tochka statement-registry deferred SQL path — supplemental documentation correction (2026-12-24)
+
+- Current main contains the statement-registry SQL draft only at `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/deferred/pr154/drafts/080_tochka_statement_registry.sql.draft`, blob `ad481320619e880462ca84d1e8dfd032484e091c`. The old `sql/drafts/080_tochka_statement_registry.sql.draft` path is not present.
+- Updated `KEY_OS_BANK_STATEMENT_REGISTRY_PERSISTENCE_CONTRACT_DRAFT_2026-12-13.md` with the exact path, deferred/non-migration boundary and current product status; current blob `3d9355d24406bec756196bc935bbd7d53c2711ce`, re-fetched and verified.
+- Updated `KEY_OS_BANK_STATEMENT_REGISTRY_AND_PROVENANCE_SCHEMA_DRAFT_2026-12-13.md` with the same exact path and non-persistent runtime boundary; current blob `6cfb6b73f052619cb57b69276a46aaf18600a249`, re-fetched and verified.
+- The artifact remains outside active manifest 001–025; pure planner returns persistenceEnabled=false. No writer, bank route, scheduler or statement persistence is mounted. No SQL, source, manifest or policy changed.
+
+**Disposition:** KEEP the registry contracts as design-only provenance and retain the SQL under deferred/pr154. Do not apply or move it. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
