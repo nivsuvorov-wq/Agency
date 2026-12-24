@@ -1,6 +1,6 @@
 # KEY OS — PR #151 implementation inventory and acceptance matrix
 
-**Review date:** 2026-12-12  
+**Review date:** 2026-12-24  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Branch:** `feature/key-os-workflow-steps-integrated`  
 **PR:** #151 — closed, unmerged (closed 2026-12-13; not merged into main)  
@@ -15,17 +15,17 @@ PR #151 remains a large mixed-scope integration. Consult the live PR metadata fo
 
 | Area | Files | Assessment |
 |---|---:|---|
-| Event Core SQL migrations | 16 | Workflow (045–053), showing (054–055), signed-contract evidence (056), calendar (057), attachment scan/review (058–059), optional signed-contract evidence correction (060) |
+| Event Core SQL migrations | 17 | Workflow (045–053), showing (054–055), signed-contract evidence (056), calendar (057), attachment scan/review (058–059), optional signed-contract evidence correction (060), developer document handoff (061) |
 | Event Core source | 32 | Domain changes plus a disproportionately large workflow execution/effect/reconciliation implementation |
 | Event Core tests | 28 | Unit tests and PostgreSQL acceptance/assertion source; existence does not establish passing execution |
 | Local Admin public assets | 2 | Main UI and styles; browser acceptance remains unverified |
 | Local Admin source | 1 | Event Core auth proxy |
 | Local Admin tests | 3 | Auth proxy, CRM deep-link and Local Admin tests |
-| Project documentation | 49 | Audits, designs, contracts, implementation inventory and roadmap updates |
+| Project documentation | 50 | Audits, designs, contracts, implementation inventory and roadmap updates, including developer handoff V1 |
 | Candidate documentation | 4 | Server and candidate architecture/security documentation |
 | Other candidate files | 4 | Decision register, package manifest, README and environment example |
-| Categorized subtotal | 139 | Static area breakdown from the reviewed snapshot. |
-| Unclassified against live PR file count | 2 | The current live PR reports 141 changed files; two files are not assigned to an area in this table and require reconciliation. |
+| Categorized subtotal | 141 | Reconciled to the complete live PR file list. |
+| Unclassified against live PR file count | 0 | All 141 changed-file entries are assigned: migration 061 and developer handoff V1 are included in the corrected category counts above. |
 | **Live PR total (2026-12-24)** | **141** | PR-level metadata only; not a single validated release unit. |
 
 **Core finding:** PR #151 combines two very different kinds of work:
@@ -316,7 +316,7 @@ This pass added a narrow validation guard in deal-lifecycle-repository.mjs: sign
 
 This addendum supersedes earlier statements in this document that no workflow runs were returned.
 
-### Live PR facts
+### Historical PR facts — 2026-12-11 (superseded by §12 live metadata recheck — 2026-12-24)
 
 - PR #151 is still Draft / Open / unmerged. Current head `a264226d51da2dca69623a38fe184e0d147af0f0`; base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`; GitHub reports 694 commits and 139 changed files.
 - PR #152 is a separate Draft / Open PR stacked directly on PR #151. It adds the V1 developer handoff milestones using migration 061 and the existing append-only lifecycle; current inspected diff is 9 files. It must not be merged independently.
@@ -334,7 +334,7 @@ This addendum supersedes earlier statements in this document that no workflow ru
 - New and legacy pre-contract paths now require `documents_handed_to_developer` before `contract_preparation`.
 - Legacy `documents_preparation` and `mortgage_approval` states continue through the handoff path; already-progressed deals at `contract_preparation` or later are unaffected.
 - Transition policy is exported as deeply frozen constants for direct unit assertions. A test verifies the exact allowed path and rejects the previous bypass.
-- PR #152 remains draft and runtime-unverified.
+- At this 2026-12-11 checkpoint, PR #152 was draft and runtime-unverified. The later live metadata recheck in §12 supersedes that status: PR #152 closed merged into the PR #151 feature branch at 1fa2084; this was not a merge into default main.
 
 ### Next release gates
 
@@ -490,3 +490,26 @@ This section supersedes the earlier `NOT_VERIFIED` note about the action-policy 
 The dated counts in this document are historical snapshots, not current PR metadata. GitHub now reports PR #151 as **CLOSED / NOT MERGED** with 717 commits, 141 changed files, 15,808 additions and 317 deletions; reviewed HEAD remains `1fa2084685d6b5cb7eb2436139e1cf3542be9880`, based on `feature/key-os-twenty-workspace-foundation`. Earlier snapshots in this document recorded 88/443 and later 139/694. Do not compare those counts as though they describe one unchanged PR state.
 
 This PR-level inventory is an acceptance-matrix artifact, not the live execution control for the complete repository. Full reconciliation of all commits, documents, branches and current-main dispositions continues under `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` §3C. The current metadata does not establish that the PR was merged or that any of its capabilities passed runtime acceptance.
+
+
+## 13. Current-main integration boundary — 2026-12-24
+
+**Current-main reference at the start of this reconciliation:** main HEAD cf4fe14a7812ffa3dab83d622f77a3f3d74a255d. The repository is public; README and package metadata identify KEY OS as an internal product that is not production-ready.
+
+### PR #152 ancestry versus current tree
+
+PR #152 is CLOSED / MERGED at 2026-12-13T22:01:48Z, with merge commit 1fa2084685d6b5cb7eb2436139e1cf3542be9880, 22 commits and 9 changed files. Its base was the PR #151 feature branch. PR #151 itself is CLOSED / NOT MERGED, with 717 commits and 141 changed files. The PR #152 merge commit is an ancestor of current main; this historical ancestry does not mean every file or runtime capability from that merge remains in the current tree.
+
+### Current-main source/wiring/schema status
+
+- **Present at source level:** deal-lifecycle-repository.mjs contains explicit developer handoff states and the signed-contract date/evidence rules; deal-lifecycle-repository.test.mjs contains transition-policy tests. These source files do not establish an active user workflow.
+- **Not wired:** first-slice-crm-runtime.mjs does not compose the deal-lifecycle repository; crm-http.mjs does not expose a deal-lifecycle route; current Local Admin public/app.js has no deal-lifecycle/handoff panel.
+- **Deferred schema:** migration 061 exists under sql/deferred/pr151/061_deal_developer_document_handoff.sql. The active sql/migrations.manifest.json ends at 025; migration 061 is not active and has not been applied. The root path sql/061_deal_developer_document_handoff.sql is not present. Current schema.test.mjs does not assert migration 061.
+- **S3 storage:** attachment-storage-runtime.mjs and its unit test exist, but server.mjs does not instantiate the factory. Current package.json does not declare the AWS SDK dependencies needed when S3 is enabled. No provider provisioning or S3 runtime acceptance is established.
+- **Acceptance:** no Node tests, PostgreSQL acceptance, migrations, browser walkthrough, GitHub Actions, runtime, S3, ClamAV or deployment were executed as part of this metadata reconciliation.
+
+### Remaining documentation corrections
+
+- The PR #151 inventory counts now reconcile to the live 141 changed-file list: 17 Event Core SQL migrations, 50 project documentation files, with the remaining categories unchanged.
+- Older 2026-12-11 PR #151/#152 state notes in this file are historical checkpoints; §12 is the current live metadata record.
+- Repository metadata description remains "Агенство недвижимости" (existing wording/typo), while README and package metadata describe the public KEY / KEY OS repository. The repository description field is not editable through the available GitHub actions in this session; treat that metadata update as an outstanding administrative correction, not as completed.
