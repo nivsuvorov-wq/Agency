@@ -3736,3 +3736,17 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G143; this Release Control checkpoint is authoritative. Supporting references: Main Implementation Catalog, Main Source Manifest, End-to-end Architecture Audit and the verified commit metadata for `61335b66846b5f31e3b340d62eecc0e7f08200ed`. |
 | Next action | Continue §3C with the remaining documentation/configuration clusters; verify machine-readable manifest paths and capability statuses against source where current claims remain consequential. Do not restart the already reconciled archive/release/spike/workflow/package streams. |
 | Explicitly not authorized | No tests/Actions, package installation, runtime/browser/database/migration/deployment, capability or policy changes, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G144: curated documentation index links validated against current main for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G144: all 35 relative file links in `docs/INDEX.md` resolved through current-main file reads. No broken link was found among the curated entries. |
+| Navigation quality | The index correctly declares itself curated navigation, not a complete docs inventory; points to Release Control as the only active work order; separates Catalog/Manifest/acceptance evidence; and labels older master roadmaps, capability registers, branch/PR audits and dated plans as historical/subordinate. Its final note correctly distinguishes the dated Source Manifest from a live per-commit mirror. |
+| Limitation | This validates the 35 authored relative file links only. It is not a full recursive docs inventory, does not verify external URLs, and does not prove that every relevant document is indexed. |
+| Disposition | KEEP `docs/INDEX.md` unchanged. All 35 checked targets exist in current main. No docs/index file, source, route, permission, test, workflow, PR, branch, ref or data changed. |
+| Updated inventory | §13.1G144; Release Control remains authoritative. Supporting file: `docs/INDEX.md` and the 35 current-main linked targets. |
+| Next action | Continue §3C with the remaining high-impact docs clusters and manifest-to-source capability claims; prioritize current operational/security/configuration claims over historical strategy snapshots. |
+| Explicitly not authorized | No tests/Actions, package installation, runtime/browser/database/migration/deployment, policy changes, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
