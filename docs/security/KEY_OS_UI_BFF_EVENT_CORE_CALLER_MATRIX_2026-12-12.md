@@ -402,3 +402,16 @@ The G133 contact route/caller correction is extended to cover linked-record repo
 The historical caller-table row for global search is superseded. Current Local Admin `app.js` has no authenticated global-search caller or interaction-result navigation; BFF `CRM_ROUTES` has no `/api/crm/search` pattern; current Event Core `crm-http.mjs` does not recognize or dispatch that route; first-slice runtime does not compose the search repository. Global search is **SOURCE_ONLY / NOT_MOUNTED / NOT_BFF_OR_UI_WIRED**.
 
 The dormant interaction test `crm-global-search-interactions.test.mjs` expects two UI patterns absent from current app.js. Its source assertions are mismatched and unrun. The repository's manager branch is broader than current contact/task/interaction read policy and includes interaction notes in result subtitles. Do not restore the historical UI route from branch-era source without policy, field-projection, BFF and acceptance reconciliation.
+
+
+## Current-main first-slice caller correction — 2026-12-24 (G174)
+
+This correction supersedes the older §10/§11 statements that assignment, Buyer Matching writes or other current first-slice mutations were blocked at the BFF. Current main source re-read shows:
+
+- Local Admin app.js calls assignment preview GET and commit POST; BFF CRM_ROUTES explicitly allows GET/POST for the assignment path; Event Core crm-http and assignment runtime enforce manager role, lead.assign/reassign, CSRF and transactional lead/task version/recipient scope.
+- Local Admin app.js calls interaction POST; BFF allows POST; Event Core checks interaction.record_and_followup and mutation integrity for the assigned lead, then atomically writes interaction, next task and audit. No interaction GET route is exposed.
+- Buyer Matching requirement POST, shortlist POST and shortlist PATCH are BFF/UI/Event Core-wired and use PR #178 owner-accepted actions with agent assigned-purchase-lead / manager agency-wide purchase-lead scope. Runtime/PostgreSQL/browser acceptance remains NOT_RUN. Buyer Matching GET still lacks a separate named read action.
+- Catalogue create/update and manager manual lead create are also in the current explicit BFF allowlist under their existing owner-approved actions.
+- Auth BFF remains POST login only. MFA is deferred and its UI scaffolding is unreachable; logout is not mounted. Contact list remains 404; contact detail is not allowlisted. Calendar/showing, deal/document, Finance, attachments, workflow and global search remain outside the current BFF route family.
+
+Treat the current 15-pattern BFF route array, current crm-http, app.js and current Local Admin Route Contract Matrix as controlling. This is source/caller evidence only; no tests, browser, runtime or PostgreSQL acceptance was executed. No source, route, BFF, UI, action or permission changed.
