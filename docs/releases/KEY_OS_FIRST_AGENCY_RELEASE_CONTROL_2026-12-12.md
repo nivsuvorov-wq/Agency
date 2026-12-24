@@ -1630,3 +1630,20 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only update to this Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, PR, branch or ref was changed. |
 | Next action | Continue with PR #8's exact 28-commit sequence and classify each commit's purpose, changed paths, ancestry and current-main disposition; then continue ascending PR order. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 661–670)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation against current main; PR #151 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `b7a9c476c4d6d11e893fb12dc01a62e97ae8459b`. |
+| Completed | Added §13.1G9 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #151 positions 661–670 of 717. |
+| Commit classification | Ten one-parent commits, all with changed files. No exact same-path blobs; position 665's exact migration blob is preserved at a deferred path. |
+| Migration boundary | Migration 060 is under `sql/deferred/pr151/`, excluded from active manifest. Migrations 026 and 056 are also deferred; active chain ends at 025. |
+| Runtime/UI boundary | Deal lifecycle module is candidate source but not composed by first-slice runtime or exposed by current CRM HTTP handler. Donor UI changes at positions 663/668 are absent from final PR head, octopus merge and current main app.js. |
+| Business boundary | Developer legal team owns legal preparation/validation/registration; agency file checks are not legal approval. Evidence remains optional and retention conditional on agency need. |
+| Acceptance | Static Compare API, commit/diff, parent, source/tree, merge tree and migration/docs inspection only. No tests, Actions, DB, migrations, runtime, browser, S3, ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #151 Compare API positions 671–680, then sequentially. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
