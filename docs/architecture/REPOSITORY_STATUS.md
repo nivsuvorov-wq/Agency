@@ -850,3 +850,15 @@ No source, schema, route, BFF, UI, business policy, migration, database or produ
 - Buyer request scope remains purchase-only. Request discriminator/details schema, provider mapping and qualification workflow remain design-only. Showing feedback remains a design contract; current main does not mount it.
 
 No source, schema, route, policy, UI or workflow behavior changed. No tests/Actions/runtime/browser/database/migration/deployment was run.
+
+
+## 40. Current-main audit-directory and historical evidence reconciliation — 2026-12-24 (G158)
+
+- Release Control already contains G157 (lead lifecycle/post-show) and two G156 headings; G149 is also duplicated. G156 branch/root checkpoint is appended after G157. These are provenance/sequence-integrity issues, not permission to renumber or delete historical sections. G158 records this reconciliation; a dedicated sequence/index reconciliation remains open.
+- October V46.8 and Local Admin audit reports are historical candidate-artifact evidence. Calendar and A1 catalogue static reviews preserve historical source/SQL findings with current-main addenda. AP-00 is a baseline freeze; AP-01 is a migration-registry proposal. None is a current implementation or authorization to execute embedded steps or apply SQL.
+- PR Consolidation Register's 158-record totals remain its 2026-12-13 snapshot; current live counts are in GIT_BRANCH_INVENTORY_2026-12-14.md (199 PR records: 13 open/all Draft, 139 merged, 47 closed-unmerged). PR Preservation and Technical Reconciliation records correctly distinguish PR state, ancestry and selective path retention for #145/#151.
+- Integration Recovery Checkpoint's #131/#137/#145 immediate action list is superseded by later integration and current Release Control. Twenty comparison remains PRELIMINARY / DECISION NOT MADE; no platform choice or migration is authorized.
+- Gate A A-01–A-49 remains PREPARED / NOT EXECUTED / RELEASE BLOCKED. The historical PostgreSQL CI PASS applies only to run #28 / commit a35e39b548021daf5677860d14a29270c037e001. Current migration runner harness is stale against manifest 001–025 and NOT_RUN; applied database ledger remains UNKNOWN / NOT VERIFIED.
+- Dispositions: KEEP historical audit and acceptance evidence; UPDATE only explicit status-precedence addenda; no MERGE or DELETE decision is made by this pass. Current source/wiring authority remains Implementation Catalog and Source Manifest; work-order authority remains Release Control §3C.
+
+No source, schema, route, policy, permission, test, workflow, branch, ref, PR, database, runtime or deployment changed or was executed. RC-0.3 remains DEFERRED BY OWNER.
