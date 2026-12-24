@@ -1363,3 +1363,10 @@ The current static test covers repository replay ordering, while the disposable 
 Evidence SHAs: repository `72e21232824229de9f28309d98b7ccbfa3f81d4a`; migration `19c3725477c487f8de41119d96e696bd7365c7ae`; static test `bcca87297bd638d643087c5e459502c627494a91`; PostgreSQL assertions `5f5d24a3bdf5d5a22cdd68ff0742f94a3a51fe3e`; acceptance runner `fa0437955c024a1cebea9d66bef45018915e026e`; UI sequence test `cc31ab5bc8eaa357796ac08bf5b80b1457271ec2`.
 
 Status: `SOURCE_PRESENT / STATICALLY_TRACED / ACCEPTANCE_AUTHORED_NOT_RUN`. No test, syntax check, CI/Actions, PostgreSQL, migration, server, browser, deployment or real-data operation was run. Do not list attendance/response replay as an open source gap; runtime acceptance remains open.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This matrix is a feature-branch snapshot. Current main Local Admin BFF exposes only its explicit auth and CRM route allowlist (me/agents/leads/tasks/catalogue); Event Core first-slice mounts CRM, lead assignment, catalogue and Buyer Matching. It does not mount the Finance, calendar/showing, deal-lifecycle, attachment or generic workflow route families described in the branch matrix. The current main Local Admin app.js is the smaller mainline UI and does not contain the branch's Finance, calendar/showing or developer-handoff panels.
+
+Do not infer route availability from the branch matrix's UI components or BFF proxy helpers. Current route truth is the Local Admin Event Core Route Contract Matrix plus the current implementation catalog/source manifest. No browser, API, PostgreSQL or deployment acceptance is implied.
