@@ -1306,3 +1306,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static source/diff/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 701–710 from Compare API page 71, using §13.1FC mapping. Continue through 717 without restarting prior audits. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 701–710)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; PR #151 chronological inventory |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 701–710 in §13.1FM. Positions 691–700 remain classified in §13.1FL. |
+| Evidence examined | Ten consecutive single-parent commits after 293fa4f3; PR inventory/roadmap, migration 061, lifecycle repository/tests, schema test, Local Admin UI and developer-handoff V1 document; current-main runtime, HTTP and active/deferred migration state. |
+| Key findings | New handoff statuses exist in current-main candidate repository/test source, but migration 061 is deferred, schema test is absent, and runtime/HTTP/UI are not integrated. A model conflict remains between lifecycle milestones and the later manual deal-document register (migration 066); registration semantics remain unresolved. S3 wiring claims remain PR-head-only. |
+| Dispositions | Keep source-level lifecycle changes as candidate material; defer migration 061 and UI/schema integration; reconcile lifecycle vs document-register model and registration semantics before activation; correct PR/S3 metadata scope. |
+| Verification | Static commit/diff/current-main source/document inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Changes made | Added §13.1FM to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application code, SQL, active configuration, branch, ref or PR was changed. |
+| Next action | Inventory global PR #151 positions 711–717 from the exact ordered ancestry after 6670854b, then close the PR #151 chronological pass and continue the wider repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
