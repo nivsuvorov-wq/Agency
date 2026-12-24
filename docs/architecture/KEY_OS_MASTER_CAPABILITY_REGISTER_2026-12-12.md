@@ -273,3 +273,16 @@ This correction supersedes the initial CRM-11 and OPS-01 status rows above where
 - The active migration manifest remains 001–025. Calendar and reminder schema is deferred; the historical `036_calendar_reminder_notifications.sql` path is not present on current main.
 
 **Disposition:** preserve notification, reminder and queue code as source provenance; do not mark CRM-11 or OPS-01 operational, do not expose historical notification routes, and do not infer external delivery. Static inspection only; no tests, Actions, database, migration, worker, scheduler, browser, provider or deployment was run.
+
+
+## Current-main CRM-11 notification capability correction — 2026-12-24
+
+The original CRM-11 row's PARTIALLY_IMPLEMENTED label is too broad if read as a current user-facing notification capability. Current main status is:
+
+- `crm-notification-repository.mjs` is SOURCE_PRESENT only; it is not composed by `first-slice-crm-runtime.mjs`.
+- Current `crm-http.mjs` has no notification read/receipt route; Local Admin BFF/server/app have no notification route or inbox UI.
+- Its query set references tables outside active manifest 001–025: calendar event/attendee and reminder tables are deferred (035/036), workflow notification schema is deferred (032), and `key_notification_receipts` has no definition in the active migration set.
+- `calendar.meeting_reminder.v1` is registered in worker source, but its handler writes only an in-app row to deferred migration 036; the calendar event producer/runtime is not composed, and no email/push/provider adapter exists.
+- **Correct CRM-11 status:** SOURCE_PRESENT / NOT_MOUNTED / SCHEMA_NOT_ACTIVE / NO_USER_FACING_INBOX / NO_EXTERNAL_DELIVERY / NOT_ACCEPTED.
+
+Do not infer notification delivery or user-facing inbox availability from the worker handler or repository source. No source, schema, route, BFF, UI or policy was changed.
