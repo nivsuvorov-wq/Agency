@@ -218,3 +218,15 @@ Implemented migration `053_crm_workflow_step_claim_fencing.sql` and repository c
 - Action-step recovery remains deliberately blocked with `workflow_action_step_recovery_requires_reconciliation`: the action-effect repository still has an initial-job-only lease check and must be aligned with successor wake receipts before any action recovery/redispatch can be safe.
 
 **Important remaining gates:** migration 053 is source-only and unapplied; tests/Actions were not run. The workflow handler remains unregistered. Trigger/condition re-evaluation and atomic step-result persistence still need orchestration. Action recovery requires the effect repository to accept the same receipt-authorized successor lease and to branch strictly by durable effect status (dispatching/unknown must never redispatch).
+
+## Current-main reconciliation — 2026-12-24
+
+The original branch and PR #151 labels are historical. The current source state retains the durable workflow execution, wake-receipt, step-claim and action-effect repository foundations, but the runtime gate remains closed:
+
+- The current active Event Core migration manifest remains 001–025. Workflow migration 053 is preserved under sql/deferred/pr151/ and is not active or applied.
+- The worker remains a generic queue consumer; the registered handlers are system.noop.v1 and calendar.meeting_reminder.v1. No crm.workflow.execute.v1 handler is registered. Do not register a success-shaped placeholder.
+- Durable wake scheduling/resume and successor-lease fencing are source-level foundations. Trigger/condition re-evaluation, atomic step-result orchestration, safe action-effect recovery/redispatch and provider adapter execution remain incomplete gates.
+- Action recovery remains blocked until the effect repository accepts the receipt-authorized successor lease and branches strictly by durable effect status. Unknown/dispatching outcomes must not be redispatched.
+- The workflow source modules and tests are present in main, but tests/Actions were not run; no PostgreSQL migration, worker, browser, provider, KMS, runtime or deployment acceptance is claimed.
+
+**Disposition:** KEEP as the bounded workflow runtime design. It remains a design/implementation gate reference, not permission to register a handler or activate migration 053.
