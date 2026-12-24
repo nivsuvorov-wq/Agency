@@ -2256,3 +2256,20 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
 | Next action | Inspect PR #96 and continue ascending. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (PR #204 and unassociated branch review complete; next PR #81)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `0701b0b23c1d860b83f49dd2ec75b39824e7186c`. |
+| Main after inventory and branch-inventory documentation updates | `05456c0d9d024ac13309db35401dd437f2053806`. |
+| Completed | PR #204 file-level attachment/runtime/security/harness reconciliation retained as §13.8–13.10; all 17 divergent non-PR-head branches now have file-level dispositions in §13.11–13.14. Live 233-ref census confirms no branch names added/removed. |
+| Key results | PR #204 remains the sole Draft AP-01 reconciliation candidate; #201/#202 remain provenance. AP-01 SQL stays deferred and active manifest remains 001–025. The branch inventory distinguishes 17 divergent refs, five ancestor-only non-backup refs and 22 backup refs (19 unique SHAs). Archive/session branches are provenance only; current main's isolated session spike is more complete than the older divergent alternatives. |
+| Security / operational boundary | Privileged branch-only and archived workflows were inspected but not run. No ZIP/checksum from divergent branches was adopted. No branch or PR was merged, closed, deleted or rewritten. |
+| Acceptance | Static GitHub metadata, compare ancestry, recursive tree/blob and source/workflow/document inspection only. No tests, Actions, package installation, database, migrations, runtime, browser, S3, ClamAV or deployment. |
+| Changes made | Documentation-only updates to repository cleanup inventory and branch inventory. No source, SQL, manifest, workflow, tests, archive, PR, branch or ref was changed. |
+| Next action | Continue with PR #81, then resume the remaining closed-unmerged PR and repository-object reconciliation. Do not restart completed PR #151/#160 ranges or the PR #204 review. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. RC-0.3 remains DEFERRED BY OWNER. |\n
