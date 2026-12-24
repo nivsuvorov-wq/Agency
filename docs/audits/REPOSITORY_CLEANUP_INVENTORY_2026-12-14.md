@@ -9262,3 +9262,28 @@ The feature branch contains real source-level work and tests, but these artifact
 **Acceptance boundary:** static source/document read-back only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, KMS, runtime or deployment was executed. No source, schema, route, worker registry, scheduler, queue policy, permission, PR, branch, ref or data changed; no object was deleted.
 
 **Disposition:** KEEP the workflow/queue/runtime documents as bounded design and implementation-gate references; UPDATE the workflow automation draft to prevent the scheduler diagram being mistaken for current functionality. Generic workflow automation remains **NOT_OPERATIONAL / NOT_ACCEPTED**. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G123. Calendar reminders, notification inbox and delivery — source registration versus current-main availability (2026-12-24)
+
+**Scope:** reconcile the calendar/showing MVP plan, implementation roadmap, reminder handler, notification repository, worker registry, migration manifest, Event Core composition and Local Admin routes/UI. Static source/document review only.
+
+| Layer | Current-main evidence | Disposition |
+|---|---|---|
+| Reminder worker registration | `background-worker.mjs` registers `calendar.meeting_reminder.v1` with `createMeetingReminderHandler(pool)`. This registration is present in source. | **SOURCE_PRESENT / REGISTERED**; not proof of end-to-end availability. |
+| Reminder handler behavior | Revalidates event version/status/start and attendee response; idempotently inserts a reminder notification row. It does not send email, push or provider messages. | **IN-APP DB INSERT ONLY / NO EXTERNAL DELIVERY**. |
+| Schema prerequisites | `key_calendar_events` and attendee schema are in deferred candidate migration 035; `key_calendar_reminder_notifications` is in deferred candidate migration 036. Active manifest remains 001–025. | **DEFERRED / NOT ACTIVE**. |
+| Calendar producer/runtime | Current `first-slice-crm-runtime.mjs` does not compose calendar-event repository; current `crm-http.mjs` has no calendar route family. | **NOT_MOUNTED**. |
+| Notification inbox/read receipts | `crm-notification-repository.mjs` exists in source but is not composed into first-slice runtime; CRM HTTP exposes no notification route family. | **SOURCE ONLY / NOT_MOUNTED**. |
+| Local Admin | Current BFF and app.js contain no calendar or notification route/UI. | **NOT_EXPOSED**. |
+| Calendar acceptance audit | Current-main correction already distinguishes branch snapshot from current main and explicitly says handler presence is not a mounted calendar runtime or valid PostgreSQL acceptance path. | **KEEP / CURRENT-MAIN BOUNDARY PRESENT**. |
+| Calendar/showing MVP plan | Its older statement that worker registration is unverified is superseded by direct source read; updated to distinguish registration from missing schema/runtime/UI. | **UPDATED**; commit `69515fd031fad2f8a06b2c1e0d877eae54d24426`; blob `71f35e040c3686ab903a25d697c03cbeda11d947`; re-fetched and verified. |
+| Twenty implementation roadmap | Its candidate-source inbox/calendar/reminder statements are historical inventory, not current product availability; updated with explicit current-main boundary. | **UPDATED**; commit `c7139fb43734d4517e06ae0be9ec62f66d9d1390`; blob `313ee8e1ab9d77d54f7abe41c85afc0254777957`; re-fetched and verified. |
+
+### Consolidated disposition
+
+A reminder handler is registered in the worker source, but it depends on deferred schema and an unmounted calendar producer. The notification repository is not mounted or exposed; Local Admin has no inbox/calendar UI; external email/push delivery does not exist in this path. Do not mark calendar reminders, inbox or notification delivery as operational. Preserve the handler and repository as source foundations; do not activate migrations or routes during inventory.
+
+**Acceptance boundary:** static source/document read-back only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, email, push or deployment was executed. No source, schema, route, BFF, UI, notification policy, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP calendar/notification source and design documents with corrected current-main boundaries; UPDATE the two stale planning documents identified above. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
