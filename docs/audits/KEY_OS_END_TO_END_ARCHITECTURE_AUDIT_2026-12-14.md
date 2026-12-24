@@ -290,3 +290,17 @@ This section supplements the dated historical audit above; it does not change it
 - The current-main PostgreSQL acceptance harness is explicitly stale against that manifest. The migration-runner audit records the concrete mismatch: rollback fixture and expected ledger logic still treat 023 as the final migration, expect only one migration after rollback, and treat version 024 as unknown although 024–025 are registered. The harness must remain NOT RUN / NOT VALIDATED as acceptance until its assertions are reconciled and separately authorized. Do not execute it as part of this inventory.
 - PR #199/#203/#204 contain candidate corrections, but candidate PR content is not current-main implementation or acceptance evidence. Do not copy candidate fixes without a separately authorized review and integration decision.
 - No test, Actions workflow, package installation, runtime, browser, database, migration, S3, ClamAV or deployment operation was performed in this reconciliation.
+
+
+### Current-main external form ingress detail — 2026-12-24
+
+The current Event Core entrypoint separately mounts a signed external-form webhook and the manager-only purchase intake route. They are not interchangeable:
+
+- `POST /webhooks/forms/:provider` uses HMAC-SHA256 over the exact raw body and writes through `createLeadRepository(pool)` to canonical `key_leads`. The provider ID is route-derived; the current composition supplies one `FORM_PROVIDER_ID` and one `FORM_WEBHOOK_SECRET`.
+- `POST /internal/leads` is explicitly disabled and returns `410 direct_ingress_disabled`; the reserved `INTERNAL_API_TOKEN` does not enable it.
+- Provider/submission idempotency is enforced in the repository with a transaction advisory lock and unique `(provider, submission_id)` key. This is source-level behavior, not provider-specific duplicate-delivery acceptance.
+- The external normalizer/persistence does not set `request_type` or record consent. Migration 022 permits NULL for unresolved external/legacy leads and only allows non-null `purchase`. External leads must remain unresolved until a trusted structured classification is supplied; do not infer purchase from `interest_type`, property, free text or UTM.
+- Provider-specific signature/envelope/retry behavior, signed timestamp/replay window, webhook rate limiting, source/channel allowlists, consent/legal-basis record, retention/deletion and end-to-end staging acceptance remain open. Generic HTTP body limit is 256 KiB.
+- The actual provider remains unidentified. Event Core is the canonical CRM owner; no third-party CRM synchronization is implemented.
+
+**Status:** source-mounted HMAC webhook / partial provider contract / request type unresolved / consent and operational acceptance open. No provider, real form, real client data, test, Actions, runtime, database, migration or deployment was used in this review.
