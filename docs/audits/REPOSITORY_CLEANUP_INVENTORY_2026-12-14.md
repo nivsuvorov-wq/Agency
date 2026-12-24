@@ -9955,3 +9955,18 @@ Release Control §13.1G166 is authoritative. Static review reconciled the Local 
 - Current manifest 001–025 is the only active migration sequence; G165 verified all 25 referenced files exist. This is file presence, not proof of application. Database ledger remains UNKNOWN / NOT VERIFIED.
 - Disposition: KEEP all reviewed Local Admin docs, pure contracts, deferred SQL and registry assets. No MERGE/DELETE or migration promotion. No SQL, tests, database or source changed.
 
+
+
+## 13.1G167 — Event Core and Local Admin source/test composition (2026-12-24)
+
+Release Control §13.1G167 is authoritative. Static inspection used complete recursive main tree baseline 93cee9dc5c22d5851c73d68e2e61e294fce58e49.
+
+- Counts: Event Core server src 130; tests 147 (122 *.test.mjs, 2 *.acceptance.mjs, 21 PostgreSQL assertion helpers, 2 PostgreSQL acceptance entry files); Local Admin src 8; tests 20. These match the Source Manifest inventory fields.
+- Event Core server mounts employee login/session, first-slice CRM, external form ingress and server-side voice transcription. First-slice CRM composes lead/task/contact scope, interactions, assignment, manual lead intake, employee directory, real-estate catalogue and Buyer Matching. No runtime was started.
+- CRM HTTP exposes only the bounded first-slice surface; contacts list remains 404 and contact detail is assigned-lead scoped. Calendar/showing, lead status transition, deal lifecycle, Finance API/UI and attachment upload routes are not mounted.
+- Remaining Event Core modules for workflow, scheduler/worker, calendar/showing, deal/document lifecycle, Finance/marketing, attachments, search/metadata/relations/record pages, KPI and Tochka import remain source-only/dormant unless the Implementation Catalog explicitly records a mounted capability.
+- Local Admin server binds loopback and uses Event Core BFF only when both URL/origin are set; otherwise it runs synthetic Local JSON demo. It does not construct the dormant Local Admin PostgresRepository. BFF allowlist is explicit and excludes contact list/detail, logout and MFA.
+- Presence of 147 Event Core and 20 Local Admin tests does not establish that they were run. Default Event Core npm test selects *.test.mjs; separate commands cover Argon2 and PostgreSQL acceptance. No test or acceptance was executed.
+
+Disposition: KEEP all source and test files. Treat uncomposed modules as source-only and authored tests as unverified. No MERGE/DELETE or runtime promotion; no source/schema/package change.
+
