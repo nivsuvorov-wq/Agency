@@ -950,3 +950,14 @@ KEEP all manifests and evidence logs; no regeneration, deletion, rerun, archive 
 - Active Event Core manifest contains 25 unique contiguous migrations 001–025; all referenced SQL files exist. File presence/registration does not establish database application or acceptance.
 
 No source, SQL, manifest, DB, test, runtime or deployment changed/executed.
+
+
+## 44. Local Admin historical design and deferred SQL status — 2026-12-24 (G166)
+
+- The Local Admin docs under candidate/apps/local-admin/docs are dated design artifacts for the earlier standalone Local JSON sandbox and disconnected PostgreSQL repository. Their old role, organization, authentication, API, schema and acceptance statements are not current implementation or authorization policy. Current Local Admin is a loopback UI/BFF; Event Core is canonical CRM/backend owner. The old multi-organization design does not override the current single-agency scope.
+- Local Admin auth/session schema drafts and their PostgreSQL acceptance runbook are not the current Event Core auth/session implementation. The Local Admin db:migrate:internal command remains unsafe to invoke directly because its underlying draft migrator lacks host/database target validation; see G162. Do not execute it.
+- Event Core action-executor and key-management files are pure contracts, not provider/KMS runtimes. Attachment scanner/storage source remains uncomposed; S3/ClamAV providers are absent and uploads unavailable. Current first-slice runtime source composition does not establish acceptance.
+- There are 70 tracked deferred SQL/registry entries: PR150=1, PR151=45, PR154=22, PR168=2. They are donor/proposal provenance, not active migrations. Multiple numeric prefixes collide across donor paths; PR168's 020 catalogue migration is not active and was canonicalized as active 023, while active 020 is CRM history integrity. Do not flatten or glob deferred paths.
+- The current manifest 001–025 is the sole active sequence. Its 25 file references exist; applied database ledger remains UNKNOWN / NOT VERIFIED. The PR168 registry is not adopted, and the 080 Tochka registry remains a .draft file.
+
+No SQL, tests, Actions, Node/npm, package installation, database, migration, runtime, browser, provider, KMS, ClamAV, S3 or deployment was accessed or executed. No source/schema/configuration changed.
