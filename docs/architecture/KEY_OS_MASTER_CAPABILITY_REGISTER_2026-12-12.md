@@ -196,3 +196,35 @@ New security evidence: `docs/security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_20
 **WP-0.4q update — 2026-12-12:** Primary CRM lead-list loading is sequence-guarded against stale asynchronous responses; group and offset inputs are snapshotted. Static regression test authored, NOT_RUN. Runtime verification remains open.
 
 **WP-0.4r update — 2026-12-12:** Finance overview refresh/range loading now uses request sequencing and workspace ownership checks to prevent stale responses replacing current data. Static regression test authored, NOT_RUN. Runtime/browser acceptance remains open.
+
+
+## Current-main security, retention and automation reconciliation — 2026-12-24
+
+This section supersedes contradictory historical row text and later branch-era addenda above. The register remains an initial historical taxonomy, not the active Release Control or an exhaustive release certificate.
+
+### Identity and employee lifecycle
+
+- **ID-01 logout:** the historical row and its 2026-12-12 addendum incorrectly claim `LOGOUT_SOURCE_WIRED`. Current-main identity contract §13 explicitly records that `employee-logout-http.mjs` is isolated: login runtime does not compose it; Event Core server/HTTP dispatch does not expose it; Local Admin BFF allowlist and server do not allow it; browser auth UI has no sign-out action. Current status: **LOGIN SOURCE-MOUNTED / LOGOUT NOT_WIRED / SESSION RESTORE NOT_WIRED / RUNTIME ACCEPTANCE PENDING**.
+- **Session/account lifecycle:** opaque server-side sessions and repository primitives for current-session revocation, all-session revocation, password-reset/deactivation revocation exist. However, the identity contract confirms those methods are not exposed through the current HTTP surface; `revokeAllSessions()` lacks an injected authorization callback in current runtime configuration. Do not claim working logout, admin revoke-all, offboarding, account suspension, password-reset HTTP flow or session rehydration.
+- **MFA:** deferred for all first-slice roles; do not retain the old manager/admin mandatory-MFA requirement as current behavior.
+- **ID-07:** employee credential repository source includes provisioning/activation/reset/deactivation and audit/session-revocation logic, but repository-level methods are not equivalent to a complete employee administration API or accepted offboarding workflow.
+
+### Privacy, retention and audit
+
+- **SEC-01:** field classification and selected response-projection hardening are useful source evidence, not a complete privacy lifecycle. No approved general retention schedule, legal-hold policy, automatic purge schedule, deletion SLA, export/erasure procedure or complete audit-log retention/read-access policy was established in the reviewed current-main evidence.
+- **Audit trail:** append-only `key_audit_events` and repository audit writes are present. Append-only integrity does not itself define lawful retention, minimization, access, export, archival or deletion policy. Do not infer that audit history is retained forever by an approved policy.
+- **Attachments:** current-main attachment repository, S3 adapter, content validator and ClamAV scanner sources are dormant/unwired. Attachment routes/runtime/UI are absent; attachment migrations 034/056/058/059/060 remain deferred; AWS SDK dependencies and provider/clamd provisioning are absent. Uploads remain unavailable.
+- Attachment delete source uses a soft-delete tombstone and best-effort object deletion; a failed cleanup can remain pending. A signed-contract evidence reference blocks deletion, but no general retention period or active cleanup/reconciliation worker is established. Deferred PR #154 commission-evidence constraints are not current active-schema behavior. Do not collect highly sensitive identity/financial files without a separately approved purpose, lawful basis, scope and retention decision.
+
+### Workflow and background operations
+
+- **OPS-03 outbox:** producer/outbox repository source exists and selected registered triggers are transactionally emitted. `enqueuePending()` has no active runtime dispatcher caller. Outbox rows do not autonomously become queue jobs.
+- **OPS-02 workflow runtime:** worker registers only `system.noop.v1` and `calendar.meeting_reminder.v1`. Neither `crm.workflow.trigger.dispatch.v1` nor `crm.workflow.execute.v1` is registered. Workflow execution/wake/step/effect repositories remain source foundations; handler orchestration, safe action recovery, provider adapters and operational wake scheduling remain incomplete. Workflow migrations 040 and 052/053 remain outside the active 001–025 manifest.
+- **OPS-01 scheduler/worker:** generic queue leases, retries, expired-lease recovery and reminder handler are not proof of generic workflow execution or a supervised operational service. API package metadata has no worker/scheduler start script; deployment/supervision remains a separate gate.
+- Generic workflow expansion remains deferred. No success-shaped placeholder handler or new generic automation should be introduced.
+
+### Migration and deployment status corrections
+
+- **SEC-02:** the old row's "MISSING in inspected Event Core server package" is superseded. Current Event Core package exposes a manifest-backed migration runner. AP-01 remains blocked by migration ID/dependency reconciliation, owner decisions, database-role separation and unexecuted PostgreSQL acceptance. Source presence is not migration acceptance.
+- **SEC-03/04/05:** backup/restore, RPO/RTO, structured observability/alerting and approved process supervision remain unaccepted. Railway is a candidate only; no staging/production resources or recovery drill are evidenced.
+- **Product status:** `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. This addendum changes no owner policy and authorizes no tests, Actions, runtime, browser, database, migrations, storage, backup, provider, or deployment activity.
