@@ -37,12 +37,18 @@ function scopedPool({ assigned = true, requirement = null } = {}) {
             };
             return { rowCount: 1, rows: [storedRequirement] };
           }
-          if (sql.includes('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid')) {
-            return storedRequirement
-              ? { rowCount: 1, rows: [storedRequirement] }
+          if (sql.includes('SELECT id,property_type,property_type_explicit,criterion_importance,city,districts')) {
+            const responseFields = ['id','property_type','property_type_explicit','criterion_importance','city','districts',
+              'budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm',
+              'payment_methods','mortgage_preferred','desired_move_in','notes'];
+            const projection = storedRequirement
+              ? Object.fromEntries(responseFields.filter(key => key in storedRequirement).map(key => [key, storedRequirement[key]]))
+              : null;
+            return projection
+              ? { rowCount: 1, rows: [projection] }
               : { rowCount: 0, rows: [] };
           }
-          if (sql.includes('SELECT si.id,si.property_id')) return { rowCount: 0, rows: [] };
+          if (sql.includes('SELECT si.id,si.status,p.unit_number')) return { rowCount: 0, rows: [] };
           if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
           throw new Error('unexpected_transaction_query: ' + sql);
         },
@@ -73,6 +79,18 @@ test('manager repository scope can read agency-wide lead buyer requirements', as
   const result = await repository.get(principal('manager', managerId), leadId);
   assert.equal(result.requirement.city, 'Воронеж');
   assert.deepEqual(result.items, []);
+  assert.equal('id' in result.requirement, false);
+  assert.equal('lead_id' in result.requirement, false);
+  assert.equal('status' in result.requirement, false);
+  const requirementRead = pool.calls.find(call => call.sql?.includes('SELECT id,property_type,property_type_explicit,criterion_importance,city,districts'));
+  assert.ok(requirementRead);
+  assert.doesNotMatch(requirementRead.sql, /SELECT\s+\*/);
+  assert.doesNotMatch(requirementRead.sql, /created_by|updated_by|created_at|updated_at/);
+  const shortlistRead = pool.calls.find(call => call.sql?.includes('SELECT si.id,si.status,p.unit_number'));
+  assert.ok(shortlistRead);
+  const shortlistProjection = shortlistRead.sql.slice(0, shortlistRead.sql.indexOf('FROM'));
+  assert.match(shortlistProjection, /si\.id,si\.status,p\.unit_number,p\.price,p\.currency/);
+  assert.doesNotMatch(shortlistProjection, /property_id|position|note|created_at|updated_at|building|section|rooms|area_sqm|floor|finishing|layout_url|property_status|project_id|address|developer_id/);
   const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
   assert.deepEqual(scope.values, [leadId, 'manager', managerId]);
   assert.match(scope.sql, /l\.request_type='purchase'/);
