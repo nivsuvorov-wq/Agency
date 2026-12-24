@@ -329,3 +329,19 @@ No server was started in this review. Source mounting does not establish success
 - Native-field projection, free-text content policy and all response schemas are not fully closed by this caller scan.
 - Tests and syntax checks are `NOT_RUN` in this revalidation. No Actions, PostgreSQL, migration, server, browser, deployment or production operation was performed.
 
+
+
+## Current-main notification and calendar route correction — 2026-12-24
+
+This correction supersedes the earlier candidate-snapshot Notifications row and §10's claim that `crm-notification-repository.mjs` is injected into the current runtime. The current-main source re-read establishes:
+
+- `first-slice-crm-runtime.mjs` does not import or construct `crm-notification-repository.mjs` or the calendar-event repository.
+- Current `crm-http.mjs` has no `/api/crm/notifications` or calendar route family and no notification repository injection point.
+- Current Local Admin BFF `event-core-auth-proxy.mjs` has no notification/calendar allowlist; current Local Admin `app.js` has no notification or calendar UI.
+- `crm-notification-repository.mjs` remains source-present, with query/read-receipt logic, but source presence does not make its GET/mark-read contract mounted.
+- `background-worker.mjs` does register `calendar.meeting_reminder.v1`, but the handler writes to `key_calendar_reminder_notifications`, whose migration 036 remains deferred; the canonical calendar event/attendee schema in migration 035 is also deferred. The handler therefore does not establish a valid current-main end-to-end reminder path.
+- The reminder handler creates an in-app database row only; no email/push provider delivery is implemented in this path.
+
+**Correct current-main disposition:** Notifications inbox/read-receipt API and UI = **SOURCE ONLY / NOT MOUNTED**; calendar API/UI = **NOT MOUNTED**; reminder handler = **REGISTERED IN WORKER SOURCE / SCHEMA PREREQUISITES DEFERRED**; external notification delivery = **NOT IMPLEMENTED / NOT ACCEPTED**. Earlier branch route/field/role traces remain useful historical source evidence only.
+
+No route, BFF, UI, repository composition, migration, test, Actions, database, worker, provider or deployment was changed or executed.
