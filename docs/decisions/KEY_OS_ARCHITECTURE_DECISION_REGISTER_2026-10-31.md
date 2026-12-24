@@ -1,7 +1,7 @@
 # KEY OS — architecture decision register
 
 **Date:** 2026-10-31  
-**Status:** MIXED — owner-approved, partially decided and open items coexist; see the state of each decision row. INTERNAL_ONLY.  
+**Status:** MIXED — owner-approved, partially decided and open items coexist; see the state of each decision row. Repository visibility: `PUBLIC`; product status: `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.  
 **Purpose:** keep architectural proposals separate from owner-approved decisions.  
 **Rule:** approval is recorded per decision ID and may be superseded only by a later explicit owner decision. The document-level MIXED status must not downgrade an individually OWNER-DECIDED / OWNER-APPROVED item or upgrade an OPEN item. This register does not authorize tests, Actions, production migrations or deployment.
 
@@ -34,7 +34,7 @@
 - Local Admin's local JSON and draft PostgreSQL repository are not canonical CRM persistence. Its organization/membership model remains outside the approved single-agency scope.
 - Reuse useful Local Admin interaction/concurrency patterns only by explicit adaptation into Event Core; do not run dual writes or merge schemas wholesale.
 - One API contract, one persistence owner, one migration history and one audit writer.
-- Event Core is selected as the architectural owner, **not declared production-ready**. CRM routes remain unwired and release status remains INTERNAL_ONLY.
+- Event Core is selected as the architectural owner, **not declared production-ready**. CRM routes remain source-mounted in the internal candidate; product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public repository visibility does not authorize production use.
 
 **Acceptance**
 All CRM writes have one Event Core path; Local Admin cannot independently mutate canonical CRM data; protected operations derive identity and permissions from a trusted server-side principal; no parallel write paths.
@@ -187,6 +187,6 @@ Before implementing the first shared backend vertical slice, close D-01 and D-03
 - The broader role/permission matrix beyond the owner-approved first-slice D-05 policy.
 - Contact merge policy and remaining contact visibility/projection decisions (including FIELD-04 where not explicitly resolved elsewhere).
 - Open decisions D-09 through D-13 and any other row explicitly marked OPEN or PARTIALLY OWNER-DECIDED.
-- Production migration, deployment, real PII or public exposure.
+- Production migration, deployment or use of real client PII without separate explicit owner authorization. Public repository visibility does not authorize production exposure or use.
 
 **Already owner-decided and must not be re-proposed as open:** D-01 canonical Event Core backend / Local Admin client boundary; D-02 single-agency boundary; D-03 native employee accounts and Event Core-owned sessions (with listed details still open); D-04 trusted principal contract (runtime acceptance pending); D-05 first-slice action policy (broader matrix remains open); D-07 independent task assignee and visibility/handoff model. Newer owner-approved details in Release Control and specialist policy evidence supersede stale wording in older rows.
