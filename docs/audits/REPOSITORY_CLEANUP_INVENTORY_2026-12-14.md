@@ -9081,3 +9081,18 @@ Static source/document inspection only. No tests, Actions, runtime, browser, dat
 - Updated `docs/integration/KEY_OS_MVP_INTEGRATION_REGISTER_2026-12-13.md` with a current-main precedence section; commit `188f25afee9650410e6331fad8d2772eae81711a` is the resulting file blob and the section was re-fetched and verified.
 
 **Disposition:** KEEP the Integration Register as historical provenance with its current-main correction; do not rewrite old dated snapshots or resume its former merge sequence. Documentation-only. No source, SQL, manifest, config, route, permission, migration, test, PR, branch, ref or data changed; no tests, Actions, runtime, browser, database, migration or deployment was run. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G114. Historical user-scenario readiness audit — current business-rule and source-wiring correction (2026-12-24)
+
+**Scope:** reconcile the 2026-12-11 User Scenario Readiness Audit with current owner-approved booking ownership, current Event Core source composition, active Release Control and present product status.
+
+- The historical scenario's recommendation that a manager confirms a booking which then reserves canonical inventory is explicitly wrong under the owner-approved product boundary. Developer owns availability and reservation confirmation; KEY OS records developer-confirmed booking evidence and agency-side deal progress only. No hold, lock, reservation, release or inventory mutation is authorized.
+- The audit's full journey (buyer intake → requirements → matching → showing → booking → deal → signed contract → finance/reporting) is not a connected, accepted user workflow. Event Core login/first-slice CRM handlers are source-mounted; calendar/showing, booking/deal lifecycle, attachments, Finance and generic workflow remain unmounted/source-only/deferred as documented in the Implementation Catalog.
+- The audit's immediate-next-deliverable recommendation is historical, not the active backlog. Release Control remains the sole work-order authority.
+- Historical INTERNAL_ONLY status in the audit is superseded by PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Existing unmet observations for migration application, browser acceptance, security, operations, backup/restore and production approval remain unpassed.
+- Updated docs/audits/KEY_OS_USER_SCENARIO_READINESS_AUDIT_2026-12-11.md with the dated correction. Commit f4f8fd5be1112a128015e3e827a8f7423a23d7e0; blob 764ea9750c7ecfe8659a5e4f10bc9dba23f9470a; re-fetched and verified.
+
+**Acceptance boundary:** static source and document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, booking, reservation, inventory operation, production data or deployment. No source, schema, policy, route, permission, PR, branch, ref or data changed; no object was deleted.
+
+**Disposition:** KEEP the user-scenario audit as historical readiness evidence with its current-main/owner-decision correction. Do not execute its old booking-reservation scenario or treat its next-deliverable recommendation as active. §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains DEFERRED BY OWNER.
