@@ -32,3 +32,17 @@ The triggers protect against ordinary SQL `UPDATE`, `DELETE`, and `TRUNCATE` ope
 ## Release decision
 
 Keep `INTERNAL_ONLY`. CRM routes remain unmounted; real host session integration, approved task/contact policies, CSRF/Origin enforcement, PostgreSQL acceptance, role grants, privacy review, and backup/recovery checks remain release blockers. V45.9 rollback baseline remains untouched.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This report's original 2026-10-21 candidate-only status and “CRM routes remain unmounted” statement are historical. Current main has since mounted the first-slice employee login and CRM handlers at source level. The audit-ledger hardening boundary remains relevant:
+
+- Active Event Core migration `006_audit_append_only.sql` (blob `2140691a150d1cf635019782c18d7f0c6d8afdef`) creates row triggers rejecting `UPDATE`/`DELETE` and a statement trigger rejecting `TRUNCATE` on `key_audit_events`. The current manifest includes migration 006.
+- This is a database-trigger guard against ordinary mutation, not absolute immutability. A table owner/superuser can alter or disable triggers. The active application runtime's effective PostgreSQL grants have not been inspected against a real credential.
+- AP-01 current-main reconciliation records a manifest-backed migration runner using a distinct `DATABASE_MIGRATION_URL` and migration role, while the Event Core HTTP server still creates its application pool from `DATABASE_URL`. This source-level split does not prove that the configured runtime role is non-owner or least-privileged.
+- No active SQL role/grant provisioning was found in the reviewed foundation/migration set. Effective role membership, inherited/default privileges, schema/table/sequence/function privileges and actual owner relationships remain unknown until reviewed against the intended database with exact credentials.
+- The migration runner's checks on the migration role do not replace a separate runtime-role acceptance matrix. AP-01 requires both: a restricted non-superuser migration role and a non-owner HTTP runtime role unable to perform DDL, disable triggers, escalate privileges or mutate append-only ledgers.
+- Audit payload allowlisting, read/export authorization, monitoring, retention, backup coverage and restore acceptance remain operational/policy gates. Do not equate an append-only trigger with a complete audit governance system.
+
+No role, grant, credential, SQL, migration, database, test, Actions, runtime or deployment was changed or executed by this addendum. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
