@@ -1125,24 +1125,6 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Next action | Inventory global PR #151 positions 641–650 from Compare API page 65, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
 
-### Session checkpoint — 2026-12-24 (continuation 33: PR #151 positions 641–650)
-
-| Field | Current record |
-|---|---|
-| Active gate / item | §3C — owner-directed repository-wide inventory completion |
-| State | ACTIVE |
-| Last completed step | Classified global PR #151 positions 641–650 in §13.1FG using the exact ancestry after position 640. |
-| Evidence examined | Ten consecutive single-parent commits c76a481–609061b; candidate S3 storage factory, candidate Event Core server composition, lazy SDK imports, candidate dependencies and environment sample, plus candidate server-wiring/configuration tests. |
-| Key findings | Candidate runtime factory and S3/ClamAV wiring are present only in the PR branch, not active main runtime. Position 647 is a malformed intermediate test edit; position 649 over-escapes wiring-test regexes; position 650 repairs those patterns but is unexecuted. No S3 provider or ClamAV service is provisioned. |
-| Dispositions | Keep positions 641–646 and 648 as candidate implementation/configuration/test material; reject malformed intermediate edits 647/649; retain 650 as an unexecuted repair. Current-main runtime remains not wired and uploads disabled. |
-| Verification | Static commit/diff/current-main architecture and tree inspection only. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment was run. |
-| Changes made | Corrected the position mapping in §13.1FG of the inventory. No application code, SQL, active configuration, branch, ref or PR was changed. |
-| Next action | Inventory global PR #151 positions 651–660 from the exact ordered ancestry after 609061b, then continue through 717. |
-| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
-
-**Checkpoint correction:** an earlier draft of continuation 33 used the preceding batch's commits for positions 641–650. That draft is superseded; §13.1FG and this checkpoint now use the verified sequence c76a481–609061b after position 640.
-
-
 
 ### Authoritative session checkpoint — 2026-12-24 (continuation 34: PR #151 positions 651–660)
 
