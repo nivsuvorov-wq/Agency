@@ -10520,3 +10520,12 @@ Disposition: KEEP original #196 open/unchanged as provenance; mark its candidate
 - Next: merge current G183 main ancestry into #213, then review the 57-file diff. Keep Draft; do not merge until unit, PostgreSQL and browser acceptance are complete.
 
 Disposition: KEEP #213 as the sole active consolidated Draft candidate; CLOSE #214 and #196 as superseded while preserving their branches. KEEP original donor branches unchanged. MERGE none. DELETE none. RC-0.3 remains DEFERRED BY OWNER.
+
+
+### 13.1G183 follow-up — current-main ancestry synchronized (2026-12-25)
+
+- Candidate branch `reconcile/ap01-stack-current-main-2026-12-25-g182` includes main checkpoint `84ec90efd86bd20c96f7673349cd08d9061ef15e` via merge commit `74e9f2da41a3efb1c0386c8f97cb116154f52798`.
+- Current-main comparison at this checkpoint: 6 commits ahead / 0 behind / 57 changed paths. PR #213 remains the sole active Draft candidate.
+- PR #214 is closed as superseded by #213; branch retained. PR #196 is closed as superseded by #187; branch retained.
+- #213 preserves `property_id` for calendar handoff, #210/#211 read/Buyer Matching protections and tests, #204's disabled-reminder idempotency behavior, and three held-showing/presentation regression tests.
+- Current main Release Control and historical archive are preserved. The pre-existing Local Admin request-sequence test mismatch remains a blocker. No tests, SQL or database work executed.

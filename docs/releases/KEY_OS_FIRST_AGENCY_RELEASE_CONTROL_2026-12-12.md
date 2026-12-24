@@ -4593,3 +4593,12 @@ G183 closes the #196 source-conflict question: its event-level feedback behavior
 | Next active item | Synchronize current G183 main documentation ancestry into #213, then perform bounded static review of its 57-file delta. Keep #213 Draft; run unit, disposable PostgreSQL and browser acceptance only when capacity returns. Do not merge or activate AP-01 SQL. |
 
 G183 resolves the duplicate-candidate problem: #213 is the only active consolidated review surface; #214 and #196 are closed with their branches retained. The earlier G182 #214 record is historical and superseded by this checkpoint. Repository-wide branch synchronization and acceptance remain incomplete.
+
+
+### G183 follow-up — #213 ancestry synchronized; duplicate closed (2026-12-25)
+
+The consolidated branch `reconcile/ap01-stack-current-main-2026-12-25-g182` now includes current main checkpoint `84ec90efd86bd20c96f7673349cd08d9061ef15e` through two-parent merge commit `74e9f2da41a3efb1c0386c8f97cb116154f52798`. At this checkpoint, comparing main to the candidate returned **6 commits ahead / 0 behind / 57 changed paths**. PR #213 remains the sole active Draft candidate and is unmerged.
+
+PR #214 has been closed as superseded by #213; its branch and commits are preserved. PR #196 remains closed as superseded by #187; its branch and commits are preserved. No donor branch was deleted or force-pushed.
+
+The #213 candidate retains the calendar-required shortlist `property_id`, named lead-read and unassigned-lead HTTP tests, former-booking-agent read-only and inventory-nonmutation deal tests, the default-disabled reminder contract, and the three held-showing/presentation regression tests. Current main Release Control and archive are unchanged in the candidate. The pre-existing Local Admin request-sequence test mismatch remains an acceptance blocker. No tests or SQL were executed.
