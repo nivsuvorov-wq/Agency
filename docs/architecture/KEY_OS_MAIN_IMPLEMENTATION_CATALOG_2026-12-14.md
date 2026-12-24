@@ -373,3 +373,16 @@ Notification and reminder modules are present in the candidate source tree but a
 - Active migration manifest remains 001–025; calendar/reminder schema is deferred and the historical `036_calendar_reminder_notifications.sql` path is absent from current main.
 
 Classify notifications as **SOURCE PRESENT / NOT MOUNTED / NOT UI-WIRED / NOT ACCEPTED** and external-channel delivery as **NOT IMPLEMENTED**. Do not revive historical route matrices as current-main API evidence.
+
+
+### Current-main notification inbox and reminder boundary — 2026-12-24
+
+The presence of `crm-notification-repository.mjs` in the source tree is not a mounted inbox capability.
+
+- Current `first-slice-crm-runtime.mjs` does not compose `crm-notification-repository.mjs`; current `crm-http.mjs` has no notification route; Local Admin BFF/server/app.js expose no notification route or inbox UI.
+- The repository queries tables outside active manifest 001–025: `key_calendar_events` and `key_calendar_event_attendees` are deferred (035); `key_calendar_reminder_notifications` is deferred (036); workflow notification schema is deferred (032); `key_notification_receipts` has no definition in the active migration set.
+- `background-worker.mjs` registers `calendar.meeting_reminder.v1`, but `meeting-reminder-handler.mjs` reads deferred calendar tables and inserts only into deferred `key_calendar_reminder_notifications`. The calendar event repository that enqueues jobs is not composed into first-slice runtime and has no current HTTP route.
+- The handler creates an in-app notification row only. There is no email, push or external provider adapter; no current inbox route/UI consumes the row.
+- Worker/scheduler are separate source entrypoints without package start scripts or accepted process supervision (see the preceding G103 addendum).
+
+**Correct status:** notification repository = SOURCE_PRESENT / NOT_MOUNTED / ACTIVE_SCHEMA_INCOMPLETE; meeting reminder handler = SOURCE_REGISTERED / REQUIRED_SCHEMA_DEFERRED / NO_ACTIVE_PRODUCER; user-facing inbox = NOT_MOUNTED; external delivery = NOT_IMPLEMENTED; end-to-end acceptance = NOT_RUN. Do not mark CRM-11 delivered.
