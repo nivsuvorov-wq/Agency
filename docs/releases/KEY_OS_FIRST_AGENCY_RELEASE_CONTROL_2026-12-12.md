@@ -4659,3 +4659,20 @@ G185 closes the original #180/#192/#209 donor PRs as superseded without deleting
 | Next active item | Begin branch-ref reconciliation outside the closed PR stack: inventory all live branch refs against current main and #213, identify branches whose changes are (a) already contained, (b) represented only by closed donor PRs, (c) contain unique unreviewed changes, or (d) backup/stale. Do not delete, force-push or rewrite branch refs. First produce a per-branch disposition and only fast-forward/update branches where the exact ancestry proves it safe. |
 
 G186 consolidates the entire AP-01 PR stack into one Draft current-main candidate and closes all duplicate/stacked PRs without deleting branches. The live PR queue is now unambiguous: #213 only. Full repository branch synchronization remains incomplete and is the next active phase.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G187: BRANCH-SYNC-01 / live branch-ref delta)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-ref reconciliation. RC-0.3 remains DEFERRED BY OWNER. No branch mass-rebase, force-push or deletion. |
+| Live branch inventory | GitHub REST branch listing now returns **240 branch refs / 237 unique head SHAs**, compared with the G175 baseline of 233 refs. The net +7 are the seven `reconcile/*` branches created during this reconstruction sequence. |
+| Prefix counts | `docs/*` 56; `feat/*` 23; `fix/*` 22; `backup/*` 22; `finance/*` 20; `feature/*` 19; `integration/*` 16; `chore/*` 7; `reconcile/*` 7; `architecture/*` 6; `spike/*` 6; `security/*` 6; `ci/*` 2; `audit/*` 2; `auth/*` 2; remaining singleton prefixes/root refs 24. All 240 refs are unprotected. |
+| New reconcile branch dispositions | `reconcile/ap01-stack-current-main-2026-12-25-g182`: KEEP as canonical PR #213 branch. `reconcile/ap01-calendar-showing-current-main-2026-12-25`: KEEP as closed duplicate #214 provenance. `reconcile/pr180-sparse-ledger-current-main-2026-12-25`, `reconcile/pr192-buyer-matching-hardening-2026-12-25`, `reconcile/pr209-approved-read-projections-2026-12-25`: KEEP as closed superseded PR #212/#211/#210 provenance. |
+| Orphan reconcile refs | `reconcile/pr180-sparse-migration-ledger-2026-12-25` has no PR; its runner delta was compared to #213. The only source difference was the more specific preflight-script rejection branch; that behavior is now restored in #213, and #213 tests include the preflight assertion plus the AP-01 deferred sequence. `reconcile/pr209-pr192-buyer-matching-2026-12-25` has no PR; its seven-file read-policy/Buyer Matching delta is represented in #213, with current `external_availability` and AP-01 calendar additions. KEEP both as provenance; no deletion. |
+| Open PR inventory | Exactly one open PR remains: Draft #213. All stacked AP-01 and donor PRs are closed as superseded; branches remain. |
+| Canonical candidate | PR #213 current head `6f7eec24d5797678dc8f4eaf11962fc9205953be`; current main `0a9476e6b877929e61cd7f70dcb8ac82d7c4b94d`; compare 18 ahead / 2 behind, 60 changed paths; GitHub mergeable=true / unstable. Preflight migration guard was restored from orphan ledger branch. |
+| Branch safety | No branch refs have been deleted, force-pushed, or mass-updated. Closed PR status does not mean branch content is synchronized. Backup branches remain immutable snapshots. |
+| Next active item | Continue the pre-existing G175 branch inventory rather than restarting it. Reconcile non-AP01 branch families using the existing branch/provenance register: first security/auth/CRM interaction fixes, then finance and workflow branches, then docs/architecture/spikes and backup refs. For each branch, compare exact head to main/#213 and classify KEEP / UPDATE / MERGE / POSTPONE / DELETE; do not move refs unless fast-forward ancestry and all unique deltas are proven. |
+
+G187 records the seven-branch delta and resolves both orphan reconciliation branches. The 240 refs are inventoried at name/head-SHA level, not all content-synchronized. The AP-01 PR queue is consolidated; repository-wide branch synchronization remains active.
