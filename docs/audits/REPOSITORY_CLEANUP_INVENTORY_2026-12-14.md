@@ -6210,3 +6210,52 @@ Acceptance boundary: static Compare API commit/diff review, current-main tree/bl
 Batch result: PR #160 positions 261–280 classified. Keep manager-only manual lead creation, payload-bound idempotency, trusted principal/audit actor, active-agent directory and separate assignment route. Do not restore initial assignment inside the create form or infer existing-contact linking.
 
 Next chronological action: classify PR #160 Compare API positions 281–300, then continue sequentially through all 336.
+
+## 13.1G2. PR #160 commit-level purpose inventory — positions 281–300 of 336; manager revalidation, Russian phone identity and scoped contact projection (2026-12-24)
+
+**PR:** #160, CLOSED / MERGED. Compare API page 15, `per_page=20`, positions 281–300. All 20 commits are single-parent.
+
+**Current-main reference at source review:** `295c79627c6a29b55835e0e7e8f4e240629945c7`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 281 | `18d7a76483eb` | Supplies trusted manager principal to manual-lead repository test fixture. | Test file later evolved. | **KEEP — integrated/evolved test source; NOT_RUN here.** |
+| 282 | `024daf87d799` | Asserts trusted principal reaches the manual-lead command rather than a caller-supplied actor ID. | CRM HTTP tests later evolved. | **KEEP — integrated/evolved test source; NOT_RUN here.** |
+| 283 | `f4bada2e323a` | Adds negative test for non-manager principal at repository boundary. | Manual-lead tests later evolved. | **KEEP — integrated/evolved authorization test; NOT_RUN here.** |
+| 284 | `9881afd0b931` | Strictly validates employee-directory query parameters. | Current CRM handler later evolved; `GET /api/crm/agents` rejects unapproved query keys and accepts only bounded `limit`. | **KEEP — integrated/evolved input validation.** |
+| 285 | `1119785b18ec` | Aligns application phone normalization with Russian phone-key migration 007 by stripping a leading 7/8 from 11-digit numbers. | Current `normalizePhone` retains this exact rule. Migration 007 recreates generated `phone_key` with the same rule and is registered in the manifest. | **KEEP — source/schema alignment.** |
+| 286 | `0934871e888d` | Adds tests for canonical Russian phone-key normalization. | Manual-lead tests later evolved; current PostgreSQL acceptance also checks 7/8-prefix equivalence. | **KEEP — integrated/evolved test evidence; NOT_RUN here.** |
+| 287 | `a80c01ecb282` | Tests rejection of unapproved employee-directory query keys. | CRM HTTP tests later evolved. | **KEEP — integrated/evolved test source; NOT_RUN here.** |
+| 288 | `20ff8d5efbb6` | Adds manager directory route coverage to composed CRM runtime test. | Exact `first-slice-crm-runtime.test.mjs` blob remains on current main. | **KEEP — exact current-main test blob; NOT_RUN here.** |
+| 289 | `ac8ec460055d` | Documents manager lead intake and identity-conflict behavior in Event Core README. | README later evolved. | **KEEP — current documentation evolved.** |
+| 290 | `1a79eec53ca8` | Adds PostgreSQL acceptance for atomic manual lead/contact creation, idempotency, identity conflict and audit rollback. | Current `postgres-acceptance.mjs` has later blob; `assertManualLeadCreation()` is called by the runner. | **KEEP — integrated PostgreSQL acceptance source; NOT_RUN here.** |
+| 291 | `799802112ab9` | Revalidates manager role and active state inside manual-lead transaction. | Current manual-lead repository later evolved; it locks/rechecks the manager row under `FOR SHARE` before idempotency and write work. | **KEEP — integrated transactional authorization hardening.** |
+| 292 | `c381ac01c54c` | Revalidates active manager in the employee-directory query. | Exact `employee-directory-repository.mjs` blob remains on current main. | **KEEP — exact current-main source blob.** |
+| 293 | `f27a21519926` | Adds test for manager row revalidation in manual-lead transaction. | Manual-lead tests later evolved. | **KEEP — integrated/evolved test source; NOT_RUN here.** |
+| 294 | `b53b32e0b0ef` | Adds employee-directory manager-row revalidation assertion. | Exact `employee-directory-repository.test.mjs` blob remains on current main. | **KEEP — exact current-main test blob; NOT_RUN here.** |
+| 295 | `93800460e1b8` | Adds contact name/phone/email projection to lead reads. | Current `lead-scope-repository.mjs` later evolved and joins `key_contacts` under the scoped lead query. | **KEEP — integrated/evolved scoped contact projection.** |
+| 296 | `dad63f8d0b9d` | Tests that lead reads join only the contact belonging to the authorized lead scope. | Lead-scope tests later evolved. | **KEEP — integrated/evolved scope test; NOT_RUN here.** |
+| 297 | `85e252d462d7` | Adds contact details to manager/agent lead cards in Local Admin. | Current `app.js` later evolved and renders contact details in the authenticated lead workspace. | **KEEP — integrated/evolved UI.** |
+| 298 | `e184e5e8b884` | Clarifies scoped contact projection in Event Core README. | README later evolved. | **KEEP — documentation evolved.** |
+| 299 | `aea30d4a45ca` | Adds PostgreSQL acceptance for manager active-agent directory. | Current acceptance harness has later blob; its `assertManualLeadCreation()` inserts active/inactive agents and asserts only active agents are returned. | **KEEP — integrated PostgreSQL acceptance source; NOT_RUN here.** |
+| 300 | `234c3f0bb298` | Uses the canonical `submission:<provider>:<submissionId>` advisory-lock namespace for manual lead requests. | Current manual-lead repository locks `submission:manual:<requestId>`, matching webhook repository's `submission:<provider>:<submissionId>` namespace. | **KEEP — shared idempotency serialization boundary.** |
+
+### Current-main reconciliation
+
+- Current phone normalization is aligned at source level: `manual-lead-repository.mjs` strips a leading 7/8 from an 11-digit Russian phone, and registered migration 007 drops/recreates `phone_key` using the same transformation. The earlier 001/002 digits-only expression is superseded by 007. Actual target-database migration state remains UNKNOWN; the previous claimed mismatch is withdrawn in the correction recorded above.
+- Manual-lead creation locks `submission:manual:<requestId>`, rechecks the active manager row under `FOR SHARE`, and serializes phone/email identity locks in sorted order before lookup/write. Webhook repository uses `submission:<provider>:<submissionId>` and the same contact identity lock family, so manual and provider submissions share canonical advisory-lock namespaces.
+- Current PostgreSQL acceptance source calls `assertManualLeadCreation()`. That function checks manager-only active-agent directory (active included, inactive excluded), transactional contact/lead creation, idempotent retry, conflicting payload rejection, equivalent +7/8 phone identity rejection, one audit event, and rollback of contact/lead when audit insertion fails. This is source-level acceptance coverage; it was NOT_RUN here.
+- Current `employee-directory-repository.mjs` is the exact position-292 blob. It rechecks an active manager and returns only active agents with minimal fields. Its test is the exact position-294 blob; no test was executed.
+- Current `lead-scope-repository.mjs` joins the contact row while constraining the lead query to the agent's current assigned leads; manager-wide lead read remains a separate manager path. Contact details are not exposed through an unscoped contact-search endpoint. The Local Admin workspace displays these fields in the authenticated lead cards.
+- The current app continues to create the contact and lead first and perform assignment as a separate manager command. The manager-create form does not atomically assign the new lead. Do not infer the combined behavior from position 262's historical UI state.
+
+**Acceptance boundary:** static commit/diff, current-main source/tree, manifest, migration and PostgreSQL acceptance-source inspection only. No tests, Actions, PostgreSQL, migration execution, runtime startup, browser, secret inspection or deployment was performed. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+### Slice conclusion
+
+- Exact commit-result blobs on current main: positions **288, 292, 294**. Other 17 changed-file results have later blobs; no empty commits in this slice.
+- Manager row revalidation, active-agent directory, canonical Russian phone identity, shared idempotency lock namespace and scoped contact projection are integrated in current source.
+- PostgreSQL acceptance source covers manual-lead atomicity, identity conflict and manager directory, but remains unexecuted in this review.
+- The prior phone-key mismatch claim is withdrawn: application normalizer matches registered migration 007; only actual database application remains unknown.
+
+**Next action:** continue PR #160 Compare API positions 301–320 in order, then sequentially through all 336.
