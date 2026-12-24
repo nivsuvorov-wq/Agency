@@ -5278,3 +5278,50 @@ Branch-name matches are not sufficient. `architecture/canonical-source-mapping-m
 **Not completed:** file-level dependency review of all 17 divergent branches; exact blob deduplication for the two PR145 integration branches; closed-unmerged PR reconciliation; branch retention/deletion decisions. No refs were changed or deleted.
 
 **Next action:** continue the divergent branch review in dependency order, starting with contact identity warning/preflight, lead-owner interaction scope, developer handoff and workflow-step persistence. Then reconcile finance and PR145 review branches, followed by session/archive branches. Preserve all refs until each unique tree path and dependency is checked.
+
+
+## 13.12. Divergent branch deep review — contact identity, interaction ownership, developer handoff and workflow steps (2026-12-24)
+
+**Comparison baseline:** current main `1e5429a19cede03e025d4400364ee1b3fa250f23`. All branch tips below remain separate refs; no branch was updated or deleted.
+
+### A. `fix/contact-identity-warning-no-auto-merge-2026-10-31` — 8 unique commits
+
+- Adds candidate migration `010_contact_identity_warnings_manual_review.sql`, changes the legacy lead-ingress `repository.mjs`, and adds tests for collision warnings, rollback and preserving distinct contacts.
+- The intended policy is sound as a donor: phone/email collisions are review signals, every distinct inbound submission gets a separate contact, and no contact is silently linked/merged. Advisory locks serialize duplicate submissions and matching-key scans.
+- **Critical migration collision:** current main's active migration manifest already owns version 010. The branch's new migration 010 is absent from main and cannot be appended or activated unchanged. The migration also drops the old unique phone/email indexes and creates a warning table; this needs a new owner-approved migration identity and full data/uniqueness preflight before any future adoption.
+- Current-main `repository.mjs` blob `c512fb84` differs from the branch's `4a4c3b63`; main has later intake behavior but does not contain `key_contact_identity_warnings` writes. Therefore the warning workflow is a distinct donor capability, not proof of current implementation.
+- **Disposition:** **KEEP AS MANUAL-REVIEW DESIGN/SOURCE DONOR; DO NOT MERGE OR REGISTER MIGRATION 010.** No auto-merge behavior is authorized. Review UI/queue and reviewer permissions remain outside this branch's implementation. Tests were not run.
+
+### B. `feat/key-os-contact-identity-preflight-rebased-2026-11-01` — 5 unique commits
+
+- Adds a pure read-only legacy contact-identity collision summarizer and synthetic PostgreSQL acceptance coverage; the README explicitly says it does not connect to a live DB, paginate/snapshot production data, persist reports, or modify contacts/indexes.
+- Current main already contains the same `legacy-preflight.mjs` blob `2a3df257`, same README blob `d4959143`, same PostgreSQL acceptance blob `fe69d5ba`, and same first-CRM-cycle workflow blob `188886b3`.
+- The branch's `legacy-preflight.test.mjs` is older/shorter (branch blob `61d18323`, 3,123 bytes) than current main's test blob `03c26562` (3,685 bytes). The branch tip therefore adds no unique preflight source capability and carries an older test variant.
+- **Disposition:** **SUPERSEDED BY CURRENT MAIN CONTENT; KEEP REF AS HISTORICAL PROVENANCE PENDING RETENTION REVIEW.** No operational preflight, live data scan or identity merge is authorized.
+
+### C. `fix/interaction-command-lead-owner-scope-2026-10-31` — 2 unique commits
+
+- Changes candidate `crm-repository.mjs` and its tests to lock the lead and enforce current `responsible_user_id` before interaction writes.
+- Current main's candidate `crm-repository.mjs` already contains a lead row `FOR UPDATE` and checks the actor against `responsible_user_id`. The branch's source differs, but the current-main implementation already carries the core current-owner invariant.
+- **Disposition:** **KEEP AS HISTORICAL SECURITY-PROVENANCE; DO NOT CHERRY-PICK WITHOUT A SPECIFIC MISSING ASSERTION.** Reconcile only any genuinely missing test or lock-order detail against current main. No tests were run.
+
+### D. `feature/key-os-developer-handoff-v1` — 6 unique commits
+
+- Adds candidate migration 061, lifecycle transitions/tests, Local Admin labels and V1 operating-model documentation.
+- This is the same donor slice already reconciled through PR #151/#152 in §§13.1FJ–§13.1FN and the corrected Compare API map in §13.1FO. Current main has lifecycle repository/unit-test source for the three handoff milestones, but migration 061 and Local Admin handoff UI are absent.
+- **Disposition:** **KEEP AS DEFERRED DONOR; DO NOT REGISTER 061 OR CLAIM USER-FACING ACCEPTANCE.** The 061 path must not be reintroduced under current authorization.
+
+### E. `feature/key-os-workflow-step-persistence-rebased` — 4 unique commits
+
+- Adds `044_crm_workflow_execution_steps.sql`, changes `crm-workflow-execution-repository.mjs`, and updates the workflow execution roadmap/contract.
+- Migration 044 is absent from current main and not in its active 001–025 manifest. The branch repository blob is 29,583 bytes; current-main repository blob is 52,044 bytes and is a later, more developed implementation. The branch is 4 commits ahead / 5,366 behind main with a separate historical merge base.
+- The candidate migration depends on workflow execution migration 043, and the branch documentation retains **POSTGRES_ACCEPTANCE_PENDING / NO_WORKER**. This is not a first-slice requirement for the 10-agent CRM and must not be activated as a standalone feature.
+- **Disposition:** **KEEP AS HISTORICAL WORKFLOW-ENGINE DONOR; DO NOT MERGE OR REGISTER 044.** Compare against the later main implementation before reusing any isolated invariant; no worker/runtime acceptance is established.
+
+### Consolidated result
+
+The identity-warning migration, developer-handoff migration 061 and workflow-step migration 044 are all outside the active 001–025 manifest and must remain deferred. The contact-identity preflight is already present in main and its unmatched branch is superseded. The lead-owner interaction invariant is already present in main; the unmatched branch is provenance, not a missing feature. No test, database, migration, workflow, runtime or deployment was executed.
+
+**Verification:** exact branch/main file reads for the contact identity migration/repository/tests/preflight package, interaction repository, developer-handoff source references, and workflow-step migration/repository/contract; live ancestry counts from §13.11. Static only.
+
+**Next action:** review the finance branches (`finance/cfo-cockpit-ui-v5`, `finance/cfo-movement-evidence-gate`) and PR145 A1 documentation branches, then the remaining archive/session/security branch group.
