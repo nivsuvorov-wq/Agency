@@ -4581,3 +4581,33 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** retain the scanner's source-level socket hardening, S3 command-contract correction and timeout defaults; keep the server injection and old env example as unported candidate work; retain source-contract tests as unrun; preserve migration 058 as deferred. Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / DEPENDENCIES AND PROVIDERS NOT READY / ACCEPTANCE NOT_RUN. Do not enable it or revive the superseded mandatory-attachment signing rule.
 
 **Next chronological action:** classify global PR #151 commit positions 521–530 from Compare API page 9.
+
+
+## 13.1EQ. Global PR #151 commit positions 491–500 — record-tab deep links, storage-key validation, attachment audit and document restoration
+
+**Inventory basis:** Compare API page 50, global PR #151 positions 491–500; ten consecutive single-parent commits. Reviewed each commit diff and current-main source/document state. This is a historical donor-branch commit inventory, not a claim that PR #151 itself was merged into main.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 491 | `0ba2af0` | Extends donor implementation roadmap §6I with catalogue record deep-link/history work and records static-only verification. | **KEEP** as dated roadmap history. Do not treat its narrative alone as proof of runtime acceptance. |
+| 492 | `941d7f4` | Adds `crmRecordTab` to lead-record URL state; validates allowed tabs; restores tab state; applies agent/manager tab allowlists; pushes browser history on tab changes and clears tab state on section navigation. | **KEEP** source change. Runtime/browser acceptance remains pending; verify current-main file before any further changes. |
+| 493 | `51a3b04` | Adds source-contract tests for URL write/read, role visibility and history behavior. | **KEEP** test. Not executed in this inventory pass. |
+| 494 | `ad68855` | Adds strict canonical UUID object-key validation for S3 HEAD/delete operations, accepting only `blob` or `quarantine` under the private attachment prefix. | **KEEP** security hardening. |
+| 495 | `0a6d4c2` | Adds tests for valid keys, traversal/foreign-prefix/unknown-suffix rejection and disabled-storage fail-closed behavior. | **KEEP** test. Not executed. |
+| 496 | `9a9653c` | Replaces the complete 109-line attachment architecture contract with the literal one-line text `test`. | **DO NOT RETAIN AS CONTENT / SUPERSEDED**. This is a destructive intermediate documentation commit. Position 500 restores and expands the document. Never cherry-pick or reproduce this state. |
+| 497 | `f4f6323` | Adds Twenty file-storage transfer audit. It distinguishes generic upload/storage patterns from KEY OS legal approval and identifies the need for trusted scanning and a fail-closed clean-state transition. | **KEEP** as dated donor audit. Historical implementation observations must not be presented as current without checking later main. |
+| 498 | `803fd51` | Updates the record-navigation audit with lead-record tab deep-link behavior and the source-contract test. | **KEEP** as dated audit history; static source verification only. |
+| 499 | `17e6ed8` | Adds roadmap §6J, retaining KEY OS's attachment aggregate and setting the scanner/clean-state lifecycle as the next work package. | **KEEP**, but update the roadmap's “next work package” against later current-main evidence before implementation is resumed. |
+| 500 | `60813b2` | Restores and expands the attachment architecture contract after position 496's destructive overwrite. | **KEEP RESTORATION, UPDATE REQUIRED**. Current-main source inventory later establishes that attachment runtime composition, HTTP/BFF/UI wiring and migrations are not accepted. The document's assertion that Event Core exposes attachment routes conflicts with the later current-main inventory and must be corrected before being used as an implementation status source. |
+
+### Reconciliation findings at current main
+
+- The lead-record tab URL/history change and its source-contract test are present in the donor sequence; keep the change and test, but do not claim browser/runtime acceptance.
+- Canonical S3 object-key validation is a valid security hardening step; retain its test alongside it.
+- Position 496 is an explicit transient documentation corruption, not an intentional deletion: position 500 restores the full architecture document. Preserve the incident in this inventory; do not revert the restored document.
+- The file-storage donor audit is useful as a dated comparison. Its early statement that no scanner modules exist was later superseded by scanner/content-validation modules, while the later §13.1EP current-main inspection confirms that the attachment runtime/API/BFF/UI/schema path is still not wired/accepted. Keep those facts separate: **modules present does not mean end-to-end feature available**.
+- The restored architecture document at position 500 contains claims that conflict with the later current-main source inspection recorded in §13.1EP (notably attachment routes). **Update required:** mark those routes as planned/source modules only unless each route is reverified in the current active server composition; align the status with §13.1EP. Do not infer production readiness.
+
+**Batch result:** positions 491–500 classified. Keep navigation source/test, storage-key validation/test, dated donor audits and roadmap history; mark position 496 as superseded destructive intermediate state; retain position 500 restoration but correct its stale route-availability claims. No application code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 501–510 from Compare API page 51.
