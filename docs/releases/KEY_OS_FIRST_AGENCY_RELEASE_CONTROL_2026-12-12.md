@@ -1124,3 +1124,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Static commit/diff/current-main source inspection only. No tests, Actions, browser, API runtime, PostgreSQL, migrations, S3, ClamAV or deployment was run. |
 | Next action | Inventory global PR #151 positions 641–650 from Compare API page 65, then continue sequentially through 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Session checkpoint — 2026-12-24 (continuation 33: PR #151 positions 641–650)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 641–650 in §13.1FG. |
+| Evidence examined | Ten consecutive single-parent commits after position 640; candidate OOXML validator/test, candidate Local Admin upload-intent handler, candidate deal PostgreSQL assertion, architecture/roadmap/transfer-audit docs and current-main policy. |
+| Key findings | Positions 641–642 add candidate OOXML local-header CRC/size consistency checks and a regression fixture. Position 643 corrects the candidate upload-intent ID lookup to attachment.id, superseding the earlier candidate UI mismatch. Positions 644–649 repeat a mandatory manager-review signing gate that conflicts with current policy. Candidate UI and review endpoints are not evidence of active runtime integration. |
+| Dispositions | Keep 641–643 in candidate source as unaccepted implementation material; retain documentation with candidate-only qualifiers; defer the manager-review assertion and reject mandatory review as a signing prerequisite. |
+| Verification | Static commit/diff/current-main documentation and tree inspection only. No tests, Actions, PostgreSQL, migrations, browser, runtime, S3, ClamAV or deployment was run. |
+| Changes made | Added §13.1FG to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md. No application/runtime code, SQL, active configuration, branch, ref or PR was changed. |
+| Next action | Inventory global PR #151 positions 651–660 from the exact ordered ancestry after ed4fd1b, then continue through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
