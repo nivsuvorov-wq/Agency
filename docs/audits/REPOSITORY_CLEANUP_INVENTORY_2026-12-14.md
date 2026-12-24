@@ -7177,3 +7177,25 @@ Compare base/head: **1 commit ahead, 0 behind**, merge base equals the base SHA.
 **Batch result:** PR #61 is MERGED. Keep the natural test-runner shutdown change and its documentation. The current main source has later blobs but retains all three changes; historical run #41246338819 is verified 12/12 and does not by itself certify later source or production readiness.
 
 **Next chronological action:** continue with PR #62, then proceed ascending according to Release Control.
+
+## 13.1G19. PR #62 commit-level purpose inventory — natural test-shutdown CI evidence (2026-12-24)
+
+**PR metadata:** #62, "docs: record natural test shutdown acceptance"; MERGED 2026-10-31. Base `4ebd76be5dd6d72760c65b5fcc6118198152093a`; head `5057d174a79a5bcfaccc86fe8e73d7c8f438c7f7`; merge commit `c34b26efcfa9c2a2b2a5ebced14fccce233b46cd`. One single-parent documentation-only commit; one changed path.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 1 | `5057d174a79a` | Records PR #61 natural test-runner shutdown and the post-merge main CI run #41246338819 in `REPOSITORY_STATUS.md`; advances the documented latest run from PR #59's run to PR #61's run. | Current-main status doc has a later blob and retains the PR #61 summary and run #41246338819. | **KEEP — merged historical CI evidence; later status doc is authoritative.** |
+
+### Current-main and evidence reconciliation
+
+- Compare base/head confirms one commit and one documentation path. The squash merge commit `c34b26efcfa9c2a2b2a5ebced14fccce233b46cd` is an ancestor of current main.
+- The recorded run `41246338819` was independently verified with PR #61: completed / SUCCESS, exact head SHA `4ebd76be5dd6d72760c65b5fcc6118198152093a`, 12/12 jobs successful across Node 22.23.4, 24.x and 26.x. It is the same historical run recorded by PR #61, not a second run.
+- The current-main `REPOSITORY_STATUS.md` retains PR #61 and run #41246338819, and records still later CI evidence elsewhere.
+- The PR #60 / PR #62 historical status content records source ZIP hash `529a74aa2f19894d98359f476cd52c4455f3811d4f200b970b2425e2c47b3957` for PR #59 run `41246025122`. A later current-main `REPOSITORY_STATUS.md` displays `1e99b5597a060de33a29c3c43e8942c462232d83328407a55d80313f691c637f` in the PR #59 paragraph while still linking run `41246025122`. The latter may be a later snapshot hash, but the document does not clearly bind it to a distinct run. The 30-day artifact listing is now empty; retain both values and resolve the run/hash association in the later documentation-reconciliation pass. Do not silently rewrite the status document.
+- PR #62 changes no source, SQL, workflow, archive or runtime.
+
+**Acceptance boundary:** static PR/Compare API, commit ancestry and current status-document inspection only; historical Actions metadata was already verified with PR #61. No tests or Actions were run or rerun. No package installation, database, migrations, runtime, browser or deployment was performed. No source, SQL, manifest, workflow, archive, PR, branch or ref was changed.
+
+**Batch result:** PR #62 is MERGED and documentation-only. Preserve the natural test-shutdown CI result and track the source ZIP hash/run association discrepancy separately.
+
+**Next chronological action:** continue with PR #63, then proceed ascending according to Release Control.
