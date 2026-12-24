@@ -2408,3 +2408,20 @@ The original PR #24 step placement/variable name is not byte-identical, but the 
 | Changes made | Documentation-only update to the repository inventory and this Release Control checkpoint. No source, SQL, manifest, workflow, test, PR, branch or ref was changed. |
 | Next action | Inspect PR #121 and continue ascending. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (user-directed PR #180–#209 reconciliation; current-main revalidation)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main. Active user-directed block: PRs #180–#209; do not restart PR #151–153 or the stale chronological queue ending at PR #121. |
+| State | ACTIVE |
+| Main SHA at start of this batch | `dc653124d0de68a4891655e6a238559026beac1b`. |
+| Main after inventory update | `f96219c9b0cab76aceb9a26cda78b2ba7978f8b3`. |
+| Completed in this pass | Refreshed current-main ancestry for #180–#187, #192, #196, #201, #202, #204 and #209; verified #187→#204 and #180→#204 ancestry; resolved #187/#196 overlap; compared #192/#209 source/test deltas; confirmed #204's manifest and deferred SQL. Added §13.15 to the repository cleanup inventory. |
+| Key decisions | #204 remains the single Draft AP-01 candidate; active manifest stays 001–025 and all six AP-01 SQL files stay under deferred/ap01. #196 is a stale/regressive alternative to #187. #192's multi-row eligibility lock and role/test hardening must survive a clean #209 reconstruction, but its property predicate must use #204's schema-correct external_availability field because migration 023 defines no key_properties.status column. Raw #209 remains blocked by a malformed catalogue repository with five duplicate declarations and a truncated leading block. |
+| Current runtime distinction | Core CRM/employee-auth runtime is mounted internally, but calendar-specific runtime composition, HTTP routes, Local Admin BFF allowlist and UI are still absent in current main. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; no operational or production acceptance is inferred. |
+| Acceptance | Static PR/commit/ancestry/diff/tree/blob/source/test/schema inspection only. No tests, Actions, PostgreSQL, migrations, runtime, browser/E2E, S3, ClamAV or deployment. |
+| Changes made | Documentation-only update to repository cleanup inventory. No source, SQL, manifest, workflow, tests, PR, branch or ref was changed. |
+| Next action | Prepare a clean file-level #209 reconstruction specification from current main, explicitly preserving #192's authorization/eligibility coverage and #204's external-availability + parent-row lock behavior. Keep AP-01 deferred; no code/branch operation without explicit authorization. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
