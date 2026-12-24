@@ -66,3 +66,13 @@ Not proven:
 ## Operational warnings
 
 The run emitted upstream Node.js action-runtime deprecation warnings for the current action major versions and a Node `punycode` deprecation warning. They did not fail the jobs, but should be cleaned up in a separate CI maintenance change after verifying supported action versions and compatibility.
+
+
+## Current-main evidence boundary — 2026-12-24 (G158)
+
+The PASS results above belong exclusively to workflow run #28 and commit `a35e39b548021daf5677860d14a29270c037e001`. They are valid historical evidence for that exact candidate and are not current-main CI, migration-runner, PostgreSQL, browser, or release acceptance.
+
+- Current main has an active manifest sequence 001–025 and a source-present migration runner. The current PostgreSQL 16 acceptance harness has a known stale assertion set relative to the 25-entry manifest, documented in `KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md`; it remains unexecuted and unrepaired.
+- Current migration application state is UNKNOWN / NOT VERIFIED. No target database ledger or checksum was inspected.
+- Current Node tests, PostgreSQL acceptance, browser/E2E, GitHub Actions, production runtime and deployment remain NOT_RUN / NOT_ACCESSED unless a separate exact-SHA record is added to Release Control.
+- **Disposition: KEEP** the historical run evidence. Do not reuse its PASS status as a current gate result or rerun/repair the current harness without explicit owner authorization.
