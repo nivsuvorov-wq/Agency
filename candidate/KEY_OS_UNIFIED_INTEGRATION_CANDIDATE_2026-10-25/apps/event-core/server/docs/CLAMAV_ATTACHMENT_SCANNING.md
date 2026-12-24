@@ -50,4 +50,17 @@ If `CLAMAV_HOST` is absent, the scanner is not configured and completion fails c
 
 ## Safety boundary
 
-ClamAV is malware scanning, not legal review, document authenticity verification, OCR, PDF active-content sanitization or a guarantee that a document is safe in every downstream viewer. Content validation checks signatures and OOXML package structure; it is not full PDF/image rendering validation, document authenticity verification or active-content sanitization. Migration 059 adds a separate optional manager-review state (`pending`, `approved`, `rejected`, `changes_requested`) and an authenticated manager review queue for internal completeness checks. Manager review is not legal approval and does not gate signed-contract confirmation. The local-admin deal-page upload/list/download controls and optional manager review queue are implemented; AI document analysis remains separate work. AI/OCR remains outside V1.
+ClamAV is malware scanning, not legal review, document authenticity verification, OCR, PDF active-content sanitization or a guarantee that a document is safe in every downstream viewer. Content validation checks signatures and OOXML package structure; it is not full PDF/image rendering validation, document authenticity verification or active-content sanitization. Migration 059 adds a separate optional manager-review state (`pending`, `approved`, `rejected`, `changes_requested`) and an authenticated manager review queue for internal completeness checks. Manager review is not legal approval and does not gate signed-contract confirmation. The local-admin deal-page upload/list/download controls and optional manager review queue were implemented on the PR #151 candidate branch; they are not present in current main (see §9). AI document analysis remains separate work. AI/OCR remains outside V1.
+
+
+## 9. Current-main integration reconciliation — 2026-12-24
+
+This document's scanner and route/UI implementation notes describe PR #151 candidate source. Current-main inspection finds reusable modules but not a wired feature:
+
+- `clamav-scanner.mjs`, `attachment-content-validator.mjs`, `attachment-scanner-runtime.mjs`, `attachment-storage-runtime.mjs`, `s3-compatible-attachment-storage.mjs` and `crm-attachment-repository.mjs` are present.
+- Current-main `server.mjs` does not instantiate attachment storage/scanner runtimes or inject the attachment repository; `first-slice-crm-runtime.mjs` does not compose it; `crm-http.mjs` contains no attachment endpoints; Local Admin `event-core-auth-proxy.mjs`, `server.mjs` and `public/app.js` contain no attachment routes or UI.
+- Migrations 034, 056, 058, 059 and 060 are under `sql/deferred/pr151/`; the active migration manifest contains only 001–025.
+- `attachment-storage-runtime.mjs` dynamically imports `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`, but current-main Event Core `package.json` declares only `pg` and `argon2`; the lockfile does not contain those AWS SDK packages. Enabling S3 requires dependency and lockfile work before runtime can start.
+- No private S3 bucket/credentials or private clamd endpoint was provisioned or verified. The current Event Core startup banner still prints `INTERNAL_ONLY, not production approved`; that label is stale relative to repository visibility `PUBLIC` and product status `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`, but it is a code string and has not been changed in this documentation-only pass.
+
+**Current-main status:** scanner/storage/repository modules PRESENT; server/runtime composition NOT WIRED; HTTP/BFF/UI NOT PORTED; schema DEFERRED; AWS SDK dependencies MISSING; S3/ClamAV providers UNPROVISIONED; acceptance NOT RUN. Keep uploads unavailable. No tests, database or deployment were run.
