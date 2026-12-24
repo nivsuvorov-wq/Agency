@@ -140,3 +140,12 @@ No application source, SQL migration, test, lockfile or workflow was changed. No
 - Reminder worker handler: **SOURCE_PRESENT / PG_ASSERTION_AUTHORED_BUT_SCHEMA_INCOMPLETE**.
 - PostgreSQL calendar acceptance: **INVALID_AS_CURRENTLY_WIRED** (missing 023/054/057 prerequisites in reminder helper; 055 absent for recontact).
 - End-to-end showing → attendance → no-show recontact → next contact: **NOT_ACCEPTED**.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This audit is a static snapshot of branch feature/key-os-phase2-won-milestone-ui, not the current main runtime. Current main contains some calendar/showing source files, but first-slice-crm-runtime.mjs does not compose the calendar-event or showing-feedback repositories; crm-http.mjs has no calendar/showing routes; Local Admin main app.js does not expose the branch calendar/showing UI; and the active migration manifest contains only 001–025. The calendar migration families described in this branch audit are not active on main.
+
+The current candidate chain is #180 → #181 → #182 → #183 → #184 → #186 → #187, with #204 providing the AP-01 attachment-first deferral. These PRs remain unmerged Draft candidates. #187 includes overall held-showing reaction plus next task and append-only per-property feedback; #196 is an overlapping BLOCKED / DIRTY alternative, not the sole source of event-level behavior. Reminder handler/source presence does not establish a mounted calendar runtime or a valid PostgreSQL acceptance path.
+
+The original migration-helper defect findings apply to the inspected branch snapshot. They must not be used as evidence that current main has a calendar runtime. No tests, PostgreSQL, Actions, browser, worker or deployment acceptance was run. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
