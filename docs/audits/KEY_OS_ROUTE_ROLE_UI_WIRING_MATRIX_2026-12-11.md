@@ -1370,3 +1370,10 @@ Status: `SOURCE_PRESENT / STATICALLY_TRACED / ACCEPTANCE_AUTHORED_NOT_RUN`. No t
 This matrix is a feature-branch snapshot. Current main Local Admin BFF exposes only its explicit auth and CRM route allowlist (me/agents/leads/tasks/catalogue); Event Core first-slice mounts CRM, lead assignment, catalogue and Buyer Matching. It does not mount the Finance, calendar/showing, deal-lifecycle, attachment or generic workflow route families described in the branch matrix. The current main Local Admin app.js is the smaller mainline UI and does not contain the branch's Finance, calendar/showing or developer-handoff panels.
 
 Do not infer route availability from the branch matrix's UI components or BFF proxy helpers. Current route truth is the Local Admin Event Core Route Contract Matrix plus the current implementation catalog/source manifest. No browser, API, PostgreSQL or deployment acceptance is implied.
+
+
+## Current-main product-status precedence — 2026-12-24
+
+This matrix is a historical feature-branch route/caller snapshot. Its dated section-level labels such as `INTERNAL_ONLY / NOT_RELEASE_READY` describe the state at those snapshots and are not the current product-status string. Current repository visibility is `PUBLIC`; current product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+The §30.38 current-main route correction remains controlling for route families: only the current mainline CRM/auth/catalogue/Buyer Matching composition and allowlists may be counted as source-mounted. Finance, calendar/showing, deal lifecycle, attachments and generic workflow remain outside the first-slice HTTP/BFF surface unless a later verified mainline reconciliation says otherwise. No test/runtime/browser/PostgreSQL/deployment acceptance is implied. This addendum changes status precedence only; no route, role, permission or source changed.
