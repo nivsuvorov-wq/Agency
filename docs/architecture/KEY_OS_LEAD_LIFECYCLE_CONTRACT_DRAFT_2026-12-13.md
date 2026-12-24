@@ -3,7 +3,7 @@
 **Status:** owner-approved lifecycle semantics (2026-12-13); detailed transition graph, permissions and implementation remain gated.  
 **Scope:** first agency CRM slice (up to 10 people).  
 **Source baseline:** Event Core `key_leads`, CRM scope/creation repositories, first-slice action policy, canonical `key_deals` and the program roadmap.  
-**Release boundary:** INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+**Current repository/product status (2026-12-24):** `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The `INTERNAL_ONLY / NOT PRODUCTION APPROVED` label in the original 2026-12-13 draft records the historical release boundary at that date; it is not the current repository-visibility label. Public source does not authorize real client data, production migrations or deployment.
 
 > **Current business-scope override (owner clarification, 2026-12-13):** first-release request type is buyer `purchase` only, working with developer-owned supply. Any historical sections below that mention seller/owner-side `sale`, seller intake, seller-owned property, owner mandates or secondary-market workflows are superseded and are not implementation requirements. Investment remains a purchase purpose; rental remains unresolved/manager review and is not relabelled as purchase. Do not add seller fields to intake or buyer request details.
 
