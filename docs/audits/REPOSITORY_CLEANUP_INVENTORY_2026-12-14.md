@@ -6635,3 +6635,43 @@ A deeper current-main composition check qualifies the source-level finding above
 - This narrows the prior §13.1G8 wording: "integrated/evolved business rule" means the source file survived in the current repository tree, **not** that it is mounted, migrated or operational. No code, migration or test was run.
 
 **Corrected disposition:** KEEP AS DEFERRED CANDIDATE SOURCE pending explicit Phase A scope and migration/runtime integration review. Do not describe signed-contract lifecycle as an active current-main feature.
+
+
+## 13.1G9. PR #151 commit-level purpose inventory — positions 661–670 of 717; pending-review acceptance, optional evidence and developer handoff (2026-12-24)
+
+**PR:** #151, CLOSED / UNMERGED by GitHub metadata; head `1fa2084685d6b5cb7eb2436139e1cf3542be9880` is a direct parent of four-parent octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. Compare API sequence: positions 661–670 of 717. **Current-main baseline:** `fa92c806c3c29a3ab3ae4b2764dd438e63086bdb`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 661 | `f782824cecc0` | Changes PostgreSQL assertions so a clean attachment in pending internal review can support the signed-contract milestone. | Current `deal-postgres-assertions.mjs` is a different, smaller blob and contains no signed-contract/pending-review assertions. | **KEEP AS BRANCH-ONLY ACCEPTANCE DONOR; NOT current-main coverage.** |
+| 662 | `d5a28129d7b2` | Adds migrations 056 and 060 to the PR #151 PostgreSQL acceptance harness. | Current `postgres-acceptance.mjs` is a different blob and does not apply either migration. Current manifest lists only active migrations 001–025. | **KEEP AS BRANCH-ONLY ACCEPTANCE CHANGE; NOT_RUN; migrations remain deferred.** |
+| 663 | `59af6fa98ae0` | Rewords deal-attachment UI so internal completeness review is optional and not legal approval. | PR #151 branch `app.js` is 447,198 bytes; current-main `app.js` is 73,436 bytes and has no deal-attachment panel. | **KEEP AS UI DONOR; NOT PRESENT IN CURRENT MAIN.** |
+| 664 | `6e32ae093eb0` | Refactors PostgreSQL assertions to retain pending-review evidence and verify that internal review does not block signing. | Current `deal-postgres-assertions.mjs` does not contain this test or its signed-contract setup. | **KEEP AS BRANCH-ONLY TEST DONOR; NOT_RUN.** |
+| 665 | `ca4950f76f9d` | Adds migration 060 making signed-contract attachment evidence optional while retaining the signed timestamp requirement. | The exact same SQL blob is preserved in current main at `sql/deferred/pr151/060_deal_signed_contract_optional_evidence.sql`; it is not in the active manifest. | **KEEP AS DEFERRED MIGRATION PROVENANCE; DO NOT ACTIVATE OR EXECUTE.** |
+| 666 | `e0e849b889e7` | Updates the signed-contract design: signed date required, evidence optional, and internal review not a gate. | Exact same document blob is present in current main. | **KEEP — integrated owner-approved decision record.** |
+| 667 | `e8d34e4f7d56` | Corrects the PR #151 implementation inventory to describe optional evidence and the security pipeline. | Current-main inventory is a later blob but still contains claims of active S3 wiring and deal-page UI that conflict with current-main source. | **KEEP + UPDATE — donor implementation snapshot; reconcile every status claim with main.** |
+| 668 | `5437f7dfbaad` | Changes the deal-page upload button wording from manager review to technical security checking. | Current-main `app.js` has no attachment UI. | **KEEP AS UI DONOR; NOT PRESENT IN CURRENT MAIN.** |
+| 669 | `b93eab8de22e` | Records the superseding developer legal-handoff decision: developer owns legal preparation/review/registration; manager confirms commercial signing status. | Exact same design-document blob is present in current main. | **KEEP — integrated owner-approved product boundary.** |
+| 670 | `5e87b67157d2` | Adds an implementation addendum describing optional evidence, deal-page UI and PostgreSQL migration acceptance. | Current-main PR #151 implementation inventory is a later blob but retains stale branch-only S3/UI/acceptance claims and an outdated “Draft/Open” PR status. | **KEEP + UPDATE — retain history, correct current-main status and PR metadata.** |
+
+### Correction to §13.1G8 current-main reconciliation
+
+The previous §13.1G8 wording overstated integration at the HTTP/runtime boundary and misstated exact-blob results. The verified current-main state is:
+
+- Positions **657 and 658** from §13.1G8 are exact same-path blob matches in current main, not later blobs. Position **665** in this batch is also preserved as an exact blob after relocation under `sql/deferred/pr151/`. The “all ten changed-file blobs have later current-main versions; no exact same-path blobs” sentence in §13.1G8 is therefore superseded by this correction.
+- Current main contains the exact `deal-lifecycle-repository.mjs` and unit-test blobs implementing the approved rule: manager authorization and a valid signed date are required; evidence is optional; supplied evidence must be same-deal, available, clean, SHA-256 verified and scanned.
+- That repository is **not wired into the current CRM HTTP/runtime path**: current `crm-http.mjs` and its tests contain no `contract_signed` route; `first-slice-crm-runtime.mjs` does not compose `createDealLifecycleRepository`; current `server.mjs` does not mount attachment storage/ClamAV composition. Therefore the business rule is repository-source present, not an accepted end-to-end workflow.
+- Current `deal-postgres-assertions.mjs` and `postgres-acceptance.mjs` do not contain the PR #151 optional-evidence assertions or apply migrations 056/060. Migrations 056 and 060 are preserved under `sql/deferred/pr151/`; active `migrations.manifest.json` contains only 001–025. Migration 066 is also deferred under PR #154, not in the active manifest. No migration has been executed in this review.
+- Current Local Admin `app.js` has no deal-attachment panel. The PR #151 branch's 447 KB UI is not current-main UI.
+- Current Event Core `server.mjs` has no `createAttachmentStorageFromEnv` or ClamAV wiring; current `package.json` contains only `pg` and `argon2`, and the lockfile has no AWS SDK dependency. Position 651's S3 runtime claim and positions 667/670's UI/acceptance claims describe the donor branch, not current main.
+- `docs/architecture/KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md` correctly states that current-main runtime/HTTP/UI integration and production storage/scanner acceptance are incomplete. The PR #151 implementation inventory and parts of the donor master roadmap require **KEEP + UPDATE** to distinguish branch implementation from current-main integration. The PR #151 inventory's “Draft/Open and unmerged” status is stale: GitHub metadata says CLOSED / UNMERGED, while its head is retained as a parent of the octopus merge.
+
+### Consolidated result
+
+The approved business boundary is retained: the developer's legal team owns legal processing; KEY OS tracks agency-side progress; manager confirmation records the commercial signed milestone; a file is optional evidence, and internal manager review is not a legal or mandatory signing gate. Current main has the repository rule and design record, but not the complete route/runtime/UI/active-migration/acceptance path. Preserve the donor UI, acceptance changes and migration as provenance; do not activate them by assumption.
+
+**Acceptance boundary:** static Compare API commit/diff and parent review, exact tree/blob comparison, current-main HTTP/runtime/UI/manifest/acceptance-source inspection and documentation reconciliation only. No tests, Actions, package installation, database, migrations, runtime, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+**Batch result:** PR #151 positions 661–670 classified. Corrected §13.1G8 integration/identity statements. Keep the owner-approved business rule; distinguish repository-only source from missing HTTP/runtime/UI/migration/acceptance integration. No test or migration acceptance is claimed.
+
+**Next chronological action:** continue PR #151 Compare API positions 671–680, then sequentially without revisiting earlier ranges.
