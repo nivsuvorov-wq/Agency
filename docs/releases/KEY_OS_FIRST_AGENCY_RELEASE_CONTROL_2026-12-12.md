@@ -3802,3 +3802,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G147; Release Control remains authoritative. Supporting paths are the seven architecture documents reviewed in this checkpoint. |
 | Next action | Continue §3C with the remaining architecture and audit documents; compare current-main contracts with the live Decision Register and source, and preserve branch-only snapshots as provenance rather than deleting them. |
 | Explicitly not authorized | No policy/permission/recipient decisions, source/schema/routes, tests/Actions, runtime/database/migration/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G148: Buyer Matching, catalogue and adjacent workflow audit provenance reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G148: six Buyer Matching/catalogue/calendar/booking architecture audits and contracts reviewed for branch provenance, stale implementation claims and current-main addenda. |
+| Buyer Matching V2 | `KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md` explicitly separates its 2026-12-11 feature-branch appendices from current main. Its current-main reconciliation correctly records source/runtime composition, active migrations 024/025, unrun tests/PG/browser acceptance, open Draft PR #192 and corrupted candidate blob in #209. KEEP; use Catalog/Manifest/RC for current source. |
+| Explainability contract | `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md` had a contradictory header saying implementation not started while §8 recorded a first explainability slice as source-present. Updated header to say source-present in the dated branch snapshot and added a current-main status note (Buyer Matching source/evaluator/routes composed; migrations 024/025 active; tests/PG/browser/E2E NOT_RUN; #192 Draft). Commit `2bd91c2e73cca4f092b8d5ebe6cc16b5761f2f79`, blob `4e06a6f836d4187257d382e51fbc5fba44ad2d24`; fetched back and verified. |
+| Deep explainability audit | `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_DEEP_AUDIT_2026-12-11.md` retains dated branch source findings and V2 source checkpoints. Keep as technical provenance; its test and performance caveats remain relevant, but it is not the current capability register. |
+| Catalogue audit | `KEY_OS_CATALOGUE_AND_BUYER_MATCHING_CONTRACT_AUDIT_2026-12-11.md` has a current-main addendum correcting its old NO_FOCUSED_TEST_FOUND branch conclusion: current main has repository/evaluator/HTTP/source-guard test files, all NOT_RUN. It correctly keeps booking/E2E acceptance open. KEEP. |
+| Booking/deal audit | `KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md` has a current-main addendum: deal source/unit test present, but migration 061 deferred, deal repository not composed, no deal routes/UI. KEEP as branch audit with explicit current-main correction. |
+| Calendar/showing audit | `KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md` has a current-main addendum: calendar/showing source is not composed/routed on main; active migrations remain 001–025; #187 Draft candidate, #196 blocked/dirty, #204 AP-01 deferral. KEEP as branch provenance, not runtime status. |
+| Disposition | UPDATE only the explainability contract header/current-main note. KEEP the remaining five contracts/audits with their dated branch/current-main boundaries. No Buyer Matching logic, score, query, schema, route, permission, test, PR or runtime behavior changed. No tests/Actions/PG/browser/deployment run. |
+| Updated inventory | §13.1G148; Release Control remains authoritative. |
+| Next action | Continue §3C through remaining architecture contracts and the audit directory, especially workflow/calendar/deal documents whose branch-local implementation may be mistaken for current main. |
+| Explicitly not authorized | No feature implementation, matching-policy changes, schema/routes, tests/Actions, runtime/database/migration/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
