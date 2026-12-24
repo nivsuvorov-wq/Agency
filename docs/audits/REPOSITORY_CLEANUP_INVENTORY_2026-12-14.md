@@ -4171,3 +4171,34 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain the Avito design as deferred reference, retain the corrected booking lifecycle and signed-contract design as current product evidence, and keep the provider-neutral checklist as an unresolved missing artifact. No application code, schema, SQL, config, tests, Actions, runtime, browser, database or deployment were changed or executed.
 
 **Next chronological action:** classify global PR #151 commit positions 411–420 from Compare API page 42.
+
+
+
+### 13.1EH — Signed-contract confirmation policy, repository, authorization and evidence migration (global PR #151 positions 401–410)
+
+**Scope:** Compare API page 5 positions 401–410, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Ten consecutive commits, each with one parent. Current-main baseline before this inventory update: `25772a7dd4f4b590e7decec2d8db8ae1ab983ba8`.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 401 | `a04f863f61f31006e7e85b32c60b4c26e31f364d` | Expands signed-contract design to AI document review followed by manager confirmation. | KEEP AS SUPERSEDED DESIGN HISTORY — current signed-contract design and roadmap later explicitly defer AI/OCR/LLM for V1; manual manager review is the current rule. |
+| 402 | `c1e129d6f11a78f27fbaac936137f178713b3f12` | Adds the AI-assisted contract review workflow to the roadmap. | KEEP AS SUPERSEDED HISTORY — current roadmap later contains the V1 scope correction deferring AI. Do not revive the AI workflow from this earlier section. |
+| 403 | `41822bc9f4ff95a06e9c58d01959926f5f127076` | Creates the explicit V1 scope correction: agent uploads, manager manually reviews, manager confirms; AI is deferred. | KEEP DECISION / STANDALONE ARTIFACT NOT IN MAIN — the correction file is absent from the current-main tree, but its decision is incorporated into the current signed-contract design and roadmap. The missing standalone file is a documentation gap, not an unresolved product decision. |
+| 404 | `7191cf33dcaa981747ab86902bb5f94fd58aa5f8` | Extends the existing deal lifecycle repository to require signed date and evidence attachment for `contract_signed`. | KEEP AS INTERMEDIATE IMPLEMENTATION — current-main repository requires `signedAt` but permits optional evidence. Mandatory evidence was superseded by the later owner decision and migration 060. |
+| 405 | `c0270e88d833a431a4d771c32576b91ddcfa6bd7` | Corrects the signed-date ISO timestamp validation expression. | KEEP SOURCE — current-main `deal-lifecycle-repository.mjs` contains the corrected validator, including calendar-date and future-date checks. |
+| 406 | `f5a3253c506c7a55fa3663f99775e2bff9bce3b1` | Adds manager-only `deal.contract.confirm_signed` to the named action policy. | KEEP AS CANDIDATE / NOT WIRED — current-main candidate `authz.mjs` does not register this action. |
+| 407 | `ddab9037c826c013838141fb8d85174d79712104` | Wires manager-only authorization into runtime composition through `authorizeConfirmSigned`. | KEEP AS CANDIDATE / NOT WIRED — current-main `first-slice-crm-runtime.mjs` does not construct the deal lifecycle repository with the authorization callback. The repository defaults to deny when the callback is absent. |
+| 408 | `3f941135c0d5fb65e9e6403a1df84494043485bb` | Extends lifecycle HTTP payload validation with optional evidence attachment and signed date. | KEEP AS CANDIDATE / NOT PORTED — current-main candidate `crm-http.mjs` has no lifecycle route or corresponding evidence/date payload validation. |
+| 409 | `61d90eacb82a54c174c4a98c825d1debe34e753e` | Prevents deletion of an attachment referenced by a signed lifecycle event. | SOURCE PRESENT / SCHEMA DEFERRED — current-main `crm-attachment-repository.mjs` contains `signed_contract_evidence_retention_required`; it queries `evidence_attachment_id`, supplied by deferred migration 056/060. |
+| 410 | `bdbdff71001a9ec1f38886d4b3d24c70a53548ad` | Adds migration 056 for signed date and evidence attachment columns with a mandatory-evidence constraint. | KEEP / DEFERRED / SUPERSEDED CONSTRAINT — migration 056 is under `sql/deferred/pr151/`, not active. Migration 060 in the same deferred area later makes evidence optional while retaining mandatory `signed_at`. |
+
+**Current-main source reconciliation:** the candidate `deal-lifecycle-repository.mjs` supports mandatory signed date, optional same-deal clean attachment, idempotency comparison and a manager authorization callback. However, the current-main candidate does not register `deal.contract.confirm_signed` in `authz.mjs`, does not pass `authorizeConfirmSigned` from `first-slice-crm-runtime.mjs`, and does not expose the corresponding lifecycle route/payload in `crm-http.mjs`. Therefore the repository method is SOURCE_PRESENT but the manager confirmation command is not wired end-to-end. The current-main design document's statement that the API accepts no-file confirmation is ahead of the inspected HTTP source.
+
+**Schema/retention dependency:** migrations 056 and 060 are both deferred under `sql/deferred/pr151/`; active migrations do not provide `evidence_attachment_id` or `signed_at`. The current attachment repository's retention guard references `evidence_attachment_id`, so its runtime compatibility depends on those deferred columns. No migration has been applied or tested.
+
+**Owner policy:** V1 is manual, not AI-assisted. Agent uploads a contract/document; the manager relies on trusted developer status and manually confirms the signing milestone. AI/OCR/LLM document review is deferred and must not be added as a required gate. Signed date is mandatory; attachment evidence is optional. Only manager with explicit named permission may confirm; agent cannot mark the deal won. `contract_signed` is the first won point; booking, reservation, file upload and technical malware scan are not won.
+
+**Documentation reconciliation:** the standalone scope-correction artifact from position 403 is absent, but its policy is already embedded in the current signed-contract design and roadmap. The design file also contains historical AI sections followed by explicit superseding manual-V1 sections; preserve chronology and make the superseding status prominent in any future edit. The document currently overstates HTTP integration relative to the source inspection.
+
+**Batch result:** retain the corrected manual V1 decision and existing lifecycle repository design; classify authorization/HTTP wiring as NOT PORTED, migrations 056/060 as DEFERRED, and attachment retention code as SOURCE_PRESENT / SCHEMA DEFERRED. No code, SQL activation, tests, Actions, runtime, browser, database or deployment were changed or executed.
+
+**Next chronological action:** classify global PR #151 commit positions 411–420 from Compare API page 5.
