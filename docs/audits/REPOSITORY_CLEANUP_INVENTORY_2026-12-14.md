@@ -8339,3 +8339,46 @@ The following current-state corrections were applied without deleting or rewriti
 - Documentation commit: `2d166f6059ae61e85cfa9c8334f419620e3b206c`; blob `447e355615e8d478a555192c33d50a20f3adde4a`. Re-fetched and verified.
 - No source, SQL, manifest, workflow, tests, PR, branch or ref changed. No environment file values were edited. No tests, Actions, runtime, browser, PostgreSQL, migration, bootstrap, deployment or network probe was run.
 - Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. RC-0.3 remains **DEFERRED BY OWNER**.
+
+## 13.1G93. Operations, recovery, observability and attachment readiness — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile the current operational capability claims against the master capability register, master readiness control, Phase A audit, buyer-to-commission execution plan and PR #151 inventory. Static source/document review only.
+
+### Current disposition of P0/P1 operational capabilities
+
+| Capability / document | Current evidence | Disposition |
+|---|---|---|
+| `KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md` | Header explicitly says it is a historical snapshot from `feature/key-os-phase2-won-milestone-ui`, not current main. It remains useful as a capability taxonomy, but its source counts and several lifecycle claims are not a current-main authority. | **KEEP / HISTORICAL REFERENCE** — do not use as active status register without a full refresh. |
+| `KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md` | Header identifies a historical audited branch. Its long WP chronology contains prior state assertions and product labels; the tail through WP-0.4cq does not establish a current-main operational acceptance. | **KEEP / HISTORICAL PROVENANCE** — current implementation/status comes from main catalog, manifest, Release Control and dated current-main addenda. |
+| `KEY_OS_PHASE_A_MVP_READINESS_AUDIT_2026-12-13.md` | §§18 and current-main correction record PR #160/#168 merged, current auth/CRM/catalogue/Buyer Matching source, migration runner and manifest 001–025; tests and all runtime/security/deployment acceptance remain NOT_RUN. §19 records PR #151 as CLOSED/UNMERGED and selected donor boundaries. | **KEEP / CURRENT-MAIN CORRECTION PRESENT** — historical Phase A status remains preparation-only. |
+| `KEY_OS_BUYER_TO_COMMISSION_ACCEPTANCE_EXECUTION_PLAN_2026-12-13.md` | AP-00 static baseline frozen; AP-01 remains blocked by migration ID collision and runner/role/owner decisions; AP-02..AP-08 are not started/accepted absent separate evidence. Its security/operations gate requires backup/restore, rollback, monitoring, alerting, access review and incident response. | **KEEP / EXECUTION BLOCKED** — plan is not acceptance evidence or implementation authorization. |
+| `KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md` | §13 current-main correction confirms PR #151 CLOSED/UNMERGED; deal lifecycle route/runtime not mounted; migration 061 deferred; S3 storage factory and unit test exist but server does not instantiate factory and current package lacks AWS SDK dependencies. | **KEEP / DONOR DISPOSITION** — do not import PR #151 wholesale or treat its dormant files as active capabilities. |
+
+### Specific operational findings
+
+1. **Backup and restore — NOT_AUDITED / NOT_ACCEPTED.** The capability register lists SEC-03 as NOT_AUDITED. No backup provider/topology, tested restore, RPO/RTO, rollback or recovery evidence was found in the reviewed current-main acceptance records. Infrastructure design remains a proposal, not a recovery runbook.
+
+2. **Observability and alerting — NOT_AUDITED / NOT_ACCEPTED.** SEC-04 remains NOT_AUDITED. Existing process logging and bounded polling do not establish structured operational logs, metrics, request correlation, readiness/liveness policy, actionable alerts, access review or incident response procedures.
+
+3. **Runtime supervision — PARTIAL SOURCE ONLY.** Process scripts and graceful-shutdown/polling source are not proof of an approved supervisor, health/readiness acceptance, deployment topology, secrets lifecycle or staging rehearsal. Product remains NOT_PRODUCTION_READY.
+
+4. **Attachments — feature must remain operationally disabled unless the complete boundary is accepted.** PR #151 inventory §13 confirms the S3 factory is not instantiated by current Event Core server composition and required AWS SDK dependencies are absent from current package metadata. Existing storage/scanner/quarantine source is not proof of configured private bucket, live ClamAV, CORS, signed URL scope, orphan cleanup, retention, restore or end-to-end acceptance. Do not expose file storage as an available production capability.
+
+5. **Migration / DB service identity — AP-01 remains blocked.** The buyer-to-commission plan records the duplicate migration 020 collision and requires a canonical runner, unique ordered manifest, guarded fresh/upgrade modes, backup/rollback, and separate non-owner runtime vs restricted migration credentials. The Event Core composition previously inspected uses one `DATABASE_URL` pool; effective grants remain unknown. No database or grants were inspected at runtime.
+
+6. **Logout source claim conflict — current source is not wired end-to-end.** The capability register's later ID-01 addendum says logout is `SOURCE_WIRED`, but current-main source inspection does not support that claim:
+   - `employee-logout-http.mjs` exists as an isolated handler (blob `e3cfda453af0b3811da0e2e7709a3fa9da0e90ca`).
+   - `employee-login-runtime.mjs` (blob `e04f62531ac82b2effc16f8ec7166fa2e2bfc1cc`) returns login and MFA handlers but does not compose or return a logout handler.
+   - `http-server.mjs` (blob `79417a779fe8019febd2e472e51d3df87b077138`) dispatches login, MFA, CRM and other ingress routes; no `/api/auth/logout` dispatch exists.
+   - Local Admin BFF `event-core-auth-proxy.mjs` (blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`) AUTH_ROUTES contains login only.
+   
+   **Disposition: KEEP isolated logout handler as dormant source; capability status must remain NOT_WIRED / NOT_ACCEPTED until runtime composition, HTTP route and BFF route are all verified.** No source or capability register was changed in this inventory.
+
+### Inventory and document decisions
+
+- Keep the capability register as historical taxonomy; its current-main logout assertion is contradicted by the inspected composition and must not be used as evidence.
+- Keep the master readiness document as historical implementation chronology; it is not the active release authority.
+- Keep the Phase A audit, buyer-to-commission execution plan and PR #151 inventory as evidence with their current-main corrections and explicit acceptance boundaries.
+- No operational source, SQL, config, manifest, workflow, PR, branch, ref, role, credential or deployment resource was changed. No object was deleted.
+- No tests, Actions, runtime, browser, PostgreSQL, migration, backup/restore, S3, ClamAV or deployment was executed.
+- Product status remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. RC-0.3 remains **DEFERRED BY OWNER**.
