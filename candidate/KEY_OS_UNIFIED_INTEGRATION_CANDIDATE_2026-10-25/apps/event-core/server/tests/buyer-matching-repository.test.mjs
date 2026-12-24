@@ -301,3 +301,68 @@ test('unsupported roles are rejected before database access for every Buyer Matc
     assert.equal(pool.calls.length, 0, 'unsupported role must be rejected before acquiring a database connection');
   }
 });
+
+
+test('shortlist cannot be marked presented without a completed held showing for the same lead and property', async () => {
+  const pool = shortlistPool({ heldShowing: false });
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    error => error.message === 'shortlist_item_not_presented_at_held_showing'
+  );
+  assert.ok(pool.calls.some(call => call.sql.includes("e.event_purpose='showing' AND e.status='completed' AND e.attendance_result='held'")));
+});
+
+test('shortlist presented state remains unavailable until calendar property evidence schema is installed', async () => {
+  const pool = shortlistPool({ evidenceSchema: false });
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    error => error.message === 'showing_evidence_unavailable'
+  );
+});
+
+test('shortlist active status and inventory are revalidated before interested/presented updates', async () => {
+  const paused = createBuyerMatchingRepository(shortlistPool({ requirementStatus: 'paused' }));
+  await assert.rejects(
+    paused.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'interested' }),
+    error => error.message === 'buyer_requirement_not_active'
+  );
+  const unavailable = createBuyerMatchingRepository(shortlistPool({ propertyAvailable: false }));
+  await assert.rejects(
+    unavailable.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    error => error.message === 'property_not_available'
+  );
+});
+
+function addPropertyPool({ inventoryEligible = true } = {}) {
+  const calls = [];
+  const propertyId = 'f8b0d1e2-1234-4234-9234-123456789abc';
+  const pool = {
+    calls,
+    async query() { throw new Error('unexpected_pool_query'); },
+    async connect() {
+      return {
+        async query(sql, values = []) {
+          calls.push({ sql, values });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
+          if (sql.includes('SELECT id,status FROM key_buyer_requirements')) {
+            return { rowCount: 1, rows: [{ id: requirementId, status: 'active' }] };
+          }
+          if (sql.includes('SELECT p.id') && sql.includes('FOR SHARE OF p,pr,d')) {
+            return { rowCount: inventoryEligible ? 1 : 0, rows: inventoryEligible ? [{ id: propertyId }] : [] };
+          }
+          if (sql.includes('SELECT * FROM key_buyer_shortlist_items')) return { rowCount: 0, rows: [] };
+          if (sql.startsWith('INSERT INTO key_buyer_shortlist_items')) {
+            return { rowCount: 1, rows: [{ id: 'e8b0d1e2-1234-4234-9234-123456789abc', property_id: propertyId, status: 'proposed', position: 0, note: '' }] };
+          }
+          if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
+          throw new Error('unexpected_transaction_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  return pool;
+}

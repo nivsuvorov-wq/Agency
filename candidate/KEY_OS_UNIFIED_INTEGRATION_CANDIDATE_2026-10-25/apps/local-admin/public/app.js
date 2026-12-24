@@ -180,7 +180,7 @@ async function crmRequest(path, options = {}) {
       mutation_request_rejected: 'Проверка безопасности не пройдена. Войдите повторно.',
       buyer_requirement_not_active: 'Профиль потребности покупателя не активен. Проверьте его статус и сохраните требования повторно.',
       property_not_available: 'Объект, проект или застройщик больше не доступны для этого действия.',
-      showing_evidence_unavailable: 'Отметка «Показан» пока недоступна: календарная связь с объектом ещё не подключена.',
+      showing_evidence_unavailable: 'Отметка «Показан» недоступна: требуется завершённый показ с подтверждённым участием по этому лиду и объекту.',
       shortlist_item_not_presented_at_held_showing: 'Чтобы отметить объект как показанный, сначала завершите показ и зафиксируйте, что он состоялся, по этому же лиду и объекту.',
       crm_temporarily_unavailable: 'CRM временно недоступна.' };
     throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
