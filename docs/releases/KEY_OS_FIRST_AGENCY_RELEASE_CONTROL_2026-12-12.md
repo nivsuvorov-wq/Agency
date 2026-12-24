@@ -586,3 +586,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Attachment pipeline is SOURCE MODULES PRESENT / NOT WIRED / SCHEMA DEFERRED / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT RUN. Do not claim attachment endpoints/UI are available. Status banner requires later terminology reconciliation. No tests, Actions, runtime, browser, database or deployment. Positions 491–717 remain. |
 | Next action | Inventory global PR #151 commit positions 491–500 from Compare API page 7, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Session checkpoint — 2026-12-24 (continuation 17)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 491–500 in §13.1EQ. Positions 481–490 are in §13.1EP; 471–480 in §13.1EO. |
+| Evidence examined | Compare API page 7 positions 491–500: ten consecutive single-parent commits. Read current-main scanner, validator, storage adapter, attachment repository, scanner/storage runtime factories, first-slice runtime, Event Core server, CRM HTTP, Local Admin proxy/UI, migration manifest and architecture document. |
+| Changes made | Added per-commit dispositions and attachment runtime-composition reconciliation to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1EQ. No application code, SQL, config, migration activation, branch or PR was changed. |
+| Verification | ClamAV, content validation, S3 quarantine read/promotion and scanner-gated repository source/tests are present. However first-slice runtime/server do not compose them; attachment HTTP/BFF/UI routes are absent; migrations 034/058/059 are deferred; S3 and clamd are unprovisioned. The architecture doc overstates current route/UI integration. |
+| Blockers / decisions | Attachment pipeline remains MODULES PRESENT / RUNTIME NOT COMPOSED / HTTP+BFF+UI NOT WIRED / SCHEMA DEFERRED / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT RUN. Do not claim a usable attachment feature. No tests, Actions, runtime, browser, database or deployment. Positions 501–717 remain. |
+| Next action | Inventory global PR #151 commit positions 501–510 from Compare API page 7, then continue in ten-commit batches through position 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
