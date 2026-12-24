@@ -485,3 +485,15 @@ The current Event Core server mounts a separate signed provider-ingress path; th
 - The Event Core README's old statement that the final CRM is unidentified is historical: Event Core is now the canonical CRM owner. The external form provider remains unidentified, and no outbound sync to a third-party CRM is implemented.
 
 **Status:** EXTERNAL_FORM_WEBHOOK = SOURCE_MOUNTED / HMAC_AUTHENTICATED / TRANSACTIONAL_IDEMPOTENCY_SOURCE_PRESENT / PROVIDER_E2E_NOT_ACCEPTED / REQUEST_TYPE_NULL_UNRESOLVED / CONSENT_AND_REPLAY_POLICY_OPEN. Manual purchase intake remains a distinct manager-only path requiring `requestType='purchase'`. No real provider, client data, tests, Actions, runtime, database or deployment was used in this review.
+
+
+### Current-main contact route and workspace boundary — 2026-12-24
+
+- Current Event Core CRM HTTP exposes only agent-scoped `GET /api/crm/contacts/:id`, backed by `contact-scope-repository.mjs::getContactForAssignedLead`. The repository requires an active agent and an assigned lead and returns a minimized contact projection.
+- `GET /api/crm/contacts` returns 404; no contact collection/list/search route exists.
+- Current Local Admin BFF allowlist and app.js have no contact-detail caller or dedicated contact workspace. The direct contact-detail endpoint is Event-Core-only, not a user-facing Local Admin path.
+- The current UI displays contact fields within the agent's assigned lead detail. Manager lead list/detail projections intentionally omit contact ID and contact PII; no manager contact-detail route is available.
+- `crm-record-command-repository.mjs::updateContactDetails` is source-only: it is not composed in `first-slice-crm-runtime.mjs`, and no contact PATCH route is mounted. Do not treat it as an active contact-edit capability.
+- The route/role/UI matrix and caller matrix already record these boundaries; their earlier feature-branch contact search, contact-linked leads and generic record-page claims are not current-main capabilities.
+
+**Status:** CONTACT_DETAIL = EVENT_CORE_AGENT_ONLY / NOT_IN_BFF / NO_STANDALONE_UI; CONTACT_LIST_SEARCH = NOT_IMPLEMENTED; CONTACT_EDIT = SOURCE_ONLY / NOT_MOUNTED; MANAGER_CONTACT_ACCESS = NOT_AVAILABLE. Preserve current least-privilege scope; do not broaden contact routes or BFF allowlists without an approved UX, role policy, projection and acceptance plan. No source, route, BFF, UI, permission, test, Actions, runtime, browser or database was changed or executed.
