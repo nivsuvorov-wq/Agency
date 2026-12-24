@@ -5,6 +5,8 @@
 **Repository:** nivsuvorov-wq/Agency  
 **Default branch:** main
 
+> **HISTORICAL SNAPSHOT NOTICE (2026-12-24):** This file records the pre-PR #160 integration state as of 2026-12-13. Its `ACTIVE INTEGRATION AUDIT`, private-repository statement, PR open/draft statuses and immediate next steps are date-bounded historical evidence, not the current work order. PRs #131 and #137 were merged into the intermediate integration branch; PR #160 later merged that integration line into `main` at `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. The repository became public after this snapshot. Use `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` §3C and `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` for current state. Preserve this checkpoint for provenance; do not execute its historical next steps without current review.
+
 ## 1. Purpose
 
 This document records the verified repository state before integrating the accumulated KEY OS work. It is a recovery and sequencing checkpoint, not a declaration that the product is production-ready.
