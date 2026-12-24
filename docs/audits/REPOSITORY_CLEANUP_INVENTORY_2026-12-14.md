@@ -7820,7 +7820,7 @@ All seven changed paths exist in current main, but every PR-head blob differs fr
 
 **Batch acceptance boundary:** PR metadata, commit lists/subjects, changed-file lists, merge/base/head ancestry, current-main recursive tree/blob comparisons, targeted source/manifest and documentation inspection only. No tests, Actions, runtime, database, migrations, S3, ClamAV, browser or deployment. No source, SQL, manifest, workflow, test, PR, branch or ref was changed.
 
-**Batch result:** PRs #121–#209 have been reconciled at PR metadata, changed-path, commit-history and current-main blob/provenance level, with explicit exceptions noted above. This does **not** close the repository-wide inventory: PR #151 positions 691–717 remain pending; the 23 branch-only PR151 research documents require supersession review; 19 non-backup branches without current PR association still require semantic disposition. Continue those pending streams before declaring the full repository inventory complete.
+**Historical batch result — superseded by §§13.1G80–G84:** PR #151 positions 691–717 are classified; all 23 branch-only research documents have semantic dispositions; and the live unassociated-branch stream is complete (17 non-backup refs and 22 backup refs / 21 unique SHAs). The remaining §3C work is the repository-wide file/document/configuration inventory and reconciliation of stale claims against current-main source. Do not follow the stale pending instructions from this earlier batch.
 
 
 ## 13.15. Current-main revalidation of PRs #180–#209: AP-01, showing workflow and Buyer Matching hardening (2026-12-24)
@@ -7959,7 +7959,7 @@ All 23 files were read from PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be98
 - The 23 research files remain reachable from the PR #151 head, which is an ancestor of the main octopus merge. No copy, move, archive, deletion or branch operation is required to preserve them.
 - No tests, Actions, runtime, browser, PostgreSQL, migration execution, S3, ClamAV or deployment were run. No source, SQL, manifest, PR, branch or ref was changed in this review.
 
-**Batch result:** PR #151 positions 691–717 are classified in §§13.1G80–G82. All 23 branch-only research documents now have semantic dispositions; retain them in history, do not restore/delete wholesale, and use current-main canonical documents as the active references. The 22 non-backup refs without exact PR-head SHA are already classified in §§13.11–13.14 (17 divergent + five ancestor-only); the 20 unmatched backup refs are retained as provenance (19 unique head SHAs). The remaining §3C stream is the still-unclassified repository-object/file inventory and stale canonical-document/configuration claims. Do not reopen branch review unless a ref changes.
+**Batch result:** PR #151 positions 691–717 are classified in §§13.1G80–G82. All 23 branch-only research documents now have semantic dispositions; retain them in history, do not restore/delete wholesale, and use current-main canonical documents as the active references. The 17 non-backup refs without current PR head/base association are classified in §13.1G84 (15 divergent + two behind-only); the 22 unassociated backup refs are retained as provenance (21 unique head SHAs). The remaining §3C stream is the repository-wide file/document/configuration inventory and stale canonical-document/configuration claims. Do not reopen branch review unless a live ref changes.
 
 
 ## 13.1G80. PR #151 Compare API inventory — positions 691–700 of 717 (2026-12-24)
@@ -8020,7 +8020,7 @@ All 23 files were read from PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be98
 
 **Acceptance boundary:** Compare API pages 70–72, commit metadata/diffs/parents, current-main tree/blob comparison, deferred migration path, active manifest, runtime imports, CRM HTTP and Local Admin source inspection only. No tests, Actions, package installation, database, migration execution, runtime startup, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
 
-**Batch result:** PR #151 positions 691–717 classified. The 717-commit Compare API inventory is now complete. The PR151 branch remains CLOSED / NOT MERGED; its head/PR152 merge commit is in current main ancestry, but only selected source/docs are retained and migration 061 remains deferred. Continue with the 23 branch-only PR151 research documents and 19 non-backup branches without current PR association; do not declare the repository inventory complete yet.
+**Historical batch result — superseded by §§13.1G83–G84:** PR #151 positions 691–717 are classified; all 23 branch-only research documents have semantic dispositions; the live unassociated-branch stream is complete (17 non-backup refs and 22 backup refs / 21 unique SHAs). The PR151 branch remains CLOSED / NOT MERGED; its head/PR152 merge commit is in current main ancestry, but only selected source/docs are retained and migration 061 remains deferred. Continue with the remaining repository-wide file/document/configuration inventory; do not restart branch or PR151 review.
 
 
 ## 13.1G84. Live unassociated branch reconciliation and completion of the branch-disposition stream (2026-12-24)
