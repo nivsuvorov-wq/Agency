@@ -6709,3 +6709,37 @@ The approved business boundary is retained: the developer's legal team owns lega
 **Batch result:** PR #151 positions 661–670 classified. Keep optional-evidence lifecycle code/tests and migration 060 only as deferred candidate provenance; do not activate the migration or count donor UI changes as delivered. Developer legal handoff boundary retained.
 
 **Next chronological action:** continue PR #151 Compare API positions 671–680, then proceed sequentially without revisiting earlier ranges.
+
+## 13.1G10. PR #151 commit-level purpose inventory — positions 671–680 of 717; signed-date validation and agency/developer legal boundary (2026-12-24)
+
+**PR:** #151, CLOSED / UNMERGED by GitHub metadata; head `1fa2084685d6b5cb7eb2436139e1cf3542be9880` is a direct parent of octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. Compare API page 68, `per_page=10`, positions 671–680 of 717.
+
+**Current-main reference at source review:** `2895322e31ca7d63ace011ef8e5f83859e27be6e`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 671 | `5507b962f679` | Rewrites signed-contract V1 scope around the agency/developer operating model. | Standalone scope-correction document absent from current main; current architecture/design docs retain the narrowed boundary. | **KEEP AS DONOR DECISION PROVENANCE; superseded by current architecture/design docs.** |
+| 672 | `e728cc92086a` | Clarifies manager attachment review is optional and is not legal approval. | Event Core README has a later current-main blob; current attachment architecture contract states the same boundary. | **KEEP — integrated policy clarification; current architecture contract is authoritative.** |
+| 673 | `c1715f84c263` | Aligns donor attachment audit with the signed-contract milestone scope. | Donor research audit absent from current main. | **KEEP AS DONOR AUDIT PROVENANCE; not current acceptance evidence.** |
+| 674 | `b05e3c456714` | Rejects future signed-contract dates, allowing only a past signed timestamp with limited clock skew. | Current candidate `deal-lifecycle-repository.mjs` has a later blob and retains this validation. | **KEEP — candidate source-level date validation; not mounted runtime.** |
+| 675 | `1580e59dfcee` | Adds regression coverage for future signed-date rejection. | Lifecycle repository test file has a later current-main blob. | **KEEP — candidate test source; NOT_RUN.** |
+| 676 | `0cda7ef02a61` | Clarifies owner-approved developer signing/evidence policy in donor decision register. | Decision register has a later current-main blob. | **KEEP — decision provenance; verify consolidated wording in later docs pass.** |
+| 677 | `4b06ae2ea713` | Clarifies ClamAV is a technical malware scan, not legal approval. | ClamAV scanning guide has a later current-main blob. | **KEEP — technical/legal responsibility boundary.** |
+| 678 | `79f68cd1b859` | Reconciles PR #151 migration inventory and signed-milestone tests. | PR #151 implementation inventory has a later current-main blob. | **KEEP — source/migration inventory provenance; not runtime acceptance.** |
+| 679 | `a4b9f5383084` | Supersedes earlier mandatory-attachment assumptions in a Twenty file-storage transfer audit. | Standalone transfer audit absent from current main. | **KEEP AS DONOR AUDIT PROVENANCE; superseded by current attachment architecture contract.** |
+| 680 | `170a0fb5f3a2` | Aligns signed-contract design status with donor implementation. | Signed-contract design doc has a later current-main blob; current-main composition correction after §13.1G8 still applies. | **KEEP — design-history provenance; source module remains deferred/unmounted.** |
+
+### Current-main reconciliation
+
+- All ten commits are one-parent commits and have changed files. No exact same-path commit-result blobs remain; current-main files are later/evolved or donor-only research documents are absent.
+- Candidate `deal-lifecycle-repository.mjs` retains future-date rejection: `signedAt` must be a valid timestamp in the past, with five minutes allowed for clock skew. Its test source has also evolved. This code is not an active workflow: first-slice runtime does not compose it, CRM HTTP does not expose deal-lifecycle routes, and PR #151 migrations 026/056/060 remain deferred. See §13.1G8 correction.
+- Current attachment architecture and ClamAV guide distinguish technical file validation/malware scanning from legal review. Developer legal team owns legal preparation, validation and registration; agency records its commercial milestone and any optional evidence. Manager review of an attachment is not a legal opinion and is not required for `contract_signed`.
+- Active migration manifest still ends at 025. No signed-contract/deal-lifecycle migration from PR #151 is active.
+- Donor research files at positions 671, 673 and 679 are not current-main documents. Their decision content is superseded by consolidated architecture/design records; preserve as branch provenance rather than duplicating them into current control docs.
+- No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were executed.
+
+**Acceptance boundary:** static Compare API commit/diff and parent review, current-main tree/blob/source inspection for signed-date validation, migration manifest/deferred paths, and current architecture/design/ClamAV/decision documentation comparison only. No tests, Actions, package installation, database, migration execution, runtime startup, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+**Batch result:** PR #151 positions 671–680 classified. Keep signed-date validation and legal-responsibility boundaries as deferred candidate source/decision provenance. Do not mark the signed-contract workflow or migrations active.
+
+**Next chronological action:** continue PR #151 Compare API positions 681–690, then proceed sequentially without revisiting earlier ranges.
