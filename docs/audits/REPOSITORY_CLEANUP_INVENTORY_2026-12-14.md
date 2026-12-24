@@ -5882,7 +5882,7 @@ Therefore the TOTP enrollment and challenge services in this commit slice are re
 | 177 | `c11565537f8d` | Adds unit tests for one-time TOTP login challenge service. | Test file exists with later blob; service is not composed into active login runtime. | **KEEP AS DORMANT TEST SOURCE; NOT_RUN here.** |
 | 178 | `5b6200722b17` | Adds HTTP tests for MFA pre-auth route boundaries. | Exact test blob remains on current main, but it tests the dormant handler module, not active route behavior. | **KEEP — exact current-main test blob; NOT_RUN here.** |
 | 179 | `6f4ee15b5ea2` | Repairs formatting in MFA-specific runtime configuration. | Current runtime config is later and excludes MFA-specific settings. | **HISTORICAL PATCH — do not restore deferred config.** |
-| 180 | `2a5440060d68` | Repairs credential-reader formatting while adding MFA state to login lookup. | Current credential reader has later blob and does not select MFA state for password-login decisions. | **SUPERSEDED BY OWNER POLICY — do not reintroduce MFA login gating.** |
+| 180 | `2a5440060d68` | Repairs credential-reader formatting while adding MFA state to login lookup. | Exact current-main blob remains. The reader selects and returns `mfa_state` as `mfaState`; the current login service ignores it under the owner policy and does not gate password login on it. | **SUPERSEDED BY OWNER POLICY — do not reintroduce MFA login gating.** |
 
 ### Current-main reconciliation and disposition
 
@@ -5896,8 +5896,8 @@ Therefore the TOTP enrollment and challenge services in this commit slice are re
 
 ### Slice conclusion
 
-- Exact commit-result blobs on current main: positions **168, 169, 178**.
-- All other surviving files are later versions or intermediate challenge integration states; no challenge integration from this slice remains in the active login runtime.
+- Exact commit-result blobs on current main: positions **168, 169, 178 and 180**.
+- All other changed-file results are later versions or intermediate challenge integration states; no challenge integration from this slice remains in the active login runtime. Position 180 is exact on current main and retains the reader's `mfaState` output, which the login service deliberately ignores.
 - Preserve dormant MFA components and schema/test evidence, but keep the owner-authorized password-only first-slice login behavior and deferred 404 route.
 - Migration 019 is registered and referenced by the PostgreSQL acceptance source; neither test execution nor application to a persistent database is established.
 - No tests or Actions were run.
