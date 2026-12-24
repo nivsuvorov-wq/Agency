@@ -4739,3 +4739,35 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 591–600 classified. Keep one-scan documentation/tests and XLSX/ZIP validation tests; mark sample env as not ported, server wiring as donor-only, roadmap acceptance claim as requiring correction, and position 600 as empty history. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 601–610 from Compare API page 60.
+
+
+## 13.1EW. Global PR #151 commit positions 551–560 — stale scan recovery, background worker, bounded OOXML parsing and deletion tombstones
+
+**Inventory basis:** Compare API page 55, positions 551–560; reviewed all ten commit records/diffs and current-main source, tests, package scripts, migration manifest and attachment deployment note. Positions 559 and 560 are empty commits (zero changed files, zero additions/deletions), not content changes.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 551 | `c0423f9` | Adds `original_filename` to the scan repository test fixture, required by content validation. | **KEEP**. Current-main test fixture includes the filename. |
+| 552 | `fdf9f56` | Adds stale scan-claim recovery: locks expired `scanning` rows with `FOR UPDATE SKIP LOCKED`, returns them to `quarantined`, marks scan result `error` and appends retryable audit evidence. | **KEEP, WITH SCHEMA GATE**. Current-main recovery module is present and includes a `to_regclass` guard that skips safely when the attachment table is absent. Migration 058 is not in the active manifest, so recovery cannot operate against the active schema yet. |
+| 553 | `dec15d9` | Adds periodic recovery invocation to the background worker, with bounded interval and stale-age environment settings. | **KEEP AS SOURCE IMPLEMENTATION; ACTIVATION UNVERIFIED**. Current-main worker source imports and invokes recovery, but package.json has no worker start script; no process manager/deployment configuration or running worker was verified. |
+| 554 | `8cd0217` | Adds unit tests for stale-row recovery, audit evidence and bounds validation. | **KEEP**. Current-main unit test exists; not executed. |
+| 555 | `ab6d8a5` | Adds PostgreSQL acceptance coverage for stale scan recovery and audit evidence. | **KEEP AS DONOR TEST CHANGE; NOT IN CURRENT MAIN.** Current-main `tests/postgres-acceptance.mjs` contains no attachment table, scan-gate or stale-recovery acceptance block. The test in the donor commit depends on attachment schema/migration that remains deferred. |
+| 556 | `d276006` | Bounds OOXML memory use by retaining only required XML parts and imposing a 10 MiB cap per required XML part. | **KEEP**. Current-main validator has the bound and required-part-only parsing. |
+| 557 | `7bef9a2` | Reduces default ClamAV scanner concurrency from 16 to 4. | **KEEP AS HISTORICAL HARDENING, SUPERSEDED BY CURRENT MAIN.** Current-main scanner default and repository-level active processing cap are both one per Event Core process. Do not restore 4. |
+| 558 | `d51173b` | Changes deletion to commit a DB tombstone/audit event before attempting object deletion; reports `storageCleanupPending` when cleanup fails. | **KEEP**. Current-main repository has this ordering and also blocks deletion during scanning and retention of signed-contract evidence. However, failed cleanup is not durably queued/retried by this code; the deployment note still requires a dedicated reconciliation pass/outbox. |
+| 559 | `e11bf52` | Empty commit: zero changed files, zero additions/deletions. | **NO-OP / NO CONTENT TO PORT**. Preserve only as a historical commit record; no independent implementation or documentation change. |
+| 560 | `8b0981f` | Empty commit: zero changed files, zero additions/deletions. | **NO-OP / NO CONTENT TO PORT**. Preserve only as a historical commit record; no independent implementation or documentation change. |
+
+### Current-main reconciliation and remaining gates
+
+- Current main contains the corrected scan fixture, stale recovery module, background-worker call site, unit tests, OOXML XML-part cap, one-scan concurrency cap and tombstone-before-storage-delete logic.
+- The stale recovery module first checks `to_regclass('key_crm_attachments')`; if the table is absent it returns `{ skipped: true }`. The active migration manifest still contains only migrations 001–025, while attachment migrations 058 and related PR #151 schema files are deferred. The presence of recovery code therefore does not mean recovery is effective against the active schema.
+- The background worker source contains the recovery call, but Event Core package.json exposes only `start: node src/server.mjs` and no worker script. No worker process manager, deployment unit or runtime execution was inspected/verified. Do not claim scheduled recovery is operational.
+- Current-main PostgreSQL acceptance tests contain no attachment scan gate or stale-recovery assertion. The donor test at position 555 must remain deferred until schema activation and a separate authorized test run.
+- Position 558 improves deletion safety by committing a tombstone before storage cleanup, preventing a cleanup failure from restoring access. It does not create a durable retry queue; failed cleanup/orphan cleanup still needs an outbox/reconciliation worker. Do not mark storage lifecycle complete.
+- Current-main attachment pipeline concurrency remains one per process, more restrictive than the donor intermediate value 4 at position 557. Keep the one-at-a-time memory-safety policy.
+- The current-main ClamAV deployment note also records a stale startup-banner label `INTERNAL_ONLY`, which conflicts with the repository's current `PUBLIC` visibility and `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` status. This is a separate code/configuration consistency item for later inventory; it was not changed in this documentation-only batch.
+
+**Batch result:** positions 551–560 classified. Keep current-main recovery/worker source, unit tests, OOXML bound, one-scan cap and tombstone ordering; retain position 555 only as deferred donor acceptance coverage; classify 559–560 as empty no-op commits. Recovery and deletion lifecycle remain incomplete until schema activation, worker activation and durable cleanup reconciliation are separately approved and verified. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 561–570 from Compare API page 56.
