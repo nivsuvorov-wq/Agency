@@ -1594,3 +1594,18 @@ D-INT-06 remains partially approved: conceptual dimensions and this high-level f
 The approved copy-only UI clarification is present in current main at `apps/local-admin/public/app.js`, `renderBuyerMatchingPanel`, commits `7c3ed3e0a20f784ddc50bdafc3b33577b0d9a79f` and `33e7a2cbf0d95ddf7b6082aeb60d0c2ce1d57e60`. The PR #151 `app.js` is a materially different, much larger renderer; it was not copied over main. The approved text intent was adapted to the current-main implementation while preserving field names, request payload, buyer-matching endpoint, persistence, matching logic and schema.
 
 This does not approve the broader financial qualification model. No budget/income thresholds, readiness score, new fields/aggregate, API, workflow or automation were added. Tests and Actions were not run; no runtime acceptance is claimed.
+
+## Current-main notification and calendar reminder availability correction — 2026-12-24
+
+The earlier roadmap status that the inbox, calendar, workflow notifications and meeting reminder engine "exist in candidate source" is a source inventory statement, not current-main product availability. Current source inspection establishes the following:
+
+- `background-worker.mjs` registers `calendar.meeting_reminder.v1`; its handler revalidates the event/attendee and idempotently inserts an in-app reminder row. This is a handler implementation, not proof of a usable calendar reminder flow.
+- The handler depends on `key_calendar_events`, `key_calendar_event_attendees` and `key_calendar_reminder_notifications`. Calendar migrations 035 and 036 remain deferred outside the active 001–025 manifest.
+- Current `first-slice-crm-runtime.mjs` does not compose the calendar repository or `crm-notification-repository.mjs`; current `crm-http.mjs` exposes no calendar or notification route family.
+- Current Local Admin BFF and app.js expose no calendar/notification route or UI. The notification repository and reminder handler remain source artifacts, not a current user-facing inbox.
+- The handler creates only an in-app database record. No email, push or external notification provider is wired. Worker process supervision, PostgreSQL acceptance and browser delivery acceptance remain unverified.
+- Generic workflow trigger-dispatch and execution handlers remain absent; the recurring scheduler does not deliver workflow waits or dispatch the outbox.
+
+**Correct current-main status:** background queue/worker source exists; meeting-reminder handler is registered in worker source but its schema prerequisites and calendar producer are not active; notification inbox/read-receipt API/UI is not mounted; external notification delivery is not implemented; generic workflow automation remains NOT_OPERATIONAL / NOT_ACCEPTED.
+
+This correction supersedes any implication that a candidate-branch inbox/calendar/reminder inventory is a usable current-main capability. No source, schema, route, UI, test, Actions, database, migration, worker, scheduler, provider, email, push or deployment was changed or executed.
