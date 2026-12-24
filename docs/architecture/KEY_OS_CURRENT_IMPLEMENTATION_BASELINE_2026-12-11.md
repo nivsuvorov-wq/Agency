@@ -1094,3 +1094,8 @@ Targeted source search under Event Core `server/src` and Local Admin `src` retur
 The baseline table's `ЕСТЬ / НЕ ПРОВЕРЕНО` for global search means source code exists; it must not be interpreted as a mounted capability. Current main does not compose `crm-global-search-repository.mjs`, Event Core HTTP has no `/api/crm/search` route, Local Admin BFF has no allowlist pattern and current UI has no authenticated search caller. Correct runtime status is **SOURCE_PRESENT / NOT_MOUNTED / NOT_BFF_OR_UI_WIRED / NOT_ACCEPTED**.
 
 Dormant manager query removes CRM row predicates and exposes contact/task/interaction results beyond the current first-slice manager policy; interaction subtitles contain notes. Developer phone/email are search predicates but omitted from results, creating a FIELD-05 match/no-match side channel. The source interaction test expects UI patterns absent from current app.js and remains unrun. No runtime, test or policy acceptance is claimed.
+
+
+## Current repository/product status clarification — 2026-12-24
+
+The dated baseline and its feature-branch source findings are historical; the current-main notices above control. Any remaining `INTERNAL_ONLY` product label in the historical snapshot is not the current repository-visibility label. Repository is PUBLIC; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. For current capability and wiring status use the Main Implementation Catalog and Source Manifest; Release Control remains the sole active work order.
