@@ -64,3 +64,12 @@ This document's scanner and route/UI implementation notes describe PR #151 candi
 - No private S3 bucket/credentials or private clamd endpoint was provisioned or verified. The current Event Core startup banner still prints `INTERNAL_ONLY, not production approved`; that label is stale relative to repository visibility `PUBLIC` and product status `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`, but it is a code string and has not been changed in this documentation-only pass.
 
 **Current-main status:** scanner/storage/repository modules PRESENT; server/runtime composition NOT WIRED; HTTP/BFF/UI NOT PORTED; schema DEFERRED; AWS SDK dependencies MISSING; S3/ClamAV providers UNPROVISIONED; acceptance NOT RUN. Keep uploads unavailable. No tests, database or deployment were run.
+
+
+## Current-main startup-banner correction — 2026-12-24
+
+The §9 statement that current-main Event Core startup still prints `INTERNAL_ONLY, not production approved` is stale. Current `server.mjs` blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` prints that employee login, deferred MFA and CRM handlers are mounted, and labels the product “internal product, not production-ready, production use not approved”. Current repository/product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+This correction affects only the startup-banner wording. The attachment boundary in §9 remains unchanged: storage/scanner/repository modules are present but not composed; HTTP/BFF/UI and migrations remain deferred; AWS SDK packages are absent from both Event Core package manifest and lockfile; S3/ClamAV providers are unprovisioned; upload remains unavailable. The worker's attachment-scan recovery routine is a separate stale-claim reset that checks for the attachment table and skips safely when the schema is absent; it does not scan files or make attachments available.
+
+No source, dependency, schema, route, storage provider, worker, scanner, object or real file was changed or accessed. No tests, Actions, database, migration, ClamAV, S3 or deployment were executed.
