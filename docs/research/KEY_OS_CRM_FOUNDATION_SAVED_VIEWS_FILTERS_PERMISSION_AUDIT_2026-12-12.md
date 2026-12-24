@@ -184,3 +184,17 @@ Regression source added:
 - `tests/crm-object-workspace-filter-tree.test.mjs`: source-contract assertions cover complete restore/save/request/snapshot and sibling reordering.
 
 The test files were **not executed**. GitHub Actions remain unavailable due to usage limits; no runtime or browser result is claimed.
+
+
+## 11. Current-main reconciliation — 2026-12-24
+
+**Scope clarification:** the implementation statements in §§4 and 10 describe the reviewed PR #151 feature branch. They must not be interpreted as proof that the same source changes are present in the current default branch.
+
+Read-only comparison against current main found:
+
+- PR #151 positions 448–449 contain the proposed Local Admin full-tree filter editor/state changes using `nestedFilterGroups[]`.
+- Current-main candidate `apps/local-admin/public/app.js` is blob `6d307723149e45587b94b9a38478612254d819e3`; it does not contain `nestedFilterGroups`, `nestedFilterGroup`, `renderNestedFilterGroup` or the corresponding filter-tree editor actions. The branch UI change is **NOT PORTED** to current main.
+- Current-main `crm-object-workspace-filter-tree.test.mjs` is present (blob `67cbd39ef37365f614f720bce96627663ae0e191`) and asserts the `nestedFilterGroups[]` source contract. Those assertions do not match the current-main `app.js` read-back. This is a static test/source mismatch; the test was not run, so no test result is claimed.
+- Current-main `crm-record-scope-filter-groups.test.mjs` is present (blob `a65bb0a5b6c18463019cffc28f784da1560ed2f2`) and includes the backend saved-view test for preserving sibling root groups. This is separate from the missing Local Admin UI round-trip.
+
+**Current-main disposition:** backend sibling-group persistence is SOURCE_PRESENT; Local Admin full-tree restore/save/render/reorder is NOT PORTED; the UI source-contract test is present but mismatched with current-main source; browser and runtime acceptance remain NOT_RUN. The PR #151 branch implementation remains useful candidate work, but it is not integrated into current main.
