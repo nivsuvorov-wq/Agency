@@ -4614,3 +4614,74 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Result:** the erroneous continuation tables were removed as duplicates; their unique observations were retained here. The original canonical commit rows and all earlier provenance remain. No test, Actions, runtime, browser, database, migration, S3, ClamAV or deployment was run.
 
 **Next repository-wide action:** continue the existing §3C inventory beyond PR #151. PR #151/PR #152 history is not to be restarted. Reconcile remaining PRs, branches/refs, candidate/archive/spike/release trees and documents/configurations against current main, using the latest Release Control checkpoint and existing PR #160/PR #168 coverage records.
+
+
+## 13.2. Live PR and branch inventory snapshot — 2026-12-24
+
+**Repository state:** public; default branch `main`; current main HEAD at capture `cf4fe14a7812ffa3dab83d622f77a3f3d74a255d`.
+
+### Live GitHub counts
+
+| Object | Count | Interpretation |
+|---|---:|---|
+| Pull requests returned by complete API pagination | 199 | Current repository PR inventory snapshot. |
+| Merged PRs | 139 | Merged history; still requires per-PR scope/commit/file reconciliation. |
+| Closed, not merged PRs | 47 | Includes superseded, abandoned and preserved provenance; closed does not mean safe to delete its branch. |
+| Open PRs | 13 | All 13 are Draft at capture. |
+| Branch refs | 233 | Three API pages: 100 + 100 + 33. |
+| Branches matching at least one current PR head ref | 192 | Direct PR-head association found. |
+| Branches not matching any current PR head ref | 41 | Not automatically orphaned: some are base refs, backup checkpoints or historical integration points. |
+| `backup/*` branches | 22 | Preserve pending ancestry/content/dependency audit. |
+
+Branch-prefix counts: `docs/*` 56; `feat/*` 23; `backup/*` 22; `fix/*` 22; `finance/*` 20; `feature/*` 19; `integration/*` 16; `chore/*` 7; `test/*` 7; `architecture/*` 6; `spike/*` 6; `security/*` 6; remaining prefixes 1–3 each. These are counts, not dispositions.
+
+### Open PRs — current dependency and preliminary disposition
+
+| PR | Head / base | Scope | Current disposition |
+|---:|---|---|---|
+| 209 | `fix/rc03-lead-read-action-enforcement-v2` → `main` | Named lead-read authorization across CRM read routes; replacement for #207. 9 commits, 7 files. | **KEEP AS THE SINGLE ACTIVE REPLACEMENT FOR #207; REBASE/RECONCILE REQUIRED.** Current main moved beyond its recorded base; compare against current main is 9 ahead / 632 behind (merge base `3bb4377`). Tests are authored, NOT RUN. |
+| 192 | `fix/buyer-matching-shortlist-inventory-eligibility` → `main` | Consolidated Buyer Matching V2 hardening and acceptance coverage; replaces #191/#193/#194/#195. 5 commits, 8 files. | **KEEP AS THE SINGLE CONSOLIDATED CANDIDATE.** Current main moved beyond its base; compare is 5 ahead / 866 behind (merge base `bc3a40d`). Node/PostgreSQL/browser/Actions acceptance NOT RUN. |
+| 180 | `fix/sparse-migration-version-ledger` → `main` | Sparse, monotonic migration-version handling while preserving 001–025. 6 commits, 2 files. | **KEEP AS ROOT OF THE CALENDAR/AP-01 STACK; NOT MERGEABLE ALONE.** Current-main comparison is 6 ahead / 866 behind (merge base `bc3a40d`). Tests NOT RUN. |
+| 181 | `feat/calendar-showing-migrations-028-032` → #180 branch | Calendar/showing schema and repository foundations. 25 commits, 16 files. | **STACKED DEPENDENCY; DO NOT MERGE INDEPENDENTLY.** Its original 028/030/032/033 numbering is superseded by #204's attachment-first 028/029 sequence. |
+| 182 | `feat/calendar-showing-runtime-http` → #181 branch | Calendar/showing runtime and protected HTTP API. 10 commits, 7 files. | **STACKED DEPENDENCY; DO NOT MERGE INDEPENDENTLY.** HTTP/runtime acceptance NOT RUN. |
+| 183 | `feat/calendar-showing-local-admin-bff` → #182 branch | Local Admin BFF route allowlist. 7 commits, 2 files. | **STACKED DEPENDENCY; DO NOT MERGE INDEPENDENTLY.** |
+| 184 | `feat/calendar-showing-local-admin-ui` → #183 branch | Local Admin calendar workspace. 32 commits, 11 files. | **STACKED DEPENDENCY; DO NOT MERGE INDEPENDENTLY.** Browser acceptance NOT RUN. |
+| 186 | `feat/shortlist-to-showing-handoff` → #184 branch | Connect buyer shortlist to calendar showing creation. 5 commits, 3 files. | **STACKED DEPENDENCY; DO NOT MERGE INDEPENDENTLY.** |
+| 187 | `feat/showing-feedback-runtime-http-ui` → #186 branch | Per-property showing feedback, held-showing outcome and next-task workflow. 67 commits, 23 files. | **STACKED FEATURE CANDIDATE; NOT RELEASE-ACCEPTED.** The source/manifest and fixtures are described as static-reviewed; Node/PostgreSQL/HTTP/BFF/browser/Actions remain NOT RUN. |
+| 201 | `prep/ap01-calendar-migration-029` → #187 branch | Deferred calendar migration 029. 4 commits, 2 files. | **STACKED PREPARATION ONLY.** Do not register/apply migration. |
+| 202 | `prep/ap01-attachment-migration-028` → #201 branch | Deferred attachment migration 028. 5 commits, 2 files. | **STACKED PREPARATION ONLY.** Do not register/apply migration. |
+| 204 | `fix/ap01-defer-calendar-chain-until-028-029-ready` → #202 branch | Canonical AP-01 sequence, attachment-first schema/runtime reconciliation and deferred migration handling. 63 commits, 27 files. | **LATEST STACK RECONCILIATION; KEEP DRAFT.** Active manifest remains 001–025; all AP-01 migrations remain deferred. No tests/Actions/PostgreSQL/browser/runtime acceptance; no merge authorization. |
+| 196 | `integrate/showing-event-feedback-and-property-reactions` → stale #187 branch point | Separate event-level held-showing reaction + atomic next-task slice. 12 commits, 9 files. | **BLOCKED / DIRTY; PRESERVE SEPARATELY.** PR body reports 12 ahead / 42 behind #187 and overlapping edits in calendar repository, CRM repository, Local Admin app and two design/audit documents. Do not force-push, merge, close or discard; reconcile only in a bounded conflict-resolution task. |
+
+### Stacked-chain interpretation
+
+The calendar/showing/AP-01 stack is one dependency chain, not ten independent merge candidates:
+
+`#180 → #181 → #182 → #183 → #184 → #186 → #187 → #201 → #202 → #204`.
+
+The #204 head is the latest reconciliation layer. It carries the attachment-first migration numbering and restores the active manifest to 001–025; it does not authorize applying migrations. #181's earlier calendar-first migration numbering must not be activated alongside #204. #196 is a separate, stale/conflicting candidate and remains parked.
+
+### Recently closed unmerged PRs — supersession links verified from live titles/bodies
+
+| Closed PR | Superseded by / disposition |
+|---:|---|
+| 207 | Replaced by active #209; retain branch as provenance until ancestry and unique commits are checked. |
+| 203 | Filename-prefix PostgreSQL acceptance alignment carried into #204; do not merge separately. |
+| 200 | Sparse migration-manifest extension work carried/reconciled in #204; do not merge separately. |
+| 199 | Migration acceptance alignment superseded by the #204 candidate harness. |
+| 198 | AP-01 sequence documentation superseded/reconciled by #204. |
+| 197 | Deal lifecycle / developer inventory boundary correction carried into #204. |
+| 195, 194, 193, 191 | Consolidated into #192; retain their branches for provenance, not separate merge candidates. |
+| 185 | Event-level held-showing feedback source was superseded/integrated into #187; do not merge independently. |
+
+This table covers the recently relevant supersession cluster only; the remaining closed-unmerged PRs still require individual inventory.
+
+### Branch-ref disposition boundary
+
+- 192 branches currently match a PR head ref; this is a linkage fact, not a merge/keep decision.
+- 41 branches do not match a current PR head ref. Among them are 22 `backup/*` checkpoints and 19 non-backup branches (docs, integration, feature/fix, finance, ops and spike). Do not label these “orphaned” or delete them until checking whether they are a PR base, ancestry anchor, integration snapshot, current documentation source or unique unmerged work.
+- No branch, ref, PR, source file, SQL, manifest or configuration was changed in this snapshot.
+
+**Verification:** live GitHub PR/branch pagination, PR metadata, changed-file lists, dependency/base refs, Compare API ahead/behind checks and PR body review. No tests, Actions, package installation, database, migrations, browser, runtime or deployment was run.
+
+**Next chronological action:** inventory the 13 open PRs against current-main source and their full dependency graph, beginning with the two direct-main candidates (#209 and #192) and the root migration-runner candidate (#180). Then reconcile the remaining 47 closed-unmerged PRs and 233 branch refs, without deleting anything before content/dependency review.
