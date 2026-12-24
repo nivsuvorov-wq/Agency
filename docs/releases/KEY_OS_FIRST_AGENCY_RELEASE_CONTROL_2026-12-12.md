@@ -1303,3 +1303,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Remaining boundary | The separate `/api/crm/contacts` path remains absent from the Local Admin BFF allowlist. Catalog route presence is source-level evidence only; browser/network acceptance was not run. |
 | Disposition | README remains KEEP, with the stale catalog statement now corrected. No catalog source or route code was changed. |
 | Next action | Continue PR #160 Compare API positions 241–260. |
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 241–260)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | 90752e48f5455f4090d525391b1e956b46782b4d. |
+| Completed | Added §13.1G0 to docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md, classifying PR #160 Compare API positions 241–260 of 336. |
+| Classification | All 20 commits have changed files and one parent. Exact current-main blob: position 249. The other 19 results have later blobs; no empty commits. |
+| Important technical findings | Authenticated CRM workspace, trusted /api/crm/me, manager-only lead.create, transactional manual lead/contact creation and manager-only active-agent directory are source-integrated. Local Admin proxy routes these through Event Core. The stale README catalog-routing statement has now been corrected. |
+| Acceptance | Static commit/diff, tree/blob and source inspection only. No tests, Actions, package installation, database, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #160 Compare API positions 261–280, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
