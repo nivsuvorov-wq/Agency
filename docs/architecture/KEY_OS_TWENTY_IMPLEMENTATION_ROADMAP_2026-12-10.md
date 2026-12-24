@@ -1622,3 +1622,7 @@ The historical automation checkpoint above states that task-overdue and first-re
 - The worker/scheduler are separate entrypoints without package start scripts or accepted supervision; no process was started. Tests, Actions, PostgreSQL, browser and deployment remain NOT_RUN.
 
 This dated correction preserves the historical design decision against duplicate workflows while correcting current availability. It does not authorize a new notification subsystem or any source/schema change.
+
+## Current-main workflow producer correction — 2026-12-24 (G125)
+
+The earlier candidate implementation note that all five registered triggers were wired to the transactional outbox is **not current-main evidence**. Current source re-read confirms the domain repositories write audit rows, but `manual-lead-repository.mjs`, `crm-repository.mjs` and `lead-assignment-repository.mjs` do not call `appendAuditOccurrence` / `appendFromAuditEvent`. The only additional source call site is `crm-showing-feedback-repository.mjs`, which is not composed in the current first-slice runtime and requires deferred migrations 040/064. Outbox `enqueuePending` has no current runtime caller; worker has no trigger-dispatch or execute handler. Treat the earlier "wired all five" statement as candidate-snapshot provenance only. Current status: **AUDIT_EVENT_SOURCE_PRESENT / OUTBOX_APPEND_NOT_WIRED / DISPATCH_NOT_OPERATIONAL**. Active manifest remains 001–025. No tests or runtime operations were run.
