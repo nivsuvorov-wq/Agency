@@ -807,3 +807,21 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Verification | Live PR metadata; Compare API ancestry; exact current-main and branch file/blob reads; migration manifest/path checks; archive snapshot presence/absence across refs. Static only. |
 | Next action | Inspect #183 and #184 BFF/UI changes against current main, then #186/#187. Reconcile #196 separately; preserve the archive snapshot and keep AP-01 migrations deferred. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation 45 — calendar BFF/UI PRs #183–#184)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation beyond PR #151; open-PR dependency audit. |
+| State | ACTIVE |
+| Main | Current HEAD before this Release Control update: `c6441ac147bcce810bd148262ca1518448d34ce2`. Code comparisons use immutable source baseline `dbbe1938e3a21dbb61559a634021ed834d1f3d60`; later changes in this session are documentation-only. |
+| Last completed step | Reviewed PR #183 BFF allowlist and PR #184 Local Admin calendar workspace; added §13.5 to repository inventory (commit `c6441ac147bcce810bd148262ca1518448d34ce2`). |
+| #183 findings | 7 commits, 2 files; 48 ahead / 878 behind main, diverged. Adds narrow calendar BFF allowlist and proxy tests; no UI or migration activation. Tests NOT RUN. |
+| #184 findings | 32 commits, 11 files; 80 ahead / 878 behind main, diverged. Adds Local Admin Calendar view and UI contract test; bounded 42-day range, purchase-lead-only creation, available-property checks, no reservation semantics, reminders disabled, shortlist status read-only. Requires #180–#183; Node/PostgreSQL/browser/CI acceptance NOT RUN. |
+| Current-main gap | Main has a calendar repository baseline but no calendar HTTP routes, runtime composition, BFF calendar allowlist or Local Admin Calendar view. These are separate stacked candidate layers, not an operational feature. |
+| Dispositions | #183 and #184: keep as stacked BFF/UI donors; do not merge independently. Keep strict allowlist/CSRF, 42-day limit and product boundaries. Older root migration 030 is superseded by #204's deferred AP-01 sequence. |
+| Changes made | Added §13.5 to repository inventory. No application source, SQL, manifest, config, tests, Actions, runtime, browser, database, migrations, deployment, PRs, branches or refs were changed. |
+| Verification | Live PR metadata; exact Compare API ancestry; current-main and branch file/blob reads for BFF, proxy tests, Local Admin UI and calendar UI tests. Static only. |
+| Next action | Inspect #186 shortlist-to-calendar handoff and #187 showing-feedback integration, then review #196 as a separate divergent candidate. Preserve the archive snapshot and keep AP-01 SQL deferred. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code or package-manifest changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only Release Control/inventory updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
