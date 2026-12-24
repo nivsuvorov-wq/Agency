@@ -1103,3 +1103,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
 | Next action | Continue PR #160 Compare API positions 81–100, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 81–100; MFA boundary clarified)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1FS to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 81–100 and clarifying the deferred MFA route. Inventory update commit: `8488d89430cbca76ba8306c79290f5c247182717`. |
+| PR #160 coverage | Positions 1–100 of 336 classified in §13.1FO–FS. Continue sequentially; do not restart. |
+| Findings | Trusted manager server-session enforcement is exact in current assignment repository. TOTP primitive, AES-GCM envelope, MFA repository and migration 018 exist as candidate source; migration 018 is registered, not proven applied. The HTTP MFA seam is injected, but `handleMfaRequest` returns `mfa_deferred` / 404; no active MFA enrollment/verification endpoint. |
+| Source-state correction | Login and CRM are mounted in candidate Event Core. MFA is not operational: only a deferred 404 handler is injected. §13.1FS qualifies the broad wording in §13.1FQ. |
+| Acceptance | Static commit and source inspection only. No tests, Actions, package installation, database access, migration execution or KMS access. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 101–120, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
