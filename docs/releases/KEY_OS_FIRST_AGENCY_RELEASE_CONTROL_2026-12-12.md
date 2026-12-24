@@ -2938,3 +2938,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance | Static source/document review only. No tests, Actions, package installation, browser, server, PostgreSQL, migration, bank import, payment, reconciliation, storage, backup/restore or deployment. |
 | Next action | Continue §3C with incident response, break-glass, operational ownership, deployment/configuration and remaining analytics/marketing/strategy artifacts. Keep RC-0.3 deferred and do not implement Finance routes or payment flows. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/export/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+
+### Authoritative session checkpoint — 2026-12-24 (incident response and recovery ownership reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G102: reconciled Disaster Recovery Runbook v1, Infrastructure Design v1, runtime configuration and identity/session break-glass requirements. |
+| Disaster recovery | Runbook updated to identify A/B/C as conceptual, providers/backups/restore compute/DNS as unselected, roles/on-call as unassigned, and RPO ≤60m / RTO ≤4h as proposed and untested. Finance/files/MFA checks are not current first-slice capabilities. |
+| Incident / break-glass | No approved security incident procedure, emergency access/revocation process, credential compromise response, protected contact roster or post-use review was found. Break-glass remains an owner decision; no emergency privilege path is authorized. |
+| Runtime / deployment | Configuration inventory remains source-derived. Production Origin/TLS/proxy, secrets/rotation, session/rate-limit values, monitoring, worker/scheduler supervision and backup/restore remain open. |
+| Updated runbook | `docs/infrastructure/DISASTER_RECOVERY_RUNBOOK_V1.md`; commit `66743199bd6831b8c5f37eac45e904bc63b72019`; blob `927d9244ffffa319cb780b27f4e3e2110a2e22a1`. Re-fetched and verified. |
+| Updated inventory | §13.1G102; commit 2025f8a8aec91e423f7bae3cc93c1c6e3e17815c; blob 54cf844b609738f53832ea3bfbd716676e67f5fd. |
+| Acceptance boundary | Static document review only. No tests, Actions, runtime, browser, PostgreSQL, backup/restore, failover, DNS, KMS, secret rotation, worker, scheduler or deployment. No provider, operational owner, secret, credential, policy, RPO/RTO commitment, topology, source, SQL, manifest, config, route, permission, data, PR, branch, ref or deletion. |
+| Next action | Continue §3C with the remaining operational ownership and workflow/scheduler deployment contracts; verify current process scripts and config references without executing processes. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/restore/storage/bootstrap/KMS/provider/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
