@@ -6589,3 +6589,38 @@ This correction aligns the PR #168 completion checkpoint with the already record
 **Batch result:** PR #151 positions 641–650 classified. Keep the lazy standalone S3 factory and disabled-by-default configuration test. Do not mark the S3 server composition, AWS dependencies or ClamAV integration as present in current main; they remain donor-only.
 
 **Next chronological action:** continue PR #151 Compare API positions 651–660, then proceed sequentially without revisiting earlier ranges.
+
+## 13.1G8. PR #151 commit-level purpose inventory — positions 651–660 of 717; single-agency document boundary and optional signed-contract evidence (2026-12-24)
+
+**PR:** #151, CLOSED / UNMERGED by GitHub metadata; head `1fa2084685d6b5cb7eb2436139e1cf3542be9880` is a direct parent of the four-parent octopus merge `b6681b8cfafb1d1744c2ad120d2dc7727b3cf848`. Compare API page 66, `per_page=10`, positions 651–660 of 717.
+
+**Current-main reference at source review:** `3041adde40cd3bc1e9a2b4c3104475076a8167d3`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 651 | `b0e60c106c7c` | Updates PR #151 implementation inventory with S3 runtime wiring and remaining validation gates. | Current inventory has a later blob. Its S3 statements must be reconciled with current-main architecture and actual server/package source: the standalone factory exists, but server composition/AWS dependencies do not. | **KEEP + UPDATE — donor implementation snapshot; current-main boundary supersedes claims of active S3 wiring.** |
+| 652 | `0661eb29be78` | Aligns donor master roadmap with the single-agency developer handoff model. | Roadmap has a later current-main blob. | **KEEP — dated roadmap/decision provenance.** |
+| 653 | `acc9e10d6c1f` | Defines the agency's document boundary and secure file scope. | Current attachment architecture document has a later blob and retains the boundary: KEY OS records agency-side progress/evidence; developer legal team owns legal preparation, validation and registration. | **KEEP — integrated decision record; current architecture contract is authoritative.** |
+| 654 | `f7b9cff90eb9` | Records the single-agency document workflow scope decision. | PR #151 implementation inventory has a later blob. | **KEEP — scope-decision provenance; no code delta.** |
+| 655 | `b321496e1ae8` | Supersedes historical legal-review workflow notes with the narrowed agency/developer boundary. | Master roadmap has a later blob. Current architecture explicitly says manager's `contract_signed` confirmation is a sales-lifecycle decision, not a legal opinion or legal review. | **KEEP — superseding business-boundary decision.** |
+| 656 | `d406bf472aa8` | Makes attachment acceptance conditional on an actual agency retention need. | Current attachment architecture document has a later blob and retains conditional retention, data minimization and security requirements. | **KEEP — current policy decision; do not make uploads mandatory by default.** |
+| 657 | `3c6369c2271e` | Decouples the signed-contract lifecycle milestone from document approval; attachment evidence becomes optional but validated when supplied. | Current `deal-lifecycle-repository.mjs` has a later blob and retains this rule: manager-only confirmation, required past `signedAt`, optional evidence; supplied evidence must belong to the same deal and be available, clean, SHA-256 verified and scanned. | **KEEP — integrated/evolved business rule.** |
+| 658 | `5fe016ce2ff6` | Tests developer-confirmed signing without a required file. | Lifecycle repository tests have a later blob. | **KEEP — integrated/evolved test source; NOT_RUN.** |
+| 659 | `f812a162ba65` | Allows signed-contract confirmation without an attachment at the CRM HTTP boundary. | Current `crm-http.mjs` has a later blob; source boundary is consistent with optional evidence and required signed date. | **KEEP — integrated/evolved HTTP contract.** |
+| 660 | `036a8ea3ee7b` | Adds HTTP-boundary coverage for optional signed-contract evidence. | CRM HTTP tests have a later blob. | **KEEP — integrated/evolved test source; NOT_RUN.** |
+
+### Current-main reconciliation
+
+- All ten commits are one-parent commits and have changed files. All ten changed-file blobs have later current-main versions; no exact same-path blob matches and no empty commits in this slice.
+- The current deal lifecycle repository independently confirms the final rule: `contract_signed` requires a valid `signedAt` timestamp in the past (with a five-minute clock-skew allowance). `evidenceAttachmentId` is optional. If supplied, it must identify an attachment for the same deal in `available` state with `scan_result='clean'`, SHA-256 and `scanned_at`; otherwise the transition is rejected. Confirmation remains manager-only and requires the explicit confirmation authorization callback.
+- The CRM HTTP layer and lifecycle repository are later current-main versions of the PR #151 changes. This business rule is source-present in current main; tests were not run in this review.
+- Current attachment architecture contract places legal preparation, validation and registration with the developer's legal team. KEY OS tracks agency-side progress and optional evidence; manager confirmation is not a legal opinion or a mandatory review of every contract page.
+- Attachment retention is conditional on an approved agency need. Do not force file uploads to complete the signed-contract milestone. Do not collect highly sensitive identity/financial documents without defined purpose, lawful basis, minimum data, access scope, retention/deletion and controller/processor responsibilities.
+- The PR #151 donor S3 wiring claim in position 651 remains non-authoritative for current main: current server/package source does not mount S3 storage or declare AWS SDK dependencies. See §13.1G7. The current-main architecture contract supersedes donor roadmap wording.
+- No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were executed.
+
+**Acceptance boundary:** static Compare API commit/diff and parent review, current-main source inspection for deal lifecycle and CRM HTTP, and current architecture/inventory/roadmap documentation comparison only. No tests, Actions, package installation, database, migrations, runtime startup, browser, S3, ClamAV or deployment. No source, SQL, manifest, config, PR, branch or ref was changed.
+
+**Batch result:** PR #151 positions 651–660 classified. Retain the single-agency document boundary, conditional attachment retention and manager-confirmed signed-contract rule with required signed date and optional verified same-deal evidence. Do not require document approval or upload for the commercial milestone.
+
+**Next chronological action:** continue PR #151 Compare API positions 661–670, then proceed sequentially without revisiting earlier ranges.
