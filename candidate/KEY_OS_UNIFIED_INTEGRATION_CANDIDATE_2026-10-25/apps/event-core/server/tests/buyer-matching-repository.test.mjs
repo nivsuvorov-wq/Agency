@@ -269,3 +269,50 @@ test('unsupported roles are rejected before database access for every Buyer Matc
     assert.equal(pool.calls.length, 0, 'unsupported role must be rejected before acquiring a database connection');
   }
 });
+
+
+// AP-01 held-showing status-gate regressions retained from #184/#187.
+test('shortlist presented transition is blocked pending owner-approved status graph', async () => {
+  const pool = shortlistPool({ heldShowing: false });
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    error => error.message === 'shortlist_status_transition_policy_not_approved'
+  );
+  assert.equal(pool.calls.some(call => call.sql.includes("e.event_purpose='showing' AND e.status='completed' AND e.attendance_result='held'")), false);
+});
+
+test('shortlist status transition is blocked before optional calendar evidence schema is queried', async () => {
+  const pool = shortlistPool({ evidenceSchema: false });
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    error => error.message === 'shortlist_status_transition_policy_not_approved'
+  );
+  assert.equal(pool.calls.some(call => call.sql.includes('to_regclass')), false);
+});
+
+test('interested and presented transitions remain blocked while status graph is unapproved', async () => {
+  const paused = createBuyerMatchingRepository(shortlistPool({ requirementStatus: 'paused' }));
+  await assert.rejects(
+    paused.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'interested' }),
+    error => error.message === 'shortlist_status_transition_policy_not_approved'
+  );
+  const unavailable = createBuyerMatchingRepository(shortlistPool({ propertyAvailable: false }));
+  await assert.rejects(
+    unavailable.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    error => error.message === 'shortlist_status_transition_policy_not_approved'
+  );
+});
+
+test('shortlist status changes are blocked until the owner approves a transition graph', async () => {
+  const pool = shortlistPool();
+  const repository = createBuyerMatchingRepository(pool);
+  for (const status of ['presented','interested','rejected','removed']) {
+    await assert.rejects(
+      repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status }),
+      error => error.message === 'shortlist_status_transition_policy_not_approved'
+    );
+  }
+  assert.equal(pool.calls.some(call => call.sql.startsWith('UPDATE key_buyer_shortlist_items')), false);
+});
