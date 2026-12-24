@@ -6507,3 +6507,18 @@ Current `main` is a descendant of `b6681b8c`; Compare API `b6681b8c...main` retu
 **Batch result:** PR #168 positions 1–43 fully classified. Retain catalogue repository/schema/API/UI, tests and provenance; keep donor migration 020 and donor registry deferred; active schema is canonical migration 023. Update the stale Event Core README body in the later documentation-reconciliation pass. No code or migration was executed.
 
 **Next chronological action:** resume PR #151 from its last verified checkpoint: positions 621–630 completed, next positions 631–640. Continue the exact Compare API sequence and reconcile against current main and the octopus merge ancestry; do not reopen PR #160 or repeat earlier PR #151 ranges.
+
+
+## 13.1G6. Release Control checkpoint reconciliation after PR #168 inventory (2026-12-24)
+
+The final paragraph of §13.1G5 carried forward an obsolete PR #151 continuation pointer. That pointer conflicts with the already completed PR #151/PR #152 chronological reconciliation in §§13.1FM–FP and the later repository-wide continuation checkpoints in Release Control.
+
+**Authoritative correction:**
+- PR #151 direct positions 1–694, PR #152 positions 695–716, and the position-717 branch merge are already inventoried. Do not restart at positions 631–640.
+- PR #160 is complete at 336/336 positions (§§13.1FC–G4).
+- PR #168 is complete at 43/43 positions (§§13.1G5).
+- The active §3C workstream is repository-wide reconciliation beyond those histories. The latest completed branch reviews are §§13.11–13.13 (non-PR-head census, identity/workflow branches, Finance and PR145 review branches).
+- **Next action:** inspect the remaining archive/session/security divergent branch group, including normalized ZIP/checksum provenance and CI workflow permissions. Then close out the remaining non-PR-head refs and proceed to the 47 closed-unmerged PRs, checking exact ancestry, unique commits, tree paths and dependencies before any disposition.
+- Preserve all refs until their content and dependencies have been reviewed. No deletion, merge, ref update, application-code change or acceptance execution is authorized by this checkpoint.
+
+This correction aligns the PR #168 completion checkpoint with the already recorded §3C continuation 53 and the completed PR #151/152 inventory. It does not create a new PR #151 audit pass.
