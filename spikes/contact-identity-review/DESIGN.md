@@ -69,3 +69,7 @@ Provider + submission ID is the idempotency key. The transaction-scoped advisory
 - No production migration, route, UI, real client data or deployment is included.
 
 The spike is a tested implementation proposal for the intake invariant, not a completed contact-management workflow.
+
+## Current-main precedence — 2026-12-24 (G161)
+
+This design describes an isolated contact-point proof and proposed model, not the canonical main schema or accepted normalization policy. Current main retains its existing contact schema/global phone-email indexes and has not adopted this spike's contact-point model. The spike's uniqueness rules and Russian test normalizer are proposal/test-fixture behavior only. Current CRM-04 remains partial/inconsistent; see Implementation Catalog and Release Control. No production schema, route, writer or permission change is authorized.
