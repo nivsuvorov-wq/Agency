@@ -1,4 +1,8 @@
-# Аудит структуры и новых материалов main
+
+
+## Current-main provenance and status notice — 2026-12-24 (G155)
+
+This is a historical structural snapshot of main at tree `d668ead4`; its 372-entry counts, root-file classifications and proposed next steps do not describe the current 917-file tree or the current release work order. The current recursive tree and category counts are recorded in Release Control §13.1G146; the current root/`.github` structure is in §13.1G145. Current repository visibility is PUBLIC; product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Keep this audit as structural history; do not use its 2026-11-01 file counts or old recommendations as current instructions. No source or structure changed by this notice.# Аудит структуры и новых материалов main
 
 **Дата проверки:** 2026-11-01  
 **Ветка-аудит:** `main` на commit tree `d668ead4b73ea6a83105d8bbf8c79431a261bd4f`.  
