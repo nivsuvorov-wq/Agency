@@ -3296,3 +3296,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, KMS, runtime or deployment. No source, schema, route, registry, permission, PR, branch, ref or data changed. |
 | Next action | Continue §3C with notification delivery and calendar reminder producer/handler evidence. Reconcile notification repository, producer contracts, delivery attempts, provider adapters and reminder handler against the current worker registry and mounted CRM routes; distinguish in-app notification persistence from actual push/email delivery. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (notification and calendar reminder boundaries reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide document/configuration inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G123: calendar reminder handler, notification repository, deferred schema, runtime composition, routes and UI reconciled. |
+| Reminder handler | `calendar.meeting_reminder.v1` is registered in worker source; handler revalidates event/attendee and idempotently inserts an in-app notification row only. |
+| Schema / calendar | Calendar schema 035 and reminder table 036 remain deferred outside active manifest 001–025. Calendar repository is not composed; CRM HTTP has no calendar route. |
+| Notification inbox | Repository source exists but is not composed or routed; Local Admin BFF/app.js have no calendar or notification UI. No external email/push provider delivery. |
+| Updated documents | Calendar MVP plan commit `69515fd031fad2f8a06b2c1e0d877eae54d24426`; implementation roadmap commit `c7139fb43734d4517e06ae0be9ec62f66d9d1390`. Both re-fetched and verified. |
+| Updated inventory | §13.1G123; commit `1d492dc6bd7deb56a21bc5f166103d42fae572d7`; blob `05764b6e0d30b8632cfac79c05995446f44a30e4`; re-fetched and verified. |
+| Acceptance boundary | Static source/document review only. No tests, Actions, worker, scheduler, queue, database, migration, browser, provider, email, push or deployment. No source, schema, route, BFF, UI, policy, PR, branch, ref or data changed. |
+| Next action | Continue §3C with CRM notifications and operational reminders: inspect notification read repository query composition, event/task reminder producers, current HTTP action mounts and candidate migration chain; reconcile stale security/caller-matrix claims that notification repository is runtime-injected. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/payment/bank/payout/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
