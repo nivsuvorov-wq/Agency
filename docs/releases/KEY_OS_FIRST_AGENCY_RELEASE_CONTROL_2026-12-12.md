@@ -1774,3 +1774,20 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only update to this Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, PR, branch or ref was changed. |
 | Next action | Continue with PR #14's exact 12-commit sequence; isolate the unported pagination-cursor test and determine whether any same-agency cross-agent cursor invariant remains necessary. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #151 positions 681–690)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — repository-wide reconciliation against current main; PR #151 commit-level purpose inventory. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `db11736285d4f1b8bd73943f69ef771d327265a5`. |
+| Completed | Added §13.1G11 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #151 positions 681–690 of 717. |
+| Commit classification | Ten one-parent commits, all with changed files. Exact same-path current-main blobs: positions 683, 689 and 690. |
+| Product boundary | Developer legal team owns legal preparation/review/registration. KEY OS records agency-side handoff; manager confirms commercial signing from trusted developer status. Existing lead tasks are not a deal-scoped legal checklist. |
+| Implementation boundary | Developer-handoff minimum-slice doc is design only. Current main first-slice runtime/CRM HTTP do not mount deal lifecycle; migrations 026/056/060 remain deferred. Donor UI label change is not retained in current main. |
+| Documentation follow-up | Update donor-branch provenance in signed-contract design and roadmap; do not state donor API/UI as current-main functionality. |
+| Acceptance | Static Compare API, commit/diff, parent, current-main source and docs inspection only. No tests, Actions, DB, migrations, runtime, browser, S3, ClamAV or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR, branch or ref was changed. |
+| Next action | Continue PR #151 Compare API positions 691–700, then sequentially. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
