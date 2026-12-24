@@ -145,3 +145,8 @@ This audit is a static snapshot of feature/key-os-phase2-won-milestone-ui. Curre
 PR #151 is CLOSED / UNMERGED; its head is an ancestor of the multi-parent main integration, but this does not mean the whole PR was merged or accepted. The developer handoff V1 domain boundary remains: developer legal teams own legal preparation, review and registration; KEY OS tracks agency-side operational handoff. Migration 061 and attachments remain deferred; no file upload, signed-contract evidence workflow or manager-confirmed won lifecycle is mounted.
 
 The audit's PostgreSQL fixture defect remains a branch-specific static finding. No tests, PostgreSQL, browser, Actions or runtime acceptance was run. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+## Current-main migration dependency supplement — 2026-12-24 (G154)
+
+The 2026-12-24 current-main reconciliation above names migration 061 as deferred; the base lifecycle dependency must also be explicit. Migration 011 (base key_deals table) is active in manifest 001–025. Migration 026_deal_lifecycle.sql, which creates key_deal_lifecycle_events and its append-only/seed behavior, is under sql/deferred/pr151/ and is not active. Migration 061 is a later lifecycle status extension and is also deferred. Therefore the lifecycle repository cannot be considered DB-operational merely because its source and unit test are present. No deal lifecycle route, BFF/UI handoff path or current-main acceptance is established. No migration, database, test or runtime was run.
+
