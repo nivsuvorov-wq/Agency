@@ -1,6 +1,6 @@
 # KEY OS — isolated PostgreSQL acceptance runbook
 
-**Release status remains `INTERNAL_ONLY`.** This runbook is only for a disposable test database with synthetic data. Never use production credentials or a production/shared database.
+**HISTORICAL RUNBOOK — NOT CURRENT EXECUTION INSTRUCTIONS.** Current product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. This 2026-10-23 procedure documents the earlier standalone Local Admin PostgreSQL draft only; it is not the current Event Core migration/acceptance path.
 
 ## Prerequisites
 
@@ -68,7 +68,7 @@ The included runner tests verify transaction structure and migration serializati
 - Never set the database URL to production or a shared team database.
 - Do not expose the test database port beyond loopback.
 - Do not enter real client data.
-- If any gate fails, stop, preserve logs, and leave `INTERNAL_ONLY` unchanged.
+- If any gate fails, stop and preserve logs. This historical procedure does not change current product status or authorize a release.
 
 ## Additional migration hardening checks (required)
 
@@ -77,3 +77,6 @@ The migration runner now stores SHA-256 checksums. Verify that a second run repo
 Migration 002 now preflights active users without password hashes and fails with an actionable error. Add a fixture with an active user and NULL password hash and verify the transaction rolls back. Do not deactivate the user or add a placeholder hash to make the migration pass.
 
 Role/assignment policy remains a separate decision gate; see `docs/security/ROLE_POLICY_DECISIONS_REQUIRED_2026-10-23.md`.
+
+
+> **Superseding notice — 2026-12-24:** The active database owner is Event Core; Local Admin is a loopback-only UI/BFF and its PostgreSQL adapter/checkpoints are historical. The current active Event Core migration manifest is 001–025. This old runbook uses the former `KEY_DATABASE_URL` / `KEY_ALLOW_INTERNAL_MIGRATIONS` and Local Admin scripts; do not execute it or infer current migration readiness from it. The current migration-runner PostgreSQL acceptance harness has stale 001–023 expectations and must be reconciled before any separately authorized run. No PostgreSQL test, migration or restore was executed during this inventory.
