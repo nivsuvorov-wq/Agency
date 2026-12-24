@@ -10254,3 +10254,35 @@ Release Control §G177 is authoritative. Main comparison baseline before this do
 - No branch/ref/PR operation, merge, close, force-push or deletion; no tests/Actions/Node/PostgreSQL/database/migration/runtime/browser/deployment.
 
 Disposition: UPDATE only this dated comparison supplement; KEEP all source and 233 refs; MERGE none; DELETE none. Repository synchronization remains incomplete.
+
+
+## 13.1G178 — BRANCH-SYNC-01: PR #209 donor reconstruction (2026-12-25)
+
+Release Control §G178 is authoritative. Exact main baseline used for the reconstruction: `7c2f6d72d489880d8a8ff596f57f7aa6fecc5e59`.
+
+### Original donor and reconstructed candidate
+
+- Original PR #209 remains open Draft and unchanged (head `39092d3fe46b01df102567e5f7e288f722eb6015`; stale base SHA `97e1389072b29b454dd03606bc438c1714fdd5f4`). Its catalogue repository file contains five duplicate exported declarations, so the raw PR is not used as a merge candidate.
+- Created `reconcile/pr209-approved-read-projections-2026-12-25` directly from current main, preserving all original refs. Reconstructed only the bounded non-duplicated donor scope in seven paths and opened Draft PR #210: https://github.com/nivsuvorov-wq/Agency/pull/210.
+- Candidate head: `44f249aed1c4523294d163616566268bf2f56408`; base: exact main SHA above; 9 commits from main; 7 changed files. PR #210 is open, Draft, unmerged; GitHub reported mergeable=false at creation. No mergeability or acceptance claim is made.
+
+### Reconstructed changes
+
+| Path | Disposition / bounded delta |
+|---|---|
+| `apps/event-core/server/src/crm-http.mjs` | UPDATE candidate: role-specific `lead.read.assigned` / `lead.read.agency` checks on lead list/detail and Buyer Matching GET; agent-only contact detail additionally requires `lead.read.assigned`. Missing/denied policy fails closed; policy-service 503 propagates. Catalogue response strips internal actor IDs. Buyer Matching suggestions are explicitly projected to UI fields. |
+| `apps/event-core/server/src/buyer-matching-repository.mjs` | UPDATE candidate: replace `SELECT *` requirement read with explicit fields; remove internal requirement ID from response; shortlist read returns only id/status and property/project/developer display fields used by the current UI. |
+| `apps/event-core/server/src/real-estate-catalog-repository.mjs` | UPDATE candidate: omit `created_by` and `updated_by` from developer/project/property read projections; preserve phone/email, business fields, timestamps and optimistic `version`. |
+| `apps/event-core/server/src/task-scope-repository.mjs` | UPDATE candidate: task list read returns id/title/due_at/priority/status; detail omits free-text description. Current first-slice UI task list consumes the retained fields. |
+| `apps/event-core/server/tests/crm-http.test.mjs` | UPDATE candidate: covers role-specific lead-read actions, Buyer Matching and agent-only contact reads; denial/missing policy before repository access; policy outage behavior; catalogue actor-ID response projection. |
+| `apps/event-core/server/tests/buyer-matching-repository.test.mjs` | UPDATE candidate: asserts explicit requirement/shortlist SQL projection and omission of internal requirement fields. |
+| `apps/event-core/server/tests/real-estate-catalog-repository.test.mjs` | UPDATE candidate: asserts catalogue actor IDs are not selected and business/edit fields remain. |
+
+### Static compatibility and boundaries
+
+- Raw PR #209 patches were inspected for CRM route policy, Buyer Matching and task projection changes. The duplicate catalogue repository body was excluded; the catalogue projection was reconstructed against the current-main implementation instead of copying the raw PR file.
+- Current Local Admin UI source was inspected: task cards consume id/title/status/priority/due_at; Buyer Matching renders shortlist id/status and suggestion id/project/unit/developer/city/price/currency/matchingV2; catalogue details/edit forms intentionally omit actor IDs and require version for optimistic updates. This is static contract inspection only.
+- Manager contact access was not added. No route or permission beyond the already represented agent/manager lead-read actions was widened.
+- No tests, Actions, Node/npm, database, migrations, runtime, browser, provider or deployment were executed. No original branch/PR was rewritten; no merge, close, force-push or deletion.
+
+Disposition: KEEP original #209 as historical donor/blocker; KEEP new branch and Draft PR #210 for review; UPDATE only the two authoritative records (Release Control §G178 and this inventory section). MERGE none. DELETE none. Continue BRANCH-SYNC-01 with #192, preserving its original head. RC-0.3 remains DEFERRED BY OWNER.
