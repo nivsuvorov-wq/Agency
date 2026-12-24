@@ -255,3 +255,16 @@ This addendum supersedes the older §3 owner-decision wording for FIELD-01/02/03
 - Non-uploader attachment deletion and free-text content/retention/visibility remain open. No new action, route or permission is created by this addendum.
 
 Current main has no mounted calendar/showing, deal/document, attachment or Finance route family. Preserve the historical route table as branch provenance; use the current Implementation Catalog, Source Manifest, Native Field Classification and Release Control for present capability status. No code, route, field, policy, test, database or deployment changed.
+
+
+## Current-main first-slice mutation route correction — 2026-12-24 (G174)
+
+This addendum supersedes older §19/§20 statements in this matrix that assignment POST was blocked, interaction POST was absent, or Buyer Matching write policy remained open. Those statements describe an earlier source snapshot.
+
+- **Lead assignment preview/commit:** Event Core crm-http handles GET/POST /api/crm/leads/:id/assignment; Local Admin BFF explicitly allows both methods; app.js calls both. Commit is manager-only, CSRF protected, action-authorized for lead.assign/reassign, and uses transactional lead/task version, recipient and audit checks. Source-mounted / BFF-exposed / UI-called; runtime and PostgreSQL acceptance remain NOT_RUN.
+- **Interaction + follow-up:** Event Core crm-http handles POST /api/crm/leads/:id/interactions; Local Admin BFF allows POST; app.js submits the form. Event Core checks mutation integrity and interaction.record_and_followup for the assigned lead, then writes interaction + next task + audit transactionally. No interaction GET/read route exists; notes are not returned. Source-mounted / BFF-exposed / UI-called; runtime acceptance remains NOT_RUN.
+- **Buyer Matching writes:** PR #178 merged and owner-accepted buyer_requirement.update, buyer_shortlist.add and buyer_shortlist.update for agent/manager; agent scope is current assigned purchase lead, manager scope is agency-wide purchase lead. Event Core action checks, repository scope and Local Admin BFF/UI routes are present. Runtime, SQL/JS parity and browser acceptance remain NOT_RUN. Buyer Matching GET still has no separate named read action (see G170); do not conflate read and write policy.
+- **Catalogue and manual intake:** catalog.manage remains manager-only and owner-approved under D-05 §17; create/update routes are BFF/UI exposed. Manager purchase lead creation is POST-allowlisted and action-checked.
+- **Authentication:** BFF auth allowlist remains POST login only. MFA is deferred; the reserved Event Core route returns 404. The Local Admin MFA panels/footnote are stale UI scaffolding, not an enabled capability. No logout route/UI is mounted.
+
+Current BFF allowlist is the explicit 15-pattern first-slice CRM array plus login; use the current route contract matrix and source, not historical §10/§20 statements. Contact list remains 404 and direct contact detail is not BFF-exposed. No route, action, permission, UI or source changed; no acceptance was executed.
