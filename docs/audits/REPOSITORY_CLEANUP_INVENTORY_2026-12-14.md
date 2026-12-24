@@ -10595,3 +10595,24 @@ Release Control §G185 is authoritative. Canonical AP-01 candidate remains Draft
 - Original donor branches #180/#192/#209 are retained even though their PRs are closed. No branch was deleted or rewritten.
 
 Disposition: KEEP #213 as the sole AP-01 current-main Draft candidate; KEEP original donor branches for provenance; CLOSE #180/#192/#209 and duplicate candidates #210–#212/#214/#196 as superseded; MERGE none; DELETE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
+
+
+## 13.1G186 — BRANCH-SYNC-01: AP-01 PR stack consolidated to one open candidate (2026-12-25)
+
+Release Control §G186 is authoritative.
+
+### PR state after consolidation
+
+- The only open PR in the live repository list is Draft PR #213: `reconcile/ap01-stack-current-main-2026-12-25-g182` → `main`.
+- Latest verified candidate head before this checkpoint: `9795145185ef28fd08917093f73b2d9ce84a584c`; main `500890f642fe61dcf0f7a8f03a7862667e58911a`; compare 14 ahead / 5 behind, 60 changed paths; GitHub mergeable=true / clean. G186 documentation updates are to be synchronized into #213.
+- Closed as superseded by #213: #180, #181, #182, #183, #184, #186, #187, #192, #201, #202, #204, #209, #210, #211, #212. #196 closed as superseded by #187/#213. #214 closed as duplicate.
+- All original donor branches and reconstructed candidate branches are preserved; no branch ref was deleted or rewritten. No PR was merged.
+
+### Meaning of this cleanup
+
+- The AP-01 calendar/showing/attachment chain now has one current-main integration surface, not 15 parallel open PRs.
+- The original PRs remain available as provenance, but must not be merged individually or used as fresh integration bases.
+- #213 remains Draft and untested. The one-open-PR state does not certify source correctness, runtime, database or production readiness.
+- The full branch-ref inventory is still outstanding: 233 branch refs from G175 were previously catalogued, and closing PRs did not synchronize or delete those refs. Next classify every live branch against current main and #213 without force-push/delete.
+
+Disposition: KEEP #213 open Draft; KEEP all donor branches for provenance; CLOSE superseded PRs as listed; MERGE none; DELETE none. No tests, Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed.
