@@ -9912,3 +9912,13 @@ Release Control §13.1G162 is the authoritative work-order record. Static review
 - bootstrap-first-manager is guarded local-only; verify-artifact is checksum-only; verify-baselines is a historical test/evidence script. No script was run.
 - Disposition: KEEP scripts and source evidence; UPDATE documentation precedence only; no source/package/SQL/workflow/DB/test/runtime change.
 
+
+
+## 13.1G163 — Candidate Event Core documentation status reconciliation (2026-12-24)
+
+- Reviewed the candidate Event Core server acceptance/runtime/action-executor docs, ClamAV attachment document, V46 release decision, V46.8 authorization register and marketing attribution spec.
+- Added current-main precedence to four documents: authorization register (limited routes now mounted; old no-route claim superseded, policy gaps remain), V46 release decision (historical localStorage QA only), marketing attribution spec (Event Core is canonical backend; provider/Metrica remain unverified), and first-slice runtime note (source composition is not acceptance).
+- Action Executor Contract is a pure future contract; no provider call or worker orchestration. ClamAV document already correctly records source-only/unwired attachments, deferred schema, missing AWS SDK and unprovisioned S3/ClamAV. Acceptance_TESTS remains a checklist, not execution evidence.
+- Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED. No test, Actions, runtime, browser, provider, DB, migration, worker or deployment was run.
+- Disposition: KEEP candidate docs as dated evidence/design; UPDATE current-main precedence only; no source or behavior change.
+
