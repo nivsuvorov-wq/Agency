@@ -4602,3 +4602,19 @@ The consolidated branch `reconcile/ap01-stack-current-main-2026-12-25-g182` now 
 PR #214 has been closed as superseded by #213; its branch and commits are preserved. PR #196 remains closed as superseded by #187; its branch and commits are preserved. No donor branch was deleted or force-pushed.
 
 The #213 candidate retains the calendar-required shortlist `property_id`, named lead-read and unassigned-lead HTTP tests, former-booking-agent read-only and inventory-nonmutation deal tests, the default-disabled reminder contract, and the three held-showing/presentation regression tests. Current main Release Control and archive are unchanged in the candidate. The pre-existing Local Admin request-sequence test mismatch remains an acceptance blocker. No tests or SQL were executed.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G184: BRANCH-SYNC-01 / canonical candidate consolidation)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. No AP-01 SQL activation or migration execution. |
+| Canonical candidate | Keep Draft PR **#213** as the single AP-01 calendar/attachment reconciliation candidate: https://github.com/nivsuvorov-wq/Agency/pull/213. Branch `reconcile/ap01-stack-current-main-2026-12-25-g182`; head `ba46a53ced6b06576ba66784826f8ba9309dc71e`; latest main `84ec90efd86bd20c96f7673349cd08d9061ef15e`; compare 8 ahead / 0 behind, 57 changed paths; GitHub reports mergeable=true / clean. This is not a merge or release approval. |
+| Duplicate candidate cleanup | PR #214 is closed as a duplicate reconstruction. PRs #210, #211 and #212 are closed as superseded by #213. Their branches are preserved unchanged as provenance; no branch was deleted. |
+| Original donor refs | #180, #192, #209 remain open Draft donors. #181–#184, #186–#187, #201–#204 remain open Draft dependent source PRs. #196 is closed as superseded by #187; its branch remains preserved. Superseded #185, #191, #193–#195, #197–#200 and #203 remain closed. |
+| #213 scope | Carries the calendar/showing/attachment stack and AP-01 deferral, sparse migration ledger, named lead-read policy/projections, Buyer Matching inventory/evidence hardening, and current-main privacy guidance. Excludes the #214-only Local Admin request-sequence test edits because their assertions reference loader functions absent from the current-main UI source. |
+| Migration state | Active manifest remains exactly 001–025. Six AP-01 SQL files 028/029/030/032/033/035 exist only under `sql/deferred/ap01/` in #213. No migration executed. |
+| Verification boundary | Static source, tests-as-text, tree and manifest inspection only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. #213 remains Draft pending acceptance. |
+| Next active item | Reconcile the remaining original open donors against #213/main: #209 read-policy branch, #192 Buyer Matching hardening branch and #180 sparse-ledger branch are now superseded by code carried into #213. Confirm their residual deltas are empty or documented, then move to the remaining independent open PR families outside this AP-01 chain. Keep original branches intact; no merge/delete. |
+
+G184 selects #213 as the sole current-main AP-01 candidate and removes duplicate open integration paths (#210–#212 and #214) without deleting their branches. #196 is confirmed superseded by #187 and remains closed. The repository is not fully synchronized: original donor PRs and the other open feature branches still require reconciliation.
