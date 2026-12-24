@@ -7539,3 +7539,79 @@ All six PR records point to the same merge SHA and merge timestamp (2026-12-13 2
 
 **Next action:** continue the existing Release Control PR inventory with PR #81; then resume the still-open closed-unmerged PR and remaining repository-object reconciliation without restarting earlier completed ranges.
 
+
+
+## 13.1G52. PR #101 — canonical CFO register contract and adapters (2026-12-24)
+
+- PR #101: CLOSED / MERGED; 19 single-parent commits and six paths. Merge `417e81f3e02bfec3b7c4bdb1e435c0edd69e6a42` is an ancestor of current main.
+- Adds strict canonical register-to-kernel adapters, the finance data contract, explicit reconciliation-state validation, strict date/month/commission-confirmation validation, evidence and required relationship checks, adapter tests, and CI integration. The PR's commit sequence also records successive adapter and kernel CI runs as validation was tightened.
+- All six paths are present with evolved current-main blobs: finance workflow, data contract, rebuild spec, finance README, adapter module and adapter tests. No path is absent.
+- **Decision: KEEP** current evolved contract, adapters, tests and workflow. Adapter validation establishes shape/identity/link consistency, not authenticity of source documents, accounting correctness or approval to import real customer/bank data.
+
+## 13.1G53. PR #102 — isolated CFO Cockpit working copy (2026-12-24)
+
+- PR #102: CLOSED / MERGED; four single-parent commits and four paths. Merge `65d4d777e586c645bbcbe3cf3343950a5f9f2951` is an ancestor of current main.
+- Copies the selected archived CFO Cockpit v4 JSX into `apps/cfo-cockpit/src/CFOCockpit.jsx`, records source provenance/constraints in the app README, and updates finance documentation. It deliberately keeps the archived reference separate from the working copy.
+- All four paths are present with evolved current-main blobs. The working component remains a JSX UI component, not a standalone application; the original PR explicitly records demo inputs and the absence of real-data connection.
+- **Decision: KEEP** the isolated copy and provenance. Do not treat the copy as production UI or real financial reporting.
+
+## 13.1G54. PR #103 — canonical CFO Cockpit view model (2026-12-24)
+
+- PR #103: CLOSED / MERGED; seven single-parent commits and three paths. Merge `3bcdba370f30bec279a216e74ecabd22f911105f` is an ancestor of current main.
+- Adds `calculateCfoCockpitViewModel` over the canonical adapters and finance kernel, separates cash/deal/expense facts, exposes data-quality flags for unallocated or unreconciled movements and unconfirmed commission, blocks mixed-currency aggregates with null, and intentionally does not calculate tax or net profit. Adds view-model tests and includes them in finance CI.
+- All three paths (workflow, view model and tests) are present with evolved current-main blobs.
+- **Decision: KEEP** current view model/tests/workflow. This is a pure calculation projection over supplied registers, not storage, import or an accounting source of truth.
+
+## 13.1G55. PR #104 — label legacy CFO metrics as demo-only (2026-12-24)
+
+- PR #104: CLOSED / MERGED; five single-parent commits and two paths. Merge `f4cf8cf4c4375420f77d1564498fa57379895919` is an ancestor of current main.
+- Removes misleading net-profit/channel-profit/ROMI claims from the demo UI, relabels legacy ratios and marketing thresholds as demo-only, and documents that the demo dataset remains unverified. It does not connect real registers.
+- Both current paths (`apps/cfo-cockpit/README.md` and `CFOCockpit.jsx`) are evolved. No path is absent.
+- **Decision: KEEP** the current evolved demo disclaimers and UI. Historical metrics must not be interpreted as verified profit, profitability, ROMI or marketing targets.
+
+## 13.1G56. PR #105 — register-backed status panel in CFO Cockpit (2026-12-24)
+
+- PR #105: CLOSED / MERGED; four single-parent commits and four paths. Merge `4ab0fe120d7e415d44408a3f34a67a52ce136a9b` is an ancestor of current main.
+- Adds a no-data-safe `CFORegisterStatusPanel` for cash, commission/receivables, expenses/obligations and data quality; embeds it in the working screen and connects it to the canonical view model. With no `financeRegisters` prop, the UI explicitly reports that factual financial data are not connected rather than displaying zero/demo amounts as facts. README and CI bundle validation are updated.
+- All four current paths (workflow, app README, main JSX and status panel) are evolved. No path is absent.
+- PR records the view-model's 49 tests as passed in PR #103; the JSX still lacked a standalone package/build configuration at this checkpoint, so this is not browser/runtime acceptance. **Decision: KEEP** the no-data-safe panel and integration seam; no real source/import/access control was implemented.
+
+## 13.1G57. PR #106 — CFO Cockpit CI coverage cleanup (2026-12-24)
+
+- PR #106: CLOSED / MERGED; three single-parent commits and three paths. Merge `5adcf9d2cfc2b2468b031edafc52e79280992505` is an ancestor of current main.
+- Deduplicates workflow path filters, adds the CFO files to main-push coverage, distinguishes finance unit tests from JSX bundle/syntax validation, and clarifies demo-only navigation labels.
+- Current JSX blob is an exact PR match (`e4438d8b`); workflow and app README are evolved. All paths remain present.
+- **Decision: KEEP** current workflow and README. Workflow coverage and bundle validation do not establish browser behavior or production readiness.
+
+## 13.1G58. PR #107 — CFO implementation-status documentation refresh (2026-12-24)
+
+- PR #107: CLOSED / MERGED; five single-parent documentation commits and two paths (finance rebuild spec and finance README). Merge `6dcbf8186396ce03151cfe53d9798f792cea156d` is an ancestor of current main.
+- Corrects stale test counts, records view-model/panel and default no-data behavior, distinguishes esbuild bundle validation from browser runtime, and reorders future work around safe data-source, access, evidence and anonymized reconciliation gates before import/P&L.
+- Both current paths are evolved; no path is absent.
+- **Decision: KEEP** current evolved status documents. Their roadmap remains gated; it does not authorize real data ingestion or production use.
+
+## 13.1G59. PR #108 — CFO register identity and link integrity (2026-12-24)
+
+- PR #108: CLOSED / MERGED; four single-parent commits and four paths. Merge `f43d1f8a87159569dee9e96b9dd6ba57836f0764` is an ancestor of current main.
+- Adapters reject duplicate deal/movement/expense IDs and broken cross-register references; allow an explicitly unallocated receipt as a review exception; require positive confirmed commission plus evidence references. Adds regression tests and updates contract/app documentation.
+- Current adapter and adapter-test blobs are exact PR matches; app README and finance data contract are evolved. All four paths remain present.
+- **Decision: KEEP** exact adapter/test implementation and current evolved contract. The checks validate set integrity, not the authenticity of evidence or the correctness of a legal/accounting decision.
+
+## 13.1G60. PR #109 — CFO register integrity status sync (2026-12-24)
+
+- PR #109: CLOSED / MERGED; two single-parent documentation commits and two paths (app README and rebuild spec). Merge `e058159438c9c3f75dd9ee4ae176a7da4919a5f6` is an ancestor of current main.
+- Records the UI/view-model/kernel connection while explicitly stating that factual register sources remain disconnected and there is no production build; updates the integrity gates and test count to 52.
+- Both current paths are evolved. PR records historical Actions run #44 as 52/52 tests passed with esbuild bundle validation successful; this was not rerun in the present inventory.
+- **Decision: KEEP** current evolved status docs. A successful historical unit/bundle run does not mean real data import, access controls or production operations exist.
+
+## 13.1G61. PR #110 — versioned CFO register snapshot validator (2026-12-24)
+
+- PR #110: CLOSED / MERGED; eleven single-parent commits and eight paths. Merge `55c31894156f74d1e6d4865a257190bda9224a93` is an ancestor of current main.
+- Adds an in-memory parser for `cfo-register-snapshot/v1`, strict envelope/UTC timestamp/period/currency/opening-balance/size validation, JSON Schema and an empty snapshot template, tests, and finance CI integration. The parser validates in memory only; it does not save, send or synchronize data. The format is for synthetic/anonymized test snapshots only.
+- Current-main comparison: four exact blobs (JSON Schema, empty template, snapshot parser and snapshot tests); four evolved blobs (finance workflow, app README, data contract and finance README). All eight paths are present.
+- PR records historical Actions run #46 as 60 tests passed and JSX bundle validation successful. This is historical exact-PR evidence, not a rerun in this inventory.
+- **Decision: KEEP** the schema, template, parser and tests. No production source, UI upload, persistence, real-data import, access roles, audit trail or document authenticity verification is provided.
+
+**Batch acceptance boundary:** PR metadata, commit lists/subjects and single-parent structure, final PR diffs, merge metadata/ancestry and current-main recursive tree/blob comparisons for PRs #101–#110. All ten PRs are CLOSED / MERGED and contain 64 single-parent commits. Historical CI evidence is noted only from PR records; no tests or Actions were run or rerun in this inventory. No package installation, runtime, browser, database, migrations, S3, ClamAV or deployment was performed. No source, SQL, workflow, config, PR, branch or ref was changed.
+
+**Batch result:** PRs #101–#110 are reconciled. Every changed path is present on current main; exact and evolved blobs are identified above. Continue with PR #111.
