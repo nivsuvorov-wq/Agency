@@ -6854,3 +6854,46 @@ Compare base/head: **15 commits ahead, 0 behind**, merge base equals the base SH
 **Disposition:** **CLOSED / UNMERGED; KEEP AS HISTORICAL AUTH-OUTAGE FIX EVIDENCE.** Preserve the 401/503/403 behavior now present in current main; do not merge PR #24 or restore its one-time privileged archive workflow. Do not adopt its alternate ZIP/sidecar without a new reproducibility/provenance decision.
 
 **Next action:** inspect PR #25, then PR #29, against current main. Preserve the verified one-agency lead scope and 401/403/503 contract as comparison baselines.
+
+## 13.1G12. Closed-unmerged PR #24 commit-level purpose inventory — 15/15 commits; authentication dependency outage semantics and CI/archive repair (2026-12-24)
+
+**PR:** #24, CLOSED / UNMERGED (`merged_at=null`), title “Distinguish auth dependency outages from invalid sessions”; 15 commits, 7 final changed paths. The non-null `merge_commit_sha` field in a closed/unmerged PR record is not proof of merge. All 15 commits have exactly one parent.
+
+**Current-main reference at source review:** `0780e8c3fe3b9802e9b72461a7e79c8817caecac`.
+
+| # | Commit | Purpose / source effect | Current-main comparison | Disposition |
+|---:|---|---|---|---|
+| 1 | `20469823ae8e` | Adds a distinct 503 `authentication_service_unavailable` outcome to principal resolution. Invalid credentials remain 401; session-provider and authoritative-user-store dependency failures are 503. | `authz.mjs` has a later blob and retains this distinction. | **KEEP — behavior present in evolved current main.** |
+| 2 | `a6c4379cec50` | Splits principal-resolver tests: malformed/disabled/unknown/mismatched users are 401; dependency outages are 503 without leaking dependency details. | `authz.test.mjs` has a later blob. | **KEEP — regression-test intent present/evolved; NOT_RUN here.** |
+| 3 | `408a54cd520d` | Adds authenticated CRM HTTP boundary tests for invalid-session versus dependency-outage status mapping. | `crm-http.test.mjs` has a later blob. | **KEEP — regression-test intent present/evolved; NOT_RUN here.** |
+| 4 | `33d780b29160` | Temporarily changes the session-spike test for inactive/unsupported users to expect 503. | Superseded by position 5; current spike test correctly expects 401 for inactive/unsupported users. | **INTERMEDIATE REGRESSION — do not preserve as final behavior.** |
+| 5 | `0aa5a17ad744` | Corrects position 4: inactive/unsupported users are invalid principals (401), while database/provider outages remain 503. | Spike integration test has a later blob and retains the corrected distinction. | **KEEP — corrective test contract present/evolved; NOT_RUN here.** |
+| 6 | `a4d9d4d173d0` | Extends the session-spike integration test through the authenticated CRM HTTP handler, asserting 401 for invalid sessions and 503 for auth-store outage. | Spike test has a later blob; current main retains the HTTP-boundary assertions. | **KEEP — regression-test intent present/evolved; NOT_RUN here.** |
+| 7 | `ddb9e580e993` | Changes CRM HTTP principal-resolution mapping: preserve 401/403; map unexpected dependency failures to 503 `crm_temporarily_unavailable`. | `crm-http.mjs` has a later blob and retains this fail-closed mapping. | **KEEP — behavior present in evolved current main.** |
+| 8 | `e9f0d9b5f824` | Adds Event Core server unit/contract tests to source-tree CI independently of the normalized-archive comparison gate. | Workflow has a later blob; current main has evolved Local Admin, Event Core and server test/build steps. | **KEEP — CI intent integrated/evolved; workflow NOT_RUN here.** |
+| 9 | `d0c17ad56c03` | Adds Local Admin unit/contract tests, Event Core regression/build and Event Core server tests before archive verification. | Workflow has a later blob and contains corresponding test/build stages. | **KEEP — CI intent integrated/evolved; workflow NOT_RUN here.** |
+| 10 | `03023ff7c3e9` | Removes installed `node_modules` directories before comparing normalized archive and source trees, preventing dependency-install artifacts from creating false mismatches. | Workflow has a later blob; current workflow uses a later reproducible-archive verification procedure. | **KEEP — archive-comparison hardening integrated/evolved.** |
+| 11 | `91c366612c94` | Changes object-level authorization checker exceptions from 403 to 503, separating unavailable authorization infrastructure from a genuine negative permission decision. | `authz.mjs` has a later blob and throws 503 when the authoritative checker fails; explicit false remains 403. | **KEEP — behavior present in evolved current main.** |
+| 12 | `3fb2e5cf5bbc` | Updates authorization tests to distinguish missing/false/malformed checks (403) from checker exceptions (503). | `authz.test.mjs` has a later blob. | **KEEP — regression-test intent present/evolved; NOT_RUN here.** |
+| 13 | `6d0a1fb38f8c` | Temporarily adds a branch-specific archive-rebuild workflow with `contents: write`, restricted to the auth-fix PR head branch. | The final PR commit removes this helper; it is not part of the final PR tree/current main. | **TEMPORARY HELPER — removed in final PR state; do not restore.** |
+| 14 | `9d8d00ccef75` | Regenerates the normalized candidate ZIP and its SHA-256 sidecar after source-tree/CI changes. | Both archive and sidecar have later current-main blobs. Binary archive contents were not downloaded or independently inspected. | **KEEP AS HISTORICAL ARTIFACT PROVENANCE; current archive/sidecar supersede these blobs.** |
+| 15 | `fdb8e59dadf2` | Removes the one-time privileged archive-rebuild workflow after archive regeneration. | Workflow has a later blob and no longer contains that branch-specific write helper. | **KEEP — cleanup of temporary privileged workflow.** |
+
+### Current-main reconciliation
+
+- All 15 commits are single-parent commits. Every commit has changed file(s). No commit-result blob is an exact match to the current-main blob for its changed path; all are later/evolved on current main.
+- The seven final PR changed paths are `authz.mjs`, `crm-http.mjs`, their two test files, the session-spike principal integration test, the source-tree CI workflow, and the normalized ZIP plus SHA-256 sidecar. All seven paths exist on current main with later blobs.
+- Current `authz.mjs` distinguishes malformed/invalid/revoked/disabled/unsupported principals from service failures: invalid credentials and inactive/unknown-role users are 401; session-provider failures other than explicit 401 and authoritative user-store failures are 503. Object-level authorization checker exceptions are 503; an explicit false result remains 403.
+- Current `crm-http.mjs` preserves resolver 401 and 403 and maps other resolver failures to 503 `crm_temporarily_unavailable`. The current spike integration test also exercises this boundary and checks that private dependency details are not returned.
+- Current `KEY_OS_FIRST_SLICE_ACTION_POLICY` remains a separate authorization layer; this PR changes failure classification, not role grants or resource-scope policy.
+- Current source-tree workflow contains evolved Local Admin and Event Core test/build steps and separate PostgreSQL acceptance jobs. This static source inspection does not establish that Actions ran successfully for the reviewed head.
+- Positions 4 and 5 are an intermediate correction pair: do not classify the transient 503 expectation for inactive users as the final contract. Position 5 restores 401 for inactive/unsupported users.
+- Position 13's temporary branch-specific workflow grants `contents: write`; position 15 removes it. It must not be reintroduced. Position 14 changes binary release artifacts; only GitHub blob identity was compared, not binary contents.
+
+**Acceptance boundary:** static PR metadata, 15-commit list, per-commit parent/file/blob/diff inspection, final PR changed-file list, current-main authz/CRM/test/workflow source comparison only. No tests, Actions, package installation, database, migrations, runtime, browser, deployment or binary archive extraction was performed. No source, SQL, manifest, config, workflow, PR, branch or ref was changed.
+
+**Batch result:** PR #24 is CLOSED / UNMERGED; preserve its 401-versus-503 correction and test/CI intent as historical provenance because the behavior and evolved workflow are present on current main. Do not treat its non-null `merge_commit_sha` field as a merge, do not retain the transient position-4 test expectation, and do not restore the temporary privileged archive-rebuild workflow.
+
+**Cross-control reconciliation:** PR #151 positions 691–700 remain unclassified in that PR's local sequence, as stated by §13.1G11. The later Release Control checkpoints record the closed-unmerged structural pass and explicitly select PR #24, then PR #25 and PR #29, as the active sequence. This section supersedes the inventory's immediate “next chronological action” pointer to PR #151 691–700; retain that range as pending and return to it after the active closed-unmerged PR sequence.
+
+**Next chronological action:** classify PR #25's exact commit sequence, then PR #29, in accordance with the latest Release Control checkpoint. After those PRs, resume PR #151 at positions 691–700 and continue the remaining repository-wide objects.
