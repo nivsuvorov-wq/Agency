@@ -5325,3 +5325,37 @@ The identity-warning migration, developer-handoff migration 061 and workflow-ste
 **Verification:** exact branch/main file reads for the contact identity migration/repository/tests/preflight package, interaction repository, developer-handoff source references, and workflow-step migration/repository/contract; live ancestry counts from §13.11. Static only.
 
 **Next action:** review the finance branches (`finance/cfo-cockpit-ui-v5`, `finance/cfo-movement-evidence-gate`) and PR145 A1 documentation branches, then the remaining archive/session/security branch group.
+
+
+## 13.13. Divergent branch deep review — Finance and PR145 A1 catalogue review branches (2026-12-24)
+
+### A. `finance/cfo-cockpit-ui-v5-2026-11-01` — 5 unique commits
+
+- The branch adds `src/finance/cfoCockpit/KEYCFOCockpit.jsx` (4,999 additions; 263,106 bytes at the branch ref). Current main's `src/finance/` contains only `cfoCockpitAdapters.mjs`, `cfoCockpitKernel.mjs`, `cfoCockpitSnapshot.mjs` and `rubMoney.mjs`; the UI directory/file is absent.
+- Commit sequence describes an active UI working copy, fixes missing-metric false-zero display, removes name-based agent payout estimates, separates demo contribution from tax/P&L, and labels AI insights as demo/removes profit claims.
+- **Disposition:** **KEEP AS HISTORICAL FINANCE UI DONOR; NOT PART OF CURRENT MAIN.** The 4,999-line UI must be reconciled against current adapter/kernel/snapshot contracts and product status before any reuse. No UI test/browser evidence was run.
+
+### B. `finance/cfo-movement-evidence-gate-2026-11-01` — 1 unique commit
+
+- Commit `de9c77ad` adds validation in `mapMovementRecord`: a reconciled movement requires both `evidence_ref` and `reconciled_by`; `other_inflow`/`other_outflow` requires a purpose.
+- Current main's adapter blob `795364b6` has the same evidence/reconciliation fields in its projection but does not enforce these required-field conditions. The branch adapter blob `c3fb64f8` is an older/smaller source snapshot and its one commit changes only this adapter; no matching test changes are in that commit.
+- **Disposition:** **KEEP AS A FINANCE-CONTROL DONOR; DO NOT CHERRY-PICK BLINDLY.** Reconcile with current main adapter, schema, write commands and test suite; add explicit tests before any future implementation. The invariant is potentially useful, but branch code is not current integration.
+
+### C. `integration/pr145-phase-a-a1-catalogue-2026-12-13` and `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13`
+
+- The two branch refs carry the exact same A1 static-review document blob `160817ace8e0c77fcc92affe401dc7b6947260fe` (8,839 bytes), titled `KEY_OS_PR145_A1_CATALOGUE_STATIC_REVIEW_2026-12-13.md`. The file is absent from current main and is not indexed in current main's `docs/INDEX.md`.
+- The review explicitly says PR #145's catalogue implementation must not be imported wholesale and records blockers: dependency on conflicting generic metadata migration, JavaScript `Number()` price conversion contrary to exact-decimal rules, direct reserved/sold status editing, missing idempotency, missing repository tests, and an outdated/manual PostgreSQL acceptance harness.
+- Its acceptance section still describes migration 001–020 and says no migration runner exists. That is stale against current main's active 001–025 manifest and canonical migration runner; the review remains useful as historical A1 issue evidence, not as current migration authority.
+- Branch v1 is 3 commits ahead, v2 is 2 ahead; both contain the same review document. Their content-level duplication means they are not two distinct product features.
+- **Disposition:** **KEEP ONE CANONICAL COPY OF THE REVIEW EVIDENCE; MARK THE SECOND BRANCH AS DUPLICATE PROVENANCE.** Do not merge either integration branch or import PR #145. Before reuse, update the review against current main's migration runner, exact-decimal Finance boundary, catalogue repository and current acceptance harness. Preserve both refs until branch retention review.
+
+### Consolidated result
+
+- CFO Cockpit UI: separate historical donor, not in current main.
+- Finance movement evidence gate: useful missing validation in an old adapter snapshot; requires current-source reconciliation and tests.
+- PR145 A1 static review: useful blocker evidence duplicated byte-for-byte across two branches, but parts of its migration-runner baseline are stale.
+- No finance UI, adapter, catalogue source, migration, test, workflow or branch was changed. No tests, database or browser was run.
+
+**Verification:** current-main and branch directory/file reads; exact A1 review blob comparison across both branches; current-main index check; commit patch for finance evidence gate; current finance adapter markers. Static only.
+
+**Next action:** inspect the remaining archive/session/security branch group (`ops/rebuild-normalized-archive-v1`, `security/voice-proxy-boundary`, `spike/opaque-session-proof-v3`, `spike/postgres-trusted-session-resolver`) at file/tree level, including archive ZIP/checksum provenance and CI workflow permissions. Do not run or merge those workflows.
