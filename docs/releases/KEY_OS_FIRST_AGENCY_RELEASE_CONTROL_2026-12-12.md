@@ -2832,3 +2832,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document/source-reference review only. No tests, Actions, runtime, browser, PostgreSQL, migration, key rotation, secret provisioning, backup/restore or deployment. No source, SQL, config, sample secret, credential, session, employee, workflow, PR, branch, ref, external secret manager or deployment resource changed. |
 | Next action | Continue §3C with remaining audit-log read/export controls, incident response/break-glass and operational ownership; reconcile any historical status claims before using them as current evidence. |
 | Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/backup/storage/bootstrap/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (workflow key custody and retention controls reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G96: workflow trigger/outbox, execution/signing-key custody, receipt retention and operational ownership contracts reconciled. |
+| Outbox | Five registered producer paths are source-wired. `enqueuePending()` has no active runtime caller. Trigger-dispatch and workflow-execute worker handlers are both absent. |
+| Signing keys | Event Core verification boundary uses public keys and immutable key versions; private key custody belongs to a dedicated signing service/KMS. No live KMS/signer/provider integration, key catalogue administration, rotation/revocation operations or compromise recovery is accepted. |
+| Retention | Outbox and evidence receipt DELETE/TRUNCATE are blocked; approved retention duration, legal hold, archival/export, purge schedule and cleanup runbook remain owner decisions. |
+| Updated workflow execution contract | Commit `5eb6f0d4ba903b993c97274c8b07ff0c9e3e33c0`; blob `774fca9c28eda285de3ed37983bd27a13cf4c919`. Re-fetched and verified. |
+| Updated outbox contract | Commit `8597be86f1737eec547d640ec8ce3d978fe78b0c`; blob `383f4c777a7983281a104c58d4468a35fc816b38`. Re-fetched and verified. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G96; commit `afdb589b5f548458e770217719e0f3f3d3c3cc30`; blob `4dd37755d4f7d55ac6f7b4f50d4feb88aeaa1d38`. Re-fetched and verified. |
+| Acceptance boundary | Static document/source-reference review only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, KMS, signing service, provider, backup/restore or deployment. No source, SQL, manifest, dependency, key, credential, queue/database record, PR, branch, ref or provider resource changed. |
+| Next action | Continue §3C with the remaining operational ownership, access review, audit-read controls and data lifecycle policies; reconcile the remaining historical documents without starting RC-0.3. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
