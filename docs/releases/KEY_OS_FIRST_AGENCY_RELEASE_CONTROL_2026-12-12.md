@@ -4483,3 +4483,20 @@ G178 advances the branch-reconciliation phase by producing a reviewable current-
 | Next active item | Continue BRANCH-SYNC-01 with PR #180 sparse migration-ledger foundation. Inspect its two changed files and exact commits against current main; port only code/document changes that remain valid. Do not execute migrations or tests; preserve #180 and its dependent #181–#204 stack. |
 
 G179 advances the branch-reconciliation phase by producing a separate current-main candidate for the unique PR #192 Buyer Matching hardening. It does not complete synchronization or authorize migration/test execution.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G180: BRANCH-SYNC-01 / PR #180 sparse ledger reconstruction)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C owner-directed branch-to-main reconciliation; BRANCH-SYNC-01. RC-0.3 remains DEFERRED BY OWNER. Migration execution remains gated. |
+| Main baseline | `aba2f11200959da0a4362af52a8a657eabc2eac6`. This is newer than the G179 baseline; G180 uses the live current main, not the historical SHA in G179. |
+| Original PR #180 | Preserved unchanged: open Draft, head `6663555eb02ea5367760bbfea0358dee077df6ae`, old base SHA `bc3a40db8b4572a26bc199c6ab3586837301e5d8`. Original test sequence 028/030/032 is obsolete; no original branch or PR was rewritten. |
+| Superseding donor | PR #204 contains the later attachment-first sequence and deferred-manifest assertions. Its current head is `c7ff22afe283654e3153607a6a588fc01f4af2e0`; it remains open Draft and is not merged or authorized for merge. |
+| Reconstructed candidate | Created `reconcile/pr180-sparse-ledger-current-main-2026-12-25` from exact main. Opened Draft PR **#212**: https://github.com/nivsuvorov-wq/Agency/pull/212. Head SHA `d0ec96754814f20c6a4d27045fbe3ef80ff7a494`; 2 commits ahead / 0 behind; exactly 2 changed files. GitHub reported mergeable=false at creation. |
+| Source delta | Migration runner parses immutable numeric filename prefixes, enforces unique strictly increasing IDs and exact legacy 001–025 prefix, checks existing ledger rows against filename-derived IDs, and records pending migrations under numeric IDs rather than array indexes. Source is the sparse-ledger implementation from #180/#204. |
+| Test delta | Uses canonical future sequence 028 attachments / 029 calendar / 030 / 032 / 033 / 035; asserts existing 001–025 ledger numbering is unchanged, new IDs are filename-derived and repeat invocation is idempotent. Static contract asserts AP-01 remains in `sql/deferred/ap01/` and active manifest remains exactly 001–025. No SQL or manifest was changed. |
+| Verification boundary | Static source, donor and manifest-contract inspection only. No tests, Node/npm, GitHub Actions, PostgreSQL, database, migrations, runtime, browser, provider or deployment executed. No original branch/PR changed; no merge, close, force-push or deletion. |
+| Next active item | BRANCH-SYNC-01 completed its bounded donor reconstruction set for #209, #192 and #180. Next reconcile the dependent #181–#204 AP-01 stack as one chain against current main, beginning with an inventory of its unique source deltas and superseded donors. Keep every original head intact; do not activate SQL or merge individual stack members. Then handle #196 separately. RC-0.3 remains DEFERRED BY OWNER. |
+
+G180 completes the three isolated donor reconstructions, not repository-wide branch synchronization. PRs #210, #211 and #212 are independent current-main Draft candidates and require combined review for shared-file interactions before any merge decision. All three are unmerged; tests are NOT RUN.
