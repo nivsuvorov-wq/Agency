@@ -111,3 +111,16 @@ Do not modify:
 ## Verification
 
 Static source review only. No tests, GitHub Actions, database migration, runtime, deployment or production access were used. The code change is committed on the PR branch and is not operationally verified.
+
+
+## Current-main notification availability correction — 2026-12-24
+
+The historical statements above that task-overdue and first-response SLA items are already surfaced by a current notification inbox are **not true of current main**. They describe a source/branch implementation, not a mounted first-slice capability.
+
+- Current `crm-notification-repository.mjs` (blob `6f76191f4c27820c69f451bcbfe5a7267dca915b`) is source-present, but `first-slice-crm-runtime.mjs` (blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`) does not compose it; current `crm-http.mjs` (blob `78342539c6dfb989189b54251260a24f052ea433`) has no notification route; Local Admin BFF/server/app have no notification route or inbox UI.
+- The active manifest 001–025 does not define the notification/calendar/workflow tables queried by this repository. In particular, `key_calendar_events` and attendees are in deferred calendar migration 035; `key_calendar_reminder_notifications` is deferred migration 036; workflow notification schema is in deferred migration 032. `key_notification_receipts` has no definition in the active 001–025 migration set.
+- The repository's task-due, first-response, calendar invitation/reminder and workflow notification projections are therefore not a usable current-main inbox. The source must not be treated as operational until schema prerequisites, composition, HTTP/BFF/UI and acceptance are reconciled.
+- The worker's `calendar.meeting_reminder.v1` handler is registered in source, but it writes only an in-app notification row requiring deferred migration 036; it does not send email, push or external provider messages. Calendar event producer/runtime is not composed.
+- No new scheduler, worker handler, notification table or workflow should be added merely to duplicate this dormant source. Reassess the minimum slice only after a concrete owner-approved use case and current-main vertical-slice plan.
+
+This correction supersedes the earlier "already exists" decision as a current availability claim. It does not change the business rule, create a notification route, activate migrations or authorize implementation. Tests, Actions, runtime, browser and PostgreSQL remain NOT_RUN.
