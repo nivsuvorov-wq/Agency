@@ -646,3 +646,19 @@ It is a traceability archive only. It is not a second Release Control and must n
 | Blockers / decisions | Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / DEPENDENCIES AND PROVIDERS NOT READY / ACCEPTANCE NOT_RUN. Do not enable storage, claim usable endpoints/UI or apply migrations. The old mandatory attachment/manager approval signing rule is superseded by the later optional-evidence developer-confirmed rule. Positions 521–717 remain. |
 | Next action | Inventory global PR #151 commit positions 521–530 from Compare API page 9, then continue in ten-commit batches through position 717. |
 | Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations, S3, ClamAV or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+## Session checkpoint — PR #151 positions 491–500
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion |
+| State | ACTIVE |
+| Last completed step | Classified global PR #151 positions 491–500 in §13.1EQ. Positions 481–490 remain in §13.1EP. |
+| Evidence examined | Compare API page 50; all ten commit diffs; current-main attachment architecture contract and later §13.1EP reconciliation findings. |
+| Changes made | Added §13.1EQ to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. No application code, SQL, configuration, tests, Actions, runtime, browser, database, migrations, deployment, branch or PR was changed. |
+| Key findings | Positions 492–493 add lead-record tab deep links and source-contract tests; 494–495 harden S3 object-key validation and test it; 496 temporarily replaces the attachment architecture document with literal `test`; 500 restores/expands it. The restored document's claim that attachment routes are exposed conflicts with later current-main source inspection in §13.1EP and requires correction. |
+| Dispositions | Keep source/test and storage hardening/test; keep dated donor audit and roadmap history; mark 496 as superseded destructive intermediate state; retain 500 restoration but correct stale route-availability claims. |
+| Verification | Static commit-diff and source/document inspection only. Tests and browser/runtime acceptance were not run. |
+| Next action | Inventory global PR #151 positions 501–510 from Compare API page 51, then continue sequentially through 717. |
+| Explicitly not authorized | No tests or GitHub Actions; no runtime, browser, database, migrations or deployment; no application-code changes; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
