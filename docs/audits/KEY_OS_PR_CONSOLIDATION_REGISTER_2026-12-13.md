@@ -520,3 +520,13 @@ PR #151 is the critical exception: its head is also an ancestor of current main,
 **Historical summary counts at lines 17–21 remain a 2026-12-13 snapshot** (158 PRs, 112 merged / 15 open / 31 closed-unmerged) and are intentionally not rewritten as though they were current. Live repository-wide counts are maintained in the 2026-12-14 cleanup and branch inventories. Likewise, the product-first sequence and immediate-delivery narrative above are historical; current implementation and release authority remain the main Implementation Catalog, Source Manifest and Release Control.
 
 **No code was merged, no PR was closed, no branch was deleted, and no tests or migrations were run by this status reconciliation.**
+
+
+## Live PR metadata precedence refresh — 2026-12-24 (G158)
+
+The historical per-PR chronology and 2026-12-14 correction above are preserved. For current totals and open-PR state, use the live paginated API refresh appended to `GIT_BRANCH_INVENTORY_2026-12-14.md` under G156, not the 2026-12-13 summary table in this register.
+
+- Current live snapshot: 199 unique PR records; 13 open (all Draft), 139 merged, 47 closed-unmerged. The current branch inventory records the full pagination and comparison method.
+- This register's PR-specific historical tables are not rewritten wholesale: their dated status transitions, base refs, merge ancestry and preservation decisions remain useful provenance. Where a table cell conflicts with the later live branch inventory or Repository Cleanup Inventory, the later exact-metadata record controls current status.
+- **Disposition: KEEP** as chronological PR provenance; **do not** use its old summary totals as current, and do not infer tree retention or capability acceptance from PR state.
+- No PR, branch, ref, merge, close, force-push or deletion operation was performed.
