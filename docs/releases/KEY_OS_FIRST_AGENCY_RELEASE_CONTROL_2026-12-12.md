@@ -2497,3 +2497,19 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Changes made | This checkpoint is documentation-only. No application source, SQL, manifest, workflow, tests, PR, branch or ref changed. |
 | Next action | Establish a file-level inventory baseline from the current-main tree, then process remaining documentation/configuration clusters and reconcile unsupported claims. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (main tree and workflow inventory)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current `main`; remaining scope is semantic file/document/configuration review and stale implementation claims. |
+| State | ACTIVE — not complete. |
+| Current-main tree baseline | `97e4b8e91ecd13a058a4f54a9223581036359200`; recursive tree returned 917 blobs, `truncated=false`. |
+| Inventory record | §13.1G85 added to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`; documentation commit `9bc1472d879e27cd708eee5b39e606e443db84ca`; resulting inventory blob `c8a6bfb747bebf22d0816a153a22591d00b55ef2` was re-read and verified. |
+| Completed | Classified AGENTS.md, CONTRIBUTING.md, .env.example and all seven current GitHub Actions workflows. Extracted workflow path targets were checked against the complete tree; no missing target was found. Candidate-path workflows are extant candidate/spike checks, not proof of main runtime acceptance. |
+| Key finding | Root CFO Cockpit workflow targets current root src/apps/tests. Candidate Event Core workflows target extant candidate paths. Event Core unit workflow's push trigger is restricted to legacy feature branch plus workflow_dispatch. Known candidate Event Core package-lock/AWS SDK mismatch remains unresolved. |
+| Acceptance | Static tree, workflow and file-content inspection only. No tests, Actions dispatch, package install, runtime, browser, database, migrations, S3, ClamAV or deployment. |
+| Changes made | Documentation-only update to repository cleanup inventory. No source, workflow, config, SQL, manifest, PR, branch or ref changed. |
+| Next action | Reconcile source manifest/catalogue against root apps/src/tests and candidate/deferred namespaces; continue file/document/configuration inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
