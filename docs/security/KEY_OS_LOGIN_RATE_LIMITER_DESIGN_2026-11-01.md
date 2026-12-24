@@ -1,9 +1,9 @@
 # KEY OS — Shared login rate limiter
 
 **Date:** 2026-11-01  
-**Status:** Implementation candidate; thresholds and runtime composition pending  
-**Security boundary:** `INTERNAL_ONLY / NOT PRODUCTION APPROVED`
-
+**Current status (2026-12-24):** Source module, runtime composition, migration 016 and tests are present in current main; the login runtime is mounted. Production thresholds, HMAC secret provisioning/rotation, cleanup ownership and PostgreSQL acceptance remain unapproved / NOT_RUN. Repository visibility is PUBLIC; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.  
+**Historical status:** Implementation candidate; thresholds and runtime composition pending.  
+**Security boundary:** INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 ## Purpose
 
 Provide one atomic login-abuse control shared by all Event Core replicas without introducing a second persistence service. The limiter uses the canonical Event Core PostgreSQL database.
