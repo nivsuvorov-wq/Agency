@@ -4568,3 +4568,37 @@ Migrations 054, 055 and 057 are present only under `sql/deferred/pr151/`; the ac
 **Batch result:** retain scanner, content-validation and storage adapter modules as candidate source; preserve migration 058 under deferred/pr151; classify the attachment feature as SOURCE MODULES PRESENT / NOT MOUNTED / SCHEMA DEFERRED / AWS SDK DEPENDENCIES MISSING / PROVIDERS UNPROVISIONED / ACCEPTANCE NOT_RUN. Do not activate or advertise the feature. No application code, SQL activation, branch or PR was changed.
 
 **Next chronological action:** classify global PR #151 commit positions 511–520 from Compare API page 8.
+
+
+### 13.1ES — Optional ClamAV runtime wiring, scan-gate tests and timeout hardening (global PR #151 positions 511–520)
+
+**Scope:** Compare API page 8, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline before this checkpoint: b6f05056153aeb918d1da69a396bef82e2b541b5.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 511 | 7c0968851f13cb780b74f20c1709ccda0871390b | Wires an optional ClamAV scanner into server.mjs and injects it into the CRM runtime. | NOT PORTED TO CURRENT MAIN — current server.mjs does not import/create the scanner and first-slice-crm-runtime does not accept or compose it. Keep as candidate integration evidence, not active runtime wiring. |
+| 512 | cd1099a57292a4a890b7fda3e3d6a5c502245115 | Adds ClamAV environment settings to .env.example. | NOT PORTED — current-main .env.example does not declare this CLAMAV_HOST configuration. The newer scanner factory uses KEY_ATTACHMENT_CLAMAV_* names; configuration contracts must be reconciled before activation. |
+| 513 | dc92235a4ef21ce9a6f1cca120c526f248f02420 | Hardens ClamAV socket error and close handling. | SOURCE PRESENT — current-main clamav-scanner.mjs includes response rejection handling and connection-close failure behavior. |
+| 514 | 44c609222c7e6e1114de0854eafb468744872eec | Removes a redundant S3 SDK command-constructor check. | SOURCE PRESENT — current-main s3-compatible-attachment-storage.mjs has the corrected command contract. |
+| 515 | 850be4df0960f8c4d6198fbbf93abfc1e7e8d99a | Adds server-wiring assertions for the optional scanner injection. | TEST NOT PORTED / NOT_RUN — the current-main server wiring test does not assert scanner creation/injection because the active server composition does not include it. |
+| 516 | 66aa05d6603e6c6120a8572274d847dc8cae8273 | Adds source-contract tests for the attachment scan gate. | TEST PRESENT / NOT_RUN — current-main crm-attachment-scan-gate.test.mjs checks scanner requirement, storage read/promotion and deferred migration text. It does not establish that the gate is reachable through active HTTP/runtime routes. |
+| 517 | 3c2c2d9df018c569c4f9ec11be724537c8afd9c0 | Adds schema-source assertions for migration 058. | TEST PRESENT / NOT_RUN — schema test references the deferred migration; no PostgreSQL execution was performed. |
+| 518 | 1fe2eb354b3e5dcc73c1414cd304cb9708daa639 | Raises the server-configured ClamAV timeout. | SOURCE PRESENT IN SCANNER CONTRACT — current-main scanner defaults to 120 seconds; the old server-level CLAMAV_HOST wiring itself is not present. |
+| 519 | 6e26ceca6756f79e7b479a6e7ac743092c582c88 | Raises the ClamAV scanner default timeout to 120 seconds. | SOURCE PRESENT — current-main clamav-scanner.mjs uses a 120,000 ms default. |
+| 520 | 27920796b3ec2b36e37c1310a0f49b0955a261cd | Documents private ClamAV deployment and attachment scan gates. | KEEP WITH STATUS QUALIFICATION — the security and daemon-operation guidance remains useful. The old statement that signing requires a clean attachment plus manager approval is superseded by the later owner-approved optional-evidence/developer-confirmed signing correction in positions 652–680. |
+
+**Current-main integration check:**
+
+- Current-main server.mjs imports only the ingress, voice, employee-login and first-slice CRM composition. It does not instantiate ClamAV, S3 storage, attachment repository or attachment scan recovery.
+- Current-main first-slice-crm-runtime.mjs does not compose the attachment repository. Current crm-http.mjs has no attachment routes. Local Admin proxy/UI has no attachment upload/list/download/review route or control.
+- The standalone attachment-scanner-runtime.mjs factory expects KEY_ATTACHMENT_CLAMAV_HOST / KEY_ATTACHMENT_CLAMAV_PORT / KEY_ATTACHMENT_CLAMAV_TIMEOUT_MS, but the active server does not call it. The PR branch's CLAMAV_HOST names are a separate historical configuration contract.
+- Current-main attachment scan-gate tests are source-text assertions; their presence is not runtime or PostgreSQL acceptance. They remain NOT_RUN.
+- Migration 058 remains at sql/deferred/pr151/058_crm_attachment_scanning_state.sql and is absent from the active migration manifest.
+- The current content validator/repository buffers at most 50 MiB before scanning. This is bounded and diskless, but must not be described as a direct S3-to-ClamAV stream.
+- S3 activation also requires the AWS SDK dependencies and lockfile, which are absent from current-main package.json/package-lock.json. No production bucket, credentials or ClamAV daemon is configured.
+- The manager-approved attachment evidence rule from the earlier branch stage is not the final product rule. Later positions 652–680 make the signed date mandatory, attachment optional and manager review optional; the manager confirms the developer-reported signing milestone, not legal validity.
+- No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** retain the scanner's source-level socket hardening, S3 command-contract correction and timeout defaults; keep the server injection and old env example as unported candidate work; retain source-contract tests as unrun; preserve migration 058 as deferred. Attachment capability remains NOT MOUNTED / SCHEMA DEFERRED / DEPENDENCIES AND PROVIDERS NOT READY / ACCEPTANCE NOT_RUN. Do not enable it or revive the superseded mandatory-attachment signing rule.
+
+**Next chronological action:** classify global PR #151 commit positions 521–530 from Compare API page 9.
