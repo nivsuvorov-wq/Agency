@@ -2161,3 +2161,26 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, archive, test, PR, branch or ref was changed. |
 | Next action | Continue with PR #63 and subsequent ascending PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PRs #63–#69; next PR #70 multi-parent merge)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; ascending PR commit-level inventory. |
+| State | ACTIVE |
+| Main SHA before this checkpoint | `cec2d799856df29d31cd6ce30f919a183e05d408`. |
+| Completed | PRs #63–#69; added §13.1G20–§13.1G26 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`. Seven PRs, 23 single-parent commits total. |
+| Exact current-main blobs | PR #66 positions 3 and 7; PR #69 position 4. Other reviewed commit-result blobs are represented by later current-main blobs. |
+| Main findings | PR #63 preserves an unresolved PR #60/#63 source ZIP hash discrepancy. PR #64 is a dated 2026-11-01 readiness audit, not current readiness. PR #65 preserves the historical candidate manifest and has stale body prose behind a superseding banner. PR #66/#68 establish Node >=22 and lockfile metadata. PR #67 records owner-approved manager read scope for all single-agency leads, without contact/task expansion. PR #69 serializes reassignment and interaction writes on the same lead row lock, denying stale former-owner writes. |
+| Acceptance | Static PR/commit/diff and current-main source/document comparison only. No tests, Actions, package installation, database, migrations, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, workflow, tests, PR, branch or ref was changed. |
+| Next action | Inspect PR #70 and the shared seven-parent merge commit `ea09a46df4c1984426d6d4fdcd8368dd6509b4b8`, then reconcile its sibling PRs #26, #43, #73, #127 and #129 by exact parent membership and changed paths. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Correction — PR #24 archive hygiene check (2026-12-24)
+
+The earlier PR #24 checkpoint marked `workflowNodeModulesPrune=false` and stated that node_modules pruning was absent from current main. That was an overly strict exact-step check. Full current `.github/workflows/key-os-source-tree-ci.yml` inspection shows the equivalent operation in the reproducible archive build:
+
+`find "$ROOT" -type d -name node_modules -prune -exec rm -rf {} +`
+
+The original PR #24 step placement/variable name is not byte-identical, but the archive-hygiene behavior is present in evolved current main. Correct interpretation: `workflowNodeModulesPruneExact=false`; `workflowNodeModulesPruneEquivalent=true`. Keep the workflow read-only and do not restore any temporary archive-rebuild helper. The inventory's supplementary PR #24 row 10 has been corrected accordingly.
