@@ -4801,3 +4801,42 @@ The current-main tree already contains a baseline calendar repository file, but 
 - #183 is 48/878 and #184 80/878 relative to current main; neither is a direct merge candidate. No Node, PostgreSQL, browser, Actions or runtime acceptance was run.
 - No PR, branch, ref, source file, SQL, manifest or configuration was changed.
 - **Next action:** inspect #186 shortlist-to-calendar handoff and #187 showing-feedback integration, then review #196 as a separate divergent candidate. Preserve the archive snapshot and keep AP-01 SQL deferred.
+
+
+## 13.6. Calendar/showing stack review — PR #186 and #187 (2026-12-24)
+
+**Comparison base:** exact current source baseline `dbbe1938e3a21dbb61559a634021ed834d1f3d60`. Later main commits in this session are documentation-only.
+
+### PR #186 — buyer shortlist to calendar handoff
+
+- Open / Draft; 5 commits, 3 files; head `9301f89eef353dff551d00b3d21f3901a85ebb04`; base is #184 head.
+- Compare current main...#186: **diverged, 85 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Adds a direct “Запланировать показ” action to shortlist entries, carrying the selected purchase lead/property into a prefilled calendar form. Failed submissions preserve the selection for retry; successful event creation clears it.
+- Explicitly does not change shortlist statuses, introduce a transition graph, reserve inventory, create a developer booking or enable reminders. Static source assertions only; Node, browser/E2E, PostgreSQL, CI and production acceptance were not run.
+- **Disposition:** **KEEP AS A SMALL STACKED UI SLICE / PROVENANCE; DO NOT MERGE INDEPENDENTLY.** Its functionality is carried forward by descendant #187. Preserve the retry-safe handoff and do not infer a shortlist status transition.
+
+### PR #187 — calendar-backed showing, feedback and next-task workflow
+
+- Open / Draft; 67 commits, 23 files; head `46ac0477d9e039ab09196a54566a116ea48d295a`; base is #186 head.
+- Compare current main...#187: **diverged, 152 ahead / 878 behind**, merge base `bc3a40db8b4572a26bc199c6ab3586837301e5d8`.
+- Current-main comparison confirms the feature is not integrated as an operational workflow:
+  - Local Admin `public/app.js`: main blob `6d307723` has no calendar view; #187 blob `e95ba169` adds it.
+  - Event Core `crm-http.mjs`: main blob `78342539` has no calendar/feedback routes; #187 blob `464cf050` adds them.
+  - Runtime `first-slice-crm-runtime.mjs`: main blob `c86e4663` does not compose the calendar repository; #187 blob `5eb613a3` does.
+  - Local Admin BFF `event-core-auth-proxy.mjs`: main blob `56fc3efc` lacks calendar routes; #187 blob `fdca2c62` includes the narrow proxy path.
+  - Active migration manifest: main blob `9656df2b` remains 001–025; #187 blob `b90bb7a7` adds 028/030/032/033/035. SQL 035 is absent from main.
+  - Main already has baseline calendar repository `da144e06` and showing-feedback repository `dc7856c7`; #187 changes these rather than introducing the domains from zero.
+- Candidate behavior includes shortlist-to-showing prefill, purchase-lead scope, canonical property availability, completion/held attendance requirements, overall buyer reaction plus atomic next task linked to the exact showing, and append-only per-property feedback history with correction reason/versioning.
+- Responsible-agent identity is enforced; manager can read agency feedback but cannot author/correct it. The calendar read model exposes the latest task tied to the exact showing. Held attendance/feedback are not a booking, reservation or commission event.
+- **Migration supersession:** #187's active candidate manifest and root SQL sequence are superseded by #204. #204 moves AP-01 SQL to `sql/deferred/ap01/`, uses attachment-first 028/029 numbering, keeps dependent migrations deferred and leaves active manifest 001–025. Do not copy #187's manifest activation into main.
+- Tests and PostgreSQL fixtures are authored/static-reviewed but not executed. Node, PostgreSQL migration/constraint acceptance, HTTP/BFF, browser walkthrough, Actions and production deployment are explicitly NOT RUN.
+- **Disposition:** **KEEP AS THE PRIMARY SHOWING-WORKFLOW DONOR, NOT AS AN ACCEPTED RELEASE.** Reconcile the current-main source deltas with #204's later migration/attachment corrections and #196's separate event-level behavior. Preserve no-reservation, no-reminder, no-workflow-outbox and no-shortlist-history boundaries; do not activate migration 035.
+
+### Relationship to #196 and the later AP-01 chain
+
+- #186 is the direct parent of #187; #187 is the feature base for #201/#202/#204.
+- #187 includes the prior #185 event-level feedback slice, but its body explicitly says #196 is a separate, divergent candidate and is not included.
+- #204 is a later schema/attachment reconciliation layer; it does not mean #187's HTTP/BFF/UI feature is merged or accepted in main.
+- No tests, Actions, PostgreSQL, migrations, runtime, browser, deployment, PR changes, branch changes or deletions were performed.
+
+**Next action:** inspect #196's unique event-level reaction/next-task delta and conflict surfaces against #187; then compare the remaining #201/#202/#204 files and all non-PR-head branch refs. Preserve the archive snapshot and keep AP-01 migrations deferred.
