@@ -20,9 +20,9 @@ The Twenty-derived CRM foundation is materially implemented at source level. KEY
 
 The core backend design is coherent and should be retained. No replacement subsystem or new entity is justified.
 
-**Previously identified UI completeness defect — now corrected in current source:** the original audit found a single-child root filter state that could discard sibling groups. A subsequent source recheck confirms the current object workspace uses `nestedFilterGroups[]` throughout saved-view restore/save, workspace snapshot/restore, editor rendering and sibling reordering. The regression test `crm-object-workspace-filter-tree.test.mjs` asserts full root-array round-trip and rejects the old single-child implementation. This closes the static source defect; browser acceptance remains unverified.
+**Previously identified UI completeness defect — corrected on the PR #151 candidate branch, NOT ported to current main:** the candidate branch uses `nestedFilterGroups[]` throughout saved-view restore/save, workspace snapshot/restore, editor rendering and sibling reordering. The regression test `crm-object-workspace-filter-tree.test.mjs` asserts full root-array round-trip. Current-main `apps/local-admin/public/app.js` does not contain this implementation; its matching source-contract test is present but mismatched. The current-main UI gap remains open; browser acceptance is unverified.
 
-**Verification boundary:** this is a static source review. GitHub Actions ran on the current PR #151 base and all three workflows failed; the same failures reproduce on stacked PR #152. Job-step responses contain no step data and log downloads return storage 404. The exact CI failure causes remain unknown. No passing unit, PostgreSQL, browser, migration or runtime execution is evidenced.
+**Verification boundary:** this is a static source review. Historical CI checks on the earlier PR #151 branch baseline and stacked PR #152 recorded three failures; job-step responses contained no step data and log downloads returned storage 404. These results are not a current workflow status for the final closed PR #151 head. The exact failure causes remain unknown. No passing unit, PostgreSQL, browser, migration or runtime execution is evidenced.
 
 ## 2. Source map
 
@@ -95,9 +95,9 @@ The principal is resolved from the trusted server session and authoritative user
 
 The named-action policy is deny-by-default and intentionally separates role capability from record/field scope. Repository-level SQL scope remains necessary; the named-action policy is not a replacement for it.
 
-## 4. Previously confirmed gap — resolved in current source
+## 4. Previously confirmed gap — resolved on PR #151 candidate branch only
 
-The original review found that the UI restored only `definition.filterGroups.groups[0]` and saved a single `nestedFilterGroup`. That finding is superseded by the current source:
+The original review found that the UI restored only `definition.filterGroups.groups[0]` and saved a single `nestedFilterGroup`. The PR #151 candidate branch addresses this, but current-main source recheck shows that the change is not ported to main:
 
 - workspace state uses `nestedFilterGroups[]`;
 - `applySavedCrmObjectView` restores the complete `definition.filterGroups.groups` array;
@@ -106,7 +106,7 @@ The original review found that the UI restored only `definition.filterGroups.gro
 - editor rendering and reorder operations address root siblings by index;
 - `crm-object-workspace-filter-tree.test.mjs` asserts these behaviors and explicitly rejects the old one-child implementation.
 
-**Disposition:** no additional filter engine or rewrite is needed. Retain the current implementation and close this finding after the unit test and browser round-trip pass. The test is source-present, not yet runtime-verified.
+**Disposition:** retain the candidate implementation as donor work. Current main still needs the full root-array UI implementation ported and reconciled with its source-contract test; do not close the main UI finding until source, unit test and browser round-trip agree.
 
 ## 5. Boundaries / decisions to record
 
