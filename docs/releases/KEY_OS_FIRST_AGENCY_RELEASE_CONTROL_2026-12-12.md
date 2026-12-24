@@ -3868,3 +3868,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Updated inventory | §13.1G149; Release Control remains authoritative. |
 | Next action | Continue §3C with the remaining `docs/architecture/` documents and then `docs/audits/`; inspect each cluster's current-main addenda and reconcile only demonstrably stale present-tense claims. |
 | Explicitly not authorized | No workflow activation/dispatch, handler registration, DDL, migrations, tests/Actions, runtime/database/deployment, policy/permission changes, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (G150: object-capability, canonical data and lead/contact architecture docs reconciled for §3C)
+
+| Field | Current record |
+|---|---|
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G150: reviewed object-capability registry, saved-view/query contracts, unified object/view architecture, canonical data model, contact identity review, lead assignment/schema, and buyer request data contract documents against current-main catalog and implementation addenda. |
+| Object capability cluster | Registry v1/v2 and source reconciliation remain non-authoritative metadata/parity designs. They do not drive HTTP allowlists, permission checks, Local Admin, saved-view validation or command dispatch. Contact generic routes and broad manager contact access remain unmounted/unapproved; manager contact PII and lead-relation note projections remain a policy gate. Saved-view/query architecture remains a design proposal; no migration or persisted JSON rewrite authorized. Keep all documents. |
+| Canonical data model | The 2026-10-31 document remains a target schema draft, not current active schema. Added a current status note distinguishing repository PUBLIC from product INTERNAL_PRODUCT / NOT_PRODUCTION_READY and pointing to active manifest 001–025 plus current Catalog/Manifest/RC. Commit `eaf8d453926f81f1a8ef89d25cb79e0b21542e8c`; fetched back and verified. |
+| Contact identity | G131 current-main reconciliation remains controlling: partial/inconsistent behavior across provider ingress and manual purchase intake; isolated contact-identity spike is not canonical. Added a clear current repository/product status clarification without changing the owner-approved manual-review invariant or authorizing schema/backfill/cutover. Commit `97b243eb14e2b8e5eb5a59927c159b1cd375035a`; fetched back and verified. |
+| Lead assignment | Migration 017 is active in source manifest; current assignment repository is composed and route/BFF path exists. This does not prove runtime/PostgreSQL/security acceptance. Legacy `responsible_id` remains preserved pending external consumer verification Issue #45. No additional change required. |
+| Buyer request | Owner-confirmed business boundary is purchase-only/new-build developer inventory; exact schema/API/UI, permissions, provider mapping, migration and acceptance remain gated. Added current PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY clarification; no feature approval implied. Commit `0f3ebd873bcfea9a0495aeba00833d2b996371fc`; fetched back and verified. |
+| Disposition | UPDATE three docs for current status clarity; KEEP all reviewed object capability, saved-view, lead assignment, schema and identity designs as historical/specification/provenance artifacts. No business rule, role, permission, field projection, query, route, schema, migration, runtime or data changed. No tests/Actions/DB/browser/deployment run. |
+| Updated inventory | §13.1G150; Release Control remains authoritative. |
+| Next action | Continue §3C with remaining architecture domains (finance, files/attachments, marketing attribution, real-estate/deal/showing contracts, import donor artifacts and long-range WP drafts), then reconcile the audit directory. |
+| Explicitly not authorized | No feature expansion, contact identity cutover, permission changes, DDL, migrations, tests/Actions, runtime/database/deployment, PR/branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
