@@ -2034,3 +2034,18 @@ Current-main composition was checked after §13.1G8: `deal-lifecycle-repository.
 | Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
 | Next action | Continue with PR #58, then proceed ascending through subsequent PRs. |
 | Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
+
+### Authoritative session checkpoint — 2026-12-24 (PR #58 complete: 1/1 commit)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory/reconciliation against current main; merged PR #58 historical Node matrix CI result. |
+| State | ACTIVE |
+| Main SHA before this documentation update | `622885b705362d71271454693ba4d739213f32a5`. |
+| Completed | Added §13.1G16 to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying the sole PR #58 commit and its one-file documentation diff. |
+| PR #58 | MERGED 2026-10-31 at `bc89a8eb4ca693fc1c2ecc1027bc9ccd35ac952c`; one single-parent commit; one changed path; merge commit is an ancestor of current main. |
+| Historical evidence | PR #58 recorded CI run `41245380978` as SUCCESS, 12/12 jobs. Current `REPOSITORY_STATUS.md` has later CI evidence and remains authoritative; the old run is retained only in inventory. |
+| Acceptance | Static PR/Compare API, merge ancestry and current-main documentation/workflow inspection only. No tests, Actions, package installation, database, migration, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, runtime configuration, tests, workflow, archive, PR, branch or ref was changed. |
+| Next action | Continue with PR #59, then proceed ascending through subsequent PRs. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
