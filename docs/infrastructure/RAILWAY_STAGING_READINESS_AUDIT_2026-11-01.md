@@ -157,3 +157,29 @@ The original 2026-11-01 audit remains a historical snapshot of the earlier sourc
 - PR #165 added exact decimal-string Finance repository input validation and an isolated RUB BigInt primitive; the CFO kernel/adapters/snapshot/UI remain on the old numeric contract.
 
 These are source-presence facts, not runtime acceptance. GitHub Actions monthly quota is exhausted; no CI success or local Node/PostgreSQL/browser test execution is claimed. Production secrets/key management, deployment-image compatibility, PostgreSQL 16 migration acceptance, backup/restore validation, and staging security review remain open. Railway is still only a provider candidate; this addendum does not authorize creating a deployment or using real personal/customer data.
+
+
+## Current-main runtime reconciliation — 2026-12-24
+
+This section supersedes conflicting 2026-11-01 and 2026-12-13 source-state statements above. The original audit remains historical evidence for the earlier repository baseline.
+
+### Current source composition
+
+- Event Core `server.mjs` now composes employee password-login runtime and first-slice CRM runtime, then supplies login, deferred-MFA and CRM handlers to `createKeyHttpServer()`. CRM/auth are therefore mounted at source level; the old claim that the active entrypoint is ingress-only is obsolete.
+- Current first-slice MFA is deferred for all roles. The mounted MFA seam returns `404 mfa_deferred`; this is not the manager/admin MFA control described in the original audit.
+- Local Admin has an optional `EVENT_CORE_AUTH` mode with a same-origin BFF, but remains loopback-only. It defaults to `LOCAL_DEMO_ONLY` when Event Core URL/Origin are not configured. This is not a public cloud client topology.
+- Event Core defaults to `127.0.0.1`; its configured host is still constrained by runtime safety checks. Do not infer that setting a public bind address alone creates an accepted deployment boundary.
+- The Event Core `/health` route returns a basic `{ok:true}` response. It does not establish database readiness or dependency health. A distinct readiness contract and operational probe remain unaccepted.
+- The entrypoint closes the HTTP server and PostgreSQL pool on SIGTERM/SIGINT, but the inspected code does not establish a bounded shutdown deadline, supervisor policy, restart behavior, worker/scheduler recovery or missed-job reconciliation.
+- Package scripts expose Event Core `start`, unit tests, PostgreSQL acceptance, migration runner, migration acceptance and local manager bootstrap. These scripts do not prove that migrations have been safely accepted or that a production supervisor/worker deployment exists.
+- The inspected server uses console startup/error output; this is not a structured, redacted operational logging, metrics, tracing or alerting system. Request IDs are generated for handlers but no complete observability pipeline is established.
+
+### Current blocking status
+
+1. **Authentication/authorization:** password login and CRM source wiring exist; MFA is deferred. Full runtime/browser security acceptance, logout wiring, trusted proxy model, production secrets and exact Origin/TLS deployment contract remain open.
+2. **Migration:** an Event Core manifest-backed runner now exists in source, but AP-01 remains blocked pending migration ID/dependency reconciliation, owner decisions, database-role separation and PostgreSQL 16 fresh/upgrade acceptance. The old statement that no runner exists is superseded; no runner execution is authorized by this addendum.
+3. **Storage:** S3 storage factory is not instantiated by current Event Core server composition and required AWS SDK dependencies are absent from current package metadata. Production file storage remains unavailable.
+4. **Operations:** backup/restore, independent export, tested RPO/RTO, structured logs/metrics/alerts, readiness/liveness, incident response, access review and supervised recovery remain unverified.
+5. **Hosting:** Railway remains a preferred candidate only for a future synthetic-data staging environment. No Railway project/resource, service, database, bucket, secrets, production topology or real-data processing is approved or evidenced.
+
+**Current decision remains unchanged:** do not deploy either current entrypoint as a production service. This addendum is a source-state correction, not a deployment authorization or acceptance result. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
