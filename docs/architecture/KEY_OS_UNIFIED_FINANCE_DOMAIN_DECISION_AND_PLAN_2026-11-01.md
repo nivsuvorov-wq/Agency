@@ -282,3 +282,19 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 6. Провести сверку обезличенного набора; реальные данные и production deployment требуют отдельного решения владельца.
 
 Параллельно вести отдельную финансовую модель агентства для планирования и сценариев. Она не заменяет CFO фактический учёт; спецификация — [AGENCY_FINANCIAL_MODEL_SPEC.md](../finance/AGENCY_FINANCIAL_MODEL_SPEC.md).
+
+
+## Current-main finance wiring and release-status correction — 2026-12-24
+
+This document remains an owner-approved architectural direction and historical implementation plan, not a current work queue or release authorization. Its original `INTERNAL_ONLY` label is historical; current repository visibility is `PUBLIC`, while the product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+Current-main source/wiring boundary rechecked against exact files:
+
+- Event Core `server.mjs` blob `92da6c7c5535bd75a90c0d3ae30365bcc936d84a` composes employee login and the first-slice CRM runtime. The runtime `first-slice-crm-runtime.mjs` blob `c86e4663618bb48519ed4fb0397c5236093d2d3e` does not instantiate Finance repository/read-model modules.
+- Event Core `crm-http.mjs` blob `78342539c6dfb989189b54251260a24f052ea433` has no Finance route family. Local Admin BFF `event-core-auth-proxy.mjs` blob `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da` has no Finance allowlist entries; Local Admin `server.mjs` blob `c8ed169b618a1cb29562671b5e221e1fff5419f5` and `public/app.js` blob `6d307723149e45587b94b9a38478612254d819e3` do not expose a Finance workspace.
+- Finance schema/repository/read-model primitives remain in the source tree, but they are not mounted into the current first-slice application. The root CFO Cockpit remains a separate local UI/kernel/adapters/snapshot prototype and is not connected to the Event Core ledger.
+- The finance UI/BFF/Event Core audit, cross-module source-wiring audit, financial source-to-API map and journal API contract each contain a 2026-12-24 current-main correction. Their branch-level Finance route/UI tables are historical candidate evidence, not current-main API availability.
+- `CFO_COCKPIT_DATA_CONTRACT.md` §9 confirms that the current adapter/kernel path converts amounts to JavaScript `Number`; the isolated decimal-string primitive is not wired into that path. Do not connect NUMERIC ledger values to this Number-based prototype.
+- The owner-approved `AGENT_COMPENSATION_POLICY.md` remains a commercial policy requiring legal/contract review; its monthly actual-cash basis, guarantee offset, and payout timing do not constitute an implemented or accepted payroll/payout workflow. `MINIMUM_DEAL_AND_CASH_REGISTER_SPEC.md` remains an unapproved operating-standard proposal.
+
+**Current disposition:** preserve the unified CRM + Finance architecture decision, but classify Finance Core as **SOURCE + SCHEMA PRIMITIVES / NOT MOUNTED**, CFO Cockpit as **ISOLATED / NOT LEDGER-CONNECTED**, and agent compensation/payout as **POLICY / NOT OPERATIONAL**. No Finance route, BFF, UI, repository composition, SQL, migration, ledger, financial data, test, Actions, runtime, browser or deployment was changed or executed. The active Release Control alone determines whether and when Finance integration work is authorized.
