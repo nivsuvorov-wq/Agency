@@ -4536,7 +4536,7 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 
 - clamav-scanner.mjs, attachment-content-validator.mjs, attachment-scanner-runtime.mjs, attachment-scan-recovery.mjs, attachment-storage-runtime.mjs, s3-compatible-attachment-storage.mjs and crm-attachment-repository.mjs are present.
 - The scanner client uses clamd INSTREAM and computes SHA-256. Content validation checks actual file signatures, filename/MIME agreement and OOXML ZIP structure with entry/expanded-size limits. The repository currently buffers a bounded object (maximum 50 MiB) for validation before passing the bytes to the scanner; this is bounded and diskless, but not a direct S3-to-ClamAV stream.
-- Stale-scan recovery source exists, but the active server/background-worker composition does not instantiate the attachment repository or recovery worker.
+- Current-main background-worker.mjs imports createAttachmentScanRecovery and periodically invokes recoverStaleScans. Recovery is source-wired to the standalone worker entrypoint; server.mjs does not launch that worker, package.json has no worker script, and no deployment/process-manager configuration or running worker was verified. Status: RECOVERY SOURCE-WIRED / WORKER LAUNCH NOT VERIFIED.
 - server.mjs only composes createFirstSliceCrmRuntime({ pool, authRuntime }); first-slice-crm-runtime.mjs has no attachment composition. crm-http.mjs has no attachment routes; Local Admin event-core-auth-proxy.mjs and app.js have no attachment endpoints or upload/list/download/review controls.
 - Migration 034 and migrations 058/059 are preserved under sql/deferred/pr151/. Active migration manifest remains limited to migrations 001–025.
 - Current-main package.json and package-lock.json contain only pg and argon2 at the root. attachment-storage-runtime.mjs dynamically imports @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner. Those packages are not declared/locked in current main; storage activation therefore requires dependency and lockfile repair as well as runtime composition.
@@ -4675,3 +4675,36 @@ Unique finding preserved in §13.1EQ: current-main Event Core `server.mjs` still
 **Batch result:** positions 501–510 classified. Preserve scanner/storage/repository candidate work and tests; merge duplicate audit/roadmap records; postpone migration 058; keep position 510 as incomplete wiring, not acceptance. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 511–520 from Compare API page 52.
+
+
+### 13.1EU — Scanner concurrency policy and actual-content/OOXML validation (global PR #151 positions 531–540)
+
+**Scope:** Compare API page 9, base 27124329e1b2cd1e0f994f1a0991fbcebb117a45, PR #151 HEAD 1fa2084685d6b5cb7eb2436139e1cf3542be9880. Ten consecutive single-parent commits. Current main baseline is refreshed at write time.
+
+| Position | Commit | Purpose | Current-main disposition |
+|---:|---|---|---|
+| 531 | 1b928f0097d43bdf24f222dc9698a23e9aac3738 | Adds configurable ClamAV scan concurrency to the branch server wiring, defaulting to two. | NOT PORTED AS CONFIGURATION — current-main scanner factory and scanner enforce a fixed one-scan process cap; no CLAMAV_MAX_CONCURRENT_SCANS environment setting or server injection exists. Keep the more conservative current-main cap; do not copy the branch's default-two setting without a capacity decision. |
+| 532 | e3135e9ac7c8ea41767593d31182d38b1bcd798b | Documents the branch concurrency environment variable. | NOT PORTED / SUPERSEDED BY CURRENT CONTRACT — current-main .env.example has no attachment scanner variables; docs/CLAMAV_ATTACHMENT_SCANNING.md describes one pipeline per process. |
+| 533 | 22587d476e2698d0260620ebe4d5a01c18ccb517 | Documents scanner concurrency operations and limits. | KEEP WITH HISTORICAL QUALIFICATION — the later single-scan policy supersedes this branch note's default-two setting. Retain the operational principles, not the old numeric default. |
+| 534 | 62f45f04dbb1071b10a4f965b8a72e8a14b4df5a | Adds a ClamAV concurrency test. | TEST PRESENT / NOT_RUN — current-main clamav-scanner.test.mjs includes the concurrency guard test. |
+| 535 | c3677b01fa979faf3a327dc6519b50bdde1eb984 | Corrects the ClamAV fixture's null terminator. | TEST PRESENT / NOT_RUN — current-main scanner test uses the corrected response fixture. |
+| 536 | 7087aa02318f82b1c52e4911a32f02e854fd865f | Records concurrency and PostgreSQL acceptance in the donor roadmap. | KEEP WITH STATUS-DRIFT FLAG — current-main roadmap §6K records default-two concurrency and says PostgreSQL scan acceptance was added; current-main scanner uses one, and current tests/postgres-acceptance.mjs does not contain the attachment scan-state acceptance block. |
+| 537 | 41bd7bedc3436980bc53fa4060477d21d4f8b074 | Adds actual file-content and OOXML structure validation. | SOURCE PRESENT — current-main attachment-content-validator.mjs checks allowed signatures, filename/MIME agreement, ZIP/OOXML structure, CRCs, paths, expansion and size limits. It is not PDF/image active-content sanitization or authenticity verification. |
+| 538 | 74b71559143ec0df56649a1d902ec78ea109182b | Integrates content validation before malware scanning in the attachment repository. | SOURCE PRESENT / NOT MOUNTED — current-main crm-attachment-repository.mjs buffers a bounded object, validates content, then scans the same bytes and compares byte count/SHA-256 before promotion. No active attachment HTTP route invokes it. |
+| 539 | ff0ae1e184bdb2b923f0392cbacca9c6fdcff6c8 | Adds MIME and OOXML validation tests. | TEST PRESENT / NOT_RUN — current-main attachment-content-validator.test.mjs covers supported file signatures and malformed/unsafe OOXML cases. |
+| 540 | 5e71e7bcf8468609ff1449a1fb8f1d8c3d343236 | Corrects content-validator fixture byte count and removes an unused malicious fixture. | TEST PRESENT / NOT_RUN — current-main validator test contains the corrected byte-length assertion and cleaned fixture. |
+
+**Current-main source and worker reconciliation:**
+
+- Current-main clamav-scanner.mjs enforces maxConcurrentScans=1; attachment-scanner-runtime.mjs also passes 1. The branch's configurable default-two policy and CLAMAV_MAX_CONCURRENT_SCANS setting are not part of current main.
+- Current-main attachment-content-validator.mjs and its tests are present. crm-attachment-repository.mjs calls collectAttachmentStream with a 50 MiB cap, validates actual bytes and filename/MIME, validates DOCX/XLSX ZIP structure, then passes the same bounded bytes to ClamAV and compares SHA-256/byte count before promotion. This is diskless and bounded, but not direct S3-to-ClamAV streaming.
+- **Correction to §13.1ER:** current-main background-worker.mjs does import createAttachmentScanRecovery and periodically calls recoverStaleScans using KEY_ATTACHMENT_RECOVERY_INTERVAL_MS and KEY_ATTACHMENT_SCAN_STALE_AFTER_SECONDS. The recovery is wired into the standalone worker entrypoint. However, server.mjs does not launch that worker, package.json has no worker script, and no deployment/process-manager configuration or running worker was verified. The accurate status is RECOVERY SOURCE-WIRED / WORKER LAUNCH NOT VERIFIED, not “recovery absent from worker source.”
+- Current-main tests/postgres-acceptance.mjs still has no attachmentScanSchema/assertAttachmentScanGate block. The source-contract test and unit tests do not replace PostgreSQL acceptance. Migration 058 remains deferred.
+- Current-main docs/CLAMAV_ATTACHMENT_SCANNING.md states one scan pipeline per process, which matches current source. Its application-configuration section still names CLAMAV_HOST/PORT/TIMEOUT, while the unmounted scanner factory expects KEY_ATTACHMENT_CLAMAV_HOST/PORT/TIMEOUT_MS; reconcile the names before any future activation.
+- The donor roadmap §6K/§6L contains branch-derived statements about default-two concurrency and PostgreSQL scan acceptance. These must be corrected to the current-main one-scan policy and absent PostgreSQL acceptance before those sections are treated as current implementation status.
+- The current server/runtime still does not compose S3/scanner/attachment repository or expose attachment routes/BFF/UI. S3 dependencies and providers remain unavailable; migration 058 is deferred.
+- No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
+
+**Batch result:** retain the current-main one-scan safety cap, ClamAV hardening, content validator and associated unrun unit/source tests. Do not port the branch's default-two environment setting. Correct §13.1ER's recovery description to reflect the standalone worker entrypoint; worker launch remains unverified. Keep migration 058 deferred and attachment endpoints unavailable.
+
+**Next chronological action:** classify global PR #151 commit positions 541–550 from Compare API page 10.
