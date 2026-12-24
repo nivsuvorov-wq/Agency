@@ -254,3 +254,22 @@ This section supersedes earlier branch-era capability rows and route assertions 
 The financial source-to-API map and journal API contract have current-main addenda identifying their endpoint lists and WP-0.4cb/cc implementation records as historical candidate-branch provenance, not current-main availability. The management analytics and marketing attribution documents are design-only. Do not revive a stale route list or integrate a parallel CFO ledger from those documents.
 
 **No new policy is approved.** Commission recognition event, agent-month close, payout allocation, campaign attribution, ROMI denominator/cost scope, FX, bank provenance and target/KPI governance require explicit owner decisions. No financial operation, schema, migration, API, UI, target, scoring rule, test, Actions, runtime, browser or deployment was changed or executed.
+
+## Current-main notification capability correction — 2026-12-24
+
+This correction supersedes the initial CRM-11 and OPS-01 status rows above wherever they imply a current first-slice inbox or accepted reminder delivery.
+
+| Capability | Current-main status | Evidence / boundary |
+|---|---|---|
+| CRM-11 Notifications and reminder delivery | **SOURCE PRESENT / NOT COMPOSED / NOT ROUTED / NOT ACCEPTED** | `crm-notification-repository.mjs` and `meeting-reminder-handler.mjs` exist, but current first-slice runtime does not inject the notification repository; CRM HTTP and Local Admin BFF expose no notification route; current UI has no notification caller. Calendar/reminder schema is outside active manifest 001–025. |
+| OPS-01 Calendar reminders and background jobs | **QUEUE + WORKER SOURCE PRESENT / CALENDAR PRODUCER NOT MOUNTED / NOT DEPLOYED** | Worker allowlists `calendar.meeting_reminder.v1`, but calendar repository/routes are not composed in the current first slice; reminder schema migration is absent/deferred. No process supervisor, health/readiness, metrics/alerting or deployment acceptance. |
+| OPS-03 Outbox dispatch and event delivery | **OUTBOX PRIMITIVES + SELECTED PRODUCERS / NO ACTIVE DISPATCHER** | Existing correction remains: `enqueuePending()` has no active runtime dispatcher caller; outbox rows do not autonomously become queue jobs. |
+
+### Notification and reminder semantics
+
+- The notification repository is a derived in-app inbox read model, not an external messaging service. It combines source facts and per-actor read receipts; its source does not establish a mounted HTTP/UI surface.
+- The meeting reminder handler conditionally inserts an in-app notification row after re-reading event version and attendee state. It does not deliver email, push, SMS or messenger messages.
+- Current `crm-calendar-event-repository.mjs` contains queue enqueue code but is not constructed by current `first-slice-crm-runtime.mjs`; calendar routes are absent from current `crm-http.mjs` and BFF. The repository does not implement the previously proposed `scheduleReminders` constructor option.
+- The active migration manifest remains 001–025. Calendar and reminder schema is deferred; the historical `036_calendar_reminder_notifications.sql` path is not present on current main.
+
+**Disposition:** preserve notification, reminder and queue code as source provenance; do not mark CRM-11 or OPS-01 operational, do not expose historical notification routes, and do not infer external delivery. Static inspection only; no tests, Actions, database, migration, worker, scheduler, browser, provider or deployment was run.
