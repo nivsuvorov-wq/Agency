@@ -445,3 +445,20 @@ All 17 currently live non-backup unassociated refs now have a semantic dispositi
 - Declared base/head comparisons for the stacked open PRs remain ahead-only at their recorded PR base snapshots: #181 25, #182 10, #183 7, #184 32, #186 5, #187 67, #196 12, #201 4, #202 5, #204 63 commits ahead respectively, zero behind. These are dependency-relative snapshots; do not compare them as if each were based directly on main.
 
 **Disposition:** KEEP all 233 refs and all open PRs. No branch deletion, force-push, base refresh, PR edit/close/merge or code change was performed. Historical branch comparison tables above remain dated snapshots; this section is the current 2026-12-24 live refresh. Static GitHub metadata only; no tests, Actions, runtime, database or deployment.
+
+
+## Live ref/PR refresh — 2026-12-24 (G175)
+
+Exact current-main comparison baseline: bbb20b86db5649615782f5f117d944ff26fc7e5e. Paginated API refresh: 233 unique branch refs; 199 unique PR records; 13 open (all Draft), 139 merged, 47 closed-unmerged. The 22 backup refs still resolve to 21 unique commit SHAs.
+
+Main-based open Draft PRs are all divergent from current main:
+
+| PR | Head | Ahead | Behind | Current base |
+|---|---|---:|---:|---|
+| #180 | fix/sparse-migration-version-ledger | 6 | 1664 | main |
+| #192 | fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14 | 5 | 1664 | main |
+| #209 | fix/rc03-lead-read-action-enforcement-v2-2026-12-14 | 9 | 1430 | main |
+
+Declared-base comparison for the other stacked open Draft PRs remains ahead-only except #196. PRs #181, #182, #183, #184, #186, #187, #201, #202 and #204 are ahead of their current declared base tips with 0 behind (ahead counts respectively 25, 10, 7, 32, 5, 67, 4, 5, 63). PR #196 head remains 12 ahead / 0 behind its PR-declared base SHA 5f0a11e7982396900639e705b3b7581c93ce03bf, but that base branch has since advanced: relative to the current branch tip feat/showing-feedback-runtime-http-ui it is 12 ahead / 64 behind. Treat #196 as stale against its moving dependency base; do not merge it as a clean stack layer.
+
+All 13 open PRs remain Draft. Counts are metadata, not acceptance. No PR, branch, ref, merge, close, force-push, deletion, base update or rebase was performed. Reconcile dependencies and exact current-main diff before any future review.
