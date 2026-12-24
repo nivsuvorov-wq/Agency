@@ -8882,3 +8882,31 @@ Static package/source/config/document inspection only. No Node process, test, bu
 - Updated employee-auth status, native-auth decision, identity/session contract, implementation catalog, source manifest, Local Admin README/manifest and runtime config to distinguish owner-approved model from unmounted lifecycle modules.
 - No source, SQL, migration, route, permission, credential, email relay, KMS, secret, provider, PR, branch, ref or production resource was changed. No tests, Actions, runtime, browser, PostgreSQL, migration, bootstrap, email, KMS, secret rotation, backup/restore or deployment was run.
 - Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains **DEFERRED BY OWNER**.
+
+
+## 13.1G105. Operational ownership, audit access and database privilege boundary — current-main reconciliation (2026-12-24)
+
+**Scope:** reconcile operational role assignment, incident/break-glass authority, current HTTP health/request correlation, audit-ledger read boundary and database-role separation evidence. Static GitHub source/document review only; no external operational register or database was accessed.
+
+| Area | Verified evidence | Disposition |
+|---|---|---|
+| Operational role assignment | DR Runbook v1 names role types (incident commander, infrastructure operator, application verifier, communications owner) and directs names/contacts to a protected operational register outside the repository. The runbook and Infrastructure Design state that no accountable service owner/on-call roster has been selected or provisioned. | **ROLE MODEL ONLY / OWNER GAP** — no person, escalation contact, rota or 24/7 coverage inferred. The external protected register was not accessed. |
+| Incident and break-glass authority | DR runbook and identity/session contract leave severity authority, security escalation, credential compromise, emergency access/revocation and post-use review as gates. No break-glass procedure or privilege path is approved. | **POLICY_DECISION_REQUIRED** — no emergency access, account or privilege changes. |
+| HTTP health endpoint | Current `http-server.mjs` exposes `GET /health` returning static `{ok:true}`. It does not test PostgreSQL connectivity, CRM readiness, migration compatibility, queue health or dependency availability. | **STATIC LIVENESS RESPONSE ONLY** — not readiness, deep health or proof of service availability. |
+| Request correlation and logs | HTTP server creates request IDs for login, MFA and CRM handler contexts and passes them into those handlers. The reviewed server does not establish a central structured request log, metrics exporter or alert-delivery integration; worker/scheduler log selected lifecycle/poll events to stdout/stderr. | **PARTIAL SOURCE SIGNALS** — request IDs and basic process messages are not an observability/alerting system. |
+| Audit ledger write controls | Active migrations 005 and 006 create `key_audit_events` and reject UPDATE/DELETE/TRUNCATE through triggers. Migration 005 explicitly says it changes no production application grants; migration 006 explicitly warns that table owners/superusers can alter or disable triggers and that triggers do not replace role grants, monitoring, retention or backups. | **APPEND-ONLY SOURCE GUARD ONLY** — privileged DB operators remain outside this protection boundary. |
+| Audit read/export | Inventory §13.1G100 and the current first-slice route surface confirm no audit reader/export route. Write-side event creation does not grant read permission. | **DENY BY DEFAULT / NOT EXPOSED** — no new route or permission inferred. |
+| Runtime/migration DB roles | `.env.example` shows placeholder `key_runtime` and separate `key_migrator` connection strings. AP-01 role-separation proposal requires effective membership/grant probes, non-owner runtime role, migration-only DDL and explicit denials for protected-table mutation. The proposal is not an applied grant set or executed privilege proof; migration 005 itself states that no production application grants are changed. | **CONTRACT / PLACEHOLDER ONLY; NOT VERIFIED** — no database credentials were used, no grants were inspected, and no privilege probe was run. |
+| Access review | No approved periodic access-review cadence, reviewer/approver assignment, evidence register or revocation SLA is established in the reviewed current-main documents. | **OWNER / OPERATIONS GAP** — do not invent cadence, reviewer or revocation policy. |
+
+### Cross-document consistency
+
+- The DR runbook, Infrastructure Design v1, runtime configuration contract, AP-01 role-separation proposal, relational-integrity review and §13.1G100 audit-read reconciliation agree that operational ownership, effective DB grants, audit read/export, retention, backup/restore and break-glass are not accepted.
+- The `/health` response is narrower than a readiness check; no reviewed document should describe it as proof of DB or full application health.
+- Historical Master Capability Register rows remain reference-only and do not override the current source, Release Control or later reconciliations.
+
+### Acceptance boundary and decision
+
+Static inspection of `server.mjs`, `http-server.mjs`, migrations 005/006, `.env.example`, AP-01 role proposal and current operational documents only. No database connection, role/grant query, health request, process start, test, Actions, runtime, browser, migration, secret access, external operational register access or deployment was performed. No source, SQL, manifest, credential, policy, route, permission, PR, branch, ref or data was changed; no object was deleted.
+
+**Disposition:** KEEP existing append-only audit controls and current deny-by-default audit-read boundary; **DEFER** audit reader/export, production DB-role grants, periodic access review, break-glass and operational owner/on-call assignment until explicit owner policy and verifiable operational controls exist. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; §3C remains ACTIVE / NOT COMPLETE; RC-0.3 remains **DEFERRED BY OWNER**.
