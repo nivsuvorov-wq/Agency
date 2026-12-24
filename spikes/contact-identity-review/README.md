@@ -38,3 +38,8 @@ KEY_OS_TEST_DATABASE_URL=postgres://... KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 npm run
 ```
 
 PostgreSQL acceptance refuses to run without an explicit disposable database URL and destructive-test opt-in.
+
+
+## Current repository and canonical-main boundary — 2026-12-24 (G161)
+
+The INTERNAL_ONLY label above describes this isolated technical proof's purpose and lack of production approval; it does not describe repository visibility. The repository is PUBLIC and the product is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. This package remains a standalone spike and is not composed into the canonical CRM runtime. Its test normalizer, contact-point schema and migration/cutover proposal are not approved production contracts. Current contact identity behavior and the split-writer inconsistency must be read from the Main Implementation Catalog and Release Control; no production migration, index retirement, merge, route or data backfill is authorized. Keep this package and its tests as provenance; do not execute against real client data.
