@@ -53,7 +53,7 @@
   "capabilities": [
     {
       "id": "auth_sessions",
-      "status": "LOGIN_AND_CRM_SOURCE_MOUNTED; MFA_DEFERRED; LOGOUT_AND_SESSION_RESTORE_NOT_WIRED; RUNTIME_NOT_ACCEPTED",
+      "status": "LOGIN_AND_CRM_SOURCE_MOUNTED; CREDENTIAL_PROVISIONING_ACTIVATION_RESET_NOT_WIRED; MFA_DEFERRED; LOGOUT_AND_SESSION_RESTORE_NOT_WIRED; RUNTIME_NOT_ACCEPTED",
       "catalog_section": "§4.1",
       "evidence_register": {
         "acceptance_scope": "Gate A matrix; A-01 through auth/session checks",
@@ -107,14 +107,18 @@
         "next_blocker": "Exact-SHA runtime, DB migration, browser and security acceptance; CI is owner-locked.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       },
-      "evidence_status": "LOGIN_CRM_SOURCE_MOUNTED; LOGOUT_MODULE_ISOLATED; CSRF_RESTORE_ABSENT; ACCEPTANCE NOT UPGRADED",
+      "evidence_status": "LOGIN_CRM_SOURCE_MOUNTED; CREDENTIAL_LIFECYCLE_MODULES_ISOLATED; EMAIL_RELAY_UNCONFIGURED; LOGOUT_MODULE_ISOLATED; CSRF_RESTORE_ABSENT; ACCEPTANCE NOT UPGRADED",
       "wiring_notes": [
         "employee-logout-http.mjs and its unit test are source-present but are not constructed by employee-login-runtime.mjs, imported/passed by server.mjs, or dispatched by http-server.mjs.",
         "Local Admin AUTH_ROUTES only allows POST /api/auth/login; Local Admin server and auth UI expose no logout route/control.",
         "CSRF token is held in auth-ui.js module memory only; no __Host-key_os_csrf cookie or hard-reload rehydration path exists in current main.",
-        "Session store exposes revokeCurrentSession and rotateSession primitives; revokeAllSessions requires an authorization callback not supplied by current runtime."
+        "Session store exposes revokeCurrentSession and rotateSession primitives; revokeAllSessions requires an authorization callback not supplied by current runtime.",
+        "employee-credential-runtime.mjs, employee-provision-http.mjs, employee-credential-issue-http.mjs and employee-credential-public-http.mjs are source-present with tests but are not imported/composed by active server.mjs or dispatched by http-server.mjs.",
+        "Local Admin BFF/UI has no employee-management panel, credential issue, activation or reset routes. AUTH_ROUTES only exposes POST /api/auth/login.",
+        "Credential issue/delivery requires AUTH_CREDENTIAL_MAIL_RELAY_URL, AUTH_CREDENTIAL_MAIL_RELAY_TOKEN and AUTH_PUBLIC_APP_ORIGIN; no relay is provisioned. Public completion requires a mandatory rate-limit dependency and is not mounted.",
+        "Migration 014 is present in the active manifest but unapplied/unaccepted; first-manager bootstrap is local-only and was not executed."
       ],
-      "next_blocker": "Complete owner-authorized logout and safe CSRF/session restoration wiring, then exact-SHA HTTP/browser/PostgreSQL/security acceptance. CI remains owner-locked; no test execution is implied."
+      "next_blocker": "Complete owner-authorized provisioning, one-time activation/reset delivery, logout and CSRF/session restoration wiring; provision/approve relay and account lifecycle; then exact-SHA HTTP/browser/PostgreSQL/security acceptance. CI remains owner-locked."
     },
     {
       "id": "crm_leads_tasks_assignment_interactions",
