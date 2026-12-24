@@ -2643,3 +2643,20 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static GitHub source/document inspection only. No tests, Actions, package installation, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment. No source, SQL, manifest, workflow, PR, branch or ref changed. |
 | Next action | Continue §3C documentation/configuration inventory with the next unreviewed security/architecture evidence cluster. |
 | Explicitly not authorized | No test/Actions execution, package installation, runtime/browser/database/migration/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER**; this entry does not reactivate it. |
+
+
+### Authoritative session checkpoint — 2026-12-24 (native field and negative-test evidence reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — repository-wide file/document/configuration inventory against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G91: rechecked native field classification, task response projections, named lead-read actions and existing negative-test source. |
+| Lead read finding | `authz.mjs` defines `lead.read.assigned` / `lead.read.agency`; current `crm-http.mjs` GET leads branch does not invoke `authorizeAction` for either key. It delegates by role to SQL-scoped repository methods. This is a D-05 consistency and test gap, not evidence of cross-agent disclosure. Existing §20 in the negative-test inventory already records it. |
+| Field finding | Task list/detail SQL returns `description` and `created_by`; observed UI does not render description. Current task repository tests cover scope, role denial, transition, rollback and DB failure but do not assert the complete response-field allowlist. No projection change was made. |
+| Free text / contact | Interaction notes are accepted on POST but not returned; no interaction GET route is mounted. Generic record/global search remains unmounted. FIELD-05 developer phone/email remain returned/rendered to both roles pending owner policy. |
+| Updated inventory | `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md` §13.1G91; current blob `33e39e38a8f17dda4670d71357710090c81b3b79`; re-fetched and verified. |
+| Specialist-document disposition | Native field classification and negative-test inventory are KEEP; their current-main addenda are controlling over historical sections. Authorization matrix and route-scope trace remain historical evidence and should be refreshed only if RC-0.3 is reauthorized. |
+| Acceptance boundary | Static source/document/test-source inspection only. No tests, Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment. No source, SQL, manifest, workflow, PR, branch, ref, role grant or field projection changed. |
+| Next action | Continue §3C inventory with the next unreviewed security/configuration and operational-document cluster. |
+| Explicitly not authorized | No test/Actions execution, runtime/browser/database/migration/deployment activity, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
