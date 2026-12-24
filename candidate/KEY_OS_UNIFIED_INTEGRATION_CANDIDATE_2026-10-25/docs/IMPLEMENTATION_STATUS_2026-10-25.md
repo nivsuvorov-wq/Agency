@@ -47,3 +47,8 @@ The isolated candidate now wires the live Event Core ingress to `createLeadRepos
 ## Follow-up on 2026-10-26 — PostgreSQL 16 acceptance preparation
 
 Added a fail-closed PostgreSQL 16 acceptance runner and six tests for target validation. Event Core server tests now pass 69/69; runner refuses to proceed without explicit destructive-test opt-in. The current execution environment has no PostgreSQL server/container runtime and no local `pg` package, so **live PostgreSQL acceptance was not run**. Details and the reproducible command are in `docs/POSTGRES16_VERTICAL_SLICE_PREPARATION_2026-10-26.md`. No schema was applied, no database was contacted, and no real client data was used. Release remains `INTERNAL_ONLY`.
+
+
+## Current-main precedence — 2026-12-24 (G162)
+
+This file is a dated 2026-10-25 candidate baseline and its test counts, INTERNAL_ONLY labels, next-step sequence and implementation statements are historical. It is not the current implementation or release tracker. Current repository/product status is PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Use the Main Implementation Catalog for source/wiring, Source Manifest for the dated machine-readable snapshot, Repository Status for current technical reconciliations and Release Control §3C for active work order. Current Node/Actions/PostgreSQL/browser/runtime/deployment acceptance remains NOT_RUN unless exact-SHA evidence is separately recorded. Do not execute this document's old next-step list or apply its historical migrations.
