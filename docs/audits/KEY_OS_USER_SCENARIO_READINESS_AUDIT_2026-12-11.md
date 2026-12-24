@@ -226,3 +226,15 @@ The existing UI should be exercised against Event Core commands and repository c
 - `docs/architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md`
 
 **Verification disclaimer:** This audit did not run unit tests, GitHub Actions, PostgreSQL, migrations, browser checks, deployment or production access. All implementation claims are source-presence claims unless explicitly stated otherwise.
+
+
+## Current-main and owner-decision correction — 2026-12-24
+
+This 2026-12-11 readiness audit is a historical scenario assessment, not the current work order or current product rule. The following statements above are superseded:
+
+1. **Booking/inventory ownership:** the proposed scenario says “manager confirms booking, which reserves canonical inventory.” This conflicts with the explicit owner decision. The developer owns availability and reservation confirmation; KEY OS records developer-confirmed booking evidence and manages agency-side deal progress. KEY OS must not reserve, hold, lock, release or independently guarantee a property/unit. A showing is not a reservation. Availability is informational and freshness must be represented honestly.
+2. **Current source wiring:** Event Core now composes employee login and first-slice CRM handlers, but calendar/showing, booking/deal-lifecycle, attachments, Finance and generic workflow remain unmounted or source-only/deferred as recorded in the current Implementation Catalog. The full buyer-to-commission journey in this audit is not a connected, accepted user workflow.
+3. **Next deliverable:** the old recommendation to close UI/BFF gaps and immediately accept the workspace is not an active task order. Release Control is the sole current work order; no tests, Actions, runtime, browser, PostgreSQL, migration or deployment may be started unless the active Release Control item and owner authorization explicitly permit it.
+4. **Status:** historical INTERNAL_ONLY labels in this dated audit are superseded as current status by PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Public repository visibility does not imply production readiness or authorize real customer data.
+
+The audit's unmet acceptance observations (database migration application, browser end-to-end behavior, security, operations, backup/restore and production approval) remain useful historical evidence and are not marked passed by this correction. No booking, reservation, availability, role, permission or business policy is changed.
