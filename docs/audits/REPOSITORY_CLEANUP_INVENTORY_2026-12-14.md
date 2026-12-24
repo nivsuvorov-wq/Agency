@@ -4840,3 +4840,36 @@ The current-main tree already contains a baseline calendar repository file, but 
 - No tests, Actions, PostgreSQL, migrations, runtime, browser, deployment, PR changes, branch changes or deletions were performed.
 
 **Next action:** inspect #196's unique event-level reaction/next-task delta and conflict surfaces against #187; then compare the remaining #201/#202/#204 files and all non-PR-head branch refs. Preserve the archive snapshot and keep AP-01 migrations deferred.
+
+
+## 13.7. PR #196 reconciliation against #187 — stale duplicate and regressions (2026-12-24)
+
+**Comparison basis:** PR #187 head `46ac0477d9e039ab09196a54566a116ea48d295a` versus PR #196 head `22bb434f40483f7e3779d371de961d10d7413e92`. Direct Compare API result: **#196 is 12 commits ahead / 64 behind #187**, merge base `5f0a11e7982396900639e705b3b7581c93ce03bf`. The PR #196 description's 12-ahead / 42-behind figure is stale.
+
+### Event-level reaction / next-task feature is already in #187
+
+- PR #187's own scope says it adds overall buyer reaction + next task through the existing atomic CRM interaction/task command, linked to the exact showing ID.
+- Current #187 and #196 `crm-http.mjs` are byte-identical (blob `464cf0508694f09db30892c275cf1e755ae0b1e4`). Both accept `calendarEventId`, constrain showing outcomes and route through the existing interaction command.
+- Both `crm-repository.mjs` versions contain the exact completed/held/ended showing check, actor ownership check, idempotency and atomic interaction/task write. The #196 version does not introduce a separate event-level domain or a distinct command.
+- Both Local Admin versions contain the event-level form `data-showing-feedback-form`, exact `calendarEventId`, constrained reaction and next-task submission. The form is present in #187 at lines 298–299 and in #196 at lines 303–304.
+- Therefore the PR #196 claim that it preserves a separate event-level feature not present in #187 is not supported by the current #187 head. The event-level interaction + next-task feature is already in #187 alongside per-property feedback.
+
+### Direct branch differences are stale/regressive
+
+| Area | #187 head | #196 head | Assessment |
+|---|---|---|---|
+| Calendar event read projection | Includes `lead_responsible_user_id` and `follow_up_task` joined through the exact calendar-linked interaction/task. | Drops both fields. | **Regression:** loses current lead-owner visibility and manager follow-up task projection. |
+| Showing creation/reassignment | Enforces `showing_agent_must_own_lead` against current lead owner. | Those ownership checks are absent. | **Regression:** weakens the responsible-agent/lead-owner invariant. |
+| Active event task check | Checks tasks through `key_interactions.calendar_event_id` and `key_tasks.interaction_id`. | Queries `key_tasks.calendar_event_id` directly. | **Schema/relationship divergence:** do not accept without proving the column and relation are part of the approved schema. |
+| Local Admin manager controls | States that the showing agent is the current lead owner; if another agent is needed, reassign the lead first. | Adds a manager-selectable responsible-agent dropdown. | **Policy regression / owner decision required:** conflicts with #187's lead-owner invariant. |
+| Per-property feedback | Manager can inspect feedback read-only; authoring/correction remains restricted to responsible agent. | Removes manager read-only feedback and exposes the write form only to the responsible agent. | **Capability regression:** removes approved agency-wide read-only oversight represented in #187. |
+| Follow-up visibility | Calendar card displays the latest event-linked task title, status, due date and assignee. | Removes the follow-up task projection/card display. | **Regression:** removes manager oversight of the next action. |
+| Tests | Includes assertions for current responsible-agent gate, manager read-only visibility and event-linked task projection. | Replaces/reduces these assertions; the candidate UI test is shorter and lacks those protections. | **Weaker coverage**, and all tests remain unexecuted. |
+
+### Disposition
+
+**PR #196: KEEP CLOSED-STATE? NO — it remains OPEN / DRAFT; preserve the branch as historical provenance, but classify it as a stale, superseded alternative, not a separate feature candidate.** Do not merge it, cherry-pick its UI/repository changes, force-push it or delete its branch. Its event-level reaction/next-task capability is already in #187; the remaining direct deltas weaken owner, manager-read and follow-up invariants. The only possible later reuse is a specifically authorized review of the manager-agent reassignment concept, and that would require an explicit owner decision plus schema/authorization reconciliation.
+
+PR #196's own reconciliation attempt was stopped without writing because of overlapping edits. Keep that fact, but replace its stale 12/42 divergence figure with the current 12/64 direct comparison. No tests, Node, PostgreSQL, browser, Actions, runtime or deployment were run.
+
+**Next action:** proceed to the #201/#202/#204 migration reconciliation and then map all non-PR-head branch refs. Do not treat #196 as an outstanding unique product capability.
