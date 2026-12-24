@@ -5279,33 +5279,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Next chronological action:** classify global PR #151 commit positions 651–660 from Compare API page 65, continuing the same exact base/head SHA sequence.
 
 
-## 13.1FG. Global PR #151 commit positions 651–660 — private S3 factory, partial main integration and wiring-test repairs
+## 13.1FG. Global PR #151 commit positions 641–650 — private S3 runtime factory, candidate server wiring and test repair
 
-**Inventory basis:** Compare API page 65, positions 651–660; reviewed all ten diffs and current-main storage runtime factory/tests, Event Core server/runtime, package manifest/lockfile, environment sample and server-wiring tests.
+**Inventory basis:** ten consecutive single-parent commits immediately after position 640 (ed4fd1b), reviewed individually. Changes are confined to the PR #151 candidate tree. Compared with current-main attachment architecture, active runtime composition, dependency declarations and release gates.
 
 | Position | Commit | Change / evidence | Disposition |
 |---:|---|---|---|
-| 651 | c76a481 | Adds fail-closed private S3 storage factory with bucket/region requirements, credential-pair validation, TLS-only non-local production endpoints, and disabled-by-default behavior. | **KEEP / FACTORY PRESENT IN MAIN.** Current main contains attachment-storage-runtime.mjs with this configuration validation. |
-| 652 | 50120d0 | Wires storage factory and ClamAV scanner into Event Core server startup and passes both into CRM runtime; requires ClamAV whenever storage is enabled. | **DONOR-ONLY / NOT IN MAIN.** Current main server.mjs does not import/create the storage runtime or inject attachmentStorage into CRM runtime. Current runtime does not compose the attachment repository. |
-| 653 | 93fd622 | Changes S3 SDK imports to dynamic imports inside enabled-storage path. | **KEEP / PRESENT IN MAIN.** Current factory lazily imports AWS SDK packages only when storage is explicitly enabled; disabled mode does not load them. |
-| 654 | abb4792 | Awaits asynchronous storage factory initialization in server startup. | **DONOR-ONLY / DEPENDENT ON 652.** Current main server has no factory call to await. |
-| 655 | 662609e | Adds AWS SDK S3 client and presigner dependencies to package.json. | **NOT PRESENT IN CURRENT MAIN; UPDATE REQUIRED BEFORE ENABLEMENT.** Current package.json and lockfile contain only pg and argon2; do not enable S3 until dependency and lockfile are reconciled. |
-| 656 | 273c414 | Adds private S3 configuration variables and safe disabled defaults to .env.example. | **NOT PRESENT IN CURRENT MAIN SAMPLE.** The current sample lacks KEY_ATTACHMENT_S3_ENABLED, bucket/region/endpoint/credentials and force-path-style settings. |
-| 657 | e82fb9d | Adds server-wiring source assertions for S3 factory and ClamAV requirement; patch contains literal escaped newline artifacts in the assertion edit. | **DONOR TEST INTERMEDIATE; SUPERSEDED BY 660.** Do not port this malformed intermediate test state. |
-| 658 | 0cf07f8 | Adds unit tests for disabled-by-default storage and fail-closed partial/unsafe S3 configuration. | **KEEP / PRESENT IN MAIN.** Current attachment-storage-runtime.test.mjs includes these tests; not executed. |
-| 659 | 3249082 | Attempts to repair server-wiring regexes but over-escapes regular expressions. | **REJECT AS BROKEN TEST INTERMEDIATE.** Position 660 corrects the expressions. |
-| 660 | 609061b | Repairs server-wiring test regex expressions after position 659. | **KEEP AS DONOR TEST REPAIR; NOT IN MAIN.** Current-main server-wiring.test.mjs does not contain S3 storage-wiring assertions because the server wiring itself is absent. |
+| 641 | c76a481 | Adds environment-driven private S3 attachment-storage factory; disabled by default and rejects incomplete/unsafe configuration. | **KEEP IN CANDIDATE.** Useful fail-closed configuration boundary. Candidate-only; not active runtime integration or deployment evidence. |
+| 642 | 50120d0 | Wires the S3 storage factory and ClamAV requirement into candidate Event Core server composition. | **DONOR-ONLY / NOT IN MAIN RUNTIME.** Candidate integration step; must not be described as active Event Core composition. |
+| 643 | 93fd622 | Changes S3 SDK imports to lazy dynamic imports when storage is enabled. | **KEEP IN CANDIDATE.** Avoids loading AWS SDK when storage is disabled; runtime acceptance remains unverified. |
+| 644 | abb4792 | Awaits asynchronous S3 storage runtime initialization in candidate server startup. | **KEEP IN CANDIDATE.** Correct sequencing for lazy initialization; no startup/runtime test has been run. |
+| 645 | 662609e | Adds AWS S3 client and presigner dependencies to candidate server package.json. | **CANDIDATE DEPENDENCY ONLY.** Does not update the active Event Core package or lockfile. Do not treat S3 as enabled in current main. |
+| 646 | 273c414 | Documents private S3 environment variables and safe defaults in candidate .env.example. | **KEEP IN CANDIDATE.** Configuration documentation only; no provider, bucket, credentials or clamd provisioning is established. |
+| 647 | e82fb9d | Attempts to extend server-wiring test but inserts literal escaped newline sequences into an assertion line. | **REJECT AS BROKEN INTERMEDIATE.** Superseded by subsequent test edits; do not use as acceptance evidence. |
+| 648 | 0cf07f8 | Adds focused tests for disabled storage, missing configuration, credential pairing, TLS and invalid booleans. | **KEEP IN CANDIDATE / NOT RUN.** Useful fail-closed configuration coverage, but not executed and not current-main acceptance. |
+| 649 | 3249082 | Rewrites server-wiring assertions with over-escaped regular expressions and carries forward malformed assertion text. | **REJECT AS BROKEN INTERMEDIATE.** Superseded in part by position 650; do not count as a passing test state. |
+| 650 | 609061b | Repairs regex escaping in candidate server-wiring assertions after position 649. | **KEEP AS CANDIDATE TEST REPAIR / NOT RUN.** Static diff shows correction of escaped patterns; only test execution can establish validity, and tests are not authorized here. |
 
-### Current-main reconciliation and activation boundary
+### Current-main reconciliation
 
-- Current main contains the private S3 runtime factory and its unit tests. The factory is fail-closed and dynamically loads AWS SDK modules only when KEY_ATTACHMENT_S3_ENABLED=true.
-- Current main does not wire that factory into server.mjs or inject storage into createFirstSliceCrmRuntime. The attachment repository is not composed into the active runtime/HTTP surface.
-- Current main package.json and package-lock.json do not declare AWS SDK packages. The current .env.example does not document S3 settings. These are prerequisites for any future activation, not permission to activate it.
-- Position 652 is not a complete feature integration by itself: it still depends on runtime composition, HTTP/BFF/UI routes, active attachment schema, private bucket/provider configuration and real acceptance. ClamAV must be present whenever storage is enabled; absent scanner must fail startup/feature enablement closed.
-- Positions 657/659 are malformed test-edit intermediates; 660 repairs the regex syntax on the donor branch. The current-main server-wiring test does not yet contain the corresponding S3 assertions.
-- Keep the storage factory and tests in main as reusable source, but classify S3 as **FACTORY PRESENT / SERVER NOT WIRED / AWS SDK DEPENDENCIES MISSING / ENV SAMPLE INCOMPLETE / PROVIDER UNPROVISIONED / ACCEPTANCE NOT RUN**.
-- No tests, Actions, runtime, S3 provider, database, migrations or deployment were run.
+- Positions 641–646 create a candidate-only S3 runtime factory, server wiring, lazy SDK loading, package dependencies and environment example. These changes do not update active Event Core source, package manifests or lockfile in main; the current canonical architecture still records storage as not wired and uploads as disabled.
+- The factory's fail-closed design is directionally consistent with the release requirement: storage remains disabled unless explicitly enabled, incomplete configuration fails, production endpoints require TLS, and enabled storage requires ClamAV. This is candidate source, not a provisioned or accepted storage service.
+- Position 648 adds useful configuration tests, but none were run. Positions 647 and 649 are malformed intermediate test edits; position 650 repairs the regex escaping in the wiring assertions but does not establish a passing suite.
+- No private bucket, credentials, AWS-compatible endpoint, KMS/encryption policy, IAM role, ClamAV daemon, or storage lifecycle/reconciliation worker was provisioned or verified.
+- PR #151 remains CLOSED / NOT MERGED. Do not infer that candidate runtime wiring is active in main or that production uploads can be enabled.
+- No active application code, SQL, main package manifest/lockfile, configuration, branches, refs or PRs were changed. No tests, Actions, runtime, browser, database, migrations, S3, ClamAV or deployment were run.
 
-**Batch result:** positions 651–660 classified. Keep fail-closed lazy S3 factory and unit tests; do not claim S3 runtime integration; record missing server wiring, SDK dependencies and environment sample; reject malformed intermediate test edits and retain final donor repair only as provenance. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+**Batch result:** positions 641–650 classified. Keep fail-closed S3 factory, candidate server composition, lazy loading, dependencies, environment example and focused config tests as candidate implementation; reject malformed intermediate test edits and retain position 650 as an unexecuted repair. Current-main runtime remains not wired and uploads remain disabled.
 
-**Next chronological action:** classify global PR #151 commit positions 661–670 from Compare API page 66.
+**Correction note:** the immediately preceding session-33 draft misidentified positions 641–650 by carrying forward the preceding ten-commit batch. This section replaces that draft using the exact ancestry after position 640; the authoritative sequence is c76a481 through 609061b.
+
+**Next chronological action:** inventory global PR #151 positions 651–660 from the exact ordered ancestry after 609061b, then continue sequentially through 717.
