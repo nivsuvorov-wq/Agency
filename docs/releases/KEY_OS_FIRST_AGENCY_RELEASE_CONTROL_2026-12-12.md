@@ -2923,3 +2923,18 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static document review only. No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, export or deployment. No source, schema, route, permission, business rule, data, PR, branch, ref or deployment resource changed. |
 | Next action | Continue §3C with the remaining incident response, break-glass, operational ownership and deployment/configuration contracts; preserve the current owner restrictions and do not restart completed audits. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/export/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (finance exact-money and current UI boundary reconciled)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Main SHA at start of this batch | `55829fb907f3e126a73f4aed2ff63aa28312cf21`. |
+| Completed | Inventory §13.1G102 supplements §13.1G98 with current Finance UI/API and exact-money evidence. Finance README, working-product reassessment, immutable movement policy, CFO data contract, exact-money migration plan and rebuild spec now distinguish isolated source from mounted runtime. |
+| Finance boundary | Local Admin is CRM-only. CFO Cockpit is a separate localStorage prototype. Event Core finance repository/read-model and migration 012 are source-present but unmounted; no Finance HTTP/BFF route exists. Current kernel/adapters use Number; `rubMoney` is present but not integrated. |
+| Exact-money gate | PostgreSQL NUMERIC strings must not be passed to the current Number-based view-model. Primitive exists; kernel/adapter integration and boundary tests remain pending. The historical workflow #48 result is not current-main acceptance. |
+| Acceptance | Static source/document review only. No tests, Actions, package installation, browser, server, PostgreSQL, migration, bank import, payment, reconciliation, storage, backup/restore or deployment. |
+| Next action | Continue §3C with incident response, break-glass, operational ownership, deployment/configuration and remaining analytics/marketing/strategy artifacts. Keep RC-0.3 deferred and do not implement Finance routes or payment flows. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/export/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
