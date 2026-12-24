@@ -3064,3 +3064,21 @@ The current-main comparison table in repository inventory §13.15 was refreshed 
 | Acceptance boundary | Static source/SQL/document review only. No tests, Actions, runtime, database, migration, export, erasure or deployment. No source, SQL, projection, route, permission, policy, data, PR, branch or ref changed. |
 | Next action | Continue §3C with the remaining privacy, data retention and export/erasure contracts; distinguish linkable identifiers and structured preference data from direct PII, and keep retention decisions owner-gated. |
 | Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
+
+
+### Authoritative session checkpoint — 2026-12-24 (cross-domain retention and erasure boundary reconciled for §3C inventory)
+
+| Field | Current record |
+|---|---|
+| Active workstream | §3C — complete repository-wide inventory and reconciliation against current `main`. |
+| State | ACTIVE — NOT COMPLETE. |
+| Completed | Inventory §13.1G109: retention/export/erasure boundaries reconciled across CRM, audit, catalogue replay/history, workflow, attachments and security data. |
+| CRM records | Broad export and client-data deletion remain denied; lead archive/erasure is not implemented. Hard-delete restrictions are not an archive workflow. |
+| Audit / catalogue / workflow | Audit ledger, catalogue replay snapshots/property history and workflow outbox/evidence have distinct retention requirements; no general retention/legal-hold/purge policy is approved. |
+| Attachments | Storage/schema/routes remain deferred or source-only; signed-evidence guard is not a general retention policy. |
+| Export / erasure | No general CRM export, subject export, account-wide erasure or cross-store backup/object deletion workflow. Deny by default remains. |
+| Owner policy | Decision Register D-09/D-10 and data-governance ownership remain open; no universal retention period inferred. |
+| Updated inventory | §13.1G109; commit `54ebffbdf7fc2976927b13d92b240c94b64873df`; blob `44acfcdaf19eb3e4e1d3295064c7c2af1f5181d1`. Re-fetched and verified. |
+| Acceptance boundary | Static document/source review only. No tests, Actions, runtime, database, migration, export, erasure, backup, storage, provider or production data accessed. No source, schema, policy, route, permission, credential, PR, branch, ref or data changed; no object deleted. |
+| Next action | Continue §3C with the remaining document/configuration inventory and reconcile stale operational/security status claims, preserving the existing deny-by-default policy and owner gates. |
+| Explicitly not authorized | No tests/Actions, runtime/browser/database/migration/worker/scheduler/backup/storage/bootstrap/KMS/export/erasure/deployment, PR merge/closure, branch/ref changes or deletions. **RC-0.3 remains DEFERRED BY OWNER.** |
