@@ -252,3 +252,8 @@ Cockpit не должен изображать точность там, где �
 7. Утвердить бухгалтерскую и налоговую методику отдельно; только после этого проектировать P&L, налог и маржинальность.
 
 **Критерий перехода:** production-импорт не запускается, пока не определены права, защита документов, аудит изменений и ручная сверка обезличенного тестового периода. Наличие красивого экрана само по себе не является готовностью финансовой системы.
+
+
+## Current-main source and historical acceptance note — 2026-12-24
+
+The historical workflow run #48 and 62/62 test result recorded above are dated evidence for that earlier source revision, not current-main acceptance. Current `apps/cfo-cockpit/src/CFOCockpit.jsx` is an isolated localStorage prototype, not a mounted Local Admin route or live Event Core client. The current Event Core `finance-repository.mjs` / `finance-read-model.mjs` remain unmounted from `server.mjs` and have no Finance HTTP/BFF route. The current calculation kernel/adapters use Number; exact `rubMoney.mjs` is not integrated. Section 13's sequence remains the correct design boundary: close auth/permission gates, evidence storage and exact-money integration before Finance routes. No current tests or runtime acceptance are claimed.
