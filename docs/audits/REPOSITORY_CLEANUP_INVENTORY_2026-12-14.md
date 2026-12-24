@@ -5311,69 +5311,6 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Next chronological action:** classify global PR #151 commit positions 671–680 from Compare API page 67.
 
 
-## 13.1FI. Global PR #151 commit positions 671–680 — no-file signing acceptance, optional evidence and handoff documentation
-
-**Inventory basis:** Compare API page 67, positions 671–680; reviewed all ten diffs and compared them with current-main deal lifecycle repository/tests, deferred migrations 056/060, CRM HTTP handler, Local Admin UI, signed-contract design and PR-level implementation inventory.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 671 | f782824 | Changes PostgreSQL deal assertion so pending-review but technically clean evidence can be attached to a signed event, and adds a no-file signed confirmation case. | **KEEP AS DONOR ACCEPTANCE CHANGE; NOT IN CURRENT MAIN.** Current deal-postgres-assertions.mjs has no attachment/evidence cases. This is the correct business behavior, but the test must be brought in only with the deferred schema/acceptance harness. |
-| 672 | d5a2812 | Adds migrations 056 and 060 (alongside 034/058/059) to PostgreSQL acceptance setup. | **DEFER / NOT IN CURRENT MAIN.** Current postgres-acceptance.mjs has no attachment migration setup. Migrations 056/060 remain under sql/deferred/pr151 and are not in the active manifest. |
-| 673 | 59af6fa | Simplifies deal signing UI: manager may confirm signed milestone without an attachment; if supplied, any available clean attachment may be selected; copy says internal review is optional and not legal review. | **KEEP AS CANDIDATE UI / NOT IN MAIN.** Current Local Admin app has no deal attachment panel or signed-contract evidence selector. The product behavior is correct and aligns with the owner decision. |
-| 674 | 6e32ae0 | Adjusts PostgreSQL assertion to keep pending-review evidence optional and reuse it for signing without requiring approval. | **KEEP AS DONOR TEST FOLLOW-UP; NOT IN CURRENT MAIN.** Current deal-postgres-assertions.mjs does not contain this scenario; no PostgreSQL acceptance was run. |
-| 675 | ca4950f | Adds migration 060 to replace mandatory evidence constraint with signed_at-only requirement and nullable optional evidence reference. | **KEEP AS DEFERRED MIGRATION / NOT ACTIVE.** Current main contains 060 under sql/deferred/pr151. It supersedes 056's mandatory-evidence constraint when an approved migration sequence is eventually designed; it is not in the active manifest and was not applied. |
-| 676 | e0e849b | Updates signed-contract design: signed_at mandatory, evidence optional; supplied evidence must be same-deal, clean/available/integrity-verified; manager review is not a gate. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current design document contains the optional-evidence rule and superseding developer-handoff decision. |
-| 677 | e8d34e4 | Corrects PR implementation inventory to describe optional evidence and no manager-review gate; identifies secure file handling as conditional on agency retention need. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current PR-level inventory contains these corrected statements. |
-| 678 | 5437f7d | Changes upload UI copy from generic “send for review” to “check security,” clarifying technical checks are not legal approval. | **KEEP AS DONOR UI COPY / NOT IN MAIN.** Current Local Admin has no deal attachment panel. The distinction is correct if this UI is later integrated. |
-| 679 | b93eab8 | Adds superseding owner decision to signed-contract design: developer legal team owns legal process; manager confirmation is a commercial milestone; optional evidence; review_status not a gate. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current design document contains the superseding decision and implementation reconciliation. |
-| 680 | 5e87b67 | Adds implementation addendum to PR inventory for optional signed-contract evidence and no-file signing, with tests/migrations still unaccepted. | **KEEP / ALREADY REPRESENTED IN CURRENT MAIN.** Current PR-level inventory records optional evidence and no-file signing, while retaining the NOT_RUN boundary. |
-
-### Current-main reconciliation
-
-- The owner-approved policy is now consistent across the current-main roadmap, canonical attachment architecture, signed-contract design and PR-level inventory: manager-only confirmation requires a valid signed date; attachment evidence is optional; if supplied it must be same-deal, available, malware-clean and SHA-256 verified; manager review is not a gate.
-- Current main deal-lifecycle repository already implements optional evidence and the repository unit test allows no-file signing. This source is not equivalent to a working end-to-end feature: current crm-http has no lifecycle route, Local Admin has no deal attachment/signing UI, and schema migrations 056/060 are deferred.
-- The donor PostgreSQL changes at 671/672/674 are not present in current main's deal-postgres-assertions or postgres-acceptance harness. Do not claim PostgreSQL acceptance or activate migrations as part of this inventory.
-- Migration 060 is the forward correction to migration 056's historical mandatory-evidence constraint. Both remain deferred under PR #151; no database was changed.
-- Position 661's claim that S3 runtime wiring is active applies to the PR head, not current main. Current main still has the S3 factory without server wiring, AWS SDK dependencies/lockfile entries, complete sample configuration or provisioned provider.
-- The optional evidence policy corrects the earlier donor commits that required manager approval. Keep the superseding policy and preserve earlier contradictory commits as historical records, not as active requirements.
-- No tests, Actions, runtime, browser, PostgreSQL, migrations, S3, ClamAV or deployment were run.
-
-**Batch result:** positions 671–680 classified. Keep optional evidence/no-file signing policy and documents already present in main; retain migration/acceptance/UI work as donor-only or deferred; do not activate 056/060 or claim route/UI/PostgreSQL acceptance. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
-
-**Next chronological action:** classify global PR #151 commit positions 681–690 from Compare API page 68.
-
-
-## 13.1FH. Canonical PR #151 positions 651–660 — developer handoff scope and optional signed-contract evidence
-
-**Inventory basis:** Compare API page 66, global positions 651–660 under the canonical map in §13.1FC. The existing §13.1FG block labelled 651–660 contains page-65 SHAs and therefore actually represents positions 641–650; do not treat it as this batch. Reviewed all ten page-66 diffs and compared current-main product/architecture documents, deal lifecycle repository/tests, CRM HTTP/runtime, active migration manifest and deferred migrations 056/060.
-
-| Position | Commit | Change / evidence | Disposition |
-|---:|---|---|---|
-| 651 | `b0e60c1` | Adds an S3 runtime integration progress addendum claiming active Event Core server wiring, storage injection, SDK dependencies and environment sample, while noting lockfile/provider/acceptance gaps. | **DONOR-ONLY STATUS CLAIM; NOT CURRENT-MAIN FACT.** Current-main server.mjs does not instantiate/inject S3 storage; current runtime does not compose attachment repository; package/lockfile lack AWS SDK; current sample lacks S3 variables. Keep only as PR-branch provenance, not as a main readiness statement. |
-| 652 | `0661eb2` | Reframes the roadmap around a single-agency developer handoff, lightweight operational checklist, secure files only when agency retention requires them, and no in-house legal workflow. | **KEEP / PRODUCT RULE ALREADY REFLECTED IN CURRENT MAIN ROADMAP.** Current roadmap describes developer handoff, manager-confirmed commercial milestone and no legal approval platform. Preserve this scope. |
-| 653 | `acc9e10` | Updates the attachment architecture boundary: agency-owned CRM/handoff status; developer legal team owns legal preparation/review/registration; retain only operationally necessary files; manager review optional. | **KEEP / PRESENT IN CURRENT MAIN ARCHITECTURE.** Current architecture document already states this boundary and optional manager review. |
-| 654 | `f7b9cff` | Adds the single-agency/developer-legal product decision to the PR #151 implementation inventory and explicitly rejects duplicating the developer's legal department. | **KEEP / PRESENT IN CURRENT MAIN INVENTORY.** The current PR151 inventory contains this product-scope addendum and optional-evidence rule. Its source-status claims elsewhere still need a separate main-vs-donor scope correction. |
-| 655 | `b321496` | Marks earlier roadmap notes requiring agent upload → security scan → manager approval as superseded by the developer-handoff decision; manager review becomes optional. | **KEEP / PRESENT IN CURRENT MAIN ROADMAP.** Current roadmap labels the historical scope note superseded and says manager review is optional, not a signing prerequisite. |
-| 656 | `d406bf4` | Changes attachment acceptance from mandatory UI completion to verifying deal-page controls only if the agency's approved retention policy requires uploads; manager review is optional. | **KEEP / PRESENT IN CURRENT MAIN ARCHITECTURE.** This is aligned with the approved product boundary. |
-| 657 | `3c6369c` | Changes deal lifecycle repository so contract_signed requires signedAt, but attachment evidence is optional; when supplied, it must be same-deal, available, clean and integrity-verified. Manager-review status is removed from the evidence query. | **KEEP / SOURCE PRESENT IN CURRENT MAIN; NOT OPERATIONALLY COMPOSED.** Current-main deal-lifecycle-repository.mjs has the optional evidence guard and no manager-review predicate. The module is not composed by current-main first-slice-crm-runtime.mjs, and its schema migrations remain deferred. |
-| 658 | `5fe016c` | Updates repository unit test to require signed date while allowing no attachment. | **KEEP / PRESENT IN CURRENT MAIN UNIT TEST.** Current-main deal-lifecycle-repository.test.mjs tests missing signed date and accepts the no-attachment path. Test source has not been run in this inventory pass. |
-| 659 | `f812a16` | Changes CRM HTTP validation to allow omitted evidenceAttachmentId while still requiring a valid signed date and validating any supplied UUID. | **DONOR-ONLY / NOT IN CURRENT MAIN HTTP SURFACE.** Current-main crm-http.mjs has no deal-lifecycle endpoint or this validation path; no separate lifecycle HTTP module exists in the current tree. |
-| 660 | `036a8ea` | Adds HTTP-boundary regression coverage for signed-date requirement, optional evidence and supplied evidence forwarding. | **DONOR-ONLY TEST / NOT IN CURRENT MAIN.** Current-main crm-http.test.mjs has no contract-signed boundary tests because the corresponding route is not integrated. |
-
-### Current-main reconciliation and release implications
-
-- The developer-handoff product boundary and optional-evidence rule are reflected in current-main roadmap, attachment architecture and PR151 inventory documentation. Do not reintroduce a legal-document approval platform or mandatory manager-review gate.
-- Current-main deal lifecycle repository code and unit tests implement optional evidence correctly: signedAt is required; attachment evidence may be omitted; if supplied, it must be same-deal, available, clean and integrity-verified. Manager review is not part of the signing predicate.
-- This source correction is not an operational feature yet. Current-main first-slice-crm-runtime.mjs does not compose the deal lifecycle repository; crm-http.mjs has no deal-lifecycle endpoint; current-main active migration manifest remains 001–025. Migrations 056 and 060 are under sql/deferred/pr151/, and 060 supersedes the earlier mandatory-evidence constraint from 056. Neither was applied.
-- The HTTP validation/test changes at positions 659–660 are not in current main. A source-level repository method plus unit test is not a complete lifecycle slice without route, authorization, schema and PostgreSQL/browser acceptance.
-- Position 651's S3 integration addendum is a PR-branch snapshot. It must not be used to claim current-main S3 wiring: current-main server does not construct the storage runtime, AWS SDK dependencies are absent from package/lockfile, and no provider is provisioned.
-- The PR151 implementation inventory file contains historical addenda that conflate PR-head source with current main. Keep the product rule from this batch, but separately correct the document's source-status scope and reconcile it with live main.
-
-**Batch result:** positions 651–660 classified. Keep the developer-handoff scope and optional-evidence rule; retain repository/unit-test changes as source-present but uncomposed; keep HTTP route/test as donor-only; reject the S3 wiring status as a current-main claim; keep migrations deferred. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
-
-**Next chronological action:** classify global PR #151 positions 661–670 from Compare API page 67, using the canonical position map in §13.1FC.
-
-
 ## 13.1FI. Global PR #151 positions 671–680 — optional signed-contract evidence, deferred migration and donor UI alignment
 
 **Inventory basis:** Compare API page 67, `per_page=10`, base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`, PR #151 HEAD `1fa2084685d6b5cb7eb2436139e1cf3542be9880`. Reviewed all ten diffs and compared them with current-main deal lifecycle source/tests, runtime composition, CRM HTTP handler, PostgreSQL acceptance, deferred migrations, Local Admin UI and canonical document-policy files.
@@ -5438,7 +5375,6 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Next chronological action:** classify global PR #151 commit positions 691–700 from Compare API page 69.
 
 
-## 13.1FJ. Global PR #151 commit positions 681–690 — developer signing milestone, future-date validation and policy reconciliation
 
 **Inventory basis:** ten consecutive single-parent commits immediately after position 680 (5e87b671), reviewed individually. Candidate source/tests were separated from current-main documentation and historical PR inventory snapshots.
 
