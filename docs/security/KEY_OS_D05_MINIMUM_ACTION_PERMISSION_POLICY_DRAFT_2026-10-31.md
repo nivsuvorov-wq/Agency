@@ -203,3 +203,14 @@ The owner accepted PR #178 for merge before automated tests were available. The 
 - Repository transactions independently recheck lead ownership/scope. Shortlist writes additionally validate canonical property eligibility; transitions to `presented` require a completed held showing for the same lead/property.
 
 This owner acceptance authorizes the source-level capability contract only. PR #178 is merged at `f725d9b932b00126ba36fc9d2db1870830186aaf`; Node tests, SQL/JS parity, disposable PostgreSQL and browser/E2E acceptance were explicitly deferred. No migration application or runtime acceptance is implied.
+
+
+## Current-main policy and release reconciliation — 2026-12-24
+
+This document records owner-approved first-slice business permissions and source-level policy contracts. Historical `INTERNAL_ONLY` labels refer to the product's earlier internal release boundary, not repository visibility. Current repository/product status is `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+The current main Event Core entrypoint composes employee login and CRM handlers; source mounting is not runtime or production acceptance. The owner-approved authentication clarification remains: MFA is deferred for every first-slice role; password login issues the normal server-side session for agent, manager, admin and operations; the reserved MFA route returns `404 mfa_deferred`. No MFA capability is available in this slice.
+
+The policy rows and owner decisions in §§9, 17 and 18 remain the business-permission source for this first slice, subject to the explicitly stated record/field scopes and independent request-integrity checks. This policy file does not certify every route or repository implementation. Route-level authorization, SQL predicates, field projections, migration consistency, HTTP behavior and positive/negative acceptance must be reconciled against current main and remain unaccepted where not evidenced. No new capability is granted by this addendum.
+
+No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were executed for this reconciliation. Production secret/configuration provisioning and all release gates remain outstanding.
