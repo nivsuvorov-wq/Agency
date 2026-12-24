@@ -91,3 +91,10 @@ The required real-world consumer inventory is tracked in [Issue #45](https://git
 Until that evidence is complete and reviewed, preserve `responsible_id` unchanged: no dual-write, type/nullability change, repurpose, repeat backfill or drop. This external gate does not prevent preparation of an Event Core command that reads/writes only the UUID field under an approved migration; it does prevent claiming legacy-field retirement or compatibility completeness.
 
 Issue #45 requires named consumer owners, exact data sources/queries, representation expectations, refresh/criticality and a tested compatibility/rollback plan. Repository code search alone cannot close it.
+
+
+## Current-main reconciliation — 2026-12-24
+
+This inventory is a 2026-10-31 source snapshot. Main now contains the lead-assignment repository/command and CRM HTTP route, composed by first-slice-crm-runtime.mjs. Task visibility/status mutation and interaction-plus-next-task commands are also present. The old conclusion that there is no lead assignment/reassignment write command is no longer current. Current-main implementation catalog, source manifest and Local Admin route contract matrix supersede the route inventory in this file.
+
+The security ordering in current main is important: crm-repository.mjs locks and validates the current lead owner before returning an idempotent interaction replay. The unassociated fix/interaction-command-lead-owner-scope branch is weaker because it replays before the owner check; do not reapply it. The external legacy responsible_id consumer inventory remains an open compatibility gate, so preserve the legacy column and do not claim its retirement. No tests or PostgreSQL acceptance were run by this inventory.
