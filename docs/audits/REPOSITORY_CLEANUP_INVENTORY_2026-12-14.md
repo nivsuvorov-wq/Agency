@@ -9922,3 +9922,12 @@ Release Control §13.1G162 is the authoritative work-order record. Static review
 - Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED. No test, Actions, runtime, browser, provider, DB, migration, worker or deployment was run.
 - Disposition: KEEP candidate docs as dated evidence/design; UPDATE current-main precedence only; no source or behavior change.
 
+
+
+## 13.1G164 — Candidate evidence outputs and branch manifest provenance (2026-12-24)
+
+- BRANCH_MANIFEST.json explicitly scopes itself to the 2026-10-25 candidate snapshot. Its SHA inventory and INTERNAL_ONLY release label are not current-main status. Keep unchanged.
+- Dated candidate ADMIN/CRM unit/build outputs and individual test logs are historical exact-snapshot evidence only. POSTGRES16 runner unit/guard logs are not live database acceptance; two PostgreSQL output files show intentional refusal due missing disposable-target confirmation/connection.
+- Timeout/retry logs are partial historical captures. Candidate README now records evidence scope and prohibits rerunning/overwriting as part of inventory.
+- Disposition: KEEP all evidence and manifest files; no regeneration, deletion, test, Actions, package installation, database, build or deployment.
+
