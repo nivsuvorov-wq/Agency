@@ -8803,3 +8803,15 @@ The current-main route inventory and current-main addenda were re-read alongside
 - No source, SQL, migration, package dependency, route, permission, business rule, personal data, PR, branch, ref, credential or deployment resource was changed. No object was deleted.
 - No tests, Actions, runtime, browser, PostgreSQL, migration, worker, scheduler, export or deployment was executed.
 - Product status remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY; RC-0.3 remains DEFERRED BY OWNER.
+
+
+## 13.1G102. Finance exact-money and current UI precision correction (2026-12-24)
+
+**Static baseline:** main `90b074aed0ddcc7abb68de9bec52b3a381fa6234`; tree `a8d3f343a33187fe0092675126546d31dfb1b8b8`. This is a focused supplement to §13.1G98.
+
+- Current Local Admin `public/app.js` is CRM-only. The earlier WP-0.4cl–cp claims that Local Admin renders CFO overview/month-end snapshots and that a read-only journal API exists are not current-main evidence. The separate `apps/cfo-cockpit/src/CFOCockpit.jsx` is an isolated localStorage prototype with no package entrypoint, no Local Admin route and no Event Core API connection.
+- Event Core finance repository/read-model modules and migration 012 are source-present, but `server.mjs` does not import them; no Finance HTTP route exists in `http-server.mjs`/`crm-http.mjs`, and the Local Admin BFF has no Finance allowlist.
+- The current CFO kernel/adapters use JavaScript `Number`, `Math.round` and floating-point tolerances. `rubMoney.mjs` provides exact BigInt/minor-unit primitives but has no application import; only the unit test imports it. Exact-money migration is primitive-present / integration-not-done. Connecting NUMERIC strings to the current Number-based view-model would violate the CFO data contract.
+- The isolated calculation kernel's compensation rates align with the owner-approved working commercial policy, but this is not deployed payroll, legal approval, an accounting close or a payment workflow.
+- Current-main corrections were added to the Finance README, working-product reassessment, immutable movement policy, CFO data contract, exact-money migration plan and rebuild spec. These corrections distinguish approved policy/source modules from a mounted and accepted Finance service.
+- No source, schema, migration, package dependency, UI, route, finance record, bank import, payment, reconciliation or deployment resource was changed. No tests, Actions, package installation, browser, server, PostgreSQL, migration or bank API was run. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; RC-0.3 remains DEFERRED BY OWNER.
