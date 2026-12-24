@@ -225,3 +225,17 @@ MFA is deferred for all first-slice roles; the reserved MFA route returns 404. P
 - The Local Admin BFF allowlist is narrower than Event Core: contacts are not forwarded, there is no catalogue detail GET, and reserved MFA endpoints are not forwarded by the current login-only auth proxy. Local demo CRM routes are disabled when the Event Core proxy is configured; no fallback to local demo data is allowed.
 
 **No authorization grants or route code changed.** This matrix records source behavior and outstanding owner/policy mapping only. Tests and runtime acceptance remain NOT RUN.
+
+## Current-main notification and calendar route availability correction — 2026-12-24
+
+The notification and calendar rows in the earlier route/repository matrix describe the inspected feature-branch snapshot. They are not current-main mounted route evidence.
+
+- Current `first-slice-crm-runtime.mjs` does not compose `crm-notification-repository.mjs` or the calendar-event repository.
+- Current `crm-http.mjs` exposes no notification or calendar route family; current Local Admin BFF has no corresponding allowlist and current app.js has no notification/calendar UI.
+- The notification repository's actor-scoped query and receipt SQL remains source-level security evidence, but no current-main HTTP path invokes it.
+- `calendar.meeting_reminder.v1` is registered in worker source, but migrations 035 (calendar events/attendees) and 036 (reminder notification rows) are deferred outside active manifest 001–025. No current-main calendar producer/API is mounted.
+- The reminder handler only creates an in-app database row; it does not deliver email, push or external-provider messages.
+
+**Correct current-main status:** notification inbox/read-receipt API/UI = **NOT_MOUNTED**; calendar API/UI = **NOT_MOUNTED**; reminder handler = **SOURCE_REGISTERED / SCHEMA_NOT_ACTIVE**; external notification delivery = **NOT_IMPLEMENTED**. Keep the earlier route-level authorization trace as historical branch evidence; do not infer that the old GET/POST notification or calendar route contracts are available on main.
+
+No permissions, routes, source, schema, tests, Actions, database, migration, worker, provider or deployment were changed or executed.
