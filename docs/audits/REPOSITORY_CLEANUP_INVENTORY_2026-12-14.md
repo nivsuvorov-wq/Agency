@@ -4956,3 +4956,34 @@ Do not delete the older blocks during this correction. Preserve their provenance
 **Batch result:** positions 601–610 classified. Keep one-scan policy; postpone manager-review schema/API/UI as optional candidate work; reject the mandatory review gate in position 606; keep the large BFF rewrite donor-only pending a dedicated diff audit; mark position 601 as empty. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
 
 **Next chronological action:** classify global PR #151 commit positions 611–620 from Compare API page 61.
+
+
+## 13.1FC. Global PR #151 commit positions 611–620 — manager-review UI/tests and signing-gate policy conflict
+
+**Inventory basis:** Compare API page 61, positions 611–620; reviewed all ten diffs and compared them with current-main attachment/deal repositories, CRM HTTP handler, Local Admin app/proxy, deferred schema and canonical files-and-attachments architecture contract.
+
+| Position | Commit | Change / evidence | Disposition |
+|---:|---|---|---|
+| 611 | 3954db8 | Adds unit coverage for clean scan → pending manager review → manager decision, keeping malware state separate from review status. | **KEEP AS DONOR TEST EVIDENCE; NOT IN CURRENT MAIN TEST.** Current attachment repository has review methods, but the schema is deferred and the corresponding test extension is not present in the current-main repository scan test. |
+| 612 | 6fbe437 | Adds PostgreSQL acceptance for manager review state, audit and approval. | **DEFER / DONOR-ONLY.** Depends on migration 059 and attachment schema absent from active manifest/current acceptance harness. Not run. |
+| 613 | 33a25a5 | Adds attachment migrations 034/058/059 to PostgreSQL acceptance schema setup. | **DO NOT PORT INTO CURRENT ACCEPTANCE HARNESS YET.** The active migration system/manifest is not reconciled for these deferred files; adding them directly would bypass the established migration gate. |
+| 614 | c03d55b | Changes deal acceptance fixture to create an approved attachment as signed-contract evidence. | **REJECT AS PRODUCT REQUIREMENT / TEST SEMANTICS.** It encodes the same mandatory manager-review signing gate rejected at position 606. A supplied attachment may need clean malware evidence, but manager review remains optional and does not gate signing confirmation. |
+| 615 | 77658c6 | Adds manager attachment-review workspace to Local Admin app. | **DONOR-ONLY / NOT IN CURRENT MAIN.** Current-main Local Admin app has no manager document-review workspace; it depends on absent BFF/API/schema integration. |
+| 616 | b56e344 | Preserves the documents workspace tab in UI history and URL state. | **DONOR-ONLY / DEPENDENT ON 615.** Do not port isolated navigation state without an approved optional-review feature and its route contract. |
+| 617 | b7d5277 | Adds responsive manager-review cards and styling. | **DONOR-ONLY / DEPENDENT ON 615.** No active UI integration. |
+| 618 | 259b233 | Adds documents section to URL synchronization. | **DONOR-ONLY / DEPENDENT ON 615.** No active documents workspace in current main. |
+| 619 | 28cc375 | Adds CRM HTTP tests for manager-review queue and decision endpoints. | **DONOR-ONLY / NOT IN CURRENT MAIN.** Current crm-http does not expose attachment endpoints; no review routes are mounted. |
+| 620 | 2601cf9 | Updates the ClamAV contract to say signed-contract confirmation requires both clean malware scan and explicit manager approval. | **REJECT / POLICY CONFLICT.** This contradicts the canonical architecture boundary: manager review is an optional internal completeness control, not legal approval and not a prerequisite for signed-contract confirmation. The developer's legal team owns legal review/registration. |
+
+### Current-main reconciliation and product boundary
+
+- Current main contains repository-level manager-review methods from the earlier donor sequence, but the required review columns/audit constraint/index live in deferred migration 059. These methods are not exposed through current-main crm-http or Local Admin proxy/UI.
+- Current main's deal-lifecycle repository accepts optional evidence only when the attachment is available, malware-clean and has trusted hash/scan evidence. It does not require manager-review approval. This matches the canonical architecture decision.
+- The manager-review workspace, URL/history state, styles, CRM HTTP endpoints, proxy routes and related tests in positions 615–619 are donor-branch-only. They are not integrated in current main.
+- Position 614's test change and position 620's documentation change encode a mandatory manager-review gate. Do not merge either semantic change. If optional manager review is later adopted, it may record internal completeness decisions without blocking developer-confirmed signing.
+- Migration 059 and acceptance changes at positions 612–613 remain deferred. No database or migration operation was performed.
+- This is not a decision to abandon the Release Control inventory: the candidate UI/API/schema objects remain classified and traceable. It is a decision not to promote a feature that contradicts the agreed product contract.
+
+**Batch result:** positions 611–620 classified. Retain manager-review test/UI/API/schema work as donor-only optional-feature material; do not activate migrations or routes; reject mandatory signing approval in positions 614 and 620. No source code, SQL, config, tests, Actions, runtime, browser, database, migrations, deployment, branches or PRs were changed.
+
+**Next chronological action:** classify global PR #151 commit positions 621–630 from Compare API page 62.
