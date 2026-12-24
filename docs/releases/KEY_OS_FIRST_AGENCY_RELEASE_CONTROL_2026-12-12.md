@@ -1220,3 +1220,18 @@ It is a traceability archive only. It is not a second Release Control and must n
 | MFA credential state | `employee-login-credential-reader.mjs` blob `c57135c6bb56d66fe4c52b3cc95a262f2be5a90a` still selects and returns `mfa_state` as `mfaState`. `employee-login-service.mjs` explicitly ignores that state under the 2026-12-12 owner policy; MFA remains deferred for every role. |
 | Changes made | Documentation-only correction to §13.1FV and this Release Control checkpoint. No source, tests, runner, SQL, manifest or runtime code changed. No acceptance, tests or Actions were run. |
 | Next action | Continue PR #160 Compare API positions 161–180. |
+
+### Authoritative session checkpoint — 2026-12-24 (continuation — PR #160 positions 161–180)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — complete repository-wide inventory and reconciliation against current main; PR #160 commit-level purpose inventory. |
+| State | ACTIVE |
+| Completed | Added §13.1FW to `docs/audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md`, classifying PR #160 positions 161–180. Inventory update commit: `25876f7f7cc9a63a4d91a26b2ed1f07e3800d911`. |
+| PR #160 coverage | Positions 1–180 of 336 classified. Continue sequentially; do not restart. |
+| Findings | Positions 163–180 record a temporary MFA challenge/enrollment integration path. It is superseded by the 2026-12-12 owner policy deferring MFA for every role. Current login runtime excludes the challenge/enrollment services and injects only `mfa_deferred` / 404. Migration 019 remains registered and referenced by schema acceptance source; no database application or test execution was established. |
+| Preserved evidence | TOTP, encrypted secret, enrollment, challenge repository and HTTP modules remain dormant candidate artifacts. Keep them as historical/source evidence; do not recompose or mount under current policy. |
+| Acceptance | Static commit and source inspection only. No tests, Actions, PostgreSQL, migration execution, KMS, secret inspection, runtime, browser or deployment. |
+| Changes made | Documentation-only inventory and Release Control checkpoint. No source, SQL, manifest, config, tests, Actions, runtime, browser, DB, migration, deployment, PR or branch refs changed. |
+| Next action | Continue PR #160 Compare API positions 181–200, then sequentially through all 336. After PR #160, complete PR #168's commit-level classification and continue the remaining repository inventory. |
+| Explicitly not authorized | No tests or GitHub Actions; no package installation; no runtime, browser, database, migration execution, S3, ClamAV or deployment; no PR merges/closures; no branch/ref changes or deletions. Documentation-only inventory/Release Control updates remain within §3C. RC-0.3 remains DEFERRED BY OWNER. |
