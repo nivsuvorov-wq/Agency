@@ -422,3 +422,14 @@ No other operational status transition is approved in this slice. In particular,
 This decision supersedes the broader proposed operational transition graph in `KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md` §3.2 for the first MVP. It does not approve any new schema migration or deployment.
 
 **Implementation status:** source work is in progress on `feat/lead-operational-status-lifecycle`; no PR is opened and no merge, Actions, PostgreSQL, browser or production acceptance is claimed.
+
+
+## 20. Mandatory development-process standard (owner-approved 2026-12-25)
+
+All further implementation of this lifecycle and the wider KEY OS project must follow [KEY OS — Development Process 2.0](KEY_OS_DEVELOPMENT_PROCESS_2_0.md). This is an owner-approved project working standard, not an optional recommendation.
+
+The Release Control remains the sole authority for product scope, active workstream, ordered backlog and release gates. This architecture contract defines lifecycle semantics; Development Process 2.0 defines the mandatory engineering workflow. Neither document authorizes bypassing the other's boundaries.
+
+Binding requirements include: one active product workstream; vertical user-visible slices; reuse of the canonical active branch; no routine full-repository/branch inventories; no duplicate roadmaps or documents; risk-based non-redundant testing; explicit distinction between authored and executed tests; exact-revision evidence; and updating existing Release Control only at meaningful milestones. Security, authorization, transactional integrity, audit, migration and release controls are not reduced for speed.
+
+The current status-transition implementation remains source work in progress. Its authored tests remain NOT RUN until actually executed; this process decision does not change implementation or acceptance status.
