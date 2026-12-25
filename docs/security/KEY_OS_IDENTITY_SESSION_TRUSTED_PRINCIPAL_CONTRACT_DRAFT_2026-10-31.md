@@ -290,3 +290,17 @@ This correction supersedes any implication in the historical proposal that logou
 ### Additional current-main lifecycle gap — 2026-12-24
 
 The owner-approved administrator-provisioned/employee-activation model is not yet a connected application workflow. Credential repository/runtime, manager provision/issue handlers, public activation/reset handler and email-relay adapters are source-present with tests, but active `server.mjs` / `http-server.mjs` do not compose or dispatch them; Local Admin BFF/UI has no employee panel or credential endpoints; no relay is provisioned. Migration 014 is present in the active manifest but unapplied/unaccepted. Do not mark provisioning, activation, reset, delivery, deactivation or offboarding complete. The native identity decision remains approved; implementation is PARTIAL SOURCE / NOT MOUNTED / NOT ACCEPTED.
+
+
+### G256 — current-main logout and session restoration source wiring (2026-12-25)
+
+This addendum supersedes the earlier current-main statements in this document that logout/revocation and browser CSRF restoration were not wired.
+
+- Event Core `employee-login-runtime.mjs` now composes `createEmployeeLogoutHttpHandler`; `server.mjs` injects it into `createKeyHttpServer`; `http-server.mjs` dispatches bounded JSON `POST /api/auth/logout`.
+- Local Admin BFF explicitly allowlists POST logout and requires the `x-csrf-token` header for a live-session mutation. The BFF preserves both upstream Set-Cookie values.
+- Login issues the HttpOnly `__Host-key_os_session` cookie and a host-only `__Host-key_os_csrf` bootstrap cookie (`Secure; Path=/; SameSite=Strict`, no Domain, intentionally not HttpOnly). The raw CSRF token is still validated against the server-side session-bound hash and is sent in the non-cookie `x-csrf-token` request header.
+- After reload, auth UI reads the CSRF bootstrap cookie, calls authenticated `GET /api/crm/me`, and restores the token in memory only if the server confirms the session and supported role. No localStorage/sessionStorage is used.
+- Logout verifies exact Origin/session-bound CSRF for a live session, revokes only the current session, and clears both cookies; absent/expired sessions are cleared idempotently.
+- Focused tests are authored but NOT RUN. A-12/A-44/A-49 remain Gate A NOT RUN pending exact-SHA HTTP/browser evidence. This is source wiring, not runtime acceptance.
+
+The separate 2026-12-24 employee-provisioning/activation gap remains unchanged: provisioning, activation, reset, delivery, deactivation and offboarding are still not mounted/accepted. MFA remains deferred for every first-slice role.
