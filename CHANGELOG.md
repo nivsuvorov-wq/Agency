@@ -1,3 +1,14 @@
+## 2026-12-25 — G250 test-fixture corrections and owner prerequisites
+
+- Corrected two manual-intake PostgreSQL fixtures to pass `requestType='purchase'` and remove unsupported `property`, `interestType`, and `status` fields (test-only commit `f238be1480589d7c6c3572c4c5f1d609fb904371`).
+- Corrected catalogue property-query test fixtures to use `externalAvailability` instead of `status` (test-only commit `3621a3d7330d53f635b8f899aa367306e732937b`). No tests or PostgreSQL acceptance were run after either correction.
+- Consolidated owner, DB operator, CI, and browser prerequisites for D-05/D-06/D-07/D-09/D-10/D-11 and A-06–A-49. Gate A remains NOT EXECUTED / RELEASE BLOCKED.
+
+## 2026-12-25 — G251 catalogue UI test/source mismatch confirmation
+
+- Confirmed `catalog-ui-request-sequence.test.mjs` is not valid evidence of stale-response suppression: it searches for an obsolete `renderRealEstateCatalogPanel` function and `requestSequence` guard absent from current `public/app.js`.
+- The catalogue loader has no request ownership/invalidation guard; stale asynchronous responses can overwrite newer catalogue state. A-48 remains NOT RUN with an open source gap.
+- A-45 manager reassignment UI remains only in Draft PR #216; A-46 Buyer Matching has no dedicated complete browser test; A-47 still requires separate Agent A/B browser contexts and copied-URL/direct-API isolation evidence.
 # Changelog
 
 > **Current status (2026-12-25):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not grant production approval or authorize real client data. Current inventory snapshot: 918 tracked files / 253 docs; see the current source manifest and Release Control for authoritative counts and work status.
