@@ -5533,3 +5533,10 @@ G200–G225 have completed branch census, donor disposition and initial static r
 - Synchronization commit: `a535efdd36a7e610ddd5f82abc84e82664f72843`; first parent main `3c50a868c95589e376a2c0216e3edc88eb5a81cf`, second parent prior PR head `d7e608301172d2fea1321fc6ca466cae1f12184c`.
 - Live compare immediately after synchronization: 48 ahead / 0 behind / 57 changed paths; merge base equals main. PR #213 remains OPEN / DRAFT / UNMERGED. GitHub mergeability was not yet resolved at the time of this record.
 - No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data acceptance.
+
+
+#### G232 — final control-document synchronization
+
+- The G232 branch-inventory entry was committed after the first synchronization record. To keep the candidate based on the complete control-document state, PR #213 was synchronized again.
+- Final synchronization commit: `a37856b78a3ef7a725371c921e089f4bbec0cc75`; first parent main `45cf9c779e486ddac00fded94d43216feaf92f4d`, second parent prior PR head `a535efdd36a7e610ddd5f82abc84e82664f72843`.
+- Final compare at this checkpoint: 49 ahead / 0 behind / 57 changed paths; merge base equals main. PR #213 remains OPEN / DRAFT / UNMERGED. Mergeability status is pending/unknown; no merge attempted.
