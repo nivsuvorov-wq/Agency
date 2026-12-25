@@ -92,6 +92,7 @@ try {
   const managerId = randomUUID();
   const managerPassword = 'ManagerPassphrase!2026';
   const failurePassword = 'AnotherAgentPassphrase!2026';
+  const recoveryPassword = 'RecoveryAgentPassphrase!2026';
   await client.query(
     'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
     [managerId, 'manager-provisioning@example.test', 'Provisioning Test Manager', 'manager']
@@ -371,6 +372,10 @@ try {
   rejectPasswordPolicy = false;
   if (rejectedActivation.status !== 400 || rejectedActivation.body?.error !== 'password_policy_rejected') {
     throw new Error('compromised_password_activation_was_not_rejected');
+  }
+  const recoveredActivation = await activate('agent.failure', recoveryPassword);
+  if (recoveredActivation.status !== 200 || recoveredActivation.body?.ok !== true) {
+    throw new Error('activation_token_was_consumed_by_password_policy_rejection');
   }
   for (let index = 1; index <= 10; index += 1) {
     const username = 'agent.' + String(index).padStart(2, '0');
@@ -687,24 +692,25 @@ try {
     'SELECT user_id FROM key_user_credentials WHERE username=$1', ['agent.rejected']
   );
   if (rejectedAgent.rowCount !== 0) throw new Error('unauthorized_manager_created_an_agent');
-  const failedAgent = await scopedPool.query(
+  const recoveredAgent = await scopedPool.query(
     'SELECT u.active, c.password_hash, c.activated_at, c.user_id FROM key_users u JOIN key_user_credentials c ON c.user_id=u.id WHERE c.username=$1',
     ['agent.failure']
   );
-  if (failedAgent.rowCount !== 1 || failedAgent.rows[0].active !== false ||
-      failedAgent.rows[0].password_hash !== null || failedAgent.rows[0].activated_at !== null) {
-    throw new Error('failed_activation_cleanup_left_an_active_credential');
+  if (recoveredAgent.rowCount !== 1 || recoveredAgent.rows[0].active !== true ||
+      !recoveredAgent.rows[0].password_hash || !recoveredAgent.rows[0].activated_at ||
+      !(await argon2.verifyPassword(recoveredAgent.rows[0].password_hash, recoveryPassword))) {
+    throw new Error('valid_password_retry_after_policy_rejection_did_not_activate_account');
   }
-  const failedTokens = await scopedPool.query(
+  const recoveredTokens = await scopedPool.query(
     "SELECT revoked_at, consumed_at FROM key_user_activation_tokens WHERE user_id=$1 AND purpose='activation'",
-    [failedAgent.rows[0].user_id]
+    [recoveredAgent.rows[0].user_id]
   );
-  if (failedTokens.rowCount !== 1 || !failedTokens.rows[0].revoked_at || failedTokens.rows[0].consumed_at) {
-    throw new Error('failed_activation_token_was_not_revoked');
+  if (recoveredTokens.rowCount !== 1 || recoveredTokens.rows[0].revoked_at !== null || !recoveredTokens.rows[0].consumed_at) {
+    throw new Error('activation_token_retry_lifecycle_invalid');
   }
   const secretLeaks = await scopedPool.query(
     "SELECT count(*)::int AS count FROM key_audit_events e WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) AS secret(value) WHERE e.before_state::text LIKE '%' || secret.value || '%' OR e.after_state::text LIKE '%' || secret.value || '%')",
-    [ [managerPassword, ...agentPasswords, failurePassword] ]
+    [ [managerPassword, ...agentPasswords, failurePassword, recoveryPassword] ]
   );
   if (Number(secretLeaks.rows[0].count) !== 0) throw new Error('plaintext_password_found_in_audit');
   await rm(preloadDirectory, { recursive: true, force: true });
@@ -712,7 +718,7 @@ try {
   console.log('PASS: 10 agents provisioned and activated through the manager CLI.');
   console.log('PASS: provisioned agent authenticated through the real Event Core HTTP login, session, principal and CSRF path.');
   console.log('PASS: manager assignment, assigned-agent lead visibility, interaction and self-assigned follow-up task verified against PostgreSQL 16.');
-  console.log('PASS: local CLI manager authentication, agent activation, HIBP fail-closed cleanup, and secret non-disclosure.');
+  console.log('PASS: admin-only CLI provisioning, employee-owned activation, HIBP fail-closed retry, and secret non-disclosure.');
   console.log('PASS: isolated PostgreSQL 16 employee credential lifecycle acceptance.');
 
 } catch (error) {
