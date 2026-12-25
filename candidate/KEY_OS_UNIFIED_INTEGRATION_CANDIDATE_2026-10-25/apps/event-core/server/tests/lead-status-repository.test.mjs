@@ -132,3 +132,32 @@ test('audit failure rolls back the status update', async () => {
   }), /audit_write_failed/);
   assert.equal(calls.at(-2).sql, 'ROLLBACK');
 });
+
+
+test('assigned agent closes an in-progress lead with a bounded reason and audit evidence', async () => {
+  const { repo, state } = harness({ status: 'in_progress' });
+  const result = await repo.transitionLead(principal(), leadId, {
+    toStatus: 'closed', expectedVersion: 1, requestId: 'status-10', reason: 'Client declined to continue'
+  });
+  assert.equal(result.fromStatus, 'in_progress');
+  assert.equal(result.toStatus, 'closed');
+  assert.equal(state.audit.after_state.reason, 'Client declined to continue');
+  assert.equal(state.version, 2);
+});
+
+test('new lead cannot be closed directly even when a reason is supplied', async () => {
+  const { repo, state, calls } = harness({ status: 'new' });
+  await assert.rejects(repo.transitionLead(principal(), leadId, {
+    toStatus: 'closed', expectedVersion: 1, requestId: 'status-11', reason: 'Direct close is not allowed'
+  }), { code: 'lead_status_transition_not_allowed' });
+  assert.equal(state.status, 'new');
+  assert.equal(calls.some(x => x.sql?.startsWith('UPDATE key_leads')), false);
+});
+
+test('named action denial fails closed before the lead update', async () => {
+  const { repo, calls } = harness({ authorize: async () => false });
+  await assert.rejects(repo.transitionLead(principal(), leadId, {
+    toStatus: 'in_progress', expectedVersion: 1, requestId: 'status-12'
+  }), { code: 'lead_status_permission_denied' });
+  assert.equal(calls.some(x => x.sql?.startsWith('UPDATE key_leads')), false);
+});
