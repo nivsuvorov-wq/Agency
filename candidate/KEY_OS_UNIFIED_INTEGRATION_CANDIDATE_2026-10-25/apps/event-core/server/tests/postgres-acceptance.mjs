@@ -1073,8 +1073,11 @@ async function assertCrmInteractionTaskAtomicity() {
        (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
        (SELECT count(*)::int FROM key_tasks t JOIN key_interactions i ON i.id=t.interaction_id
          WHERE i.actor_id=$1 AND i.idempotency_key=$2) AS tasks,
-       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
-    [actorId, command.idempotencyKey]
+       (SELECT count(*)::int FROM key_audit_events
+         WHERE actor_id=$1 AND request_id=$2
+           AND ((event_type='interaction.recorded' AND entity_type='interaction' AND entity_id=$3::uuid)
+             OR (event_type='task.created' AND entity_type='task' AND entity_id=$4::uuid))) AS audits`,
+    [actorId, command.idempotencyKey, first.interactionId, first.taskId]
   );
   assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 2 },
     'changed-payload conflict must leave the original interaction/task/audit pair untouched');
