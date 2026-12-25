@@ -1099,3 +1099,12 @@ All old 233 table-row SHAs match current live refs except `main`, which advanced
 - No candidate is mergeable by implication; no mergeability claim is made. Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT with AP-01 migrations deferred; #215 PARK pending D-09; #216 KEEP DRAFT pending exact-base and browser acceptance.
 - Since G252, the main-only commits are documentation/control synchronization. The application-source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; no runtime/source module changed. Test-only fixture corrections are recorded separately and have not been executed.
 - No branch was created, moved, rebased, force-pushed, merged or deleted. No PR was merged. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. Subsequent SYNC-07 documentation-only commits are outside this comparison snapshot.
+
+## G253 — current-main synchronization exit snapshot (2026-12-25)
+
+**Current main at review:** `98be0c54f98a6bd8cadfef74e33c6f7320c58e0c`. The complete G252 branch census is reused: 243 branch refs and 206 PR records (3 OPEN / 139 MERGED / 64 CLOSED_UNMERGED). Current PR metadata confirms the same three open candidates: #213, #215 and #216.
+
+- Current comparisons against main: #213 70 ahead / 77 behind / 58 changed paths; #215 1 ahead / 77 behind / 8 changed paths; #216 8 ahead / 77 behind / 2 changed paths. All remain OPEN / DRAFT / diverged. No mergeability is inferred.
+- Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT as the sole AP-01 review surface; #215 PARK pending D-09; #216 KEEP DRAFT pending exact-base and browser acceptance. Closed-unmerged donor refs and backup refs remain preserved under the G245/G252 dispositions.
+- The main-side commit movement since G252 is documentation/control synchronization plus the two already-recorded test-only fixture corrections; no application runtime/source module changed. All current source/test acceptance claims remain NOT RUN.
+- No branch was created, moved, rebased, force-pushed, merged or deleted. No PR was merged. The G252 complete census remains the source for the full 243-ref list; no duplicate inventory was created.
