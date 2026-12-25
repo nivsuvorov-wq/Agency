@@ -6218,38 +6218,3 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 **Next action:** recheck the live main SHA, canonical documents, branch/PR census and unresolved blocker register against G235 exit criteria; confirm one coherent current-main state and one next owner/release decision. Do not run Actions, tests, PostgreSQL, migrations, runtime, browser or deployment without the separate explicit authorization.
 
 **Execution boundary:** static GitHub metadata/source/document review only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
-### G249 — SYNC-06 catalogue/browser workflow mapping and exit (2026-12-25)
-
-**Baseline and evidence rule**
-- Review baseline main: 46f9df61b44d4b256ac7651a6949423700bba159; application-source baseline remains f70a8094ca0e18c2755ce65b504c9c53c90cd872. Current main at that baseline had zero check runs. G249 is static source/test inspection; no tests or Actions were run.
-- Current source blobs: crm-http.mjs 78342539c6dfb989189b54251260a24f052ea433; real-estate-catalog-repository.mjs c38551a3b3eca2f28321aec28105c1ce346ba8d3; migration 023 d85a834704bb060cba9e57fa787198914e629091; Local Admin event-core-auth-proxy.mjs 56fc3efcce0e95c8d10be3f33fcdbaaaef4208da; public/app.js 6d307723149e45587b94b9a38478612254d819e3.
-
-**A-29–A-34 — catalogue workflow**
-- A-29: authorized catalogue GET routes exist for developers/projects/properties; reads require catalog.read. Repository and HTTP tests are authored. No real PostgreSQL or browser acceptance.
-- A-30: writes require catalog.manage and manager role; agent writes are denied; DELETE is not exposed. Unit and PostgreSQL assertion sources are authored only.
-- A-31/A-32: migration 023 and repository persist source_kind/source_label/source_note, availability/price check timestamps, exact decimal price, version, append-only property history and audit. External availability is explicitly an observation, not a reservation. Unknown availability clears stale verification time. No live freshness TTL or guaranteed live availability is claimed.
-- A-33: BFF has explicit catalogue method/query allowlist. Proxy unit tests cover allowed/denied routes; catalogue BFF integration uses a stub upstream, not the real Event Core.
-- A-34: Local Admin creates LocalJsonRepository only outside Event Core proxy mode; proxy mode returns demo_api_disabled for demo API paths. Auth-proxy-mode integration test authors this 404 boundary.
-- A-48 catalogue UI defect: loadRealEstateCatalog has no request-sequence guard across awaited dependency/list reads. The test expects obsolete renderRealEstateCatalogPanel and requestSequence markers, while current source uses renderRealEstateCatalogWorkspace and has no guard. Candidate CI fails the test; classify as source/test drift plus a real stale-response protection gap.
-
-**A-45–A-48 — browser workflows**
-- A-45: manager manual purchase intake, lead inspection and initial assignment exist in main. Manager reassignment/task handoff UI exists only in PR #216. D-05 lead GET named-action invocation remains absent; manager interaction-history GET is not approved/wired.
-- A-46: assigned-agent Buyer Matching requirements, suggestions and shortlist UI exist. No dedicated Buyer Matching UI contract test exists. D-11 status/external_availability mismatch blocks clean-DB suggestion/shortlist acceptance; candidate PostgreSQL CI fails earlier at manual-lead fixture setup.
-- A-47: lead/task SQL scopes and role-aware projections are source-present. The authored record-tab test is stale against current URL-state function names and fails on candidate CI. No browser automation suite exists; contact route remains intentionally closed/404.
-- A-48: loading/error/empty states are present, but catalogue stale-response handling is missing. Catalog UI request-sequence and record-tab tests are source-drifted; browser acceptance remains NOT RUN.
-
-**Candidate CI evidence carried into SYNC-06**
-- Existing exact-head CI: #213 6/17 success, #215 7/17 success, #216 6/16 success. All three fail Local Admin auth/UI (64 failures), Event Core PostgreSQL acceptance (invalid_unsupported_fields in manual-lead fixture) and source-integrity package-lock checksum. Narrow Argon2id and opaque session resolver checks pass. No main CI run exists.
-- The manual-lead acceptance fixture sends unsupported property/interestType/status and omits required requestType='purchase'; the repository source blob is identical across main and all candidate heads. Do not weaken repository validation to satisfy the fixture.
-- Source integrity uses the 2026-11-01 lockfile checksum; the server package-lock blob is identical on main and all candidates but candidate jobs fail its expected hash. Treat as a main-shared baseline checksum mismatch, not a PR-introduced file change.
-- PR #213's separate legacy spike proof fails on missing i.calendar_event_id; PR #215's equivalent proof passes. This is not current first-slice runtime acceptance.
-
-**SYNC-06 exit**
-- Gate A source/test evidence is now mapped across A-01–A-49. Current-main acceptance rows remain NOT RUN; authored tests, candidate CI results and narrow passes are separately classified. No runtime, browser, DB or release acceptance is claimed.
-- Remaining implementation/owner gates are explicit: D-05 lead-read action invocation; A-24 manager reassignment UI; D-09 interaction-history visibility; D-11 Buyer Matching property-state contract; A-28 provider ingress; A-48 catalogue request-sequence guard; stale Local Admin test markers; package-lock checksum; D-10 DB-role/retention evidence; migration ledger and DB history verification.
-- **SYNC-06 status:** DONE_MAP — G246/G247/G248/G249. This closes evidence reconciliation only, not product acceptance.
-
-**Current active item: SYNC-07 — synchronization exit review.**
-**Next action:** perform a final cross-document and source-baseline consistency check: verify Catalog/Manifest/Acceptance Matrix/Changelog/INDEX/branch inventory/cleanup inventory all point to the same live source baseline and the same open PR dispositions; confirm no source tree changed during documentation-only updates; enumerate unresolved blockers and ensure no unique donor behavior was lost; then record whether repository synchronization is complete as a map or still has concrete unclosed items. Do not merge, delete branches, activate migrations or run Actions/DB/runtime/browser checks.
-
-**Execution boundary:** GitHub metadata and static source/test inspection only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
