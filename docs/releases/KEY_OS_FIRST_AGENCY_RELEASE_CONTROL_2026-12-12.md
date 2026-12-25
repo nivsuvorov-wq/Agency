@@ -6529,3 +6529,12 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - No tests, Actions, PostgreSQL, migrations, or runtime were executed.
 
 **G268 exit result: ROLE_CHANGE_GUARD_TEST_ADDED / PR219_DRAFT_MERGEABLE / SIX_FILE_SCOPE / TEST_REQUIRED.**
+
+### G269 — focused checker verification (2026-12-25)
+
+- Ran the fetched `pwned-password-checker.mjs` and `pwned-password-checker.test.mjs` in an isolated temporary Node.js v22.16.0 harness. Result: 5 tests passed, 0 failed.
+- Ran `node --check` against the fetched provisioning CLI source. Syntax check passed.
+- This was not a full repository checkout/test run. The credential-repository regression tests, complete `npm test`, GitHub Actions, PostgreSQL, migrations, runtime provisioning and end-to-end acceptance remain NOT RUN.
+- Updated PR #219 verification notes to distinguish the isolated checker test from full repository validation. PR remains OPEN / DRAFT / UNMERGED; do not merge until remaining checks pass.
+
+**G269 exit result: CHECKER_UNIT_TESTS_5_OF_5_PASS / CLI_SYNTAX_PASS / FULL_REPO_AND_POSTGRES_ACCEPTANCE_PENDING.**
