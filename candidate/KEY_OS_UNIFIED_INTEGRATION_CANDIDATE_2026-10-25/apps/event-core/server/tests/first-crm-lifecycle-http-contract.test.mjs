@@ -102,17 +102,10 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
       return state.task;
     }
   };
-  const timelineRepository = {
-    async listLeadTimeline(principal, id) {
-      assert.equal(principal.userId, agentId);
-      if (id !== leadId || state.assigneeId !== agentId) return { items: [], hasMore: false, nextCursor: null };
-      return { items: [...state.timeline].reverse(), hasMore: false, nextCursor: null };
-    }
-  };
   const crmHandler = createCrmHttpHandler({
     resolvePrincipal, authorizeAction, verifyMutationRequest,
     leadRepository, taskRepository, manualLeadRepository,
-    assignmentRuntime, crmRepository, timelineRepository
+    assignmentRuntime, crmRepository
   });
   const eventCore = createKeyHttpServer({
     ingress: async () => ({ status: 202, body: { ok: true } }),
@@ -181,10 +174,8 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   assert.equal(completed.status, 200);
   assert.equal((await completed.json()).item.status, 'completed');
 
+  // Interaction-history GET remains unmounted until owner decision D-09 closes.
   const timeline = await request(agentSession, '/api/crm/leads/' + leadId + '/timeline');
-  assert.equal(timeline.status, 200);
-  const timelineBody = await timeline.json();
-  assert.deepEqual(timelineBody.items.map(item => item.event_type), [
-    'task.status_changed', 'task.created', 'interaction.recorded', 'lead.assigned', 'lead.created.manual'
-  ]);
+  assert.equal(timeline.status, 404);
+  assert.deepEqual(await timeline.json(), { error: 'not_found' });
 });

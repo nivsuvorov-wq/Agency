@@ -6877,3 +6877,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - `main` unchanged; PR #219 remains Draft/Open/Unmerged. Deferred migrations and modules remain untouched.
 
 **G278 exit result: CATALOGUE_SOURCE_RESTORED_AND_PATCHED / WHITESPACE_FIXTURE_CORRECTED / PRIOR_MALFORMED_RUN_INVALIDATED / CI_PENDING / PR219_DRAFT.**
+### G279 — preserve the open interaction-history decision in first-slice acceptance (2026-12-25)
+
+**Evidence reviewed — run #51842181543, commit c9079a9**
+- Event Core server suite improved to 742 PASS / 83 FAIL. The auth-session cookie test, trusted HTTP mutation contract, Buyer Matching whitespace fixture, held-showing guard assertion and catalogue repository count/page/search tests now pass.
+- The remaining first-CRM lifecycle failure was only its final GET `/api/crm/leads/:id/timeline` expectation (404 instead of 200). The test had injected a `timelineRepository`, but the HTTP handler intentionally has no interaction-history GET route.
+- Release Control G250 records D-09 / A-27 OPEN: interaction-history GET/timeline fields, notes/outcome visibility and retention are owner decisions; PR #215 is parked. The missing route is therefore an intentional release boundary, not a defect to bypass.
+- Four `crm-catalog-navigation.test.mjs` failures expect browser URL/history helpers (`crmCatalogQuery`, selected-record deep links and history restoration) absent from the current Local Admin UI. These are not Gate A A-29–A-34 acceptance criteria (catalogue hierarchy read, role scope, provenance/staleness, BFF allowlist, demo isolation). Keep the tests visible and defer navigation enhancements unless separately prioritized.
+
+**Change applied**
+- Removed the unapproved timeline repository fixture from the first-lifecycle test and replaced the expected timeline success with an explicit 404 assertion. This verifies D-09 remains fail-closed while still testing manual purchase intake, assignment, interaction recording and follow-up task completion end-to-end.
+- No timeline route, notes/history disclosure or retention behavior was added. D-09 remains OPEN pending owner decision.
+
+**Evidence status**
+- Focused test and complete CI on the new exact SHA are pending. The 742/83 run is evidence for the preceding SHA only; it is not a Gate A PASS.
+- `main` unchanged; PR #219 remains Draft/Open/Unmerged.
+
+**G279 exit result: FIRST_CRM_LIFECYCLE_TEST_ALIGNED_TO_D09 / INTERACTION_HISTORY_FAIL_CLOSED / CATALOG_NAVIGATION_DEFERRED / CI_PENDING / PR219_DRAFT.**
