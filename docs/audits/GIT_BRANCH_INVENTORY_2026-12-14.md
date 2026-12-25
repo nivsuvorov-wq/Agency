@@ -1153,3 +1153,10 @@ Current open PR comparisons against G256 main: #213 70 ahead / 184 behind / 58 c
 - #213 remains KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09; #216 remains KEEP DRAFT as donor provenance only. Its manager reassignment UI behavior is already on main; do not merge the donor PR.
 - All 15 commits from G257's pre-documentation snapshot `fddd19701a41068b49a26817a152bf54bed7c2a2` to current main are documentation-only. No application source, tests, SQL/migrations, package files or workflows changed.
 - No branch, PR, tag or release was created, moved, rebased, force-pushed, merged, closed or deleted. Gate A remains A-01–A-49 NOT RUN; no tests/Actions/runtime/browser acceptance was performed.
+
+
+## G259 — exact-main PR comparison refresh (2026-12-25)
+
+- Exact comparison base: `7ecca571854b78b793269d9bb178f3c0b55fa7ec`. The G258→G259 comparison refresh covers ten documentation-only commits; no source/test delta occurred.
+- PR #213: 70 ahead / 209 behind / 58 paths. PR #215: 1 ahead / 209 behind / 8 paths. PR #216: 8 ahead / 209 behind / 2 paths. All three remain OPEN / DRAFT / UNMERGED.
+- Preserve dispositions: #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. Recompute comparisons against exact current main before any future merge decision.
