@@ -821,3 +821,16 @@ Compared indices 40–49 against live main:
 - Context/PR-map refresh 2/2 and current-state refresh 1/1: old working-agreement/status snapshots; main's Release Control governance is authoritative.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 50–59.
+
+## 13.1G207 — documentation branch audit, indices 20–29 (2026-12-25)
+
+- Finance roadmap correction (3/3): older finance decision/plan, spec and README; main contains current-main finance wiring/status correction.
+- High-performance agency operating model, D03/D04 identity-session contract and 2026-12-13 CRM permission-sales contract: behind main, zero changed paths.
+- Agent compensation policy (2/2): older policy/finance README; main has current CRM attribution/implementation boundary.
+- Project context passport (4/4): older README/INDEX/passport/diagnostic snapshots; main passport is larger and includes G160 technical-status clarification.
+- CRM deal contract (1/1): main adds owner decisions, developer-inventory/commission-path correction and lifecycle/migration boundary.
+- Employee-auth status (1/1): old repository-status snapshot superseded by main's later reconciliation.
+- End-to-end architecture audit: behind main, zero tree delta.
+- Finance integration status (3/3): old repository-status/CFO contract/spec snapshots; main includes current money boundary and adapter/wiring status.
+
+No source or branch changes; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next indices 30–39.
