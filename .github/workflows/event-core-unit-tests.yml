@@ -67,6 +67,8 @@ jobs:
           node --test tests/employee-credential-repository.test.mjs tests/employee-credential-lifecycle.test.mjs tests/employee-credential-schema.test.mjs tests/employee-credential-runtime.test.mjs tests/pwned-password-checker.test.mjs
           node --check scripts/provision-local-agent.mjs
           npm run test:postgres:credentials
+          cd "$GITHUB_WORKSPACE"
+          git worktree remove --force "$RUNNER_TEMP/provisioning-candidate"
       - name: Run unit tests
         run: npm test
       - name: Verify native Argon2id and employee login runtime
