@@ -292,7 +292,7 @@ try {
     (await fetch('/api/crm/me', { method: 'GET', cache: 'no-store', credentials: 'same-origin' })).status);
   assert.equal(meAfterLogout, 401, 'logout must revoke the server-side session');
   const contactAfterLogout = await intakeAgentPage.evaluate(async lead =>
-    (await fetch('/api/crm/contacts/' + encodeURIComponent(lead), { method: 'GET', cache: 'no-store', credentials: 'same-origin' })).status, intakeLeadId);
+    (await fetch('/api/crm/leads/' + encodeURIComponent(lead), { method: 'GET', cache: 'no-store', credentials: 'same-origin' })).status, intakeLeadId);
   assert.equal(contactAfterLogout, 401, 'logged-out session must not retain customer contact access');
   const csrfCookieAfterLogout = await intakeAgentPage.evaluate(() =>
     document.cookie.split(';').some(part => part.trim().startsWith('__Host-key_os_csrf=')));
