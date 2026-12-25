@@ -10794,3 +10794,22 @@ Release Control §G189 is authoritative.
 G174's CFO assessment remains in force: isolated demo/calculation kernel, no verified CRM/bank connector, authenticated ingestion, primary-document confirmation or production reconciliation workflow. Demo fixtures and localStorage state are not financial facts. Do not connect finance branches to live CRM/bank data or claim production readiness.
 
 Disposition: KEEP merged refs and orphan branches; POSTPONE UI v5 and movement-evidence gate; MERGE none; DELETE none. No tests, Actions, database, migrations, runtime, browser, provider or deployment executed.
+
+
+## 13.1G195 — BRANCH-SYNC-06: closed-unmerged PR batch 2 (2026-12-25)
+
+Release Control §G195 is authoritative.
+
+| PR / branch family | Exact comparison against current main | Disposition |
+|---|---|---|
+| #44 — contact identity collision design | No changed paths; exact design document blob already exists on main. Implementation remains tracked by issue #33. | KEEP provenance; no port. |
+| #51 — transactional lead assignment spike | Workflow, package/lock, SQL, repository source and unit/PostgreSQL acceptance tests are blob-identical to main. Main README/DESIGN are newer. | KEEP provenance; no port. Isolated spike only. |
+| #52 — collision-safe contact identity spike | Repository source, SQL, package/lock and repository test are identical to main. Main README/DESIGN and PostgreSQL acceptance fixture are newer and include the legacy collision preflight. Donor-only workflow `.github/workflows/key-os-contact-identity-review-spike.yml` is absent from main. | KEEP provenance; no source/test port. Do not restore donor-only workflow without separate CI-scope decision. Isolated spike only. |
+
+### Current AP-01 candidate synchronization boundary
+
+- PR #213 remains the sole open Draft PR and is not merge-ready: live main `e0118b6bfb7e192d76f39f4bdbc6c19006ea04b8`, candidate head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`, merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`; comparison 24 ahead / 16 behind / 60 changed paths; status diverged; GitHub mergeable=false.
+- PR #213 description was amended to supersede its stale comparison snapshots and record the actual live state, manifest boundary and next synchronization requirement. No code or branch ref was changed.
+- No branch refs were deleted, rebased, force-pushed or merged in this pass. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment executed.
+
+Disposition: KEEP #44/#51/#52 as provenance; MERGE none; DELETE none; POSTPONE donor-only #52 workflow pending separate CI decision. Continue BRANCH-SYNC-06 with the next unreviewed closed-unmerged PR family.
