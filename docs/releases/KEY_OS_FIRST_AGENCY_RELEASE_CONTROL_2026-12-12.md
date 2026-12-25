@@ -5231,3 +5231,15 @@ Donor findings:
 - `fix/crm-interaction-lead-owner-lock` (4 / 3): historical owner-lock variant; current main's later interaction transaction and owner-scope implementation remain authoritative. No transplant.
 
 Disposition: KEEP all ten refs; MERGE none; DELETE none; POSTPONE migration 010 and the standalone Buyer Matching V2 assertion module. No tests, Actions, PostgreSQL, SQL, runtime, browser, provider or deployment acceptance was run. Next: indices 90–100, final 11 refs of the docs/feat/fix family.
+
+### G213 — architecture/audit/auth branch audit, first 10 nonstandard refs (2026-12-25)
+
+Exact compare against live main:
+
+- `architecture/align-single-agency-boundary-v1` (30/8), `architecture/canonical-data-model-and-ci` (12/14), `architecture/canonical-data-model-drafts` (3/3), and `architecture/canonical-source-mapping` (65/211): old architecture drafts, prior candidate snapshots, old workflows, audit/test-output artifacts and archive ZIPs. Preserve as historical source/provenance; do not merge wholesale or restore old candidate tree.
+- `architecture/canonical-source-mapping-main` (27/14) and `architecture/repository-status-and-audit-refresh` (3/2): older source mapping/runtime-safety/status snapshots. Current main source manifest/status are newer and more comprehensive. No overwrite.
+- `audit/event-core-relational-integrity` (1/1) and `audit/key-os-mvp-readiness` (2/2): historical audit reports; retain for chronology, not as current acceptance evidence.
+- `auth/argon2id-runtime` is a strict ancestor of main (0 ahead/0 changed).
+- `auth/employee-login-service` (18/3): login service/credential reader/test files differ from main. Main reader and test are larger; service branch is slightly larger but not blob-identical. Preserve as security donor; no source replacement until behavior-by-behavior review of current auth/session contract.
+
+**G213 disposition:** no source or branch changes. Old candidate snapshots, workflows and audit outputs remain provenance only; no test/CI pass inferred. Next: continue nonstandard refs beginning with CFO Cockpit/chore/CI/design.
