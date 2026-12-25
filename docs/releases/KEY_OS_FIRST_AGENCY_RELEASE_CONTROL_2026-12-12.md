@@ -6137,3 +6137,39 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Next: prepare a consolidated SYNC-06 owner-approval and execution-prerequisite checklist, reconcile the exact candidate CI failure provenance and the source/test mismatch owners, then perform a completeness pass over A-01–A-49. Do not run Actions, tests, PostgreSQL, migrations, runtime or browser acceptance without the explicit authorization required by Release Control.
 
 **Execution boundary:** GitHub metadata, static source/test inspection and read-only review of existing candidate CI records only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
+
+### G250 — SYNC-06 manual-intake fixture correction and execution prerequisites (2026-12-25)
+
+**Baseline and verified test-only change**
+- Current main before this checkpoint: `f238be1480589d7c6c3572c4c5f1d609fb904371`. The only non-documentation change since G249 is a test-fixture correction in `apps/event-core/server/tests/postgres-acceptance.mjs`; current blob `03173bac489e8c4d6631dc8692abd5de6ae18b1d`, previous blob `4f935ed6bea3e357f0158a14c481335d20df43a0`.
+- Commit `f238be1480589d7c6c3572c4c5f1d609fb904371` changed two manual-intake `createLead` fixtures: added required `requestType: 'purchase'`; removed unsupported command fields `property`, `interestType` and `status`. The repository source `manual-lead-repository.mjs` allows only principal/requestId/requestType/contact/source/channel/interest and persists lead status internally as `new`.
+- This directly corrects the fixture/repository contract mismatch recorded from the pre-existing #213/#215/#216 candidate PostgreSQL runs. No production runtime or repository behavior was changed. No test, Actions workflow or PostgreSQL acceptance was run after the correction.
+
+**A-19–A-22 disposition after fixture correction**
+- The specific stale fixture defect is corrected on current main. The old candidate CI failures remain historical evidence against their exact older heads and must not be presented as a current-main rerun.
+- A-19–A-22 remain NOT RUN. The corrected PostgreSQL acceptance must be run only against a disposable PostgreSQL 16 database and an explicitly authorized exact candidate SHA. Any later code change invalidates that result.
+
+**Consolidated owner-approval checklist**
+- **D-05 / A-14–A-16:** the approved lead-read actions are `lead.read.agency` for manager and `lead.read.assigned` for agent. The owner-approved policy is already recorded; the remaining task is implementation of the named-action invocation in both lead GET handlers before repository access, followed by negative-path verification. Do not treat SQL scoping alone as sufficient.
+- **D-06/D-07 / A-24:** preserve the approved narrow reassignment contract: manager reason, optimistic version/concurrency checks, auditable assignment history, and explicit recipient selection for each open task in one atomic operation. PR #216 remains a Draft candidate; exact-base and browser acceptance are still required.
+- **D-09 / A-27:** owner decision required before any interaction-history GET/timeline is accepted: define permitted fields (including whether notes/outcome are excluded), actor/role scope, retention, ordering and audit/external-event boundary. Until decided, keep append-only POST as the only accepted first-slice interaction scope and keep PR #215 parked.
+- **D-11 / A-35–A-43:** owner decision required on whether `key_properties.status` is a distinct lifecycle state from `external_availability`, including allowed values and transition ownership. Do not add a column, repurpose external availability or merge a schema-aligned candidate until this semantic decision is explicit.
+- **A-28 provider ingress:** separate owner-approved provider contract required for authentication/signature, delivery identity, replay/idempotency, invalid payload handling and test fixtures. Manual intake does not satisfy provider E2E.
+- **A-06–A-09:** database operator/release owner must supply evidence for target migration ledger/checksums and effective runtime/migration DB-role grants. No shared or production database access is authorized by this checklist.
+- **CI source integrity:** release/CI owner must reconcile the workflow's expected `apps/event-core/server/package-lock.json` checksum (`5eba221aa282654369f0ae7814c1c0bd817326e1298c5b1d40dbdac9ae8e1263`) with the current package-lock content before treating source-integrity checks as valid. The lockfile blob is identical across main and the three candidate heads; no checksum was changed in G250.
+- **A-44/A-49:** auth owner must approve and wire the existing logout handler through Event Core runtime/HTTP and Local Admin BFF/UI, then define a secure session/CSRF restoration path after browser reload without weakening cookie protections.
+- **A-45–A-48:** browser acceptance owner must run synthetic manager, Agent A and Agent B contexts against the exact tested SHA, including copied-URL/direct-API isolation and empty/error/loading states. Backend unit tests are not browser acceptance.
+
+**Execution prerequisites — no execution authorized by this record**
+- Pin one exact full main SHA after all approved source/fixture changes; record the source and test blob SHAs. Confirm the lockfile checksum and package scripts before any CI run.
+- Use synthetic identities, contacts, leads, catalogue records and contracts only. Use a disposable PostgreSQL 16 database; verify host/database/user/environment before destructive operations. Keep external providers, real notifications and production credentials disabled.
+- Confirm Node versions 22.23.4, 24 and 26, lockfile/dependency installation, migration manifest/checksums and test environment. Capture command, exit code, logs, database identity, applied migration ledger and exact SHA for every result.
+- Run only after explicit owner authorization: package tests/build, guarded migration acceptance, HTTP/runtime checks, then separate-context browser acceptance. Actions remain disabled until separately authorized and quota is available. Record skipped, queued, runner-unassigned or missing-log checks as NOT RUN/UNKNOWN, never PASS.
+- Any P0/P1 defect, cross-agent access, checksum/ledger mismatch, unexpected external side effect or code change after testing blocks Gate A PASS and requires the affected checks to be repeated.
+
+**SYNC-06 disposition at G250**
+- The stale manual-intake PostgreSQL fixture is corrected in main as a test-only change; execution remains NOT RUN. No candidate PR was rebased, merged or modified.
+- Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED. All A-01–A-49 remain NOT RUN unless a later exact-SHA execution record explicitly changes an individual row.
+- Next: complete a row-by-row A-01–A-49 completeness ledger against the current source/test tree, attach the owner decisions above to their decision IDs, and produce the final ordered execution plan. Do not run tests, Actions, PostgreSQL, migrations, runtime or browser acceptance without explicit authorization.
+
+**Execution boundary:** static GitHub review and one test-fixture-only source edit. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
