@@ -113,3 +113,11 @@ The following entries preserve the original change notes. They describe earlier 
 - Reconciled post-G256 Local Admin source changes: logout is rendered in both lead and catalogue workspace headers and delegated by `auth-ui.js`; session restore remains gated by `/api/crm/me`.
 - Removed dependence on a hidden topbar logout control in proxy mode. The auth UI remains password-only; MFA/TOTP and employee credential activation/reset remain deferred and unexposed.
 - Updated Release Control, Implementation Catalog, Acceptance Matrix and Repository Status with current-main source blobs. Focused UI contract test remains NOT RUN; Gate A A-01–A-49 remains NOT RUN. No runtime, browser, Actions, PostgreSQL or deployment acceptance was performed.
+
+
+## 2026-12-25 — G258 repository and PR reconciliation
+
+- Reconciled current repository HEAD, branch count and live open-PR comparisons in Release Control and branch/cleanup inventories.
+- Recorded 243 branch refs (242 non-main); PR #213/#215/#216 remain OPEN/DRAFT/UNMERGED with current comparison counts 70/199/58, 1/199/8 and 8/199/2 respectively.
+- Clarified that the 15-commit G257→G258 delta is documentation-only; the application-source baseline remains unchanged. Updated the machine-readable Source Manifest accordingly.
+- No source code, tests, SQL/migrations, packages or workflows changed. Tests and Gate A remain NOT RUN; no CI/runtime/browser/DB acceptance is claimed.
