@@ -105,11 +105,6 @@ jobs:
           # Versioned archives above are immutable historical snapshots; current source is packaged below.
           grep -q "host(inet_server_addr()) AS server_address" "$CANDIDATE_ROOT/apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
           grep -q "async query(text, values)" "$CANDIDATE_ROOT/apps/event-core/server/tests/postgres-acceptance.mjs"
-      - name: Local Admin unit and contract tests
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
       - name: Event Core regression tests and build
         shell: bash
         run: |
@@ -143,6 +138,11 @@ jobs:
             ${{ runner.temp }}/rebuilt-normalized.zip.sha256
           if-no-files-found: error
           retention-days: 30
+      - name: Local Admin unit and contract tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
 
   first-agency-ui-contracts:
     name: First-agency CRM UI and BFF contract acceptance

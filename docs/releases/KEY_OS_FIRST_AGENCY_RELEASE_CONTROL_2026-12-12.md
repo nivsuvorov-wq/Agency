@@ -6776,3 +6776,22 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No broad test matrix reduction, failure suppression, feature-scope deletion, production action or main-branch change is authorized by this optimization.
 
 **G273 exit result: 50_FAILURES_CLASSIFIED_BY_SOURCE_SURFACE / LOCAL_ADMIN_UNIT_SUITE_RETAINED / POSTGRES_UNIT_DUPLICATION_REMOVED / ACTUAL_LOCAL_ADMIN_POSTGRES_ACCEPTANCE_PENDING / PR219_DRAFT.**
+
+
+### G274 — isolate broad Local Admin failures from independent Event Core and source checks (2026-12-25)
+
+**Executed evidence — run #51840479145**
+- Local Admin PostgreSQL 16 acceptance now passes on Node 22.23.4, 24 and 26. The logs confirm the explicit unit-suite skip, both migration rollback probes, repeat migration checks, PostgreSQL repository integration and auth-schema integration all ran. This is actual Local Admin PostgreSQL acceptance, unlike the prior runs that stopped at `npm test`.
+- First-agency CRM UI/BFF contracts: PASS. Fixture-backed Chromium: PASS. Employee credential lifecycle + actual Event Core HTTP + Local Admin BFF + Chromium against isolated PostgreSQL 16: PASS. Provisioning tests, Event Core PostgreSQL 16 matrix, opaque session resolver matrix and native Argon2id matrix: PASS.
+- The aggregate run remains FAILURE only because each Source integrity job stops at the broad Local Admin unit/contract suite (97 passed / 50 failed / 2 skipped). That failure currently short-circuits unrelated Event Core regression/build, Event Core server unit tests and reproducible source archive verification within the same job.
+
+**Change applied**
+- The Local Admin unit/contract test step is moved to the end of the Source integrity matrix job, after Event Core regression/build, Event Core server unit tests, reproducible archive verification and source artifact upload.
+- The suite remains enabled and runs on the same Node 22.23.4 / 24 / 26 matrix. No tests are removed, filtered or weakened.
+- This is failure isolation and execution-order correction: a known broad Local Admin failure can no longer prevent independent Event Core and source-integrity checks from producing evidence. It does not turn the failing Local Admin suite green or waive its release status.
+
+**Efficiency observation**
+- Run #51840479145 completed in approximately 83 seconds. Local Admin PostgreSQL jobs completed in 18–22 seconds; the actual employee credential/PostgreSQL browser job completed in 60 seconds; fixture browser job completed in 47 seconds. The expensive integration jobs run in parallel. Keep that topology; do not combine them merely to reduce job count.
+- The measured Local Admin PostgreSQL jobs now execute their intended checks in 18–22 seconds. The previous repeated unit suite was not a meaningful wall-clock bottleneck by itself; its more important defect was preventing database acceptance from running. Avoid claiming a large wall-clock speedup from removing it.
+
+**G274 exit result: LOCAL_ADMIN_POSTGRES16_PASS_NODE22_24_26 / FIRST_AGENCY_BROWSER_AND_CONTRACTS_PASS / EMPLOYEE_CREDENTIAL_REAL_POSTGRES_BROWSER_PASS / BROAD_LOCAL_ADMIN_UNIT_50_FAILING_VISIBLE / INDEPENDENT_EVENT_CORE_CHECKS_NOW_UNBLOCKED_PENDING_CI / PR219_DRAFT.**
