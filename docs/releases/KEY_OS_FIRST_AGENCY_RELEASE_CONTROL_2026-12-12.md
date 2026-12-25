@@ -4852,3 +4852,45 @@ Next active item: continue the remaining closed-unmerged PR-head audit, grouping
 - Verification was static blob/path comparison only. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment executed.
 
 Next active item: continue BRANCH-SYNC-06 with the next unreviewed closed-unmerged PR family after #52, preserving refs and checking exact blobs against current main before any port or cleanup.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G196: BRANCH-SYNC-06 / closed-unmerged PR batches 3–4)
+
+This checkpoint continues from G195. It does not reopen RC-0.1/0.2 or activate RC-0.3/0.4/0.5. All dispositions below are static PR metadata, path and source/blob comparisons; they do not imply runtime acceptance.
+
+**PR #53–#80 / documentation and early foundation**
+- #53–#60 and #61–#76: merged PR history; retain branch refs as provenance. No re-integration task is created by their existence.
+- #77 is closed unmerged. Its 23-path knowledge-base reorganization was superseded in two bounded steps: #78 merged the repository structure/archive/navigation work; #79 merged the remaining approved agent-compensation policy. Keep #77 as provenance; do not replay its broad file moves or overwrite current docs. PR #80's project context passport is merged.
+- #81 minimum deal/cash-register specification is closed unmerged and superseded by merged #95, which rebased/refined the same three documentation paths on current main. Keep #81 as provenance; no replay. The specification remains DRAFT / NOT OWNER-APPROVED.
+- #82–#97 are merged documentation/security/finance work. #98 is closed unmerged; its proposed archive JSX edits and duplicate data-contract document were explicitly rejected in favor of the canonical CFO rebuild spec/kernel. Keep #98 as provenance; no port.
+- #99–#120 are merged finance/auth/domain work. The merged CFO Cockpit kernel, adapters, view model, UI status panel, snapshot validator and data-quality safeguards remain a calculation/read-model foundation only; no verified live finance source or production ingestion is implied. Unified CRM + Finance architecture is owner-approved, but runtime/release gates remain separate.
+
+**PR #121–#145 / unified finance, authentication and CRM integration**
+- #121–#126: merged Finance commands/read models and opaque employee-session/credential foundations; documentation records remaining Argon2id provider, login, MFA, abuse, deployment and protected-route gates.
+- #127 infrastructure design is merged as a draft/reference package; Railway and proposed recovery targets are not production approvals.
+- #129 Argon2id package decision is merged documentation. #130 login-service draft is closed unmerged and superseded by #131; preserve it as provenance.
+- #131–#145 contain the cumulative authentication, CRM runtime, bootstrap, MFA, Local Admin, task, workspace and workflow-foundation history. The integration lineage was subsequently consolidated through #163/#164 and the Phase A integration line; do not re-import these donors individually.
+- #142–#144 and #145 are merged on their recorded integration ancestry; verify current-main tree/RC state before interpreting an individual PR's base branch as proof of direct main merge.
+- #146–#149 are closed-unmerged workflow-step attempts, explicitly superseded by #150. #150 is merged on the workflow foundation branch; its migration 044 remains deferred, not activated.
+- #151's workflow/effect-ledger increment is preserved in the later workflow/developer handoff integration lineage. #152 is merged on its recorded stacked base; migration 061 remains deferred. Do not merge or activate these donor PRs independently.
+- #153 is closed unmerged validation-only work; its two source changes were applied to the Phase2 branch, with no successful CI claim. #154 is a merged documentation checkpoint on its recorded integration ancestry.
+- #155–#170 are merged integration/reconciliation packages. #163/#164 are clean-main imports of the auth/CRM/MFA source slices; #165 imports exact-money boundaries; #168/#169 cover catalogue and purchase-intake integration; #170 is a merged PR-template update. Their merged state does not supersede current release acceptance gates.
+
+**PR #171–#180 / current buyer-matching and migration transition**
+- #171 is merged source-inventory/status documentation. Its findings are historical snapshots; refresh against live main before code action.
+- #172 is closed unmerged and superseded by merged #175, which adds the Local Admin catalogue BFF route gate and real-HTTP test. No replay of #172.
+- #173 and #177 are closed unmerged; their Buyer Matching implementation is superseded by merged #178. Preserve donor refs; no independent merge.
+- #174 local-development configuration/runbook is merged; it retains INTERNAL_ONLY and explicit migration/runtime setup boundaries.
+- #176 merged Buyer Matching schema migrations 024/025 into the active sequence. The current active manifest therefore remains 001–025, not the pre-#176 001–023 snapshot in older notes.
+- #178 merged the Buyer Matching CRM vertical slice. This is source-wiring evidence, not proof of end-to-end runtime acceptance.
+- #179 is a closed-unmerged documentation/migration review snapshot with stale AP-01 sequence 028/030/032 and pre-sparse-runner assumptions. Its claims are superseded by the later attachment-first AP-01 reconciliation and PR #213; keep as historical provenance, do not replay.
+- #180 is now **closed unmerged**, explicitly superseded by PR #213. Its sparse numeric migration-runner source is carried byte-identically in #213; its old test fixture sequence 028/030/032 is obsolete. The current candidate fixture uses deferred 028/029/030/032/033/035. Active manifest remains 001–025; AP-01 SQL remains deferred; no SQL executed. Preserve #180 branch/history; do not merge independently.
+
+**Batch outcome**
+- No unique product-source delta from #77, #81, #98, #130, #146–#149, #153, #172, #173, #177, #179 or #180 is authorized for independent transplant.
+- PR #51/#52/#44 dispositions remain as recorded in G195: exact current-main source/test coverage or newer main documents; the isolated spikes are not production wiring. PR #52's donor-only workflow remains excluded pending a CI-scope decision.
+- All donor branches remain preserved. No branch deletion, force-push, rebase or source merge was performed in this checkpoint.
+- No tests, GitHub Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was executed.
+- No migration manifest change was made. Active manifest is 001–025; AP-01 attachment/calendar candidates 028/029 and remaining 030/032/033/035 remain deferred.
+
+**Next active item:** continue BRANCH-SYNC-06 with the next unreviewed closed-unmerged PR family after #180, using the current live main tree and exact blob/path comparison. Preserve every ref; isolate only genuinely missing source/test artifacts. Do not use PR numbers or old PR descriptions as substitutes for live branch/tree evidence.
