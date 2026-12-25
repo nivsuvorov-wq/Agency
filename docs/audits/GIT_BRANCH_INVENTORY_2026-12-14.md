@@ -314,7 +314,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` |NO CURRENT PR — diverged, ahead 3; preserve pending integration review. |— |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` |NO CURRENT PR — diverged, ahead 2; preserve pending integration review. |— |
 | `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` |MERGED PR HEAD — delete candidate; verify SHA |#168 merged |
-| `main` | `821ba30b18b2` |MAIN — keep |main at G254 live census snapshot; this documentation update advances main |
+| `main` | `50f9e6d4a81a` |MAIN — keep |main at G255 D-05 source snapshot; subsequent commits are documentation/control-only |
 | `nivsuvorov-wq-patch-1` | `89f72b98709e` |MERGED PR HEAD — delete candidate; verify SHA |#18 merged |
 | `nivsuvorov-wq-patch-2` | `3858e7921438` |MERGED PR HEAD — delete candidate; verify SHA |#74 merged |
 | `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` |MERGED PR HEAD — delete candidate; verify SHA |#75 merged |
@@ -1121,3 +1121,13 @@ Live PR pagination returned 206 records: 3 OPEN / 139 MERGED / 64 CLOSED-UNMERGE
 - No mergeability is inferred. Keep #213 KEEP DRAFT / REWORK-SPLIT with AP-01 deferred, #215 PARK pending D-09, and #216 KEEP DRAFT pending exact-base and browser acceptance.
 
 **Preservation boundary:** all 243 refs are classified; no branch or PR was created, moved, rebased, force-pushed, merged, closed or deleted. Closed-unmerged donor refs and backup refs remain preserved. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. This inventory update advances main after the pinned G254 snapshot.
+
+## G255 — D-05 source remediation branch/PR refresh (2026-12-25)
+
+**Main snapshot:** `50f9e6d4a81af2b36d3d5bd703442ec271c117de`. This advances the G254 snapshot `821ba30b18b2d4e00f4f783c3debec10d00df98f` by the D-05 lead-read source and focused-test commits plus documentation updates. Branch census remains 243 refs; no non-main branch SHA changed.
+
+Current open PR comparisons at G255 main: #213 70 ahead / 118 behind / 58 paths; #215 1 / 118 / 8; #216 8 / 118 / 2. All remain OPEN / DRAFT / UNMERGED / diverged / mergeable=false.
+
+- D-05 lead-read named-action enforcement is now in main. PR #213's corresponding lead-read hunk is redundant; retain #213 as KEEP DRAFT / REWORK-SPLIT for AP-01 and other candidate content. Do not merge the whole PR.
+- #215 remains PARK pending D-09 interaction-history visibility. #216 remains KEEP DRAFT pending exact-base reconciliation and browser acceptance.
+- No branch, PR, tag or release was created, moved, rebased, force-pushed, merged, closed or deleted. All donor and backup refs remain preserved.
