@@ -6197,3 +6197,24 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Next: update the manifest's next_work_order as a pointer to Release Control SYNC-06, then complete the A-01–A-49 row-by-row completeness ledger and final ordered execution plan. No tests, Actions, PostgreSQL, migrations, runtime or browser acceptance without explicit owner authorization.
 
 **Execution boundary:** static GitHub source/test inspection and documentation reconciliation only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
+### G250 — SYNC-06 owner-approval checklist and Gate A completeness pass (2026-12-25)
+
+**Baseline and document sync**
+- Main at start of G250: `3621a3d7330d53f635b8f899aa367306e732937b`. The source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; intervening changes are documentation/control-only. The Acceptance Matrix was extended with the consolidated owner/policy, engineering, DB and browser execution prerequisites (commit `87e224952aca15d9dfbf39cb3f11e8532a212a4b`).
+- Completeness pass over the Acceptance Matrix found exactly 49 rows (A-01–A-49); **all 49 are NOT RUN**. No row was upgraded to PASS, FAIL or N/A. Authored tests remain AUTHORED_NOT_RUN unless an exact-SHA execution record exists.
+
+**Consolidated ownership and dependency order**
+- Owner/policy decisions: D-09 interaction-history read scope/fields/retention; D-10 audit ownership, privileges and retention; D-11 distinct property lifecycle status vs external availability; A-28 provider ingress in/out of scope; A-24 manager reassignment UI behavior. D-05 lead-read action names and D-06/D-07 reassignment boundaries are already owner-decided; implementation and evidence remain outstanding.
+- Engineering/source-test work: reconcile lockfile checksum manifest; classify/fix Local Admin suite drift against exact main; wire logout and safe session restore; invoke named lead-read actions before repository access; correct the manual-lead fixture to `requestType='purchase'` without weakening repository validation; keep PR #215 parked until D-09; rework/accept #216 only after exact-base and browser evidence; align Buyer Matching schema only after D-11.
+- DB/QA prerequisites: explicit authorization, disposable PostgreSQL 16, verified migration ledger/checksums and least-privilege role grants; exact-SHA CI; separate manager/Agent A/Agent B browser contexts; sanitized traces/screenshots and full evidence package. AP-01 remains deferred/unregistered.
+
+**Candidate CI provenance — interpretation retained from G246/G249**
+- #213: 6/17 checks success, 11/17 failure; #215: 7/17 success, 10/17 failure; #216: 6/16 success, 10/16 failure. All are candidate-head results, not current-main acceptance.
+- Shared lockfile checksum mismatch and manual-lead fixture/repository contract mismatch are not permission to weaken source or repository validation. The 64 Local Admin failures remain unattributed to main because no exact-base main run exists. Narrow Argon2id/session-resolver passes do not accept the full auth/session surface.
+- #213's `calendar_event_id` failure is confined to the spike proof against its legacy 001–009/assignment schema; it is not evidence that the current first-slice runtime fails. Keep it as a candidate spike/schema mismatch, not a Gate A current-main FAIL.
+
+**SYNC-06 status: DONE_MAP — G246–G250.** All A-01–A-49 have an explicit evidence state and known gaps/owners; the consolidated execution prerequisites are recorded. This closes static reconciliation only, not tests or acceptance.
+**Current active item: SYNC-07 — synchronization exit review.**
+**Next action:** recheck the live main SHA, canonical documents, branch/PR census and unresolved blocker register against G235 exit criteria; confirm one coherent current-main state and one next owner/release decision. Do not run Actions, tests, PostgreSQL, migrations, runtime, browser or deployment without the separate explicit authorization.
+
+**Execution boundary:** static GitHub metadata/source/document review only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
