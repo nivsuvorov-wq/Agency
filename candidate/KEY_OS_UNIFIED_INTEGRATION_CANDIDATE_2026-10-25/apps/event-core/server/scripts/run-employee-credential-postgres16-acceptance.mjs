@@ -521,7 +521,7 @@ try {
       cookie: secondAgentCookie,
       origin: 'https://crm.example.test',
       'content-type': 'application/json',
-      'x-csrf-token: ' + secondAgentLogin.csrfToken
+      'x-csrf-token': secondAgentLogin.csrfToken
     },
     body: { ...interactionPayload, idempotencyKey: interactionPayload.idempotencyKey + '-other-agent' }
   });
