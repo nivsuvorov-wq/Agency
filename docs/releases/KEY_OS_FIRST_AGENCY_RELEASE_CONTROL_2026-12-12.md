@@ -7470,3 +7470,26 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 
 **Next action**
 - Confirm the exact-SHA workflow run appears; inspect cache-hit/miss and post-job cache-save logs. Compare install-step and total job times against the above single-run observations, then gather repeated samples before considering Playwright caching or test-impact/failure-analysis automation.
+
+
+### G301 — first measured CI run after npm-cache rollout (2026-12-26)
+
+**Exact-SHA workflow evidence**
+- Workflow run #51850514951 executed the cache-enabled workflow for commit `156b2d1c938021e9eedd1985131c8bc86456c5e4`.
+- Final job result: **18 SUCCESS / 3 FAILURE / 0 IN_PROGRESS**.
+- Passing gates include agent-provisioning focused tests on Node 22.23.4, 24 and 26; first-agency UI/BFF contracts; first-agency Chromium acceptance; employee credential lifecycle with isolated PostgreSQL 16 and Chromium; Local Admin PostgreSQL 16 on all three supported Node versions; Event Core PostgreSQL 16 on all three supported Node versions; opaque session resolver PostgreSQL/unit tests; and native Argon2id runtime on Node 22/24/26.
+- The credential/PostgreSQL browser job completed SUCCESS, so the G298 runner's post-journey database no-side-effect assertions executed as part of the successful job.
+- The three failures are the existing broad source-integrity/unit-test matrix jobs (Node 22.23.4, 24, 26). In each, Event Core server unit/contract and Local Admin unit/contract steps failed. The failures match the already-recorded broad-suite families; this run does not establish a new regression from npm caching. Preserve the failures and continue root-cause mapping; do not skip or weaken them.
+
+**Cache evidence and limitation**
+- The focused provisioning job's setup-node step reported no pre-existing npm cache on this first rollout run; its post-job step successfully saved cache key `node-cache-Linux-x64-npm-11dfe0cd88baddff100bbb0bb618159c968a0d22fc26c2733e6ab3f20d7dffd7`.
+- Other concurrently starting jobs also observed cache misses for their respective lockfile sets. Because this was the seed run, no reliable cache-hit or install-time reduction has yet been demonstrated.
+- This confirms cache creation for the Event Core server lockfile set, not successful warm-cache reuse across every package root. The next naturally triggered workflow on the same lockfiles must be inspected for cache hits and install-step duration before declaring Phase B complete.
+- The runner logs provide job-local timestamps but not authoritative queued/started/completed metadata. Do not claim queue-time or workflow-wall-time improvement from this run.
+
+**Disposition**
+- Keep npm caching enabled: it is additive, lockfile-scoped, and leaves `npm ci`, lockfiles, test commands, matrix coverage, PostgreSQL and Chromium gates unchanged.
+- Do not launch an unchanged full workflow solely to manufacture a cache-hit sample. Capture warm-cache evidence on the next meaningful code/workflow change.
+- No tests were removed, skipped, weakened or quarantined. PR #219 remains Draft / Open / Unmerged; main is unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G301 exit result: CACHE_SEED_CONFIRMED / WARM_CACHE_PERFORMANCE_PENDING / 18_GATES_PASS / 3_KNOWN_BROAD_MATRIX_FAILURES / G298_POSTGRES_BROWSER_RUN_PASS / PR219_DRAFT.**
