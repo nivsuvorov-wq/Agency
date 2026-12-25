@@ -214,27 +214,28 @@ const crmTimelineEventLabels = {
   'calendar_event.cancelled': 'Показ отменён'
 };
 async function loadLeadTimeline(leadId, { append = false } = {}) {
-  if (!leadId || crmState.user?.role !== 'agent') return;
+  if (!leadId || crmState.view !== 'leads' || crmState.user?.role !== 'agent') return;
   const timeline = crmState.timeline;
   if (append && (timeline.loading || !timeline.hasMore || !timeline.nextCursor)) return;
   const requestSequence = ++timeline.requestSequence;
   const cursor = append ? timeline.nextCursor : null;
   if (!append) { timeline.leadId = leadId; timeline.items = []; timeline.hasMore = false; timeline.nextCursor = null; }
+  const isCurrentTimelineLoad = () => crmState.selectedLeadId === leadId && crmState.view === 'leads' && timeline.requestSequence === requestSequence;
   timeline.loading = true; timeline.error = '';
   renderCrmWorkspace();
   const query = new URLSearchParams({ limit: '50' });
   if (cursor) query.set('before', cursor.occurredAt + '|' + cursor.eventId);
   try {
     const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/timeline?' + query.toString());
-    if (crmState.selectedLeadId !== leadId || timeline.requestSequence !== requestSequence) return;
+    if (!isCurrentTimelineLoad()) return;
     const items = Array.isArray(result.items) ? result.items : [];
     timeline.items = append ? [...timeline.items, ...items] : items;
     timeline.hasMore = result.hasMore === true;
     timeline.nextCursor = result.nextCursor || null;
   } catch (error) {
-    if (crmState.selectedLeadId === leadId && timeline.requestSequence === requestSequence) timeline.error = error.message;
+    if (isCurrentTimelineLoad()) timeline.error = error.message;
   } finally {
-    if (crmState.selectedLeadId === leadId && timeline.requestSequence === requestSequence) {
+    if (isCurrentTimelineLoad()) {
       timeline.loading = false;
       renderCrmWorkspace();
     }
@@ -549,6 +550,10 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
   const catalog = crmState.catalog;
   catalog.requestSequence += 1;
   catalog.loading = false;
+  if (typeof nextSection === 'string' && nextSection !== 'leads') {
+    crmState.timeline.requestSequence += 1;
+    crmState.timeline.loading = false;
+  }
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
@@ -665,7 +670,7 @@ async function loadCrmWorkspace() {
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
-  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); if (crmState.selectedLeadId && crmState.user?.role === 'agent') loadLeadTimeline(crmState.selectedLeadId); }
+  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); if (crmState.view === 'leads' && crmState.selectedLeadId && crmState.user?.role === 'agent') loadLeadTimeline(crmState.selectedLeadId); }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
