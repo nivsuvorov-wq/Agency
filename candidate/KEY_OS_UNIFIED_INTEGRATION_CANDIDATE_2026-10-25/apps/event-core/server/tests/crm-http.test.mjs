@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -61,6 +61,44 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
     assert.equal(response.status, 200);
     assert.equal(calls.at(-1)[0], expected);
     assert.equal(calls.at(-1)[1], agentId);
+  }
+});
+
+test('lead list and detail require role-specific D-05 actions before repository access', async () => {
+  const checked = [];
+  const agentCalls = [];
+  const agent = harness({
+    authorizeAction: async (p, action) => { checked.push([p.role, action]); return action === 'lead.read.assigned'; },
+    leadRepository: {
+      async listAssignedLeads() { agentCalls.push('list'); return []; },
+      async getAssignedLead() { agentCalls.push('detail'); return { lead_id: leadId }; }
+    }
+  });
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads' })).status, 200);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 200);
+  assert.deepEqual(checked, [['agent', 'lead.read.assigned'], ['agent', 'lead.read.assigned']]);
+  assert.deepEqual(agentCalls, ['list', 'detail']);
+
+  const managerChecks = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (p, action) => { managerChecks.push([p.role, action]); return action === 'lead.read.agency'; },
+    leadRepository: {
+      async listAllLeadsForManager() { return []; },
+      async getLeadForManager() { return { lead_id: unassignedLeadId }; }
+    }
+  });
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads' })).status, 200);
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + unassignedLeadId })).status, 200);
+  assert.deepEqual(managerChecks, [['manager', 'lead.read.agency'], ['manager', 'lead.read.agency']]);
+
+  for (const authorizeAction of [null, async () => false, async () => { throw new Error('policy_unavailable'); }]) {
+    const denied = harness({ authorizeAction, leadRepository: {
+      async listAssignedLeads() { throw new Error('repository_must_not_be_called'); },
+      async getAssignedLead() { throw new Error('repository_must_not_be_called'); }
+    } });
+    assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/leads' })).status, 403);
+    assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 403);
   }
 });
 
