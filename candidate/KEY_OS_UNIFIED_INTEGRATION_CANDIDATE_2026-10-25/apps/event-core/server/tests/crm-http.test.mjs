@@ -32,6 +32,10 @@ function harness(overrides = {}) {
   };
   const crmRepository = {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
+    async listInteractionsForAssignedLead(p, id, options) {
+      crmCalls.push({ kind: 'interaction-history', userId: p.userId, leadId: id, options });
+      return [{ id: 'interaction-history-1', channel: 'phone', direction: 'outbound', occurred_at: '2026-12-25T10:00:00.000Z', actor_name: 'Agent' }];
+    },
     ...overrides.crmRepository
   };
   return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
@@ -221,6 +225,29 @@ test('manager assignment mutation fails closed on CSRF rejection and unknown ide
     ...request, body: { ...request.body, leadId }
   })).status, 400);
   assert.equal(writes, 0);
+});
+
+test('interaction history is agent-only, scoped, bounded and excludes free-text notes', async () => {
+  const { handler, crmCalls } = harness({ authorizeAction: async (_principal, action) => action === 'lead.read.assigned' });
+  const response = await handler({ method: 'GET', url: `/api/crm/leads/${leadId}/interactions?limit=20` });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, {
+    items: [{ id: 'interaction-history-1', channel: 'phone', direction: 'outbound',
+      occurred_at: '2026-12-25T10:00:00.000Z', actor_name: 'Agent' }],
+    limit: 20
+  });
+  assert.deepEqual(crmCalls[0], { kind: 'interaction-history', userId: agentId, leadId, options: { limit: 20 } });
+  assert.equal(Object.hasOwn(response.body.items[0], 'notes'), false);
+  assert.equal((await handler({ method: 'GET', url: `/api/crm/leads/${leadId}/interactions?notes=true` })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: `/api/crm/leads/${leadId}/interactions?limit=0` })).status, 400);
+
+  const deniedAction = harness({ authorizeAction: async () => false });
+  assert.equal((await deniedAction.handler({ method: 'GET', url: `/api/crm/leads/${leadId}/interactions` })).status, 403);
+  assert.equal(deniedAction.crmCalls.length, 0, 'missing named read permission must deny before repository access');
+
+  const manager = harness({ resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }) });
+  assert.equal((await manager.handler({ method: 'GET', url: `/api/crm/leads/${leadId}/interactions` })).status, 403);
+  assert.equal(manager.crmCalls.length, 0, 'manager request must be denied before repository access');
 });
 
 test('interaction route scopes the lead and derives contact and actor from trusted server state', async () => {

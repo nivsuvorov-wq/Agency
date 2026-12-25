@@ -226,6 +226,21 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
       if (interactionMatch) {
+        if (method === 'GET') {
+          if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => key !== 'limit') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          if (principal.role !== 'agent') return fail(403, 'forbidden');
+          let readAllowed = false;
+          try { readAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.read.assigned') === true; }
+          catch { readAllowed = false; }
+          if (!readAllowed) return fail(403, 'forbidden');
+          if (!crmRepository || typeof crmRepository.listInteractionsForAssignedLead !== 'function') return fail(404, 'not_found');
+          const limit = parseLimit(url.searchParams.get('limit'));
+          if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
+          const items = await crmRepository.listInteractionsForAssignedLead(principal, interactionMatch[1], { limit });
+          return json(200, { items, limit });
+        }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
         if (!crmRepository || typeof crmRepository.recordInteractionAndCreateTask !== 'function') {

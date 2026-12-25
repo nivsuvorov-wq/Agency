@@ -47,6 +47,24 @@ function validDate(value, name) {
  */
 export function createCrmRepository(pool) {
   return {
+    async listInteractionsForAssignedLead(principal, leadId, { limit = 50 } = {}) {
+      if (!principal || principal.role !== 'agent') throw forbidden('interaction_read_agent_only');
+      const actorId = requiredUuid(principal.userId, 'actor_id');
+      const scopedLeadId = requiredUuid(leadId, 'lead_id');
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw badInput('invalid_interaction_limit');
+      const result = await pool.query(
+        `SELECT i.id, i.channel, i.direction, i.occurred_at,
+                actor.display_name AS actor_name
+         FROM key_interactions i
+         JOIN key_leads l ON l.lead_id=i.lead_id
+         JOIN key_users actor ON actor.id=i.actor_id
+         WHERE i.lead_id=$1 AND l.responsible_user_id=$2
+         ORDER BY i.occurred_at DESC, i.id DESC
+         LIMIT $3`,
+        [scopedLeadId, actorId, limit]
+      );
+      return result.rows;
+    },
     async recordInteractionAndCreateTask(command) {
       const contactId = requiredUuid(command.contactId, 'contact_id');
       const actorId = requiredUuid(command.actorId, 'actor_id');
