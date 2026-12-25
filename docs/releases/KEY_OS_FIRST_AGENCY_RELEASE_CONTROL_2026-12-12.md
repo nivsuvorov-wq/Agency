@@ -7023,3 +7023,39 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No test was removed, weakened, quarantined or hidden. PR #219 remains Draft / Open / Unmerged; `main` unchanged.
 
 **G285 exit result: A24_REASSIGNMENT_UI_CONTRACT_PASS / POSTGRES_ASSIGNMENT_HANDOFF_COVERAGE_PRESENT / FULL_BROWSER_REASSIGNMENT_NOT_CLAIMED / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G286 — real PostgreSQL browser proof of manager reassignment, task handoff and completion (2026-12-25)
+
+**Exact evidence — run #51845902004, tested commit 59d0e910aea68269d0085f41a8658d8f87859d68**
+- Employee credential lifecycle and PostgreSQL browser acceptance: PASS.
+- The browser journey uses the real Event Core HTTP server, Local Admin BFF, Chromium and isolated PostgreSQL 16. Ten agents are provisioned and activated through the manager CLI; agent.02 and agent.03 authenticate through the real login/session/principal/CSRF path.
+- Manager assigns the synthetic purchase lead to agent.02. Agent.02 sees the assigned customer name, phone and email; the manager does not see those contact values; the agent has no manager assignment controls.
+- Agent.02 records the interaction and creates an open follow-up task. The agent reloads and the authenticated workspace/task are re-read from PostgreSQL.
+- Manager opens the lead-scoped reassignment preview, selects agent.03 as the new lead owner, supplies a reason, explicitly selects agent.03 as the recipient for the open task, and submits the versioned/idempotent reassignment command.
+- After reload, agent.02 no longer sees the lead, customer phone/email or handed-off task. Agent.03 authenticates separately and sees the reassigned customer and task. Agent.03 completes the task; after another reload the completed status remains and no open-task action is rendered.
+- The browser job passed on the exact commit. This is now real browser + PostgreSQL evidence for assignment, reassignment, explicit open-task handoff, former-assignee revocation of lead/task visibility, successor access, task completion and persisted completed status.
+
+**Other release evidence — same run**
+- First-agency CRM UI/BFF contract acceptance: PASS, including A-24 reassignment UI contracts.
+- First-agency fixture-backed Chromium acceptance: PASS.
+- Employee provisioning focused tests: PASS on Node 22.23.4 / 24 / 26.
+- Opaque session resolver unit/PostgreSQL tests: PASS on Node 22.23.4 / 24 / 26.
+- Native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: 18/21 jobs PASS. Three Source integrity matrix jobs fail at the broad canonical suites; no focused first-agency, credential, session, Argon2id or PostgreSQL acceptance job failed.
+
+**Current broad-suite status**
+- Event Core server: 833 tests, 749 PASS, 84 FAIL, 0 SKIP in the representative Node 22.23.4 run.
+- Local Admin: 149 tests, 97 PASS, 50 FAIL, 2 SKIP.
+- Event Core count increased from 825 to 833 as attachment repository contract coverage was added. The new attachment work now passes agent reviewer/uploader metadata redaction, former booking-agent read-only deal attachment access, assigned-deal property scope and download availability locking; remaining attachment scan-gate and other extended-module failures remain visible. These are not first-agency acceptance failures.
+- Do not interpret the increased test count or newly introduced deferred-module contracts as a regression in the manager/agent vertical slice. Keep all assertions and failures visible.
+
+**Disposition**
+- The approved ten-agent first-agency vertical slice now has real browser/PostgreSQL evidence for the entire manager-to-agent-to-successor handoff lifecycle.
+- No production rollout, public activation/reset route, interaction-history disclosure, finance/marketing/calendar/document module activation or new migration is implied by these results.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G286 exit result: REAL_PG_BROWSER_REASSIGNMENT_PASS / OPEN_TASK_HANDOFF_PASS / FORMER_AGENT_SCOPE_REVOCATION_PASS / SUCCESSOR_AGENT_ACCESS_PASS / TASK_COMPLETION_RELOAD_PASS / BROAD_EVENT_CORE_84_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
