@@ -32,7 +32,11 @@ console.log(`Target guard passed: host=${host}, database=${dbName}. This does no
 NODE
 
 printf '\n== 1/6 Local unit and contract tests ==\n'
-npm test
+if [ "${KEY_SKIP_LOCAL_UNIT_TESTS:-}" = "1" ]; then
+  echo 'SKIP: canonical Local Admin unit/contract suite runs in the source-integrity job for this commit.'
+else
+  npm test
+fi
 
 printf '\n== 2/6 First migration pass ==\n'
 KEY_ALLOW_INTERNAL_MIGRATIONS=1 node scripts/migrate-postgres.mjs

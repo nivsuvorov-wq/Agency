@@ -6749,3 +6749,29 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Credential-delivery policy D-03 remains an owner decision. Continue independent work, but do not implement public activation/reset routes or select a delivery provider without that decision.
 
 **Non-negotiable quality rule:** optimize feedback latency and redundant work, never the truthfulness, security or coverage of acceptance evidence.
+
+
+### G273 — CI failure classification and duplicate Local Admin suite elimination (2026-12-25)
+
+**Evidence reviewed**
+- Source: PR #219 candidate branch; exact parent head `4809b0a573f27e880313b8ba5d2062b082ad2a44`.
+- Actions run #51838923037: https://github.com/nivsuvorov-wq/Agency/actions/runs/51838923037
+- GitHub job timestamps show an overall run window of approximately 71 seconds. The fixture-backed Chromium job took 32 seconds; the PostgreSQL-backed employee/agent browser job took 69 seconds. The workflow is already short in wall-clock time; broad speculative matrix reduction is not justified by this single sample.
+- The Local Admin suite reports the same 149-test distribution on Node 22.23.4, 24 and 26: 97 passed, 50 failed, 2 skipped. The same 50 failures recur in the three Source integrity jobs and the three Local Admin PostgreSQL jobs. This is a source/contract mismatch, not a Node-version-specific regression.
+- Failure distribution: 46 failing cases are in `tests/crm-ui-request-sequence.test.mjs`; two top-level test-file failures are `tests/finance-overview-request-sequence.test.mjs` and `tests/finance-payment-execution-boundary.test.mjs`; two individual failures are in `tests/marketing-attribution-ui-contract.test.mjs`.
+- The 46 CRM request-sequence failures expect advanced CRM/object/document/finance loaders and handlers that are not declared in the current `public/app.js` source. The two Finance files expect a `renderCrmFinancePanel` / `loadCrmFinanceOverview` surface absent from the current Local Admin UI source. The Marketing contract tests expect UTM/campaign UI markup absent from the current source. These are deferred/unimplemented surface contracts relative to the currently authorized first-agency slice; they are not classified as Node compatibility failures. Do not delete, weaken or silently skip them. Reconcile them against Gate 2 / Gate 4 scope before any future reactivation.
+- Additional test-source defect found during review: `finance-overview-request-sequence.test.mjs` references `formatterEnd` without defining it in the decimal-formatting test. This remains a test defect to fix when that Finance contract is next activated; it is not a reason to waive the missing Finance UI assertions.
+- Crucial correction to prior job interpretation: the Local Admin PostgreSQL jobs fail at step 1 because `run-postgres-acceptance.sh` runs the same full `npm test` suite before migrations. Therefore those failed jobs did **not** reach migration execution, rollback probes or PostgreSQL repository integration tests. Their 97/50/2 result is the unit suite result, not a PostgreSQL acceptance result.
+
+**Change applied**
+- `run-postgres-acceptance.sh` now supports an explicit `KEY_SKIP_LOCAL_UNIT_TESTS=1` switch. The default remains unchanged: standalone/local invocation still runs the complete Local Admin unit and contract suite before database checks.
+- The dedicated Local Admin PostgreSQL workflow step sets that switch because the same exact commit's Source integrity job already runs the canonical unit/contract suite across the supported Node matrix. The PostgreSQL jobs now proceed directly to migration, repeat-run, rollback and real PostgreSQL integration checks instead of repeating 149 unit tests and failing before reaching the database.
+- No tests were removed, weakened, quarantined or hidden. The broad suite remains visible and failing in Source integrity; the PostgreSQL job will independently report actual database acceptance.
+- The fixture-backed Chromium job remains separate and parallel to the real PostgreSQL browser journey. Combining them would serialize a 32-second job into the 69-second PostgreSQL path; current evidence does not justify trading faster wall-clock completion for fewer runners.
+
+**Expected effect / evidence status**
+- Removes three redundant executions of the 149-test Local Admin suite per workflow run: 447 repeated test cases are no longer executed inside the three PostgreSQL jobs. The canonical suite still runs in the three Source integrity Node jobs.
+- Allows Local Admin PostgreSQL jobs to reach the actual database acceptance steps. Their result on the new commit is **PENDING CI**, not presumed PASS.
+- No broad test matrix reduction, failure suppression, feature-scope deletion, production action or main-branch change is authorized by this optimization.
+
+**G273 exit result: 50_FAILURES_CLASSIFIED_BY_SOURCE_SURFACE / LOCAL_ADMIN_UNIT_SUITE_RETAINED / POSTGRES_UNIT_DUPLICATION_REMOVED / ACTUAL_LOCAL_ADMIN_POSTGRES_ACCEPTANCE_PENDING / PR219_DRAFT.**
