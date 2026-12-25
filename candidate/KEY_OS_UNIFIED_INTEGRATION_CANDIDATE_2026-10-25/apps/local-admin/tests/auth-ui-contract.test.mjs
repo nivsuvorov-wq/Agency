@@ -15,16 +15,16 @@ test('first-slice auth UI is password-only and contains no deferred MFA/TOTP flo
 });
 
 test('employee first-login activation is available without persisting the temporary credential or creating a session', () => {
-  assert.match(authUi, /\\/api\\/auth\\/activate/);
+  assert.ok(authUi.includes('/api/auth/activate'));
   assert.match(authUi, /async function submitActivation/);
-  assert.match(authUi, /showLogin\\('Пароль установлен'/);
-  assert.doesNotMatch(authUi, /localStorage|sessionStorage|location\\.hash/);
+  assert.ok(authUi.includes("showLogin('Пароль установлен'"));
+  assert.doesNotMatch(authUi, /localStorage|sessionStorage|location\.hash/);
   assert.match(indexHtml, /id="credentialForm"/);
   assert.match(indexHtml, /id="activationToken"/);
   assert.match(indexHtml, /id="newPermanentPassword"/);
   assert.match(indexHtml, /id="confirmPermanentPassword"/);
-  assert.match(authProxy, /\\/api\\/auth\\/activate/);
-  assert.doesNotMatch(authProxy, /\\/api\\/auth\\/employees/i);
+  assert.ok(authProxy.includes("['/api/auth/activate'"));
+  assert.doesNotMatch(authProxy, /\/api\/auth\/employees/i);
 });
 
 test('manager employee provisioning UI remains unexposed until invitation/bootstrap policy is closed', () => {
