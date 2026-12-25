@@ -48,3 +48,15 @@ test('manager employee access UI provisions agents and issues credential links t
   assert.match(appJs, /crmClearCommandRequestId\(form\)/);
   assert.match(appJs, /Создание сотрудников отключено/);
 });
+
+
+test('authenticated UI restores CSRF continuity from the host-only cookie and exposes logout', () => {
+  assert.match(authUi, /__Host-key_os_csrf/);
+  assert.match(authUi, /async function restoreSession\(\)/);
+  assert.match(authUi, /fetch\('\/api\/crm\/me'/);
+  assert.match(authUi, /authRequest\('\/api\/auth\/logout', \{\}, true\)/);
+  assert.match(authUi, /auth\$\('#logoutBtn'\)/);
+  assert.match(indexHtml, /id="logoutBtn"/);
+  assert.match(authUi, /SameSite=Strict/);
+  assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
+});
