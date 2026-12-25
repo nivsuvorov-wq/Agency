@@ -234,6 +234,14 @@ try {
   assert.equal(formerAgentWorkspace.includes('+79990000002'), false, 'former assignee must lose customer phone access after reassignment');
   assert.equal(formerAgentWorkspace.includes('browser-' + leadId + '@example.test'), false, 'former assignee must lose customer email access after reassignment');
   assert.equal(await agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' }).count(), 0, 'former assignee must lose the handed-off task');
+  const formerLeadStatus = await agentPage.evaluate(async id => (await fetch('/api/crm/leads/' + encodeURIComponent(id), {
+    method: 'GET', cache: 'no-store', credentials: 'same-origin'
+  })).status, leadId);
+  assert.equal(formerLeadStatus, 404, 'former assignee session must be denied direct lead-detail access after reassignment');
+  const formerTaskStatus = await agentPage.evaluate(async id => (await fetch('/api/crm/tasks/' + encodeURIComponent(id), {
+    method: 'GET', cache: 'no-store', credentials: 'same-origin'
+  })).status, taskId);
+  assert.equal(formerTaskStatus, 404, 'former assignee session must be denied direct task-detail access after handoff');
 
   // The new assignee receives the lead and task, completes it, and retains the completed state after reload.
   const successorContext = await browser.newContext();
