@@ -35,3 +35,8 @@ The following entries preserve the original change notes. They describe earlier 
 - Refresh root README, repository index, agent instructions, Local Admin README/manifest and technical status; mark pre-integration source baselines as historical.
 - Record the BFF catalogue routing gap and distinguish mounted source from modules that are present but not runtime-wired.
 - Record the 905-file intermediate inventory and the 15 automatic checks that failed before runner/steps started; no code-test result was inferred.
+
+## 2026-12-25 — current-main checkpoint recovery (G231)
+
+- Reconciled the current-main inventory snapshot and synchronized the existing PR #213 candidate against the five documentation-only main commits accumulated after G230.
+- PR #213 now compares 46 ahead / 0 behind / 57 changed paths and remains Draft/unmerged. No tests, Actions, PostgreSQL, SQL, runtime or deployment acceptance.

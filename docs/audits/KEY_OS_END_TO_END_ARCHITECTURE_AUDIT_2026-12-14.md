@@ -316,3 +316,10 @@ This is a dated repository/source-tree refresh. It supplements the 2026-12-24 re
 - AP-01 migrations 028/029/030/032/033/035 remain deferred and unregistered. The active migration manifest remains 001–025. No SQL or migration was executed.
 - Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No unit tests, GitHub Actions, PostgreSQL, runtime, browser, security, production-data or deployment acceptance was executed.
 
+
+
+## Current-main snapshot refresh — 2026-12-25 (G231)
+
+- Verified current main: `c151e9a8661bbc8a24cd621efba2b1a18184443f`; recursive Git tree contains 918 blobs, not truncated, including 253 docs.
+- Since prior inventory baseline `2d22d148842ffa9f86fa688593b2339d0bc7a018`, main advanced by five commits affecting only CHANGELOG and four governance/control documents. No application-source, SQL, workflow or runtime configuration paths changed.
+- This refresh does not change application-source baseline or acceptance status. AP-01 remains deferred; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance.

@@ -5497,3 +5497,18 @@ G200–G225 have completed branch census, donor disposition and initial static r
 | Verification boundary | Git tree, compare API and file-content verification only. Source code did not change in the audited interval. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. |
 | Next action | Continue §3C semantic audit of remaining specialist architecture/security/product documents and configuration surfaces. Preserve historical snapshots with explicit dates; correct only claims that conflict with current-main evidence. Recheck PR #213 synchronization against the final documentation head; keep it Draft. |
 | Explicitly not authorized | No feature activation, migration registration/execution, PR merge/closure, branch deletion, production access, runtime/deployment or destructive cleanup. |
+
+
+### G231 — current-main checkpoint recovery and PR #213 synchronization (2026-12-25)
+
+| Field | Current record |
+|---|---|
+| State | DONE — recovered current GitHub state and synchronized the existing candidate branch; semantic inventory continues from G85. |
+| Main baseline | `c151e9a8661bbc8a24cd621efba2b1a18184443f`; recursive tree: 918 blobs, not truncated; 253 docs. Compared with prior G230 baseline `2d22d148842ffa9f86fa688593b2339d0bc7a018`: 5 commits ahead / 0 behind / 5 changed paths, all governance/documentation-only. |
+| PR #213 before refresh | Head `048189022a86a610112b2a02699195f9b1eb292d`; comparison 45 ahead / 5 behind / 57 paths. Three-way blob comparison against merge base `2d22d148842ffa9f86fa688593b2339d0bc7a018` found 57 candidate-only paths and zero conflicts or candidate deletions. |
+| Change | Rebuilt existing PR head on current main, preserving all 57 candidate-only paths. Merge commit `f5d283fc526f3d96b0839ca9f8c1ca8002af4f88`; expected-SHA update succeeded. |
+| Verification | Live compare: 46 ahead / 0 behind / 57 changed paths; merge base equals main `c151e9a8661bbc8a24cd621efba2b1a18184443f`. PR #213 remains OPEN / DRAFT / UNMERGED; GitHub reports mergeable=true. |
+| Documentation | Source Manifest and Implementation Catalog references refreshed to the current-main snapshot. Tree counts unchanged: 918 total / 253 docs; active migration manifest 001–025. |
+| Boundaries | No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data acceptance. No migration activation, branch deletion or PR merge. |
+| Next | Continue §3C semantic inventory from G85: review remaining specialist docs/configuration against actual source, imports, routes and runtime wiring; update only proven contradictions. Keep PR #213 Draft pending independent acceptance. |
+

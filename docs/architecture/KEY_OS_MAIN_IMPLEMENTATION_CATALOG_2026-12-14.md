@@ -2,7 +2,7 @@
 
 **Срез:** 2026-12-25 (source-status refresh; filename retained for provenance)  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — baseline реализации, зафиксированный Release Control. **Repository inventory snapshot:** `2d22d148842ffa9f86fa688593b2339d0bc7a018` (918 tracked files / 253 docs); это текущий проверенный срез дерева. Последующие main commits — documentation-only и не меняют application-source baseline. Buyer Matching PR #178 merged; hardening PR #192 — Draft candidate. Тесты и runtime acceptance не считаются выполненными.  
+**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — baseline реализации, зафиксированный Release Control. **Repository inventory snapshot:** `c151e9a8661bbc8a24cd621efba2b1a18184443f` (918 tracked files / 253 docs); это текущий проверенный срез дерева. Последующие main commits — documentation-only и не меняют application-source baseline. Buyer Matching PR #178 merged; hardening PR #192 — Draft candidate. Тесты и runtime acceptance не считаются выполненными.  
 **Статус репозитория:** `PUBLIC`. **Статус продукта:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` — внутренняя система; production acceptance не подтверждён, реальные клиентские данные не разрешены.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.

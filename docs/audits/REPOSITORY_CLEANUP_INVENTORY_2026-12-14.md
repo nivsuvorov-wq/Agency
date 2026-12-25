@@ -10909,3 +10909,12 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Release Control G230 records the exact baseline, changes and acceptance boundary.
 - Disposition: KEEP current architecture and specialist documents as historical/reference evidence unless a concrete current-main contradiction is found. Continue semantic review; do not bulk-rewrite dated evidence.
 - No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. No PR merge, branch/ref deletion or migration activation.
+
+
+## 13.1G231 — recovered current-main and PR #213 synchronization (2026-12-25)
+
+- Current main baseline `c151e9a8661bbc8a24cd621efba2b1a18184443f`; complete recursive tree: 918 blobs / 253 docs.
+- Main advanced five commits from G230 baseline `2d22d148842ffa9f86fa688593b2339d0bc7a018`; changed paths are CHANGELOG plus four governance/control documents. No application-source, SQL, workflow or runtime configuration changes.
+- PR #213 was 45 ahead / 5 behind. Three-way tree comparison found 57 candidate-only paths, zero conflicts and no candidate deletions. Existing branch was rebuilt on current main at `f5d283fc526f3d96b0839ca9f8c1ca8002af4f88`.
+- Final live compare: 46 ahead / 0 behind / 57 changed paths; merge base equals current main. PR remains Draft/open/unmerged.
+- Source Manifest and Implementation Catalog now point to the current main snapshot. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance.
