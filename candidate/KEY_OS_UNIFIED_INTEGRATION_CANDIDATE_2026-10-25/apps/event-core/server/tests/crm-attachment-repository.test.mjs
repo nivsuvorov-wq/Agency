@@ -71,7 +71,9 @@ test('agent attachment list keeps actionable review feedback but omits internal 
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(Object.hasOwn(result[0],key),false,key+' must not be returned to agents');
  const sql=f.calls.find(call=>call.sql.includes('FROM key_crm_attachments WHERE parent_type=')).sql;
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(sql.includes(key),false,key+' must not be selected for agents');
- assert.match(f.calls.find(call=>call.sql.includes('FROM key_deals d WHERE d.id=$1::uuid')).sql,/responsible_user_id/);
+ const dealScopeSql=f.calls.find(call=>call.sql.includes('FROM key_deals d')).sql;
+ assert.match(dealScopeSql,/JOIN key_leads l/);
+ assert.match(dealScopeSql,/l\.responsible_user_id=\$2::uuid/);
 });
 
 test('former booking agent can list and download deal attachments but cannot upload or delete them',async()=>{
