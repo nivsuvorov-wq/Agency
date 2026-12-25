@@ -5461,3 +5461,10 @@ Repaired the candidate file to one canonical 179-line module: one CRM route allo
 Commit: `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`. Static structure check: 179 lines, one `CRM_ROUTES`, one `createEventCoreAuthProxy`, calendar and feedback routes present. Tests not run.
 
 PR #213 head `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; OPEN/DRAFT/UNMERGED/mergeable=false; main→candidate 38 ahead / 90 behind / 60 paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
+### G226 — current candidate checkpoint after G225 (2026-12-25)
+
+Final live refresh for this work block: PR #213 remains OPEN / DRAFT / UNMERGED / mergeable=false. Head `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; recorded base SHA `4d666795a8f7e5f30d638d5cd88f313d6a11149b` is stale. `main` → candidate comparison is diverged: 38 ahead / 92 behind / 60 changed paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
+
+G200–G225 have completed branch census, donor disposition and initial static review of core migration/schema/runtime/UI/proxy paths. Targeted fixes were committed only to the PR #213 branch (attachment property scope, AP-01 backend/API/UI gates, auth-proxy duplicate-block cleanup); Release Control and Branch Inventory were updated on main. No donor branch was deleted or merged.
+
+**Next work is not another inventory restart:** reconcile the remaining 60 changed paths against 92 main-only commits at tree level, prioritizing auth proxy/runtime, migration runner/acceptance harness, calendar/attachment/feedback modules, and their tests/docs. Preserve current main-only improvements where needed; do not merge #213 until all 60 paths are dispositioned and the candidate is rebased/reconstructed on current main. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance has been run.
