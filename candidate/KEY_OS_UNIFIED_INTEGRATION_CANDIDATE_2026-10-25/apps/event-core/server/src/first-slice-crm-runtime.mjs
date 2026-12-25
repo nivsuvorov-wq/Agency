@@ -9,6 +9,7 @@ import { createManualLeadRepository } from './manual-lead-repository.mjs';
 import { createEmployeeDirectoryRepository } from './employee-directory-repository.mjs';
 import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
 import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
+import { createTimelineScopeRepository } from './timeline-scope-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -50,6 +51,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const employeeDirectoryRepository = createEmployeeDirectoryRepository(pool);
   const realEstateCatalogRepository = createRealEstateCatalogRepository(pool);
   const buyerMatchingRepository = createBuyerMatchingRepository(pool);
+  const timelineRepository = createTimelineScopeRepository(pool);
 
   const handler = createCrmHttpHandler({
     resolvePrincipal: authRuntime.resolvePrincipal,
@@ -64,7 +66,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     employeeDirectoryRepository,
     realEstateCatalogRepository,
     buyerMatchingRepository,
-    leadStatusRuntime
+    leadStatusRuntime,
+    timelineRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
