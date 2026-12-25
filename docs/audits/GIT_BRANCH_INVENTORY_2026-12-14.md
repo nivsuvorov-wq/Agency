@@ -847,3 +847,17 @@ Compared indices 50–59 against live main:
 - Calendar BFF/UI/migration branches 48/27, 80/34, 31/18: old vertical-slice variants with unregistered 028/030/032/033 SQL; migration branch manifest identical to main 001–025. Not compatible with current PR #204 028/029 plan; keep SQL dormant.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 60–69.
+
+## 13.1G208 — documentation branch audit, indices 30–39 (2026-12-25)
+
+- Gate-A acceptance matrix and RC03 current-source route reconciliation: behind main, zero changed paths.
+- Product guardrails (6/5): historical PR template, AGENTS.md and guardrails donor; main guardrails file is larger/current. No overwrite; inspect current root policy before any selective reuse.
+- Post-HTTP/task-version status branch (5/3): older backend/source-map/status docs; main has later integration evidence.
+- Local development environment (3/3): server `.env.example` byte-identical to main; server README older than main and lacks current ingress/migration addenda; Local Admin env example donor-only. No copy.
+- Main repository structure audit (2/31): historical archive relocation/renames; main audit has G155 current provenance notice. Do not replay old bulk renames/removals.
+- Main source-of-truth branch (19/19): catalog 17,295 bytes vs main 69,570; manifest 4,690 vs main 53,227. Main has expanded current catalog/manifest/test map and #160/#168/current-source addenda. Preserve donor, never replace current artifacts.
+- MVP reuse map (3/2): exact audit file already identical to main.
+- Buyer CRM gap report (2/1): older longer draft; main has newer single-agency buyer workflow/implementation outline. Keep as decision history, no overwrite.
+- D-01 owner-decision branch (6/4): older README/status/decision/gap report snapshots, superseded by main.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next indices 40–49.
