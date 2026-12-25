@@ -206,7 +206,7 @@ test('leaving the lead view invalidates its in-flight timeline request', () => {
   const start = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection)');
   const end = appSource.indexOf('\nasync function loadRealEstateCatalog', start);
   const invalidation = appSource.slice(start, end);
-  assert.match(invalidation, /catalog\.requestSequence \+= 1/);
+  assert.ok(invalidation.includes('catalog.requestSequence += 1'));
   assert.match(invalidation, /nextSection !== 'leads'[\s\S]*?crmState\.timeline\.requestSequence \+= 1;[\s\S]*?crmState\.timeline\.loading = false/);
   const loader = sourceFunction('loadLeadTimeline', 'function renderLeadTimelinePanel');
   assert.match(loader, /crmState\.view !== 'leads'/);
