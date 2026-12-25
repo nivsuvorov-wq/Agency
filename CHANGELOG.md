@@ -1,3 +1,9 @@
+## 2026-12-25 — G255 D-05 lead-read authorization implemented on main
+
+- Added fail-closed role-specific `lead.read.agency` (manager) and `lead.read.assigned` (agent) checks before lead collection and detail repository access in `crm-http.mjs` (commit `66e6aae4b2564fe62f6740de35f2c509735629b7`).
+- Added focused positive and negative authorization tests proving missing/denied/throwing policy prevents repository access (`crm-http.test.mjs`, commit `50f9e6d4a81af2b36d3d5bd703442ec271c117de`).
+- Tests are authored but not executed; Gate A, runtime and browser acceptance remain NOT RUN. PR #213's corresponding D-05 hunk is now redundant and must be reconciled before any integration.
+
 ## 2026-12-25 — G250 test-fixture corrections and owner prerequisites
 
 - Corrected two manual-intake PostgreSQL fixtures to pass `requestType='purchase'` and remove unsupported `property`, `interestType`, and `status` fields (test-only commit `f238be1480589d7c6c3572c4c5f1d609fb904371`).
