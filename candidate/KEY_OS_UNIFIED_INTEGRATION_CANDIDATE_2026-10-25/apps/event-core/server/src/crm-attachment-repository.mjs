@@ -52,7 +52,10 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
    return withTransaction(pool,async client=>{
     await authorizeParent(client,principal,parentType,parentId,false);
-    const r=await client.query(`SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at
+    const columns=principal.role==='manager'
+     ? 'id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at'
+     : 'id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,review_note,created_at,scanned_at';
+    const r=await client.query(`SELECT ${columns}
       FROM key_crm_attachments WHERE parent_type=$1 AND parent_id=$2::uuid AND state<>'deleted'
       ORDER BY created_at DESC,id DESC LIMIT $3`,[parentType,parentId,limit]);
     return r.rows;
