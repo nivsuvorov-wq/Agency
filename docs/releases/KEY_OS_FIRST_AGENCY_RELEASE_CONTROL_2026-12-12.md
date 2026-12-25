@@ -7977,3 +7977,18 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No application code, route, permission, migration, test or dependency changed in G320. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G320 exit result: CURRENT_EVENT_CORE_BROAD_74_FAIL / LOCAL_ADMIN_BROAD_50_FAIL / FIRST_AGENCY_UI_BFF_PASS / CHROMIUM_PASS / PG_EVENT_CORE_PASS / PROVISIONING_FOCUSED_PASS / CREDENTIAL_LIFECYCLE_PENDING / DORMANT_FEATURES_NOT_PROMOTED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+### G321 — local provisioning tightened to administrator-only (2026-12-26)
+
+- Replaced the local provisioning CLI's combined manager/admin authority with an explicit active-admin credential check. Managers can no longer authenticate to this operator flow.
+- Extracted a dedicated local provisioning policy factory: provisioning, activation-token issuance, password-reset-token issuance and agent deactivation all require actor role `admin` and target role `agent`. Repository transaction still locks/revalidates the actor and target; CLI still verifies the admin's Argon2id password before invoking the repository.
+- Added unit coverage for admin allow, manager deny across all four operations, and denial of non-agent target provisioning.
+- Updated operator prompts and failure labels to identify administrator authentication consistently.
+- Changes are limited to `employee-credential-authorization.mjs`, its unit tests, and `provision-local-agent.mjs`; no migration, HTTP route, UI or credential storage semantics changed.
+- **Important remaining gap:** this does not yet implement the owner-selected temporary-password lifecycle. The CLI still asks the operator to choose/confirm the employee password and uses the existing activation flow; it must not be treated as compliant or ready for employee provisioning until the generated temporary credential, mandatory first-login change, and no-full-session-before-change path are implemented end-to-end.
+- Exact PR head: `647d564f257f4a9fdff86e17229f61568bb93680`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR #219 remains Draft/Open/Unmerged; `main` unchanged.
+- `fetch_commit_workflow_runs` for this exact head returned no pull-request workflow runs. The new unit tests and CLI changes are therefore **not yet CI-verified**. Do not claim a test pass until a matching workflow/job is available.
+- No tests were removed, skipped, weakened or quarantined. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G321 exit result: LOCAL_PROVISIONING_ADMIN_ONLY_SOURCE_CHANGE / MANAGER_DENIED_BY_POLICY / NEW_UNIT_TESTS_NOT_CI_VERIFIED / TEMPORARY_PASSWORD_LIFECYCLE_STILL_BLOCKING / PR219_DRAFT.**
