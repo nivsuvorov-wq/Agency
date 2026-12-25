@@ -162,6 +162,30 @@ jobs:
           node --test tests/auth-proxy-mode.integration.test.mjs tests/bff-http-integration.test.mjs tests/event-core-bff-http-contract.test.mjs tests/crm-record-tab-deep-link.test.mjs
           node --test --test-name-pattern='manager assignment controls remain available|manager initial assignment preserves its request ID|lead interaction form retains its idempotency key|lead interaction retries preserve the original occurredAt' tests/crm-ui-request-sequence.test.mjs
 
+  first-agency-browser-acceptance:
+    name: First-agency Chromium browser acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Install exact locked Local Admin dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install pinned browser test runtime
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.66.1
+      - name: Install Chromium and Linux browser dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npx playwright install --with-deps chromium
+      - name: Run manager-to-agent first-agency browser journey
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: |
+          node --check scripts/acceptance/first-agency-browser.mjs
+          node scripts/acceptance/first-agency-browser.mjs
+
   local-admin-postgres16:
     name: Local Admin PostgreSQL 16 acceptance from committed source
     runs-on: ubuntu-latest
