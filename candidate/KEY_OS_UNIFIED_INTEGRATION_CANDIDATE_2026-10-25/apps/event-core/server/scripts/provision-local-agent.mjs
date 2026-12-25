@@ -101,6 +101,9 @@ async function main() {
     const email = (await rl.question('Agent email (optional): ')).trim() || null;
     rl.close();
     const managerPassword = await readHidden('Manager password (hidden): ');
+    if (Buffer.byteLength(managerPassword, 'utf8') > 1024) throw new Error('manager_password_exceeds_1024_byte_limit');
+    pool = new Pool({ connectionString: databaseUrl, ssl: false, max: 1 });
+    actor = await authenticateManager(pool, argon2, managerUsername, managerPassword);
     const agentPassword = await readHidden('New agent password (hidden): ');
     const confirmation = await readHidden('Confirm agent password (hidden): ');
     if (agentPassword !== confirmation) throw new Error('password_confirmation_mismatch');
@@ -111,8 +114,6 @@ async function main() {
       confirmRl.question('\nCreate agent in local database "' + target.pathname.slice(1) + '"? Type CREATE AGENT: ', answer => { confirmRl.close(); resolvePromise(answer); });
     });
     if (confirmationText !== 'CREATE AGENT') throw new Error('agent_provisioning_confirmation_failed');
-    pool = new Pool({ connectionString: databaseUrl, ssl: false, max: 1 });
-    actor = await authenticateManager(pool, argon2, managerUsername, managerPassword);
     repository = createEmployeeCredentialRepository({
       pool,
       hashPassword: argon2.hashPassword,
