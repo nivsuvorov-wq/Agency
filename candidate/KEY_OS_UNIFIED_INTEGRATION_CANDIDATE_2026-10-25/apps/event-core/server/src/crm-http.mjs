@@ -269,6 +269,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (url.search) return fail(400, 'invalid_query');
         if (!showingFeedbackRepository) return fail(404, 'not_found');
         if (!UUID.test(propertyFeedbackListMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!(await authorizeReadAction('calendar.read'))) return fail(403, 'forbidden');
         return json(200, await showingFeedbackRepository.list(principal, propertyFeedbackListMatch[1]));
       }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
