@@ -1144,3 +1144,12 @@ Current open PR comparisons against G256 main: #213 70 ahead / 184 behind / 58 c
 - #216 remains OPEN / DRAFT as donor provenance only. Its manager reassignment UI behavior was ported into main as a bounded source change; do not merge the PR. Browser/HTTP acceptance remains pending.
 - No branch, PR, tag or release was created, moved, rebased, force-pushed, merged, closed or deleted. Closed-unmerged donor refs and backup refs remain preserved.
 - No tests, Actions, PostgreSQL, SQL execution, migrations, runtime, browser or deployment acceptance was run. Gate A remains A-01–A-49 NOT RUN.
+
+
+## G258 — live branch and open-PR reconciliation (2026-12-25)
+
+- Current main snapshot: `c6ef58d57b23cad9da498759f5e6de2fd9e210c9`. Live branch API census: 243 refs total (main + 242 non-main). This is a count refresh; no refs were changed.
+- Compared with current main: #213 is 70 ahead / 199 behind / 58 changed paths; #215 is 1 ahead / 199 behind / 8 changed paths; #216 is 8 ahead / 199 behind / 2 changed paths. All three are OPEN / DRAFT / UNMERGED. Heads: #213 `413aeeca7bc896b12c6742e08c098a9ac8fed17b`; #215 `ae90513dbd09026f2fe93b0e625da2b9ce878ec9`; #216 `77852b82781767c633c14209470b513eac8a6665`.
+- #213 remains KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09; #216 remains KEEP DRAFT as donor provenance only. Its manager reassignment UI behavior is already on main; do not merge the donor PR.
+- All 15 commits from G257's pre-documentation snapshot `fddd19701a41068b49a26817a152bf54bed7c2a2` to current main are documentation-only. No application source, tests, SQL/migrations, package files or workflows changed.
+- No branch, PR, tag or release was created, moved, rebased, force-pushed, merged, closed or deleted. Gate A remains A-01–A-49 NOT RUN; no tests/Actions/runtime/browser acceptance was performed.
