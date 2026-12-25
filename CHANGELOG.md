@@ -2,6 +2,15 @@
 
 > **Current status (2026-12-25):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not grant production approval or authorize real client data. Current inventory snapshot: 918 tracked files / 253 docs; see the current source manifest and Release Control for authoritative counts and work status.
 
+## 2026-12-25 — G246 exact candidate CI evidence reconciliation
+
+- Read existing GitHub Actions results for exact PR heads; no workflow was triggered or rerun. #213: 6/17 success, #215: 7/17 success, #216: 6/16 success.
+- All three candidate heads fail the Local Admin auth/UI suite with 64 failures; no exact-base main run exists, so baseline attribution remains unresolved.
+- All three fail Event Core PostgreSQL acceptance at the manual-lead fixture (`invalid_unsupported_fields`): fixture sends unsupported `property`, `interestType`, `status` and omits required `requestType='purchase'`. Repository source blob is identical across main and candidate heads.
+- All three fail source integrity on `apps/event-core/server/package-lock.json`; the file blob is identical across main and candidates, so the checksum mismatch is shared with the main baseline. Main itself has no check run.
+- Narrow Argon2id and opaque session resolver checks pass on all three candidates. PR #213's separate legacy spike proof fails on missing `i.calendar_event_id`; #215's equivalent proof passes.
+- Gate A current-main acceptance remains NOT RUN. Candidate CI results are not release approval. D-11 Buyer Matching schema mismatch and D-05 lead-read authorizer gap remain open.
+
 ## 2026-12-25 — G244 canonical documentation synchronization
 
 - Refreshed Implementation Catalog against live main `2fdd42a017f9dd58f8716b27562a4fc76b220fd0`; application-source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`. The 14 commits between that source baseline and current main change only two documentation paths.
