@@ -314,7 +314,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` |NO CURRENT PR — diverged, ahead 3; preserve pending integration review. |— |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` |NO CURRENT PR — diverged, ahead 2; preserve pending integration review. |— |
 | `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` |MERGED PR HEAD — delete candidate; verify SHA |#168 merged |
-| `main` | `50f9e6d4a81a` |MAIN — keep |main at G255 D-05 source snapshot; subsequent commits are documentation/control-only |
+| `main` | `264d572ede2a` |MAIN — keep |main at G256 source-remediation snapshot; subsequent commits are documentation/control-only |
 | `nivsuvorov-wq-patch-1` | `89f72b98709e` |MERGED PR HEAD — delete candidate; verify SHA |#18 merged |
 | `nivsuvorov-wq-patch-2` | `3858e7921438` |MERGED PR HEAD — delete candidate; verify SHA |#74 merged |
 | `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` |MERGED PR HEAD — delete candidate; verify SHA |#75 merged |
