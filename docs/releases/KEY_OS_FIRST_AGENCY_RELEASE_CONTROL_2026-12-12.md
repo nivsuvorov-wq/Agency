@@ -5159,3 +5159,22 @@ Exact compare against live main for indices 60–69:
 - `feat/key-os-finance-core-migration-012` (13/6): finance migration 012 is blob-identical to main; no SQL transplant. Preserve tests/acceptance donor only.
 
 **G211 disposition:** current main already contains the deal repository, migration 011 and finance migration 012 byte-for-byte. Older credential/finance repository variants remain non-authoritative. Calendar/identity SQL and workflows stay dormant. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 70–79.
+
+### G211 — BRANCH-SYNC-07: feature branch family, indices 60–69 (2026-12-25)
+
+Live repository comparison refresh:
+- `main` currently resolves to `b012678e6e5915c04454c03874f1bbe22b929f61`.
+- Canonical AP-01 candidate #213 remains at `41c42ae3c2540ecc07b880fadc35ead6fea79de6`, open Draft, not merged, GitHub mergeable=false.
+- Fresh compare `main...reconcile/ap01-stack-current-main-2026-12-25-g182`: diverged, 24 commits ahead / 53 behind / 60 changed paths. This supersedes earlier candidate comparison snapshots. No merge or branch-ref update.
+
+Exact donor review against current main for feature-family indices 60–69:
+- `feat/calendar-showing-runtime-http` (41 ahead / 25 changed paths) and `feat/held-showing-feedback-command` (90 / 35): old calendar/showing source, tests and 028/030/032/033 SQL variants. Their implementation lineage is superseded by the attachment-first AP-01 candidate #213. Do not merge or activate donor SQL; retain refs as provenance.
+- `feat/key-os-contact-identity-preflight` and `...-rebased`: the legacy preflight source and first-CRM-cycle workflow are byte-identical to current main. The rebased donor's test is older/smaller than main (3,123 vs 3,685 bytes). No transplant.
+- `feat/key-os-contact-identity-review-spike`: isolated historical review-table/schema prototype with its own migration 001 and workflow. It is not the current fail-closed contact identity contract. Keep isolated; do not activate its SQL or workflow.
+- `feat/key-os-deal-command-repository`: deal repository blob is byte-identical to main (SHA `42562c376bb1981f521d05b12a2bab4340d4222a`). No transplant.
+- `feat/key-os-deal-entity-migration-011`: migration 011 blob is byte-identical to main (SHA `8271dd030ae3be4aa3e98e179db6f6474349e778`). No transplant or re-registration.
+- `feat/key-os-employee-credentials`: migration 014 is byte-identical to main (SHA `2a4668045c4959c794cd36d83846528a692b54d2`); donor repository is older than main (16,144 vs 16,176 bytes) and has a narrower Argon2id PHC parser/older role set. No transplant.
+- `feat/key-os-finance-commands`: donor finance repository is older than main (21,403 vs 21,423 bytes); no transplant.
+- `feat/key-os-finance-core-migration-012`: migration 012 is byte-identical to main (SHA `1c3f1400d9488fed445618213757f66e0c39b6b2`). No transplant or re-registration.
+
+Disposition: KEEP all ten refs as provenance; MERGE none; DELETE none; POSTPONE isolated contact-identity review-table prototype. Current main source/migration files remain authoritative. No tests, Actions, PostgreSQL, SQL, runtime, browser, provider or deployment acceptance was run. Next: indices 70–79 of the 101-ref docs/feat/fix family.
