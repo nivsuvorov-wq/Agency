@@ -5857,3 +5857,28 @@ This map distinguishes source presence from runtime wiring. Deal/finance, job qu
 **SYNC-03 status:** ACTIVE — active 001–025, principal first-slice consumers, dormant/out-of-slice repositories, and AP-01 canonical-vs-donor numbering are mapped. No SQL, manifest, source, branch or PR was changed.
 
 **Next action:** perform the column/constraint-level reconciliation for the first-slice schema: compare migrations 003/004/005/006/008/009/010/017/020/022/023/024/025 against repository SELECT/INSERT/UPDATE predicates and unit/PostgreSQL assertion contracts; record any column, FK, check, trigger, index or authorization expectation that is absent, stale or only statically asserted. Keep all DB/CI execution blocked.
+
+
+### G241 — Buyer Matching property-state schema mismatch (2026-12-25)
+
+**Finding — BLOCK for Buyer Matching PostgreSQL acceptance**
+- Active migration 023 creates key_properties with external_availability (available / unavailable / unknown), source provenance and verification timestamps. It does not create a key_properties.status column.
+- No other active migration 001–025 adds key_properties.status. The deferred canonical-booking donor 025 only adds the composite property/project key and deal references; it does not add property status. The older deferred catalogue donor also defines external_availability and does not add property status.
+- Current-main buyer-matching-repository.mjs selects p.status, filters candidates with p.status='available', and rechecks p.status='available' before shortlist transitions. These statements reference a column absent from the active schema.
+- Current-main buyer-matching-v2-postgres-assertions.mjs inserts key_properties(..., status, ...) and later changes status to reserved/available. Against a clean schema created from active 001–025, this fixture cannot execute because status does not exist.
+- Current-main real-estate-catalog-repository.mjs property projection and accepted input fields use external_availability, not status. Its PostgreSQL assertion explicitly rejects reserved as an externalAvailability value. This confirms a semantic split in current source: catalogue defines externally observed availability; Buyer Matching assumes a separate internal property status.
+- The ordinary unit tests use mocked SQL responses and therefore do not expose this missing-column mismatch. PostgreSQL acceptance is authored but not run.
+
+**Owner-decision boundary**
+- Architecture Decision Register D-11 (developer/development/property catalog) remains OPEN. It recommends canonical property entities with source, verification time, status and price/offer history, but does not approve the meaning, allowed transitions or ownership of a separate internal property status.
+- Do not silently replace p.status with external_availability, add a status column, or treat a booking as a reservation. Those are different business semantics and require the D-11 decision to be closed.
+- Safe technical options to take to the owner: (A) Buyer Matching eligibility follows external_availability only, with the reserved state removed from its assumptions; or (B) define a separately owned internal property lifecycle/status with explicit transitions and a new migration. Neither option is approved by this checkpoint.
+
+**Required disposition**
+- Mark Buyer Matching suggest and shortlist availability transitions BLOCKED for PostgreSQL acceptance until the owner-approved property availability/status contract is explicit and schema, repository SQL, catalogue API and fixtures agree.
+- Preserve current main and all candidate refs unchanged. Do not patch code/tests or add a migration based solely on the current fixture expectation.
+- D-11 remains OPEN; this checkpoint records a defect and decision requirement, not a new owner decision.
+
+**SYNC-03 status:** ACTIVE — first concrete column-level schema drift identified and documented. Other first-slice migration/repository contracts still require the same review. No SQL, manifest, source, test, branch or PR was changed; no database or test execution occurred.
+
+**Next action:** continue the column-level review of CRM lead/task/contact and assignment schema (003/004/009/010/017/020) against repository queries and tests, then review catalog/Buyer Matching constraints (022–025) after recording the D-11 blocker. Keep all DB/CI execution blocked.
