@@ -8025,6 +8025,6 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The Event Core committed source-tree workflow `51856643995` is no longer pending: GitHub reports `completed / cancelled`. The workflow job listing is empty; no job started and no test result was produced. The cancellation cause is not established by the available run record, so it is not attributed to quota, code or a test failure.
 - Consequently the new Event Core runtime, CLI, HTTP-server and PostgreSQL end-to-end acceptance tests remain **NOT CI-VERIFIED**. In particular, the new PostgreSQL assertions for pre-activation login denial, activation without a session, token replay rejection and post-activation login have not been executed in this run.
 - G322 implementation remains in source. No tests were removed, skipped, weakened or quarantined. No new Actions run was dispatched from this chat.
-- PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Current PR #219 head: `c8b89269023c882d06e9bf0b9cae938a531149cd`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G323 exit result: LOCAL_ADMIN_18_PASS / EVENT_CORE_WORKFLOW_CANCELLED_BEFORE_JOBS / POSTGRES_ACTIVATION_ACCEPTANCE_NOT_RUN / NO_TEST_RESULT_INFERRED / PR219_DRAFT.**
