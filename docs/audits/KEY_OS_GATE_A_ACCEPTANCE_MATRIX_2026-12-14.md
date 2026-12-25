@@ -310,3 +310,39 @@ Static evidence map only; all rows A-29–A-34 and A-45–A-48 remain **NOT RUN*
 - A-45–A-48: manager/agent flows and basic loading/error/empty branches are source-wired; browser acceptance, Agent B negative isolation and stale-data/error-state acceptance are absent.
 - New fixture defect: correct the catalogue property filter test to use `externalAvailability`; do not weaken domain validation.
 - No source test was run and no acceptance status is upgraded. Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.
+
+## 12. SYNC-06 owner-approval and execution prerequisites — G250 (2026-12-25)
+
+This checklist separates policy decisions, engineering repairs and execution authorization. It does not change any Gate A row status. All 49 rows remain NOT RUN.
+
+### Owner / policy decisions required
+| Item | Decision required | Current disposition |
+|---|---|---|
+| D-09 / A-27 | Whether an agent interaction-history GET/timeline is in first-slice scope; permitted fields (especially notes/outcome), visibility and retention. | OPEN; PR #215 PARKED. Append-only interaction POST remains the accepted scope. |
+| D-10 / A-18, A-06–A-09 | Audit ownership, role-level read/write privileges, retention and separation of migration/runtime DB roles. | OPEN; effective grants and target DB history UNKNOWN_NOT_VERIFIED. |
+| D-11 / A-35–A-43 | Whether property lifecycle status is a distinct field from external availability, and the allowed lifecycle transitions/semantics. | OPEN; do not map external_availability onto status or add a column without approval. |
+| A-28 | Explicitly keep provider/webhook ingress outside this manual-intake Gate A scope or approve a separate provider contract. | NOT ACCEPTED; manual intake is not provider acceptance. |
+| A-24 / D-06 / D-07 | Confirm the manager reassignment UI behavior represented by PR #216; the backend policy is already bounded to explicit open-task recipients and audit/version controls. | Candidate only; PR #216 remains OPEN/DRAFT and browser acceptance is absent. |
+
+### Engineering / source-test prerequisites
+| Item | Required work | Evidence required before acceptance |
+|---|---|---|
+| A-01 | Reconcile `apps/event-core/server/package-lock.json` against the 2026-11-01 lockfile checksum manifest. Determine whether the lockfile or manifest is authoritative; do not update dependencies merely to silence CI. | Exact SHA-256 agreement and green source-integrity check on the tested SHA. |
+| A-04 | Reconcile the 64 Local Admin test failures against current-main source. Several auth/catalog/finance/lead assertions are visibly stale or inconsistent; no exact-base main run exists, so do not attribute all failures to candidate PRs. | Exact-main test result, categorized failures, corrected source/test contracts and rerun evidence. |
+| A-12 / A-44 / A-49 | Wire the existing logout handler through Event Core runtime, HTTP, Local Admin BFF and UI; define safe session restore/CSRF rehydration after browser refresh without exposing session tokens to JavaScript. | Exact-SHA HTTP and browser tests for login, refresh, expiry, logout and no stale privileged UI. |
+| A-14–A-16 | Invoke the owner-approved `lead.read.agency` / `lead.read.assigned` action authorizer in lead collection/item GET handlers before repository access; preserve independent SQL scope. | Positive manager/assigned-agent tests plus negative missing/denied-action tests proving no repository access. |
+| A-19–A-22 | Correct the manual-lead PostgreSQL fixture to match the accepted purchase-only repository contract (`requestType='purchase'`); remove unsupported `property`, `interestType`, `status` unless a separately approved contract adds them. Do not weaken repository validation. | Passing manual-intake PostgreSQL assertions on disposable DB, with idempotency and identity-conflict cases. |
+| A-24 / A-45 | Reconcile PR #216 against current main, preserve D-06/D-07 constraints, and add manager browser acceptance for explicit per-task recipients, reason, version and idempotency. | Exact tested candidate SHA, full Local Admin suite and browser trace; no independent merge of overlapping UI branches. |
+| A-29–A-34 | Keep catalogue schema/repository/HTTP/BFF contracts aligned; execute migration 023 and PostgreSQL assertions only in disposable DB after authorization. | Catalogue CRUD/read-scope, provenance/freshness, BFF allowlist and demo-isolation evidence. |
+| A-35–A-43 | After D-11 decision, align Buyer Matching repository, SQL evaluator, migration, fixture and parity assertions as one contract. Keep held-showing guard fail-closed until Gate B evidence exists. | SQL/JS parity, scope/shortlist/unknown criteria and held-showing PostgreSQL assertions on disposable DB. |
+| A-45–A-48 | Provide manager and Agent A/B browser workflows; test Agent B using a separate browser context, copied URL and direct API request; verify empty/loading/error/denied states. | Browser screenshots/traces without personal data, cross-agent negative proof and exact tested SHA. |
+
+### Execution authorization and evidence package
+1. Owner explicitly authorizes a bounded test window and disposable PostgreSQL 16 target; no shared or production database, credentials or customer data.
+2. Before database execution, record DB identity, active migration manifest 001–025, applied migration ledger/checksums, role grants and isolation proof. Keep AP-01 migrations deferred/unregistered.
+3. Run deterministic package/unit tests and CI only on a named exact SHA after Actions availability and explicit authorization; do not infer a main PASS from candidate runs.
+4. Run PostgreSQL acceptance only on the newly created disposable database; preserve PostgreSQL version, full logs, migration result, fixture manifest and disposal confirmation.
+5. Run browser acceptance with separate manager, Agent A and Agent B contexts; preserve sanitized screenshots/traces and direct-API denial evidence.
+6. Gate A may be PASS only when A-01–A-49 are PASS or individually owner-approved NOT APPLICABLE, with no unknown job, P0/P1 failure or missing migration/security evidence.
+
+**Current decision remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.** Candidate CI results in G246 are historical exact-head evidence, not current-main acceptance. No test, Actions, PostgreSQL, migration, runtime, browser or deployment execution is authorized by this checklist.
