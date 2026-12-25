@@ -489,7 +489,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') return fail(409, 'contact_identity_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
-      if (error?.status === 409 || error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' ||
+      if (error?.status === 409 || error?.code?.startsWith?.('KEY_LEAD_STATUS_') || error?.code?.startsWith?.('lead_status_') || error?.code === 'stale_lead_version' || error?.code === 'lead_status_no_op' || error?.code === 'lead_status_transition_not_allowed' || error?.code === 'lead_reopen_manager_only' || error?.code === 'lead_not_assigned_to_actor' || error?.code === 'lead_status_idempotency_conflict' || error?.code === 'lead_status_idempotency_record_invalid' || error?.code === 'lead_status_permission_denied' || error?.code === 'lead_status_audit_insert_failed' || error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' ||
           error?.code?.startsWith?.('KEY_ASSIGNMENT_')) return fail(409, error.code || 'assignment_conflict');
       // Do not leak SQL messages, connection details, or resource existence on failures.
       return fail(503, 'crm_temporarily_unavailable');
@@ -500,5 +500,5 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 /** Convenience constructor that wires the existing trusted-session contract. */
 export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, leadStatusRuntime = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, leadStatusRuntime, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, leadStatusRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, leadStatusRuntime, authorizeAction, verifyMutationRequest });
 }
