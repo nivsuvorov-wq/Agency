@@ -159,37 +159,85 @@ try {
       NODE_OPTIONS: '--import=' + preloadPath,
       KEY_OS_TEST_HIBP_MODE: hibpMode
     };
-    const transcriptPath = join(preloadDirectory, username + '.typescript');
-    const child = spawn('script', ['-qefc', 'node scripts/provision-local-agent.mjs', transcriptPath], {
+    const ptyDriver = [
+      "import os, pty, select, time, signal, json, sys",
+      "config = json.loads(os.environ['KEY_OS_CLI_TEST_CONFIG'])",
+      "prompts = config['prompts']",
+      "pid, fd = pty.fork()",
+      "if pid == 0:",
+      "    os.execvpe('node', ['node', 'scripts/provision-local-agent.mjs'], os.environ.copy())",
+      "output = bytearray()",
+      "sent = 0",
+      "deadline = time.monotonic() + 60",
+      "status = None",
+      "while time.monotonic() < deadline:",
+      "    ready, _, _ = select.select([fd], [], [], 0.1)",
+      "    if ready:",
+      "        try:",
+      "            chunk = os.read(fd, 4096)",
+      "        except OSError:",
+      "            chunk = b''",
+      "        if chunk:",
+      "            output.extend(chunk)",
+      "    rendered = output.decode('utf-8', errors='replace')",
+      "    while sent < len(prompts) and prompts[sent][0] in rendered:",
+      "        os.write(fd, (prompts[sent][1] + '\\n').encode())",
+      "        sent += 1",
+      "    waited, child_status = os.waitpid(pid, os.WNOHANG)",
+      "    if waited:",
+      "        status = child_status",
+      "        break",
+      "if status is None:",
+      "    os.kill(pid, signal.SIGKILL)",
+      "    os.waitpid(pid, 0)",
+      "    print(json.dumps({'error': 'pty_timeout', 'sent': sent, 'output': output.decode('utf-8', errors='replace')}))",
+      "    sys.exit(0)",
+      "try:",
+      "    while True:",
+      "        ready, _, _ = select.select([fd], [], [], 0)",
+      "        if not ready:",
+      "            break",
+      "        chunk = os.read(fd, 4096)",
+      "        if not chunk:",
+      "            break",
+      "        output.extend(chunk)",
+      "except OSError:",
+      "    pass",
+      "code = os.waitstatus_to_exitcode(status)",
+      "print(json.dumps({'exitCode': code, 'sent': sent, 'output': output.decode('utf-8', errors='replace')}))"
+    ].join('\n');
+    env.KEY_OS_CLI_TEST_CONFIG = JSON.stringify({ prompts });
+    const child = spawn('python3', ['-c', ptyDriver], {
       cwd: process.cwd(),
       env,
-      stdio: ['pipe', 'ignore', 'pipe']
+      stdio: ['ignore', 'pipe', 'pipe']
     });
+    let stdout = '';
     let stderr = '';
+    child.stdout.on('data', chunk => { stdout += chunk.toString('utf8'); });
     child.stderr.on('data', chunk => { stderr += chunk.toString('utf8'); });
+    let timer;
     const closePromise = new Promise((resolve, reject) => {
       child.on('error', reject);
       child.on('close', code => resolve(code));
     });
     const timeoutPromise = new Promise((_, reject) => {
-      const timer = setTimeout(() => {
+      timer = setTimeout(() => {
         child.kill('SIGKILL');
-        reject(new Error('provisioning_cli_timed_out'));
-      }, 60000);
-      closePromise.finally(() => clearTimeout(timer));
+        reject(new Error('provisioning_pty_driver_timed_out'));
+      }, 70000);
     });
-    for (const prompt of prompts) {
-      await new Promise(resolve => setTimeout(resolve, 300));
-      if (child.exitCode !== null) break;
-      child.stdin.write(prompt[1] + '\n');
-    }
-    child.stdin.end();
-    const code = await Promise.race([closePromise, timeoutPromise]);
-    const output = await readFile(transcriptPath, 'utf8').catch(() => '');
+    const driverCode = await Promise.race([closePromise, timeoutPromise]);
+    clearTimeout(timer);
+    if (driverCode !== 0) throw new Error('provisioning_pty_driver_failed: ' + stderr);
+    const result = JSON.parse(stdout.trim());
+    const output = result.output || '';
     const secrets = [managerPassword, managerPasswordInput, agentPassword].filter(Boolean);
     const safeOutput = secrets.reduce((value, secret) => value.replaceAll(secret, '[REDACTED]'), output);
-    if (code !== expectedCode) throw new Error('provisioning_cli_exit_code_unexpected: ' + safeOutput + stderr);
-    if (!output.includes(expectedMarker)) throw new Error('provisioning_cli_result_marker_missing: ' + safeOutput + stderr);
+    if (result.error) throw new Error('provisioning_pty_driver_error: ' + result.error);
+    if (result.sent !== prompts.length) throw new Error('provisioning_cli_prompt_sequence_incomplete: ' + safeOutput);
+    if (result.exitCode !== expectedCode) throw new Error('provisioning_cli_exit_code_unexpected: ' + safeOutput);
+    if (!output.includes(expectedMarker)) throw new Error('provisioning_cli_result_marker_missing: ' + safeOutput);
     if (secrets.some(secret => output.includes(secret))) throw new Error('provisioning_cli_echoed_a_password');
     if (/\b[A-Za-z0-9_-]{43}\b/.test(output)) throw new Error('provisioning_cli_exposed_a_one_time_token');
     return output;
