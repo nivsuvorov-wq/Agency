@@ -690,3 +690,14 @@ PR #213 was re-compared against live main after the G198 Release Control commit:
 Branch search pagination confirms the following exact current ref count. A fresh complete PR-state recount was not completed in this pass; do not reuse historical PR totals as live counts. The detailed branch rows and donor dispositions above remain historical snapshots where they name prior comparison counts.
 
 Disposition: KEEP all 240 refs pending exact branch-level review; no branch deletion, rebase, force-push, or merge. Next: review the remaining orphan/non-PR branch families by exact head SHA and tree comparison against main; do not treat a branch's age, name, or merge ancestry alone as grounds for deletion.
+
+
+## 13.1G199 — Complete live branch census (2026-12-25)
+
+GitHub branch search was paginated to completion: 240 unique branch refs, 100 + 100 + 40 results. Prefix counts: docs 56; feat 23; fix 22; backup 22; finance 20; feature 19; integration 16; chore 7; reconcile 7; test 7; architecture 6; security 6; spike 6; unprefixed 5; audit 2; auth 2; ci 2; prep 2; and cfo-cockpit/design/infra/integrate/main/ops/source/validation one each. Keep all 240 pending per-ref SHA and tree review; no bulk deletion by prefix.
+
+Fresh PR search returned 64 closed-unmerged PRs and one open PR (#213 Draft). The merged-PR search returned its 100-result cap and is not a complete merged count.
+
+PR #213 live comparison: head 41c42ae3c2540ecc07b880fadc35ead6fea79de6; merge base 500890f642fe61dcf0f7a8f03a7862667e58911a; 24 ahead / 22 behind / 60 changed paths; diverged; mergeable=false. Do not merge. The PR base SHA in metadata is stale.
+
+No refs changed; no tests/Actions/DB/SQL/runtime/browser/deployment run. Active manifest 001–025; AP-01 deferred.
