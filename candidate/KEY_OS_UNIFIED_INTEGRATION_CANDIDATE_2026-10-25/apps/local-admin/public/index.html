@@ -21,6 +21,14 @@
         <label for="authPassword">Пароль</label><input id="authPassword" name="password" type="password" autocomplete="current-password" required maxlength="1024">
         <button class="primary-button auth-submit" id="loginSubmit" type="submit">Войти</button>
       </form>
+      <button type="button" class="text-button" id="showActivation">Первый вход · есть временный пароль</button>
+      <form id="credentialForm" class="auth-form" hidden>
+        <label for="activationToken">Временный пароль</label><input id="activationToken" name="token" type="password" autocomplete="off" spellcheck="false" required minlength="43" maxlength="43">
+        <label for="newPermanentPassword">Новый постоянный пароль</label><input id="newPermanentPassword" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="1024">
+        <label for="confirmPermanentPassword">Повторите постоянный пароль</label><input id="confirmPermanentPassword" name="passwordConfirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="1024">
+        <button class="primary-button auth-submit" id="activationSubmit" type="submit">Установить пароль</button>
+        <button class="text-button" id="activationCancel" type="button">Вернуться ко входу</button>
+      </form>
       <section id="authenticatedPanel" class="auth-step" hidden>
         <div class="auth-success-mark">✓</div><h2>Вход подтверждён</h2>
         <p>Сессия создана в Event Core. Демонстрационное JSON-хранилище отключено. Подключение рабочих CRM-разделов будет следующим этапом.</p>
