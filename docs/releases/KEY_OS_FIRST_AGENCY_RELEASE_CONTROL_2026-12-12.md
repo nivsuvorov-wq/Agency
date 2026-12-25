@@ -6657,3 +6657,25 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. The PostgreSQL schema is disposable and dropped by the acceptance script. No production database, deployment, live staff account or client data used.
 
 **G271 exit result: TEN_AGENT_CREDENTIAL_POSTGRES16_PASS / REAL_EVENT_CORE_HTTP_PASS / LOCAL_ADMIN_BFF_CHROMIUM_POSTGRES16_PASS / AGENT_ASSIGNMENT_AND_INTERACTION_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BROAD_SUITE_50_FAILING / PR219_DRAFT.**
+
+
+### G272 — first-manager bootstrap security hardening (2026-12-25)
+
+**Source change**
+- Exact tested head: `2657b330d2449f1e531284886c1ada7c1d7499e0`; PR #219 remains Draft.
+- `bootstrap-first-manager.mjs` now rejects non-PostgreSQL and non-loopback database URLs before prompting or opening a connection. Only localhost / 127.0.0.1 / ::1 targets are accepted.
+- First-manager bootstrap now uses the shared `createEmployeePasswordPolicy` with the HIBP k-anonymity checker, manager role and activation purpose. Checker rejection, malformed response or service/network failure fails closed.
+- The underlying `bootstrapFirstManager` API now requires an explicit password-policy callback and rejects false/throwing policy results before acquiring a database connection. Callers cannot silently bypass screening.
+- Unit coverage includes required policy injection and compromised/unavailable checker rejection; PostgreSQL assertion callers explicitly inject a test policy.
+
+**Executed evidence — run #51838923037**
+- Focused provisioning + first-manager bootstrap test matrix: PASS, 32/32 on Node 22.23.4, 24 and 26; both local provisioning and first-manager CLI syntax checks pass.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26, including one-time first-manager bootstrap, audit events and refusal to create a second manager.
+- Employee credential lifecycle + real Event Core HTTP + Local Admin Chromium + PostgreSQL 16 browser acceptance: PASS.
+- Ten-agent provisioning, session/CSRF, assignment, lead scope, interaction/task, Argon2id and fail-closed password screening remain PASS.
+
+**Remaining release state**
+- Aggregate workflow remains FAILURE because the broad Local Admin suite continues to report 97 passed / 50 failed / 2 skipped. The failures are not suppressed or weakened; targeted first-agency jobs remain green.
+- No production database or real user account was touched. PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged.
+
+**G272 exit result: FIRST_MANAGER_LOOPBACK_GUARD_PASS / SHARED_HIBP_POLICY_REQUIRED_PASS / FIRST_MANAGER_UNIT_32_OF_32_PASS / FIRST_MANAGER_POSTGRES16_PASS / TEN_AGENT_REAL_POSTGRES_BROWSER_PASS / LOCAL_ADMIN_BROAD_SUITE_50_FAILING / PR219_DRAFT.**
