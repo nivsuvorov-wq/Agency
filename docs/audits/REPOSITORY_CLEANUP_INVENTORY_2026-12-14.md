@@ -1,9 +1,9 @@
 # KEY OS — Repository Stabilization Inventory
 
-**Snapshot date:** 2026-12-25 (G249 live branch/PR refresh; historical cleanup decisions retain their original dates)  
+**Snapshot date:** 2026-12-25 (G253 final live branch/PR refresh; historical cleanup decisions retain their original dates)  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872`  
-**G249 live census main:** `46f9df61b44d4b256ac7651a6949423700bba159` (snapshot immediately before G249 documentation updates)  
+**G253 live census main:** `8af826ec19c4a9f37d1bcd4bbdd111f8d104c9f9` (final full branch/PR comparison snapshot; later main commits are documentation-only)  
 **Historical snapshot boundary:** original cleanup snapshot was captured after PR #206; its historical counts are superseded by G245 below.  
 **Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
