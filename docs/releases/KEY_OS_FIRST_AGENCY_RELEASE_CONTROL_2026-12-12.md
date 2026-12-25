@@ -7457,15 +7457,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The available jobs wrapper did not expose queued/started/completed timestamps, so queue time and workflow wall time are NOT_YET_MEASURED. Do not infer them from runner logs.
 
 **Change**
-- Commit `d92a6e77dfff00cefbeeceebd22e551491bf480e` enables `actions/setup-node` npm caching in nine independent jobs.
+- Corrected commit `156b2d1c938021e9eedd1985131c8bc86456c5e4` enables `actions/setup-node` npm caching in nine independent jobs.
 - Each cache key is scoped to the lockfile(s) used by that job: Event Core root/server, Local Admin, the credential job's two package roots, or the isolated session-resolver spike. The multi-package baseline job hashes all three active package lockfiles.
 - Cache stores npm's package-download cache; it does not cache or restore mutable `node_modules`. All `npm ci` commands, lockfiles, Node-version matrices, test steps, browser steps, PostgreSQL services, workflow permissions and concurrency policy remain unchanged.
 - No Playwright browser cache, test-impact automation, failure-analyzer service or new infrastructure was added. Those remain gated on evidence.
 
 **Verification state**
-- Workflow file re-fetched at commit `d92a6e77dfff00cefbeeceebd22e551491bf480e`; blob `d781b81bc4d8837d92426a02fd7184cec1f49301`.
+- Workflow file re-fetched at corrected commit `156b2d1c938021e9eedd1985131c8bc86456c5e4`; blob `c0d7740dd1a32c936ac3d4690f5abf2a4b6e8f42`. Exactly nine `actions/setup-node` steps contain correctly indented npm cache settings.
 - PR #219 remains OPEN / DRAFT / UNMERGED. Main was not changed.
-- Exact-SHA workflow run lookup returned no run at the time of this checkpoint. CI verification of cache restore/save, YAML execution and unchanged test coverage is therefore PENDING; do not claim the optimization has passed.
+- The first attempt commit `d92a6e77dfff00cefbeeceebd22e551491bf480e` produced failed push run #51850434873 with an empty jobs list. Source inspection found cache settings had been inserted at the wrong YAML indentation in matrix jobs. That attempt is superseded; no test job ran. The corrected commit is `156b2d1c938021e9eedd1985131c8bc86456c5e4`; its push and pull-request workflow runs have not yet appeared in the available run lookup. CI verification of cache restore/save, YAML execution and unchanged test coverage is therefore PENDING; do not claim the optimization has passed.
 - No tests were removed, skipped, weakened or quarantined. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **Next action**
