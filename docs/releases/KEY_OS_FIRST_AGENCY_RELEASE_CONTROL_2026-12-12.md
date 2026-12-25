@@ -5131,3 +5131,18 @@ Exact compare against live main for indices 50–59:
 - Calendar feature branches `feat/calendar-showing-local-admin-bff` (48/27), `...-ui` (80/34), and `...-migrations-028-032` (31/18) are old integrated vertical-slice candidates with unregistered 028/030/032/033 SQL and older runtime/UI/tests. The migrations branch's manifest is blob-identical to main 001–025; its extra SQL files are not registered there. These branches do not implement the current PR #204 028/029 attachments/calendar plan. Do not merge or activate their SQL. Preserve as provenance; current PR #204/#213 contract governs.
 
 **G210 disposition:** no source or branch changes. Core Buyer Matching repository already matches main; old calendar SQL stays unregistered/deferred. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 60–69.
+### G208 — documentation branch audit, indices 30–39 (2026-12-25)
+
+Compared the next 10 refs in the live `docs/*` family:
+
+- `docs/key-os-gate-a-acceptance-matrix` and `docs/rc03-current-source-route-reconciliation`: behind main, zero changed paths.
+- `docs/key-os-product-guardrails` (6/5): adds historical PR template, AGENTS.md and product guardrails. The guardrails document already exists in main with a slightly larger blob; do not overwrite. Treat branch PR template/AGENTS additions as historical candidates only; inspect current root policy before any selective reuse.
+- `docs/keyos-status-after-http-and-task-version-acceptance` (5/3): older canonical-backend/source-mapping/status docs. Main status and decision documents contain later integration and current-main reconciliations; no overwrite.
+- `docs/local-development-environment` (3/3): `.env.example` is byte-identical to main; its server README is older (26,839 vs 31,831 bytes) and main contains current external-form ingress and migration/runtime precedence addenda. The Local Admin `.env.example` is donor-only; inspect current env conventions before considering addition. No environment file copied.
+- `docs/main-repository-structure-audit` (2/31): large archive relocation/structure proposal. Main audit is newer and includes G155 provenance/status notice; donor records broad renames/removals and old structure. Preserve for provenance, do not replay bulk renames or removals.
+- `docs/main-source-of-truth-2026-12-14` (19/19): important historical source-of-truth donor, but its implementation catalog is older/smaller (17,295 vs 69,570 bytes) and manifest older/smaller (4,690 vs 53,227 bytes). Main has expanded current-main catalog, manifest, test map and #160/#168/current-source addenda. Keep branch as historical snapshot; never replace current catalog/manifest.
+- `docs/mvp-reuse-map-2026-12-09` (3/2): exact audit document blob already identical to main; no content to port.
+- `docs/reconcile-buyer-crm-gap-report` (2/1): older gap-report version is longer than main but follows a different earlier outline; main has a newer buyer workflow and single-agency implementation sequence. Preserve as decision-history donor; do not overwrite without a line-level semantic reconciliation.
+- `docs/reconcile-d01-owner-decision` (6/4): older D-01/decision-register/gap-report snapshots; main contains later owner-decision and current implementation evidence. No overwrite.
+
+All ten refs preserved. No source/branch mutations. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next: indices 40–49.
