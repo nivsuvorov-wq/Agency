@@ -7597,3 +7597,32 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Keep broad Event Core and Local Admin failures visible. Do not remove, skip, weaken or quarantine tests. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G305 exit result: TEN_MAIN_ONLY_COMMITS_CLASSIFIED_DOCS_ONLY / SUPERSEDED_STATUS_NOT_REINTRODUCED / SECURITY_CONSTRAINTS_CARRIED_FORWARD / MERGE_ANCESTRY_RECONCILED / 169_AHEAD_0_BEHIND / PR219_DRAFT.**
+
+### G306 — close route-level reconciliation of remaining active-slice candidates (2026-12-26)
+
+**Exact failing identifiers reviewed**
+- Re-read Node 22 broad matrix job `160304321634` from run `#51851154769`: Event Core 834 tests / 753 pass / 81 fail; Local Admin 150 tests / 98 pass / 50 fail / 2 skipped by existing test definitions. The three broad Node matrix jobs remain failures; this entry does not change their status.
+- Filtered the exact failure list for lead, task, agent, employee, interaction, session, auth, provisioning, assignment and pagination identifiers. The first-agency-specific acceptance and focused provisioning/browser jobs in the same run completed successfully.
+- Local Admin candidate failures were: `custom lead-value loader ignores stale responses and invalidates pending work when inputs disappear`; `lead list pagination commits only for the same workspace, grouping and saved view`; `saved lead-view refresh ignores stale user-context responses and loading cleanup`; `related-lead navigation ignores responses after the originating record or workspace context changes`; `lead detail update retains its idempotency key across ambiguous retries`; and `global search interaction results navigate to the existing interaction record view`.
+- Event Core candidate failures touching lead/agent terminology were generic related-lead record-scope grouping, per-property feedback history, booking-agent commission/document history, and custom-field assignment-lock contracts. These are not the current lead/task/agent vertical slice.
+
+**Current runtime and route evidence**
+- Re-fetched `first-slice-crm-runtime.mjs` at blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`: composed repositories are lead scope, CRM interaction/task command, assignment, task scope, contact scope, manual lead, employee directory, real-estate catalogue and buyer matching. It does not compose generic custom lead-value metadata, saved views, global search, or related-record workspace repositories.
+- Re-fetched `event-core-auth-proxy.mjs` at blob `ddced5ec6130e23b7bf8227d7b5285f00cb1f19a`: active BFF allowlist includes role-scoped leads, assignments, interactions, tasks/status, catalogue and buyer-matching routes. It does not expose lead-details PATCH, saved-view, global-search, generic related-record or custom-field routes.
+- Current `crm-ui-request-sequence.test.mjs` blob `cef45e61c179df83944737898dbb021c1b7b090b` confirms the new active pagination contract at line 670; it passes in the focused gate. The older pagination assertion at line 131 additionally requires grouping/saved-view semantics not present in the compact first-agency workspace; G303 implemented and G304 verified the actual active continuation behavior.
+
+**Per-identifier disposition**
+1. `lead list pagination commits only for the same workspace, grouping and saved view`: active keyset continuation gap fixed by G303; focused test passed in G304. The remaining grouping/saved-view clauses are outside current UI scope. Do not remove or weaken the broad assertion.
+2. `lead detail update retains its idempotency key across ambiguous retries`: explicitly deferred in G288; no lead-details PATCH route exists in the active BFF. Keep deferred until route, role, field, version-conflict and audit contracts are owner-approved.
+3. Custom lead-value loader, saved lead-view refresh and related-lead navigation: no corresponding composed repository, BFF route or compact first-agency UI surface. These are legacy generic workspace contracts, not defects in the enabled ten-agent lead/task screens.
+4. Global-search interaction navigation: no active global-search route or corresponding UI record view in the compact first-agency slice. Deferred; do not add a route to satisfy a static source assertion.
+5. Generic related-lead record scope, per-property feedback, booking-agent document/commission history and custom fields: depend on generic object/showing/deal/document/metadata subsystems absent from the composed runtime and are outside the approved first-agency vertical slice.
+- Active task/interaction authorization and reassignment are independently covered by the passing first-agency PostgreSQL/Chromium acceptance: former assignee loses lead/task scope; direct lead/task reads and interaction/task writes are denied; no unauthorized interaction/task/audit rows are persisted; successor receives the assignment and task. See G297/G298/G304.
+
+**Disposition and next blocker**
+- Route-level reconciliation found no additional unclassified failing test that demonstrates a regression in the currently composed lead/task/agent path. This is a scoped conclusion, not a declaration that all 131 broad-suite failures are harmless or that the broad suite is green.
+- No source code, route, permission, migration, test or dependency was changed in G306. No tests were removed, skipped, weakened or quarantined.
+- The next product-level blocker remains owner decision D-03: choose the initial employee credential delivery model (email activation versus manager-issued temporary password). Do not implement public activation/reset/provisioning routes until that decision is explicitly made.
+- PR #219 remains Draft / Open / Unmerged. `main` remains unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G306 exit result: ACTIVE_SLICE_FAILURE_IDENTIFIERS_RECONCILED / NO_NEW_ACTIVE_LEAD_TASK_REGRESSION_FOUND / BROAD_MATRIX_STILL_RED / D03_OWNER_DECISION_BLOCKS_PUBLIC_CREDENTIAL_DELIVERY / PR219_DRAFT.**
