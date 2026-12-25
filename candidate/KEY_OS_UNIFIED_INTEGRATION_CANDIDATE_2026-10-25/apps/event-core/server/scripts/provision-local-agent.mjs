@@ -94,7 +94,7 @@ async function main() {
   try {
     stdout.write('\nKEY OS — local agent provisioning\n');
     stdout.write('Creates one active agent account in loopback PostgreSQL. No manager/admin roles can be created.\n');
-    stdout.write('A local compromised-password checker module is mandatory; checker errors reject the password.\n\n');
+    stdout.write('Compromised-password screening uses HIBP Pwned Passwords k-anonymity; only a 5-character SHA-1 prefix is sent. Network/checker errors reject the password.\n\n');
     const managerUsername = (await rl.question('Manager username: ')).trim();
     const username = (await rl.question('New agent username: ')).trim();
     const displayName = (await rl.question('Agent display name: ')).trim();
