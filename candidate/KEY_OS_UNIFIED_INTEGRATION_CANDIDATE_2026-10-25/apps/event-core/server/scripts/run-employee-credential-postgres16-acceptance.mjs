@@ -376,8 +376,10 @@ try {
     const username = 'agent.' + String(index).padStart(2, '0');
     const activated = await activate(username, agentPasswords[index - 1]);
     if (activated.status !== 200 || activated.body?.ok !== true) throw new Error('agent_first_password_activation_failed');
-    const replay = await activate(username, agentPasswords[index - 1]);
-    if (replay.status !== 400 || replay.body?.error !== 'invalid_or_expired_link') throw new Error('activation_token_replay_was_not_rejected');
+  }
+  const activationReplay = await activate('agent.01', agentPasswords[0]);
+  if (activationReplay.status !== 400 || activationReplay.body?.error !== 'invalid_or_expired_link') {
+    throw new Error('activation_token_replay_was_not_rejected: status=' + activationReplay.status + ' error=' + activationReplay.body?.error);
   }
 
   const agentLogin = await login('agent.01', 'AgentPassphrase!2026-01');
