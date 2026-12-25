@@ -5615,7 +5615,7 @@ Bring the current repository to one coherent, evidence-backed state across:
 | SYNC-04 | **Synchronize canonical documentation.** Reconcile Release Control, Implementation Catalog, Source Manifest, architecture/route matrices, Acceptance Matrix, Changelog and docs index against the verified current-main source. Correct only proven stale claims; retain dated historical snapshots as history. | Exit: canonical docs agree on source paths, wiring, PR state, migration state and acceptance status; navigation resolves; no competing plan is introduced. | DONE — G244 |
 | SYNC-05 | **Complete branch and provenance dispositions.** Refresh live refs/PR metadata only where required by SYNC-01; reuse the existing branch/cleanup inventory; map unique branch/commit content to main, an active PR or preserved donor evidence. | Exit: every currently relevant branch/PR has an evidence-backed disposition and no unique change is orphaned. Physical deletion is not required for synchronization and remains separately gated. | DONE_MAP — G245 |
 | SYNC-06 | **Verification and acceptance reconciliation.** Map each required check to the exact candidate SHA and classify it as AUTHORED_NOT_RUN, NOT_RUN, PASS, FAIL, SKIP or BLOCKED. Run only permitted local deterministic checks; do not dispatch Actions or access live/shared DBs. | Exit: no test/acceptance claim exceeds the evidence; failures have owners and follow-up items; required checks are explicitly accounted for. | DONE_MAP — G246–G252 |
-| SYNC-07 | **Synchronization exit review.** Recheck the live main SHA and all canonical artifacts; verify PR/branch dispositions, unresolved blockers, dependency order and release boundaries. | Exit: one coherent current-main state, no unresolved contradictory active instructions, no lost unique changes, and a single next product/release decision. Does not itself mean production-ready. | ACTIVE — G252 |
+| SYNC-07 | **Synchronization exit review.** Recheck the live main SHA and all canonical artifacts; verify PR/branch dispositions, unresolved blockers, dependency order and release boundaries. | Exit: one coherent current-main state, no unresolved contradictory active instructions, no lost unique changes, and a single next product/release decision. Does not itself mean production-ready. | DONE_MAP — G253; repository synchronized as an evidence-backed map, not production acceptance |
 
 #### Live starting register — 2026-12-25
 
@@ -6218,3 +6218,29 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 **Next action:** recheck the live main SHA, canonical documents, branch/PR census and unresolved blocker register against G235 exit criteria; confirm one coherent current-main state and one next owner/release decision. Do not run Actions, tests, PostgreSQL, migrations, runtime, browser or deployment without the separate explicit authorization.
 
 **Execution boundary:** static GitHub metadata/source/document review only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
+
+
+### G253 — SYNC-07 synchronization exit review (2026-12-25)
+
+**Live baseline and PR state**
+- Exit-review source snapshot: `98be0c54f98a6bd8cadfef74e33c6f7320c58e0c`. Main advanced from G252's branch-census snapshot `02d3404b7135706be62f408fe9693ff1e3675cc2` through documentation/control synchronization and the two already-recorded test-only fixture corrections. Application runtime/source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; no application runtime/source module changed in this interval.
+- Complete G252 branch census remains 243 refs and 206 PR records (3 OPEN / 139 MERGED / 64 CLOSED_UNMERGED). Current open PRs remain #213/#215/#216. Current comparisons against main at exit review: #213 70 ahead / 77 behind / 58 changed paths; #215 1 ahead / 77 behind / 8 changed paths; #216 8 ahead / 77 behind / 2 changed paths. All remain OPEN/DRAFT/DIVERGED.
+- Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT as the sole AP-01 review surface; #215 PARK pending D-09; #216 KEEP DRAFT pending exact-base reconciliation and browser acceptance. Closed-unmerged donor branches and backup refs remain preserved. No branch or PR was merged, rebased, closed or deleted.
+
+**Canonical document reconciliation**
+- Release Control remains the sole task-order authority. SYNC-00 through SYNC-07 are now DONE_MAP. The Source Manifest next_work_order points to this exit state and records one next product/release decision.
+- Implementation Catalog G249 supplement was corrected to reflect the full G249/G251 test inventory: contract and HTTP tests exist; the catalogue UI request-sequence test is stale against current renderer/loader and the loader lacks a stale-response guard.
+- Acceptance Matrix duplicate short G249 note with inaccurate test inventory was removed. Its detailed G249/G251 mapping and G250 owner/execution checklist remain authoritative. The manual-intake and catalogue property-filter fixes are test-only corrections; neither was executed after change.
+- Branch Inventory and Cleanup Inventory retain the complete 243-ref / 206-PR census, current open-PR dispositions and refreshed main-side comparisons. The two test-fixture corrections remain separately identified; no unique donor behavior was lost or discarded.
+- Changelog and manifest are synchronized to the same SYNC-07 outcome. README/INDEX continue to point to Release Control; no parallel roadmap or session log was introduced.
+
+**Unresolved blockers and release boundaries**
+- D-05 lead-read named-action invocation; A-12/A-44/A-49 logout and secure session restore; A-24 manager reassignment UI remains candidate-only; D-09 interaction-history read scope; D-10 audit/DB-role/retention evidence; D-11 Buyer Matching lifecycle `status` semantics; A-28 provider ingress scope; A-48 catalogue stale-response guard and stale test markers; package-lock checksum reconciliation.
+- Migration ledger/checksums and effective DB-role grants remain unverified. AP-01 migrations remain deferred/unregistered. Gate A A-01–A-49 remain NOT RUN; no current-main CI, PostgreSQL, runtime or browser acceptance is claimed.
+- Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**SYNC-07 exit result: DONE_MAP.** G235 exit criteria are met as a repository synchronization map: one live main baseline, one canonical task authority, coherent source/catalog/manifest/acceptance descriptions, preserved branch/PR provenance, explicit unresolved blockers, and one next product/release decision. This does not mean all branches share main's tree, all candidates are merged, Gate A is passed, or the product is production-ready.
+
+**Single next product/release decision:** decide whether to authorize a bounded source-remediation tranche for already-decided implementation gaps before any Gate A execution. Keep D-09, D-10, D-11 and A-28 outside that tranche until their owner decisions are explicit. This is a decision request, not execution authorization.
+
+**Execution boundary:** GitHub metadata and static source/test/document review only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
