@@ -4894,3 +4894,13 @@ This checkpoint continues from G195. It does not reopen RC-0.1/0.2 or activate R
 - No migration manifest change was made. Active manifest is 001–025; AP-01 attachment/calendar candidates 028/029 and remaining 030/032/033/035 remain deferred.
 
 **Next active item:** continue BRANCH-SYNC-06 with the next unreviewed closed-unmerged PR family after #180, using the current live main tree and exact blob/path comparison. Preserve every ref; isolate only genuinely missing source/test artifacts. Do not use PR numbers or old PR descriptions as substitutes for live branch/tree evidence.
+
+
+### G197 — clarification to G196 PR #77 disposition (2026-12-25)
+
+G196's wording that PR #77 was "superseded in two bounded steps" must be read narrowly and is corrected here to avoid implying full content equivalence.
+
+- PR #78 superseded the overlapping repository-root cleanup, archive moves, navigation and structure work. PR #79 separately carried the agent-compensation policy into main.
+- G194's exact path review remains authoritative: PR #77 had 23 changed paths, of which 14 were absent from main at that review. Those absent business-plan, Academy, legacy HTML, strategy and design-reference materials were not all transplanted by #78/#79.
+- Therefore #77 is **PARTIALLY SUPERSEDED / KEEP AS HISTORICAL KNOWLEDGE SNAPSHOT**, not fully superseded. Do not replay its broad reorganization. The 14 unique materials remain preserved on the donor branch; individually review only if a current business task needs one. Do not move them into KEY OS product source or overwrite current business documents without owner review.
+- No branch or file mutation was made for #77. This correction supersedes any broader reading of the G196 summary.
