@@ -106,3 +106,10 @@ The following entries preserve the original change notes. They describe earlier 
 - Added catalogue request-sequence ownership and invalidation; replaced the stale catalogue UI test with source-aligned assertions. Strengthened D-05 tests to assert named-action authorization occurs before lead repository access.
 - Updated Release Control, Implementation Catalog, Acceptance Matrix, branch/cleanup inventories and source evidence to G256. PR #216 remains Draft as donor provenance; no PR or branch was merged or deleted.
 - Focused tests are authored but NOT RUN. Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL execution, migrations, runtime, browser, deployment or production data were used. D-09/D-10/D-11/A-28 and package-lock checksum reconciliation remain outside scope.
+
+
+## 2026-12-25 — G257 current-main UI reconciliation
+
+- Reconciled post-G256 Local Admin source changes: logout is rendered in both lead and catalogue workspace headers and delegated by `auth-ui.js`; session restore remains gated by `/api/crm/me`.
+- Removed dependence on a hidden topbar logout control in proxy mode. The auth UI remains password-only; MFA/TOTP and employee credential activation/reset remain deferred and unexposed.
+- Updated Release Control, Implementation Catalog, Acceptance Matrix and Repository Status with current-main source blobs. Focused UI contract test remains NOT RUN; Gate A A-01–A-49 remains NOT RUN. No runtime, browser, Actions, PostgreSQL or deployment acceptance was performed.
