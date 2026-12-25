@@ -7133,3 +7133,27 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G288 exit result: LEAD_DETAILS_UI_GAP_IDENTIFIED / DORMANT_COMMAND_NOT_WIRED / ROUTE_SURFACE_NOT_EXPANDED / RC03_OWNER_GATE_PRESERVED / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G289 — logout browser acceptance: wrong protected-resource URL in the new assertion (2026-12-25)
+
+**Evidence — workflow run #51847254292, commit `8b061679dcdc511b87b34863e2f2212a29f62b60`**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- First-agency Chromium browser acceptance: PASS, including the new logout flow.
+- Opaque session resolver unit/PostgreSQL checks: PASS on Node 22.23.4 / 24 / 26.
+- Provisioning focused tests, Argon2id runtime, and Event Core/Local Admin PostgreSQL acceptance jobs: PASS.
+- Employee credential lifecycle + PostgreSQL browser acceptance: FAIL only at the new post-logout contact-access assertion. The preceding assertion confirmed `GET /api/crm/me` returns **401** after logout. The next assertion expected **401** from `GET /api/crm/contacts/{leadId}`, but received **404**.
+
+**Root cause — acceptance test targets a route that is not part of the approved BFF surface**
+- `apps/local-admin/src/event-core-auth-proxy.mjs` allowlists `GET /api/crm/leads/{leadId}` and does not define `/api/crm/contacts/{id}`.
+- The authenticated lead-detail route returns the agent-scoped lead representation (including permitted contact fields) via `leadRepository.getAssignedLead` in `apps/event-core/server/src/crm-http.mjs`.
+- Therefore the post-logout protected-resource assertion must retry the **same existing lead-detail URL** `/api/crm/leads/{leadId}` and expect 401. The current 404 is route-not-found and does not demonstrate a session bypass.
+
+**Disposition**
+- The logout handler, session-store revocation and cookie-clearing implementation are present and independently covered by unit/PostgreSQL checks. The browser test's `/api/crm/me` assertion also proves the browser session is rejected after logout.
+- Required next patch is limited to the browser acceptance test URL: replace `/api/crm/contacts/{leadId}` with `/api/crm/leads/{leadId}`; retain the expected 401. Do not add a contacts route or broaden the BFF allowlist for this test.
+- No production code, permission policy, route or migration should change for this correction. The attempted source-file update was blocked before a write was accepted; no code change was made.
+- Broad source-integrity suites remain at Event Core 752 PASS / 81 FAIL and Local Admin 97 PASS / 50 FAIL (representative Node 22.23.4). Those failures are separate from the logout assertion.
+- PR #219 remains Draft / Open / Unmerged. `main` unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G289 exit result: LOGOUT_SESSION_REVOCATION_CONFIRMED / BROWSER_ASSERTION_WRONG_ENDPOINT / CORRECTION_TEST_ONLY / NO_BFF_ROUTE_EXPANSION / CI_FAILURE_CAUSE_ISOLATED / PR219_DRAFT.**
