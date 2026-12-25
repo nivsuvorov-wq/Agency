@@ -205,3 +205,20 @@ test('buyer matching routes are narrowly allowlisted with CSRF on every mutation
   assert.equal((await proxy({ method: 'DELETE', url: base + '/buyer-requirement', headers: { cookie: sessionCookie } })).status, 405);
   assert.equal(calls.length, 4);
 });
+
+test('interaction history is forwarded as authenticated GET with only the limit query', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [], limit: 25 }), { status: 200 });
+  }});
+  const url = '/api/crm/leads/' + leadId + '/interactions';
+  const result = await proxy({ method: 'GET', url: url + '?limit=25', headers: { cookie: sessionCookie } });
+  assert.equal(result.status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + url + '?limit=25');
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.body, undefined);
+  assert.equal((await proxy({ method: 'GET', url: url + '?notes=true', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'GET', url, headers: {} })).status, 401);
+  assert.equal(calls.length, 1);
+});
