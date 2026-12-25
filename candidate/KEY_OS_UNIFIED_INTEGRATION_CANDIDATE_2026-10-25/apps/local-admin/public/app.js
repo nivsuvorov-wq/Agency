@@ -317,6 +317,34 @@ function renderLeadReassignmentPanel(lead) {
     (state.needsRefresh ? '<button type="button" class="outline-button" data-crm-reassign-refresh>Обновить предпросмотр</button>' : '') +
     '</div></form></section>';
 }
+function renderLeadStatusPanel(lead) {
+  const role = crmState.user?.role;
+  const status = lead.status || '';
+  const version = Number(lead.assignment_version);
+  if (!Number.isSafeInteger(version) || version < 1) {
+    return '<section class="crm-panel"><h3>Рабочий статус</h3><p class="crm-hint">Не удалось получить актуальную версию записи. Обновите список перед изменением статуса.</p></section>';
+  }
+  let toStatus = '', title = '', button = '', reasonField = '';
+  if (status === 'new') {
+    toStatus = 'in_progress'; title = 'Начать работу'; button = 'Начать работу';
+  } else if (status === 'in_progress') {
+    toStatus = 'closed'; title = 'Завершить работу с лидом'; button = 'Закрыть лид';
+    reasonField = '<label class="crm-wide">Причина закрытия *<textarea name="reason" rows="2" maxlength="500" required placeholder="Кратко укажите причину"></textarea></label>';
+  } else if (status === 'closed' && role === 'manager') {
+    toStatus = 'in_progress'; title = 'Вернуть лид в работу'; button = 'Вернуть в работу';
+    reasonField = '<label class="crm-wide">Причина возврата *<textarea name="reason" rows="2" maxlength="500" required placeholder="Почему лид возвращается в работу?"></textarea></label>';
+  } else if (status === 'qualified') {
+    return '<section class="crm-panel"><h3>Рабочий статус</h3><p class="crm-hint">У записи сохранён исторический статус «qualified». Он не преобразуется автоматически и пока не участвует в новой схеме переходов.</p></section>';
+  } else {
+    return '';
+  }
+  return '<section class="crm-panel crm-lead-status-panel"><div class="crm-panel-heading"><div><p class="eyebrow">ОПЕРАЦИОННЫЙ СТАТУС</p><h3>' + esc(title) + '</h3></div></div>' +
+    '<form data-lead-status-form data-lead-id="' + esc(lead.lead_id) + '" data-to-status="' + toStatus + '" data-expected-version="' + version + '">' +
+    '<div class="crm-form-grid">' + reasonField + '</div>' +
+    '<button class="primary-button" type="submit">' + button + '</button>' +
+    '<p class="crm-hint">Изменение сохранится только после подтверждения Event Core. Причина должна быть деловой и не содержать чувствительных персональных данных.</p>' +
+    '</form></section>';
+}
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
@@ -377,6 +405,7 @@ function renderCrmWorkspace() {
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
   }
+  if (selected) detail += renderLeadStatusPanel(selected);
   if (selected?.request_type === 'purchase') detail += renderBuyerMatchingPanel(selected);
   else if (selected) detail += '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
   if (manager && selected) detail += renderLeadReassignmentPanel(selected);
@@ -597,6 +626,34 @@ document.addEventListener('change', event => {
   if(event.target.matches('[data-catalog-availability]')){crmState.catalog.externalAvailability=event.target.value;loadRealEstateCatalog();}
 });
 document.addEventListener('submit', async event => {
+  const statusForm = event.target.closest('form[data-lead-status-form]');
+  if (statusForm) {
+    event.preventDefault();
+    const leadId = statusForm.dataset.leadId;
+    const lead = crmState.leads.find(item => item.lead_id === leadId);
+    const expectedVersion = Number(statusForm.dataset.expectedVersion);
+    const toStatus = statusForm.dataset.toStatus;
+    const reason = String(new FormData(statusForm).get('reason') || '').trim();
+    if (!lead || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1 ||
+        !['in_progress', 'closed'].includes(toStatus) || (toStatus === 'closed' && !reason)) {
+      toast('Не удалось проверить актуальное состояние лида или причину изменения.', 'error');
+      return;
+    }
+    const button = statusForm.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    try {
+      await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/status-transitions', {
+        method: 'POST',
+        body: { toStatus, expectedVersion, requestId: crypto.randomUUID(), ...(reason ? { reason } : {}) }
+      });
+      toast(toStatus === 'closed' ? 'Работа с лидом закрыта.' : (lead.status === 'closed' ? 'Лид возвращён в работу.' : 'Работа с лидом начата.'));
+      await loadCrmWorkspace();
+    } catch (error) {
+      toast(error.message, 'error');
+      if (button?.isConnected) button.disabled = false;
+    }
+    return;
+  }
   const requirementForm = event.target.closest('#buyerRequirementForm');
   if (requirementForm) {
     event.preventDefault();
