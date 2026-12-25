@@ -6223,8 +6223,8 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 ### G253 — SYNC-07 synchronization exit review (2026-12-25)
 
 **Live baseline and PR state**
-- Exit-review source snapshot: `98be0c54f98a6bd8cadfef74e33c6f7320c58e0c`. Main advanced from G252's branch-census snapshot `02d3404b7135706be62f408fe9693ff1e3675cc2` through documentation/control synchronization and the two already-recorded test-only fixture corrections. Application runtime/source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; no application runtime/source module changed in this interval.
-- Complete G252 branch census remains 243 refs and 206 PR records (3 OPEN / 139 MERGED / 64 CLOSED_UNMERGED). Current open PRs remain #213/#215/#216. Current comparisons against main at exit review: #213 70 ahead / 77 behind / 58 changed paths; #215 1 ahead / 77 behind / 8 changed paths; #216 8 ahead / 77 behind / 2 changed paths. All remain OPEN/DRAFT/DIVERGED.
+- Exit-review source snapshot: `5f632b167f04f82e0a2f4c053412befc366bb85c`. Main advanced from G252's branch-census snapshot `02d3404b7135706be62f408fe9693ff1e3675cc2` through documentation/control synchronization and the two already-recorded test-only fixture corrections. Application runtime/source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; no application runtime/source module changed in this interval.
+- Complete G252 branch census remains 243 refs and 206 PR records (3 OPEN / 139 MERGED / 64 CLOSED_UNMERGED). Current open PRs remain #213/#215/#216. Current comparisons against main at exit review: #213 70 ahead / 82 behind / 58 changed paths; #215 1 ahead / 82 behind / 8 changed paths; #216 8 ahead / 82 behind / 2 changed paths. All remain OPEN/DRAFT/DIVERGED.
 - Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT as the sole AP-01 review surface; #215 PARK pending D-09; #216 KEEP DRAFT pending exact-base reconciliation and browser acceptance. Closed-unmerged donor branches and backup refs remain preserved. No branch or PR was merged, rebased, closed or deleted.
 
 **Canonical document reconciliation**
