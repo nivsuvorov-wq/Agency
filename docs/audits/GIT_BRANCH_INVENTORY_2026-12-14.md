@@ -783,3 +783,18 @@ Compared indices 20–29 of the `docs/*`/`feat/*`/`fix/*` set against main:
 - High-performance agency operating model, identity-session D03/D04, CRM permission-sales contract and end-to-end architecture audit are strict ancestors of main with zero changed paths.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 30–39.
+
+## 13.1G208 — documentation branch audit, indices 30–39 (2026-12-25)
+
+Compared indices 30–39 against live main:
+
+- Gate-A acceptance matrix and RC03 current-source route reconciliation refs: ancestors, zero changed paths.
+- Product guardrails 6/5: older AGENTS/README/INDEX/guardrails; main versions are newer.
+- Status-after-HTTP/task-version 5/3: historical architecture/status snapshots.
+- Local development environment 3/3: Event Core `.env.example` blob-identical to main; no config transplant.
+- Main repository structure audit 2/31: preserve legacy archive/business plan/academy/CFO/UI/ZIP sources for individual archive review; no bulk merge.
+- Main source-of-truth 19/19: donor manifest/passport/README older than current main; current manifest is larger (53 KB vs 4.7 KB).
+- MVP reuse map 3/2: target audit file identical to main.
+- Buyer CRM gap report 2/1 and D01 owner decision 6/4: historical drafts; no overwrite of current status/decision register.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 40–49.
