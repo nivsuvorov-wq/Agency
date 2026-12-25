@@ -810,3 +810,14 @@ No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment accep
 - Finance-model evidence alignment: 3 ahead, zero changed paths; its spec blob is exactly identical to main.
 
 No source or branch changes; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
+
+## 13.1G209 — documentation branch audit, indices 40–49 (2026-12-25)
+
+Compared indices 40–49 against live main:
+
+- Policy implementation v1 and HTTP/password acceptance review are ancestors with no tree delta.
+- Policy implementation v2 (4/4), v3 (6/6), task-visibility status (3/3): older policy/lead assignment/buyer lifecycle/backend decision drafts; sampled current-main docs are larger/newer.
+- Natural test shutdown, Node CI matrix and voice hardening: one-path old status snapshots.
+- Context/PR-map refresh 2/2 and current-state refresh 1/1: old working-agreement/status snapshots; main's Release Control governance is authoritative.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 50–59.
