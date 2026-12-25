@@ -288,7 +288,7 @@ function renderLeadReassignmentPanel(lead) {
   const taskRows = (Array.isArray(preview.tasks) ? preview.tasks : []).map(task => {
     const currentRecipient = crmState.agents.find(item => item.id === task.assignedTo);
     const recipientOptions = crmState.agents.map(item =>
-      '<option value="' + esc(item.id) + '" ' + (item.id === task.assignedTo ? 'selected' : '') + '>' +
+      '<option value="' + esc(item.id) + '">' +
       esc(item.display_name || item.email || 'Агент') + '</option>'
     ).join('');
     return '<label class="crm-wide">Открытая задача · ' + esc(task.taskId) +
@@ -312,7 +312,7 @@ function renderLeadReassignmentPanel(lead) {
     '</div>' +
     (targetAgents.length === 0 ? '<p class="crm-form-error" role="alert">Нет другого активного агента, которому можно передать этот лид.</p>' : '') +
     (conflictMessage ? '<p class="crm-form-error" role="alert">' + esc(conflictMessage) + '</p>' : '') +
-    '<p class="crm-hint">Для каждой открытой задачи необходимо явно выбрать исполнителя. Выбор сохраняет текущего исполнителя, если он остаётся активным агентом. Изменения лида и задач выполняются одной транзакцией.</p>' +
+    '<p class="crm-hint">Для каждой открытой задачи необходимо явно выбрать исполнителя. Можно выбрать текущего исполнителя, если он остаётся активным агентом. Изменения лида и задач выполняются одной транзакцией.</p>' +
     '<div class="crm-create-actions"><button class="primary-button" type="submit" ' + (state.needsRefresh || targetAgents.length === 0 ? 'disabled' : '') + '>Подтвердить переназначение</button>' +
     (state.needsRefresh ? '<button type="button" class="outline-button" data-crm-reassign-refresh>Обновить предпросмотр</button>' : '') +
     '</div></form></section>';
