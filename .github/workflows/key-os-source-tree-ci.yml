@@ -224,9 +224,9 @@ jobs:
         run: ./scripts/run-postgres-acceptance.sh
 
   employee-credential-postgres16:
-    name: Employee credential lifecycle PostgreSQL 16 acceptance
+    name: Employee credential lifecycle and PostgreSQL browser acceptance
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
@@ -249,7 +249,16 @@ jobs:
       - name: Install exact locked Event Core server dependencies
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: npm ci --no-audit --no-fund
-      - name: Run isolated employee credential lifecycle acceptance
+      - name: Install exact locked Local Admin dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install pinned Playwright runtime for PostgreSQL browser acceptance
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.66.1
+      - name: Install Chromium and Linux browser dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npx playwright install --with-deps chromium
+      - name: Run isolated employee credential lifecycle and real PostgreSQL browser acceptance
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         env:
           KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
