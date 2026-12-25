@@ -570,21 +570,14 @@ Shared candidate failures:
 
 Gate A matrix remains NOT RUN on main. Candidate CI evidence is recorded separately from main acceptance. Buyer Matching still has its independent D-11 property-state schema blocker; its candidate PostgreSQL run fails earlier at manual-lead fixture setup and does not reach Buyer Matching assertions.
 
-### G249 static acceptance supplement — catalogue and Local Admin (2026-12-25)
+### G249–G252 acceptance supplement — catalogue and Local Admin (2026-12-25)
 
-The developer/project/property catalogue is source-wired through Event Core HTTP, Local Admin BFF and UI, but remains **NOT ACCEPTED**. Exact reviewed source/test blobs and row-level evidence are in Release Control §G249.
+The developer/project/property catalogue is source-wired through Event Core HTTP, Local Admin BFF and UI, but remains **NOT ACCEPTED**. Exact evidence and SHA references are in Release Control §§G249/G251 and Acceptance Matrix §12/§6C/§G252. All affected Gate A rows remain NOT RUN.
 
-Important precision points:
-- The catalogue repository has five focused tests, all read/query-oriented. The first property-query fixture was corrected in test-only commit `3621a3d7330d53f635b8f899aa367306e732937b` to use `externalAvailability` rather than the non-existent `status` filter. No test was run after correction; the repository still lacks focused mutation acceptance.
-- Repository source includes manager-only create/update, agent/manager reads, parent checks, optimistic versions, command idempotency, transactional audit and append-only property history. Those mutation contracts lack focused repository acceptance tests in the reviewed test file.
-- BFF route/method/query allowlists and CSRF forwarding are present. Current BFF tests do not cover item PATCH; focused Event Core catalogue HTTP route tests were not found.
-- UI shows provenance/check timestamps and warns that external availability is not a reservation. It does not expose a distinct stale-observation state or page navigation beyond the first 100 records.
-- Local Admin source disables Local JSON demo API when Event Core proxy mode is active; a dedicated server-mode integration test was not found.
-- A-29–A-34 and A-45–A-48 remain NOT RUN. No runtime, browser, test, Actions or PostgreSQL acceptance is implied.
-
-### G252 test-fixture reconciliation — 2026-12-25
-
-- The manual-intake PostgreSQL acceptance fixture was corrected in main at `f238be1480589d7c6c3572c4c5f1d609fb904371`: both `createLead` commands now use the required `requestType='purchase'` and no longer pass unsupported `property`, `interestType` or `status` fields. Repository validation and production code were not weakened.
-- The catalogue repository read-test fixtures were corrected at `3621a3d7330d53f635b8f899aa367306e732937b`: property queries now use `externalAvailability`, matching the current repository/schema contract. No production repository/schema change was made.
-- Neither fixture correction has been rerun. Gate A A-19–A-22 and A-29 remain NOT RUN; candidate CI results remain historical exact-head evidence.
-- The catalogue UI source/test mismatch recorded in G251 remains open: the test references obsolete renderer/request-sequence markers and the current loader lacks stale-response ownership. A-48 remains NOT RUN and the UI race is an open implementation defect.
+- Catalogue source tests are not limited to the five repository read/query tests. Separate contract tests cover decimal-text money, source/check timestamps, external-availability semantics, canonical parent identifiers and numeric bounds. Event Core HTTP tests cover authorized agent reads, manager-only writes, agent denial, optimistic version tokens, unknown-query rejection and fail-closed mutation checks. PostgreSQL assertion sources exist but have not been executed.
+- The repository read-test fixture was corrected on main by test-only commit `3621a3d7330d53f635b8f899aa367306e732937b` to use `externalAvailability` rather than the unsupported property `status` filter. This is a fixture correction, not a test PASS.
+- Local Admin has BFF route/CSRF tests, a catalogue BFF HTTP integration test using a stub upstream, and a proxy-mode integration test verifying demo JSON APIs are disabled when Event Core mode is active. These are authored contracts, not browser acceptance.
+- The catalogue UI request-sequence test is source-drifted: it expects obsolete `renderRealEstateCatalogPanel` and request-sequence markers absent from current `renderRealEstateCatalogWorkspace` / `loadRealEstateCatalog`. The loader has no request-ownership guard; stale responses can overwrite newer catalogue state. Treat the test as AUTHORED_BUT_SOURCE_MISMATCH, not passing coverage. A-48 remains NOT RUN with an open implementation defect.
+- The UI displays source/check metadata and explicitly avoids claiming reservation or guaranteed availability. It does not establish a freshness TTL and requests up to 100 records without UI page navigation.
+- A-45 manager intake/inspection/initial assignment is source-present; reassignment with explicit task handoff remains only in PR #216. A-46 has no dedicated complete Buyer Matching UI contract test. A-47's role/tab test is stale against current URL-state functions; separate Agent A/Agent B browser evidence is absent.
+- No tests, Actions, PostgreSQL, runtime or browser acceptance was run. No Gate A status is upgraded.
