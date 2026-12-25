@@ -23,7 +23,10 @@ async function authRequest(path, body, includeCsrf = false) {
       invalid_credentials: 'Логин или пароль неверны.',
       too_many_attempts: 'Слишком много попыток. Подождите перед повторным входом.',
       authentication_temporarily_unavailable: 'Сервис авторизации временно недоступен.',
-      request_integrity_rejected: 'Запрос не прошёл проверку безопасности. Обновите страницу и войдите снова.'
+      request_integrity_rejected: 'Запрос не прошёл проверку безопасности. Обновите страницу и войдите снова.',
+      invalid_or_expired_link: 'Временный пароль недействителен или срок его действия истёк. Обратитесь к администратору.',
+      password_policy_rejected: 'Пароль не соответствует требованиям безопасности. Используйте не менее 12 символов и другой пароль.',
+      too_many_requests: 'Слишком много попыток. Подождите и повторите позже.'
     };
     throw new Error(messages[data.error] || 'Не удалось выполнить запрос. Попробуйте ещё раз.');
   }
@@ -32,6 +35,8 @@ async function authRequest(path, body, includeCsrf = false) {
 
 function showLogin(title = 'Вход в систему', description = 'Войдите под своей учётной записью.') {
   auth$('#loginForm').hidden = false;
+  auth$('#credentialForm').hidden = true;
+  auth$('#showActivation').hidden = false;
   auth$('#authenticatedPanel').hidden = true;
   auth$('#authTitle').textContent = title;
   auth$('#authDescription').textContent = description;
@@ -100,6 +105,42 @@ async function logout(button) {
   }
 }
 
+function showActivationForm() {
+  auth$('#loginForm').hidden = true;
+  auth$('#credentialForm').hidden = false;
+  auth$('#showActivation').hidden = true;
+  auth$('#authTitle').textContent = 'Первый вход';
+  auth$('#authDescription').textContent = 'Введите временный пароль от администратора и установите собственный постоянный пароль.';
+  auth$('#authError').textContent = '';
+  auth$('#activationToken').focus();
+}
+
+async function submitActivation(event) {
+  event.preventDefault();
+  const button = auth$('#activationSubmit');
+  const token = auth$('#activationToken').value;
+  const password = auth$('#newPermanentPassword').value;
+  const confirmation = auth$('#confirmPermanentPassword').value;
+  auth$('#authError').textContent = '';
+  if (password !== confirmation) {
+    auth$('#authError').textContent = 'Пароли не совпадают.';
+    return;
+  }
+  button.disabled = true;
+  try {
+    const result = await authRequest('/api/auth/activate', { token, password });
+    if (result.status !== 200 || result.data?.ok !== true) {
+      throw new Error('Сервис активации вернул неподдерживаемый ответ.');
+    }
+    auth$('#credentialForm').reset();
+    showLogin('Пароль установлен', 'Теперь войдите с новым постоянным паролем. Временный пароль больше не действует.');
+  } catch (error) {
+    auth$('#authError').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function submitLogin(event) {
   event.preventDefault();
   const button = auth$('#loginSubmit');
@@ -128,6 +169,9 @@ document.addEventListener('click', event => {
   logout(button);
 });
 auth$('#loginForm').addEventListener('submit', submitLogin);
+auth$('#credentialForm').addEventListener('submit', submitActivation);
+auth$('#showActivation').addEventListener('click', showActivationForm);
+auth$('#activationCancel').addEventListener('click', () => showLogin());
 
 fetch('/api/runtime', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
