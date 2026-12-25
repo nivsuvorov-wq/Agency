@@ -6601,3 +6601,29 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Next: build and run a narrow browser acceptance for the first-agency journey, then map only failures that affect this journey to a specific fix. Preserve unrelated baseline failures and security gates.
 
 **G269 exit result: TEN_AGENT_POSTGRES16_VERTICAL_SLICE_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / FIRST_SLICE_UI_CONTRACT_PASS / LOCAL_ADMIN_BASELINE_FAILING_50 / BROWSER_ACCEPTANCE_PENDING / PR219_DRAFT.**
+
+
+### G270 — real Chromium first-agency journey (2026-12-25)
+
+**Exact source and execution**
+- PR #219, branch `feat/agent-provisioning-clean-main`; browser-tested source SHA `67a0720127d7fb050b1010787264d45fab0b33ad`.
+- Added `apps/local-admin/scripts/acceptance/first-agency-browser.mjs` and a dedicated `First-agency Chromium browser acceptance` Actions job. Playwright is installed at exact version `1.66.1` in the CI job only; application runtime dependencies and lockfile are unchanged.
+- Run #51837311315: https://github.com/nivsuvorov-wq/Agency/actions/runs/51837311315
+- Chromium browser acceptance: **PASS**. The browser exercised the actual Local Admin static UI and Local Admin BFF HTTP server against a synthetic Event Core HTTP fixture.
+
+**Browser assertions**
+- Manager login and session establishment.
+- Manager UI does not render customer phone/email.
+- Manager assigns an unassigned lead through the assignment preview and POST path.
+- Agent logs in separately and receives the assigned lead.
+- Agent UI renders customer name, phone and email; manager-only assignment controls are absent.
+- Agent submits an interaction and next-task form; the BFF forwards the request, idempotency key and timestamps; the follow-up task appears in the browser.
+- No uncaught browser JavaScript errors were observed.
+
+**Evidence boundaries**
+- This is browser-level UI + BFF acceptance using a synthetic upstream fixture; it is not a live PostgreSQL-backed browser run and does not replace Event Core PostgreSQL acceptance.
+- In the same workflow, credential lifecycle PostgreSQL 16 acceptance passed; provisioning focused tests passed on Node 22.23.4, 24 and 26; native Argon2id and opaque session resolver tests passed; Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26.
+- The aggregate workflow remains FAILURE because Source integrity and Local Admin PostgreSQL jobs still include the broad Local Admin suite: 97 passed, 50 failed, 2 skipped. The failure set remains outside the targeted first-agency browser path and must not be deleted or weakened. The full Local Admin suite is not accepted.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production database, deployment, live staff account or real client data used.
+
+**G270 exit result: FIRST_AGENCY_CHROMIUM_UI_BFF_PASS / TEN_AGENT_CREDENTIAL_POSTGRES16_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_50_FAILING / FULL_LOCAL_ADMIN_ACCEPTANCE_PENDING / PR219_DRAFT.**
