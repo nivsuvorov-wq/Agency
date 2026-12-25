@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { createEmployeeLoginRuntime } from '../src/employee-login-runtime.mjs';
+import { createEmployeeCredentialRepository } from '../src/employee-credential-repository.mjs';
+import { createLocalAgentProvisioningPolicies } from '../src/employee-credential-authorization.mjs';
 import { createFirstSliceCrmRuntime } from '../src/first-slice-crm-runtime.mjs';
 import { createKeyHttpServer } from '../src/http-server.mjs';
 import { resolveSocketClientKey } from '../src/first-slice-runtime-config.mjs';
@@ -63,6 +65,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     throw new TypeError('isolated_transaction_capable_test_pool_required');
   }
 
+  const adminId = randomUUID();
   const managerId = randomUUID();
   const agentId = randomUUID();
   const otherAgentId = randomUUID();
@@ -85,6 +88,10 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     ]
   );
   assert.equal(users.rowCount, 3);
+  await pool.query(
+    "INSERT INTO key_users (id, email, display_name, role) VALUES ($1, $2, 'HTTP Acceptance Admin', 'admin')",
+    [adminId, 'http-admin-' + suffix + '@example.test']
+  );
 
   const argon2Parameters = {
     memoryCostKiB: 8192,
@@ -95,6 +102,28 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
   };
   const passwordAdapter = createArgon2idAdapter(argon2Parameters);
   const passwordHash = await passwordAdapter.hashPassword(PASSWORD);
+
+  const provisioningRepository = createEmployeeCredentialRepository({
+    pool,
+    hashPassword: passwordAdapter.hashPassword,
+    passwordPolicy: async () => true,
+    ...createLocalAgentProvisioningPolicies()
+  });
+  const temporaryUsername = 'http.temp.' + suffix.slice(0, 8);
+  const temporaryEmployee = await provisioningRepository.provisionEmployee({
+    actorId: adminId,
+    username: temporaryUsername,
+    displayName: 'HTTP Temporary Credential Agent',
+    role: 'agent',
+    idempotencyKey: 'http-temp-provision-' + suffix,
+    requestId: 'http-temp-provision-request-' + suffix
+  });
+  const temporaryCredential = await provisioningRepository.issueActivationToken({
+    actorId: adminId,
+    userId: temporaryEmployee.userId,
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    requestId: 'http-temp-activation-' + suffix
+  });
   await pool.query(
     `INSERT INTO key_user_credentials
        (user_id, username, provisioned_by, updated_by, idempotency_key, last_request_id)
@@ -175,6 +204,8 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     maxAudioBytes: 1024,
     internalApiToken: 'http-acceptance-internal-only',
     employeeLoginHandler: authRuntime.handleLoginRequest,
+    employeeCredentialCompletionHandler: authRuntime.handleCredentialCompletion,
+    credentialCompletionMaxBodyBytes: 4096,
     employeeMfaHandler: authRuntime.handleMfaRequest,
     crmHandler: crmRuntime.handleCrmRequest,
     loginMaxBodyBytes: 4096,
@@ -189,6 +220,34 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
   const baseUrl = `http://127.0.0.1:${address.port}`;
 
   try {
+    const temporaryPasswordLogin = await postJson(baseUrl, '/api/auth/login', {
+      username: temporaryUsername, password: temporaryCredential.token
+    });
+    assert.equal(temporaryPasswordLogin.response.status, 401,
+      'temporary credential must not authenticate to the ordinary session endpoint');
+    assert.equal(temporaryPasswordLogin.response.headers.get('set-cookie'), null);
+
+    const activation = await postJson(baseUrl, '/api/auth/activate', {
+      token: temporaryCredential.token,
+      password: 'HTTP-Acceptance-Permanent-Password-42'
+    });
+    assert.equal(activation.response.status, 200);
+    assert.deepEqual(activation.payload, { ok: true });
+    assert.equal(activation.response.headers.get('set-cookie'), null,
+      'first-login activation changes the password but never creates a normal session');
+
+    const replayActivation = await postJson(baseUrl, '/api/auth/activate', {
+      token: temporaryCredential.token,
+      password: 'HTTP-Acceptance-Permanent-Password-42'
+    });
+    assert.equal(replayActivation.response.status, 400,
+      'consumed temporary credential cannot be replayed');
+
+    const temporaryEmployeeLogin = await login(
+      baseUrl, temporaryUsername, 'HTTP-Acceptance-Permanent-Password-42'
+    );
+    assert.match(temporaryEmployeeLogin.cookie, /^__Host-key_os_session=/);
+
     const badLogin = await postJson(baseUrl, '/api/auth/login', {
       username: usernames.agent, password: 'definitely-wrong-password'
     });
