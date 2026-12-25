@@ -3,7 +3,7 @@
   "snapshot_date": "2026-12-25",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "5f632b167f04f82e0a2f4c053412befc366bb85c",
+  "audited_commit": "8af826ec19c4a9f37d1bcd4bbdd111f8d104c9f9",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
@@ -29,7 +29,7 @@
     "root_files": 8,
     "local_admin_source_modules": 8,
     "local_admin_test_files": 20,
-    "audited_commit": "5f632b167f04f82e0a2f4c053412befc366bb85c"
+    "audited_commit": "8af826ec19c4a9f37d1bcd4bbdd111f8d104c9f9"
   },
   "canonical_paths": {
     "event_core": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
@@ -979,7 +979,7 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "repository_inventory_snapshot": "5f632b167f04f82e0a2f4c053412befc366bb85c",
+  "repository_inventory_snapshot": "8af826ec19c4a9f37d1bcd4bbdd111f8d104c9f9",
   "source_baseline": {
     "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
     "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
