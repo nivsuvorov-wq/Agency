@@ -7857,3 +7857,25 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G315 exit result: FIRST_AGENCY_UI_4_OF_4_PASS / CHROMIUM_PASS / EVENT_CORE_PG_3_NODE_VERSIONS_PASS / PROVISIONING_32_OF_32_PASS / AUTH_UI_17_OF_17_PASS / BROAD_MATRIX_3_NODE_JOBS_RED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+
+### G316 — contact-detail read boundary and named-action non-expansion (2026-12-26)
+
+**Current source trace**
+- `first-slice-crm-runtime.mjs` composes `createContactScopeRepository(pool)` and passes it into `createCrmHttpHandler`; `crm-http.mjs` therefore has an Event Core `GET /api/crm/contacts/:id` route in the INTERNAL candidate.
+- The handler resolves a trusted principal, validates the contact UUID and delegates to `getContactForAssignedLead`. The repository independently requires `active === true`, role `agent`, valid principal/contact UUIDs, and an `EXISTS` linked lead with `responsible_user_id = principal.userId`. Projection is limited to `id,name,phone,email,created_at,updated_at`.
+- The Local Admin BFF does not allowlist this route and current UI has no direct caller; the route is not a user-facing standalone contact workflow. Collection GET remains 404.
+
+**Owner-policy reconciliation**
+- D-08 permits agent contact details only when at least one linked lead is assigned to that agent; manager agency-wide lead access does not confer contact PII.
+- Gate A A-15/A-16 explicitly says the standalone contact route remains denied by the Local Admin BFF, has no current UI caller, and is not an additional Gate A acceptance requirement.
+- Gate A D-07 explicitly says the owner-approved D-05 named-action map does not define `task.read.visible`; do not invent that capability. The Gate A candidate-scope section also explicitly parks new `contact.read.via_assigned_lead`, `task.read.visible` and calendar action names pending explicit approval. The older D-05 draft table's OWNER-DECIDED scope wording is not, by itself, approval to add a named-action grant.
+- Current `authz.mjs` contains neither `contact.read.via_assigned_lead` nor `task.read.visible`; the contact HTTP handler does not call an action authorizer. This is a source-to-policy traceability gap on an Event-Core-only route, not proof of missing SQL record scope or a cross-agent disclosure. Do not add a new action key, expand BFF allowlisting, add UI, or change contact field projection without an explicit owner decision and bounded route/use-case approval.
+
+**Verification / disposition**
+- Contact repository tests and PostgreSQL scope assertions exist; this review did not execute them. The canonical prior PostgreSQL 16 acceptance evidence is recorded in G315; no new contact-specific runtime result is claimed here.
+- No application code, route, permission, migration, test or dependency changed. No test was removed, skipped, weakened or quarantined.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G316 exit result: CONTACT_SQL_SCOPE_CONFIRMED / EVENT_CORE_ROUTE_NOT_BFF_EXPOSED / D08_CONTACT_VISIBILITY_DISTINGUISHED_FROM_NAMED_ACTION_GRANT / NO_PERMISSION_EXPANSION / NO_NEW_RUNTIME_EVIDENCE / PR219_DRAFT.**
