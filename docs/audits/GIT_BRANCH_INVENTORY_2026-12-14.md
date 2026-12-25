@@ -1135,9 +1135,9 @@ Current open PR comparisons at G255 main: #213 70 ahead / 118 behind / 58 paths;
 
 ## G256 — owner-authorized source remediation branch/PR refresh (2026-12-25)
 
-**Main snapshot:** `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4`. Live branch census remains 243 refs; no non-main branch SHA changed. PR census remains 206 records (3 OPEN / 139 MERGED / 64 CLOSED_UNMERGED).
+**Main snapshot:** `fddd19701a41068b49a26817a152bf54bed7c2a2`. Live branch census remains 243 refs; no non-main branch SHA changed. PR census remains 206 records (3 OPEN / 139 MERGED / 64 CLOSED_UNMERGED).
 
-Current open PR comparisons against G256 main: #213 70 ahead / 152 behind / 58 changed paths; #215 1 ahead / 152 behind / 8 changed paths; #216 8 ahead / 152 behind / 2 changed paths. All remain OPEN / DRAFT / UNMERGED / diverged. No merge is authorized by metadata.
+Current open PR comparisons against G256 main: #213 70 ahead / 184 behind / 58 changed paths; #215 1 ahead / 184 behind / 8 changed paths; #216 8 ahead / 184 behind / 2 changed paths. All remain OPEN / DRAFT / UNMERGED / diverged. No merge is authorized by metadata.
 
 - #213 remains KEEP DRAFT / REWORK-SPLIT; its D-05 lead-read hunk is redundant with main. Keep AP-01 deferred and do not merge the full PR.
 - #215 remains PARK pending D-09 owner decision.
