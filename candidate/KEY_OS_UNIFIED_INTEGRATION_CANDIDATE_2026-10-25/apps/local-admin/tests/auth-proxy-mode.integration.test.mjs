@@ -44,11 +44,14 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
       cookie: req.headers.cookie || null,
       body: JSON.parse(Buffer.concat(chunks).toString('utf8'))
     });
+    const csrf = 'C'.repeat(43);
     res.writeHead(200, {
       'content-type': 'application/json',
-      'set-cookie': '__Host-key_os_session=opaque; Path=/; Secure; HttpOnly; SameSite=Strict'
+      'set-cookie': req.url === '/api/auth/logout'
+        ? ['__Host-key_os_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax', '__Host-key_os_csrf=; Path=/; Max-Age=0; Secure; SameSite=Strict']
+        : ['__Host-key_os_session=opaque; Path=/; Secure; HttpOnly; SameSite=Lax', '__Host-key_os_csrf=' + csrf + '; Path=/; Secure; SameSite=Strict']
     });
-    res.end(JSON.stringify({ csrfToken: 'C'.repeat(43) }));
+    res.end(JSON.stringify({ csrfToken: csrf }));
   });
   const upstreamPort = await listen(upstream);
   const appPort = 44000 + Math.floor(Math.random() * 15000);
@@ -99,12 +102,28 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
       body: JSON.stringify({ username: 'owner.manager', password: 'test-password' })
     });
     assert.equal(login.status, 200);
-    assert.match(login.headers.get('set-cookie') || '', /__Host-key_os_session=opaque/);
+    const loginCookies = typeof login.headers.getSetCookie === 'function' ? login.headers.getSetCookie() : [login.headers.get('set-cookie')];
+    assert.match(loginCookies.join('; '), /__Host-key_os_session=opaque/);
+    assert.match(loginCookies.join('; '), /__Host-key_os_csrf=C{43}/);
     assert.deepEqual(await login.json(), { csrfToken: 'C'.repeat(43) });
     assert.equal(upstreamRequests[0].origin, 'https://crm.local');
     assert.deepEqual(upstreamRequests[0].body, { username: 'owner.manager', password: 'test-password' });
 
-    assert.equal(upstreamRequests.length, 1, 'password-only login does not require an MFA enrollment round trip');
+    const csrf = 'C'.repeat(43);
+    const logout = await fetch(base + '/api/auth/logout', {
+      method: 'POST',
+      headers: { origin: base, cookie: '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf, 'x-csrf-token': csrf, 'content-type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(logout.status, 200);
+    const clearedCookies = typeof logout.headers.getSetCookie === 'function' ? logout.headers.getSetCookie() : [logout.headers.get('set-cookie')];
+    assert.match(clearedCookies.join('; '), /__Host-key_os_session=;/);
+    assert.match(clearedCookies.join('; '), /__Host-key_os_csrf=;/);
+    assert.equal(upstreamRequests[1].url, '/api/auth/logout');
+    assert.equal(upstreamRequests[1].method, 'POST');
+    assert.equal(upstreamRequests[1].cookie, '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf);
+    assert.deepEqual(upstreamRequests[1].body, {});
+    assert.equal(upstreamRequests.length, 2, 'password login and logout are the only proxied auth round trips');
 
     await assert.rejects(readFile(storePath), { code: 'ENOENT' });
   } catch (error) {
