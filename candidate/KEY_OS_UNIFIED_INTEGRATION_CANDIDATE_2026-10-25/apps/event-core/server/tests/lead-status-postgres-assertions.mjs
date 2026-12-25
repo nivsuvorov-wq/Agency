@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createLeadStatusRepository } from '../src/lead-status-repository.mjs';
+import { createTimelineScopeRepository } from '../src/timeline-scope-repository.mjs';
 
 const sessionIdHash = 'a'.repeat(64);
 
@@ -95,6 +96,18 @@ export async function assertLeadStatusPostgresAcceptance({ pool } = {}) {
   });
   assert.equal(reopened.version, 4);
   assert.equal(reopened.toStatus, 'in_progress');
+
+  const timelineRepository = createTimelineScopeRepository(pool);
+  const timelinePageOne = await timelineRepository.listLeadTimeline(agent, leadId, { limit: 1 });
+  assert.equal(timelinePageOne.items.length, 1);
+  assert.equal(timelinePageOne.hasMore, true);
+  assert.match(timelinePageOne.nextCursor.eventId, /^audit:[0-9]+$/);
+  const timelinePageTwo = await timelineRepository.listLeadTimeline(agent, leadId, {
+    limit: 10, before: timelinePageOne.nextCursor
+  });
+  assert.equal(timelinePageTwo.items.length, 2);
+  assert.equal(new Set([...timelinePageOne.items, ...timelinePageTwo.items].map(item => item.event_id)).size, 3,
+    'timeline cursor must paginate all three committed status events without overlap');
 
   await assert.rejects(repository.transitionLead(otherAgent, leadId, {
     toStatus: 'closed', expectedVersion: 4,
