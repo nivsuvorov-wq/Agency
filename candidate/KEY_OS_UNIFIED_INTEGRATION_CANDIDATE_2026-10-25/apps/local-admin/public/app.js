@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -245,6 +245,78 @@ function renderBuyerMatchingPanel(lead) {
     '<div class="crm-bm-section"><h4>Предложения каталога · '+state.suggestions.length+'</h4>'+(suggestions||'<p class="crm-empty">Нет кандидатов. Заполните требования или проверьте каталог застройщика.</p>')+'</div>'+
     '<p class="crm-hint">Подбор объяснимый: неизвестные и неподдерживаемые критерии не считаются совпадением. Это рекомендация, не подтверждение доступности квартиры.</p></section>';
 }
+async function loadLeadReassignmentPreview(leadId) {
+  const state = {
+    leadId, loading: true, error: '', preview: null, requestId: null, needsRefresh: false
+  };
+  crmState.reassignment = state;
+  renderCrmWorkspace();
+  try {
+    const response = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment');
+    if (crmState.reassignment !== state) return;
+    if (!response.item || !response.item.currentAssigneeId) {
+      throw new Error('Лид уже не назначен агенту. Обновите список и повторите действие.');
+    }
+    state.preview = response.item;
+    state.requestId = crypto.randomUUID();
+  } catch (error) {
+    if (crmState.reassignment === state) state.error = error.message;
+  } finally {
+    if (crmState.reassignment === state) {
+      state.loading = false;
+      renderCrmWorkspace();
+    }
+  }
+}
+function renderLeadReassignmentPanel(lead) {
+  const state = crmState.reassignment;
+  if (!state || state.leadId !== lead.lead_id) return '';
+  if (state.loading) {
+    return '<section class="crm-panel"><h3>Переназначение лида</h3><p class="crm-empty">Загружаем актуального ответственного и список открытых задач…</p></section>';
+  }
+  if (!state.preview) {
+    return '<section class="crm-panel"><div class="crm-panel-heading"><h3>Переназначение лида</h3><button type="button" class="text-button" data-crm-reassign-close>Закрыть</button></div>' +
+      '<p class="crm-form-error" role="alert">' + esc(state.error || 'Не удалось получить предпросмотр.') + '</p>' +
+      '<button type="button" class="outline-button" data-crm-reassign-refresh>Повторить</button></section>';
+  }
+  const preview = state.preview;
+  const currentAgent = crmState.agents.find(item => item.id === preview.currentAssigneeId);
+  const targetAgents = crmState.agents.filter(item => item.id !== preview.currentAssigneeId);
+  const targetOptions = targetAgents.map(item =>
+    '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email || 'Агент') + '</option>'
+  ).join('');
+  const taskRows = (Array.isArray(preview.tasks) ? preview.tasks : []).map(task => {
+    const currentRecipient = crmState.agents.find(item => item.id === task.assignedTo);
+    const recipientOptions = crmState.agents.map(item =>
+      '<option value="' + esc(item.id) + '" ' + (item.id === task.assignedTo ? 'selected' : '') + '>' +
+      esc(item.display_name || item.email || 'Агент') + '</option>'
+    ).join('');
+    return '<label class="crm-wide">Открытая задача · ' + esc(task.taskId) +
+      '<small class="crm-muted">Текущий исполнитель: ' + esc(currentRecipient?.display_name || currentRecipient?.email || 'Нет активного агента в списке') +
+      ' · Срок: ' + esc(fmtDate(task.dueAt, true)) + ' · Приоритет: ' + esc(task.priority || 'обычный') + '</small>' +
+      '<select name="taskRecipient_' + esc(task.taskId) + '" required><option value="">Выберите активного агента…</option>' +
+      recipientOptions + '</select></label>';
+  }).join('');
+  const conflictMessage = state.needsRefresh
+    ? 'Состояние лида или набор открытых задач изменились после предпросмотра. Обновите предпросмотр перед повторной попыткой.'
+    : state.error;
+  return '<section class="crm-panel crm-reassignment"><div class="crm-panel-heading"><div><p class="eyebrow">ПЕРЕДАЧА ОТВЕТСТВЕННОСТИ</p><h3>Переназначить лид</h3></div>' +
+    '<button type="button" class="text-button" data-crm-reassign-close>Закрыть</button></div>' +
+    '<p class="crm-hint">Текущий ответственный: ' + esc(currentAgent?.display_name || currentAgent?.email || 'Агент не найден среди активных') +
+    '. Версия лида: ' + esc(preview.leadVersion) + '.</p>' +
+    '<form id="crmReassignmentForm" data-lead-id="' + esc(lead.lead_id) + '">' +
+    '<div class="crm-form-grid"><label>Новый ответственный<select name="targetAgentId" required>' +
+    '<option value="">Выберите активного агента…</option>' + targetOptions + '</select></label>' +
+    '<label>Причина переназначения<input name="reason" required maxlength="1000" placeholder="Укажите причину передачи лида"></label>' +
+    (taskRows || '<p class="crm-hint crm-wide">Открытых задач нет. Переназначение не затронет завершённые или отменённые задачи.</p>') +
+    '</div>' +
+    (targetAgents.length === 0 ? '<p class="crm-form-error" role="alert">Нет другого активного агента, которому можно передать этот лид.</p>' : '') +
+    (conflictMessage ? '<p class="crm-form-error" role="alert">' + esc(conflictMessage) + '</p>' : '') +
+    '<p class="crm-hint">Для каждой открытой задачи необходимо явно выбрать исполнителя. Выбор сохраняет текущего исполнителя, если он остаётся активным агентом. Изменения лида и задач выполняются одной транзакцией.</p>' +
+    '<div class="crm-create-actions"><button class="primary-button" type="submit" ' + (state.needsRefresh || targetAgents.length === 0 ? 'disabled' : '') + '>Подтвердить переназначение</button>' +
+    (state.needsRefresh ? '<button type="button" class="outline-button" data-crm-reassign-refresh>Обновить предпросмотр</button>' : '') +
+    '</div></form></section>';
+}
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
@@ -257,7 +329,7 @@ function renderCrmWorkspace() {
     const agent = crmState.agents.find(item => item.id === lead.responsible_user_id);
     const assignment = manager
       ? (lead.responsible_user_id
-        ? '<small class="crm-assigned-label">Ответственный: ' + esc(agent?.display_name || agent?.email || 'Агент') + '</small>'
+        ? '<div class="crm-assignment-actions"><small class="crm-assigned-label">Ответственный: ' + esc(agent?.display_name || agent?.email || 'Агент') + '</small><button type="button" class="text-button" data-crm-reassign="' + esc(lead.lead_id) + '">Переназначить</button></div>'
         : '<label class="crm-assign-control"><span>Назначить</span><select data-crm-assign="' + esc(lead.lead_id) + '"><option value="">Выбрать агента…</option>' +
           crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') +
           '</select></label>')
@@ -307,6 +379,7 @@ function renderCrmWorkspace() {
   }
   if (selected?.request_type === 'purchase') detail += renderBuyerMatchingPanel(selected);
   else if (selected) detail += '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
+  if (manager && selected) detail += renderLeadReassignmentPanel(selected);
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
       const open = task.status === 'open';
@@ -573,6 +646,24 @@ document.addEventListener('submit', async event => {
 
 
 document.addEventListener('click', async event => {
+  const reassignButton = event.target.closest('[data-crm-reassign]');
+  if (reassignButton) {
+    const leadId = reassignButton.dataset.crmReassign;
+    crmState.selectedLeadId = leadId;
+    if (crmState.buyerMatching.leadId !== leadId) loadBuyerMatching(leadId);
+    await loadLeadReassignmentPreview(leadId);
+    return;
+  }
+  if (event.target.closest('[data-crm-reassign-close]')) {
+    crmState.reassignment = { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false };
+    renderCrmWorkspace();
+    return;
+  }
+  if (event.target.closest('[data-crm-reassign-refresh]')) {
+    const leadId = crmState.reassignment.leadId;
+    if (leadId) await loadLeadReassignmentPreview(leadId);
+    return;
+  }
   const addBuyerProperty=event.target.closest('[data-bm-add]');
   if(addBuyerProperty){
     const button=addBuyerProperty,propertyId=button.dataset.bmAdd,leadId=crmState.selectedLeadId;
@@ -646,6 +737,66 @@ document.addEventListener('change', async event => {
   }
 });
 document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'crmReassignmentForm') return;
+  event.preventDefault();
+  const state = crmState.reassignment;
+  const preview = state?.preview;
+  if (!state || state.leadId !== form.dataset.leadId || !preview || state.needsRefresh) return;
+  const data = new FormData(form);
+  const targetAgentId = String(data.get('targetAgentId') || '');
+  const reason = String(data.get('reason') || '').trim();
+  const taskHandoffs = (Array.isArray(preview.tasks) ? preview.tasks : []).map(task => ({
+    taskId: task.taskId,
+    expectedAssigneeId: task.assignedTo,
+    expectedVersion: task.taskVersion,
+    newAssigneeId: String(data.get('taskRecipient_' + task.taskId) || '')
+  }));
+  const button = form.querySelector('button[type="submit"]');
+  if (!targetAgentId || targetAgentId === preview.currentAssigneeId) {
+    state.error = 'Выберите другого активного агента.';
+    renderCrmWorkspace();
+    return;
+  }
+  if (!reason) {
+    state.error = 'Укажите причину переназначения.';
+    renderCrmWorkspace();
+    return;
+  }
+  if (taskHandoffs.some(item => !item.newAssigneeId)) {
+    state.error = 'Выберите исполнителя для каждой открытой задачи.';
+    renderCrmWorkspace();
+    return;
+  }
+  state.error = '';
+  if (button) button.disabled = true;
+  try {
+    await crmRequest('/api/crm/leads/' + encodeURIComponent(state.leadId) + '/assignment', {
+      method: 'POST',
+      body: {
+        targetAgentId,
+        expectedCurrentAssigneeId: preview.currentAssigneeId,
+        expectedLeadVersion: preview.leadVersion,
+        requestId: state.requestId || (state.requestId = crypto.randomUUID()),
+        reason,
+        taskHandoffs
+      }
+    });
+    crmState.reassignment = { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false };
+    toast('Лид и открытые задачи переназначены атомарно.');
+    await loadCrmWorkspace();
+  } catch (error) {
+    state.error = error.message;
+    if (error.message.includes('KEY_ASSIGNMENT_')) {
+      state.needsRefresh = true;
+      state.requestId = null;
+    }
+    renderCrmWorkspace();
+  } finally {
+    if (button?.isConnected) button.disabled = false;
+  }
+});
+document.addEventListener('submit', async event => {
   const createForm = event.target;
   if (createForm.id !== 'crmCreateLeadForm') return;
   event.preventDefault();
@@ -673,6 +824,12 @@ document.addEventListener('submit', async event => {
       ? 'Телефон или email уже есть в CRM. Создание остановлено: автоматическое объединение запрещено.'
       : error.message;
   } finally { if (button.isConnected) button.disabled = false; }
+});
+document.addEventListener('input', event => {
+  if (event.target.form?.id === 'crmReassignmentForm') crmState.reassignment.requestId = null;
+});
+document.addEventListener('change', event => {
+  if (event.target.form?.id === 'crmReassignmentForm') crmState.reassignment.requestId = null;
 });
 document.addEventListener('input', event => {
   if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id)) {
