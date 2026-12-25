@@ -148,8 +148,23 @@
         "prs": [
           {
             "number": 209,
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "lead-read named-action and response-minimization donor; superseded in the consolidated candidate, not integrated"
+          },
+          {
+            "number": 215,
             "status": "OPEN_DRAFT",
-            "scope": "lead-read named-action gates and read-response minimization; current RC-0.3 candidate, deferred and not accepted"
+            "scope": "agent-scoped lead interaction-history API/BFF/UI candidate; not integrated or accepted"
+          },
+          {
+            "number": 216,
+            "status": "OPEN_DRAFT",
+            "scope": "manager reassignment UI with explicit open-task handoff; not integrated or accepted"
+          },
+          {
+            "number": 213,
+            "status": "OPEN_DRAFT",
+            "scope": "consolidated AP-01 candidate also carries read-policy changes; overlaps shared CRM/UI/BFF files; not integrated"
           },
           {
             "number": 160,
@@ -180,8 +195,8 @@
           "A-47"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "HTTP/browser positive and negative acceptance; contact repository exists but GET /api/crm/contacts is explicitly 404; RC-0.3 action/field crosswalk remains deferred.",
+        "pr_disposition_checked_at": "2026-12-25",
+        "next_blocker": "Lead GET handlers still lack the owner-required named-action invocation; #213/#215/#216 are open Draft candidates with shared CRM HTTP/UI/BFF surfaces and remain unintegrated; manager reassignment UI and interaction history are not accepted; contact route remains explicitly 404/out of scope; all HTTP/browser acceptance NOT_RUN.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
@@ -288,7 +303,7 @@
     },
     {
       "id": "buyer_requirements_matching",
-      "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN_NOT_ACCEPTED; TESTS_AUTHORED_NOT_RUN; MIGRATIONS_024_025_REGISTERED_NOT_APPLIED; HARDENING_PR_192_DRAFT",
+      "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN_NOT_ACCEPTED; TESTS_AUTHORED_NOT_RUN; MIGRATIONS_024_025_REGISTERED_NOT_APPLIED; PROPERTY_STATE_SCHEMA_DRIFT_BLOCKED_D11_OPEN",
       "catalog_section": "§4.5",
       "evidence_register": {
         "acceptance_scope": "Gate A matrix; SQL/JS parity, PostgreSQL and browser acceptance remain NOT_RUN",
@@ -319,13 +334,18 @@
           },
           {
             "number": 192,
-            "status": "OPEN_DRAFT",
-            "scope": "Buyer Matching inventory eligibility and hardening; not merged or tested"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "inventory eligibility and hardening donor; not integrated as a separate PR"
           },
           {
             "number": 209,
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "read-policy/contact projection donor; not integrated as a separate PR"
+          },
+          {
+            "number": 213,
             "status": "OPEN_DRAFT",
-            "scope": "Buyer Matching read-policy/contact projection overlap; distinct hunk scope from #192; not merged or tested"
+            "scope": "consolidated candidate contains schema-aligned property eligibility changes and AP-01 dependencies; not integrated"
           }
         ],
         "source_paths": [
@@ -352,8 +372,8 @@
           "A-48"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "PR #178 is merged; PR #192 and #209 are Draft; migrations 024–025 are registered but not applied; SQL/PostgreSQL parity and browser acceptance NOT_RUN; held-showing positive path depends on deferred calendar.",
+        "pr_disposition_checked_at": "2026-12-25",
+        "next_blocker": "D-11 property-state semantics remain OPEN. Current main Buyer Matching repository and PostgreSQL fixture use key_properties.status while active migration 023 defines external_availability only; clean-database PostgreSQL acceptance is blocked. #213 contains a candidate correction but remains open Draft; SQL/PostgreSQL parity and browser acceptance NOT_RUN; AP-01 held-showing positive path remains deferred.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
@@ -385,58 +405,63 @@
         "prs": [
           {
             "number": 180,
-            "status": "OPEN_DRAFT",
-            "scope": "sparse migration-version ledger foundation; parked prerequisite/base for calendar stack, not calendar feature implementation"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "sparse migration-version ledger donor; mechanism preserved in the consolidated candidate"
           },
           {
             "number": 181,
-            "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "calendar/showing/feedback AP-01 donor"
           },
           {
             "number": 182,
-            "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "calendar/showing/feedback AP-01 donor"
           },
           {
             "number": 183,
-            "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "calendar/showing/feedback AP-01 donor"
           },
           {
             "number": 184,
-            "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "calendar/showing/feedback AP-01 donor"
           },
           {
             "number": 186,
-            "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "calendar/showing/feedback AP-01 donor"
           },
           {
             "number": 187,
-            "status": "OPEN_DRAFT",
-            "scope": "overall showing reaction + next task through the existing atomic interaction/task command linked to the showing, plus append-only per-property feedback; open draft, not merged or accepted"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "showing reaction, next-task and per-property feedback donor"
           },
           {
             "number": 196,
-            "status": "OPEN_DRAFT_DIRTY",
-            "scope": "overlapping alternative implementation of event-level feedback/next-task and per-property reactions; BLOCKED/DIRTY; preserve unique UI contract test and reconcile only unique behavior/tests against #187"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "overlapping alternative feedback implementation; unique provenance retained"
           },
           {
             "number": 201,
-            "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "calendar/showing/feedback AP-01 donor"
           },
           {
             "number": 202,
-            "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "attachment/calendar AP-01 donor"
           },
           {
             "number": 204,
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "approved sparse AP-01 sequence decision and migration donor"
+          },
+          {
+            "number": 213,
             "status": "OPEN_DRAFT",
-            "scope": "dependent calendar/showing/feedback/AP-01 candidate; no merge or acceptance"
+            "scope": "consolidated AP-01 candidate; 028/029/030/032/033/035 remain deferred and unregistered"
           }
         ],
         "source_paths": [
@@ -450,8 +475,8 @@
           "A-43"
         ],
         "acceptance_boundary": "A-42/A-43 test only the fail-closed held-showing dependency; they do not accept calendar/showing functionality.",
-        "pr_disposition_checked_at": "2026-12-24",
-        "next_blocker": "Current CRM runtime/BFF does not mount calendar/showing. PR #187 already contains both complementary feedback grains (overall reaction + next task, and per-property append-only history); #196 is an overlapping BLOCKED/DIRTY alternative. PR #180 is a parked sparse-ledger prerequisite; #181–#187 and #201–#204 remain unmerged/deferred.",
+        "pr_disposition_checked_at": "2026-12-25",
+        "next_blocker": "AP-01 remains disabled by default and SQL deferred/unregistered. PR #213 is OPEN/DRAFT, 70 ahead / 14 behind / 58 changed paths vs live main and mergeable=false; it must be reconciled before any merge decision. No calendar/showing feature acceptance.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
@@ -774,13 +799,18 @@
           },
           {
             "number": 202,
-            "status": "OPEN_DRAFT",
-            "scope": "AP-01 attachment migration candidate; deferred"
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "AP-01 attachment migration donor"
           },
           {
             "number": 204,
+            "status": "CLOSED_UNMERGED_DONOR",
+            "scope": "AP-01 migration deferral/reconciliation donor"
+          },
+          {
+            "number": 213,
             "status": "OPEN_DRAFT",
-            "scope": "AP-01 migration deferral/reconciliation candidate; deferred"
+            "scope": "consolidated AP-01 candidate; attachment schema remains deferred"
           }
         ],
         "source_paths": [
@@ -794,8 +824,8 @@
         ],
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
-        "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "User workflow not mounted; AP-01 schema is deferred; storage/retention/scanning security acceptance absent.",
+        "pr_disposition_checked_at": "2026-12-25",
+        "next_blocker": "User workflow remains unmounted; AP-01 SQL remains deferred/unregistered; PR #213 is open Draft and not mergeable against current main; storage, retention and scanning security acceptance absent.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
@@ -1006,5 +1036,7 @@
       "deployment": "NOT_ACCESSED",
       "auth_login_and_crm_runtime": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED"
     }
-  }
+  },
+  "live_main_commit": "2fdd42a017f9dd58f8716b27562a4fc76b220fd0",
+  "application_source_baseline": "f70a8094ca0e18c2755ce65b504c9c53c90cd872"
 }
