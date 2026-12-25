@@ -10965,7 +10965,7 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 
 ## G253 — current-main synchronization exit snapshot (2026-12-25)
 
-- Current main at G253 review snapshot: `8af826ec19c4a9f37d1bcd4bbdd111f8d104c9f9`; complete branch/PR census reused from G252: 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged.
-- Current open PR comparisons: #213 70/95, #215 1/95, #216 8/95 (ahead/behind). All remain Draft, unmerged and diverged; preserve the existing KEEP / REWORK / PARK dispositions.
+- Current main at G253 review snapshot: `72e5ef21f75249964b3e4886cd75f3002c5bab97`; complete branch/PR census reused from G252: 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged.
+- Current open PR comparisons: #213 70/100, #215 1/100, #216 8/100 (ahead/behind). All remain Draft, unmerged and diverged; preserve the existing KEEP / REWORK / PARK dispositions.
 - No branch/ref or PR mutation was performed. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data access occurred.
 - Synchronization is complete as an evidence-backed map only. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; Gate A remains NOT RUN.
