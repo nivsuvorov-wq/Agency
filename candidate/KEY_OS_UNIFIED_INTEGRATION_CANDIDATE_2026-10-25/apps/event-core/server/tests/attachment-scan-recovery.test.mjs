@@ -23,6 +23,7 @@ test('recovers only stale scanning rows to retryable quarantine and appends audi
   assert.match(calls[2].sql, /scan_result = 'error'/);
   assert.match(calls[2].sql, /FOR UPDATE SKIP LOCKED/);
   assert.match(calls[2].sql, /stale_scan_recovered/);
+  assert.match(calls[2].sql, /'quarantined'/);
   assert.deepEqual(calls[2].values, [25, 600]);
   assert.equal(calls[3].sql, 'COMMIT');
 });
