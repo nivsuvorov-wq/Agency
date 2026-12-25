@@ -6679,3 +6679,73 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - No production database or real user account was touched. PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged.
 
 **G272 exit result: FIRST_MANAGER_LOOPBACK_GUARD_PASS / SHARED_HIBP_POLICY_REQUIRED_PASS / FIRST_MANAGER_UNIT_32_OF_32_PASS / FIRST_MANAGER_POSTGRES16_PASS / TEN_AGENT_REAL_POSTGRES_BROWSER_PASS / LOCAL_ADMIN_BROAD_SUITE_50_FAILING / PR219_DRAFT.**
+
+
+## Engineering operating model — efficiency without quality loss (2026-12-25)
+
+**Authority:** mandatory engineering process for all subsequent KEY OS work. This section supplements the product/security/release gates above; it does not waive them. This Release Control remains the sole active work-selection and release-status authority. The historical master readiness document is reference-only and must not become a second source of task order.
+
+### 1. Work selection and scope
+- Work only on the highest-priority blocker or the smallest vertical-slice outcome needed by the current MVP. Before coding, state the expected user-visible outcome, affected boundary, acceptance evidence and explicit non-goals.
+- Prefer completing a vertical slice over expanding infrastructure, abstractions, generic frameworks or speculative future capacity. No expansion from the first-agency / ten-agent scope without an explicit product decision.
+- Do not repeat repository-wide audits. Reopen an audit only when a concrete contradiction, changed source, failing gate or release decision requires it.
+- Reuse the current branch and Draft PR #219 for this workstream. Create another branch only for a genuinely independent workstream that can be developed and validated without conflicting edits, or where isolation is needed to contain material risk. No branch per fix, test, document or agent.
+- Keep one authoritative task order and evidence ledger here. Supporting documents may define technical contracts but must link back to this control and must not duplicate status/backlog.
+
+### 2. Change batching and Git discipline
+- Group tightly related source, tests and documentation into one coherent change/commit where practical. Do not make a sequence of tiny commits that each starts the same expensive workflow.
+- Do not batch unrelated changes merely to reduce CI runs; preserve reviewability and rollback boundaries.
+- Before a write, check the current branch/head and target file SHA. Never overwrite concurrent changes using stale content SHA.
+- Do not create empty/fake commits, touch unrelated files to trigger CI, or create branches/PRs as a substitute for progress.
+- Keep PR #219 Draft and do not merge or alter main until its explicit release gates are satisfied.
+
+### 3. Risk-based test selection
+- For a local, deterministic code change, run the narrowest relevant unit/source-contract test set first.
+- For changed module boundaries, run the corresponding integration/contract tests. For persistence, authorization, credential, transaction or migration changes, retain disposable-PostgreSQL acceptance. For user-critical browser workflows, retain a small end-to-end Chromium journey against the real application/BFF and real persistence where applicable.
+- Run the full relevant suite at meaningful integration/release checkpoints, after broad shared-runtime changes, or when targeted failures indicate wider regression risk. Do not run every test layer after every documentation-only or isolated low-risk edit.
+- Never remove, skip, weaken, quarantine, or hide a failing test merely to make CI green. A skip requires a documented technical reason and an owner-approved disposition where behavior is affected.
+- Avoid redundant test variants when they assert the same contract against the same code/environment. Retain cross-version matrices only where supported Node versions are part of the compatibility contract; otherwise use the minimum supported runtime for rapid feedback and run the full compatibility matrix at the designated gate.
+- Reuse a passing CI result only when the exact tested commit, workflow definition, dependency lockfiles and relevant environment are unchanged. Any relevant source, workflow, lockfile or environment change invalidates that evidence.
+- Label evidence precisely: source review, test authored, test executed, unit, integration, PostgreSQL, browser, production. Never promote one category into another.
+
+### 4. CI topology and feedback speed
+- Separate fast required checks (format/syntax, focused unit/contract tests) from slower boundary checks (PostgreSQL and browser) and broad compatibility/release suites. Preserve required protection and visible failure reporting.
+- Run independent jobs in parallel when they have isolated state and do not compete for scarce resources; serialize tests that share a database, schema, port, filesystem or mutable fixture.
+- Use one shared install/cache strategy per job family and pinned dependencies. Avoid repeated browser installation or dependency installation within the same job; do not introduce a shared mutable cache that can compromise reproducibility.
+- Use path filters only when dependency ownership is explicit and every affected shared consumer is still covered. A path filter must never silently omit a relevant regression suite.
+- Do not add a new CI job when an existing job can host the check without obscuring ownership or causing unsafe coupling. Do not combine independent checks if doing so makes failures hard to localize.
+- Record baseline job duration, queue/wait time, rerun count and failure category before changing workflow topology. Optimize measured bottlenecks, not assumed ones.
+
+### 5. Parallelism and agent/tool policy
+- Decompose work into independent read-only investigations or independent test jobs and run them concurrently when the available tools actually support concurrency.
+- Keep source writes serialized by file/branch and integrate them through one owner-controlled change. Parallel agents must not edit the same file or independently mutate branch history.
+- Use specialist subagents only when a real subagent capability is available in the active environment. Never claim agents were started when the tool is not available. If unavailable, use parallel tool calls for independent reads/tests and state that this is tool-level parallelism, not multi-agent execution.
+- Do not impose an arbitrary token budget or stop useful analysis solely to conserve tokens. Use additional analysis where it reduces implementation risk, rework or elapsed time; avoid repeating already established context and emitting redundant status narration.
+
+### 6. Tools and methods: retain, simplify, remove
+- Retain GitHub Actions as the canonical reproducible CI executor, GitHub branch/PR history as the change record, and Release Control as the status/evidence ledger.
+- Retain PostgreSQL acceptance for database-dependent guarantees and Chromium acceptance for critical user journeys. These are complementary, not interchangeable.
+- Prefer focused Node test commands and existing package scripts over creating new bespoke test runners for each change.
+- Avoid parallel duplicate acceptance harnesses, multiple competing readiness documents, speculative automation/worker infrastructure, unnecessary test matrices, per-fix branches, and repeated full-suite runs without a risk trigger.
+- Do not adopt Replit, VPS, a new CI provider, external test SaaS, or new agent orchestration infrastructure unless a measured blocker demonstrates material benefit and the owner approves any new external trust boundary/cost.
+- No current tool is removed solely by intuition. Decommission only after proving its checks are duplicated, unused, or superseded and documenting the replacement evidence.
+
+### 7. Required efficiency metrics and review cadence
+For each meaningful workflow optimization, capture before/after where available:
+- median and p90 time from change push to actionable result;
+- CI queue time and execution time by job;
+- number of workflow runs per logical change and reruns;
+- duplicate test execution and repeated dependency/browser setup;
+- active branches and open PRs per workstream;
+- number of commits/files changed per logical change;
+- escaped defects, regressions and post-fix rework.
+Review these metrics at a release checkpoint, not after every tiny commit. Do not invent baseline numbers where historical telemetry is unavailable.
+
+### 8. Current baseline and immediate optimization sequence
+- The current targeted first-agency provisioning, PostgreSQL and Chromium acceptance has passed on the recorded G271/G272 runs. The aggregate workflow is still failing because the broad Local Admin suite reports 97 passed / 50 failed / 2 skipped. These failures remain visible and enabled; they must be classified by individual test and product scope before any disposition.
+- Do not add more overlapping browser suites for the same manager/agent assignment-interaction journey unless a new requirement or uncovered boundary justifies them.
+- Next optimization is to classify the 50 failures once, group them by root cause and affected product surface, and identify the smallest safe remediation batches. Do not rerun the entire matrix for each classification step; use existing run artifacts/logs, then run targeted tests for each fix and the relevant full gate at the end.
+- Inspect workflow durations and duplicate setup before altering matrix width, job dependencies or caching. Keep security-sensitive PostgreSQL and browser acceptance intact until equivalent evidence is demonstrated.
+- Credential-delivery policy D-03 remains an owner decision. Continue independent work, but do not implement public activation/reset routes or select a delivery provider without that decision.
+
+**Non-negotiable quality rule:** optimize feedback latency and redundant work, never the truthfulness, security or coverage of acceptance evidence.
