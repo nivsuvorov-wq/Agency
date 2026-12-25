@@ -674,3 +674,19 @@ Merged-PR head counts: 129 unique refs; 126 current branch tips still exactly ma
 | #200 | Append-only manifest design superseded by filename-derived sparse-ID contract in #187/#203/#204 |
 
 No branch ref changed. PR #77 remains the only distinct documentation snapshot in this batch; retain it separately. The other donors are superseded by later main/candidate content and remain as provenance.
+
+
+## 13.1G198 — BRANCH-SYNC-06 live ref recount (2026-12-25)
+
+Live GitHub branch search was paginated to completion (100 + 100 + 40 results; no further cursor): **240 branch refs**. This confirms the 240-ref inventory total; it does not authorize deleting any ref.
+
+PR #213 was re-compared against live main after the G198 Release Control commit:
+- Candidate head: 41c42ae3c2540ecc07b880fadc35ead6fea79de6.
+- Merge base: 500890f642fe61dcf0f7a8f03a7862667e58911a.
+- Comparison: **24 commits ahead / 21 behind / 60 changed paths**, status `diverged`.
+- PR #213 remains the sole open Draft PR and GitHub reports mergeable=false. This candidate is not synchronized or merge-ready.
+- Current main's active Event Core migration manifest was independently fetched and contains exactly 001–025. No AP-01 migration is registered.
+
+Branch search pagination confirms the following exact current ref count. A fresh complete PR-state recount was not completed in this pass; do not reuse historical PR totals as live counts. The detailed branch rows and donor dispositions above remain historical snapshots where they name prior comparison counts.
+
+Disposition: KEEP all 240 refs pending exact branch-level review; no branch deletion, rebase, force-push, or merge. Next: review the remaining orphan/non-PR branch families by exact head SHA and tree comparison against main; do not treat a branch's age, name, or merge ancestry alone as grounds for deletion.
