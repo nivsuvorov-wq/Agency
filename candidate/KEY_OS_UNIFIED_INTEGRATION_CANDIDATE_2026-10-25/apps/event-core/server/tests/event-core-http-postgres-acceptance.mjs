@@ -164,7 +164,8 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     sessionPolicy: { idleTimeoutSeconds: 1800, absoluteLifetimeSeconds: 3600 },
     allowedOrigins,
     maxLoginBodyBytes: 4096,
-    resolveTrustedClientKey: resolveSocketClientKey
+    resolveTrustedClientKey: resolveSocketClientKey,
+    isCommonOrCompromised: async () => false
   });
   const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
   const server = createKeyHttpServer({
