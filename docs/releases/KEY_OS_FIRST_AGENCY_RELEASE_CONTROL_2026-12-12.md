@@ -7445,3 +7445,28 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 **Non-negotiable quality invariant:** reduce time-to-trustworthy-feedback and repeated work; never reduce security guarantees, acceptance coverage, reproducibility or honesty of evidence.
 
 **G299 exit result: ENGINEERING_PROCESS_ADOPTED / PARALLEL_READS_USED / SINGLE_RELEASE_AUTHORITY_RETAINED / CI_OPTIMIZATIONS_BASELINE_GATED / NO_TEST_COVERAGE_REDUCED / PR219_DRAFT.**
+
+
+
+### G300 — CI baseline and lockfile-scoped npm cache (2026-12-26)
+
+**Baseline evidence**
+- Workflow inspected at pre-change candidate SHA `a7b48992ab9981d3941ed2d2a4a231d95d5dce3f`: `.github/workflows/key-os-source-tree-ci.yml`.
+- The nine active Node.js setup jobs did not enable setup-node's npm cache. Jobs repeatedly execute locked `npm ci`; the baseline and credential acceptance jobs install multiple independent package roots. Playwright browser installation is separate and remains uncached pending a measured browser-install comparison.
+- Run #51849614844 job logs were inspected for the focused UI, browser, credential/PostgreSQL and broad Node 22/26 source-integrity jobs. Approximate runner-log spans (first to last timestamp in each downloaded job log, not GitHub's authoritative queue-inclusive job duration): broad Node 26 source-integrity 25.2 s; Chromium browser acceptance 32.6 s; credential/PostgreSQL browser acceptance 56.1 s; broad Node 22 source-integrity 28.8 s. These are one-run observations, not a statistically stable median/p90 baseline. The logs show the Chromium install step completed; no persistent stall was established.
+- The available jobs wrapper did not expose queued/started/completed timestamps, so queue time and workflow wall time are NOT_YET_MEASURED. Do not infer them from runner logs.
+
+**Change**
+- Commit `d92a6e77dfff00cefbeeceebd22e551491bf480e` enables `actions/setup-node` npm caching in nine independent jobs.
+- Each cache key is scoped to the lockfile(s) used by that job: Event Core root/server, Local Admin, the credential job's two package roots, or the isolated session-resolver spike. The multi-package baseline job hashes all three active package lockfiles.
+- Cache stores npm's package-download cache; it does not cache or restore mutable `node_modules`. All `npm ci` commands, lockfiles, Node-version matrices, test steps, browser steps, PostgreSQL services, workflow permissions and concurrency policy remain unchanged.
+- No Playwright browser cache, test-impact automation, failure-analyzer service or new infrastructure was added. Those remain gated on evidence.
+
+**Verification state**
+- Workflow file re-fetched at commit `d92a6e77dfff00cefbeeceebd22e551491bf480e`; blob `d781b81bc4d8837d92426a02fd7184cec1f49301`.
+- PR #219 remains OPEN / DRAFT / UNMERGED. Main was not changed.
+- Exact-SHA workflow run lookup returned no run at the time of this checkpoint. CI verification of cache restore/save, YAML execution and unchanged test coverage is therefore PENDING; do not claim the optimization has passed.
+- No tests were removed, skipped, weakened or quarantined. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Next action**
+- Confirm the exact-SHA workflow run appears; inspect cache-hit/miss and post-job cache-save logs. Compare install-step and total job times against the above single-run observations, then gather repeated samples before considering Playwright caching or test-impact/failure-analysis automation.
