@@ -294,22 +294,10 @@ These are pre-existing GitHub Actions results read from exact PR head commits; G
 
 **Acceptance interpretation**
 - Keep all Gate A matrix rows NOT_RUN for current main. Candidate CI is exact-head evidence, not current-main acceptance or release approval.
-- Manual intake A-19–A-22 is blocked by the invalid test fixture until the test contract is corrected; do not weaken repository validation to make the stale fixture pass.
+- The specific manual-intake PostgreSQL fixture/repository mismatch was corrected on main by test-only commit `f238be1480589d7c6c3572c4c5f1d609fb904371`; A-19–A-22 remain NOT RUN pending authorized exact-SHA disposable-PostgreSQL acceptance. Do not weaken repository validation.
 - Buyer Matching A-35–A-43 remains independently blocked by the D-11 `key_properties.status` vs migration-023 `external_availability` mismatch. The current candidate PostgreSQL run fails earlier at manual lead creation and therefore does not reach Buyer Matching assertions.
 - Argon2/session narrow passes do not accept the complete auth/session Gate A boundary.
 - Links: [#213 workflow run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51771869891), [#213 spike proof](https://github.com/nivsuvorov-wq/Agency/actions/runs/51771870026), [#215 workflow run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51772010863), [#215 auth/UI run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51772010822), [#216 workflow run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51772471925), [#216 auth/UI run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51772471918).
-
-## G249 — Catalogue and Local Admin workflow evidence map (2026-12-25)
-
-Static evidence map only; all rows A-29–A-34 and A-45–A-48 remain **NOT RUN**. Reviewed exact blobs are recorded in Release Control G249. Key findings:
-- A-29: catalogue repository, Event Core routes and UI are source-wired; repository test suite has five read-focused tests. The original property-query fixture defect (`status` instead of `externalAvailability`) was corrected by G250's test-only commit 3621a3; no test was run after correction. UI requests at most 100 records without page navigation.
-- A-30: repository manager-only write and active agent/manager read guards plus Event Core named actions exist. BFF CSRF/allowlist test exists; focused Event Core HTTP and repository role-denial tests were not found.
-- A-31/A-32: provenance and observation timestamps are persisted; UI warns that availability is only a source observation and KEY OS does not reserve inventory. UI does not classify stale observations by age.
-- A-33: collection/item BFF patterns and method/query allowlists exist; focused BFF test covers collection GET, query rejection, CSRF create and DELETE denial, but not item PATCH.
-- A-34: LocalJsonRepository is initialized only outside Event Core proxy mode; proxy mode disables demo API. Dedicated server-mode integration test was not found.
-- A-45–A-48: manager/agent flows and basic loading/error/empty branches are source-wired; browser acceptance, Agent B negative isolation and stale-data/error-state acceptance are absent.
-- Historical fixture defect: corrected on main by test-only commit 3621a3 to use `externalAvailability`; no test run after correction. Do not weaken domain validation.
-- No source test was run and no acceptance status is upgraded. Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.
 
 ## 12. SYNC-06 owner-approval and execution prerequisites — G250 (2026-12-25)
 
