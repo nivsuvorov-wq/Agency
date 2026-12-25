@@ -16,6 +16,7 @@ on:
   push:
     branches:
       - main
+      - feat/agent-provisioning-clean-main
     paths:
       - 'candidate/**'
       - 'releases/internal/**'
