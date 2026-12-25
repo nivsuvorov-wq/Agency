@@ -128,6 +128,24 @@ test('AP-01 calendar and showing-feedback routes stay disabled until explicitly 
     url: '/api/crm/calendar/events/123e4567-e89b-42d3-a456-426614174000/property-feedback'
   })).status, 404);
   assert.equal(disabledPool.calls.some(call => call.sql.includes('key_calendar_event_property_feedback')), false);
+  const interaction = await disabled.handleCrmRequest({
+    method: 'POST',
+    url: '/api/crm/leads/' + leadId + '/interactions',
+    headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+    body: {
+      idempotencyKey: 'deferred-showing-feedback-1',
+      channel: 'meeting',
+      direction: 'outbound',
+      occurredAt: '2026-12-25T10:00:00.000Z',
+      outcome: 'interested',
+      calendarEventId: '123e4567-e89b-42d3-a456-426614174000',
+      nextTask: { title: 'Follow up', dueAt: '2026-12-26T10:00:00.000Z', priority: 'normal' }
+    }
+  });
+  assert.equal(interaction.status, 404);
+  assert.equal(disabledPool.calls.some(call => call.sql.includes('FROM key_calendar_events')), false);
+  assert.equal(disabledPool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false,
+    'deferred showing evidence must not reach the interaction transaction');
 
   const enabledPool = fakePool();
   const enabled = createFirstSliceCrmRuntime({
