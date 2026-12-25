@@ -5267,3 +5267,27 @@ Compared all 19 `feature/*` refs against live main:
 - Workflow execution branches `feature/key-os-workflow-execution-steps` (16/6), `...-v2` (16/6), `...-v3` (14/6), `...-persistence` (21/6), and `...-persistence-rebased` (4/4) contain migration 044/045, workflow execution repository, PostgreSQL acceptance and future roadmap/contract docs. These are future workflow-engine scope, not required for the 10-agent minimal CRM first release. Preserve as dormant feature history; do not activate SQL or acceptance workflows and do not merge any variant.
 
 **G215 disposition:** 13 ancestor refs need no action; six divergent feature refs are explicitly deferred future scope. No source or branch changes. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: finance/* family.
+
+### G216 — AP-01 candidate live-state refresh and finance-ref closure (2026-12-25)
+
+**Live PR #213 state — refreshed from GitHub, supersedes every earlier numeric snapshot in this document and in the PR body:**
+
+- PR #213 is OPEN / DRAFT; GitHub reports `mergeable=false`.
+- Head SHA: `c330023199bc2c28101f285c7f7352933b7b9f52`.
+- Current `main` SHA at comparison: `b78004c0e643d744f55e0bdcadaf4e50a073ede6`.
+- Compare `main...head`: **20 commits ahead / 69 behind**, status `diverged`, merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`, **60 changed paths**.
+- This replaces stale PR-body values (including 20/5) and older G211–G215 snapshots. Do not treat PR-body comparison prose as live metadata.
+
+**AP-01 migration boundary from the current candidate diff:**
+
+- Candidate contains deferred SQL files 028, 029, 030, 032, 033 and 035 under `candidate/.../sql/deferred/ap01/`.
+- This diff alone does not establish that these files are registered or executable. Preserve the PR's explicit boundary: active manifest 001–025; AP-01 remains deferred; no SQL execution.
+- The attachment-first sequence remains the governing preparation: 028 attachments, 029 calendar; later AP-01 files remain deferred. Do not restore the superseded 028/030/032-only sequence from PR #180.
+- Candidate has 60 changed paths spanning Event Core, Local Admin, tests and audit/control documents. The full diff is not merge authorization.
+
+**Finance ref closure:**
+
+- `finance/rub-decimal-contract-2026-11-01` compares as `behind`, 0 commits ahead, 0 changed paths, 7,942 commits behind current `main`. It is an ancestor/provenance ref with no unique delta; no transplant or branch mutation.
+- Existing G189 finance dispositions remain authoritative for the other finance refs. No finance branch is reopened as active work by this pass.
+
+**Disposition:** KEEP PR #213 Draft; no merge, rebase, force-push, branch deletion, SQL registration or execution. Continue source-level review of the 60 candidate paths against the current tree before any integration decision. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance was executed.
