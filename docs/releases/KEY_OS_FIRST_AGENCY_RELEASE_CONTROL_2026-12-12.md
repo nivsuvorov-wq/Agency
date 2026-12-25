@@ -6,6 +6,19 @@
 **Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`  
 **Authority:** this is the only active release plan, ordered backlog and work-selection document.
 
+
+## Owner amendment — Main-first development (2026-12-25)
+
+**Authority:** explicit owner direction in the current project conversation. This amendment supersedes earlier work-order restrictions wherever they conflict with the latest owner decision.
+
+- **Current active workstream:** Main-first development. Treat live `main` as the authoritative product state. Stop the repository-wide G-inventory/§3C documentation-only loop; do not restart completed inventory streams or repeat prior audits.
+- **Authorized:** inspect current-main source, architecture, schema, API, authorization, UI and tests; identify concrete user-facing defects and missing critical behavior; make bounded, evidence-backed source/test changes in the existing canonical open-PR development surface, based on the latest `main`. Reuse existing work and avoid parallel plans or duplicate implementation.
+- **Superseded to the extent of conflict:** the §3C-only documentation/provenance work order, the prohibition on application-code changes, and the rule that feature development must wait for RC-0.3/Gate 0 completion. Those are historical controls, not blockers to this owner-authorized workstream.
+- **Still in force:** no direct experimental pushes to `main`; no PR merge/closure, branch deletion/ref rewrite, migration registration or SQL execution, production/shared database or real-client-data access, deployment, or release claim without separate explicit authorization and evidence. Keep deferred AP-01 migrations deferred. Do not trigger GitHub Actions while quota is unavailable. Distinguish static review, authored tests, executed tests and runtime acceptance.
+- **Execution discipline:** one bounded change set at a time; inspect live `main` and overlapping open PRs first; preserve provenance; update this same Release Control with exact SHAs and actual verification results. Do not create cosmetic documentation commits.
+
+This amendment changes the active work order; it does not mark Gate 0, security, acceptance or production readiness as complete.
+
 > If another document, PR description, issue, chat message or historical note conflicts with this file, stop and reconcile the evidence here before acting. Supporting documents may contain detailed contracts and evidence; they do not create a competing task order.
 
 ## 1. Product objective
@@ -82,7 +95,7 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 | RC-0.4 — owner/product decisions | `DEFERRED; reconcile only after project-wide source-of-truth synchronization` | Reconcile existing owner decisions into one canonical decision state. Do not ask the owner to decide something already explicitly decided. |
 | RC-0.5 — migration and runtime inventories | `DEFERRED; no execution or inventory expansion during synchronization` | Read-only inventories only, after RC-0.3/0.4. No runner implementation or migration activation. |
 
-**Repository stabilization is DONE_SOURCE for its original bounded checkpoint; it did not complete per-document, per-commit, per-PR or per-branch semantic disposition. SYNC-0 is DONE_SOURCE. RC-0.2 is DONE_SOURCE. RC-0.3 remains DEFERRED BY OWNER. The owner-directed repository-wide inventory completion workstream is ACTIVE outside the RC gate sequence; it is documentation/provenance-only and does not reactivate RC-0.3 or advance RC-0.4/0.5. Gate 0 remains incomplete; no feature development or acceptance execution is authorized.**
+**Historical checkpoint:** repository stabilization, SYNC-0 and RC-0.2 retain their recorded DONE_SOURCE states; RC-0.3 remains DEFERRED BY OWNER and Gate 0 remains incomplete. The former §3C repository-wide documentation/provenance workstream is superseded as the active task by the Owner amendment above. Gate 0 incompletion is not a blocker to the separately owner-authorized Main-first development workstream. No acceptance or production readiness is implied.
 
 ### Product and acceptance truth
 
@@ -95,12 +108,12 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 
 ## 3. Single ordered backlog
 
-Only the first eligible item in the RC gate sequence may become active. At most one workstream is ACTIVE. The owner-directed repository-wide inventory completion in §3C is the current documentation/provenance workstream outside that gate sequence; it does not activate a deferred RC item or create a parallel feature queue.
+At most one workstream is ACTIVE. The Owner amendment above is the current active work order and supersedes the former §3C documentation/provenance loop. Deferred RC gates remain deferred; Main-first work must not imply their completion or bypass the separate safety/release controls.
 
 | Order | Item | Status | Exit condition |
 |---:|---|---|---|
 | 0 | SYNC-0 — project-wide source-of-truth synchronization | DONE_SOURCE | Canonical document roles, source baseline vs inventory snapshot, all 18 capability IDs, architecture flow, acceptance boundary, PR provenance and owner-decision status are reconciled in existing artifacts. |
-| 0A | **Owner-directed repository-wide inventory completion** | **ACTIVE** | Assign explicit purpose/disposition to every current document, all main-history commits, all 199 PRs and all 233 branch refs; reconcile current tree with historical PR/branch content. Documentation/provenance only; no RC gate activation. |
+| 0A | **Main-first development (Owner amendment 2026-12-25)** | **ACTIVE** | Use live main as product truth; perform bounded source-level diagnosis and implementation through the existing canonical open-PR surface; verify each change proportionately and record exact evidence. No repeated repository-wide inventory. |
 | 1 | **RC-0.2 — reconcile release evidence register** | **DONE_SOURCE** | All 18 capability IDs have traceable source/wiring evidence, relevant PR disposition or explicit no-PR mapping, acceptance scope/status, exact source paths and explicit blockers in existing Catalog/Manifest/Matrix. |
 | 2 | RC-0.3 — route, role and action contract | DEFERRED BY OWNER | RC-0.2 is closed. Resume only on a separate explicit owner instruction; existing 17-caller crosswalk and PR candidates are preserved. |
 | 3 | RC-0.4 — reconcile owner/product decisions | DEFERRED | Reconcile existing owner decisions; do not ask duplicate questions. |
