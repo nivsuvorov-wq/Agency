@@ -5977,3 +5977,38 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 **Next action:** reuse the completed G218/§13.1 branch census rather than restarting it. Refresh only live refs changed since that census; reconcile the three open PR branches (#213/#215/#216), confirm their unique changes and overlap against the existing branch-family dispositions, and verify every remaining non-main ref has a keep/park/retire-candidate decision with provenance. Do not delete refs, merge PRs, or alter source while mapping.
 
 **Execution boundary:** no tests, GitHub Actions, PostgreSQL, migration execution, runtime, browser, deployment or production data were used in G244. All acceptance statuses remain NOT RUN / AUTHORED_NOT_RUN as previously recorded.
+### G245 — SYNC-05 branch/provenance census reconciliation (2026-12-25)
+
+**Live census snapshot**
+- Main at census: c9aaf6b16a9e7708f9f5a3a6b305a7b11b731b8a. GitHub returned 243 branch refs (100 + 100 + 43) and 206 PR records (100 + 100 + 6): 3 open / 139 merged / 64 closed-unmerged.
+- The older complete branch table had 233 rows. It omitted 10 currently live refs: seven reconciliation refs already present in later G192/G218 census counts but not appended to that table, plus three branches created after G218. All 10 have now been added. The full table has 243 unique branch rows; all non-main row SHAs match live refs, with main recorded at the census snapshot SHA.
+- The only open PR heads are #213, #215 and #216; their base is main. At the G245 main snapshot: #213 70 ahead / 30 behind / 58 changed paths; #215 1 ahead / 30 behind / 8 paths; #216 8 ahead / 30 behind / 2 paths. All are diverged and GitHub reports mergeable=false.
+- Summary and open-PR dependency chain in Git Branch Inventory were refreshed to 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged. The 13 former open PR-head rows were reclassified as CLOSED_UNMERGED. The only OPEN PR HEAD rows now are #213/#215/#216.
+- Repository Cleanup Inventory current snapshot table was refreshed to 918 tracked files / 253 docs / 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged. Both inventory documents explicitly state that no refs were deleted.
+
+**New and previously unlisted branch dispositions**
+| Branch family / ref | Provenance | Disposition |
+|---|---|---|
+| feat/lead-interaction-history-main-first | Earlier 9-commit interaction-history implementation; no PR; 8 changed paths | KEEP as provenance; superseded by v2; no independent port |
+| feat/lead-interaction-history-main-first-v2 / #215 | One-commit main-first candidate; 8 changed paths; minimal agent-only projection | KEEP OPEN/DRAFT; review candidate only |
+| fix/manager-lead-reassignment-ui / #216 | Eight commits; Local Admin UI and focused contract test only | KEEP OPEN/DRAFT; full-suite failures and browser acceptance remain gates |
+| reconcile/ap01-calendar-showing-current-main / #214 | 73 ahead / 169 behind / 58 paths; PR body explicitly supersedes it with #213 | KEEP CLOSED_UNMERGED provenance; no merge/delete |
+| reconcile/ap01-stack-current-main / #213 | Consolidated AP-01 candidate; 70 ahead / 30 behind / 58 paths | KEEP OPEN/DRAFT; sole AP-01 review surface; no merge |
+| reconcile/pr180-sparse-ledger-current-main / #212 | Two-path sparse-ledger candidate; superseded by #213 | KEEP CLOSED_UNMERGED provenance |
+| reconcile/pr180-sparse-migration-ledger | No-PR sparse-ledger sibling; two paths | KEEP provenance; its runner source blob is used by #213, but its test blob is not |
+| reconcile/pr192-buyer-matching-hardening / #211 | Eight-path Buyer Matching hardening reconstruction; superseded by #213 | KEEP CLOSED_UNMERGED provenance |
+| reconcile/pr209-approved-read-projections / #210 | Seven-path named-action/read-projection reconstruction; superseded by #213 | KEEP CLOSED_UNMERGED provenance |
+| reconcile/pr209-pr192-buyer-matching | No-PR combined Buyer Matching/read-projection donor; seven paths | KEEP provenance; no independent merge/port |
+
+**Exact provenance checks**
+- #210, #211, #212 and #214 PR bodies explicitly state SUPERSEDED BY PR #213; their branches remain unchanged and preserved.
+- Sparse migration pair: #213's migration-runner source blob matches the no-PR sparse-migration-ledger sibling, while #213's migration-runner test blob matches the #212 branch. Keep this selected source/test pairing; do not replace either file based only on branch ancestry.
+- Interaction history: original and v2 branches touch the same eight paths; CRM repository blob is identical. V2 refines HTTP/UI/BFF test and implementation details; auth-proxy source is 173 lines on v2 vs 335 lines on the original branch. Keep original as provenance; #215 v2 is the only active review candidate.
+- Manager reassignment #216 remains a two-file UI-only candidate. Reported full Local Admin suite: 79 passed / 64 failed / 2 skipped; focused reassignment tests passed. Exact-base comparison and browser acceptance remain unresolved.
+- Existing 22 unassociated non-backup refs and 22 backup refs remain preserved under the previous branch-family dispositions. No branch was created, moved, force-pushed or deleted; no PR was merged.
+
+**SYNC-05 status:** DONE_MAP — G245; complete 243-ref table and live PR census reconciled, newly surfaced refs classified, donor provenance retained. This is a disposition map, not authorization for deletion or merge.
+**Current active item: SYNC-06 — verification and acceptance reconciliation.**
+**Next action:** reconcile every first-slice capability and active candidate against exact-SHA test source, recorded CI/check results, and Gate A rows. Separate authored tests from executed tests; classify each as AUTHORED_NOT_RUN / NOT_RUN / PASS / FAIL / BLOCKED / SKIP using actual evidence. Carry forward the 64 Local Admin failures and the Buyer Matching/D-05 blockers. Do not start Actions, run PostgreSQL, execute migrations, or claim PASS without the required owner authorization and exact-SHA evidence.
+
+**Execution boundary:** G245 used GitHub metadata, refs, commit ancestry and static file/blob comparisons only. No test, Actions, PostgreSQL, SQL, runtime, browser, deployment or production-data execution.
