@@ -479,7 +479,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (method !== 'GET' && !(method === 'PATCH' && path.endsWith('/status'))) return fail(405, 'method_not_allowed');
       return fail(404, 'not_found');
     } catch (error) {
-      if (error?.status === 422) return fail(400, error.message || 'invalid_catalog_payload');
+      if (error?.status === 400 || error?.status === 422) return fail(400, error.message || 'invalid_catalog_payload');
+      if (error?.status === 404) return fail(404, 'not_found');
       if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
