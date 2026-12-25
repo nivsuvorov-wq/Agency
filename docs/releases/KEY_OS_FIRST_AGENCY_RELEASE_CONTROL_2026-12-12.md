@@ -6173,3 +6173,27 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Next: complete a row-by-row A-01–A-49 completeness ledger against the current source/test tree, attach the owner decisions above to their decision IDs, and produce the final ordered execution plan. Do not run tests, Actions, PostgreSQL, migrations, runtime or browser acceptance without explicit authorization.
 
 **Execution boundary:** static GitHub review and one test-fixture-only source edit. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
+### G251 — SYNC-06 catalogue UI source/test mismatch correction (2026-12-25)
+
+**Baseline**
+- Current main at review: 30523b3d72f6fba8e02ef036c326a0d767cb2f3c. The G250 checkpoint changed Release Control and recorded the existing test-only manual-intake fixture correction; the catalogue UI source/test blobs remain unchanged.
+- Current app source blob: Local Admin public/app.js 6d307723149e45587b94b9a38478612254d819e3. Focused test blob: catalog-ui-request-sequence.test.mjs 6c15589b97314e25edcf2ecc8347227e46a1ee98.
+
+**Correction to G249 A-46–A-48 catalogue UI test interpretation**
+- G249 described catalog-ui-request-sequence.test.mjs as covering filter snapshots and stale-response suppression. Current source/test comparison disproves that description.
+- The test locates loadRealEstateCatalog, then searches for function renderRealEstateCatalogPanel. Current app.js defines renderRealEstateCatalogWorkspace and contains no renderRealEstateCatalogPanel; the test's module-level assert.notEqual(end, -1) therefore fails before the test case is registered if the test file is executed.
+- The test also expects state.requestSequence, a request snapshot containing offset/limit/projectId, isCurrentLoad guards and invalidateCrmWorkspaceReadRequests. All are absent from current app.js. The actual loadRealEstateCatalog implementation has no request-sequence ownership or stale-response guard and updates shared catalogue state after awaited dependency and catalogue requests.
+- Disposition: catalog-ui-request-sequence.test.mjs is AUTHORED_BUT_SOURCE_MISMATCH / NOT RUN, not valid evidence that current catalogue UI suppresses stale responses. The catalogue loader has an OPEN stale-response race gap. This is static source/test inspection, not an executed test failure.
+
+**Acceptance impact**
+- A-29–A-34 backend catalogue, migration, HTTP and BFF mapping from G249 remains intact; all rows remain NOT RUN. The G250 manual-intake fixture correction is unrelated and does not change catalogue acceptance.
+- A-48 has error/loading/empty rendering source and stale-response tests for other CRM workspaces, but the catalogue-specific test does not match the implementation and the loader lacks request ownership. A-48 remains NOT RUN with a confirmed catalogue UI race gap.
+- A-45 manager workflow remains partial: manager intake, inspection and initial assignment of unassigned leads are source-present; reassignment UI for already assigned leads is not accepted, and PR #216 remains an unmerged Draft candidate.
+- A-46 still has no dedicated complete Buyer Matching browser acceptance; A-47 still requires separate Agent A/Agent B browser contexts and copied-URL/direct-API isolation evidence. Backend unit tests do not replace these browser scenarios.
+
+**SYNC-06 disposition at G251**
+- Corrected the G249 catalogue UI coverage claim. Do not cite catalog-ui-request-sequence.test.mjs as evidence of stale-response protection until its source boundary/assertions match the current UI and the loader actually implements request ownership.
+- Remediation requirement: capture immutable catalogue request inputs; invalidate prior requests when kind, filters or workspace changes; allow only the current request to publish results, errors and loading cleanup; then align the focused test with the actual renderer/function names. This is a required source task, not authorization to skip owner approval or acceptance.
+- Next: update the manifest's next_work_order as a pointer to Release Control SYNC-06, then complete the A-01–A-49 row-by-row completeness ledger and final ordered execution plan. No tests, Actions, PostgreSQL, migrations, runtime or browser acceptance without explicit owner authorization.
+
+**Execution boundary:** static GitHub source/test inspection and documentation reconciliation only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
