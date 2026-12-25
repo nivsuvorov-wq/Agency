@@ -314,7 +314,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` |NO CURRENT PR — diverged, ahead 3; preserve pending integration review. |— |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` |NO CURRENT PR — diverged, ahead 2; preserve pending integration review. |— |
 | `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` |MERGED PR HEAD — delete candidate; verify SHA |#168 merged |
-| `main` | `72e5ef21f752` |MAIN — keep |main at G253 current-main synchronization snapshot; subsequent commits are documentation/control-only |
+| `main` | `821ba30b18b2` |MAIN — keep |main at G254 live census snapshot; this documentation update advances main |
 | `nivsuvorov-wq-patch-1` | `89f72b98709e` |MERGED PR HEAD — delete candidate; verify SHA |#18 merged |
 | `nivsuvorov-wq-patch-2` | `3858e7921438` |MERGED PR HEAD — delete candidate; verify SHA |#74 merged |
 | `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` |MERGED PR HEAD — delete candidate; verify SHA |#75 merged |
@@ -1108,3 +1108,16 @@ All old 233 table-row SHAs match current live refs except `main`, which advanced
 - Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT as the sole AP-01 review surface; #215 PARK pending D-09; #216 KEEP DRAFT pending exact-base and browser acceptance. Closed-unmerged donor refs and backup refs remain preserved under the G245/G252 dispositions.
 - The main-side commit movement since G252 is documentation/control synchronization plus the two already-recorded test-only fixture corrections; no application runtime/source module changed. All current source/test acceptance claims remain NOT RUN.
 - No branch was created, moved, rebased, force-pushed, merged or deleted. No PR was merged. The G252 complete census remains the source for the full 243-ref list; no duplicate inventory was created.
+
+## G254 — SYNC-07 final live branch and PR census (2026-12-25)
+
+**Comparison snapshot:** main `821ba30b18b2d4e00f4f783c3debec10d00df98f`. Live branch pagination returned 243 refs (100 + 100 + 43); the inventory has 243 rows. Every current branch name is present, no stale names exist, and the only SHA-prefix mismatch is `main`; all 242 non-main branch heads match the inventory.
+
+Live PR pagination returned 206 records: 3 OPEN / 139 MERGED / 64 CLOSED-UNMERGED. The only open PRs remain #213, #215 and #216; all are Draft and unmerged.
+
+- #213 head `413aeeca7bc896b12c6742e08c098a9ac8fed17b`, declared base `4d666795a8f7e5f30d638d5cd88f313d6a11149b`: 70 ahead / 114 behind / 58 changed paths; OPEN / DRAFT / diverged.
+- #215 head `ae90513dbd09026f2fe93b0e625da2b9ce878ec9`, declared base `f70a8094ca0e18c2755ce65b504c9c53c90cd872`: 1 ahead / 114 behind / 8 changed paths; OPEN / DRAFT / diverged.
+- #216 head `77852b82781767c633c14209470b513eac8a6665`, declared base `f70a8094ca0e18c2755ce65b504c9c53c90cd872`: 8 ahead / 114 behind / 2 changed paths; OPEN / DRAFT / diverged.
+- No mergeability is inferred. Keep #213 KEEP DRAFT / REWORK-SPLIT with AP-01 deferred, #215 PARK pending D-09, and #216 KEEP DRAFT pending exact-base and browser acceptance.
+
+**Preservation boundary:** all 243 refs are classified; no branch or PR was created, moved, rebased, force-pushed, merged, closed or deleted. Closed-unmerged donor refs and backup refs remain preserved. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. This inventory update advances main after the pinned G254 snapshot.
