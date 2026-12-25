@@ -227,7 +227,7 @@ try {
   const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
   await agentPage.locator('input[name="outcome"]').fill('Связались, согласовали следующий контакт');
   await agentPage.locator('input[name="dueAt"]').fill(dueAt);
-  await agentPage.locator('textarea[name="notes"]').fill('Browser acceptance: synthetic interaction');
+  await agentPage.locator('#crmInteractionForm textarea[name="notes"]').fill('Browser acceptance: synthetic interaction');
   await agentPage.locator('input[name="taskTitle"]').fill('Контрольный повторный звонок');
   await agentPage.locator('#crmInteractionForm button[type="submit"]').click();
   await agentPage.locator('.crm-task').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
