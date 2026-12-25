@@ -1,0 +1,260 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const appRoot = fileURLToPath(new URL('../..', import.meta.url));
+const serverPath = fileURLToPath(new URL('../../src/server.mjs', import.meta.url));
+const leadId = '123e4567-e89b-42d3-a456-426614174000';
+const agentId = '223e4567-e89b-42d3-a456-426614174000';
+const managerSession = 'M'.repeat(43);
+const agentSession = 'A'.repeat(43);
+const managerCsrf = 'm'.repeat(43);
+const agentCsrf = 'a'.repeat(43);
+const sessions = new Map([
+  [managerSession, { role: 'manager', csrf: managerCsrf, id: 'manager-id' }],
+  [agentSession, { role: 'agent', csrf: agentCsrf, id: agentId }]
+]);
+const interactions = [];
+const assignmentWrites = [];
+const tasks = [];
+
+const lead = {
+  lead_id: leadId,
+  request_type: 'purchase',
+  status: 'new',
+  source: 'Browser acceptance fixture',
+  channel: 'website',
+  interest: 'Квартира, две комнаты',
+  contact_name: 'Тестовый клиент',
+  contact_phone: '+7 900 000-00-01',
+  contact_email: 'client.browser@example.test',
+  responsible_user_id: null,
+  received_at: '2026-12-25T10:00:00.000Z',
+  next_action: null,
+  next_action_at: null,
+  version: 1
+};
+const agent = { id: agentId, display_name: 'Агент Browser', email: 'agent.browser@example.test', status: 'active' };
+
+function sendJson(res, status, body, headers = {}) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...headers });
+  res.end(JSON.stringify(body));
+}
+async function readJson(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString('utf8');
+  return raw ? JSON.parse(raw) : {};
+}
+function sessionFor(req) {
+  const cookie = String(req.headers.cookie || '').split(';').map(x => x.trim())
+    .find(x => x.startsWith('__Host-key_os_session='));
+  return cookie ? sessions.get(cookie.slice('__Host-key_os_session='.length)) || null : null;
+}
+async function listen(server) {
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  return server.address().port;
+}
+async function freePort() {
+  const server = net.createServer();
+  const port = await listen(server);
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
+
+const upstream = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url || '/', 'http://127.0.0.1');
+    const body = req.method === 'GET' ? null : await readJson(req);
+
+    if (url.pathname === '/api/auth/login' && req.method === 'POST') {
+      const isManager = body.username === 'manager.one' && body.password === 'manager-test-password';
+      const isAgent = body.username === 'agent.one' && body.password === 'agent-test-password';
+      if (!isManager && !isAgent) return sendJson(res, 401, { error: 'invalid_credentials' });
+      const token = isManager ? managerSession : agentSession;
+      const csrf = isManager ? managerCsrf : agentCsrf;
+      return sendJson(res, 200, { csrfToken: csrf }, {
+        'set-cookie': '__Host-key_os_session=' + token + '; Path=/; Secure; HttpOnly; SameSite=Lax'
+      });
+    }
+
+    const session = sessionFor(req);
+    if (!session) return sendJson(res, 401, { error: 'unauthorized' });
+
+    if (url.pathname === '/api/auth/logout' && req.method === 'POST') {
+      if (req.headers['x-csrf-token'] !== session.csrf) return sendJson(res, 403, { error: 'mutation_request_rejected' });
+      return sendJson(res, 200, { ok: true }, {
+        'set-cookie': '__Host-key_os_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax'
+      });
+    }
+    if (req.headers.origin !== 'https://crm.local') return sendJson(res, 403, { error: 'origin_rejected' });
+    if (req.method !== 'GET' && req.headers['x-csrf-token'] !== session.csrf) {
+      return sendJson(res, 403, { error: 'mutation_request_rejected' });
+    }
+
+    if (url.pathname === '/api/crm/me' && req.method === 'GET') {
+      return sendJson(res, 200, { user: { id: session.id, role: session.role } });
+    }
+    if (url.pathname === '/api/crm/leads' && req.method === 'GET') {
+      const visible = session.role === 'manager' || lead.responsible_user_id === session.id ? [lead] : [];
+      return sendJson(res, 200, { items: visible, nextCursor: null });
+    }
+    if (url.pathname === '/api/crm/agents' && req.method === 'GET' && session.role === 'manager') {
+      return sendJson(res, 200, { items: [agent], nextCursor: null });
+    }
+    if (url.pathname === '/api/crm/tasks' && req.method === 'GET' && session.role === 'agent') {
+      return sendJson(res, 200, { items: tasks, nextCursor: null });
+    }
+    if (url.pathname === '/api/crm/leads/' + leadId + '/buyer-matching' && req.method === 'GET') {
+      return sendJson(res, 200, { requirement: null, shortlist: [], suggestions: [] });
+    }
+    if (url.pathname === '/api/crm/leads/' + leadId + '/assignment' && req.method === 'GET' && session.role === 'manager') {
+      return sendJson(res, 200, {
+        item: { leadId, currentAssigneeId: lead.responsible_user_id, leadVersion: lead.version, tasks: [] }
+      });
+    }
+    if (url.pathname === '/api/crm/leads/' + leadId + '/assignment' && req.method === 'POST' && session.role === 'manager') {
+      if (body.expectedCurrentAssigneeId !== null || body.expectedLeadVersion !== lead.version || body.targetAgentId !== agentId) {
+        return sendJson(res, 409, { error: 'KEY_ASSIGNMENT_CONFLICT' });
+      }
+      assignmentWrites.push(body);
+      lead.responsible_user_id = agentId;
+      lead.version += 1;
+      return sendJson(res, 200, { item: { leadId, responsibleUserId: agentId, version: lead.version } });
+    }
+    if (url.pathname === '/api/crm/leads/' + leadId + '/interactions' && req.method === 'POST' && session.role === 'agent') {
+      if (lead.responsible_user_id !== session.id) return sendJson(res, 403, { error: 'forbidden' });
+      interactions.push(body);
+      tasks.push({
+        id: '323e4567-e89b-42d3-a456-426614174000',
+        title: body.nextTask.title,
+        status: 'open',
+        priority: body.nextTask.priority,
+        due_at: body.nextTask.dueAt
+      });
+      return sendJson(res, 201, { item: { id: '423e4567-e89b-42d3-a456-426614174000' } });
+    }
+    return sendJson(res, 404, { error: 'not_found' });
+  } catch {
+    return sendJson(res, 500, { error: 'fixture_error' });
+  }
+});
+
+let browser;
+let localChild;
+let localStdout = '';
+let localStderr = '';
+const upstreamPort = await listen(upstream);
+const localPort = await freePort();
+try {
+  localChild = spawn(process.execPath, [serverPath], {
+    cwd: appRoot,
+    env: {
+      ...process.env,
+      HOST: '127.0.0.1',
+      PORT: String(localPort),
+      KEY_EVENT_CORE_URL: 'http://127.0.0.1:' + upstreamPort,
+      KEY_EVENT_CORE_ORIGIN: 'https://crm.local'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  localChild.stdout.setEncoding('utf8').on('data', chunk => { localStdout += chunk; });
+  localChild.stderr.setEncoding('utf8').on('data', chunk => { localStderr += chunk; });
+
+  const baseUrl = 'http://localhost:' + localPort;
+  let ready = false;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (localChild.exitCode !== null) throw new Error('Local Admin exited before readiness: ' + localStderr);
+    try {
+      const response = await fetch(baseUrl + '/api/runtime');
+      if (response.ok && (await response.json()).authProxyEnabled === true) {
+        ready = true;
+        break;
+      }
+    } catch {}
+    await delay(50);
+  }
+  assert.equal(ready, true, 'Local Admin must start in Event Core auth mode');
+
+  browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+
+  const managerContext = await browser.newContext();
+  const managerPage = await managerContext.newPage();
+  const pageErrors = [];
+  managerPage.on('pageerror', error => pageErrors.push(error.message));
+  await managerPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await managerPage.locator('#loginForm').waitFor({ state: 'visible' });
+  await managerPage.locator('#authUsername').fill('manager.one');
+  await managerPage.locator('#authPassword').fill('manager-test-password');
+  await managerPage.locator('#loginSubmit').click();
+  await managerPage.locator('.crm-workspace').waitFor({ state: 'visible' });
+  await managerPage.getByRole('heading', { name: 'Рабочее пространство' }).waitFor();
+  const assignSelect = managerPage.locator('[data-crm-assign="' + leadId + '"]');
+  await assignSelect.waitFor({ state: 'visible' });
+
+  const managerLeadText = await managerPage.locator('.crm-workspace').innerText();
+  assert.equal(managerLeadText.includes(lead.contact_phone), false, 'manager UI must not expose the customer phone');
+  assert.equal(managerLeadText.includes(lead.contact_email), false, 'manager UI must not expose the customer email');
+
+  await assignSelect.selectOption(agentId);
+  await managerPage.locator('[data-crm-reassign="' + leadId + '"]').waitFor({ state: 'visible' });
+  await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Агент Browser' }).waitFor({ state: 'visible' });
+  assert.equal(assignmentWrites.length, 1, 'manager assignment must reach the Event Core BFF path');
+
+  const agentContext = await browser.newContext();
+  const agentPage = await agentContext.newPage();
+  agentPage.on('pageerror', error => pageErrors.push(error.message));
+  await agentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await agentPage.locator('#loginForm').waitFor({ state: 'visible' });
+  await agentPage.locator('#authUsername').fill('agent.one');
+  await agentPage.locator('#authPassword').fill('agent-test-password');
+  await agentPage.locator('#loginSubmit').click();
+  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+
+  const agentDetail = await agentPage.locator('.crm-detail').innerText();
+  assert.ok(agentDetail.includes(lead.contact_name), 'assigned agent must see the customer name');
+  assert.ok(agentDetail.includes(lead.contact_phone), 'assigned agent must see the customer phone');
+  assert.ok(agentDetail.includes(lead.contact_email), 'assigned agent must see the customer email');
+  assert.equal(await agentPage.locator('[data-crm-assign]').count(), 0, 'agent UI must not expose manager assignment controls');
+
+  const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  await agentPage.locator('input[name="outcome"]').fill('Связались, согласовали следующий контакт');
+  await agentPage.locator('input[name="dueAt"]').fill(dueAt);
+  await agentPage.locator('textarea[name="notes"]').fill('Browser acceptance: synthetic interaction');
+  await agentPage.locator('input[name="taskTitle"]').fill('Контрольный повторный звонок');
+  await agentPage.locator('#crmInteractionForm button[type="submit"]').click();
+  await agentPage.locator('.crm-task').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
+
+  assert.equal(interactions.length, 1, 'agent interaction must reach Event Core BFF path');
+  assert.match(interactions[0].idempotencyKey, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.ok(Number.isFinite(Date.parse(interactions[0].occurredAt)), 'interaction must include occurredAt');
+  assert.equal(interactions[0].nextTask.title, 'Контрольный повторный звонок');
+  assert.ok(Number.isFinite(Date.parse(interactions[0].nextTask.dueAt)), 'follow-up task must include a valid dueAt');
+  assert.deepEqual(pageErrors, [], 'browser pages must not raise uncaught JavaScript errors');
+
+  await agentContext.close();
+  await managerContext.close();
+  console.log('PASS: Chromium manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task.');
+} catch (error) {
+  console.error('First-agency browser acceptance failed:', error);
+  if (localStdout) console.error('Local Admin stdout:', localStdout);
+  if (localStderr) console.error('Local Admin stderr:', localStderr);
+  throw error;
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  if (localChild && localChild.exitCode === null) {
+    localChild.kill('SIGTERM');
+    await Promise.race([
+      new Promise(resolve => localChild.once('exit', resolve)),
+      delay(3000)
+    ]);
+  }
+  await new Promise(resolve => upstream.close(resolve));
+}
