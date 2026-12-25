@@ -852,13 +852,16 @@ test('calendar attendance and attendee response are separate protected commands'
 });
 
 
-test('showing feedback routes require mutation integrity and named lead capability', async () => {
-  const agent = harness({ authorizeAction: async (_p, action, resource) => action === 'interaction.record_and_followup' && resource.resourceType === 'lead' && resource.resourceId === leadId });
+test('showing feedback reads require calendar.read and writes require mutation integrity plus lead capability', async () => {
+  const agent = harness({ authorizeAction: async (_p, action, resource) => action === 'calendar.read' || (action === 'interaction.record_and_followup' && resource?.resourceType === 'lead' && resource?.resourceId === leadId) });
   const eventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
   const propertyId = 'e8b0d1e2-1234-4234-9234-123456789abc';
   const list = await agent.handler({ method: 'GET', url: '/api/crm/calendar/events/' + eventId + '/property-feedback' });
   assert.equal(list.status, 200);
   assert.equal(agent.feedbackCalls[0][0], 'list');
+  const deniedList = harness({ authorizeAction: async () => false, showingFeedbackRepository: { async list() { throw new Error('denied_feedback_read_reached_repository'); } } });
+  assert.equal((await deniedList.handler({ method: 'GET', url: '/api/crm/calendar/events/' + eventId + '/property-feedback' })).status, 403);
+  assert.equal(deniedList.feedbackCalls.length, 0);
   const body = { reaction: 'interested', notes: 'Подходит', idempotencyKey: 'feedback-http-001' };
   const denied = harness({ authorizeAction: async () => false });
   assert.equal((await denied.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/calendar-events/' + eventId + '/properties/' + propertyId + '/feedback', body })).status, 403);
