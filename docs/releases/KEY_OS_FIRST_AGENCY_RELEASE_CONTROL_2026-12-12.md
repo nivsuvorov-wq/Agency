@@ -7371,3 +7371,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G297 exit result: FORMER_AGENT_LEAD_AND_TASK_READ_DENIED_404 / FORMER_AGENT_INTERACTION_WRITE_DENIED_404_WITH_VALID_CSRF / SUCCESSOR_ACCESS_AND_TASK_COMPLETION_PASS / REAL_CHROMIUM_POSTGRESQL16_ACCEPTANCE_PASS / BROAD_SUITE_3_JOBS_STILL_FAIL / PR219_DRAFT.**
+
+
+### G298 — assert zero PostgreSQL side effects for a denied former-agent interaction (2026-12-26)
+
+**Change — commit 94af69c431d80834beaaa0adb7d0258f13c66447**
+- Extended the isolated PostgreSQL 16 acceptance runner immediately after the real Chromium browser journey.
+- In addition to requiring HTTP 404 for the former agent's valid-CSRF interaction + follow-up attempt, the runner now queries the isolated schema and requires zero matching rows in key_interactions, key_tasks and key_audit_events for the denied command's idempotency key/task title.
+- This closes the evidence gap between an authorization response and proof that no business or audit writes occurred.
+- The check uses the exact browser test lead ID, the unique command key former-agent-after-reassignment, and the task title Former agent must not create follow-up. It does not change application code, HTTP/BFF routes, authorization policy, migrations or schema.
+- The SQL references were verified against active migration 003_crm_interactions_tasks.sql and 005_crm_audit_events.sql: interaction idempotency_key, task lead_id/title, and audit request_id are present.
+
+**Validation status**
+- CI run #51849614844 was created for exact commit 94af69c431d80834beaaa0adb7d0258f13c66447 and was QUEUED at last observation.
+- The preceding exact-SHA run #51848812243 already passed the real Chromium + Event Core HTTP + PostgreSQL 16 reassignment journey, including the 404 assertion; G298 adds the database no-side-effect assertion and remains unverified until the new run completes.
+- Keep PR #219 Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G298 exit result: FORMER_AGENT_INTERACTION_HTTP_DENIAL_PREVIOUSLY_ACCEPTED / POST_DENIAL_ZERO_INTERACTION_TASK_AUDIT_ASSERTIONS_ADDED / EXACT_SHA_CI_QUEUED / NO_RUNTIME_OR_SCHEMA_CHANGE / PR219_DRAFT.**
