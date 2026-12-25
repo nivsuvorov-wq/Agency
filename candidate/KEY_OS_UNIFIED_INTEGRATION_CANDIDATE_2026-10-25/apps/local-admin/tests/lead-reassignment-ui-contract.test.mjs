@@ -28,7 +28,6 @@ test('reassignment preview is fetched for one lead and discarded when its panel 
   assert.match(loader, /\/api\/crm\/leads\/.*\/assignment/);
   assert.match(loader, /crmState\.reassignment !== state/);
   assert.match(loader, /currentAssigneeId/);
-  assert.match(loader, /leadVersion/);
 });
 
 test('reassignment form requires a reason and an explicit active-agent choice for every open task', () => {
@@ -36,6 +35,7 @@ test('reassignment form requires a reason and an explicit active-agent choice fo
   assert.match(renderer, /targetAgents = crmState\.agents\.filter/);
   assert.match(renderer, /name="targetAgentId" required/);
   assert.match(renderer, /name="reason" required maxlength="1000"/);
+  assert.match(renderer, /preview\.leadVersion/);
   assert.match(renderer, /preview\.tasks/);
   assert.match(renderer, /name="taskRecipient_/);
   assert.match(renderer, /Выберите активного агента/);
