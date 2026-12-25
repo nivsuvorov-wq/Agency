@@ -5739,3 +5739,35 @@ The PR API's changed-file totals are base-relative and must not be read as candi
 **SYNC-02 status:** ACTIVE — entrypoint, BFF, HTTP, runtime composition, repository scopes and active migration contracts mapped. Remaining exit work is to reconcile the tests/acceptance matrix against these exact routes and identify untested or mismatched contracts without running restricted CI or database operations.
 
 **Next action:** compare the current-main Event Core and Local Admin test files for lead read, contact read, assignment, task read/status, interaction POST, Buyer Matching and catalog against the route/wiring matrix above; record authored-vs-wired-vs-executed status and concrete contract mismatches.
+
+
+### G238 — first-slice test and acceptance-contract reconciliation (2026-12-25)
+
+**Baseline**
+- Live `main` at start of this checkpoint: `303a41f779fedc6b8915104ebef5311b1dc0b8e0`; canonical RC blob before this update: `bedd58ab2645fc9688b8a0953ad07c9119c56911`.
+- Reviewed test source at the exact live-main tree. This was source inspection only: no Node test command, PostgreSQL, browser, GitHub Actions, workflow dispatch or deployment was run.
+- Test source presence is classified `AUTHORED_NOT_RUN`, not PASS.
+
+**Test coverage map**
+| Capability | Current-main test evidence | Coverage conclusion |
+|---|---|---|
+| Lead list/detail | `crm-http.test.mjs` passes trusted principal to scoped repositories; `lead-scope-repository.test.mjs` asserts agent SQL scope, manager-wide reads, unassigned leads, invalid roles and no cross-agent fallback | AUTHORED_NOT_RUN; repository scope covered; HTTP named read-action wiring is not asserted |
+| Contact detail | `crm-http.test.mjs` asserts HTTP contact detail delegates to scoped repository; `contact-scope-repository.test.mjs` checks assigned-lead SQL scope and rejects invalid/non-agent principals | AUTHORED_NOT_RUN; HTTP path exists, but Local Admin BFF test explicitly expects contact route to return 404, so browser reachability is intentionally absent |
+| Initial assignment / reassignment | `lead-assignment-repository.test.mjs` covers transaction support, manager policy, eligible agent, versioning, history/audit, task handoff, idempotency, rollback and stale state; `crm-http.test.mjs` covers preview/command mapping; `lead-list-request-sequence.test.mjs` contains a test expecting a `data-crm-reassign` UI handler | Backend AUTHORED_NOT_RUN. The UI test is inconsistent with live-main `public/app.js`: current source has only initial assignment `data-crm-assign`; it explicitly rejects already-assigned leads/tasks and has no `data-crm-reassign` handler. This is a concrete authored-test/source mismatch, not evidence that reassignment UI exists |
+| Task read/status | `task-scope-repository.test.mjs` covers executor-OR-current-lead-owner read predicate, separate assignee-only mutation, transition policy, version lock, audit and rollback; `crm-http.test.mjs` covers named status action and HTTP mapping | AUTHORED_NOT_RUN; repository and status-action contracts covered; no named read action currently exists or is asserted |
+| Interaction recording | `crm-repository.test.mjs` covers atomic interaction + next-task transaction, identity normalization, idempotency, relation integrity, audit verification and rollback; `crm-http.test.mjs` covers assigned-lead scope, trusted actor/contact, CSRF/action denial and hidden unassigned lead | AUTHORED_NOT_RUN; POST write path covered; no GET history endpoint or history test exists on main |
+| Buyer Matching | `buyer-matching-repository.test.mjs`, `crm-http.test.mjs`, and `event-core-auth-proxy.test.mjs` cover repository/HTTP/BFF reads, writes, named mutation actions, CSRF, role and bounded query handling | AUTHORED_NOT_RUN; route contract is represented; no live DB/browser acceptance |
+| Catalog | `real-estate-catalog-contract.test.mjs`, `real-estate-catalog-http.test.mjs`, `real-estate-catalog-repository.test.mjs`, and Local Admin BFF/catalogue integration tests cover role, action, query, CSRF, optimistic version and route forwarding | AUTHORED_NOT_RUN; route contract represented; no live DB/browser acceptance |
+
+**Concrete mismatches and gaps**
+1. **Stale reassignment UI test in main.** `local-admin/tests/lead-list-request-sequence.test.mjs` line 25 expects `data-crm-reassign`, a reassignment handler and independent task recipient choices. Current-main `public/app.js` contains only initial-assignment `data-crm-assign`; its handler refuses any lead that already has an assignee or open tasks. The feature is present in candidate PR #216, not current main. The test should be moved/rewritten as a candidate-specific test or the feature should be implemented; do not make main falsely pass by weakening the assertion.
+2. **Contact HTTP/BFF reachability split.** Event Core HTTP and contact repository support scoped contact detail, but Local Admin BFF test `event-core-auth-proxy.test.mjs` explicitly expects `GET /api/crm/contacts` to return 404. There is no current UI caller. Keep classified as HTTP_ONLY until product scope explicitly requires browser contact detail and a minimal safe route/UI contract is approved.
+3. **Lead read named-action gap not tested.** The current HTTP test harness omits `authorizeAction` by default and the lead list/detail test only asserts repository delegation with trusted principal. It does not assert `lead.read.assigned` / `lead.read.agency`. SQL scope tests provide defense-in-depth but do not close the action-layer wiring gap recorded in G237.
+4. **Task read named-action gap not tested.** Repository tests strongly assert SQL visibility scope, but no HTTP test requires a named `task.read.visible` action. Current policy does not declare this action.
+5. **Interaction history is not a tested main capability.** Current CRM repository and UI tests cover POST write/follow-up, not a read timeline from persisted interaction rows. #215 remains a candidate for this capability.
+6. **Execution/acceptance evidence absent from this pass.** All source test files above are `AUTHORED_NOT_RUN`. PostgreSQL assertion scripts and browser/static contracts are not execution evidence. PR #216's prior CI failure remains a separate known failure record (79 passed / 64 failed / 2 skipped); no fresh base-main comparison or rerun is authorized here.
+
+**SYNC-02 status:** ACTIVE — architecture wiring and source-test contract map now exist. It is not complete because action-layer read policy gaps, contact exposure scope, and stale reassignment test ownership require an explicit disposition. No product code or tests were changed in this checkpoint.
+
+**Current active item remains SYNC-02.**
+**Next action:** inspect Gate A Acceptance Matrix and Product Guardrails / Decision Register for owner-approved scope of contact detail, lead/task read action policy, interaction history and manager reassignment; reconcile the stale reassignment test against that authority, then update only the canonical matrix and RC. Do not infer new product policy from test expectations.
