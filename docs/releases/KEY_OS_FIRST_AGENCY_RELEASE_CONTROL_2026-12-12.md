@@ -5852,7 +5852,7 @@ This map distinguishes source presence from runtime wiring. Deal/finance, job qu
 3. Deal and finance repositories consume 011/012 schema but are outside the current first-slice runtime composition; their independent runtime/API acceptance remains unproven.
 4. MFA schema and repository source exist, but login runtime explicitly defers MFA; do not activate MFA as a consequence of schema presence.
 5. The AP-01 presented shortlist transition is correctly guarded by an optional schema probe and a held-showing query; this dependency remains unavailable until the complete AP-01 sequence is separately accepted.
-6.. All tests and PostgreSQL assertion files inspected remain AUTHORED_NOT_RUN. No PostgreSQL connection, schema introspection, migration execution, Actions, runtime or browser test occurred. Actual database migration history remains UNKNOWN_NOT_VERIFIED.
+6. All tests and PostgreSQL assertion files inspected remain AUTHORED_NOT_RUN. No PostgreSQL connection, schema introspection, migration execution, Actions, runtime or browser test occurred. Actual database migration history remains UNKNOWN_NOT_VERIFIED.
 
 **SYNC-03 status:** ACTIVE — active 001–025, principal first-slice consumers, dormant/out-of-slice repositories, and AP-01 canonical-vs-donor numbering are mapped. No SQL, manifest, source, branch or PR was changed.
 
