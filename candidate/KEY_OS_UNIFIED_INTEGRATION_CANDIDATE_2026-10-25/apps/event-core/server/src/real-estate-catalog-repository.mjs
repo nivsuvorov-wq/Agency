@@ -146,7 +146,7 @@ export function createRealEstateCatalogRepository(pool){
       if(query.trim()){
         values.push('%'+query.trim()+'%');
         const p='$'+values.length;
-        where.push(kind==='developers'?'name ILIKE '+p:kind==='projects'?'(name ILIKE '+p+' OR city ILIKE '+p+')':'(unit_number ILIKE '+p+' OR building ILIKE '+p+' OR section ILIKE '+p+')');
+        where.push(kind==='developers'?'name ILIKE '+p:kind==='projects'?'(name ILIKE '+p+' OR city ILIKE '+p+')':'(unit_number ILIKE '+p+' OR building ILIKE '+p+' OR section ILIKE '+p+' OR EXISTS (SELECT 1 FROM key_projects kp WHERE kp.id=key_properties.project_id AND kp.name ILIKE '+p+'))');
       }
       if(projectId!==null){
         if(kind!=='properties'||!UUID.test(projectId))throw invalid('invalid_project_id');
