@@ -8041,3 +8041,19 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G324 exit result: STALE_LEGACY_UI_ASSERTIONS_RESCOPED_TO_FIRST_SLICE / TEST_RETAINED_AND_EXECUTED / BACKEND_ANALYTICS_REPOSITORY_PRESERVED / CI_REVERIFICATION_PENDING / PR219_DRAFT.**
+
+
+### G325 — verification of G324 repair and broader CI findings (2026-12-26)
+
+- The corrected marketing UI contract test passed in the full source-tree workflow on Node 22.23.4, 24 and 26. The replacement assertions ran normally; no skip/filter was added.
+- Focused agent-provisioning tests passed on Node 22.23.4, 24 and 26.
+- Native Argon2id runtime tests passed on Node 22.23.4, 24 and 26.
+- Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26.
+- Local Admin PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26.
+- Opaque session resolver unit/PostgreSQL checks passed on Node 22.23.4, 24 and 26.
+- First-agency CRM UI/BFF contract acceptance and Chromium browser acceptance passed.
+- The full source-tree jobs still fail on all three Node matrix entries. They reveal a larger candidate-suite consistency problem beyond G324: Event Core tests reference migration files absent at the expected active `server/sql/` paths (for example 058 and 074), while a number of source/UI contracts still expect legacy finance, calendar, catalogue, object-workspace and other screens not present in the current first-slice Local Admin UI. These failures are not suppressed or reclassified as passes.
+- Employee credential lifecycle + real PostgreSQL browser acceptance is still running at this checkpoint; its result is not yet known.
+- Therefore G324 is verified as fixed, but the complete source-tree test suite is **NOT GREEN** and release readiness remains blocked. No tests were removed, skipped, weakened or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged.
+
+**G325 exit result: G324_MARKETING_CONTRACT_PASS_NODE22_24_26 / PROVISIONING_FOCUSED_PASS_NODE22_24_26 / POSTGRES_ACCEPTANCE_PASS_NODE22_24_26 / ARGON2_RUNTIME_PASS_NODE22_24_26 / FULL_SOURCE_TREE_SUITE_STILL_FAILING / EMPLOYEE_CREDENTIAL_BROWSER_ACCEPTANCE_PENDING / PR219_DRAFT.**
