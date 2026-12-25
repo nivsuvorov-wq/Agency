@@ -962,7 +962,7 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Follow docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md §G250: SYNC-07 synchronization exit review. Release Control is the sole work order.",
+    "Follow docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md §G252: SYNC-07 synchronization exit review. Release Control is the sole work order.",
     "Recheck the live main SHA, canonical documents, branch/PR census and unresolved blocker register against the G235 exit criteria. Reconcile stale manifest/inventory pointers; confirm one coherent current-main state and exactly one next product/release decision.",
     "Do not run tests, GitHub Actions, package installation, runtime, browser, PostgreSQL, migration execution, S3, ClamAV, production access, deployment or destructive cleanup without separate explicit owner authorization."
   ],
