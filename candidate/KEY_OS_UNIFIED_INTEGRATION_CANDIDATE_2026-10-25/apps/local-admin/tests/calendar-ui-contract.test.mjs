@@ -4,6 +4,15 @@ import { readFile } from 'node:fs/promises';
 
 const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 
+test('AP-01 calendar UI stays hidden until its deferred schema is explicitly enabled', () => {
+  assert.match(app, /const AP01_CALENDAR_ENABLED = false;/);
+  assert.match(app, /AP01_CALENDAR_ENABLED\?'<button type="button" data-crm-view="calendar"/);
+  assert.match(app, /AP01_CALENDAR_ENABLED\?'<button type="button" class="outline-button" data-bm-showing=/);
+  assert.match(app, /async function loadCalendarEvents\(\)\{\s*if \(!AP01_CALENDAR_ENABLED\) return;/);
+  assert.match(app, /async function loadShowingFeedback\(eventId\)\{\s*if \(!AP01_CALENDAR_ENABLED\) return;/);
+  assert.match(app, /scheduleBuyerShowing&&AP01_CALENDAR_ENABLED/);
+});
+
 test('calendar is a separate CRM workspace view and does not block lead workspace loading', () => {
   assert.match(app, /data-crm-view="calendar"/);
   assert.match(app, /crmState\.view === 'calendar'/);
