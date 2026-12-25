@@ -7930,3 +7930,22 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G318 exit result: D03_BOOTSTRAP_MODEL_SELECTED_TEMPORARY_PASSWORD / ADMINISTRATOR_HANDOFF / FORCED_PASSWORD_CHANGE_BEFORE_FULL_SESSION / ADMIN_ONLY_PROVISIONING / NO_CODE_CHANGE_YET / PR219_DRAFT.**
+
+
+### G319 — classify broad Local Admin source-contract failures against the active first-agency UI (2026-12-26)
+
+**Exact evidence**
+- Reviewed source-integrity/unit/build jobs 160314261494 and 160314261643 for PR #219 head 30b61b0c5294429ebdc2922a91b9b7db78bc296c. Both report the same Local Admin failure family; this is not a transient Node-version-specific failure.
+- The active candidate file apps/local-admin/public/app.js contains the compact first-agency UI/BFF client: lead workspace, assignment, tasks, buyer matching and real-estate catalog. It does not define the legacy finance workspace, calendar/showing editor, generic object-view/page-layout editors, related-lead navigation or marketing attribution UI asserted by the broad source-contract tests.
+- Concrete failures include loadMoreCrmFinance, loadCrmFinanceOverview, refreshCrmFinanceAfterMutation, openCrmRelatedLead, openShowingEditModal, saveCrmObjectView, loadCrmObjectRecord, finance account/transfer UI markers, and marketing UTM/campaign attribution markers. The test helper reads ../public/app.js directly and fails because those legacy symbols are absent from the current compact UI.
+- The showing-editor test also targets a modal/picker surface absent from the active first-agency UI. This does not establish a regression in the current lead/assignment/task/catalog UI.
+- These assertions are not Gate A requirements for the approved 10-agent MVP. Restoring dormant finance/calendar/marketing/generic-admin surfaces solely to satisfy these tests would widen product scope and create unapproved routes/UI.
+
+**Disposition**
+- Classify this bounded failure family as legacy UI source-contract drift against the current first-agency client, not as evidence of a defect in the active first-agency vertical slice.
+- Keep all tests visible and unchanged. Do not delete, skip, weaken, quarantine, or rewrite assertions to force green CI. Do not restore legacy UI or add dormant routes as a workaround.
+- Continue to require the focused first-agency CRM UI/BFF, Chromium, PostgreSQL and provisioning/credential acceptance gates. Broad Local Admin suite remains red and must not be reported as passing.
+- This classification does not cover the remaining Local Admin failures outside the identified legacy finance/calendar/object-view/marketing family; those require separate evidence and must not be blanket-classified.
+- No application code, route, permission, migration, test or dependency changed in G319. PR #219 remains Draft/Open/Unmerged; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G319 exit result: LEGACY_LOCAL_ADMIN_UI_CONTRACT_DRIFT_CONFIRMED / ACTIVE_FIRST_AGENCY_UI_SCOPE_DISTINGUISHED / NO_TESTS_CHANGED / BROAD_LOCAL_ADMIN_SUITE_STILL_RED / PR219_DRAFT.**
