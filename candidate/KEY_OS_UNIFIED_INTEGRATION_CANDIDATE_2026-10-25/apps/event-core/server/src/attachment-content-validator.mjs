@@ -185,12 +185,14 @@ export function validateAttachmentContent({ bytes, filename, declaredMediaType }
   const actual = detectMime(bytes);
   let normalized = actual;
 
-  if (actual === 'application/zip' && extension === '.docx') {
+  const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const xlsxType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (extension === '.docx' && declaredMediaType === docxType) {
     parseOoxml(bytes, 'docx');
-    normalized = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-  } else if (actual === 'application/zip' && extension === '.xlsx') {
+    normalized = docxType;
+  } else if (extension === '.xlsx' && declaredMediaType === xlsxType) {
     parseOoxml(bytes, 'xlsx');
-    normalized = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    normalized = xlsxType;
   }
 
   if (normalized !== declaredMediaType || EXTENSIONS.get(extension) !== normalized ||
