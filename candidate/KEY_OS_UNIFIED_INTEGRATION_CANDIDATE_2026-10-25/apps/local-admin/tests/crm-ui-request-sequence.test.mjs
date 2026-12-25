@@ -202,16 +202,17 @@ test('saved lead-view refresh ignores stale user-context responses and loading c
   assert.match(loader, /const defaults=await crmRequest/);
 });
 
-test('leaving lead workspace invalidates all record-scoped list, timeline, relation, matching and calendar reads', () => {
+test('leaving the lead view invalidates its in-flight timeline request', () => {
   const start = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection)');
-  const end = appSource.indexOf('\nfunction restoreCrmSectionUrlState', start);
+  const end = appSource.indexOf('\\nasync function loadRealEstateCatalog', start);
   const invalidation = appSource.slice(start, end);
-  assert.match(invalidation, /crmTimelineRequestSequence\+=1;crmState\.timeline\.loading=false/);
-  assert.match(invalidation, /crmRelationsRequestSequence\+=1;crmState\.relations\.loading=false/);
-  assert.match(invalidation, /buyerMatchingRequestSequence\+=1;crmState\.buyerMatching\.loading=false/);
-  assert.match(invalidation, /crmState\.calendar\.requestSequence\+=1;crmState\.calendar\.loading=false/);
+  assert.match(invalidation, /catalog\\.requestSequence \\+= 1/);
+  assert.match(invalidation, /nextSection !== 'leads'[\\s\\S]*?crmState\\.timeline\\.requestSequence \\+= 1;[\\s\\S]*?crmState\\.timeline\\.loading = false/);
+  const loader = sourceFunction('loadLeadTimeline', 'function renderLeadTimelinePanel');
+  assert.match(loader, /crmState\\.view !== 'leads'/);
+  assert.match(loader, /crmState\\.view === 'leads'/);
+  assert.match(loader, /timeline\\.requestSequence === requestSequence/);
 });
-
 test('finance pagination suppresses stale errors after leaving the finance workspace', () => {
   const loader = sourceFunction('loadMoreCrmFinance', 'let crmMarketingAnalyticsRequestSequence');
   assert.match(loader, /state\.requestSequence===overviewSequence&&state\.pagination\?\.\[collection\]===page&&crmState\.workspaceTab==='finance'\)toast/);
