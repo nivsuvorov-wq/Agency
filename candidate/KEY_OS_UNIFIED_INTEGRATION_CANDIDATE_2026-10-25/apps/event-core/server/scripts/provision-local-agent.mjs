@@ -103,7 +103,7 @@ async function authenticateManager(pool, argon2, username, password) {
     [username]
   );
   const row = result.rows[0];
-  if (!row || !isManager({ active: row.active === true, role: row.role }) ||
+  if (!row || row.active !== true || !isManager({ role: row.role }) ||
       typeof row.password_hash !== 'string') {
     throw new Error('manager_authentication_rejected');
   }
