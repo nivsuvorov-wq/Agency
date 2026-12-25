@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', leadPagination: { before: null, hasMore: false, loading: false, error: '', requestSequence: 0 }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -402,7 +402,10 @@ function renderCrmWorkspace() {
     '<div class="crm-layout"><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
     crmState.leads.length + ' загружено</span></div>' + createForm + '<label class="crm-search"><span>Поиск по интересу или источнику</span><input id="crmLeadSearch" type="search" placeholder="Начните вводить…"></label>' +
     '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') +
-    '</div><p class="crm-hint">Доступ к записям ограничивается Event Core на стороне PostgreSQL, а не фильтром интерфейса.</p></section>' +
+    '</div>' +
+    (crmState.leadPagination.hasMore ? '<button type="button" class="outline-button" data-crm-load-more-leads ' + (crmState.leadPagination.loading ? 'disabled' : '') + '>' + (crmState.leadPagination.loading ? 'Загружаем…' : 'Загрузить ещё лиды') + '</button>' : '') +
+    (crmState.leadPagination.error ? '<p class="crm-form-error" role="alert">' + esc(crmState.leadPagination.error) + '</p>' : '') +
+    '<p class="crm-hint">Доступ к записям ограничивается Event Core на стороне PostgreSQL, а не фильтром интерфейса.</p></section>' +
     '<div class="crm-side">' + detail + tasks + '</div></div>') +
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
@@ -449,6 +452,8 @@ function catalogFields(kind,item={}){
   return fields.join('');
 }
 function invalidateCrmWorkspaceReadRequests(nextSection) {
+  crmState.leadPagination.requestSequence += 1;
+  crmState.leadPagination.loading = false;
   const catalog = crmState.catalog;
   catalog.requestSequence += 1;
   catalog.loading = false;
@@ -535,8 +540,35 @@ function catalogFormPayload(form,update=false){
   if(update)payload.expectedVersion=Number(form.dataset.version);
   return payload;
 }
+async function loadMoreCrmLeads() {
+  const pagination = crmState.leadPagination;
+  if (pagination.loading || !pagination.hasMore || !pagination.before || crmState.view !== 'leads') return;
+  const request = Object.freeze({ sequence: ++pagination.requestSequence, before: pagination.before, userId: crmState.user?.id, role: crmState.user?.role });
+  pagination.loading = true; pagination.error = '';
+  renderCrmWorkspace();
+  const isCurrentLoad = () => pagination.requestSequence === request.sequence && crmState.view === 'leads' && crmState.user?.id === request.userId && crmState.user?.role === request.role;
+  try {
+    const params = new URLSearchParams({ limit: '50', before: request.before });
+    const result = await crmRequest('/api/crm/leads?' + params.toString());
+    if (!isCurrentLoad()) return;
+    const items = Array.isArray(result.items) ? result.items : [];
+    const knownIds = new Set(crmState.leads.map(item => item.lead_id));
+    crmState.leads = [...crmState.leads, ...items.filter(item => !knownIds.has(item.lead_id))];
+    const lastLead = items.at(-1);
+    if (lastLead) pagination.before = `${lastLead.received_at}|${lastLead.lead_id}`;
+    pagination.hasMore = items.length === 50;
+  } catch (error) {
+    if (isCurrentLoad()) pagination.error = error.message;
+  } finally {
+    if (isCurrentLoad()) { pagination.loading = false; renderCrmWorkspace(); }
+  }
+}
+
 async function loadCrmWorkspace() {
   if (crmState.loading) return;
+  const pagination = crmState.leadPagination;
+  pagination.requestSequence += 1;
+  pagination.before = null; pagination.hasMore = false; pagination.loading = false; pagination.error = '';
   crmState.loading = true; crmState.error = '';
   try {
     const identity = await crmRequest('/api/crm/me');
@@ -546,6 +578,9 @@ async function loadCrmWorkspace() {
     } else {
       const leads = await crmRequest('/api/crm/leads?limit=50');
       crmState.leads = Array.isArray(leads.items) ? leads.items : [];
+      const lastLead = crmState.leads.at(-1);
+      pagination.before = lastLead ? `${lastLead.received_at}|${lastLead.lead_id}` : null;
+      pagination.hasMore = crmState.leads.length === 50;
       if (crmState.user.role === 'manager') {
         const agents = await crmRequest('/api/crm/agents?limit=100');
         crmState.agents = Array.isArray(agents.items) ? agents.items : [];
@@ -567,6 +602,8 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
+  const loadMoreButton = event.target.closest('[data-crm-load-more-leads]');
+  if (loadMoreButton) { loadMoreCrmLeads(); return; }
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
     const nextView=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
