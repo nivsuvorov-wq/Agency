@@ -8,7 +8,9 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/agents$/, methods: new Set(['GET']), query: new Set(['limit']) },
   { pattern: /^\/api\/crm\/leads$/, methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/status-transitions
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/status-transitions(?![\\s\\S])'), methods: new Set(['POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/timeline(?![\\s\\S])'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment(?![\\s\\S])'), methods: new Set(['GET', 'POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
