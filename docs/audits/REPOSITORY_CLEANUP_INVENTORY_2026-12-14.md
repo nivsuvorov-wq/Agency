@@ -10899,3 +10899,13 @@ Tree reconciliation:
 The main Source Manifest and Implementation Catalog inventory snapshot were refreshed to 2026-12-25: 918 tracked files / 253 docs. Release Control G227 records the operation. The existing PR #213 branch was then synchronized against the refreshed main tree. Final comparison: 40 ahead / 0 behind / 57 changed paths; merge base `4fdd07512b413cf213822c26e5582b4e6ae013b0`. PR remains Draft/open/unmerged.
 
 Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 migration registration/execution. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed.
+
+
+## 13.1G230 — canonical source snapshot synchronization (2026-12-25)
+
+- Current main tree baseline examined: `2d22d148842ffa9f86fa688593b2339d0bc7a018`; recursive tree: 918 blobs, not truncated; `docs/`: 253 files.
+- Compare from the previous manifest snapshot `d6e221d95d0f0259f3b806511582cde7df32eb9b`: 14 commits ahead, 0 behind, 7 changed paths. The 7 paths are 6 documentation files and `CHANGELOG.md`; no application-source, SQL, workflow or runtime configuration paths changed.
+- Refreshed Source Manifest snapshot fields to the examined main baseline (manifest commit `54c5a1a9e5527d0bc816379462cb7c00bb8bc36a`) and Implementation Catalog snapshot reference (commit `be1410695b0c15f3d56efd737951fec692b48313`). Counts remain 918 tracked files / 253 docs; active Event Core migration manifest remains 001–025.
+- Release Control G230 records the exact baseline, changes and acceptance boundary.
+- Disposition: KEEP current architecture and specialist documents as historical/reference evidence unless a concrete current-main contradiction is found. Continue semantic review; do not bulk-rewrite dated evidence.
+- No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. No PR merge, branch/ref deletion or migration activation.
