@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appSource = await readFile(resolve(here, '../public/app.js'), 'utf8');
+const proxySource = await readFile(resolve(here, '../src/event-core-auth-proxy.mjs'), 'utf8');
 
 function sourceFunction(name, nextName) {
   const start = appSource.indexOf('async function ' + name + '(');
