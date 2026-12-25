@@ -5452,3 +5452,12 @@ Backend route gating alone left the Local Admin UI showing a Calendar tab and a 
 PR #213 head `93a4a5eea480e6a550d2fe3a902d85e5e4a9e9e0`; open Draft/unmerged/not mergeable. Current main→candidate compare 37 ahead / 88 behind / 60 paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
 
 Release boundary unchanged: AP-01 SQL remains deferred/unregistered and no SQL/DB/runtime acceptance has occurred.
+### G225 — repair duplicated Local Admin auth-proxy module (2026-12-25)
+
+Path-level review of the #213 Local Admin BFF found `event-core-auth-proxy.mjs` had grown to 495 lines by three concatenated copies: duplicate `configurationUrl`, `resolveCrmRoute` and exported `createEventCoreAuthProxy` declarations plus a stray fragment from the CRM route array after the first function body. This was a syntax-breaking donor artifact.
+
+Repaired the candidate file to one canonical 179-line module: one CRM route allowlist (including calendar, feedback and Buyer Matching routes), one set of helper functions and one exported proxy factory. The ordinary proxy still uses the explicit allowlist, loopback upstream, exact configured HTTPS Origin, cookie/CSRF forwarding, body/response limits and no-store behavior. Calendar routes remain blocked downstream by the default-off backend and UI feature gates.
+
+Commit: `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`. Static structure check: 179 lines, one `CRM_ROUTES`, one `createEventCoreAuthProxy`, calendar and feedback routes present. Tests not run.
+
+PR #213 head `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; OPEN/DRAFT/UNMERGED/mergeable=false; main→candidate 38 ahead / 90 behind / 60 paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
