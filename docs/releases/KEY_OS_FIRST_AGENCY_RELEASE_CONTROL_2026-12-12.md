@@ -4972,3 +4972,10 @@ The G200 OPEN REVIEW is now resolved at static contract level after inspecting t
 **Fresh candidate status after G200:** #213 remains Draft/open/unmerged and not mergeable. Live comparison is 24 ahead / 25 behind / 60 changed paths, status `diverged`, merge base 500890f642fe61dcf0f7a8f03a7862667e58911a. The one additional main-only commit since G200 is the G200 documentation checkpoint itself; this is expected while Release Control continues to be maintained on main. Candidate head remains 41c42ae3c2540ecc07b880fadc35ead6fea79de6; recorded PR base SHA remains stale.
 
 No source files or branch refs changed in G201. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run.
+### G202 — backup branch ancestry audit (2026-12-25)
+
+All 22 live `backup/*` refs were fetched with their exact head SHAs and compared to `main`. Every one is a strict ancestor of current `main` (`ahead_by=0`, `behind_by>0`, `changed_paths=0`, merge base equals the backup head). Thus no backup branch contains unique commits or a tree delta absent from main. One duplicate pointer was found: `backup/post-auth-foundation-integration-2026-12-13` and `backup/pre-crm-runtime-integration-2026-12-13` both point to `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`. The oldest/most divergent pointer is `backup/pre-integration-docs-branch-2026-12-13`, still an ancestor of main.
+
+Disposition: **HISTORICAL CHECKPOINT / NO UNIQUE SOURCE DELTA / PRESERVE FOR NOW**. These refs do not need merging or source reconciliation. Since the GitHub connector exposes no dedicated delete-branch operation in this session, no branch deletion was attempted. If a later cleanup pass removes redundant refs, retain at least one clearly named checkpoint for each meaningful milestone; commit history remains reachable through main.
+
+Next active family: inspect non-backup branches with no current PR association, first `nivsuvorov-wq-patch-*`, `spike/*`, `test/*`, and remaining `docs/*`/`fix/*` candidates. Compare exact heads to main and then inspect unique paths before disposition. Do not infer branch safety from age or prefix.
