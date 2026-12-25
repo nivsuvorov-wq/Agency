@@ -176,7 +176,7 @@ try {
   const followUpTask = agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
   await followUpTask.waitFor({ state: 'visible' });
 
-  const taskId = await followUpTask.locator('[data-task-id]').getAttribute('data-task-id');
+  const taskId = await followUpTask.locator('[data-crm-task-status]').first().getAttribute('data-task-id');
   assert.ok(taskId, 'open follow-up task must expose its stable task ID to the authorized agent');
 
   // Manager reassigns the lead and explicitly hands the open task to another active agent.
