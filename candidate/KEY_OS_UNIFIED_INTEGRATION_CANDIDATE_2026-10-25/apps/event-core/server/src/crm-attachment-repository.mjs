@@ -38,10 +38,14 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid)";
   else if(parentType==='deal')sql=principal.role==='manager'
    ? "SELECT d.id FROM key_deals d WHERE d.id=$1::uuid"
-   : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid";
+   : write
+    ? "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid"
+    : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND (l.responsible_user_id=$2::uuid OR d.booking_agent_id=$2::uuid)";
   else {
    if(write&&principal.role!=='manager')throw denied();
-   sql="SELECT p.id FROM key_properties p WHERE p.id=$1::uuid";
+   sql=principal.role==='manager'
+    ? "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid"
+    : "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid AND (EXISTS(SELECT 1 FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.property_ref=p.id::text AND l.responsible_user_id=$2::uuid) OR EXISTS(SELECT 1 FROM key_calendar_event_properties ep JOIN key_calendar_events e ON e.id=ep.event_id JOIN key_calendar_event_attendees a ON a.event_id=e.id WHERE ep.property_id=p.id AND e.event_purpose='showing' AND e.status IN ('scheduled','completed') AND e.responsible_agent_id=$2::uuid AND a.user_id=$2::uuid))";
   }
   const result=await client.query(sql,values);
   if(!result.rowCount)throw notFound();
