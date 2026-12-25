@@ -968,3 +968,11 @@ Static comparison of core source and active schema:
 - OPEN: task projection field-level consumer review; manager read vs agent-only feedback write policy review.
 
 No source/branch changes; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
+
+## 13.1G220 — close projection/role reviews and repair attachment scope (2026-12-25)
+
+- Task projection review closed: Local Admin CRM task UI consumes `id/title/status/priority/due_at`; candidate task repository returns exactly these fields.
+- Manager showing-feedback read review closed: manager may read agency-wide and UI is read-only; agent may read own assigned events and remains sole feedback author. HTTP write additionally requires mutation verification and `interaction.record_and_followup`.
+- Found invalid `key_deals.property_id` references in candidate attachment property-parent authorization; migration 011 does not define the column and no migration adds it. Replaced with active buyer shortlist (`key_buyer_requirements` + `key_buyer_shortlist_items`, active requirement and proposed/presented/interested status) OR assigned showing link. Manager read remains agency-wide; agent property writes denied. Updated test fixture/assertions. Commits: `23f4a601`, `3efbd6a`, `a1e5c99`, `b45a046`, `a114303`.
+- Tests not run. Candidate #213 now head `a114303d3f1ee93fb9ba20d46fef7fa33faa164b`; compare main→candidate 29 ahead/80 behind/60 paths, merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`; still open Draft/unmerged/mergeable=false.
+- OPEN release gate: runtime composes calendar and feedback repositories although their 029/032/033/035 SQL remains deferred; prove routes cannot execute until approved schema activation or add an explicit feature gate.
