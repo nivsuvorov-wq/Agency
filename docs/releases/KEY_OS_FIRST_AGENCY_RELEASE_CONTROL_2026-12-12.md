@@ -5512,3 +5512,15 @@ G200–G225 have completed branch census, donor disposition and initial static r
 | Boundaries | No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data acceptance. No migration activation, branch deletion or PR merge. |
 | Next | Continue §3C semantic inventory from G85: review remaining specialist docs/configuration against actual source, imports, routes and runtime wiring; update only proven contradictions. Keep PR #213 Draft pending independent acceptance. |
 
+
+
+### G232 — implementation-catalog inventory count correction (2026-12-25)
+
+| Field | Current record |
+|---|---|
+| State | DONE — one stale inventory count in the canonical implementation catalog corrected. |
+| Evidence | Source Manifest at snapshot `c151e9a8661bbc8a24cd621efba2b1a18184443f`: 918 tracked files / 253 docs; recursive tree complete. Main after that snapshot has only documentation/control commits. |
+| Finding | Catalog §“Refreshed inventory counts” still claimed 917 tracked files / 252 docs and cited the older `97e4b8e...` snapshot. This contradicted the manifest and later repository inventory. |
+| Change | Updated catalog to 918 / 253 and explicitly labeled `c151e9a...` as the dated repository inventory snapshot; noted later main commits are documentation-only. Historical 917/252 snapshots elsewhere remain unchanged and dated as historical evidence. |
+| Verification boundary | Catalog now agrees with the Source Manifest counts; no source files, application behavior or migration state changed. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance. |
+| Next | Continue semantic inventory of specialist documents and configuration surfaces. Keep PR #213 Draft; synchronize its branch after the current control-document checkpoint. |
