@@ -914,3 +914,14 @@ Compared all 19 `feature/*` refs against main:
 - Six divergent donors: developer handoff v1 (6/6; migration 061); workflow execution steps 16/6, v2 16/6, v3 14/6, persistence 21/6, rebased persistence 4/4 (migrations 044/045, repository/tests and acceptance). Keep as future-scope provenance; no SQL/workflow activation or merge.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
+
+## 13.1G216 — finance/* branch-family audit (2026-12-25)
+
+Compared all 20 `finance/*` refs against main:
+
+- CFO Cockpit feature slices: main kernel/view-model/register panel are newer; adapters in the register-integrity branch are blob-identical to main. No source replacement.
+- Expense ledger and kernel agent-isolation branches 10/4 each; movement evidence 1/1; no-data states 3/3; period completeness 2/2; adapter contract 19/6; register snapshot 11/8: historical CFO feature donors. No CI activation or snapshot-as-fact import.
+- Minimum deal/cash register docs 3/3 and rebased 4/3: current main docs remain authoritative.
+- RUB decimal contract is an ancestor with zero tree delta.
+
+No refs/source changed; no tests/Actions/DB/runtime acceptance.
