@@ -8057,3 +8057,22 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Therefore G324 is verified as fixed, but the complete source-tree test suite is **NOT GREEN** and release readiness remains blocked. No tests were removed, skipped, weakened or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged.
 
 **G325 exit result: G324_MARKETING_CONTRACT_PASS_NODE22_24_26 / PROVISIONING_FOCUSED_PASS_NODE22_24_26 / POSTGRES_ACCEPTANCE_PASS_NODE22_24_26 / ARGON2_RUNTIME_PASS_NODE22_24_26 / FULL_SOURCE_TREE_SUITE_STILL_FAILING / EMPLOYEE_CREDENTIAL_BROWSER_ACCEPTANCE_PENDING / PR219_DRAFT.**
+
+
+### G326 — employee provisioning PostgreSQL + Chromium acceptance passes after test-contract repair (2026-12-26)
+
+- The previous acceptance attempt exposed that its PTY driver still sent the retired manager/permanent-password prompt sequence. Updated the test harness to exercise the approved administrator-only CLI and capture the one-time temporary activation secret without writing it to CI logs.
+- The acceptance now activates each provisioned agent through the public credential-completion handler using an employee-chosen permanent password. It verifies that a rejected password-policy attempt does not consume the activation token, a valid retry succeeds, and replay after successful activation is rejected.
+- The replay assertion is intentionally performed once in the shared test client window. The production login/credential rate-limit configuration was not changed or relaxed.
+- GitHub Actions run `51857971399`, employee credential lifecycle and PostgreSQL browser job `160326015643`: **SUCCESS**. Logs explicitly confirm:
+  - credential lifecycle, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding;
+  - Chromium manager-to-agent journey against the real Event Core HTTP server and isolated PostgreSQL 16 schema;
+  - former-assignee interaction denial produced no interaction, task or audit rows;
+  - ten agents provisioned through the admin-only CLI and activated through the employee-owned first-password flow;
+  - agent login, server session, principal resolution, CSRF, manager assignment, assigned-agent visibility, interaction and self-assigned follow-up task;
+  - password-policy fail-closed retry and no secret disclosure.
+- In the same run, focused provisioning tests passed on Node 22.23.4, 24 and 26; Event Core and Local Admin PostgreSQL 16 acceptance passed on all three; opaque-session PostgreSQL/unit checks and native Argon2id checks passed on all three; first-agency UI/BFF contracts and Chromium browser acceptance passed.
+- The full source-integrity/unit/build matrix remains **FAILED** on Node 22.23.4, 24 and 26. The remaining failures are in broad legacy Event Core/Local Admin unit and source-contract suites (including deferred finance, page-layout, object-workspace and other legacy UI contracts, plus Event Core missing/obsolete migration-path expectations). These are not treated as passing and are not suppressed, skipped, weakened or quarantined. Continue resolving the remaining suite against the approved first-slice scope without restoring deferred runtime surfaces merely to satisfy stale assertions.
+- PR #219 head: `db22f3a192fd578b0cdd91cda71c73becd77880b`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G326 exit result: ADMIN_ONLY_PROVISIONING_CLI_PASS / TEMP_TOKEN_ACTIVATION_AND_RETRY_PASS / TOKEN_REPLAY_DENIED / 10_AGENT_POSTGRES_BROWSER_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_UNIT_CONTRACT_MATRIX_STILL_FAILED / PR219_DRAFT.**
