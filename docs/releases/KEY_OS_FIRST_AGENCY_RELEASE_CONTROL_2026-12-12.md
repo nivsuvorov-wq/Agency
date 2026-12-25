@@ -5483,3 +5483,17 @@ G200–G225 have completed branch census, donor disposition and initial static r
 | Blockers / decisions | Preserve PR #213 as Draft. Do not merge or activate AP-01 migrations. No GitHub Actions, unit tests, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. The Finance Accounts/Transfers audit remains a separate deferred donor review and is not activated by this tree reconciliation. |
 | Next action | Resume §3C repository-wide file/document/configuration inventory from the existing G85 checkpoint: reconcile remaining architecture/audit documents and repository configuration against current-main source, imports, routes, manifest and runtime composition; correct stale claims without restarting the completed PR #151 or branch streams. PR #213 remains Draft until its review and acceptance gates are satisfied. |
 | Explicitly not authorized | No destructive ref/file cleanup, migration registration or execution, production data access, runtime/deployment or merge. |
+
+
+### G230 — source-manifest and implementation-catalog baseline synchronization (2026-12-25)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — continue the repository-wide semantic file/document/configuration inventory from G85; no restart of completed PR #151 or branch streams. |
+| State | DONE — canonical source snapshot references synchronized. |
+| Verified tree | Main baseline `2d22d148842ffa9f86fa688593b2339d0bc7a018`; recursive Git tree contains 918 blobs, `truncated=false`, including 253 files under `docs/`. Category counts remain aligned with the machine-readable Source Manifest. |
+| Finding | Source Manifest still pointed its audited/repository snapshot fields at `d6e221d...`, while the current tree had advanced by 14 documentation-only commits. Compare API confirms 7 changed paths since that baseline: 6 documentation files and `CHANGELOG.md`; no application-source, SQL, workflow or runtime configuration changes. |
+| Changes | Updated Source Manifest audited/repository snapshot to `2d22d148842ffa9f86fa688593b2339d0bc7a018` (commit `54c5a1a9e5527d0bc816379462cb7c00bb8bc36a`); updated Implementation Catalog snapshot reference (commit `be1410695b0c15f3d56efd737951fec692b48313`). Counts unchanged: 918 total / 253 docs; active migration registration remains 001–025. |
+| Verification boundary | Git tree, compare API and file-content verification only. Source code did not change in the audited interval. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. |
+| Next action | Continue §3C semantic audit of remaining specialist architecture/security/product documents and configuration surfaces. Preserve historical snapshots with explicit dates; correct only claims that conflict with current-main evidence. Recheck PR #213 synchronization against the final documentation head; keep it Draft. |
+| Explicitly not authorized | No feature activation, migration registration/execution, PR merge/closure, branch deletion, production access, runtime/deployment or destructive cleanup. |
