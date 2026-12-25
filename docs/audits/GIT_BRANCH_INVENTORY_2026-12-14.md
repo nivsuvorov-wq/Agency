@@ -861,3 +861,14 @@ No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment accep
 - D-01 owner-decision branch (6/4): older README/status/decision/gap report snapshots, superseded by main.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next indices 40–49.
+
+## 13.1G211 — feature branch audit, indices 60–69 (2026-12-25)
+
+Compared indices 60–69 against live main:
+
+- Calendar runtime HTTP 41/25 and held-showing feedback 90/35: old 028/030/032/033 calendar/showing source/test variants; incompatible with PR #204 028/029 plan. No merge or SQL activation.
+- Contact identity preflight branches 2/5 and 5/5 plus review spike 1/9: dormant legacy identity/SQL/workflow experiments; no activation.
+- Deal repository source in deal-command branch is blob-identical to main; migration 011 SQL in deal-entity branch is identical; finance migration 012 SQL in finance-core branch is identical. No source/SQL transplant.
+- Employee credential repository and finance repository variants differ slightly from main; current main remains authoritative. Keep donor branches for targeted test review only.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 70–79.
