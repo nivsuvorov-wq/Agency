@@ -6228,7 +6228,7 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT as the sole AP-01 review surface; #215 PARK pending D-09; #216 KEEP DRAFT pending exact-base reconciliation and browser acceptance. Closed-unmerged donor branches and backup refs remain preserved. No branch or PR was merged, rebased, closed or deleted.
 
 **Canonical document reconciliation**
-- Release Control remains the sole task-order authority. SYNC-00 through SYNC-07 are now DONE_MAP. The Source Manifest next_work_order points to this exit state and records one next product/release decision.
+- Release Control remains the sole task-order authority. SYNC-00 through SYNC-07 are complete in their recorded lifecycle states: SYNC-00 DONE_SOURCE; SYNC-01/02/03/05/06/07 DONE_MAP; SYNC-04 DONE. The Source Manifest next_work_order points to this exit state and records one next product/release decision.
 - Implementation Catalog G249 supplement was corrected to reflect the full G249/G251 test inventory: contract and HTTP tests exist; the catalogue UI request-sequence test is stale against current renderer/loader and the loader lacks a stale-response guard.
 - Acceptance Matrix duplicate short G249 note with inaccurate test inventory was removed. Its detailed G249/G251 mapping and G250 owner/execution checklist remain authoritative. The manual-intake and catalogue property-filter fixes are test-only corrections; neither was executed after change.
 - Branch Inventory and Cleanup Inventory retain the complete 243-ref / 206-PR census, current open-PR dispositions and refreshed main-side comparisons. The two test-fixture corrections remain separately identified; no unique donor behavior was lost or discarded.
