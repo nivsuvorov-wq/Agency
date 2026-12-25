@@ -7309,3 +7309,28 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G294 exit result: FORMER_AGENT_INTERACTION_WRITE_DENIAL_TEST_ADDED / HANDLER_AND_REPOSITORY_SCOPE_CHECKED / POSTGRES_CREDENTIAL_ACCEPTANCE_PASS / CHROMIUM_GATE_PENDING / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G295 — expand broad-suite failure inventory and isolate first-agency authorization gate (2026-12-26)
+
+**Evidence — source-integrity job from run #51848812243, Node 22.23.4**
+- Exact broad-suite result: Event Core 834 tests / 753 PASS / 81 FAIL; Local Admin 149 tests / 97 PASS / 50 FAIL / 2 SKIP. The 131 failing test names match the previous broad-suite snapshot; no newly failing test name was introduced by G294.
+- Event Core failure families: KPI-plan idempotency; attachment scan gate; calendar event idempotency/property links; showing-property linking and per-property feedback; catalog navigation/history; global-search interaction navigation; campaign/marketing spend; object workspace filter snapshots and relational record scope; widget aggregation; workflow trigger compilation and Outbox dispatch; booking-agent history, commissions and document-register lifecycle; object-capability registry; custom-field metadata; record page layouts; lead timeline rendering; pipeline matcher validation; finance statement import contracts.
+- Local Admin failure families: stale-response guards across lead/object/document/finance/calendar/showing workspaces; absent or incomplete idempotent handlers for lead-detail, document and calendar mutations; object/page-layout/widget persistence contracts; finance overview, movement and payment-execution UI contracts; marketing campaign/UTM association UI.
+- These families are not all automatically classified as deferred. The repository has dormant feature contracts, incomplete UI wiring, and generic asynchronous-state assertions mixed together. Before closing any failure as out of scope, map it against the current ten-agent first-agency route/UI manifest. G288 remains the explicit example of a deferred lead-detail update capability; do not infer that every stale-response or lead-workspace test is similarly deferred.
+- No failing test was removed, skipped, quarantined or weakened. No production code, route, migration or dependency changed during this classification.
+
+**First-agency acceptance status — run #51848812243**
+- 17 jobs PASS, 3 broad source-integrity jobs FAIL, 1 Chromium browser job IN PROGRESS at last observation.
+- PostgreSQL 16 Event Core and Local Admin acceptance, employee credential lifecycle, provisioning focused tests, opaque session resolver and Argon2id matrix pass.
+- Chromium job 160296561124 has completed dependency setup and pinned browser runtime installation, but its Install Chromium and Linux browser dependencies step remains IN_PROGRESS; the manager-to-agent browser journey has not started. The run's last updated timestamp remains 2026-12-25T21:13:38Z; treat this as a stalled/pending CI runner, not a passing or failing browser result.
+- G294's former-assignee interaction-write denial assertion (valid CSRF token, POST interaction + follow-up task, expected 404) therefore remains UNVERIFIED IN BROWSER. Static handler/repository review and separate PostgreSQL acceptance do not replace this browser gate.
+
+**Next execution**
+1. Obtain a terminal result for the Chromium job or a supported retry; do not claim G294 complete while the browser assertion is unexecuted.
+2. Keep the 81 Event Core and 50 Local Admin failures visible. Build a route/UI-to-test scope map for the ten-agent slice before deciding which failures require implementation and which belong to deferred capabilities.
+3. Prioritize any failing test that exercises a route or UI actually enabled in the first-agency release; do not revive dormant features merely to make the broad suite green.
+
+- PR #219 remains Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G295 exit result: BROAD_FAILURES_RECONCILED_81_EVENT_CORE_50_LOCAL_ADMIN / NO_NEW_G294_FAILURE_NAMES / FAILURE_FAMILIES_CLASSIFIED_NOT_BLANKET_DEFERRED / CHROMIUM_RUNNER_STALLED / FORMER_AGENT_INTERACTION_WRITE_GATE_UNVERIFIED / PR219_DRAFT.**
