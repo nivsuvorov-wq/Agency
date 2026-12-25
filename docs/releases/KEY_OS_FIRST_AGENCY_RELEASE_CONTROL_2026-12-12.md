@@ -7229,3 +7229,37 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G291 exit result: ATTACHMENT_PARENT_SCOPE_ROW_LOCKS_ADDED / ATTACHMENT_LOCK_TESTS_PASS_NODE_22_24_26 / FIRST_AGENCY_ACCEPTANCE_GREEN / BROAD_EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / ATTACHMENT_RUNTIME_NOT_MOUNTED / SIGNED_URL_RESIDUAL_WINDOW_120S / PR219_DRAFT.**
+
+
+### G292 — prove former-assignee API denial after lead reassignment and task handoff (2026-12-25)
+
+**Exact evidence — run #51848511077, tested commit `cee636e85367e76b8329ca22d8df49fe131cd04b`**
+- Extended the real PostgreSQL 16 / Chromium first-agency browser journey with direct protected-resource checks after manager reassignment and explicit open-task handoff.
+- The still-authenticated former agent now directly requests `GET /api/crm/leads/{leadId}` and `GET /api/crm/tasks/{taskId}`; both must return **404** after reassignment/handoff. This verifies server-side scope denial rather than relying only on the refreshed UI hiding the records.
+- Existing browser checks still verify that the former agent no longer sees customer phone/email, interaction controls or the handed-off task, while the successor agent receives the authorized lead/contact/task and can complete the task; completed state survives reload.
+- The dedicated First-agency Chromium browser acceptance passed with the new direct API assertions. First-agency CRM UI/BFF contract acceptance and employee credential lifecycle + real PostgreSQL browser acceptance also passed.
+- This is an acceptance-test-only change. No production route, BFF allowlist, repository policy, schema or migration changed.
+
+**Same-run verification — run #51848511077**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- First-agency Chromium browser acceptance: PASS.
+- Employee credential lifecycle + PostgreSQL browser acceptance: PASS.
+- Agent provisioning focused tests: PASS on Node 22.23.4 / 24 / 26.
+- Opaque session resolver unit/PostgreSQL tests: PASS on Node 22.23.4 / 24 / 26.
+- Native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: **18/21 jobs PASS**. Three Source integrity matrix jobs fail in the broad Event Core and Local Admin unit/contract suites.
+
+**Current broad-suite status — representative Node 22.23.4 run**
+- Event Core server: **834 tests, 753 PASS / 81 FAIL / 0 SKIP**.
+- Local Admin: **149 tests, 97 PASS / 50 FAIL / 2 SKIP**.
+- The 81 Event Core and 50 Local Admin broad failures remain in the known extended/deferred contracts. The dedicated first-agency acceptance, direct reassignment denial, credential, session and PostgreSQL acceptance gates are green. No failing assertion was removed, skipped or weakened.
+
+**Disposition**
+- Former-agent authorization is now evidenced at both UI and direct protected-resource boundaries for lead detail and the handed-off open task.
+- Keep the existing route surface unchanged; do not add a contacts route or broaden the BFF allowlist for this proof.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G292 exit result: FORMER_AGENT_LEAD_API_DENIED_404 / FORMER_AGENT_TASK_API_DENIED_404 / FORMER_AGENT_UI_SCOPE_REVOKED / SUCCESSOR_ACCESS_AND_TASK_COMPLETION_PASS / REAL_PG_CHROMIUM_PASS / BROAD_EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
