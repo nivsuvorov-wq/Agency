@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import net from 'node:net';
+import { chromium } from 'playwright';
+
+const databaseUrl = process.env.DATABASE_URL;
+const leadId = process.env.KEY_OS_TEST_BROWSER_LEAD_ID;
+if (typeof databaseUrl !== 'string' || !databaseUrl.startsWith('postgres')) {
+  throw new Error('guarded_postgres_database_url_required');
+}
+if (typeof leadId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leadId)) {
+  throw new Error('valid_synthetic_browser_lead_id_required');
+}
+
+const localAdminRoot = fileURLToPath(new URL('../..', import.meta.url));
+const localAdminServer = fileURLToPath(new URL('../../src/server.mjs', import.meta.url));
+const eventCoreRoot = fileURLToPath(new URL('../../../event-core/server/', import.meta.url));
+const eventCoreServer = fileURLToPath(new URL('../../../event-core/server/src/server.mjs', import.meta.url));
+
+async function freePort() {
+  const server = net.createServer();
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
+async function waitFor(url, child, label, predicate) {
+  for (let attempt = 0; attempt < 160; attempt += 1) {
+    if (child.exitCode !== null) throw new Error(label + '_exited_before_readiness');
+    try {
+      const response = await fetch(url);
+      if (response.ok) {
+        const body = await response.json();
+        if (predicate(body)) return body;
+      }
+    } catch {}
+    await delay(50);
+  }
+  throw new Error(label + '_readiness_timeout');
+}
+async function stopChild(child) {
+  if (!child || child.exitCode !== null) return;
+  child.kill('SIGTERM');
+  await Promise.race([
+    new Promise(resolve => child.once('exit', resolve)),
+    delay(5000)
+  ]);
+  if (child.exitCode === null) {
+    child.kill('SIGKILL');
+    await Promise.race([
+      new Promise(resolve => child.once('exit', resolve)),
+      delay(1000)
+    ]);
+  }
+}
+
+let browser;
+let eventCoreChild;
+let localAdminChild;
+let eventCoreStdout = '';
+let eventCoreStderr = '';
+let localAdminStdout = '';
+let localAdminStderr = '';
+try {
+  const eventCorePort = await freePort();
+  eventCoreChild = spawn(process.execPath, [eventCoreServer], {
+    cwd: eventCoreRoot,
+    env: {
+      ...process.env,
+      HOST: '127.0.0.1',
+      PORT: String(eventCorePort),
+      DATABASE_URL: databaseUrl,
+      PGSSL: 'disable',
+      FORM_WEBHOOK_SECRET: 'browser-acceptance-form-secret-only',
+      INTERNAL_API_TOKEN: 'browser-acceptance-internal-token-only',
+      KEY_OS_ALLOWED_ORIGINS: 'https://crm.example.test',
+      KEY_OS_ARGON2_MEMORY_COST_KIB: '19456',
+      KEY_OS_ARGON2_TIME_COST: '2',
+      KEY_OS_ARGON2_PARALLELISM: '1',
+      KEY_OS_ARGON2_HASH_LENGTH: '32',
+      KEY_OS_ARGON2_SALT_LENGTH: '16',
+      KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET: 'postgres-browser-acceptance-hmac-secret-32-bytes-minimum',
+      KEY_OS_LOGIN_RATE_WINDOW_SECONDS: '60',
+      KEY_OS_LOGIN_RATE_MAX_ATTEMPTS: '20',
+      KEY_OS_LOGIN_RATE_BLOCK_SECONDS: '120',
+      KEY_OS_LOGIN_RATE_RETENTION_SECONDS: '3600',
+      KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE: '100',
+      KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS: '900',
+      KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS: '3600',
+      KEY_OS_LOGIN_MAX_BODY_BYTES: '4096'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  eventCoreChild.stdout.setEncoding('utf8').on('data', chunk => { eventCoreStdout += chunk; });
+  eventCoreChild.stderr.setEncoding('utf8').on('data', chunk => { eventCoreStderr += chunk; });
+  const eventCoreUrl = 'http://127.0.0.1:' + eventCorePort;
+  await waitFor(eventCoreUrl + '/health', eventCoreChild, 'event_core', body => body.ok === true);
+
+  const localAdminPort = await freePort();
+  localAdminChild = spawn(process.execPath, [localAdminServer], {
+    cwd: localAdminRoot,
+    env: {
+      ...process.env,
+      HOST: '127.0.0.1',
+      PORT: String(localAdminPort),
+      KEY_EVENT_CORE_URL: eventCoreUrl,
+      KEY_EVENT_CORE_ORIGIN: 'https://crm.example.test'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  localAdminChild.stdout.setEncoding('utf8').on('data', chunk => { localAdminStdout += chunk; });
+  localAdminChild.stderr.setEncoding('utf8').on('data', chunk => { localAdminStderr += chunk; });
+  const baseUrl = 'http://localhost:' + localAdminPort;
+  await waitFor(baseUrl + '/api/runtime', localAdminChild, 'local_admin', body => body.authProxyEnabled === true);
+
+  browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const pageErrors = [];
+
+  const managerContext = await browser.newContext();
+  const managerPage = await managerContext.newPage();
+  managerPage.on('pageerror', error => pageErrors.push(error.message));
+  await managerPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await managerPage.locator('#loginForm').waitFor({ state: 'visible' });
+  await managerPage.locator('#authUsername').fill('manager1');
+  await managerPage.locator('#authPassword').fill('ManagerPassphrase!2026');
+  await managerPage.locator('#loginSubmit').click();
+  await managerPage.locator('.crm-workspace').waitFor({ state: 'visible' });
+  await managerPage.getByRole('heading', { name: 'Рабочее пространство' }).waitFor();
+
+  const assignSelect = managerPage.locator('[data-crm-assign="' + leadId + '"]');
+  await assignSelect.waitFor({ state: 'visible' });
+  const managerWorkspace = await managerPage.locator('.crm-workspace').innerText();
+  assert.equal(managerWorkspace.includes('+79990000002'), false, 'manager browser must not render customer phone');
+  assert.equal(managerWorkspace.includes('browser-' + leadId + '@example.test'), false, 'manager browser must not render customer email');
+
+  await assignSelect.selectOption({ label: 'Provisioned Agent 02' });
+  await managerPage.locator('[data-crm-reassign="' + leadId + '"]').waitFor({ state: 'visible' });
+  await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Provisioned Agent 02' }).waitFor({ state: 'visible' });
+
+  const agentContext = await browser.newContext();
+  const agentPage = await agentContext.newPage();
+  agentPage.on('pageerror', error => pageErrors.push(error.message));
+  await agentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await agentPage.locator('#loginForm').waitFor({ state: 'visible' });
+  await agentPage.locator('#authUsername').fill('agent.02');
+  await agentPage.locator('#authPassword').fill('AgentPassphrase!2026-02');
+  await agentPage.locator('#loginSubmit').click();
+  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+
+  const agentDetail = await agentPage.locator('.crm-detail').innerText();
+  assert.ok(agentDetail.includes('Browser Acceptance Buyer'), 'assigned agent must see the real PostgreSQL contact name');
+  assert.ok(agentDetail.includes('+79990000002'), 'assigned agent must see the real PostgreSQL contact phone');
+  assert.ok(agentDetail.includes('browser-' + leadId + '@example.test'), 'assigned agent must see the real PostgreSQL contact email');
+  assert.equal(await agentPage.locator('[data-crm-assign]').count(), 0, 'agent browser must not expose manager assignment controls');
+
+  const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  await agentPage.locator('input[name="outcome"]').fill('Связались, согласовали следующий контакт');
+  await agentPage.locator('input[name="dueAt"]').fill(dueAt);
+  await agentPage.locator('#crmInteractionForm textarea[name="notes"]').fill('PostgreSQL browser acceptance: synthetic interaction');
+  await agentPage.locator('input[name="taskTitle"]').fill('PostgreSQL browser follow-up');
+  await agentPage.locator('#crmInteractionForm button[type="submit"]').click();
+  await agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' }).waitFor({ state: 'visible' });
+
+  assert.deepEqual(pageErrors, [], 'PostgreSQL browser journey must not raise uncaught JavaScript errors');
+  await agentContext.close();
+  await managerContext.close();
+  console.log('PASS: Chromium manager-to-agent journey against the real Event Core HTTP server and isolated PostgreSQL 16 schema.');
+} catch (error) {
+  console.error('First-agency PostgreSQL browser acceptance failed:', error);
+  if (eventCoreStdout) console.error('Event Core stdout:', eventCoreStdout);
+  if (eventCoreStderr) console.error('Event Core stderr:', eventCoreStderr);
+  if (localAdminStdout) console.error('Local Admin stdout:', localAdminStdout);
+  if (localAdminStderr) console.error('Local Admin stderr:', localAdminStderr);
+  throw error;
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  await stopChild(localAdminChild);
+  await stopChild(eventCoreChild);
+}
