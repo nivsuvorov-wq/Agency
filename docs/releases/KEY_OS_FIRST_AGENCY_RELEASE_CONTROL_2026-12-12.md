@@ -7572,3 +7572,28 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No main-branch write or PR merge was performed. Reconcile the 10 newer main commits before any merge decision; PR #219 remains Draft / Open / Unmerged.
 
 **G304 exit result: ACTIVE_LEAD_PAGINATION_CONTRACT_PASS / FIRST_AGENCY_BROWSER_AND_POSTGRES_ACCEPTANCE_PASS / 18_SUCCESS_3_BROAD_MATRIX_FAILURES / WARM_LOCAL_ADMIN_NPM_CACHE_HIT / MAIN_DIVERGENCE_RECORDED / PR219_DRAFT.**
+
+### G305 — reconcile main-only Release Control history without losing current evidence (2026-12-26)
+
+**Divergence inspection**
+- Compared the merge base `e86cbc02103921f989b9c2e1a0892e09860a2ad6` against current `main` `72a5102943efe884ea0528a8b697bed54ad03550` and feature head `fdd1611d2311e66848c279df74c2c526c51c8ae6`.
+- All ten main-only commits (`86e776b`, `7b9dcee`, `79dece6`, `c05b00e`, `124976b`, `4a81218`, `e0d3303`, `c8bd5d1`, `128a5ee`, `72a5102`) modified only `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`. No product source, test, workflow, migration, package manifest or lockfile changed in those ten commits.
+- The main-only G266–G275 entries are earlier snapshots of the provisioning work and reuse G-numbers already assigned to later, more complete first-agency work in the feature branch. Their point-in-time statuses (including tests/acceptance NOT RUN and earlier branch-divergence counts) are superseded by later branch evidence through G304. They were not copied verbatim into the current Release Control because doing so would create duplicate/conflicting G-numbered histories and reintroduce stale status claims.
+
+**Security facts retained from the superseded history and verified against current branch source**
+- Pwned Passwords lookup hashes the password locally with SHA-1 only for range lookup; only the first five hexadecimal characters are sent to the provider. Full suffix matching is local. `Add-Padding: true` is sent and zero-count padded rows do not indicate compromise.
+- Provider response handling enforces a 512 KiB byte cap while streaming, cancels the reader on overflow, checks declared content length when present and rejects malformed UTF-8/response rows. Timeout, network, HTTP and malformed-response failures fail closed through the password policy.
+- This checks the breached-password corpus; it is not a complete common-password dictionary or entropy estimator. Outbound HTTPS is required during validation. Do not describe the checker as exhaustive common-password protection.
+- Current branch test inventory contains 6 Pwned Passwords checker tests and 9 employee-credential repository tests. The latter cover locked-role change rejection, provisioning authorization rollback, unauthorized activation-token issuance and deactivation revoking sessions/tokens. The G304 provisioning-focused Node 22/24/26 jobs passed; no new tests were changed in this reconciliation.
+
+**Ancestry reconciliation**
+- Created merge commit `7372cb3d06a71c16bca84370ff64ab3a2a6c5af7` with parents feature `fdd1611d2311e66848c279df74c2c526c51c8ae6` and `main` `72a5102943efe884ea0528a8b697bed54ad03550`.
+- The merge commit deliberately preserves the feature-side tree SHA `94e6243e7457c924625ed9e5c65156763b9c0072`; it introduces no source, test, workflow, migration, dependency or Release Control content changes. It records both histories as ancestors without force-pushing or rewriting either parent.
+- GitHub compare after synchronization: 169 commits ahead / 0 behind; common ancestor is current `main` `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Existing CI evidence remains applicable to the unchanged code/workflow tree: run #51851154769 passed 18 jobs and failed the three pre-existing broad source-integrity/unit/build matrix jobs. No new CI pass is claimed for a different source tree because the merge commit tree is identical to the tested feature tree.
+
+**Disposition**
+- PR #219 remains OPEN / DRAFT / UNMERGED. `main` was not modified. No PR merge, force update, rebase or history rewrite was performed.
+- Keep broad Event Core and Local Admin failures visible. Do not remove, skip, weaken or quarantine tests. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G305 exit result: TEN_MAIN_ONLY_COMMITS_CLASSIFIED_DOCS_ONLY / SUPERSEDED_STATUS_NOT_REINTRODUCED / SECURITY_CONSTRAINTS_CARRIED_FORWARD / MERGE_ANCESTRY_RECONCILED / 169_AHEAD_0_BEHIND / PR219_DRAFT.**
