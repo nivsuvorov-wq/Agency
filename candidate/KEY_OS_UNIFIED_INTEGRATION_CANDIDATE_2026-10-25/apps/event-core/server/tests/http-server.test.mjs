@@ -119,6 +119,43 @@ test('employee login uses a streaming byte limit and passes only the socket peer
   assert.equal(received.body.username, 'agent.one');
 });
 
+test('actual HTTP server mounts bounded first-login credential completion without session cookies', async (t) => {
+  let received = null;
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    employeeCredentialCompletionHandler: async request => {
+      received = request;
+      return { status: 200, body: { ok: true }, headers: { 'cache-control': 'no-store' } };
+    },
+    credentialCompletionMaxBodyBytes: 300
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+
+  const oversized = await fetch(base + '/api/auth/activate', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ token: 'A'.repeat(43), password: 'x'.repeat(400) })
+  });
+  assert.equal(oversized.status, 413);
+  assert.equal(received, null);
+
+  const accepted = await fetch(base + '/api/auth/activate', {
+    method: 'POST',
+    headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
+    body: JSON.stringify({ token: 'A'.repeat(43), password: 'correct-horse-battery' })
+  });
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(await accepted.json(), { ok: true });
+  assert.equal(accepted.headers.get('set-cookie'), null, 'activation completion must not establish a session');
+  assert.equal(received.url, '/api/auth/activate');
+  assert.equal(received.remoteAddress, '127.0.0.1');
+  assert.equal(received.body.token, 'A'.repeat(43));
+});
+
 test('actual HTTP server dispatches bounded JSON logout and preserves both clearing cookies', async (t) => {
   let received = null;
   const server = createKeyHttpServer({
