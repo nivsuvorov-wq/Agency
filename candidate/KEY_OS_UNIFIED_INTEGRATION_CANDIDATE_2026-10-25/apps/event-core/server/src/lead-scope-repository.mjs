@@ -42,7 +42,7 @@ export function createLeadScopeRepository(pool) {
       }
       const result = await pool.query(
         `SELECT l.lead_id, l.contact_id, l.request_type, l.received_at, l.source, l.channel,
-                l.property, l.interest_type, l.interest, l.status,
+                l.property, l.interest_type, l.interest, l.status, l.assignment_version,
                 l.qualification_status, l.next_action, l.next_action_at,
                 l.responsible_user_id,
                 c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
@@ -61,7 +61,7 @@ export function createLeadScopeRepository(pool) {
       if (!UUID.test(leadId || '')) throw denied();
       const result = await pool.query(
         `SELECT l.lead_id, l.contact_id, l.request_type, l.received_at, l.source, l.channel,
-                l.property, l.interest_type, l.interest, l.status,
+                l.property, l.interest_type, l.interest, l.status, l.assignment_version,
                 l.qualification_status, l.next_action, l.next_action_at,
                 l.responsible_user_id,
                 c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
@@ -86,7 +86,7 @@ export function createLeadScopeRepository(pool) {
       }
       const result = await pool.query(
         `SELECT l.lead_id, l.request_type, l.received_at, l.source, l.channel,
-                l.property, l.interest_type, l.interest, l.status,
+                l.property, l.interest_type, l.interest, l.status, l.assignment_version,
                 l.qualification_status, l.next_action, l.next_action_at,
                 l.responsible_user_id
          FROM key_leads AS l
@@ -103,7 +103,7 @@ export function createLeadScopeRepository(pool) {
       if (!UUID.test(leadId || '')) throw denied();
       const result = await pool.query(
         `SELECT l.lead_id, l.request_type, l.received_at, l.source, l.channel,
-                l.property, l.interest_type, l.interest, l.status,
+                l.property, l.interest_type, l.interest, l.status, l.assignment_version,
                 l.qualification_status, l.next_action, l.next_action_at,
                 l.responsible_user_id
          FROM key_leads AS l
