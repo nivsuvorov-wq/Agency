@@ -149,3 +149,5 @@
 .crm-timeline-item p{margin:0;color:#6f7a8d;font-size:10px;line-height:1.55;overflow-wrap:anywhere}
 .crm-timeline-item .crm-timeline-notes{white-space:pre-wrap;overflow-wrap:anywhere}
 .crm-timeline-panel>[data-crm-timeline-more]{margin:12px 20px 0}
+
+.crm-catalog-more{margin:12px 16px 0;width:calc(100% - 32px);justify-content:center}
