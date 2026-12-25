@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -375,21 +375,60 @@ function catalogFields(kind,item={}){
   }
   return fields.join('');
 }
+function invalidateCrmWorkspaceReadRequests(nextSection) {
+  const catalog = crmState.catalog;
+  catalog.requestSequence += 1;
+  catalog.loading = false;
+  if (typeof nextSection === 'string') crmState.view = nextSection;
+}
+
 async function loadRealEstateCatalog(kind=crmState.catalog.kind){
-  if(!CRM_CATALOG_LABELS[kind])return;
-  const state=crmState.catalog;state.kind=kind;state.loading=true;state.error='';state.selectedId=null;renderCrmWorkspace();
+  if(!CRM_CATALOG_LABELS[kind] || crmState.view !== 'catalog')return;
+  const state=crmState.catalog;
+  const request=Object.freeze({
+    sequence:state.requestSequence+1,
+    kind,
+    query:state.query.trim(),
+    status:state.status,
+    externalAvailability:state.externalAvailability,
+    workspaceView:crmState.view
+  });
+  state.requestSequence=request.sequence;
+  state.kind=kind;state.loading=true;state.error='';state.selectedId=null;renderCrmWorkspace();
+  const isCurrentLoad=()=>state.requestSequence===request.sequence&&state.kind===request.kind&&crmState.view===request.workspaceView&&request.workspaceView==='catalog';
   try{
-    if(kind==='projects'&&!state.developers.length){const d=await crmRequest('/api/crm/catalog/developers?limit=100');state.developers=Array.isArray(d.items)?d.items:[];}
-    if(kind==='properties'&&!state.projects.length){const p=await crmRequest('/api/crm/catalog/projects?limit=100');state.projects=Array.isArray(p.items)?p.items:[];}
+    if(request.kind==='projects'&&!state.developers.length){
+      const d=await crmRequest('/api/crm/catalog/developers?limit=100');
+      if(!isCurrentLoad())return;
+      state.developers=Array.isArray(d.items)?d.items:[];
+    }
+    if(request.kind==='properties'&&!state.projects.length){
+      const p=await crmRequest('/api/crm/catalog/projects?limit=100');
+      if(!isCurrentLoad())return;
+      state.projects=Array.isArray(p.items)?p.items:[];
+    }
     const params=new URLSearchParams({limit:'100'});
-    if(state.query.trim())params.set('q',state.query.trim());
-    if(kind==='properties'&&state.externalAvailability)params.set('externalAvailability',state.externalAvailability);
-    if(kind!=='properties'&&state.status)params.set('status',state.status);
-    const response=await crmRequest('/api/crm/catalog/'+kind+'?'+params.toString());
-    state[kind]=Array.isArray(response.items)?response.items:[];
-    state.selectedId=state[kind][0]?.id||null;
-  }catch(error){state.error=error.message;if(/Сессия истекла|Войдите повторно/.test(error.message)){window.KEYOS_AUTH?.clear?.();document.querySelector('.app-shell')?.setAttribute('hidden','');document.querySelector('#authScreen')?.removeAttribute('hidden');}}
-  state.loading=false;renderCrmWorkspace();
+    if(request.query)params.set('q',request.query);
+    if(request.kind==='properties'&&request.externalAvailability)params.set('externalAvailability',request.externalAvailability);
+    if(request.kind!=='properties'&&request.status)params.set('status',request.status);
+    const response=await crmRequest('/api/crm/catalog/'+request.kind+'?'+params.toString());
+    if(!isCurrentLoad())return;
+    state[request.kind]=Array.isArray(response.items)?response.items:[];
+    state.selectedId=state[request.kind][0]?.id||null;
+  }catch(error){
+    if(!isCurrentLoad())return;
+    state.error=error.message;
+    if(/Сессия истекла|Войдите повторно/.test(error.message)){
+      window.KEYOS_AUTH?.clear?.();
+      document.querySelector('.app-shell')?.setAttribute('hidden','');
+      document.querySelector('#authScreen')?.removeAttribute('hidden');
+    }
+  }finally{
+    if(isCurrentLoad()){
+      state.loading=false;
+      renderCrmWorkspace();
+    }
+  }
 }
 function renderRealEstateCatalogWorkspace(){
   const state=crmState.catalog,kind=state.kind,manager=crmState.user?.role==='manager',items=state[kind]||[];
@@ -457,7 +496,8 @@ window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
-    crmState.view=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
+    const nextView=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
+    invalidateCrmWorkspaceReadRequests(nextView);
     if(crmState.view==='catalog')loadRealEstateCatalog();
     else renderCrmWorkspace();
     return;
@@ -473,7 +513,10 @@ document.addEventListener('click', event => {
   if(event.target.closest('[data-catalog-refresh]'))loadRealEstateCatalog();
 });
 document.addEventListener('input', event => {
-  if(event.target.matches('[data-catalog-search]'))crmState.catalog.query=event.target.value;
+  if(event.target.matches('[data-catalog-search]')){
+    crmState.catalog.query=event.target.value;
+    invalidateCrmWorkspaceReadRequests();
+  }
 });
 document.addEventListener('change', event => {
   if(event.target.matches('[data-catalog-search]'))loadRealEstateCatalog();
