@@ -962,7 +962,7 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Release Control §G253 records completion of SYNC-07. SYNC-00 through SYNC-07 are DONE_MAP; Release Control remains the sole task-order authority. Do not create a parallel plan or reopen completed inventories without a documented live-change trigger.",
+    "Release Control §G253 records completion of SYNC-07. SYNC-00 through SYNC-07 are complete in their recorded lifecycle states (SYNC-00 DONE_SOURCE; SYNC-01/02/03/05/06/07 DONE_MAP; SYNC-04 DONE). Release Control remains the sole task-order authority. Do not create a parallel plan or reopen completed inventories without a documented live-change trigger.",
     "The next product/release decision is whether to authorize a bounded source-remediation tranche for already-decided implementation gaps before Gate A execution: D-05 lead-read named-action invocation; A-12/A-44/A-49 logout and secure session restoration; A-48 catalogue request ownership/stale-response guard; and package-lock checksum reconciliation. This pointer is not authorization to modify production or execute tests.",
     "Keep unresolved owner decisions D-09, D-10, D-11 and A-28 outside that tranche until their semantics/scope are explicitly decided. Keep PR #215 parked, PR #216 as an unmerged review candidate, and AP-01 migrations deferred/unregistered.",
     "Gate A A-01–A-49 remains NOT RUN. Tests, GitHub Actions, PostgreSQL, migrations, runtime, browser, deployment and production access require their separate explicit authorization."
