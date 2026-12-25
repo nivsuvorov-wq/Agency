@@ -720,20 +720,32 @@ document.addEventListener('change', async event => {
   const select = event.target.closest('[data-crm-assign]');
   if (!select || !select.value) return;
   const leadId = select.dataset.crmAssign, targetAgentId = select.value;
+  if (select.dataset.requestTargetAgentId && select.dataset.requestTargetAgentId !== targetAgentId) {
+    delete select.dataset.requestId;
+  }
+  select.dataset.requestTargetAgentId = targetAgentId;
+  const requestId = select.dataset.requestId || (select.dataset.requestId = crypto.randomUUID());
   select.disabled = true;
   try {
     const preview = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment');
     if (preview.item.currentAssigneeId || preview.item.tasks?.length) throw new Error('Для этой записи требуется отдельный сценарий переназначения или передачи задач.');
     await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment', {
       method: 'POST',
-      body: { targetAgentId, expectedCurrentAssigneeId: null, expectedLeadVersion: preview.item.leadVersion, requestId: crypto.randomUUID() }
+      body: { targetAgentId, expectedCurrentAssigneeId: null, expectedLeadVersion: preview.item.leadVersion, requestId }
     });
+    delete select.dataset.requestId;
+    delete select.dataset.requestTargetAgentId;
     toast('Лид назначен агенту.');
     await loadCrmWorkspace();
   } catch (error) {
     toast(error.message, 'error');
     select.value = '';
     select.disabled = false;
+    if (error.message.includes('KEY_ASSIGNMENT_')) {
+      delete select.dataset.requestId;
+      delete select.dataset.requestTargetAgentId;
+      await loadCrmWorkspace();
+    }
   }
 });
 document.addEventListener('submit', async event => {
