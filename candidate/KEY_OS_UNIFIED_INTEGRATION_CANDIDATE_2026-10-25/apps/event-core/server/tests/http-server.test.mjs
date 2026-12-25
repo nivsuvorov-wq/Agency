@@ -244,10 +244,19 @@ test('actual HTTP server enforces trusted principal, exact Origin, session-bound
     'x-csrf-token': csrfToken
   };
 
-  const allowed = await fetch(url, {
+  const forgedAttempt = await fetch(url, {
     method: 'PATCH',
     headers: { ...headers, 'x-user-id': 'forged-admin', 'x-role': 'admin' },
     body: JSON.stringify({ status: 'completed', actorId: managerId, role: 'admin' })
+  });
+  assert.equal(forgedAttempt.status, 400, 'client-supplied actor and role fields are rejected');
+  assert.equal(writes, 0);
+  assert.equal(actionChecks, 0);
+
+  const allowed = await fetch(url, {
+    method: 'PATCH',
+    headers: { ...headers, 'x-user-id': 'forged-admin', 'x-role': 'admin' },
+    body: JSON.stringify({ status: 'completed' })
   });
   assert.equal(allowed.status, 200);
   assert.deepEqual(await allowed.json(), { item: { id: taskId, status: 'completed' } });
