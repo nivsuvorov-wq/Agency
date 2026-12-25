@@ -4940,3 +4940,24 @@ Fresh PR #213 comparison against live main: candidate head 41c42ae3c2540ecc07b88
 Repository default branch is `main`; visibility is public. No branch was deleted, rebased, force-pushed or merged in this census. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run. Active migration manifest remains 001–025; AP-01 remains deferred.
 
 Next: classify the remaining 240 refs by exact head SHA and associated PR, starting with non-PR/orphan refs and duplicate reconciliation candidates. Do not infer safety from prefix or branch age. Keep all refs until path/tree provenance and current-main equivalence are established.
+### G200 — exact comparison of reconciliation branches against PR #213 (2026-12-25)
+
+Fresh comparison after G199 documentation commits: PR #213 head 41c42ae3c2540ecc07b880fadc35ead6fea79de6 remains 24 ahead / 24 behind / 60 changed paths versus live main, status diverged; GitHub mergeable=false. This supersedes G199's earlier 22-behind observation, which was captured before the two G199 commits had both landed.
+
+**Sparse migration donor branches**
+- `reconcile/pr180-sparse-migration-ledger-2026-12-25`: `migration-runner.mjs` blob is identical to #213. Its `migration-runner.test.mjs` is not identical: donor retains an older test labelled for 028/030/032 and lacks the candidate's explicit test that all AP-01 028/029/030/032/033/035 SQL remains deferred and absent from the active 001–025 manifest. Do not port the old test.
+- `reconcile/pr180-sparse-ledger-current-main-2026-12-25`: test blob matches #213, but runner differs only in the preflight-script validation block. #213 has the stronger explicit rejection and error message (`Migration manifest must not include preflight scripts.`); retain #213 version. Neither donor branch is a superior replacement. Preserve both refs.
+
+**Buyer Matching #192 donor branch**
+- The #192 reconciliation branch has eight changed paths relative to main. Against #213, the repository source, authorization tests, buyer matching tests, SQL-parity tests, HTTP tests and Local Admin UI are not blob-identical. The candidate contains newer/integrated implementations and includes the required held-showing evidence checks; the donor's separate `buyer-matching-v2-postgres-assertions.mjs` is absent from #213 and remains excluded pending a valid migration/harness contract.
+- Donor-only UI copy and request-sequence test assertions are not transplanted: the candidate has since integrated calendar/showing behavior, and the donor test is tied to request-loader functions not present in the candidate. However, the semantic equivalence of every changed assertion is not yet fully established. Keep the donor as provenance; no independent merge.
+
+**Read-projection #209 donor branch — review gate reopened**
+- #209's `real-estate-catalog-repository.mjs`, `task-scope-repository.mjs`, and corresponding catalog test blobs are identical to #213. Its CRM HTTP and Buyer Matching source/test blobs differ because #213 includes later integrated routes and behavior.
+- The #209 shortlist projection test intentionally asserted a minimized response excluding most internal fields. #213's current shortlist query returns `property_id` (required by calendar handoff) plus `unit_number`, `price`, `currency`, `project_name`, `city`, and `developer_name`. This is not blob-equivalent to #209's narrower projection. The additional fields may be used by the current UI/HTTP mapping; do not strip them blindly. Mark the response minimization as **OPEN REVIEW**, verify actual UI consumption and least-data necessity, then retain only fields justified by the calendar handoff/UI contract. G198's broad statement that all #209 projection hardening is fully carried is qualified by this finding.
+- Keep both #209 reconciliation branches as provenance. Do not merge either donor; do not claim the minimized projection gate is closed until the review is completed.
+
+**Disposition and next action**
+- All seven `reconcile/*` refs remain preserved. The alternate `reconcile/ap01-calendar-showing-current-main-2026-12-25` is a separate 73-ahead/36-behind, 58-path diverged candidate and is not interchangeable with #213; it requires its own tree review before selection.
+- No source file, branch ref, migration manifest or PR state was changed in this comparison. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run.
+- Next: inspect the current Local Admin UI consumers of the shortlist response, close the #209 least-data review with a field-by-field contract, then perform a real merge/reconciliation of main-only commits into the chosen candidate. Do not merge while the branch is diverged or the review gates remain open.
