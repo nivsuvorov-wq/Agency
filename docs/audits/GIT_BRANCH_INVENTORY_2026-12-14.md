@@ -996,3 +996,9 @@ Static crosswalk: 028 attachment schema allows the candidate's `quarantined` sta
 Calendar/feedback repositories are only constructed when `enableAp01Calendar=true`; normal runtime default is false and interaction POST carrying calendarEventId is blocked before DB work when disabled. Attachment HTTP handler is not composed. Deal lifecycle repository remains dormant and depends on a separate `key_deal_lifecycle_events` schema absent from active 001–025.
 
 All AP-01 SQL remains deferred/unregistered; no SQL/tests/Actions/DB/runtime/browser/deployment acceptance run.
+
+## 13.1G224 — AP-01 calendar UI gate (2026-12-25)
+
+Added `AP01_CALENDAR_ENABLED=false` in Local Admin. Calendar nav is hidden in all workspaces, shortlist showing handoff is hidden, calendar/feedback loaders and navigation are guarded. Added UI contract test. Commits `929d886`, `3ad9205`, `419cb7e`, `93a4a5e`; tests not run.
+
+PR #213 head `93a4a5eea480e6a550d2fe3a902d85e5e4a9e9e0`; open Draft/unmerged/not mergeable; main→candidate 37 ahead/88 behind/60 paths.
