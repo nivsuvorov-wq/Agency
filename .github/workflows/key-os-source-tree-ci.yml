@@ -105,20 +105,8 @@ jobs:
           # Versioned archives above are immutable historical snapshots; current source is packaged below.
           grep -q "host(inet_server_addr()) AS server_address" "$CANDIDATE_ROOT/apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
           grep -q "async query(text, values)" "$CANDIDATE_ROOT/apps/event-core/server/tests/postgres-acceptance.mjs"
-      - name: Event Core regression tests and build
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$CANDIDATE_ROOT/apps/event-core"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
-          npm run build
-      - name: Event Core server unit and contract tests
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
       - name: Verify byte-reproducible archive from committed source
+        id: normalized_archive
         shell: bash
         run: |
           set -euo pipefail
@@ -130,6 +118,7 @@ jobs:
           unzip -tq "$RUNNER_TEMP/rebuilt-normalized.zip"
           sha256sum "$RUNNER_TEMP/rebuilt-normalized.zip" | tee "$RUNNER_TEMP/rebuilt-normalized.zip.sha256"
       - name: Upload exact source snapshot
+        if: ${{ always() && steps.normalized_archive.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: key-os-candidate-source-${{ github.sha }}-node-${{ matrix.node-version }}
@@ -138,6 +127,30 @@ jobs:
             ${{ runner.temp }}/rebuilt-normalized.zip.sha256
           if-no-files-found: error
           retention-days: 30
+      - name: Event Core root regression tests
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CANDIDATE_ROOT/apps/event-core"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Event Core build
+        if: ${{ always() }}
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core
+        run: npm run build
+      - name: Event Core server unit and contract tests
+        if: ${{ always() }}
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Local Admin unit and contract tests
+        if: ${{ always() }}
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
       - name: Local Admin unit and contract tests
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: |

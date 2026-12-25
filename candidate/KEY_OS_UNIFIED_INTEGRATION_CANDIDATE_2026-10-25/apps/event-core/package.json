@@ -5,7 +5,7 @@
   "description": "Preserved V46.8 browser/localStorage prototype with optional voice client. Historical UI artifact; canonical CRM backend is the adjacent server/ package.",
   "scripts": {
     "build": "python3 build/build.py",
-    "test": "python3 tests/test_cleanup_integrity.py && node tests/test_static_analysis.cjs && node tests/test_runtime_smoke.cjs && node tests/test_lead_first_task_regression.cjs && node tests/test_agent_command_regression.cjs && node tests/test_voice_controller.cjs && node tests/test_event_result_sheet.cjs && node --test --test-concurrency=1 server/tests/*.test.mjs && node tests/test_voice_intelligence.cjs && node tests/test_voice_cloud_client.cjs"
+    "test": "python3 tests/test_cleanup_integrity.py && node tests/test_static_analysis.cjs && node tests/test_runtime_smoke.cjs && node tests/test_lead_first_task_regression.cjs && node tests/test_agent_command_regression.cjs && node tests/test_voice_controller.cjs && node tests/test_event_result_sheet.cjs && node tests/test_voice_intelligence.cjs && node tests/test_voice_cloud_client.cjs"
   },
   "devDependencies": {
     "typescript": "5.6.3"

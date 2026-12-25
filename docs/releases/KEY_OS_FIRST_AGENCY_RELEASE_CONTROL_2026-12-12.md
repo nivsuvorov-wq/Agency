@@ -6795,3 +6795,23 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The measured Local Admin PostgreSQL jobs now execute their intended checks in 18–22 seconds. The previous repeated unit suite was not a meaningful wall-clock bottleneck by itself; its more important defect was preventing database acceptance from running. Avoid claiming a large wall-clock speedup from removing it.
 
 **G274 exit result: LOCAL_ADMIN_POSTGRES16_PASS_NODE22_24_26 / FIRST_AGENCY_BROWSER_AND_CONTRACTS_PASS / EMPLOYEE_CREDENTIAL_REAL_POSTGRES_BROWSER_PASS / BROAD_LOCAL_ADMIN_UNIT_50_FAILING_VISIBLE / INDEPENDENT_EVENT_CORE_CHECKS_NOW_UNBLOCKED_PENDING_CI / PR219_DRAFT.**
+
+
+### G275 — separate Event Core root tests from canonical server tests (2026-12-25)
+
+**Evidence reviewed — run #51840775108**
+- The root `apps/event-core/package.json` describes a historical browser/localStorage prototype and declares only TypeScript as a dev dependency. Its `npm test` script nevertheless invoked `node --test server/tests/*.test.mjs`.
+- The adjacent canonical `apps/event-core/server/package.json` independently owns the backend test command and dependencies `pg` and `argon2`; the workflow also has a dedicated server test step that installs this package's lockfile.
+- Consequently, the root suite executed the same server test files a second time without installing the server package dependencies. The run logged `ERR_MODULE_NOT_FOUND` for `pg` and `argon2`, as well as missing deferred migration files and source/test contract mismatches. The full Event Core test output reported 801 tests, 709 passed and 92 failed. This was not a Node-version-only failure.
+- The server test set references migrations including 026, 028, 040, 057, 058 and 074, while the active migration tree remains 001–025; those tests cannot be interpreted as active-schema acceptance. Other failures include malformed test modules and missing source exports. Do not create or activate deferred migrations just to satisfy an unapproved broad suite.
+
+**Change applied**
+- Removed the server test glob from the historical root package's `npm test` script. Root tests now cover only the root package's own tests. The canonical server package retains its full `npm test` command unchanged; no server tests were deleted or filtered.
+- Reworked the baseline step order: normalized archive verification and artifact upload occur before tests; root tests, root build, server tests and Local Admin tests are separate steps. Independent build/server/Local Admin checks use `if: always()` so a failure in one suite does not suppress the others. Artifact upload is conditioned on successful archive generation.
+- This removes the wrong-environment duplicate server-suite invocation and preserves one canonical server-suite execution with its own locked dependencies. The full server suite remains enabled and its remaining failures stay visible.
+
+**Evidence status**
+- Source review confirms package ownership and the duplicated invocation path. The new CI run must verify the revised root test script, root build, canonical server test suite, reproducible archive and Local Admin unit suite independently. Results are **PENDING CI**.
+- No migration was added or activated, no failing test was removed, no security gate was weakened, and `main` remains unchanged.
+
+**G275 exit result: EVENT_CORE_ROOT_SERVER_TEST_DUPLICATION_REMOVED / CANONICAL_SERVER_SUITE_RETAINED / INDEPENDENT_CHECKS_ALWAYS_RUN / SERVER_SUITE_92_FAILURES_CLASSIFIED_PENDING_CI / PR219_DRAFT.**
