@@ -3,7 +3,7 @@
   "snapshot_date": "2026-12-25",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "264d572ede2a8722f5fc7f4377e7b2d6ed9637f4",
+  "audited_commit": "fddd19701a41068b49a26817a152bf54bed7c2a2",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
@@ -1029,7 +1029,7 @@
     "acceptance_matrix_checks": "IDs refer to Gate A matrix rows. An empty array means the capability is outside Gate A; it is not implicitly accepted or tested."
   },
   "current_main_reconciliation": {
-    "audited_commit": "264d572ede2a8722f5fc7f4377e7b2d6ed9637f4",
+    "audited_commit": "fddd19701a41068b49a26817a152bf54bed7c2a2",
     "mainline_merge_commit": "b6681b8cfafb1d1744c2ad120d2dc7727b3cf848",
     "merged_prs": [
       {
@@ -1095,7 +1095,7 @@
       "auth_login_and_crm_runtime": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED"
     }
   },
-  "application_source_baseline": "264d572ede2a8722f5fc7f4377e7b2d6ed9637f4",
+  "application_source_baseline": "fddd19701a41068b49a26817a152bf54bed7c2a2",
   "candidate_ci_evidence_checked_at": "2026-12-25",
   "candidate_ci_evidence": {
     "scope": "Historical GitHub Actions results on the exact PR head SHAs; no workflow was triggered by this reconciliation. Current main has zero check runs. Two test-only corrections were later made on main (f238be and 3621a3) and have not been rerun; Gate A current-main acceptance remains NOT_RUN.",
@@ -1185,7 +1185,7 @@
     ],
     "boundary": "Do not change any Gate A acceptance_status from NOT_RUN on the basis of candidate CI. Candidate checks are exact-head evidence only; no main acceptance, browser acceptance or release approval."
   },
-  "test_source_baseline": "264d572ede2a8722f5fc7f4377e7b2d6ed9637f4",
+  "test_source_baseline": "fddd19701a41068b49a26817a152bf54bed7c2a2",
   "d05_lead_read_source_update": {
     "commit": "66e6aae4b2564fe62f6740de35f2c509735629b7",
     "test_commit": "e6b1247d33c6b9f8aa7a5923affe01613c4aa7c5",
@@ -1195,7 +1195,7 @@
     "status": "SOURCE_IMPLEMENTED; FOCUSED_TESTS_AUTHORED_NOT_RUN; GATE_A_NOT_RUN"
   },
   "g256_source_remediation": {
-    "source_snapshot": "264d572ede2a8722f5fc7f4377e7b2d6ed9637f4",
+    "source_snapshot": "fddd19701a41068b49a26817a152bf54bed7c2a2",
     "owner_authorized_scope": [
       "D-05 lead read named-action ordering",
       "D-06/D-07/A-24 manager reassignment UI",
@@ -1209,16 +1209,19 @@
       "auth_runtime_blob": "8f5aebdc6e5ed080074b7556e18bcbc60c301fac",
       "event_core_http_blob": "ce8bc521519206579d753e18ea66163533695f25",
       "local_admin_proxy_blob": "ddced5ec6130e23b7bf8227d7b5285f00cb1f19a",
-      "auth_ui_blob": "54444203c2e235b990b6d9ecb09f3a6d39465c19",
-      "behavior": "Logout revokes the current server session and clears session plus host-only CSRF cookies. Reload restoration reads the session-bound CSRF bootstrap cookie only after authenticated GET /api/crm/me confirms the session."
+      "auth_ui_blob": "343fe8b6466583cc62a453a8e5b874819764bfef",
+      "behavior": "Logout revokes the current server session and clears session plus host-only CSRF cookies. Reload restoration reads the session-bound CSRF bootstrap cookie only after authenticated GET /api/crm/me confirms the session. Visible sign-out controls are rendered in both authenticated CRM workspace headers; the legacy topbar is hidden in Event Core mode.",
+      "local_admin_app_blob": "45a50c4b01c8edc274a7b5bf62e00a65843832b9",
+      "index_html_blob": "20a542c8feb50fe803cdbda385d6e4fcd87a1e5f",
+      "ui_contract_test_blob": "233f84320ebe305e800ed07d4a2a0077a3f974ae"
     },
     "manager_reassignment_ui": {
-      "app_blob": "1f6fc2ea9dfd03a9c9de4fbcf7f8a377201fc02d",
+      "app_blob": "45a50c4b01c8edc274a7b5bf62e00a65843832b9",
       "test_blob": "4e990bc6f586ff5951d0f8b13887f58b8aae9068",
       "behavior": "Manager reassignment uses existing preview/command routes, requires a reason and explicit recipient for each open task, carries expected versions/idempotency and refreshes on stale conflict. PR #216 was not merged."
     },
     "catalogue_request_ownership": {
-      "app_blob": "1f6fc2ea9dfd03a9c9de4fbcf7f8a377201fc02d",
+      "app_blob": "45a50c4b01c8edc274a7b5bf62e00a65843832b9",
       "test_blob": "c7ead444f05a2d6f7a489e434ec7446cc1c8408d",
       "behavior": "Immutable request snapshot and sequence ownership invalidate stale dependency/result/error/loading completions on workspace/search changes."
     },
