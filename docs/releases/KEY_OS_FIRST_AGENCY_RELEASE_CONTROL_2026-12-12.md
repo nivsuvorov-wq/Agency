@@ -5291,3 +5291,17 @@ Compared all 19 `feature/*` refs against live main:
 - Existing G189 finance dispositions remain authoritative for the other finance refs. No finance branch is reopened as active work by this pass.
 
 **Disposition:** KEEP PR #213 Draft; no merge, rebase, force-push, branch deletion, SQL registration or execution. Continue source-level review of the 60 candidate paths against the current tree before any integration decision. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance was executed.
+
+### G216 — finance/* branch-family audit (2026-12-25)
+
+Compared all 20 `finance/*` refs against live main and checked representative source blobs:
+
+- Ten CFO Cockpit branches cover CI path cleanup, demo labels, foundation, kernel, register integrity, status panel, spec status, UI v5, view model and working copy. They are historical feature slices, not merge targets. Main kernel is materially newer/larger (20,270 vs 11,788 bytes); main view model and register panel are also newer/larger. The adapters source in `cfo-cockpit-register-integrity` is already blob-identical to main. Main's current CFO data contract/rebuild spec govern.
+- `finance/cfo-expense-ledger` (10/4) and `finance/cfo-kernel-agent-isolation-and-unallocated-gates` (10/4): older kernel/spec/test branches; preserve as feature provenance, no source replacement.
+- `finance/cfo-movement-evidence-gate` (1/1): adapter-only historical variant; current adapter source remains selected.
+- `finance/cfo-no-data-states` (3/3) and `finance/cfo-period-completeness-warning` (2/2): older UI/view-model/data-contract variants. Main register panel/view-model are newer; do not overwrite.
+- `finance/cfo-register-adapters-contract` (19/6) and `finance/cfo-register-snapshot-v1` (11/8): older adapter/contract/schema/snapshot branches with workflow changes. Preserve as design evidence; do not activate CI or import snapshots as live facts.
+- `finance/minimum-deal-cash-register` (3/3) and its rebased variant (4/3): older specification/README/index versions. Current main finance specification and policy remain authoritative.
+- `finance/rub-decimal-contract` is a strict ancestor of main (0 ahead/0 changed).
+
+**G216 disposition:** all 20 finance branches are either superseded by main, ancestor refs, or historical feature donors. No finance source transplant required by this audit. Demo fixtures/snapshots remain non-factual; no bank/CRM data connection or financial acceptance is implied. No tests, Actions or runtime checks were run.
