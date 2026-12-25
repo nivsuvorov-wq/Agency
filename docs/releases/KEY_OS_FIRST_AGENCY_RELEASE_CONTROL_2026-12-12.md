@@ -7797,3 +7797,39 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G313 exit result: DORMANT_SHOWING_REPOSITORY_CONFIRMED / EMPTY_PROPERTY_INVARIANT_GAP_RECORDED / NOT_MOUNTED_IN_FIRST_AGENCY_MVP / NO_SCOPE_EXPANSION / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+
+### G314 — active lead assignment, interaction/follow-up and task authorization trace (2026-12-26)
+
+**Reachability**
+- Re-read the exact PR-head candidate composition. `src/server.mjs` constructs `createFirstSliceCrmRuntime({ pool, authRuntime })` and passes `crmRuntime.handleCrmRequest` into `createKeyHttpServer`. This is source-level active runtime wiring for the INTERNAL candidate; it is not production deployment approval.
+- The first-slice runtime composes the manager assignment runtime, lead/contact/task scope repositories and the interaction/follow-up repository into the CRM HTTP handler.
+
+**Lead assignment / handoff**
+- Manager preview and assignment commands resolve the principal through the trusted auth runtime. The repository independently requires a manager `server-session` principal with a 64-character session hash, then starts a transaction.
+- Assignment locks actor and all proposed recipients in stable sorted UUID order, re-reads active/role state, checks the named `lead.assign` / `lead.reassign` policy, serializes idempotency, locks the lead `FOR UPDATE`, validates expected owner/version and locks the exact open-task set `FOR UPDATE`.
+- Recipient eligibility is explicit injected policy; the current first-slice composition allows active agents. Lead/task updates, append-only assignment history, audit and idempotency receipt commit atomically. No direct client actor/role field is accepted.
+- HTTP POST assignment separately verifies mutation request integrity before passing the command. Authorization remains enforced inside the transactional runtime. GET preview delegates to the trusted principal resolver and repository policy.
+
+**Interaction + follow-up task**
+- HTTP verifies Origin/CSRF mutation integrity, checks the named resource-scoped `interaction.record_and_followup` action, and reads the assigned lead before repository invocation.
+- Repository repeats lead ownership under `FOR UPDATE` in the same transaction, serializes actor/idempotency key, rejects cross-user task assignment, and atomically creates interaction, follow-up task and both audit records. The request cannot choose actor/contact identity or another task assignee.
+- PostgreSQL acceptance helper `assertCrmInteractionReassignmentRace()` is invoked by the canonical harness and exercises both lock orders with actual repositories: reassignment-first rejects the former owner's write with no domain/audit rows; interaction-first commits once and forces the stale handoff to conflict on the changed open-task set.
+
+**Task read and status**
+- Agent task read scope is executor OR current lead owner; status mutation is narrower and assignee-only under `FOR UPDATE`. It rechecks the hard-coded approved `open → completed|cancelled` graph, increments the shared assignment version and writes audit in the same transaction. The injected callback cannot broaden the hard-coded graph; missing/throwing policy fails closed.
+- HTTP task status PATCH verifies mutation integrity and the named `task.status.complete` / `task.status.cancel` action before repository access. Generic PATCH cannot reopen a task.
+- No active lead/assignment/interaction/task failure was identified in the failed broad-suite test list inspected for run #51852773661. This is not a blanket claim that all lead/task scenarios are proven; the focused and PostgreSQL acceptance gates remain the relevant evidence.
+
+**Verification evidence and limits**
+- Event Core PostgreSQL 16 acceptance job `160309270234` in run #51852773661 completed SUCCESS and logged `PostgreSQL acceptance: PASS`; the harness invokes `assertCrmInteractionReassignmentRace()` and `assertTaskStatusAuditAtomicity()`.
+- Local Admin auth proxy/UI job `160311510063` in run #51853472633 completed SUCCESS: 17 tests, 17 pass, 0 fail, 0 skipped.
+- On PR head `775bdbe22ad48b63382f93b52e6dcfc8c3ecd1b8`, committed source-tree run #51853472650 was still in progress at last check. No broad-suite result is claimed for this head.
+- No application code, route, permission, migration or test changed in this review. No tests removed, skipped, weakened or quarantined. No new defect was confirmed in the inspected active lead/task vertical slice.
+
+**Disposition**
+- Keep current active lead/task scope; do not broaden into lead lifecycle transitions or dormant workflow features.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G314 exit result: ACTIVE_LEAD_ASSIGNMENT_AND_TASK_PATHS_TRACED / POSTGRES_REASSIGNMENT_RACE_ACCEPTANCE_PASS_ON_PRIOR_CODE_EQUIVALENT_HEAD / AUTH_UI_17_OF_17_PASS / NO_NEW_ACTIVE_DEFECT_CONFIRMED / BROAD_CI_PENDING / PR219_DRAFT.**
