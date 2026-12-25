@@ -774,3 +774,12 @@ Compared the next 10 `docs/*`/`feat/*`/`fix/*` refs against live main:
 - Finance model evidence alignment 3/2: `AGENCY_FINANCIAL_MODEL_SPEC.md` is blob-identical to main; no model transplant.
 
 No refs/source changed. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 20–29.
+
+## 13.1G207 — documentation branch audit, indices 20–29 (2026-12-25)
+
+Compared indices 20–29 of the `docs/*`/`feat/*`/`fix/*` set against main:
+
+- Finance roadmap correction 3/3; agent compensation policy integration 2/2; key context passport 4/4; CRM deal contract 1/1; employee-auth status 1/1; finance integration status 3/3. Their corresponding main documents are newer/larger; no overwrite or bulk transplant.
+- High-performance agency operating model, identity-session D03/D04, CRM permission-sales contract and end-to-end architecture audit are strict ancestors of main with zero changed paths.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 30–39.
