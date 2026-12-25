@@ -106,7 +106,8 @@
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Exact-SHA runtime, DB migration, browser and security acceptance; CI is owner-locked.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
+        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
+        "candidate_ci_status": "PARTIAL_PASS_ON_CANDIDATE_HEADS: Argon2id runtime and opaque session resolver unit/PostgreSQL checks passed on #213/#215/#216; Gate A auth/session acceptance remains NOT_RUN."
       },
       "evidence_status": "LOGIN_CRM_SOURCE_MOUNTED; CREDENTIAL_LIFECYCLE_MODULES_ISOLATED; EMAIL_RELAY_UNCONFIGURED; LOGOUT_MODULE_ISOLATED; CSRF_RESTORE_ABSENT; ACCEPTANCE NOT UPGRADED",
       "wiring_notes": [
@@ -197,8 +198,9 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "Lead GET handlers still lack the owner-required named-action invocation; #213/#215/#216 are open Draft, diverged and GitHub reports mergeable=false at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4 (25 commits behind); they share CRM HTTP/UI/BFF surfaces and remain unintegrated; manager reassignment UI and interaction history are not accepted; contact route remains explicitly 404/out of scope; all HTTP/browser acceptance NOT_RUN.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
+        "next_blocker": "Lead GET handlers still lack the owner-required named-action invocation; #213/#215/#216 remain open Draft and unmergeable. Candidate CI on all three heads reports 64 Local Admin auth/UI failures and source-integrity checksum failure; no exact-base main run exists. Interaction history and reassignment remain unaccepted; contact route remains out of scope/404.",
+        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
+        "candidate_ci_status": "CI_FAILED_ON_CANDIDATE_HEADS; MAIN_GATE_A_NOT_RUN"
       }
     },
     {
@@ -244,8 +246,9 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "Provider/webhook ingress and duplicate-delivery E2E are not accepted; Gate A manual-intake checks remain NOT_RUN.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
+        "next_blocker": "Provider/webhook ingress E2E and Gate A manual-intake acceptance remain NOT_RUN. Existing candidate PostgreSQL CI fails earlier at createManualLead because the acceptance fixture supplies unsupported property/interestType/status and omits required requestType='purchase'; source/test contract mismatch must be corrected before this test can establish acceptance.",
+        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
+        "candidate_ci_status": "FAIL_SHARED_TEST_FIXTURE_ON_PR_213_215_216; MAIN_GATE_A_NOT_RUN"
       }
     },
     {
@@ -374,8 +377,9 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "D-11 property-state semantics remain OPEN. Current main Buyer Matching repository and PostgreSQL fixture use key_properties.status while active migration 023 defines external_availability only; clean-database PostgreSQL acceptance is blocked. #213 contains a candidate correction but remains open Draft; SQL/PostgreSQL parity and browser acceptance NOT_RUN; AP-01 held-showing positive path remains deferred.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
+        "next_blocker": "D-11 property-state semantics remain OPEN. Current main Buyer Matching repository and PostgreSQL fixture use key_properties.status while active migration 023 defines external_availability only; clean-database PostgreSQL acceptance is blocked. #213 contains a candidate correction but remains open Draft; SQL/PostgreSQL parity and browser acceptance NOT_RUN; AP-01 held-showing positive path remains deferred. Candidate Event Core PostgreSQL CI fails before Buyer Matching assertions at the manual-lead acceptance fixture; this does not validate or invalidate the Buyer Matching query path.",
+        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
+        "candidate_ci_status": "PR_213_POSTGRES_CI_BLOCKED_BEFORE_BUYER_MATCHING_BY_MANUAL_LEAD_FIXTURE; D-11 PROPERTY_STATE_SCHEMA_DRIFT_REMAINS_BLOCKING; MAIN_GATE_A_NOT_RUN"
       }
     },
     {
@@ -1038,5 +1042,89 @@
       "auth_login_and_crm_runtime": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED"
     }
   },
-  "application_source_baseline": "f70a8094ca0e18c2755ce65b504c9c53c90cd872"
+  "application_source_baseline": "f70a8094ca0e18c2755ce65b504c9c53c90cd872",
+  "candidate_ci_evidence_checked_at": "2026-12-25",
+  "candidate_ci_evidence": {
+    "scope": "Existing GitHub Actions results on the exact open PR head SHAs; no workflow was triggered by this reconciliation. Current main at the recorded docs-only commit had zero check runs; Gate A current-main acceptance remains NOT_RUN.",
+    "heads": {
+      "213": {
+        "sha": "413aeeca7bc896b12c6742e08c098a9ac8fed17b",
+        "checks": 17,
+        "success": 6,
+        "failure": 11,
+        "success_groups": [
+          "Native Argon2id runtime on Node 22.23.4/24/26",
+          "Opaque session resolver unit and PostgreSQL 16 tests on Node 22.23.4/24/26"
+        ],
+        "failure_groups": [
+          "Local Admin auth proxy/UI tests (64 failures)",
+          "Event Core PostgreSQL 16 acceptance: invalid_unsupported_fields in manual-lead fixture",
+          "Local Admin PostgreSQL 16 acceptance",
+          "source-integrity checksum: apps/event-core/server/package-lock.json",
+          "Canonical Event Core/contact/assignment spike proof: column i.calendar_event_id does not exist"
+        ]
+      },
+      "215": {
+        "sha": "ae90513dbd09026f2fe93b0e625da2b9ce878ec9",
+        "checks": 17,
+        "success": 7,
+        "failure": 10,
+        "success_groups": [
+          "Native Argon2id runtime on Node 22.23.4/24/26",
+          "Opaque session resolver unit and PostgreSQL 16 tests on Node 22.23.4/24/26",
+          "Canonical Event Core/contact/assignment proof"
+        ],
+        "failure_groups": [
+          "Local Admin auth proxy/UI tests (64 failures)",
+          "Event Core PostgreSQL 16 acceptance: invalid_unsupported_fields in manual-lead fixture",
+          "Local Admin PostgreSQL 16 acceptance",
+          "source-integrity checksum: apps/event-core/server/package-lock.json"
+        ]
+      },
+      "216": {
+        "sha": "77852b82781767c633c14209470b513eac8a6665",
+        "checks": 16,
+        "success": 6,
+        "failure": 10,
+        "success_groups": [
+          "Native Argon2id runtime on Node 22.23.4/24/26",
+          "Opaque session resolver unit and PostgreSQL 16 tests on Node 22.23.4/24/26"
+        ],
+        "failure_groups": [
+          "Local Admin auth proxy/UI tests (64 failures)",
+          "Event Core PostgreSQL 16 acceptance: invalid_unsupported_fields in manual-lead fixture",
+          "Local Admin PostgreSQL 16 acceptance",
+          "source-integrity checksum: apps/event-core/server/package-lock.json"
+        ]
+      }
+    },
+    "findings": [
+      {
+        "id": "CI-01",
+        "status": "FAIL_CANDIDATE_BASELINE_SHARED",
+        "detail": "Source integrity workflow checks releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256; expected apps/event-core/server/package-lock.json SHA-256 is 5eba221aa282654369f0ae7814c1c0bd817326e1298c5b1d40dbdac9ae8e1263. The package-lock Git blob is identical on main and PR #213/#215/#216 (a31b86140a89f65c7c7e7a782cf24f432e329867), yet all three candidate source-integrity jobs fail this checksum. Treat as a main-shared baseline integrity mismatch; main itself has no check run, so do not claim a main CI failure."
+      },
+      {
+        "id": "CI-02",
+        "status": "FAIL_SHARED_TEST_FIXTURE",
+        "detail": "Event Core PostgreSQL acceptance fails at manual-lead-repository.createLead with invalid_unsupported_fields. The repository blob is identical on main and all three candidate heads (b5538af87fc2a8c50d901fa1c3fca3f4de2ce596). The acceptance fixture passes property, interestType and status, which are not allowed command keys, and omits required requestType='purchase'. The failing fixture block is present on main and #215/#216; #213 modifies the test file but retains the same invalid command. This is a source/test contract mismatch, not a proven runtime failure."
+      },
+      {
+        "id": "CI-03",
+        "status": "FAIL_CANDIDATE_BASELINE_UNRESOLVED",
+        "detail": "Local Admin auth/UI suite reports 64 failures on all three candidate heads. Named examples include lead-list-request-sequence and marketing UTM/campaign projection assertions. No exact-base main run was available; cannot classify these as pre-existing or PR-introduced."
+      },
+      {
+        "id": "CI-04",
+        "status": "FAIL_SPIKE_ONLY",
+        "detail": "PR #213's separate first-crm-cycle-integration spike proof fails because the spike query expects i.calendar_event_id after applying only its legacy 001–009 and assignment proof schema. PR #215's same proof passes. This is a spike acceptance artifact, not proof of failure in the current first-slice runtime."
+      },
+      {
+        "id": "CI-05",
+        "status": "PARTIAL_PASS_CANDIDATE",
+        "detail": "Argon2id runtime and opaque session resolver unit/PostgreSQL checks pass across all three candidate heads; PR #215's canonical contact/assignment proof also passes. These are narrow CI successes, not Gate A acceptance."
+      }
+    ],
+    "boundary": "Do not change any Gate A acceptance_status from NOT_RUN on the basis of candidate CI. Candidate checks are exact-head evidence only; no main acceptance, browser acceptance or release approval."
+  }
 }
