@@ -305,6 +305,11 @@ try {
     maxLoginBodyBytes: 4096,
     resolveTrustedClientKey: async () => 'provisioning-acceptance-client'
   });
+  const loginRequest = {
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' }
+  };
   async function login(username, password) {
     const body = { username, password };
     const response = await loginRuntime.handleLoginRequest({
