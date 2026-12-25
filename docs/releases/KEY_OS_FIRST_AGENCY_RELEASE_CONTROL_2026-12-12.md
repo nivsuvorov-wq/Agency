@@ -4961,3 +4961,14 @@ Fresh comparison after G199 documentation commits: PR #213 head 41c42ae3c2540ecc
 - All seven `reconcile/*` refs remain preserved. The alternate `reconcile/ap01-calendar-showing-current-main-2026-12-25` is a separate 73-ahead/36-behind, 58-path diverged candidate and is not interchangeable with #213; it requires its own tree review before selection.
 - No source file, branch ref, migration manifest or PR state was changed in this comparison. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run.
 - Next: inspect the current Local Admin UI consumers of the shortlist response, close the #209 least-data review with a field-by-field contract, then perform a real merge/reconciliation of main-only commits into the chosen candidate. Do not merge while the branch is diverged or the review gates remain open.
+### G201 — close field-level #209 shortlist projection review (2026-12-25)
+
+The G200 OPEN REVIEW is now resolved at static contract level after inspecting the exact current Local Admin UI and Event Core HTTP projection.
+
+- The shortlist UI directly renders `project_name`, `unit_number`, `developer_name`, `city`, `price`, and `currency`; it uses `property_id` in the `data-bm-showing` action to create the calendar showing. The repository projection selects only `si.id`, `si.property_id`, `si.status`, `p.unit_number`, `p.price`, `p.currency`, `pr.name AS project_name`, `pr.city`, and `d.name AS developer_name`.
+- These fields have a concrete current consumer. The extra display fields are not an accidental raw-row leak; the projection excludes `position`, `note`, timestamps, building/section, rooms, area, floor, finishing, layout URL, property status, project/developer IDs, address and other non-UI columns. `property_id` is the minimum handoff key required by the calendar.
+- Decision: **KEEP the current #213 projection**. Do not copy #209's narrower projection verbatim because it would remove fields the current UI renders and the property key needed for calendar handoff. Preserve #209's least-data principle; if the UI contract changes, re-evaluate the exact field list. This closes the #209 response-minimization review for the current UI contract.
+
+**Fresh candidate status after G200:** #213 remains Draft/open/unmerged and not mergeable. Live comparison is 24 ahead / 25 behind / 60 changed paths, status `diverged`, merge base 500890f642fe61dcf0f7a8f03a7862667e58911a. The one additional main-only commit since G200 is the G200 documentation checkpoint itself; this is expected while Release Control continues to be maintained on main. Candidate head remains 41c42ae3c2540ecc07b880fadc35ead6fea79de6; recorded PR base SHA remains stale.
+
+No source files or branch refs changed in G201. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run.
