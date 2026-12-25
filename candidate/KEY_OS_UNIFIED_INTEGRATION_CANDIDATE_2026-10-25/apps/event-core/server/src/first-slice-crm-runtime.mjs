@@ -1,6 +1,7 @@
 import { createCrmHttpHandler } from './crm-http.mjs';
 import { createCrmRepository } from './crm-repository.mjs';
 import { createLeadAssignmentRuntime } from './lead-assignment-repository.mjs';
+import { createLeadStatusRuntime } from './lead-status-repository.mjs';
 import { createLeadScopeRepository } from './lead-scope-repository.mjs';
 import { createTaskScopeRepository } from './task-scope-repository.mjs';
 import { createContactScopeRepository } from './contact-scope-repository.mjs';
@@ -37,6 +38,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     // must be active agents. The repository locks/revalidates authoritative user rows.
     isEligibleTaskRecipient: async ({ recipient }) => recipient.active === true && recipient.role === 'agent'
   });
+  const leadStatusRuntime = createLeadStatusRuntime({ pool, authRuntime });
   const taskRepository = createTaskScopeRepository(pool, {
     statusMutationPolicy: 'task_assignee',
     // The repository applies the immutable open -> completed/cancelled graph
