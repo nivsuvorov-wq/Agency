@@ -5146,3 +5146,16 @@ Compared the next 10 refs in the live `docs/*` family:
 - `docs/reconcile-d01-owner-decision` (6/4): older D-01/decision-register/gap-report snapshots; main contains later owner-decision and current implementation evidence. No overwrite.
 
 All ten refs preserved. No source/branch mutations. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next: indices 40–49.
+### G211 — feature branch audit, indices 60–69 (2026-12-25)
+
+Exact compare against live main for indices 60–69:
+
+- `feat/calendar-showing-runtime-http` (41/25) and `feat/held-showing-feedback-command` (90/35): old calendar/showing vertical slices with 028/030/032/033 SQL, candidate runtime, UI and test variants. These are not the selected PR #204 layout (028/029 attachments/calendar). Preserve as historical donors; do not merge wholesale or activate SQL. Held-showing feedback repository differs from main and needs contract-level comparison only if #213 leaves a concrete gap.
+- Contact identity preflight (2/5), rebased preflight (5/5), and identity review spike (1/9): isolated legacy-identity detection/preflight experiments plus dedicated workflows and SQL. Keep dormant; do not activate workflows or apply SQL. No production identity auto-merge is authorized by these spikes.
+- `feat/key-os-deal-command-repository` (5/5): deal repository source is blob-identical to main; no source transplant. Preserve branch tests/acceptance as historical provenance.
+- `feat/key-os-deal-entity-migration-011` (8/5): migration 011 SQL is blob-identical to main; no SQL transplant. Keep branch-specific acceptance/tests only as evidence for later review.
+- `feat/key-os-employee-credentials` (21/9): credential repository differs slightly from main (16,144 vs 16,176 bytes); current main remains selected. Keep branch as historical test donor; do not replace auth/credential source wholesale.
+- `feat/key-os-finance-commands` (7/3): finance repository differs slightly from main (21,403 vs 21,423 bytes); main remains selected. No wholesale transplant.
+- `feat/key-os-finance-core-migration-012` (13/6): finance migration 012 is blob-identical to main; no SQL transplant. Preserve tests/acceptance donor only.
+
+**G211 disposition:** current main already contains the deal repository, migration 011 and finance migration 012 byte-for-byte. Older credential/finance repository variants remain non-authoritative. Calendar/identity SQL and workflows stay dormant. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 70–79.
