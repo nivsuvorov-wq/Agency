@@ -10962,3 +10962,10 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - All three candidates retain their prior evidence-backed dispositions. No branch or PR was created, moved, rebased, force-pushed, merged or deleted. Physical cleanup remains separately gated and is not required for synchronization.
 - Main-only commits after the G252 snapshot are documentation/control synchronization; the application-source baseline remains unchanged. Test-fixture corrections are recorded but not executed.
 - No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. The comparison snapshot is pinned; later SYNC-07 documentation-only commits do not alter the candidate source diff.
+
+## G253 — current-main synchronization exit snapshot (2026-12-25)
+
+- Current main at review: `98be0c54f98a6bd8cadfef74e33c6f7320c58e0c`; complete branch/PR census reused from G252: 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged.
+- Current open PR comparisons: #213 70/77, #215 1/77, #216 8/77 (ahead/behind). All remain Draft, unmerged and diverged; preserve the existing KEEP / REWORK / PARK dispositions.
+- No branch/ref or PR mutation was performed. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data access occurred.
+- Synchronization is complete as an evidence-backed map only. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; Gate A remains NOT RUN.
