@@ -16,11 +16,13 @@ test('active Event Core server mounts CRM and employee login through one canonic
   assert.match(serverSource, /createEmployeeLoginRuntime/);
   assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime\s*\}\)/);
   assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\.handleLoginRequest/);
+  assert.match(serverSource, /employeeCredentialCompletionHandler:\s*authRuntime\.handleCredentialCompletion/);
   assert.match(serverSource, /employeeMfaHandler:\s*authRuntime\.handleMfaRequest/);
   assert.match(serverSource, /crmHandler:\s*crmRuntime\.handleCrmRequest/);
   assert.match(serverSource, /readFirstSliceRuntimeConfig/);
   assert.match(httpServerSource, /if \(!crmHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLoginHandler\) return send\(404, \{ error: 'not_found' \}\)/);
+  assert.match(httpServerSource, /if \(!employeeCredentialCompletionHandler\) return send\(404, \{ error: 'not_found' \}\)/);
 });
 
 test('server runtime security policy has no silent defaults and ignores forwarding headers', () => {
