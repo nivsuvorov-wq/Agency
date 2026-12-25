@@ -4,12 +4,17 @@ let challengeType = null;
 let csrfToken = null;
 let enrollmentSecret = null;
 
-async function authRequest(path, body) {
+async function authRequest(path, body, includeCsrf = false) {
+  const headers = { 'content-type': 'application/json' };
+  if (includeCsrf) {
+    if (typeof csrfToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(csrfToken)) throw new Error('Сессия не подтверждена. Войдите повторно.');
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch(path, {
     method: 'POST',
     cache: 'no-store',
     credentials: 'same-origin',
-    headers: { 'content-type': 'application/json' },
+    headers,
     body: JSON.stringify(body)
   });
   let data;
@@ -59,10 +64,52 @@ function showAuthenticated(data) {
   window.dispatchEvent(new CustomEvent('keyos:authenticated'));
 }
 
+function readCsrfCookie() {
+  const prefix = '__Host-key_os_csrf=';
+  const value = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(prefix))?.slice(prefix.length);
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
+}
+
+async function restoreSession() {
+  const token = readCsrfCookie();
+  if (!token) return false;
+  try {
+    const response = await fetch('/api/crm/me', { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+    if (!response.ok) return false;
+    const data = await response.json();
+    if (!data?.user || !['agent', 'manager', 'admin', 'operations'].includes(data.user.role)) return false;
+    showAuthenticated({ csrfToken: token });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 window.KEYOS_AUTH = Object.freeze({
   getCsrfToken: () => csrfToken,
-  clear: () => { csrfToken = null; }
+  clear: () => {
+    csrfToken = null;
+    document.cookie = '__Host-key_os_csrf=; Path=/; Max-Age=0; Secure; SameSite=Strict';
+    showAuthStep('login', 'Вход в систему', 'Сессия завершена. Войдите повторно.');
+  }
 });
+
+async function logout() {
+  const button = auth$('#logoutBtn');
+  button.disabled = true;
+  try {
+    await authRequest('/api/auth/logout', {}, true);
+    csrfToken = null;
+    clearPreAuth();
+    auth$('#authScreen').hidden = false;
+    document.querySelector('.app-shell')?.setAttribute('hidden', '');
+    showAuthStep('login', 'Вход в систему', 'Вы вышли из KEY OS. Для продолжения войдите снова.');
+  } catch (error) {
+    auth$('#authError').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
 
 async function beginEnrollment() {
   const result = await authRequest('/api/auth/mfa/enrollment/start', { challengeToken });
@@ -137,6 +184,7 @@ function restartLogin() {
   showAuthStep('login', 'Вход в систему', 'Войдите под своей учётной записью.');
 }
 
+auth$('#logoutBtn').addEventListener('click', logout);
 auth$('#loginForm').addEventListener('submit', submitLogin);
 auth$('#confirmEnrollment').addEventListener('click', confirmEnrollment);
 auth$('#verifyMfa').addEventListener('click', verifyMfa);
@@ -153,12 +201,17 @@ auth$('#copySecret').addEventListener('click', async () => {
 
 fetch('/api/runtime', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
-  .then(runtime => {
+  .then(async runtime => {
     if (runtime.authProxyEnabled) {
+      auth$('#logoutBtn').hidden = false;
       auth$('#authScreen').hidden = false;
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
-      showAuthStep('login', 'Вход в систему', 'Войдите под своей учётной записью.');
+      if (!await restoreSession()) {
+        csrfToken = null;
+        showAuthStep('login', 'Вход в систему', 'Войдите под своей учётной записью.');
+      }
     } else {
+      auth$('#logoutBtn').hidden = true;
       auth$('#authScreen').hidden = true;
       document.querySelector('.app-shell')?.removeAttribute('hidden');
     }
