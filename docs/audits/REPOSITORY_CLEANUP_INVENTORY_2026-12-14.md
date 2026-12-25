@@ -10948,3 +10948,10 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Live GitHub census remains 243 branch refs and 206 PR records: 3 open / 139 merged / 64 closed-unmerged. The tracked-file and docs-file counts remain 918 and 253 respectively; no files or refs were added or removed by this refresh.
 - The only open PRs remain #213/#215/#216. Current comparisons are recorded in the Git Branch Inventory G249 section: #213 70/41/58; #215 1/41/8; #216 8/41/2 (ahead/behind/changed paths). All are diverged and use stale base SHAs.
 - This update changes only the census pointer and comparison evidence. No branch was created, moved, force-pushed, merged or deleted. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance was run.
+## G252 — live ref and PR refresh (2026-12-25)
+
+- Comparison snapshot: main `02d3404b7135706be62f408fe9693ff1e3675cc2`. The complete branch API returned 243 refs (100 + 100 + 43); all 243 names are represented in the existing branch inventory. No new branch or unclassified ref was found.
+- Live PR census: 206 records — 3 open / 139 merged / 64 closed-unmerged. The only open PRs remain #213/#215/#216. Exact current-snapshot comparisons and candidate dispositions are recorded in `GIT_BRANCH_INVENTORY_2026-12-14.md` G252: #213 70/59/58; #215 1/59/8; #216 8/59/2 (ahead/behind/changed paths). All remain OPEN / DRAFT / diverged; no merge or rebase is authorized.
+- Main advanced 17 commits / 10 paths since the G249 comparison snapshot. The only non-documentation paths were the two corrected test fixtures; application runtime/source modules did not change. The remaining changed paths were documentation/control evidence.
+- Existing KEEP / REWORK / PARK / RETIRE-CANDIDATE dispositions remain in force. Physical deletion is not required for synchronization. No branch or PR was created, moved, rebased, force-pushed, merged or deleted by this refresh.
+- No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. The comparison snapshot is intentionally pinned; later SYNC-07 documentation-only commits do not change the candidate source diff.
