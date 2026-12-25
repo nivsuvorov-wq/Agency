@@ -234,7 +234,7 @@ try {
     const output = result.output || '';
     const secrets = [managerPassword, managerPasswordInput, agentPassword].filter(Boolean);
     const safeOutput = secrets.reduce((value, secret) => value.replaceAll(secret, '[REDACTED]'), output);
-    if (result.error) throw new Error('provisioning_pty_driver_error: ' + result.error);
+    if (result.error) throw new Error('provisioning_pty_driver_error: ' + result.error + ' sent=' + result.sent + ' output=' + safeOutput);
     if (result.sent !== prompts.length) throw new Error('provisioning_cli_prompt_sequence_incomplete: ' + safeOutput);
     if (result.exitCode !== expectedCode) throw new Error('provisioning_cli_exit_code_unexpected: ' + safeOutput);
     if (!output.includes(expectedMarker)) throw new Error('provisioning_cli_result_marker_missing: ' + safeOutput);
