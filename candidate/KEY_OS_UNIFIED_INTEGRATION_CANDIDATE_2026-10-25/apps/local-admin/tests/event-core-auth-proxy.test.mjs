@@ -245,3 +245,22 @@ test('lead status transition is an exact CSRF-protected BFF route', async () => 
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/not-a-uuid/status-transitions', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 404);
   assert.equal(calls.length, 1);
 });
+
+
+test('lead timeline is forwarded only as an authenticated read with bounded query keys', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [], hasMore: false, nextCursor: null }), { status: 200 });
+  }});
+  const url = '/api/crm/leads/' + leadId + '/timeline?limit=20';
+  const result = await proxy({ method: 'GET', url, headers: { cookie: sessionCookie } });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { items: [], hasMore: false, nextCursor: null });
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + url);
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/leads/' + leadId + '/timeline?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/leads/' + leadId + '/timeline' })).status, 401);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/timeline', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
+  assert.equal(calls.length, 1);
+});
