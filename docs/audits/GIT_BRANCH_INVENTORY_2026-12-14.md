@@ -944,3 +944,13 @@ Compared the remaining integration/prep/security/ops/source/validation/infra ref
 - Source normalized candidate import 37/204: old candidate/workflow/audit/evidence/ZIP snapshot; preserve, no bulk restore.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. PR #213 remains the selected integrated candidate.
+
+## 13.1G218 — complete branch census and reconciliation-candidate tie-break (2026-12-25)
+
+Live GitHub branch listing contains 240 refs including main (239 non-main): 22 backup, 6 spike, 7 test, 4 patch, 7 reconcile, 101 docs/feat/fix and 92 remaining-prefix refs. Every non-main ref is assigned a disposition in G200–G217/G202–G201. No branch ref was deleted, merged, force-pushed or rebased.
+
+Reconciliation refs against candidate #213: `reconcile/ap01-stack-current-main-2026-12-25-g182` is exactly identical to #213. The alternate `reconcile/ap01-calendar-showing-current-main` is 73 ahead/36 behind/58 paths; deferred 028/029 SQL and core attachment/calendar/CRM HTTP source match #213, but runner is weaker and UI older. Keep #213. Sparse #180 refs split runner/test superiority; #213 pair is better. #192 remains donor only; #209 projection review closed in G201.
+
+Fresh #213 live status after G217 docs updates: open Draft, unmerged, mergeable=false; 24 ahead / 76 behind / 60 changed paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`; candidate head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`. Do not merge before tree-level reconciliation.
+
+Active manifest remains 001–025; AP-01 SQL stays deferred. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance run.
