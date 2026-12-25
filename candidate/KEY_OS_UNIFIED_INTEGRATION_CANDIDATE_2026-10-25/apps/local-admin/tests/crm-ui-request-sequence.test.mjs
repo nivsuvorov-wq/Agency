@@ -418,7 +418,8 @@ test('manager assignment controls remain available through the approved Event Co
   const handler = appSource.slice(handlerStart, handlerEnd);
   assert.match(handler, /\/api\/crm\/leads\/.*\/assignment/);
   assert.match(handler, /expectedCurrentAssigneeId: null/);
-  const assignmentRoute = proxySource.split('\\n').find(line => line.includes('/assignment
+  assert.ok(proxySource.includes("CRM_UUID + ')/assignment"));
+  assert.ok(proxySource.includes("methods: new Set(['GET', 'POST'])"));
 });
 
 test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
