@@ -372,3 +372,10 @@ Current main snapshot `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4` is 152 commits 
 - A-19–A-22 and A-29–A-32 test fixture/filter corrections remain authored only; no test execution after the edits.
 
 **Acceptance boundary:** A-01–A-49 remain NOT RUN. No Node test, GitHub Actions, PostgreSQL, SQL migration, runtime, browser, deployment or production acceptance was performed.
+
+## G257 — current-main logout control reconciliation (2026-12-25)
+
+- Current-main `auth-ui.js` (`343fe8b6466583cc62a453a8e5b874819764bfef`) retains password-only login, session restore gated by authenticated `/api/crm/me`, and CSRF-protected logout. Deferred MFA/TOTP and employee activation/reset remain unexposed.
+- Current-main `app.js` (`45a50c4b01c8edc274a7b5bf62e00a65843832b9`) renders the shared logout control in both authenticated workspace headers. Current `index.html` (`20a542c8feb50fe803cdbda385d6e4fcd87a1e5f`) loads `auth-ui.js` and does not depend on a hidden `logoutBtn`.
+- Current auth UI contract test (`233f84320ebe305e800ed07d4a2a0077a3f974ae`) asserts this UI wiring and deferred-scope boundary. It is authored, NOT RUN.
+- This is a source reconciliation only. A-12/A-44/A-49 remain NOT RUN pending exact-SHA tests and HTTP/browser evidence. A-01–A-49 remain NOT RUN; no Gate A row is upgraded.
