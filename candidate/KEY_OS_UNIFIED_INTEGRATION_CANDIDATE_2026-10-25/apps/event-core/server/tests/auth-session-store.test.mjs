@@ -5,6 +5,8 @@ import {
   createPostgresAuthSessionStore,
   serializeSessionCookie,
   serializeClearedSessionCookie,
+  serializeCsrfTokenCookie,
+  serializeClearedCsrfTokenCookie,
   KEY_OS_SESSION_COOKIE_NAME
 } from '../src/auth-session-store.mjs';
 
@@ -254,4 +256,17 @@ test('session cookie serialization follows the approved host-only security attri
   assert.doesNotMatch(cookie, /; Domain=/i);
   assert.match(serializeClearedSessionCookie(), /Max-Age=0/);
   assert.throws(() => serializeSessionCookie('short', new Date()), /invalid_session_token/);
+});
+
+
+test('CSRF restoration cookie is host-only, readable by same-origin UI and cleared on logout', () => {
+  const token = 'B'.repeat(43);
+  const cookie = serializeCsrfTokenCookie(token, '2026-11-02T04:00:00.000Z');
+  assert.match(cookie, /^__Host-key_os_csrf=/);
+  assert.match(cookie, /; Path=\\//);
+  assert.match(cookie, /; Secure/);
+  assert.match(cookie, /; SameSite=Strict/);
+  assert.doesNotMatch(cookie, /HttpOnly|; Domain=/i);
+  assert.match(serializeClearedCsrfTokenCookie(), /Max-Age=0/);
+  assert.throws(() => serializeCsrfTokenCookie('short', new Date()), /invalid_csrf_token/);
 });
