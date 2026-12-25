@@ -2,7 +2,7 @@
 
 **Repository:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872`  
-**Latest live census snapshot main:** `46f9df61b44d4b256ac7651a6949423700bba159` (G249; six documentation-only commits after G248; application source unchanged)  
+**Latest live census snapshot main:** `8af826ec19c4a9f37d1bcd4bbdd111f8d104c9f9` (G253; final full census and PR comparison snapshot; later main commits are documentation-only)  
 **Scope:** all Git branch refs and PR records returned by fully paginated GitHub REST API results.
 > **Live comparison refresh (2026-12-14):** branch refs remain 233. Current main baseline for this comparison is `8676b02ae6925f8e8464b519fc1be147ab430b29`. The 13 open PRs were re-compared against their current declared base/head refs: #180 6/292; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/292; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/58 (ahead/behind). All remain Draft. Main-based candidates #180, #192 and #209 are diverged; stacked calendar/AP-01 PRs remain internally ahead-only. This branch-inventory commit itself is documentation-only; no branch ref other than main is changed.
 > **Ref SHA and row-coverage revalidation (2026-12-15; immediately before this documentation update):** Re-fetched all 233 live branch refs across four API pages. The complete-reference table now has 233 unique rows, including PR #207 and #209. All 232 non-main branch SHAs match live refs; `main` is `b7d78df2212d1d89823ae5b67bae68825b7259fb` at this pre-update snapshot. Open-PR comparisons below were refreshed against live base/head branch SHAs at the same main snapshot. This documentation commit will itself advance `main`; re-fetch the ref before any subsequent comparison.
@@ -314,7 +314,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` |NO CURRENT PR — diverged, ahead 3; preserve pending integration review. |— |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` |NO CURRENT PR — diverged, ahead 2; preserve pending integration review. |— |
 | `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` |MERGED PR HEAD — delete candidate; verify SHA |#168 merged |
-| `main` | `46f9df61b44d` |MAIN — keep |live main at G249 pre-update snapshot; this inventory commit advances main |
+| `main` | `8af826ec19c4` |MAIN — keep |live main at G253 final census snapshot; later main commits are documentation/control-only |
 | `nivsuvorov-wq-patch-1` | `89f72b98709e` |MERGED PR HEAD — delete candidate; verify SHA |#18 merged |
 | `nivsuvorov-wq-patch-2` | `3858e7921438` |MERGED PR HEAD — delete candidate; verify SHA |#74 merged |
 | `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` |MERGED PR HEAD — delete candidate; verify SHA |#75 merged |
@@ -323,7 +323,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `prep/ap01-attachment-migration-028-2026-12-14` | `1a9a4b2ff7e6` |CLOSED UNMERGED PR HEAD — preserve/review — deferred attachment migration 028 |#202 closed-unmerged |
 | `prep/ap01-calendar-migration-029-2026-12-14` | `ccc5b8038841` |CLOSED UNMERGED PR HEAD — preserve/review — deferred calendar migration 029 |#201 closed-unmerged |
 | `reconcile/ap01-calendar-showing-current-main-2026-12-25` | `bd7543eed562` | CLOSED UNMERGED PR HEAD — preserve; superseded by #213 | #214 closed-unmerged |
-| `reconcile/ap01-stack-current-main-2026-12-25-g182` | `413aeeca7bc8` | OPEN PR HEAD — keep; 70 ahead / 41 behind; consolidated AP-01 Draft #213 | #213 open |
+| `reconcile/ap01-stack-current-main-2026-12-25-g182` | `413aeeca7bc8` | OPEN PR HEAD — keep; 70 ahead / 95 behind; consolidated AP-01 Draft #213 | #213 open |
 | `reconcile/pr180-sparse-ledger-current-main-2026-12-25` | `d0ec96754814` | CLOSED UNMERGED PR HEAD — preserve; superseded by #213 | #212 closed-unmerged |
 | `reconcile/pr180-sparse-migration-ledger-2026-12-25` | `0689890c1b72` | UNASSOCIATED — 2 ahead / 173 behind; sibling sparse-ledger variant; preserve | — |
 | `reconcile/pr192-buyer-matching-hardening-2026-12-25` | `d3a84113e6dd` | CLOSED UNMERGED PR HEAD — preserve; superseded by #213 | #211 closed-unmerged |
@@ -625,7 +625,7 @@ All PR head/base refs resolve to local branch refs. The three merged-head refs t
 | Branch | Head SHA | PR / state | Main comparison | Candidate comparison | Disposition |
 |---|---|---|---:|---:|---|
 | `reconcile/ap01-calendar-showing-current-main-2026-12-25` | `bd7543eed5625ea3f8723b316a1dcc653211e491` | #214 closed-unmerged | 73 / 24 / 58 files | 73 / 36 / 58 files | 47 blobs identical to #213, 11 differ, no missing paths; superseded candidate, preserve |
-| `reconcile/ap01-stack-current-main-2026-12-25-g182` | `32cf93e6c4a8f42d17f1a918ea6ccc7f5bd3ecc8` | #213 OPEN / DRAFT | 51 / 0 / 57 paths | identical to current candidate tree | Sole active candidate; 57 reviewed AP-01 paths; keep Draft |
+| `reconcile/ap01-stack-current-main-2026-12-25-g182` | `413aeeca7bc896b12c6742e08c098a9ac8fed17b` | #213 OPEN / DRAFT | 70 / 95 / 58 paths at G253 census | identical to PR #213 head | Sole active candidate; 58 changed paths; KEEP DRAFT / REWORK-SPLIT; AP-01 remains deferred |
 | `reconcile/pr180-sparse-ledger-current-main-2026-12-25` | `d0ec96754814f20c6a4d27045fbe3ef80ff7a494` | #212 closed-unmerged | 2 / 28 / 2 files | 2 / 40 / 2 files | Superseded donor; preserve |
 | `reconcile/pr180-sparse-migration-ledger-2026-12-25` | `0689890c1b72df20013c52dae342e0d8f1ce9b42` | no PR | 2 / 28 / 2 files | 2 / 40 / 2 files | Donor provenance; preserve |
 | `reconcile/pr192-buyer-matching-hardening-2026-12-25` | `d3a84113e6dd3efbadcc2049a7d9d913473392a8` | #211 closed-unmerged | 8 / 30 / 8 files | 8 / 42 / 8 files | Superseded donor; preserve |
