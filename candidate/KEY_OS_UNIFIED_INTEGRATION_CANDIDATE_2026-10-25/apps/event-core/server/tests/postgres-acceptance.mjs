@@ -1464,10 +1464,9 @@ async function assertManualLeadCreation() {
   const requestId = 'manual-lead-' + randomUUID();
   const phoneDigits = '9' + String(Math.floor(100000000 + Math.random() * 900000000));
   const command = {
-    principal, requestId,
+    principal, requestId, requestType: 'purchase',
     contact: { name: 'Manual Intake Contact', phone: '+7 ' + phoneDigits, email: 'manual-intake-' + randomUUID() + '@example.test' },
-    source: 'Avito', channel: 'phone', property: 'Apartment', interestType: 'buy',
-    interest: 'Two bedroom apartment', status: 'new'
+    source: 'Avito', channel: 'phone', interest: 'Two bedroom apartment'
   };
   const created = await repository.createLead(command);
   assert.equal(created.duplicate, false);
@@ -1495,8 +1494,9 @@ async function assertManualLeadCreation() {
   const rollbackPhone = '+7 ' + ('9' + String(Math.floor(100000000 + Math.random() * 900000000)));
   await assert.rejects(repository.createLead({
     principal, requestId: rollbackRequest,
+    requestType: 'purchase',
     contact: { name: 'Rollback Contact', phone: rollbackPhone, email: rollbackEmail },
-    source: 'Manual', status: 'new'
+    source: 'Manual'
   }), /synthetic_manual_lead_audit_failure/);
   await client.query('DROP TRIGGER key_test_fail_manual_lead_audit ON key_audit_events');
   await client.query('DROP FUNCTION key_test_fail_manual_lead_audit()');
