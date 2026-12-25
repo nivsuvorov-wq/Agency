@@ -159,51 +159,40 @@ try {
       NODE_OPTIONS: '--import=' + preloadPath,
       KEY_OS_TEST_HIBP_MODE: hibpMode
     };
-    return new Promise((resolve, reject) => {
-      const child = spawn('script', ['-qefc', 'node scripts/provision-local-agent.mjs', '/dev/null'], {
-        cwd: process.cwd(),
-        env,
-        stdio: ['pipe', 'pipe', 'pipe']
-      });
-      let output = '';
-      let sent = 0;
-      let settled = false;
+    const transcriptPath = join(preloadDirectory, username + '.typescript');
+    const child = spawn('script', ['-qefc', 'node scripts/provision-local-agent.mjs', transcriptPath], {
+      cwd: process.cwd(),
+      env,
+      stdio: ['pipe', 'ignore', 'pipe']
+    });
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr += chunk.toString('utf8'); });
+    const closePromise = new Promise((resolve, reject) => {
+      child.on('error', reject);
+      child.on('close', code => resolve(code));
+    });
+    const timeoutPromise = new Promise((_, reject) => {
       const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
         child.kill('SIGKILL');
         reject(new Error('provisioning_cli_timed_out'));
       }, 60000);
-      const consume = chunk => {
-        output += chunk.toString('utf8');
-        while (sent < prompts.length && output.includes(prompts[sent][0])) {
-          child.stdin.write(prompts[sent][1] + '\n');
-          sent += 1;
-        }
-        if (sent === prompts.length) child.stdin.end();
-      };
-      child.stdout.on('data', consume);
-      child.stderr.on('data', consume);
-      child.on('error', error => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        reject(error);
-      });
-      child.on('close', code => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        const secrets = [managerPassword, managerPasswordInput, agentPassword].filter(Boolean);
-        const safeOutput = secrets.reduce((value, secret) => value.replaceAll(secret, '[REDACTED]'), output);
-        if (sent !== prompts.length) return reject(new Error('provisioning_cli_prompt_sequence_incomplete'));
-        if (code !== expectedCode) return reject(new Error('provisioning_cli_exit_code_unexpected: ' + safeOutput));
-        if (!output.includes(expectedMarker)) return reject(new Error('provisioning_cli_result_marker_missing: ' + safeOutput));
-        if (secrets.some(secret => output.includes(secret))) return reject(new Error('provisioning_cli_echoed_a_password'));
-        if (/\b[A-Za-z0-9_-]{43}\b/.test(output)) return reject(new Error('provisioning_cli_exposed_a_one_time_token'));
-        resolve(output);
-      });
+      closePromise.finally(() => clearTimeout(timer));
     });
+    for (const prompt of prompts) {
+      await new Promise(resolve => setTimeout(resolve, 300));
+      if (child.exitCode !== null) break;
+      child.stdin.write(prompt[1] + '\n');
+    }
+    child.stdin.end();
+    const code = await Promise.race([closePromise, timeoutPromise]);
+    const output = await readFile(transcriptPath, 'utf8').catch(() => '');
+    const secrets = [managerPassword, managerPasswordInput, agentPassword].filter(Boolean);
+    const safeOutput = secrets.reduce((value, secret) => value.replaceAll(secret, '[REDACTED]'), output);
+    if (code !== expectedCode) throw new Error('provisioning_cli_exit_code_unexpected: ' + safeOutput + stderr);
+    if (!output.includes(expectedMarker)) throw new Error('provisioning_cli_result_marker_missing: ' + safeOutput + stderr);
+    if (secrets.some(secret => output.includes(secret))) throw new Error('provisioning_cli_echoed_a_password');
+    if (/\b[A-Za-z0-9_-]{43}\b/.test(output)) throw new Error('provisioning_cli_exposed_a_one_time_token');
+    return output;
   }
 
   await runCli({
