@@ -7549,3 +7549,26 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` remains unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G303 exit result: ACTIVE_LEAD_PAGINATION_IMPLEMENTED / EXISTING_ROLE_SCOPED_CURSOR_REUSED / FOCUSED_CI_PENDING / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+### G304 — verify first-agency lead pagination and close CI evidence (2026-12-26)
+
+**Exact verification**
+- Workflow run #51851154769 tested code/workflow commit `cd0cc10103d0438fdbff01955dbe9eb15f1a70d1`; final result: 18 jobs SUCCESS, 3 jobs FAILURE, 0 jobs IN_PROGRESS.
+- `First-agency CRM UI and BFF contract acceptance`: SUCCESS. Existing contract suite: 12/12 passed. Focused `crm-ui-request-sequence` selection: 4/4 passed, including `first-agency lead pagination uses the existing role-scoped keyset cursor and ignores stale pages`.
+- The broad Node 22 Local Admin suite now reports 150 tests / 98 pass / 50 fail; the new pagination test is not among the failures. Event Core remains 834 / 753 pass / 81 fail. The prior 50 Local Admin failure family remains; the added active pagination contract passes.
+- First-agency Chromium browser acceptance: SUCCESS. Manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task passed.
+- Employee credential lifecycle and PostgreSQL browser acceptance: SUCCESS. Logs confirm employee provisioning/lifecycle, ten agents provisioned and activated, real Event Core login/session/principal/CSRF, manager assignment, assigned-agent lead visibility, interaction and follow-up task persistence, and former-assignee denial with no interaction/task/audit rows.
+- Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, focused provisioning, opaque-session resolver and native Argon2id jobs passed in the run.
+- Local Admin focused UI job reported an npm cache hit for its lockfile-scoped cache key. This confirms warm-cache reuse for that package root; no measured wall-time reduction is claimed.
+
+**Remaining broad-suite failures**
+- All three broad source-integrity/unit/build matrix jobs (Node 22.23.4, 24 and 26) remain FAILURE. Node 22 logs show the same 81 Event Core and 50 Local Admin broad-suite failures already classified in G295–G302; the added pagination test passes in the broad Local Admin run.
+- Node 24/26 logs continue to show the same legacy source-contract signatures (absent object-record loader, finance panel/state, showing editor and marketing UTM assertions). No evidence in this run ties these to the pagination change.
+- No failing test was removed, skipped, weakened or quarantined. Do not mark the broad suite green.
+
+**Repository synchronization**
+- Current `main` was verified at `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Candidate PR branch head after G303 documentation: `8ae697ad6fc91afa985c95103247c42035e87255`. GitHub compare reports the branch has diverged from current `main`: 167 commits ahead and 10 behind, with merge base `e86cbc02103921f989b9c2e1a0892e09860a2ad6`.
+- No main-branch write or PR merge was performed. Reconcile the 10 newer main commits before any merge decision; PR #219 remains Draft / Open / Unmerged.
+
+**G304 exit result: ACTIVE_LEAD_PAGINATION_CONTRACT_PASS / FIRST_AGENCY_BROWSER_AND_POSTGRES_ACCEPTANCE_PASS / 18_SUCCESS_3_BROAD_MATRIX_FAILURES / WARM_LOCAL_ADMIN_NPM_CACHE_HIT / MAIN_DIVERGENCE_RECORDED / PR219_DRAFT.**
