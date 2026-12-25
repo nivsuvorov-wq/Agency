@@ -32,6 +32,7 @@ function fixture({ verdict = 'clean', scannerError = null } = {}) {
         row.state = 'rejected'; row.scan_result = 'infected';
         return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, scan_result: row.scan_result, scanned_at: new Date().toISOString() }] };
       }
+      if (sql.includes('SET review_status=$2')) { row.review_status = values[1]; row.reviewed_by = values[2]; row.reviewed_at = new Date().toISOString(); row.review_note = values[3]; return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, review_status: row.review_status, reviewed_by: row.reviewed_by, reviewed_at: row.reviewed_at, review_note: row.review_note }] }; }
       if (sql.includes("state='available'")) {
         row.state = 'available'; row.storage_key = values[1]; row.sha256_hex = values[2]; row.scan_result = 'clean'; row.review_status = 'pending';
         return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, byte_size: row.byte_size, sha256_hex: row.sha256_hex, scan_result: row.scan_result, scanned_at: new Date().toISOString() }] };
@@ -39,7 +40,6 @@ function fixture({ verdict = 'clean', scannerError = null } = {}) {
       if (sql.includes("SET state='quarantined',scan_result='error'")) {
         row.state = 'quarantined'; row.scan_result = 'error'; return { rowCount: 1, rows: [] };
       }
-      if (sql.includes('SET review_status=$2')) { row.review_status = values[1]; row.reviewed_by = values[2]; row.reviewed_at = new Date().toISOString(); row.review_note = values[3]; return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, review_status: row.review_status, reviewed_by: row.reviewed_by, reviewed_at: row.reviewed_at, review_note: row.review_note }] }; }
       if (sql.startsWith('INSERT INTO key_crm_attachment_audit')) return { rowCount: 1, rows: [] };
       throw new Error('unexpected_sql:' + sql);
     },
