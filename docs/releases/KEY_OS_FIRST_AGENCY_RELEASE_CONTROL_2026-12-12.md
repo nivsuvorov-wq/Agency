@@ -6631,3 +6631,17 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | Next step | Focused source review and execution of the 16 authored regression cases in a complete Node 22 checkout; then run the relevant disposable-PostgreSQL acceptance. Only after those pass, review the PR-creation gate and integrate the branch. |
 
 **G276 exit result: OWNER_GRAPH_APPROVED / EVENT_CORE_STATUS_COMMAND_SOURCE_ADDED / BFF_AND_UI_SOURCE_ADDED / 16_TESTS_AUTHORED_NOT_RUN / NO_MIGRATION / NO_PR / ACCEPTANCE_PENDING.**
+
+## G277 — Lead status command focused source review (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Scope | Focused review of the G276 lead operational-status slice only; no repository-wide inventory or branch cleanup. |
+| Corrections applied | Confirmed leadStatusRuntime is accepted by both CRM HTTP constructors, forwarded by the authenticated convenience constructor, and injected into the first-slice composition. Added explicit HTTP mappings for validation/not-found/conflict responses; malformed non-string reasons now fail validation rather than surfacing as an internal error. Missing audit identity now fails closed and rolls back. |
+| Contract alignment | Source preserves only new → in_progress, in_progress → closed (reason required), and manager-only closed → in_progress (reason required). Legacy qualified remains untouched. Status, qualification, commercial outcome and archive remain separate. |
+| Transaction boundary | The status update and audit insert remain in one PostgreSQL transaction; the audit row is mandatory. No migration or outbox was added. |
+| Branch state | feat/lead-operational-status-lifecycle; current compare remains 26 commits ahead / 0 behind main. No PR created because the existing RC PR-creation gate remains in force through December 2026. |
+| Verification | Static source review only. The 10 repository tests, HTTP boundary test, BFF proxy test and 3 UI contract tests remain authored but NOT RUN. No local full checkout, Node test execution, GitHub Actions, PostgreSQL, browser or production acceptance is claimed. |
+| Next action | Obtain a complete Node 22 checkout and execute the focused CRM server + Local Admin suites, then perform disposable-PostgreSQL acceptance. Do not merge or deploy before those gates. |
+
+**G277 exit result: HTTP_RUNTIME_WIRING_REVIEWED / INPUT_VALIDATION_CORRECTED / AUDIT_FAIL_CLOSED / 16_TESTS_PENDING_EXECUTION / NO_PR / ACCEPTANCE_PENDING.**
