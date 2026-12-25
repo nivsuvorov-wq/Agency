@@ -63,7 +63,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     manualLeadRepository,
     employeeDirectoryRepository,
     realEstateCatalogRepository,
-    buyerMatchingRepository
+    buyerMatchingRepository,
+    leadStatusRuntime
   });
 
   return Object.freeze({ handleCrmRequest: handler });
