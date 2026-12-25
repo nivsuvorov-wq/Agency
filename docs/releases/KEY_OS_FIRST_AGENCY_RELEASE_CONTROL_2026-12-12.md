@@ -6034,3 +6034,34 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Next: continue SYNC-06 by mapping the remaining first-slice capability rows to exact current-main source and authored test blobs, recording only source/test existence and static gaps. Then prepare an owner-approval and execution-prerequisite checklist. Do not run tests, Actions, PostgreSQL, migrations, runtime or browser acceptance without the explicit authorization already required by Release Control.
 
 **Execution boundary:** static GitHub source/blob/document review only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
+### G247 — SYNC-06 authentication/session acceptance evidence map (2026-12-25)
+
+**Baseline**
+- Current main: 2262255906b0bd2981e60cde1bbdbc4a838ff8d5. Relative to G246 source baseline ea5460dad36c9bad10288abd5dddb96e3b27ea98, this is one documentation-only commit; application source is unchanged. All findings below are static source/test inspection, not execution evidence.
+
+**A-10 / A-11 — login success and denial**
+- Current source blobs: employee-login-http.mjs a73619ef239bc46783b5cd7350443692aa44c378; employee-login-service.mjs b6fcf8d76a88b4e545eadba3da1e5cf9e8ff576d.
+- Authored test blobs: employee-login-http.test.mjs e25c1eaf4cacf6e242cc4c4e4a4dc7cc5268b830; employee-login-service.test.mjs b200c2497629861dea0e952a926945adbf611309.
+- Static coverage includes HTTPS Origin allowlisting, method/path/content-type/body bounds, generic invalid-credential response, inactive/unactivated account denial, password mismatch denial, and no session issuance on failed authentication. Successful login returns a CSRF token and host-only Secure/HttpOnly/SameSite=Lax session cookie. Status: AUTHORED_NOT_RUN; no login acceptance PASS.
+
+**A-12 — expiry, revocation and logout**
+- Current source blobs: auth-session-store.mjs 9beacc4130c42ce2007ffe6967604c8c61818b7a; employee-logout-http.mjs e3cfda453af0b3811da0e2e7709a3fa9da0e90ca.
+- Authored test blobs: auth-session-store.test.mjs c4cc3072c0be603065f92a782886b64b7ffdbb01; employee-logout-http.test.mjs cebee5da4b1f6a5e7dabafecff5fd44ac6628c90.
+- Session resolver query rejects revoked, absolute-expired, idle-expired or inactive-user sessions; tests inspect the SQL predicates. Store also has actor-bound current-session revocation and atomic audit, plus rotation/revoke-all contracts. These tests use mocked PostgreSQL pools and are not database execution evidence.
+- Logout handler verifies session-bound CSRF, revokes only the current actor-owned session and clears the cookie; its focused test is authored. However, employee-login-runtime.mjs e04f62531ac82b2effc16f8ec7166fa2e2bfc1cc does not construct or return a logout handler; server.mjs 92da6c7c5535bd75a90c0d3ae30365bcc936d84a and http-server.mjs 79417a779fe8019febd2e472e51d3df87b077138 mount login/MFA/CRM but no logout route. Local Admin proxy AUTH_ROUTES contains only POST /api/auth/login (blob 56fc3efcce0e95c8d10be3f33fcdbaaaef4208da); Local Admin server auth route allowlist also omits logout (blob c8ed169b618a1cb29562671b5e221e1fff5419f5).
+- Disposition: session-expiry/revocation primitives are source-present and tests authored; end-to-end logout is NOT WIRED. A-12 remains NOT RUN and implementation/wiring gap OPEN.
+
+**A-13 — CSRF and mutation integrity**
+- Current verifier blob: session-mutation-integrity.mjs 5e4505fcf60cf5af3a488410e0ba8cc1b5b95928. Authored tests: session-mutation-integrity.test.mjs e6aa133e424d09e26c0635318eb4f95359fe0adc; runtime composition test employee-login-runtime.acceptance.mjs c2a1391047ef6d26dfd54ced4bd10c4730e057f5.
+- Static verifier requires mutation method, exact HTTPS Origin allowlist, JSON content type, well-formed session-bound CSRF token, stored hash lookup and timing-safe comparison; missing or invalid values fail closed. Tests cover hostile/missing origins, wrong/missing tokens and invalid methods/content types. Status: AUTHORED_NOT_RUN; no runtime/HTTP acceptance PASS.
+
+**Related browser rows A-44 / A-49**
+- Local Admin auth UI blob auth-ui.js 66478848b0ee30e7834df534856a9ac9f2ac0544 stores csrfToken only in module memory, shows the login screen on proxy-mode page load, and does not restore an existing session or rehydrate a CSRF token after hard reload. The auth UI contract test blob is cd903a9839f70e7d7bf451c7f7c5111982182843; it asserts no localStorage/sessionStorage but does not establish a working restore path. The current HTML auth surface blob is 11a633482a57a7186022907e84e83e9c914feb09 and has no logout control.
+- A-44 login is source-present, but logout navigation/control is absent and backend logout is unmounted. A-49 server-side session validation exists, but browser refresh/session restoration is not wired. Both remain NOT RUN; A-49 has a confirmed UI/session-restore gap.
+
+**SYNC-06 disposition at G247**
+- Mapped A-10–A-13 and related A-44/A-49 against exact current-main source and authored-test blobs. No test was executed; all affected rows remain NOT RUN. Test source existence is recorded as AUTHORED_NOT_RUN, never PASS.
+- Confirmed authentication/session work items to carry forward: wire the existing logout handler through Event Core runtime/HTTP and Local Admin BFF/UI; define and implement a safe session-restore/CSRF rehydration path for browser reload; retain current fail-closed Origin/CSRF verifier. Do not invent a client-side session token store or relax cookie protections.
+- Next: map the remaining CRM and manual-intake rows A-17–A-23, A-25–A-28 against exact current-main source/test blobs, keeping the G246 lead-read and D-09 blockers intact. Then map catalogue rows A-29–A-34 and browser rows A-45–A-48. Do not run Actions, tests, PostgreSQL, migrations, runtime or browser acceptance without the explicit authorization required by Release Control.
+
+**Execution boundary:** GitHub metadata and static source/test inspection only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
