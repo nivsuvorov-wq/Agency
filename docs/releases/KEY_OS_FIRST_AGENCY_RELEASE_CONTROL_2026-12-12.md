@@ -5081,3 +5081,16 @@ Exact compare against live main for indices 30–39:
 - `docs/reconcile-buyer-crm-gap-report` (2/1) and `docs/reconcile-d01-owner-decision` (6/4): historical buyer gap and D01 decision drafts/status snapshots. Preserve for decision provenance; current main implementation catalog/status and architecture decision register remain authoritative. Do not overwrite them with older snapshots.
 
 **G208 disposition:** main remains authoritative; unique legacy originals from the structure-audit branch are queued for content-level archive review only. No refs/source changed. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 40–49.
+### G206 — documentation branch audit, indices 10–19 (2026-12-25)
+
+Compared the next 10 refs in the live `docs/*` family:
+
+- `docs/cfo-register-integrity-status` (2 ahead/2 paths) and `docs/cfo-snapshot-v1-status` (2/2): older CFO README/spec snapshots. Main versions are larger and include the 2026-12-24 data-exchange and current-main status addenda. Preserve as historical snapshots; no overwrite.
+- `docs/clarify-manager-lead-scope` (1/1): only changes old `REPOSITORY_STATUS.md`; main has extensive later current-main sections through G171/G174. No transplant.
+- `docs/contact-identity-review-design` (2 ahead, zero changed paths) and `docs/d04-trusted-principal-contract` (behind, zero changed paths): no tree delta to recover.
+- `docs/decide-native-employee-auth` (5/5): older D-03 native-auth decision and identity/session notes. Main status document now includes the approved D-03/D-04/D-05 decisions and later session/route evidence; keep donor for provenance only.
+- `docs/engineering-session-context-and-pr-queue` (3/3) and `...-v2` (1/3): old INDEX/WORKING_AGREEMENT/REPOSITORY_STATUS snapshots. Main's working agreement and repository status have moved forward substantially; no overwrite.
+- `docs/finalize-policy-records` (5/5): older role/scope matrix and buyer lifecycle/operating process drafts. Main matrix contains later owner-approved policy and current-main route/status reconciliation; no overwrite.
+- `docs/finance-model-evidence-alignment` (3 ahead, zero changed paths): its financial-model spec blob is exactly identical to main; no content to port.
+
+All ten refs are historical/superseded or have no unique tree delta. No source or branch changes. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
