@@ -1020,6 +1020,6 @@ Next: tree-level reconcile all 60 paths against current main-only history; no in
 - Branch API pages: 100 + 100 + 40 = **240 live refs** (including main).
 - PR API pages: 100 + 100 + 4 = **204 PR records**: **1 open / 139 merged / 64 closed-unmerged**.
 - The only open PR is #213, Draft, base `main`, head ref `reconcile/ap01-stack-current-main-2026-12-25-g182`.
-- PR #213 head after the first tree reconstruction: `edb49d465b7984ccf671c293415e1b4b113431ef`. Against the then-current main baseline `d6e221d95d0f0259f3b806511582cde7df32eb9b), comparison was 39 ahead / 0 behind. Subsequent documentation-only main commits require one final tree refresh; do not use the intermediate comparison as the current live count.
-- No branch was created or deleted. The existing PR head was advanced with expected-SHA protection. Keep PR #213 Draft and unmerged pending final refreshed-main comparison and review/acceptance gates.
+- PR #213 head after final synchronization: `95210be395c15ae8698642a02bc2cd9072704743`. Against main `4fdd07512b413cf213822c26e5582b4e6ae013b0`, comparison was 40 ahead / 0 behind / 57 changed paths. The current main documentation checkpoint was subsequently updated; a final ref refresh is recorded in Release Control G227.
+- No branch was created or deleted. The existing PR head was advanced with expected-SHA protection and synchronized to the refreshed main tree. Keep PR #213 Draft and unmerged pending review/acceptance gates.
 - No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed.
