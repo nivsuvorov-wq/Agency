@@ -89,8 +89,8 @@ async function authenticateAdmin(pool, argon2, username, password) {
   if (!row || row.active !== true || row.role !== 'admin' || typeof row.password_hash !== 'string') throw new Error('admin_authentication_rejected');
   let valid = false;
   try { valid = await argon2.verifyPassword(row.password_hash, password); }
-  catch { throw new Error('manager_authentication_rejected'); }
-  if (valid !== true) throw new Error('manager_authentication_rejected');
+  catch { throw new Error('admin_authentication_rejected'); }
+  if (valid !== true) throw new Error('admin_authentication_rejected');
   return Object.freeze({ id: row.user_id, role: row.role });
 }
 async function main() {
@@ -118,11 +118,11 @@ async function main() {
     const displayName = (await rl.question('Agent display name: ')).trim();
     const email = (await rl.question('Agent email (optional): ')).trim() || null;
     rl.close();
-    const managerPassword = await readHidden('Manager password (hidden): ');
+    const managerPassword = await readHidden('Administrator password (hidden): ');
     if (Buffer.byteLength(managerPassword, 'utf8') > 1024) throw new Error('manager_password_exceeds_1024_byte_limit');
     pool = new Pool({ connectionString: databaseUrl, ssl: false, max: 1 });
     actor = await authenticateAdmin(pool, argon2, managerUsername, managerPassword);
-    trace('manager_authenticated');
+    trace('administrator_authenticated');
     const agentPassword = await readHidden('New agent password (hidden): ');
     const confirmation = await readHidden('Confirm agent password (hidden): ');
     if (agentPassword !== confirmation) throw new Error('password_confirmation_mismatch');
