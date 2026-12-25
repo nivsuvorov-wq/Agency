@@ -625,7 +625,7 @@ All PR head/base refs resolve to local branch refs. The three merged-head refs t
 | Branch | Head SHA | PR / state | Main comparison | Candidate comparison | Disposition |
 |---|---|---|---:|---:|---|
 | `reconcile/ap01-calendar-showing-current-main-2026-12-25` | `bd7543eed5625ea3f8723b316a1dcc653211e491` | #214 closed-unmerged | 73 / 24 / 58 files | 73 / 36 / 58 files | 47 blobs identical to #213, 11 differ, no missing paths; superseded candidate, preserve |
-| `reconcile/ap01-stack-current-main-2026-12-25-g182` | `41c42ae3c2540ecc07b880fadc35ead6fea79de6` | #213 open/Draft | 24 / 13 / 60 files | identical | Sole active candidate; keep |
+| `reconcile/ap01-stack-current-main-2026-12-25-g182` | `32cf93e6c4a8f42d17f1a918ea6ccc7f5bd3ecc8` | #213 OPEN / DRAFT | 51 / 0 / 57 paths | identical to current candidate tree | Sole active candidate; 57 reviewed AP-01 paths; keep Draft |
 | `reconcile/pr180-sparse-ledger-current-main-2026-12-25` | `d0ec96754814f20c6a4d27045fbe3ef80ff7a494` | #212 closed-unmerged | 2 / 28 / 2 files | 2 / 40 / 2 files | Superseded donor; preserve |
 | `reconcile/pr180-sparse-migration-ledger-2026-12-25` | `0689890c1b72df20013c52dae342e0d8f1ce9b42` | no PR | 2 / 28 / 2 files | 2 / 40 / 2 files | Donor provenance; preserve |
 | `reconcile/pr192-buyer-matching-hardening-2026-12-25` | `d3a84113e6dd3efbadcc2049a7d9d913473392a8` | #211 closed-unmerged | 8 / 30 / 8 files | 8 / 42 / 8 files | Superseded donor; preserve |
