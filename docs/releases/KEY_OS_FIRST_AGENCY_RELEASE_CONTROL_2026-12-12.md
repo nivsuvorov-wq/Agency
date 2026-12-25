@@ -7352,3 +7352,22 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Keep the current MVP focused on the composed lead/task/assignment/interaction, manual intake, employee directory, catalogue and buyer-matching paths. No route expansion or production code change was made during this reconciliation.
 
 **G296 exit result: ACTIVE_RUNTIME_AND_BFF_SCOPE_MAPPED / LEGACY_UI_STATIC_CONTRACT_DRIFT_IDENTIFIED / NO_TESTS_REMOVED_OR_WEAKENED / FIRST_AGENCY_RUNTIME_SCOPE_RETAINED / CHROMIUM_GATE_PENDING / PR219_DRAFT.**
+
+
+### G297 — close the former-assignee interaction-write browser acceptance gate (2026-12-26)
+
+**Exact-SHA evidence — run #51848812243, tested commit 17b804cdb951e092cd46c781f86e1b2a4a606b46**
+- Workflow job 160296561416, Employee credential lifecycle and PostgreSQL browser acceptance, completed SUCCESS.
+- Its committed runner script run-employee-credential-postgres16-acceptance.mjs spawns the exact Local Admin script first-agency-postgres-browser.mjs, checks the child exit code, and fails the job on any nonzero result.
+- The job log reports: PASS — Chromium manager-to-agent journey against the real Event Core HTTP server and isolated PostgreSQL 16 schema.
+- The tested browser script includes the post-reassignment assertions: former agent loses lead/contact/task UI scope; direct GET lead and task both return 404; former agent with a valid CSRF token POSTs an interaction plus follow-up task and receives 404; successor agent receives the lead/task and can complete the task with status persisted after reload.
+- Therefore G294's new former-assignee interaction-write denial assertion is **PASS in real Chromium + Event Core HTTP + isolated PostgreSQL 16**, not merely source-reviewed.
+- The separate fixture-backed Chromium job 160296561124 also completed SUCCESS.
+- Full workflow conclusion remains FAILURE only because the three Node-matrix broad source-integrity jobs fail on the known 81 Event Core and 50 Local Admin broad-suite failures. The final job count is 18 SUCCESS / 3 FAILURE / 0 IN_PROGRESS. No new failing test name appeared relative to the preceding broad-suite snapshot.
+
+**Disposition**
+- Close the G294 browser acceptance gate as PASS. Preserve the broad-suite failures as visible, separately classified work; do not rerun unchanged broad jobs merely to reproduce the same failures.
+- No production code, route, schema, migration, test assertion, or dependency changed in this verification. This is an evidence/Release Control update only.
+- PR #219 remains Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G297 exit result: FORMER_AGENT_LEAD_AND_TASK_READ_DENIED_404 / FORMER_AGENT_INTERACTION_WRITE_DENIED_404_WITH_VALID_CSRF / SUCCESSOR_ACCESS_AND_TASK_COMPLETION_PASS / REAL_CHROMIUM_POSTGRESQL16_ACCEPTANCE_PASS / BROAD_SUITE_3_JOBS_STILL_FAIL / PR219_DRAFT.**
