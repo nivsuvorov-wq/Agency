@@ -224,3 +224,24 @@ test('buyer matching routes are narrowly allowlisted with CSRF on every mutation
   assert.equal((await proxy({ method: 'DELETE', url: base + '/buyer-requirement', headers: { cookie: sessionCookie } })).status, 405);
   assert.equal(calls.length, 4);
 });
+
+
+test('lead status transition is an exact CSRF-protected BFF route', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ item: { toStatus: 'in_progress' } }), { status: 200 });
+  }});
+  const url = '/api/crm/leads/' + leadId + '/status-transitions';
+  const body = { toStatus: 'in_progress', expectedVersion: 1, requestId: 'status-ui-1' };
+  assert.equal((await proxy({ method: 'POST', url, headers: { cookie: sessionCookie }, body })).status, 403);
+  const result = await proxy({ method: 'POST', url, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body });
+  assert.equal(result.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + url);
+  assert.equal(calls[0].options.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].options.body), body);
+  assert.equal((await proxy({ method: 'GET', url, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/not-a-uuid/status-transitions', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 404);
+  assert.equal(calls.length, 1);
+});
