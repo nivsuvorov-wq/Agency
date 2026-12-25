@@ -228,7 +228,64 @@ try {
   await persistedCompletedTask.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
   assert.equal(await persistedCompletedTask.locator('[data-crm-task-status]').count(), 0, 'completed status must survive a fresh agent page load');
 
+  // Manager creates a new purchase lead through the UI; the manager list must remain contact-data masked.
+  await managerPage.locator('[data-crm-create-toggle]').click();
+  const intakeForm = managerPage.locator('#crmCreateLeadForm');
+  await intakeForm.waitFor({ state: 'visible' });
+  await intakeForm.locator('input[name="name"]').fill('Manual Intake Buyer');
+  await intakeForm.locator('input[name="phone"]').fill('+7 999 000-00-03');
+  await intakeForm.locator('input[name="email"]').fill('manual-intake-browser@example.test');
+  await intakeForm.locator('input[name="source"]').fill('Browser acceptance');
+  await intakeForm.locator('select[name="channel"]').selectOption('website');
+  await intakeForm.locator('input[name="interest"]').fill('Manual intake browser acceptance purchase');
+  await intakeForm.locator('button[type="submit"]').click();
+  await intakeForm.waitFor({ state: 'hidden' });
+  const intakeLeadRow = managerPage.locator('.crm-lead-entry').filter({ hasText: 'Manual intake browser acceptance purchase' });
+  await intakeLeadRow.waitFor({ state: 'visible' });
+  const intakeLeadId = await intakeLeadRow.locator('[data-crm-open]').getAttribute('data-crm-open');
+  assert.ok(intakeLeadId, 'manual lead intake must create a stable lead ID');
+  const managerAfterIntake = await managerPage.locator('.crm-workspace').innerText();
+  assert.equal(managerAfterIntake.includes('+79990000003'), false, 'manager list must not render manually entered customer phone');
+  assert.equal(managerAfterIntake.includes('manual-intake-browser@example.test'), false, 'manager list must not render manually entered customer email');
+
+  // Assign the manually created lead to a fourth agent through the manager UI.
+  const intakeAssignSelect = managerPage.locator('[data-crm-assign="' + intakeLeadId + '"]');
+  await intakeAssignSelect.waitFor({ state: 'visible' });
+  await intakeAssignSelect.selectOption({ label: 'Provisioned Agent 04' });
+  await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Provisioned Agent 04' }).waitFor({ state: 'visible' });
+
+  const intakeAgentContext = await browser.newContext();
+  const intakeAgentPage = await intakeAgentContext.newPage();
+  intakeAgentPage.on('pageerror', error => pageErrors.push(error.message));
+  await intakeAgentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await intakeAgentPage.locator('#loginForm').waitFor({ state: 'visible' });
+  await intakeAgentPage.locator('#authUsername').fill('agent.04');
+  await intakeAgentPage.locator('#authPassword').fill('AgentPassphrase!2026-04');
+  await intakeAgentPage.locator('#loginSubmit').click();
+  await intakeAgentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  const intakeAgentDetail = await intakeAgentPage.locator('.crm-detail').innerText();
+  assert.ok(intakeAgentDetail.includes('Manual Intake Buyer'), 'assigned agent must see the manually created contact');
+  assert.ok(intakeAgentDetail.includes('+79990000003'), 'assigned agent must see the manually entered phone');
+  assert.ok(intakeAgentDetail.includes('manual-intake-browser@example.test'), 'assigned agent must see the manually entered email');
+  assert.equal(await intakeAgentPage.locator('[data-crm-assign]').count(), 0, 'manual lead assignee must not receive manager controls');
+
+  // Duplicate phone intake must fail closed instead of creating or auto-merging a second contact.
+  await managerPage.locator('[data-crm-create-toggle]').click();
+  const duplicateIntakeForm = managerPage.locator('#crmCreateLeadForm');
+  await duplicateIntakeForm.waitFor({ state: 'visible' });
+  await duplicateIntakeForm.locator('input[name="name"]').fill('Duplicate Intake Buyer');
+  await duplicateIntakeForm.locator('input[name="phone"]').fill('+7 999 000-00-03');
+  await duplicateIntakeForm.locator('input[name="email"]').fill('duplicate-manual-intake@example.test');
+  await duplicateIntakeForm.locator('input[name="source"]').fill('Browser acceptance');
+  await duplicateIntakeForm.locator('select[name="channel"]').selectOption('website');
+  await duplicateIntakeForm.locator('input[name="interest"]').fill('Duplicate intake browser acceptance purchase');
+  await duplicateIntakeForm.locator('button[type="submit"]').click();
+  await managerPage.locator('#crmCreateLeadError').filter({ hasText: 'Телефон или email уже есть в CRM' }).waitFor({ state: 'visible' });
+  assert.equal(await managerPage.locator('.crm-lead-entry').filter({ hasText: 'Duplicate intake browser acceptance purchase' }).count(), 0,
+    'duplicate contact identity must not create another lead');
+
   assert.deepEqual(pageErrors, [], 'PostgreSQL browser journey must not raise uncaught JavaScript errors');
+  await intakeAgentContext.close();
   await successorContext.close();
   await agentContext.close();
   await managerContext.close();
