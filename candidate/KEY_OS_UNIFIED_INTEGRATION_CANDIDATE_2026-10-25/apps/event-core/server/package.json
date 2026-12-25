@@ -10,7 +10,8 @@
     "test:postgres": "node scripts/run-postgres16-acceptance.mjs",
     "test:postgres:safe": "node scripts/run-postgres16-acceptance.mjs",
     "test:argon2": "node --test tests/argon2-runtime.acceptance.mjs tests/employee-login-runtime.acceptance.mjs",
-    "bootstrap:first-manager": "node scripts/bootstrap-first-manager.mjs",\n    "provision:agent:local": "node scripts/provision-local-agent.mjs",
+    "bootstrap:first-manager": "node scripts/bootstrap-first-manager.mjs",
+    "provision:agent:local": "node scripts/provision-local-agent.mjs",
     "migrate": "node src/migration-runner.mjs",
     "test:migrations:postgres": "node scripts/run-migration-runner-postgres16-acceptance.mjs"
   },
