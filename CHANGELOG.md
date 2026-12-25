@@ -4,6 +4,7 @@
 
 ## 2026-12-24 — Repository inventory and status reconciliation
 
+- Reconciled the Source Manifest and Implementation Catalog snapshot references to the verified current-main tree `2d22d148842ffa9f86fa688593b2339d0bc7a018` (918 tracked files / 253 docs); the interval from the prior snapshot contained documentation/changelog changes only, with no application-source, SQL, workflow or runtime configuration changes.
 - Continued the repository-wide §3C inventory through checkpoints G135–G141: archive provenance, internal release snapshots and checksums, isolated spike clusters, seven active workflow definitions, package/configuration surfaces, governance documents and public repository metadata.
 - Reconciled the candidate workspace README with current main: Event Core is the canonical CRM backend/API/persistence owner; Local Admin is UI/BFF-only; source-level composition is not production readiness.
 - Reconciled current public repository visibility with the internal-product / not-production-ready boundary.
