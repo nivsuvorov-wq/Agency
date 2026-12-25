@@ -1,4 +1,4 @@
-import { serializeSessionCookie } from './auth-session-store.mjs';
+import { serializeSessionCookie, serializeCsrfTokenCookie } from './auth-session-store.mjs';
 
 const USERNAME = /^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -114,14 +114,17 @@ export function createEmployeeLoginService({
         return unavailable();
       }
 
-      let cookie;
+      let cookies;
       try {
-        cookie = serializeSessionCookie(session.sessionToken, session.expiresAt);
+        cookies = [
+          serializeSessionCookie(session.sessionToken, session.expiresAt),
+          serializeCsrfTokenCookie(session.csrfToken, session.expiresAt)
+        ];
       } catch {
         return unavailable();
       }
 
-      return response(200, { csrfToken: session.csrfToken }, { 'set-cookie': cookie });
+      return response(200, { csrfToken: session.csrfToken }, { 'set-cookie': cookies });
     }
   });
 }
