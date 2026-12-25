@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { assertCanonicalDealEntity } from './deal-postgres-assertions.mjs';
 import { assertFinanceCore } from './finance-postgres-assertions.mjs';
+import { assertCalendarEventCommandIdempotency } from './calendar-event-idempotency-postgres-assertions.mjs';
+import { assertCrmShowingFeedback } from './crm-showing-feedback-postgres-assertions.mjs';
 import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
 import { assertEmployeeCredentialLifecycle } from './employee-credential-postgres-assertions.mjs';
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
@@ -10,6 +12,7 @@ import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { assertAttachmentConcurrency } from './attachment-concurrency-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -2106,6 +2109,29 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
+  // Apply deferred AP-01 and deal-lifecycle prerequisites in this disposable
+  // acceptance schema only. Production manifest remains unchanged (001-025).
+  // Attachment 028 is applied before calendar 029; no sparse ID is renumbered.
+  for (const migration of [
+    '021_background_job_queue.sql',
+    '022_lead_request_type_purchase.sql',
+    '023_real_estate_catalog.sql',
+    '024_buyer_matching.sql',
+    '025_buyer_matching_v2_requirement_metadata.sql',
+    'deferred/pr154/025_canonical_booking_inventory.sql',
+    'deferred/pr151/026_deal_lifecycle.sql',
+    'deferred/ap01/028_crm_attachments.sql',
+    'deferred/ap01/029_crm_calendar_events.sql',
+    'deferred/ap01/030_crm_showing_integrity.sql',
+    'deferred/ap01/032_calendar_event_properties.sql',
+    'deferred/ap01/033_calendar_event_command_idempotency.sql',
+    'deferred/ap01/035_calendar_event_property_feedback.sql',
+    'deferred/pr154/071_deal_lifecycle_schema_alignment.sql',
+    'deferred/pr154/072_signed_contract_evidence_attachment_retention.sql',
+    'deferred/pr154/073_signed_contract_evidence_database_validation.sql'
+  ]) {
+    await client.query(await sql('../sql/' + migration));
+  }
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
@@ -2122,12 +2148,15 @@ try {
   await assertAuditLedgerAppendOnly();
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
+  await assertCalendarEventCommandIdempotency(client, scopedPool(freshSchema));
+  await assertCrmShowingFeedback(client, scopedPool(freshSchema));
   await assertAuthSessionStore(client, scopedPool(freshSchema));
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
   await assertEventCoreHttpPostgresAcceptance({ pool: scopedPool(freshSchema) });
+  await assertAttachmentConcurrency(client, scopedPool(freshSchema));
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
 
   await createSchema(bootstrapSchema);
