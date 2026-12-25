@@ -22,6 +22,7 @@ function fakePool() {
       if (sql.includes('FROM key_contacts AS c')) return { rows: [] };
       if (sql.includes('FROM key_users') && sql.includes("role='agent'")) return { rows: [{ id: 'd8b0d1e2-1234-4234-9234-123456789abc', display_name: 'Agent One', email: 'agent@example.test' }] };
       if (sql.includes('FROM key_tasks AS t') && sql.includes('JOIN key_leads')) return { rows: [] };
+      if (sql.includes('FROM key_calendar_events e')) return { rows: [] };
       throw new Error('unexpected_pool_query');
     },
     async connect() {
@@ -113,6 +114,47 @@ async function withServer(options, callback) {
 test('CRM runtime refuses incomplete auth or a non-canonical pool', () => {
   assert.throws(() => createFirstSliceCrmRuntime(), /canonical_event_core_postgres_pool_required/);
   assert.throws(() => createFirstSliceCrmRuntime({ pool: fakePool() }), /complete_employee_auth_runtime_required/);
+});
+
+test('AP-01 calendar and showing-feedback routes stay disabled until explicitly enabled', async () => {
+  const disabledPool = fakePool();
+  const disabled = createFirstSliceCrmRuntime({ pool: disabledPool, authRuntime: authRuntime('agent') });
+  const url = '/api/crm/calendar/events?from=2026-12-25T00:00:00.000Z&to=2026-12-26T00:00:00.000Z';
+  assert.equal((await disabled.handleCrmRequest({ method: 'GET', url })).status, 404);
+  assert.equal(disabledPool.calls.some(call => call.sql.includes('FROM key_calendar_events')), false,
+    'disabled AP-01 routes must not touch deferred calendar tables');
+  assert.equal((await disabled.handleCrmRequest({
+    method: 'GET',
+    url: '/api/crm/calendar/events/123e4567-e89b-42d3-a456-426614174000/property-feedback'
+  })).status, 404);
+  assert.equal(disabledPool.calls.some(call => call.sql.includes('key_calendar_event_property_feedback')), false);
+  const interaction = await disabled.handleCrmRequest({
+    method: 'POST',
+    url: '/api/crm/leads/' + leadId + '/interactions',
+    headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+    body: {
+      idempotencyKey: 'deferred-showing-feedback-1',
+      channel: 'meeting',
+      direction: 'outbound',
+      occurredAt: '2026-12-25T10:00:00.000Z',
+      outcome: 'interested',
+      calendarEventId: '123e4567-e89b-42d3-a456-426614174000',
+      nextTask: { title: 'Follow up', dueAt: '2026-12-26T10:00:00.000Z', priority: 'normal' }
+    }
+  });
+  assert.equal(interaction.status, 404);
+  assert.equal(disabledPool.calls.some(call => call.sql.includes('FROM key_calendar_events')), false);
+  assert.equal(disabledPool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false,
+    'deferred showing evidence must not reach the interaction transaction');
+
+  const enabledPool = fakePool();
+  const enabled = createFirstSliceCrmRuntime({
+    pool: enabledPool,
+    authRuntime: authRuntime('agent'),
+    enableAp01Calendar: true
+  });
+  assert.equal((await enabled.handleCrmRequest({ method: 'GET', url })).status, 200);
+  assert.equal(enabledPool.calls.some(call => call.sql.includes('FROM key_calendar_events e')), true);
 });
 
 test('composed CRM handler reads through scoped repositories and denies manager task access', async () => {
@@ -237,5 +279,20 @@ test('actual Node HTTP boundary denies manager task status and rejects bad CSRF 
     });
     assert.equal(response.status, 403);
     assert.equal(agentPool.calls.some(x => x.kind === 'client' && x.sql.includes('UPDATE key_tasks')), false);
+  });
+});
+
+
+test('composed CRM runtime mounts the calendar repository behind the authenticated HTTP boundary', async () => {
+  const pool = fakePool();
+  const crm = createFirstSliceCrmRuntime({ pool, authRuntime: authRuntime('agent') });
+  await withServer({ crmHandler: crm.handleCrmRequest }, async baseUrl => {
+    const response = await fetch(baseUrl + '/api/crm/calendar/events?from=2026-12-14T00%3A00%3A00.000Z&to=2026-12-21T00%3A00%3A00.000Z', {
+      headers: { origin }
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { items: [] });
+    assert.ok(pool.calls.some(call => call.kind === 'pool' && call.sql.includes('FROM key_calendar_events e')),
+      'calendar request must reach the composed calendar repository');
   });
 });
