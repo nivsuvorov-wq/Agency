@@ -1594,3 +1594,17 @@ The historical readiness sections above that state the notification repository i
 **Correct current-main status:** notification repository = SOURCE ONLY / NOT_MOUNTED; inbox/read receipts = NOT_AVAILABLE_ON_CURRENT_MAIN; meeting reminder handler = SOURCE_REGISTERED / SCHEMA_NOT_ACTIVE; external notification delivery = NOT_IMPLEMENTED. The first-automation and first-response SLA design notes have separate current-main corrections and remain proposals, not operational inbox acceptance.
 
 No source, route, repository composition, schema, migration, permission, test, Actions, worker, scheduler, provider, email, push, database or deployment was changed or executed.
+
+
+## Current-main first-manager bootstrap security correction — 2026-12-25
+
+The historical 47.45 verification statement is superseded for the current candidate branch by the following executed evidence:
+
+- `scripts/bootstrap-first-manager.mjs` now validates the database URL before prompting: only PostgreSQL on `localhost`, `127.0.0.1` or `::1` is accepted. A remote host, non-PostgreSQL scheme or malformed URL is rejected before a database connection can be opened.
+- The CLI wires the shared `createEmployeePasswordPolicy` to `createPwnedPasswordChecker`, with role `manager` and purpose `activation`. The checker uses the Pwned Passwords range/k-anonymity protocol; a compromised match or checker failure rejects the password.
+- `bootstrapFirstManager` now requires an explicit policy callback. False or thrown results fail closed before `pool.connect()`; callers cannot omit the common/compromised-password decision.
+- Focused first-manager tests cover policy injection and compromised/unavailable checker rejection. PostgreSQL assertions use an explicit test policy while verifying the one-time bootstrap transaction, activation and audit events.
+
+**Executed evidence:** GitHub Actions run #51838923037. The focused provisioning/bootstrap suite passed 32/32 on Node 22.23.4, 24 and 26; first-manager CLI syntax checks passed; Event Core PostgreSQL 16 acceptance passed on all three Node versions, including first-manager bootstrap and one-time guard. The separate ten-agent PostgreSQL-backed Chromium journey also passed in the same run.
+
+**Boundary:** CI tests use a controlled checker fixture; no live Pwned Passwords network request or real first-manager creation was performed. The bootstrap remains an owner-operated local TTY command. This does not close D-03 credential-delivery policy, mount public activation/reset/provisioning routes, or authorize production use. PR #219 remains Draft; product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
