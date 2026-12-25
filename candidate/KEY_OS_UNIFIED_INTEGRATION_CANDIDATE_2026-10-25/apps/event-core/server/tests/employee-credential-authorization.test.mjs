@@ -45,7 +45,6 @@ test('local agent provisioning and credential lifecycle are admin-only', async (
   const admin = { id: actor.id, role: 'admin' };
   const manager = { id: actor.id, role: 'manager' };
   const agent = { id: '00000000-0000-4000-8000-000000000002', role: 'agent' };
-  const command = { target: agent };
   assert.equal(await policies.authorizeProvisionEmployee({ actor: admin, employee: agent }), true);
   assert.equal(await policies.authorizeIssueActivationToken({ actor: admin, target: agent }), true);
   assert.equal(await policies.authorizeIssuePasswordResetToken({ actor: admin, target: agent }), true);
