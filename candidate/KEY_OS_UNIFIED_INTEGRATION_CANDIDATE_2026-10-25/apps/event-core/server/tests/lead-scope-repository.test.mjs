@@ -130,3 +130,18 @@ test('lead pagination uses a composite receivedAt/leadId cursor without gaps by 
   assert.match(captured.sql, /\(l\.received_at, l\.lead_id\) < \(\$3::timestamptz, \$4::uuid\)/);
   assert.deepEqual(captured.values, [agentId, 10, before.receivedAt, leadId]);
 });
+
+
+test('agent and manager lead read projections include the shared optimistic version', async () => {
+  const queries = [];
+  const repo = createLeadScopeRepository({
+    async query(sql) { queries.push(sql); return { rows: [{ lead_id: leadId, assignment_version: 4 }] }; }
+  });
+  await repo.listAssignedLeads(principal);
+  await repo.getAssignedLead(principal, leadId);
+  const manager = { userId: agentId, role: 'manager', active: true };
+  await repo.listAllLeadsForManager(manager);
+  await repo.getLeadForManager(manager, leadId);
+  assert.equal(queries.length, 4);
+  assert.ok(queries.every(sql => /l\\.assignment_version/.test(sql)));
+});
