@@ -315,6 +315,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
              !['interested','considering','not_interested','wants_another_showing'].includes(body.outcome))) {
           return fail(400, 'invalid_showing_feedback_payload');
         }
+        if (body.calendarEventId != null && !calendarEventRepository) return fail(404, 'not_found');
         const nextTask = body.nextTask;
         const allowedTaskKeys = ['title', 'description', 'dueAt', 'priority'];
         if (!nextTask || typeof nextTask !== 'object' || Array.isArray(nextTask) ||
