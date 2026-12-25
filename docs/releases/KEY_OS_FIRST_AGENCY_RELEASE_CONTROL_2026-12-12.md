@@ -6658,3 +6658,18 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 **Current application:** continue the existing `feat/lead-operational-status-lifecycle` workstream; do not create a replacement branch. Its 16 tests remain `AUTHORED_NOT_RUN`. Do not create a PR during the existing December 2026 PR-creation gate. Next action remains obtaining an executable Node 22 environment and running focused server + Local Admin checks, followed by disposable-PostgreSQL acceptance. No test or acceptance status changed in this documentation amendment.
 
 **G278 exit result: OWNER_APPROVED / DEVELOPMENT_PROCESS_2_0_RECORDED / LIFECYCLE_ARCHITECTURE_BOUND / NO_NEW_BRANCH / NO_PR / TESTS_STILL_NOT_RUN.**
+
+
+## G279 — Focused test-execution environment check (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Scope | One targeted attempt to establish a Node 22 checkout for the existing lead-status test slice; no repository-wide audit. |
+| Runtime | The available execution container has Git 2.47.3, Node.js 22.16.0 and npm 10.9.2. The two package manifests confirm Node >=22 and the focused package scripts: Event Core `node --test --test-concurrency=1 tests/*.test.mjs`; Local Admin `node --test tests/*.test.mjs`. |
+| Checkout attempt | A read-only clone of the public repository was attempted. It failed before authentication/checkout because the execution container could not resolve `github.com` (DNS/network unavailable). No repository files were changed by this attempt. |
+| Available execution path | The GitHub connector supports source inspection and repository writes but exposes no shell/checkout execution action. GitHub Actions remain blocked by the previously recorded quota constraint. Replit/VPS migration was not used because it is outside the approved testing workaround. |
+| Test status | All 16 lead-status tests remain `AUTHORED_NOT_RUN`. No test was executed. No PostgreSQL acceptance, browser acceptance, CI pass or runtime acceptance is claimed. |
+| Decision | Do not keep attempting the same network clone or create additional tests while no checkout path exists. Preserve the current branch and source. Resume execution when GitHub Actions quota is restored or a supported connected MCP execution environment with repository access is available. |
+| Next action | At the first available execution path, obtain the exact branch revision, install the declared dependencies, run the focused Event Core + Local Admin suites, fix only demonstrated failures, then run disposable PostgreSQL acceptance. |
+
+**G279 exit result: NODE22_RUNTIME_AVAILABLE / GIT_CHECKOUT_BLOCKED_BY_DNS / NO_TESTS_RUN / NO_SOURCE_CHANGE / NO_NEW_BRANCH / ACCEPTANCE_PENDING.**
