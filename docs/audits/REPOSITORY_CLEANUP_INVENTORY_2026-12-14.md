@@ -11000,3 +11000,11 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Live branch census: 243 refs (242 non-main). Open PRs #213/#215/#216 remain OPEN/DRAFT/UNMERGED. Current comparisons (ahead/behind/changed paths): #213 70/199/58; #215 1/199/8; #216 8/199/2.
 - Preserve dispositions: #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. No PR or branch cleanup action is authorized by this refresh.
 - Focused tests remain NOT RUN; Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL/migrations, runtime, browser, deployment or production access was performed.
+
+
+## G260 — preserve MVP agent-provisioning donor (2026-12-25)
+
+- Branch census refreshed to 244 refs (243 non-main). Newly surfaced branch `feature/mvp-local-agent-provisioning` / PR #218 has head `54ba391753cb38a9afc2cc13604069f20a11ff1f`.
+- PR #218 is OPEN / DRAFT / UNMERGED, 13 ahead / 0 behind / 6 paths at G260 start. Keep as MVP candidate; do not merge, close or delete. Provisioning-specific local DB, activation, agent login and manager/agent workflow acceptance is still required; D-03 remains open.
+- PR #218 reports broader CI and Local Admin acceptance failures and package-lock checksum failure; its claimed separate Event Core PostgreSQL and Argon2id checks have not been independently rerun here.
+- Existing #213/#215/#216 dispositions remain unchanged. No branch/PR cleanup action is authorized by this inventory update.
