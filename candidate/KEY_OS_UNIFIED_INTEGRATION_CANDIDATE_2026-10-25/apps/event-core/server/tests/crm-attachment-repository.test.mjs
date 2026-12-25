@@ -159,7 +159,8 @@ test('attachment list rejects roles outside the first-slice scope before databas
 });
 
 test('reassigned deal attachments are no longer visible to the previous agent',async()=>{
- const previous=fixture('agent','f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c');
+ const previousAgentId='f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+  const previous=fixture('agent',previousAgentId,propertyId,'deal','deal',dealId,previousAgentId);
  await assert.rejects(
   previous.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId}),
   error=>error?.status===404
