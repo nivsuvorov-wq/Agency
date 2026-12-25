@@ -10925,3 +10925,11 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Corrected the canonical Implementation Catalog's refreshed-count paragraph: 917/252 was stale; the Source Manifest and complete recursive inventory snapshot `c151e9a8661bbc8a24cd621efba2b1a18184443f` establish 918 tracked files / 253 docs.
 - The corrected paragraph distinguishes the dated repository inventory snapshot from later documentation-only main commits. Earlier 917/252 snapshots remain historical, not current counts.
 - No application source, SQL, migration manifest, workflow or runtime configuration changed. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance.
+
+
+## 13.1G233 — live PR-state reconciliation (2026-12-25)
+
+- Live GitHub PR metadata confirms #178 MERGED; #180–#187, #192, #196, #199, #201–#212 CLOSED / UNMERGED; #213 OPEN / DRAFT (only open PR at this checkpoint).
+- The Implementation Catalog previously mislabeled several closed candidate PRs as OPEN/DRAFT. Its summary and capability provenance rows now distinguish closed donor evidence from the single open consolidated AP-01 candidate.
+- No closed donor branch was deleted; no candidate source was merged by this documentation correction. AP-01 SQL remains deferred/unregistered.
+- No tests, Actions, PostgreSQL, SQL execution, runtime, browser or deployment acceptance.
