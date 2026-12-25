@@ -10858,3 +10858,25 @@ Live PR #213 comparison after G211:
 | `fix/ap01-defer-calendar-chain-until-028-029-ready` | Attachment-first 028/029 deferral/evidence donor; AP-01 remains deferred in #213, active manifest 001–025. | KEEP provenance; no independent merge or SQL execution. |
 
 No branch refs changed. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed. Next: indices 80–89 of the 101-ref docs/feat/fix family.
+
+
+## 13.1G213 — BRANCH-SYNC-09: fix branch family, indices 80–89 (2026-12-25)
+
+Live PR #213 comparison after G212:
+- Main `5b6ef68a81d12dddff58f40ece71b54536990d5e`; candidate `41c42ae3c2540ecc07b880fadc35ead6fea79de6`.
+- Diverged: 24 ahead / 61 behind / 60 changed paths. Keep Draft; no merge.
+
+| Branch | Finding | Disposition |
+|---|---|---|
+| `fix/auth-store-outage-status-v1` | Historical authz/CRM snapshot with opaque-session spike and ZIP artifacts; current main has later auth/CRM boundaries. | KEEP provenance; no cherry-pick or activation. |
+| `fix/buyer-matching-held-showing-ui-feedback` | UI/request-sequence test variant depends on absent loader functions. | KEEP provenance; no test transplant. |
+| `fix/buyer-matching-shortlist-inventory-eligibility` | Eligibility behavior represented in #213; request-sequence test variant not adopted. | KEEP provenance; no separate merge. |
+| `fix/buyer-matching-v2-acceptance-migration-path` | Standalone V2 PostgreSQL assertions require absent migration/harness contract. | KEEP provenance; POSTPONE assertion module. |
+| `fix/buyer-matching-v2-ui-evidence-display` | Older UI and request-sequence test variant; current candidate has bounded evidence display, while test loader references are absent. | KEEP provenance; no transplant. |
+| `fix/catalogue-bff-route-current-main` | Superseded by merged #175 catalogue BFF route. | KEEP provenance; no port. |
+| `fix/contact-identity-warning-no-auto-merge` | Proposed migration 010 conflicts with main's existing 010 task-assignment version; warning-table path is not current identity contract. | POSTPONE; do not register or renumber. |
+| `fix/crm-http-explicit-action-authorization` | Earlier action-authorization/task-scope snapshot superseded by current named-action policy. | KEEP provenance; no port. |
+| `fix/crm-interaction-audit-atomicity-v1` | Old CRM/auth snapshot includes isolated opaque-session spike and normalized ZIP artifacts; main has later transaction/authz implementation. | KEEP provenance; no cherry-pick. |
+| `fix/crm-interaction-lead-owner-lock` | Older owner-lock implementation; current main interaction transaction/owner-scope contract is authoritative. | KEEP provenance; no port. |
+
+No branch refs changed. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed. Next: indices 90–100, final 11 refs of the docs/feat/fix family.
