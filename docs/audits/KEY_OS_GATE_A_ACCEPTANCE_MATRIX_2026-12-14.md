@@ -349,3 +349,14 @@ This checklist separates policy decisions, engineering repairs and execution aut
 - `crm-http.test.mjs` blob `44867db592dbd2031b43e240f87aaa487f22df92` adds positive role-specific and negative fail-closed/no-repository-call coverage. Implementation commit `66e6aae4b2564fe62f6740de35f2c509735629b7`; test commit `50f9e6d4a81af2b36d3d5bd703442ec271c117de`.
 - Status: SOURCE_IMPLEMENTED / TESTS_AUTHORED_NOT_RUN / GATE_A_NOT_RUN. This closes the lead collection/detail named-action source gap only; it does not accept session, browser, SQL scope or production authorization behavior.
 - PR #213's corresponding lead-read hunk is now overlapping/redundant. Keep #213 Draft and rework/split its unapproved contact/task/calendar action additions; do not merge the complete PR.
+
+
+## G256 — owner-authorized source remediation (2026-12-25)
+
+- **A-12 / A-44 / A-49:** source now mounts logout through Event Core and Local Admin BFF, verifies the live-session CSRF/Origin contract, revokes only the current session, clears both cookies, and restores a valid session after reload through a same-origin CSRF bootstrap cookie plus authenticated `GET /api/crm/me`. Cookie serialization, logout HTTP, BFF and UI tests are authored but NOT RUN.
+- **A-24:** manager reassignment UI is now in main using the existing preview/command contract. It requires a reason and explicit recipient for each open task, carries expected lead/task versions and idempotency, and forces preview refresh on stale conflicts. PR #216 was not merged; its UI behavior was ported as a bounded source change. Browser/HTTP evidence is absent.
+- **A-48:** catalogue loader now owns immutable request snapshots and sequence IDs; stale reads are invalidated on workspace/search changes and cannot publish results/errors/loading cleanup. The focused test is aligned with the actual renderer/loader. Tests are authored but NOT RUN.
+- **D-05:** G255 named-action source enforcement remains present; the focused test was strengthened to assert authorization precedes repository access. NOT RUN.
+- **Acceptance statuses remain unchanged:** A-01–A-49 are all `NOT RUN`. Source presence and authored tests do not establish HTTP, PostgreSQL, CI, browser or production acceptance. No Gate A row is upgraded.
+- Out of scope and unchanged: D-09, D-10, D-11, A-28, package-lock checksum reconciliation, AP-01 migrations, migration ledger/checksums and effective DB-role grants.
+- No tests, Actions, PostgreSQL, SQL execution, migrations, runtime, browser, deployment or production data were used. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
