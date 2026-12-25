@@ -967,12 +967,12 @@ document.addEventListener('input', event => {
   if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id)) {
     delete event.target.form.dataset.idempotencyKey;
     delete event.target.form.dataset.occurredAt;
-    delete event.target.form.dataset.occurredAt;
   }
 });
 document.addEventListener('change', event => {
   if (event.target.form?.id === 'crmInteractionForm') {
     delete event.target.form.dataset.idempotencyKey;
+    delete event.target.form.dataset.occurredAt;
   }
 });
 document.addEventListener('submit', async event => {
