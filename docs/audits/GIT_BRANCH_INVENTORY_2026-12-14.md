@@ -717,3 +717,13 @@ PR #213 live status after G200: 24 ahead / 25 behind / 60 changed paths; diverge
 Fetched all 22 backup branch refs and compared each exact head SHA against main. All 22 are ancestors of main: ahead 0, behind positive, zero changed paths, merge base equal to the backup SHA. No backup contains a unique commit/tree delta missing from main. `backup/post-auth-foundation-integration-2026-12-13` and `backup/pre-crm-runtime-integration-2026-12-13` are exact duplicate refs at `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`.
 
 Disposition: historical checkpoint, no merge required, preserve for now. No delete-branch action was available in the connected GitHub toolset; no ref was deleted. Continue with non-backup refs that may lack active PR associations.
+
+## 13.1G203 — orphan branch family review (2026-12-25)
+
+- `nivsuvorov-wq-patch-1..4`: all four refs are strict ancestors of main, zero unique paths/commits; historical only.
+- `spike/opaque-session-proof*`: older isolated session-resolver spike variants; current main's spike is materially more advanced (Host cookie, idle timeout, absolute/idle expiry, CSRF hash loader). No transplant.
+- `spike/postgres-trusted-session-resolver`: two old candidate-snapshot files absent from main; not active runtime and not a superior current spike implementation. Preserve as provenance.
+- `test/buyer-matching-cross-agent-scope-coverage-2026-12-14`: two donor-only tests cover all five Buyer Matching repository operations for unassigned-agent denial and unsupported-role denial before DB access. Current source uses shared lockLead/validate guards, but main tests only prove these behaviors for get. Record as a genuine test-coverage gap; port only after Node tests can be run.
+- Remaining `test/*` refs are diverged historical candidate/CI/test/archive snapshots; six require exact path/semantic review before final disposition.
+
+No branches changed/deleted; no tests or runtime acceptance run.
