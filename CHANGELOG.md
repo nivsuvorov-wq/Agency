@@ -11,6 +11,13 @@
 - A-45 manager reassignment UI remains only in Draft PR #216; A-46 Buyer Matching has no dedicated complete browser test; A-47 still requires separate Agent A/B browser contexts and copied-URL/direct-API isolation evidence.
 # Changelog
 
+## 2026-12-25 — G253 SYNC-07 synchronization exit review
+
+- Completed the final Release Control exit review. SYNC-00–SYNC-07 are DONE_MAP; this means coherent source/document/provenance mapping, not Gate A acceptance or production readiness.
+- Reused the complete G252 census: 243 branch refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged. The only open PRs remain #213/#215/#216; all remain Draft, unmerged and diverged. Current comparison at the G253 source snapshot: #213 70/77, #215 1/77 and #216 8/77 ahead/behind.
+- Corrected the Implementation Catalog and Acceptance Matrix so catalogue tests, HTTP/BFF coverage and the catalogue UI source/test mismatch are described accurately. Refreshed the Source Manifest next-work pointer to this Release Control exit state.
+- All Gate A A-01–A-49 remain NOT RUN. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No branch/PR mutation, tests, Actions, PostgreSQL, migrations, runtime, browser or deployment occurred.
+
 > **Current status (2026-12-25):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not grant production approval or authorize real client data. Current inventory snapshot: 918 tracked files / 253 docs; see the current source manifest and Release Control for authoritative counts and work status.
 
 ## 2026-12-25 — G249 Gate A catalogue and browser workflow mapping
