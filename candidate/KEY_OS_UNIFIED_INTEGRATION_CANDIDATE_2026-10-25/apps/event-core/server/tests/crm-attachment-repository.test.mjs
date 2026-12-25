@@ -17,7 +17,7 @@ const baseRow={
  verified_at:'2026-12-12T10:00:30.000Z'
 };
 
-function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=propertyId,propertyWork='deal',attachmentParentType='deal',attachmentParentId=dealId,bookingAgentId=userId){
+function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=propertyId,propertyWork='shortlist',attachmentParentType='deal',attachmentParentId=dealId,bookingAgentId=userId){
  const calls=[];
  let downloadUrlCalls=0;
  const client={
@@ -35,6 +35,9 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
    if(sql.includes('FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE')){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
    }
+   if(sql.includes('FROM key_buyer_requirements br')&&sql.includes('FOR SHARE OF br,si,l')){
+    return propertyWork==='shortlist'?{rowCount:1,rows:[{id:'shortlist'}]}:{rowCount:0,rows:[]};
+   }
    if(sql.includes('FROM key_deals d')&&sql.includes('FOR SHARE OF d,l')){
     return {rowCount:1,rows:[{id:dealId}]};
    }
@@ -46,10 +49,10 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
     return allowed?{rowCount:1,rows:[{id:dealId}]}:{rowCount:0,rows:[]};
    }
    if(sql.includes('FROM key_properties p')&&sql.includes('WHERE p.id=$1::uuid')){
-    const dealScope=sql.includes('FROM key_deals d')&&propertyWork==='deal';
+    const shortlistScope=sql.includes('FROM key_buyer_requirements br JOIN key_buyer_shortlist_items si')&&propertyWork==='shortlist';
     const showingScope=sql.includes('FROM key_calendar_event_properties ep')&&propertyWork==='showing';
     const scoped=sql.includes('EXISTS(')&&sql.includes('key_calendar_event_attendees');
-    const allowed=role==='manager'||(scoped&&values[0]===assignedPropertyId&&values[1]===currentAssigneeId&&(dealScope||showingScope));
+    const allowed=role==='manager'||(scoped&&values[0]===assignedPropertyId&&values[1]===currentAssigneeId&&(shortlistScope||showingScope));
     return allowed?{rowCount:1,rows:[{id:propertyId}]}:{rowCount:0,rows:[]};
    }
    if(sql.includes('FROM key_crm_attachments WHERE parent_type=')){
@@ -111,12 +114,14 @@ test('manager attachment list preserves the existing review and audit metadata p
  assert.doesNotMatch(f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid')).sql,/responsible_user_id/);
 });
 
-test('agent property attachments require a property linked to the agent current assigned deal',async()=>{
+test('agent property attachments require a property on the agent active shortlist or assigned showing',async()=>{
  const assigned=fixture('agent',userId,propertyId,'deal');
  const visible=await assigned.repository.list({userId,role:'agent',active:true},{parentType:'property',parentId:propertyId});
  assert.equal(visible.length,1);
  const scopeSql=assigned.calls.find(call=>call.sql.includes('FROM key_properties p WHERE p.id=$1::uuid')).sql;
- assert.match(scopeSql,/FROM key_deals d JOIN key_leads l/);
+ assert.match(scopeSql,/FROM key_buyer_requirements br/);
+ assert.match(scopeSql,/JOIN key_buyer_shortlist_items si ON si.requirement_id=br.id/);
+ assert.match(scopeSql,/si\.status IN \\(\x27proposed\x27,\x27presented\x27,\x27interested\x27\\)/);
  assert.match(scopeSql,/l\.responsible_user_id=\$2::uuid/);
  assert.match(scopeSql,/key_calendar_event_properties/);
  const outside=fixture('agent',userId,otherPropertyId,'deal');
