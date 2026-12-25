@@ -701,3 +701,13 @@ Fresh PR search returned 64 closed-unmerged PRs and one open PR (#213 Draft). Th
 PR #213 live comparison: head 41c42ae3c2540ecc07b880fadc35ead6fea79de6; merge base 500890f642fe61dcf0f7a8f03a7862667e58911a; 24 ahead / 22 behind / 60 changed paths; diverged; mergeable=false. Do not merge. The PR base SHA in metadata is stale.
 
 No refs changed; no tests/Actions/DB/SQL/runtime/browser/deployment run. Active manifest 001–025; AP-01 deferred.
+
+## 13.1G201 — reconciliation branch blob review (2026-12-25)
+
+Exact blob comparison against PR #213 confirms neither sparse-ledger side branch is a better transplant: `reconcile/pr180-sparse-migration-ledger-2026-12-25` has a runner identical to #213 but an obsolete 028/030/032 test; `reconcile/pr180-sparse-ledger-current-main-2026-12-25` has a test identical to #213 but lacks #213's explicit preflight-script rejection message in the runner. Preserve both refs; no transplant.
+
+The #192 branch differs from #213 across its eight paths. Candidate contains newer integrated code/tests. Donor-only older UI copy/request-sequence tests are not ported; separate PostgreSQL assertion file remains excluded pending a valid migration/harness contract. Keep donor branch as provenance.
+
+The #209 branch's catalog repository, task-scope repository and catalog test are blob-identical to #213. Its narrower shortlist projection was reviewed against current UI: #213's selected `property_id`, `unit_number`, `price`, `currency`, `project_name`, `city`, and `developer_name` are all consumed by the shortlist display or calendar handoff; internal/unneeded columns remain excluded. KEEP the current projection; no donor merge.
+
+PR #213 live status after G200: 24 ahead / 25 behind / 60 changed paths; diverged; mergeable=false. This count includes the G200 and G201 Release Control updates on main. Keep all reconciliation refs. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance run.
