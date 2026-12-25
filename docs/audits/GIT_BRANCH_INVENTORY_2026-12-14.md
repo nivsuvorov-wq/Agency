@@ -1,22 +1,22 @@
 # Git branch inventory — 2026-12-14
 
 **Repository:** `nivsuvorov-wq/Agency`  
-**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
-**Inventory capture main:** `5942cbbdbd8544e19a1263db88944985de4cf303` (live reconciliation after PR #208; #207 and #209 are included in current PR totals)  
-**Scope:** all Git branch refs returned by GitHub REST API, all PR records returned across two pages.
+**Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872`  
+**Latest live census snapshot main:** `c9aaf6b16a9e7708f9f5a3a6b305a7b11b731b8a` (G245; the documentation update itself advances main)  
+**Scope:** all Git branch refs and PR records returned by fully paginated GitHub REST API results.
 > **Live comparison refresh (2026-12-14):** branch refs remain 233. Current main baseline for this comparison is `8676b02ae6925f8e8464b519fc1be147ab430b29`. The 13 open PRs were re-compared against their current declared base/head refs: #180 6/292; #181 25/0; #182 10/0; #183 7/0; #184 32/0; #186 5/0; #187 67/0; #192 5/292; #196 12/64; #201 4/0; #202 5/0; #204 63/0; #209 9/58 (ahead/behind). All remain Draft. Main-based candidates #180, #192 and #209 are diverged; stacked calendar/AP-01 PRs remain internally ahead-only. This branch-inventory commit itself is documentation-only; no branch ref other than main is changed.
 > **Ref SHA and row-coverage revalidation (2026-12-15; immediately before this documentation update):** Re-fetched all 233 live branch refs across four API pages. The complete-reference table now has 233 unique rows, including PR #207 and #209. All 232 non-main branch SHAs match live refs; `main` is `b7d78df2212d1d89823ae5b67bae68825b7259fb` at this pre-update snapshot. Open-PR comparisons below were refreshed against live base/head branch SHAs at the same main snapshot. This documentation commit will itself advance `main`; re-fetch the ref before any subsequent comparison.
 
 ## Summary
 
-- Branch refs: **233** (complete live listing across four pages; 233 unique names).
-- PR records: **199** (13 open, 139 merged, 47 closed without merge).
-- Branches used as open PR heads: **13**.
-- Branches used as open PR bases: **10** (these are dependencies and must remain).
-- Branches used as merged PR heads: **132** (includes `main`, which is not a deletion candidate). Of these, **129** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their latest merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10). Excluding `main`, 129 exact-match refs are technical deletion candidates, subject to explicit approval.
-- Branches used as closed-unmerged PR heads: **47**.
+- Branch refs: **243** (242 non-main; fully paginated across three API pages).
+- PR records: **206** (**3 open**, 139 merged, 64 closed without merge).
+- Branches used as open PR heads: **3**.
+- Branches used as open PR bases: **1** (`main`).
+- Branches used as merged PR heads: **132** (includes `main`, not a deletion candidate). Of these, **129** current branch SHAs exactly match a merged PR head SHA; **3** refs moved after their latest merged PR: `main`, `feature/key-os-twenty-workspace-foundation` (PR #145), and `security/voice-proxy-boundary-2026-10-31` (PR #10).
+- Branches used as closed-unmerged PR heads: **64**.
 - Backup refs: **22**.
-- Branches with no current PR head/base association and not in backup namespace: **19**.
+- Branches with no current PR head/base association and not in backup namespace: **22**.
 
 Counts overlap where a branch participates in more than one PR role. `main` is excluded from deletion candidates.
 
@@ -32,23 +32,11 @@ Counts overlap where a branch participates in more than one PR role. `main` is e
 
 | PR | Head branch | Base branch | Status |
 |---:|---|---|---|
-| #180 | `fix/sparse-migration-version-ledger` | `main` | OPEN / DRAFT |
-| #181 | `feat/calendar-showing-migrations-028-032` | `fix/sparse-migration-version-ledger` | OPEN / DRAFT |
-| #182 | `feat/calendar-showing-runtime-http` | `feat/calendar-showing-migrations-028-032` | OPEN / DRAFT |
-| #183 | `feat/calendar-showing-local-admin-bff` | `feat/calendar-showing-runtime-http` | OPEN / DRAFT |
-| #184 | `feat/calendar-showing-local-admin-ui` | `feat/calendar-showing-local-admin-bff` | OPEN / DRAFT |
-| #186 | `feat/shortlist-to-showing-handoff` | `feat/calendar-showing-local-admin-ui` | OPEN / DRAFT |
-| #187 | `feat/showing-feedback-runtime-http-ui` | `feat/shortlist-to-showing-handoff` | OPEN / DRAFT |
-| #196 | `integrate/showing-event-feedback-and-property-reactions-2026-12-14` | `feat/showing-feedback-runtime-http-ui` | OPEN / DRAFT / DIRTY |
-| #201 | `prep/ap01-calendar-migration-029-2026-12-14` | `feat/showing-feedback-runtime-http-ui` | OPEN / DRAFT |
-| #202 | `prep/ap01-attachment-migration-028-2026-12-14` | `prep/ap01-calendar-migration-029-2026-12-14` | OPEN / DRAFT |
-| #204 | `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `prep/ap01-attachment-migration-028-2026-12-14` | OPEN / DRAFT |
+| #213 | `reconcile/ap01-stack-current-main-2026-12-25-g182` | `main` | OPEN / DRAFT — consolidated AP-01 candidate |
+| #215 | `feat/lead-interaction-history-main-first-v2-2026-12-25` | `main` | OPEN / DRAFT — agent-scoped interaction history |
+| #216 | `fix/manager-lead-reassignment-ui-2026-12-25` | `main` | OPEN / DRAFT — manager reassignment UI |
 
-
-
-| #192 | `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `main` | OPEN / DRAFT |
-
-The calendar/showing stack is #180 → #181 → #182 → #183 → #184 → #186 → #187, with #196 as a distinct event-level feedback follow-up. AP-01 is #201 → #202 → #204. Do not merge intermediate migration states independently; the final #204 candidate keeps 028/029 and dependent AP-01 files deferred. #185, #191, #193–#195, #197–#200 and #203 are closed as superseded; their branch refs remain for provenance. PRs #188, #189 and #190 are merged documentation/stabilization changes; their branch refs remain as provenance. #192 is the consolidated Buyer Matching hardening PR.
+The former #180–#204 AP-01 stack and the #192/#209 read-policy/Buyer Matching donor PRs are CLOSED / UNMERGED. Their branches remain preserved as provenance. #213 is the single consolidated AP-01 candidate; #215 and #216 are separate main-first CRM candidates. All three are diverged from current main and not mergeable at the G245 comparison snapshot. Do not merge intermediate donors or independently cherry-pick shared UI/BFF paths.
 
 ## Live delta after the 231-ref inventory capture
 
@@ -84,7 +72,7 @@ The 13 currently open PRs were fetched individually and compared against the exa
 **Interpretation:** #181–#187 and #201–#204 form a dependency stack, not 10 independent merge candidates. #180 is the base dependency for #181 and cannot be retired while that open chain exists. #192 is independent but stale against main. #196 is a separate, dirty branch with conflict risk. #209 alone is the active RC-0.3 code candidate.
 
 
-The 233-ref listing was fully paginated (four pages, no remaining cursor); all 231 prior inventory branch names remain present. The live PR state is 13 open (all Draft), 139 merged and 47 closed without merge, total 199.
+Historical census at this point: 233 refs and 199 PR records (13 open, 139 merged, 47 closed-unmerged). Superseded by G245 below.
 
 ## Unassociated branch compare results against main
 
@@ -111,245 +99,257 @@ The 233-ref listing was fully paginated (four pages, no remaining cursor); all 2
 | `spike/postgres-trusted-session-resolver` | 9 | 6311 | diverged; 2 changed files; preserve security proof pending review. |
 
 All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachable from main. Their full list and SHA values appear in the table below.
+| `feat/lead-interaction-history-main-first-2026-12-25` | 9 | 32 | diverged; superseded by v2 interaction-history branch; preserve provenance, no PR. |
+| `reconcile/pr180-sparse-migration-ledger-2026-12-25` | 2 | 173 | diverged; alternate sparse-ledger variant; preserve; candidate #213 uses its runner source blob but a different test blob. |
+| `reconcile/pr209-pr192-buyer-matching-2026-12-25` | 8 | 177 | diverged; combined Buyer Matching/read-projection donor reconstruction; preserve pending semantic review, no PR. |
 
 ## Complete branch reference list
 
 | Branch | SHA at inventory capture (12 chars) | Classification | Related PR(s) |
 |---|---|---|---|
-| `architecture/align-single-agency-boundary-v1` | `0d90b037b39d` | MERGED PR HEAD — delete candidate; verify SHA | #27 merged |
-| `architecture/canonical-data-model-and-ci-2026-10-31` | `1f230d6d820d` | CLOSED UNMERGED PR HEAD — preserve/review | #3 closed-unmerged |
-| `architecture/canonical-data-model-drafts-2026-10-31` | `764a26af28c7` | MERGED PR HEAD — delete candidate; verify SHA | #6 merged |
-| `architecture/canonical-source-mapping-2026-10-31` | `567051bec637` | CLOSED UNMERGED PR HEAD — preserve/review | #8 closed-unmerged |
-| `architecture/canonical-source-mapping-main-2026-10-31` | `b572e1f41078` | CLOSED UNMERGED PR HEAD — preserve/review | #9 closed-unmerged |
-| `architecture/repository-status-and-audit-refresh-2026-10-31` | `e9ce6a13bf71` | CLOSED UNMERGED PR HEAD — preserve/review | #11 closed-unmerged |
-| `audit/event-core-relational-integrity-2026-10-31` | `2ff37d9ba3df` | CLOSED UNMERGED PR HEAD — preserve/review | #12 closed-unmerged |
-| `audit/key-os-mvp-readiness-2026-11-01` | `412808a34396` | MERGED PR HEAD — delete candidate; verify SHA | #64 merged |
-| `auth/argon2id-runtime-2026-11-01` | `d3f7cc349362` | MERGED PR HEAD — delete candidate; verify SHA | #131 merged |
-| `auth/employee-login-service-2026-11-01` | `a1a14532ad62` | CLOSED UNMERGED PR HEAD — preserve/review | #130 closed-unmerged |
-| `backup/final-integration-state-2026-12-13` | `c0aef5451220` | BACKUP — ancestor of main; owner decision | — |
-| `backup/final-integration-state-2026-12-13-v2` | `a89fae5b5990` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-auth-foundation-integration-2026-12-13` | `ee892fefa6dd` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-ci-reconciliation-sync-2026-12-13` | `5083e01c28f5` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-crm-api-bridge-integration-2026-12-13` | `cadd9524a5b4` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-crm-mvp-vertical-slice-2026-12-13` | `5985d22c9572` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-crm-runtime-integration-2026-12-13` | `32e5a4b263e4` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-crm-workspace-integration-2026-12-13` | `ecace9b07039` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-docs-mvp-reuse-map-2026-12-13` | `db848c9505bd` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-lead-intake-integration-2026-12-13` | `60a00aff699f` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-local-admin-auth-ui-integration-2026-12-13` | `092594ec9863` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-mfa-challenge-integration-2026-12-13` | `a31de82a2850` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-owner-bootstrap-integration-2026-12-13` | `71e9cb8d56ea` | BACKUP — ancestor of main; owner decision | — |
-| `backup/post-phaseA-integration-ci-checkpoint-2026-12-13` | `bbfb8075a814` | BACKUP — ancestor of main; owner decision | — |
-| `backup/pre-crm-runtime-integration-2026-12-13` | `ee892fefa6dd` | BACKUP — ancestor of main; owner decision | — |
-| `backup/pre-integration-docs-branch-2026-12-13` | `7a1d21498d91` | BACKUP — ancestor of main; owner decision | — |
-| `backup/pre-integration-main-2026-12-13` | `64b0bc7e0591` | BACKUP — ancestor of main; owner decision | — |
-| `backup/pre-main-sync-integration-mvp-2026-12-13` | `897c22193676` | BACKUP — ancestor of main; owner decision | — |
-| `backup/pre-mfa-bootstrap-integration-2026-12-13` | `b31841855de6` | BACKUP — ancestor of main; owner decision | — |
-| `backup/pre-pr-preservation-register-sync-2026-12-13` | `790d01cc5ad3` | BACKUP — ancestor of main; owner decision | — |
-| `backup/pre-runtime-config-reconciliation-sync-2026-12-13` | `f184eae029e8` | BACKUP — ancestor of main; owner decision | — |
-| `backup/pre-technical-reconciliation-sync-2026-12-13` | `809adb2c7432` | BACKUP — ancestor of main; owner decision | — |
-| `cfo-cockpit/demo-data-and-finance-labels-2026-11-01` | `87f16a8a46e5` | CLOSED UNMERGED PR HEAD — preserve/review | #98 closed-unmerged |
-| `chore/ci-consolidation-2026-10-31` | `983ed3f5c4fb` | MERGED PR HEAD — delete candidate; verify SHA | #7 merged |
-| `chore/key-os-repository-organization-2026-10-31` | `d00b04e84eff` | MERGED PR HEAD — delete candidate; verify SHA | #2 merged |
-| `chore/node22-engine-support-2026-11-01` | `6616b6ba5137` | MERGED PR HEAD — delete candidate; verify SHA | #66 merged |
-| `chore/post-stabilization-control-refresh-2026-12-14` | `e77746915712` | Current head matches merged PR #208; preserve, no deletion | #205 / #208 follow-up |
-| `chore/repair-event-core-server-lockfile` | `ae297d9cff4d` | NO CURRENT PR — diverged, ahead 1; unique lockfile commit; inspect before removal. | — |
-| `chore/repository-cleanup-governance-2026-12-14` | `82be8cb3da1f` | MERGED PR HEAD — retained as provenance; no deletion | #188 merged |
-| `chore/repository-foundation-2026-10-31` | `b6617717f2a0` | MERGED PR HEAD — delete candidate; verify SHA | #1 merged |
-| `ci/key-os-postgres16-acceptance-2026-10-31` | `919a037c424d` | MERGED PR HEAD — delete candidate; verify SHA | #4 merged |
-| `ci/node-compatibility-matrix-2026-11-01` | `036b4d1085a5` | MERGED PR HEAD — delete candidate; verify SHA | #57 merged |
-| `design/lead-assignment-command-contract-v0-1` | `4c038f4099f6` | MERGED PR HEAD — delete candidate; verify SHA | #28 merged |
-| `docs-status-refresh-2026-11-01` | `b8c0296e0586` | MERGED PR HEAD — delete candidate; verify SHA | #65 merged |
-| `docs/agency-operating-process-architecture-draft-2026-11-01` | `f3d436043625` | MERGED PR HEAD — delete candidate; verify SHA | #73 merged |
-| `docs/align-single-agency-architecture-v1` | `6e1fdaeddcf6` | CLOSED UNMERGED PR HEAD — preserve/review | #31 closed-unmerged |
-| `docs/approve-event-core-as-canonical-crm-backend` | `14763e0b8aa1` | CLOSED UNMERGED PR HEAD — preserve/review | #42 closed-unmerged |
-| `docs/approved-d03-d04-d05-policy-2026-11-01` | `1ee40d88ab59` | MERGED PR HEAD — delete candidate; verify SHA | #89 merged |
-| `docs/authorization-matrix-draft-v0-1` | `80c1381337ca` | MERGED PR HEAD — delete candidate; verify SHA | #23 merged |
-| `docs/business-knowledge-base-2026-11-01` | `02b56e82658a` | CLOSED UNMERGED PR HEAD — preserve/review | #77 closed-unmerged |
-| `docs/buyer-operations-process-v0-1` | `ea9e1965a59c` | MERGED PR HEAD — delete candidate; verify SHA | #17 merged |
-| `docs/cfo-data-source-decision-draft-2026-11-01` | `6a5e6a59cefe` | MERGED PR HEAD — delete candidate; verify SHA | #115 merged |
-| `docs/cfo-no-data-status-2026-11-01` | `4a7cfea202ad` | MERGED PR HEAD — delete candidate; verify SHA | #113 merged |
-| `docs/cfo-register-integrity-status-2026-11-01` | `650d247ff80b` | MERGED PR HEAD — delete candidate; verify SHA | #109 merged |
-| `docs/cfo-snapshot-v1-status-2026-11-01` | `65cfdbbb3b2a` | MERGED PR HEAD — delete candidate; verify SHA | #111 merged |
-| `docs/clarify-manager-lead-scope-2026-11-01` | `b3689394a415` | MERGED PR HEAD — delete candidate; verify SHA | #67 merged |
-| `docs/contact-identity-review-design` | `b24e65d59d32` | CLOSED UNMERGED PR HEAD — preserve/review | #44 closed-unmerged |
-| `docs/d04-trusted-principal-contract-2026-11-01` | `8a07bd2865f6` | MERGED PR HEAD — delete candidate; verify SHA | #70 merged |
-| `docs/decide-native-employee-auth-2026-10-31` | `7b48049419e4` | MERGED PR HEAD — delete candidate; verify SHA | #56 merged |
-| `docs/engineering-session-context-and-pr-queue-2026-11-01` | `06497b5249df` | MERGED PR HEAD — delete candidate; verify SHA | #82 merged |
-| `docs/engineering-session-context-and-pr-queue-v2-2026-11-01` | `045b9d4d32e3` | MERGED PR HEAD — delete candidate; verify SHA | #83 merged |
-| `docs/finalize-policy-records-2026-10-31` | `3cf36642b86e` | CLOSED UNMERGED PR HEAD — preserve/review | #41 closed-unmerged |
-| `docs/finance-model-evidence-alignment-2026-11-01` | `fa04f85e5f1a` | MERGED PR HEAD — delete candidate; verify SHA | #134 merged |
-| `docs/finance-model-roadmap-correction-2026-11-01` | `dd13f6a1c2ff` | MERGED PR HEAD — delete candidate; verify SHA | #133 merged |
-| `docs/high-performance-agency-operating-model-v1` | `ffc450469e52` | MERGED PR HEAD — delete candidate; verify SHA | #26 merged |
-| `docs/identity-session-contract-d03-d04` | `38a7bb8bdb50` | MERGED PR HEAD — delete candidate; verify SHA | #43 merged |
-| `docs/integrate-agent-compensation-policy` | `cbacfdb5d6e8` | MERGED PR HEAD — delete candidate; verify SHA | #79 merged |
-| `docs/key-context-passport` | `dd7cb51a49a0` | MERGED PR HEAD — delete candidate; verify SHA | #80 merged |
-| `docs/key-os-crm-deal-contract-2026-11-01` | `bf1a2114e7ea` | MERGED PR HEAD — delete candidate; verify SHA | #117 merged |
-| `docs/key-os-crm-permission-sales-contract-2026-12-13` | `7a1d21498d91` | MERGED PR HEAD — delete candidate; verify SHA | #154 merged |
-| `docs/key-os-employee-auth-status-2026-11-01` | `03607708a3ab` | MERGED PR HEAD — delete candidate; verify SHA | #126 merged |
-| `docs/key-os-finance-integration-status-2026-11-01` | `8abd407ec21b` | MERGED PR HEAD — delete candidate; verify SHA | #123 merged |
-| `docs/key-os-product-guardrails-2026-11-01` | `08a7dcc4819a` | MERGED PR HEAD — delete candidate; verify SHA | #132 merged |
-| `docs/keyos-status-after-http-and-task-version-acceptance-2026-11-01` | `1286c734bda9` | MERGED PR HEAD — delete candidate; verify SHA | #94 merged |
-| `docs/local-development-environment` | `c52f4f412f77` | MERGED PR HEAD — delete candidate; verify SHA | #174 merged |
-| `docs/main-repository-structure-audit-2026-11-01` | `7fd332f21534` | MERGED PR HEAD — delete candidate; verify SHA | #78 merged |
-| `docs/main-source-of-truth-2026-12-14` | `86f0c1ceb858` | MERGED PR HEAD — delete candidate; verify SHA | #171 merged |
-| `docs/mvp-reuse-map-2026-12-09` | `53bb1e9cd719` | MERGED PR HEAD — delete candidate; verify SHA | #136 merged |
-| `docs/reconcile-buyer-crm-gap-report-2026-10-31` | `7ef5032ffc39` | CLOSED UNMERGED PR HEAD — preserve/review | #40 closed-unmerged |
-| `docs/reconcile-d01-owner-decision-2026-10-31` | `bdb832b8c7cc` | MERGED PR HEAD — delete candidate; verify SHA | #53 merged |
-| `docs/reconcile-key-os-policy-implementation-2026-10-31` | `30cbb15833d2` | NO CURRENT PR — behind, ahead 0; tip reachable from main. | — |
-| `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | `b963e2cd376f` | NO CURRENT PR — diverged, ahead 4; preserve for semantic diff. | — |
-| `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | `49ebb12f383a` | NO CURRENT PR — diverged, ahead 6; preserve for semantic diff. | — |
-| `docs/reconcile-task-visibility-status-2026-10-31` | `dc7348ee1429` | MERGED PR HEAD — delete candidate; verify SHA | #39 merged |
-| `docs/record-http-acceptance-and-password-policy-review-2026-11-01` | `3ea4afa5ecf7` | NO CURRENT PR — behind, ahead 0; tip reachable from main. | — |
-| `docs/record-natural-test-shutdown-2026-11-01` | `5057d174a79a` | MERGED PR HEAD — delete candidate; verify SHA | #62 merged |
-| `docs/record-node-ci-matrix-2026-11-01` | `2a1e558d92d1` | MERGED PR HEAD — delete candidate; verify SHA | #58 merged |
-| `docs/record-voice-hardening-2026-11-01` | `4232fb1d41e2` | MERGED PR HEAD — delete candidate; verify SHA | #60 merged |
-| `docs/refresh-key-os-context-and-pr-map-2026-11-01` | `692388275d92` | MERGED PR HEAD — delete candidate; verify SHA | #86 merged |
-| `docs/refresh-key-os-current-state-2026-11-01` | `c27e3a69e6eb` | MERGED PR HEAD — delete candidate; verify SHA | #88 merged |
-| `docs/refresh-node22-verification-2026-11-01` | `438bddde00fb` | MERGED PR HEAD — delete candidate; verify SHA | #68 merged |
-| `docs/single-agency-single-legal-entity-decision-2026-10-31` | `438d80380c4e` | MERGED PR HEAD — delete candidate; verify SHA | #16 merged |
-| `docs/sync-main-after-buyer-matching-merge` | `ed96506bd5fe` | CLOSED UNMERGED PR HEAD — preserve/review | #179 closed-unmerged |
-| `docs/update-current-source-zip-hash-2026-11-01` | `1706b2cb5cf5` | MERGED PR HEAD — delete candidate; verify SHA | #63 merged |
-| `docs/update-security-policy-implementation-status-2026-11-01` | `568847dd57e2` | MERGED PR HEAD — delete candidate; verify SHA | #91 merged |
-| `docs/working-agreement-operating-priority-2026-11-01` | `aedd7815535e` | MERGED PR HEAD — delete candidate; verify SHA | #72 merged |
-| `feat/buyer-matching-crm-vertical-slice` | `5a399bc6df0b` | MERGED PR HEAD — delete candidate; verify SHA | #178 merged |
-| `feat/calendar-showing-local-admin-bff` | `f1615e1fb336` | OPEN PR HEAD — keep | #183 open |
-| `feat/calendar-showing-local-admin-ui` | `d8064c432c20` | OPEN PR HEAD — keep | #184 open |
-| `feat/calendar-showing-migrations-028-032` | `aafa7f2de07f` | OPEN PR HEAD — keep | #181 open |
-| `feat/calendar-showing-runtime-http` | `937e85d625ec` | OPEN PR HEAD — keep | #182 open |
-| `feat/held-showing-feedback-command` | `1a36ca13a3d7` | CLOSED UNMERGED PR HEAD — superseded; preserve | #185 closed |
-| `feat/key-os-contact-identity-preflight-2026-10-31` | `06989647cbec` | MERGED PR HEAD — delete candidate; verify SHA | #54 merged |
-| `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | `02350aee8e07` | NO CURRENT PR — diverged, ahead 5; preserve pending semantic review. | — |
-| `feat/key-os-contact-identity-review-spike-2026-10-31` | `9707d8924a1e` | CLOSED UNMERGED PR HEAD — preserve/review | #52 closed-unmerged |
-| `feat/key-os-deal-command-repository-2026-11-01` | `8c5733b5eac8` | MERGED PR HEAD — delete candidate; verify SHA | #119 merged |
-| `feat/key-os-deal-entity-migration-011-2026-11-01` | `c368ea2c89b6` | MERGED PR HEAD — delete candidate; verify SHA | #118 merged |
-| `feat/key-os-employee-credentials-2026-11-01` | `8b34c81e47d1` | MERGED PR HEAD — delete candidate; verify SHA | #125 merged |
-| `feat/key-os-finance-commands-2026-11-01` | `1446eecd30af` | MERGED PR HEAD — delete candidate; verify SHA | #121 merged |
-| `feat/key-os-finance-core-migration-012-2026-11-01` | `bbb4e934a57a` | MERGED PR HEAD — delete candidate; verify SHA | #120 merged |
-| `feat/key-os-finance-read-model-2026-11-01` | `d9c6fdb6e8b7` | MERGED PR HEAD — delete candidate; verify SHA | #122 merged |
-| `feat/key-os-first-crm-cycle-integration-audit-2026-10-31` | `6c06cdaff24b` | MERGED PR HEAD — delete candidate; verify SHA | #55 merged |
-| `feat/key-os-lead-assignment-command-spike-2026-10-31` | `79d38af89cb2` | CLOSED UNMERGED PR HEAD — preserve/review | #51 closed-unmerged |
-| `feat/key-os-session-store-2026-11-01` | `294530e4eba6` | MERGED PR HEAD — delete candidate; verify SHA | #124 merged |
-| `feat/key-os-unified-finance-domain-2026-11-01` | `9d5653393aa3` | MERGED PR HEAD — delete candidate; verify SHA | #116 merged |
-| `feat/manager-lead-read-scope-v1` | `5ba9a8e3bf57` | CLOSED UNMERGED PR HEAD — preserve/review | #29 closed-unmerged |
-| `feat/shortlist-to-showing-handoff` | `9301f89eef35` | OPEN PR HEAD — keep | #186 open |
-| `feat/showing-feedback-runtime-http-ui` | `46ac0477d9e0` | OPEN PR HEAD — keep | #187 open |
-| `feature/crm-interaction-http-vertical-slice` | `d511687dfaac` | MERGED PR HEAD — delete candidate; verify SHA | #158 merged, #137 merged |
-| `feature/employee-mfa-enrollment-login` | `3446d445ee81` | MERGED PR HEAD — delete candidate; verify SHA | #139 merged |
-| `feature/key-os-developer-handoff-v1` | `4e4e133f1e94` | NO CURRENT PR — diverged, ahead 6; preserve pending semantic review. | — |
-| `feature/key-os-developer-handoff-v1-current` | `3d9f864cac66` | MERGED PR HEAD — delete candidate; verify SHA | #152 merged |
-| `feature/key-os-phase2-won-milestone-ui` | `487d891af7f4` | NO CURRENT PR — behind, ahead 0; tip reachable from main. | — |
-| `feature/key-os-twenty-workspace-foundation` | `3c7b016aace5` | MERGED PR HEAD — delete candidate; verify SHA | #145 merged |
-| `feature/key-os-workflow-execution-steps` | `9ab9f021483b` | CLOSED UNMERGED PR HEAD — preserve/review | #146 closed-unmerged |
-| `feature/key-os-workflow-execution-steps-v2` | `9cd3f548de67` | CLOSED UNMERGED PR HEAD — preserve/review | #147 closed-unmerged |
-| `feature/key-os-workflow-execution-steps-v3` | `7c61f0c2656f` | CLOSED UNMERGED PR HEAD — preserve/review | #148 closed-unmerged |
-| `feature/key-os-workflow-step-persistence` | `84e13aaee1e4` | CLOSED UNMERGED PR HEAD — preserve/review | #149 closed-unmerged |
-| `feature/key-os-workflow-step-persistence-final` | `00734c3a7d82` | MERGED PR HEAD — delete candidate; verify SHA | #150 merged |
-| `feature/key-os-workflow-step-persistence-rebased` | `21f4b1a28263` | NO CURRENT PR — diverged, ahead 4; preserve pending semantic review. | — |
-| `feature/key-os-workflow-steps-integrated` | `1fa2084685d6` | CLOSED UNMERGED PR HEAD — preserve/review | #151 closed-unmerged |
-| `feature/local-admin-auth-mfa-ui` | `6d91c1e7dc90` | MERGED PR HEAD — delete candidate; verify SHA | #140 merged |
-| `feature/local-admin-crm-api-bridge` | `5f0a7d6f7cf2` | MERGED PR HEAD — delete candidate; verify SHA | #141 merged |
-| `feature/local-admin-crm-workspace` | `78be3e0186b9` | MERGED PR HEAD — delete candidate; verify SHA | #142 merged |
-| `feature/local-admin-lead-intake-assignment-ui` | `e78fb34e2cae` | MERGED PR HEAD — delete candidate; verify SHA | #143 merged |
-| `feature/local-admin-task-status-actions` | `6942d8a799cf` | MERGED PR HEAD — delete candidate; verify SHA | #170 merged, #144 merged |
-| `feature/owner-first-manager-bootstrap` | `be8e87036600` | MERGED PR HEAD — delete candidate; verify SHA | #138 merged |
-| `finance/cfo-cockpit-ci-paths-cleanup-2026-11-01` | `6022ecc73178` | MERGED PR HEAD — delete candidate; verify SHA | #106 merged |
-| `finance/cfo-cockpit-demo-metric-labels-2026-11-01` | `15fc1c245c2e` | MERGED PR HEAD — delete candidate; verify SHA | #104 merged |
-| `finance/cfo-cockpit-foundation-2026-11-01` | `2f9c851b9cb3` | MERGED PR HEAD — delete candidate; verify SHA | #96 merged |
-| `finance/cfo-cockpit-kernel-2026-11-01` | `893f4968e594` | MERGED PR HEAD — delete candidate; verify SHA | #97 merged |
-| `finance/cfo-cockpit-register-integrity-2026-11-01` | `310e2be7a915` | MERGED PR HEAD — delete candidate; verify SHA | #108 merged |
-| `finance/cfo-cockpit-register-status-panel-2026-11-01` | `d46bd1958a39` | MERGED PR HEAD — delete candidate; verify SHA | #105 merged |
-| `finance/cfo-cockpit-spec-status-update-2026-11-01` | `4fe448cfed23` | MERGED PR HEAD — delete candidate; verify SHA | #107 merged |
-| `finance/cfo-cockpit-ui-v5-2026-11-01` | `e95c68d0855a` | NO CURRENT PR — diverged, ahead 5; separate finance workstream; preserve. | — |
-| `finance/cfo-cockpit-view-model-2026-11-01` | `0e1241a08ca5` | MERGED PR HEAD — delete candidate; verify SHA | #103 merged |
-| `finance/cfo-cockpit-working-copy-2026-11-01` | `a474030236e2` | MERGED PR HEAD — delete candidate; verify SHA | #102 merged |
-| `finance/cfo-expense-ledger-v01-2026-11-01` | `820c0d38867f` | MERGED PR HEAD — delete candidate; verify SHA | #100 merged |
-| `finance/cfo-kernel-agent-isolation-and-unallocated-gates-2026-11-01` | `d4605818081d` | MERGED PR HEAD — delete candidate; verify SHA | #99 merged |
-| `finance/cfo-movement-evidence-gate-2026-11-01` | `de9c77ad4793` | NO CURRENT PR — diverged, ahead 1; separate finance workstream; preserve. | — |
-| `finance/cfo-no-data-states-2026-11-01` | `b454ed380a26` | MERGED PR HEAD — delete candidate; verify SHA | #112 merged |
-| `finance/cfo-period-completeness-warning-2026-11-01` | `f8351b318d92` | MERGED PR HEAD — delete candidate; verify SHA | #114 merged |
-| `finance/cfo-register-adapters-contract-2026-11-01` | `d8fd73ea6a8e` | MERGED PR HEAD — delete candidate; verify SHA | #101 merged |
-| `finance/cfo-register-snapshot-v1-2026-11-01` | `cb29b79dd4a8` | MERGED PR HEAD — delete candidate; verify SHA | #110 merged |
-| `finance/minimum-deal-cash-register` | `2e8658387474` | CLOSED UNMERGED PR HEAD — preserve/review | #81 closed-unmerged |
-| `finance/minimum-deal-cash-register-rebased-2026-11-01` | `a9fd7aaf9d1f` | MERGED PR HEAD — delete candidate; verify SHA | #95 merged |
-| `finance/rub-decimal-contract-2026-11-01` | `190c689f5699` | MERGED PR HEAD — delete candidate; verify SHA | #135 merged |
-| `fix/auth-store-outage-status-v1` | `fdb8e59dadf2` | CLOSED UNMERGED PR HEAD — preserve/review | #24 closed-unmerged |
-| `fix/catalogue-bff-route-current-main` | `65a689322240` | MERGED PR HEAD — delete candidate; verify SHA | #175 merged |
-| `fix/contact-identity-warning-no-auto-merge-2026-10-31` | `fb319b8472a7` | NO CURRENT PR — diverged, ahead 8; preserve pending semantic review. | — |
-| `fix/crm-http-explicit-action-authorization-2026-11-01` | `0340ad6bdb30` | MERGED PR HEAD — delete candidate; verify SHA | #71 merged |
-| `fix/crm-interaction-audit-atomicity-v1` | `3093f774be18` | CLOSED UNMERGED PR HEAD — preserve/review | #30 closed-unmerged |
-| `fix/crm-interaction-lead-owner-lock-2026-11-01` | `827d42df4329` | MERGED PR HEAD — delete candidate; verify SHA | #69 merged |
-| `fix/crm-request-integrity-before-action-2026-11-01` | `1ecb5e1641e7` | MERGED PR HEAD — delete candidate; verify SHA | #84 merged |
-| `fix/event-core-relational-integrity-2026-10-31` | `f17755f363a7` | MERGED PR HEAD — delete candidate; verify SHA | #15 merged |
-| `fix/interaction-command-lead-owner-scope-2026-10-31` | `ca3fd055cdfd` | NO CURRENT PR — diverged, ahead 2; preserve pending semantic review. | — |
-| `fix/local-admin-catalog-bff-routing` | `d1870d5bb7ab` | CLOSED UNMERGED PR HEAD — preserve/review | #172 closed-unmerged |
-| `fix/rc03-lead-read-action-enforcement-2026-12-14` | `9a62ad6f2f7e` | CLOSED UNMERGED PR HEAD — preserve/review; diverged, unique changes not yet reconciled with #209 | #207 closed-unmerged |
-| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `39092d3fe46b` | OPEN PR HEAD — keep; Draft, 9 ahead / 78 behind live main; preserve pending semantic review | #209 open |
-| `fix/sparse-migration-version-ledger` | `6663555eb02e` | OPEN PR HEAD — keep | #180 open |
-| `fix/task-visibility-owner-rule-2026-10-31` | `7c2b12239455` | MERGED PR HEAD — delete candidate; verify SHA | #35 merged |
-| `infra/infrastructure-design-v1` | `6d3dee3dceba` | MERGED PR HEAD — delete candidate; verify SHA | #127 merged |
-| `integrate/buyer-matching-schema-024-025` | `d9d5028c937a` | MERGED PR HEAD — delete candidate; verify SHA | #176 merged |
-| `integrate/buyer-matching-v2-runtime` | `4e41e8dab34b` | CLOSED UNMERGED PR HEAD — preserve/review | #177 closed-unmerged |
-| `integration/argon2id-decision-record-2026-12-13` | `862d44797569` | MERGED PR HEAD — delete candidate; verify SHA | #166 merged |
-| `integration/buyer-matching-first-slice` | `82fd4c00128c` | CLOSED UNMERGED PR HEAD — preserve/review | #173 closed-unmerged |
-| `integration/crm-first-slice-clean-import-2026-12-13` | `2de87fafbc29` | MERGED PR HEAD — delete candidate; verify SHA | #163 merged |
-| `integration/crm-interaction-audit-2026-10-31` | `4bb41e0c9d69` | MERGED PR HEAD — delete candidate; verify SHA | #38 merged |
-| `integration/finance-exact-money-boundary-2026-12-13` | `b93b2f5ae36c` | MERGED PR HEAD — delete candidate; verify SHA | #165 merged |
-| `integration/infrastructure-and-recovery-docs-2026-12-13` | `bb2978dcde12` | MERGED PR HEAD — delete candidate; verify SHA | #167 merged |
-| `integration/key-os-10p-catalogue` | `52a8a8aac699` | MERGED PR HEAD — delete candidate; verify SHA | #169 merged |
-| `integration/manager-lead-read-auth-2026-10-31` | `9b0d11da35fa` | MERGED PR HEAD — delete candidate; verify SHA | #37 merged |
-| `integration/manager-mfa-local-admin-slice-2026-12-13` | `376dd0b3f472` | MERGED PR HEAD — delete candidate; verify SHA | #164 merged |
-| `integration/mvp-baseline-2026-12-13` | `3ddb611d5763` | MERGED PR HEAD — delete candidate; verify SHA | #155 merged |
-| `integration/mvp-code-2026-12-13` | `a89fae5b5990` | MERGED PR HEAD — delete candidate; verify SHA | #160 merged |
-| `integration/opaque-session-proof-2026-10-31` | `3b7b0200c9b7` | MERGED PR HEAD — delete candidate; verify SHA | #36 merged |
-| `integration/pr-1-151-preservation-2026-12-13` | `ce83a7900f65` | NO CURRENT PR — behind, ahead 0; tip reachable from main. | — |
-| `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` | NO CURRENT PR — diverged, ahead 3; preserve pending integration review. | — |
-| `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` | NO CURRENT PR — diverged, ahead 2; preserve pending integration review. | — |
-| `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` | MERGED PR HEAD — delete candidate; verify SHA | #168 merged |
-| `main` | `b7d78df2212d` | MAIN — keep | live main at 2026-12-15 pre-update revalidation; this inventory commit advances main |
-| `nivsuvorov-wq-patch-1` | `89f72b98709e` | MERGED PR HEAD — delete candidate; verify SHA | #18 merged |
-| `nivsuvorov-wq-patch-2` | `3858e7921438` | MERGED PR HEAD — delete candidate; verify SHA | #74 merged |
-| `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` | MERGED PR HEAD — delete candidate; verify SHA | #75 merged |
-| `nivsuvorov-wq-patch-4` | `1e45322bf410` | MERGED PR HEAD — delete candidate; verify SHA | #76 merged |
-| `ops/rebuild-normalized-archive-v1` | `949b942a27b9` | NO CURRENT PR — diverged, ahead 31; 15 changed files; preserve. | — |
-| `security/approved-session-principal-policy-2026-11-01` | `b798a95543a3` | MERGED PR HEAD — delete candidate; verify SHA | #90 merged |
-| `security/argon2id-package-selection-2026-11-01` | `3333489017b5` | MERGED PR HEAD — delete candidate; verify SHA | #129 merged |
-| `security/shared-task-version-status-transition-2026-11-01` | `58b9334e6a03` | MERGED PR HEAD — delete candidate; verify SHA | #93 merged |
-| `security/testable-crm-http-boundary-2026-11-01` | `56453c3c5830` | MERGED PR HEAD — delete candidate; verify SHA | #92 merged |
-| `security/voice-proxy-boundary-2026-10-31` | `5f4f06587af9` | MERGED PR HEAD — delete candidate; verify SHA | #10 merged |
-| `security/voice-response-bounds-2026-11-01` | `299107a033de` | MERGED PR HEAD — delete candidate; verify SHA | #59 merged |
-| `source/import-normalized-candidate-2026-10-31` | `fbf181dfaccf` | MERGED PR HEAD — delete candidate; verify SHA | #5 merged |
-| `spike/opaque-session-proof` | `572b73bfdbe7` | CLOSED UNMERGED PR HEAD — preserve/review | #19 closed-unmerged |
-| `spike/opaque-session-proof-ci` | `f3762df9d836` | CLOSED UNMERGED PR HEAD — preserve/review | #21 closed-unmerged |
-| `spike/opaque-session-proof-tests` | `aa07ae05a2f9` | CLOSED UNMERGED PR HEAD — preserve/review | #20 closed-unmerged |
-| `spike/opaque-session-proof-v2` | `68e8e9736274` | CLOSED UNMERGED PR HEAD — preserve/review | #22 closed-unmerged |
-| `spike/opaque-session-proof-v3` | `f5e95398f2b2` | NO CURRENT PR — diverged, ahead 10; 9 changed files; preserve security proof pending review. | — |
-| `spike/postgres-trusted-session-resolver` | `c4221ff7d5ce` | NO CURRENT PR — diverged, ahead 9; 2 changed files; preserve security proof pending review. | — |
-| `test/actual-http-crm-route-absence-2026-11-01` | `c4babb7200a7` | MERGED PR HEAD — delete candidate; verify SHA | #87 merged |
-| `test/crm-routes-remain-unmounted-2026-11-01` | `87722dfb6b58` | MERGED PR HEAD — delete candidate; verify SHA | #85 merged |
-| `test/lead-scope-postgres-acceptance-v1` | `75af09a0d742` | CLOSED UNMERGED PR HEAD — preserve/review | #25 closed-unmerged |
-| `test/pagination-scope-acceptance-2026-10-31` | `c80d937be075` | CLOSED UNMERGED PR HEAD — preserve/review | #14 closed-unmerged |
-| `test/remove-forced-exit-2026-11-01` | `4ac3c4049c07` | MERGED PR HEAD — delete candidate; verify SHA | #61 merged |
-| `test/tenant-isolation-acceptance-2026-10-31` | `887e1b3a155f` | CLOSED UNMERGED PR HEAD — preserve/review | #13 closed-unmerged |
-| `validation/rc-0.3-proxy-contract-2026-12-12` | `8afca3c6c69c` | CLOSED UNMERGED PR HEAD — preserve/review | #153 closed-unmerged |
-
-| `docs/ap01-migration-sequence-reconciliation-2026-12-14` | `2f4a33740c90` | CLOSED UNMERGED PR HEAD — superseded by #204; preserve provenance | #198 closed |
-| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `51d06c8e6475` | MERGED PR HEAD — retained as provenance; no deletion | #189 merged |
-| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `7a9021eb9922` | MERGED PR HEAD — retained as provenance; no deletion | #190 merged |
-| `docs/rc03-current-source-route-reconciliation-2026-12-14` | `7530e1baedca` | MERGED PR HEAD — retained as provenance; no deletion | #206 merged |
-| `feat/migration-runner-append-only-manifest-2026-12-14` | `ab41c6cdf37b` | CLOSED UNMERGED PR HEAD — superseded; preserve provenance | #200 closed |
-| `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `c7ff22afe283` | OPEN PR HEAD — final AP-01 deferred candidate | #204 open |
-| `fix/buyer-matching-held-showing-ui-feedback-2026-12-14` | `8e78576c6bce` | CLOSED UNMERGED PR HEAD — superseded by #192 | #193 closed |
-| `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `3cf3d645c374` | OPEN PR HEAD — consolidated Buyer Matching hardening | #192 open |
-| `fix/buyer-matching-v2-acceptance-migration-path-2026-12-14` | `556ebbcceb40` | CLOSED UNMERGED PR HEAD — superseded by #192 | #191 closed |
-| `fix/buyer-matching-v2-ui-evidence-display-2026-12-14` | `8c8c12c3b228` | CLOSED UNMERGED PR HEAD — superseded by #192 | #195 closed |
-| `fix/deal-lifecycle-developer-inventory-boundary-2026-12-14` | `5aecbe0d3249` | CLOSED UNMERGED PR HEAD — carried into #204 | #197 closed |
-| `fix/migration-ledger-filename-version-acceptance-2026-12-14` | `fa394c7fa5d5` | CLOSED UNMERGED PR HEAD — carried into #204 | #203 closed |
-| `fix/migration-postgres-acceptance-001-025-2026-12-14` | `33f4089900b0` | CLOSED UNMERGED PR HEAD — carried into #204 | #199 closed |
-| `integrate/showing-event-feedback-and-property-reactions-2026-12-14` | `22bb434f4048` | OPEN PR HEAD — DIRTY; rebase/reconcile before review | #196 open |
-| `prep/ap01-attachment-migration-028-2026-12-14` | `1a9a4b2ff7e6` | OPEN PR HEAD — deferred attachment migration 028 | #202 open |
-| `prep/ap01-calendar-migration-029-2026-12-14` | `ccc5b8038841` | OPEN PR HEAD — deferred calendar migration 029 | #201 open |
-| `test/buyer-matching-cross-agent-scope-coverage-2026-12-14` | `1ca719d08801` | CLOSED UNMERGED PR HEAD — superseded by #192 | #194 closed |
+| `architecture/align-single-agency-boundary-v1` | `0d90b037b39d` |MERGED PR HEAD — delete candidate; verify SHA |#27 merged |
+| `architecture/canonical-data-model-and-ci-2026-10-31` | `1f230d6d820d` |CLOSED UNMERGED PR HEAD — preserve/review |#3 closed-unmerged |
+| `architecture/canonical-data-model-drafts-2026-10-31` | `764a26af28c7` |MERGED PR HEAD — delete candidate; verify SHA |#6 merged |
+| `architecture/canonical-source-mapping-2026-10-31` | `567051bec637` |CLOSED UNMERGED PR HEAD — preserve/review |#8 closed-unmerged |
+| `architecture/canonical-source-mapping-main-2026-10-31` | `b572e1f41078` |CLOSED UNMERGED PR HEAD — preserve/review |#9 closed-unmerged |
+| `architecture/repository-status-and-audit-refresh-2026-10-31` | `e9ce6a13bf71` |CLOSED UNMERGED PR HEAD — preserve/review |#11 closed-unmerged |
+| `audit/event-core-relational-integrity-2026-10-31` | `2ff37d9ba3df` |CLOSED UNMERGED PR HEAD — preserve/review |#12 closed-unmerged |
+| `audit/key-os-mvp-readiness-2026-11-01` | `412808a34396` |MERGED PR HEAD — delete candidate; verify SHA |#64 merged |
+| `auth/argon2id-runtime-2026-11-01` | `d3f7cc349362` |MERGED PR HEAD — delete candidate; verify SHA |#131 merged |
+| `auth/employee-login-service-2026-11-01` | `a1a14532ad62` |CLOSED UNMERGED PR HEAD — preserve/review |#130 closed-unmerged |
+| `backup/final-integration-state-2026-12-13` | `c0aef5451220` |BACKUP — ancestor of main; owner decision |— |
+| `backup/final-integration-state-2026-12-13-v2` | `a89fae5b5990` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-auth-foundation-integration-2026-12-13` | `ee892fefa6dd` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-ci-reconciliation-sync-2026-12-13` | `5083e01c28f5` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-crm-api-bridge-integration-2026-12-13` | `cadd9524a5b4` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-crm-mvp-vertical-slice-2026-12-13` | `5985d22c9572` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-crm-runtime-integration-2026-12-13` | `32e5a4b263e4` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-crm-workspace-integration-2026-12-13` | `ecace9b07039` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-docs-mvp-reuse-map-2026-12-13` | `db848c9505bd` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-lead-intake-integration-2026-12-13` | `60a00aff699f` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-local-admin-auth-ui-integration-2026-12-13` | `092594ec9863` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-mfa-challenge-integration-2026-12-13` | `a31de82a2850` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-owner-bootstrap-integration-2026-12-13` | `71e9cb8d56ea` |BACKUP — ancestor of main; owner decision |— |
+| `backup/post-phaseA-integration-ci-checkpoint-2026-12-13` | `bbfb8075a814` |BACKUP — ancestor of main; owner decision |— |
+| `backup/pre-crm-runtime-integration-2026-12-13` | `ee892fefa6dd` |BACKUP — ancestor of main; owner decision |— |
+| `backup/pre-integration-docs-branch-2026-12-13` | `7a1d21498d91` |BACKUP — ancestor of main; owner decision |— |
+| `backup/pre-integration-main-2026-12-13` | `64b0bc7e0591` |BACKUP — ancestor of main; owner decision |— |
+| `backup/pre-main-sync-integration-mvp-2026-12-13` | `897c22193676` |BACKUP — ancestor of main; owner decision |— |
+| `backup/pre-mfa-bootstrap-integration-2026-12-13` | `b31841855de6` |BACKUP — ancestor of main; owner decision |— |
+| `backup/pre-pr-preservation-register-sync-2026-12-13` | `790d01cc5ad3` |BACKUP — ancestor of main; owner decision |— |
+| `backup/pre-runtime-config-reconciliation-sync-2026-12-13` | `f184eae029e8` |BACKUP — ancestor of main; owner decision |— |
+| `backup/pre-technical-reconciliation-sync-2026-12-13` | `809adb2c7432` |BACKUP — ancestor of main; owner decision |— |
+| `cfo-cockpit/demo-data-and-finance-labels-2026-11-01` | `87f16a8a46e5` |CLOSED UNMERGED PR HEAD — preserve/review |#98 closed-unmerged |
+| `chore/ci-consolidation-2026-10-31` | `983ed3f5c4fb` |MERGED PR HEAD — delete candidate; verify SHA |#7 merged |
+| `chore/key-os-repository-organization-2026-10-31` | `d00b04e84eff` |MERGED PR HEAD — delete candidate; verify SHA |#2 merged |
+| `chore/node22-engine-support-2026-11-01` | `6616b6ba5137` |MERGED PR HEAD — delete candidate; verify SHA |#66 merged |
+| `chore/post-stabilization-control-refresh-2026-12-14` | `e77746915712` |Current head matches merged PR #208; preserve, no deletion |#205 / #208 follow-up |
+| `chore/repair-event-core-server-lockfile` | `ae297d9cff4d` |NO CURRENT PR — diverged, ahead 1; unique lockfile commit; inspect before removal. |— |
+| `chore/repository-cleanup-governance-2026-12-14` | `82be8cb3da1f` |MERGED PR HEAD — retained as provenance; no deletion |#188 merged |
+| `chore/repository-foundation-2026-10-31` | `b6617717f2a0` |MERGED PR HEAD — delete candidate; verify SHA |#1 merged |
+| `ci/key-os-postgres16-acceptance-2026-10-31` | `919a037c424d` |MERGED PR HEAD — delete candidate; verify SHA |#4 merged |
+| `ci/node-compatibility-matrix-2026-11-01` | `036b4d1085a5` |MERGED PR HEAD — delete candidate; verify SHA |#57 merged |
+| `design/lead-assignment-command-contract-v0-1` | `4c038f4099f6` |MERGED PR HEAD — delete candidate; verify SHA |#28 merged |
+| `docs-status-refresh-2026-11-01` | `b8c0296e0586` |MERGED PR HEAD — delete candidate; verify SHA |#65 merged |
+| `docs/agency-operating-process-architecture-draft-2026-11-01` | `f3d436043625` |MERGED PR HEAD — delete candidate; verify SHA |#73 merged |
+| `docs/align-single-agency-architecture-v1` | `6e1fdaeddcf6` |CLOSED UNMERGED PR HEAD — preserve/review |#31 closed-unmerged |
+| `docs/ap01-migration-sequence-reconciliation-2026-12-14` | `2f4a33740c90` |CLOSED UNMERGED PR HEAD — superseded by #204; preserve provenance |#198 closed |
+| `docs/approve-event-core-as-canonical-crm-backend` | `14763e0b8aa1` |CLOSED UNMERGED PR HEAD — preserve/review |#42 closed-unmerged |
+| `docs/approved-d03-d04-d05-policy-2026-11-01` | `1ee40d88ab59` |MERGED PR HEAD — delete candidate; verify SHA |#89 merged |
+| `docs/authorization-matrix-draft-v0-1` | `80c1381337ca` |MERGED PR HEAD — delete candidate; verify SHA |#23 merged |
+| `docs/business-knowledge-base-2026-11-01` | `02b56e82658a` |CLOSED UNMERGED PR HEAD — preserve/review |#77 closed-unmerged |
+| `docs/buyer-operations-process-v0-1` | `ea9e1965a59c` |MERGED PR HEAD — delete candidate; verify SHA |#17 merged |
+| `docs/cfo-data-source-decision-draft-2026-11-01` | `6a5e6a59cefe` |MERGED PR HEAD — delete candidate; verify SHA |#115 merged |
+| `docs/cfo-no-data-status-2026-11-01` | `4a7cfea202ad` |MERGED PR HEAD — delete candidate; verify SHA |#113 merged |
+| `docs/cfo-register-integrity-status-2026-11-01` | `650d247ff80b` |MERGED PR HEAD — delete candidate; verify SHA |#109 merged |
+| `docs/cfo-snapshot-v1-status-2026-11-01` | `65cfdbbb3b2a` |MERGED PR HEAD — delete candidate; verify SHA |#111 merged |
+| `docs/clarify-manager-lead-scope-2026-11-01` | `b3689394a415` |MERGED PR HEAD — delete candidate; verify SHA |#67 merged |
+| `docs/contact-identity-review-design` | `b24e65d59d32` |CLOSED UNMERGED PR HEAD — preserve/review |#44 closed-unmerged |
+| `docs/d04-trusted-principal-contract-2026-11-01` | `8a07bd2865f6` |MERGED PR HEAD — delete candidate; verify SHA |#70 merged |
+| `docs/decide-native-employee-auth-2026-10-31` | `7b48049419e4` |MERGED PR HEAD — delete candidate; verify SHA |#56 merged |
+| `docs/engineering-session-context-and-pr-queue-2026-11-01` | `06497b5249df` |MERGED PR HEAD — delete candidate; verify SHA |#82 merged |
+| `docs/engineering-session-context-and-pr-queue-v2-2026-11-01` | `045b9d4d32e3` |MERGED PR HEAD — delete candidate; verify SHA |#83 merged |
+| `docs/finalize-policy-records-2026-10-31` | `3cf36642b86e` |CLOSED UNMERGED PR HEAD — preserve/review |#41 closed-unmerged |
+| `docs/finance-model-evidence-alignment-2026-11-01` | `fa04f85e5f1a` |MERGED PR HEAD — delete candidate; verify SHA |#134 merged |
+| `docs/finance-model-roadmap-correction-2026-11-01` | `dd13f6a1c2ff` |MERGED PR HEAD — delete candidate; verify SHA |#133 merged |
+| `docs/high-performance-agency-operating-model-v1` | `ffc450469e52` |MERGED PR HEAD — delete candidate; verify SHA |#26 merged |
+| `docs/identity-session-contract-d03-d04` | `38a7bb8bdb50` |MERGED PR HEAD — delete candidate; verify SHA |#43 merged |
+| `docs/integrate-agent-compensation-policy` | `cbacfdb5d6e8` |MERGED PR HEAD — delete candidate; verify SHA |#79 merged |
+| `docs/key-context-passport` | `dd7cb51a49a0` |MERGED PR HEAD — delete candidate; verify SHA |#80 merged |
+| `docs/key-os-crm-deal-contract-2026-11-01` | `bf1a2114e7ea` |MERGED PR HEAD — delete candidate; verify SHA |#117 merged |
+| `docs/key-os-crm-permission-sales-contract-2026-12-13` | `7a1d21498d91` |MERGED PR HEAD — delete candidate; verify SHA |#154 merged |
+| `docs/key-os-employee-auth-status-2026-11-01` | `03607708a3ab` |MERGED PR HEAD — delete candidate; verify SHA |#126 merged |
+| `docs/key-os-end-to-end-architecture-audit-2026-12-14` | `51d06c8e6475` |MERGED PR HEAD — retained as provenance; no deletion |#189 merged |
+| `docs/key-os-finance-integration-status-2026-11-01` | `8abd407ec21b` |MERGED PR HEAD — delete candidate; verify SHA |#123 merged |
+| `docs/key-os-gate-a-acceptance-matrix-2026-12-14` | `7a9021eb9922` |MERGED PR HEAD — retained as provenance; no deletion |#190 merged |
+| `docs/key-os-product-guardrails-2026-11-01` | `08a7dcc4819a` |MERGED PR HEAD — delete candidate; verify SHA |#132 merged |
+| `docs/keyos-status-after-http-and-task-version-acceptance-2026-11-01` | `1286c734bda9` |MERGED PR HEAD — delete candidate; verify SHA |#94 merged |
+| `docs/local-development-environment` | `c52f4f412f77` |MERGED PR HEAD — delete candidate; verify SHA |#174 merged |
+| `docs/main-repository-structure-audit-2026-11-01` | `7fd332f21534` |MERGED PR HEAD — delete candidate; verify SHA |#78 merged |
+| `docs/main-source-of-truth-2026-12-14` | `86f0c1ceb858` |MERGED PR HEAD — delete candidate; verify SHA |#171 merged |
+| `docs/mvp-reuse-map-2026-12-09` | `53bb1e9cd719` |MERGED PR HEAD — delete candidate; verify SHA |#136 merged |
+| `docs/rc03-current-source-route-reconciliation-2026-12-14` | `7530e1baedca` |MERGED PR HEAD — retained as provenance; no deletion |#206 merged |
+| `docs/reconcile-buyer-crm-gap-report-2026-10-31` | `7ef5032ffc39` |CLOSED UNMERGED PR HEAD — preserve/review |#40 closed-unmerged |
+| `docs/reconcile-d01-owner-decision-2026-10-31` | `bdb832b8c7cc` |MERGED PR HEAD — delete candidate; verify SHA |#53 merged |
+| `docs/reconcile-key-os-policy-implementation-2026-10-31` | `30cbb15833d2` |NO CURRENT PR — behind, ahead 0; tip reachable from main. |— |
+| `docs/reconcile-key-os-policy-implementation-v2-2026-10-31` | `b963e2cd376f` |NO CURRENT PR — diverged, ahead 4; preserve for semantic diff. |— |
+| `docs/reconcile-key-os-policy-implementation-v3-2026-10-31` | `49ebb12f383a` |NO CURRENT PR — diverged, ahead 6; preserve for semantic diff. |— |
+| `docs/reconcile-task-visibility-status-2026-10-31` | `dc7348ee1429` |MERGED PR HEAD — delete candidate; verify SHA |#39 merged |
+| `docs/record-http-acceptance-and-password-policy-review-2026-11-01` | `3ea4afa5ecf7` |NO CURRENT PR — behind, ahead 0; tip reachable from main. |— |
+| `docs/record-natural-test-shutdown-2026-11-01` | `5057d174a79a` |MERGED PR HEAD — delete candidate; verify SHA |#62 merged |
+| `docs/record-node-ci-matrix-2026-11-01` | `2a1e558d92d1` |MERGED PR HEAD — delete candidate; verify SHA |#58 merged |
+| `docs/record-voice-hardening-2026-11-01` | `4232fb1d41e2` |MERGED PR HEAD — delete candidate; verify SHA |#60 merged |
+| `docs/refresh-key-os-context-and-pr-map-2026-11-01` | `692388275d92` |MERGED PR HEAD — delete candidate; verify SHA |#86 merged |
+| `docs/refresh-key-os-current-state-2026-11-01` | `c27e3a69e6eb` |MERGED PR HEAD — delete candidate; verify SHA |#88 merged |
+| `docs/refresh-node22-verification-2026-11-01` | `438bddde00fb` |MERGED PR HEAD — delete candidate; verify SHA |#68 merged |
+| `docs/single-agency-single-legal-entity-decision-2026-10-31` | `438d80380c4e` |MERGED PR HEAD — delete candidate; verify SHA |#16 merged |
+| `docs/sync-main-after-buyer-matching-merge` | `ed96506bd5fe` |CLOSED UNMERGED PR HEAD — preserve/review |#179 closed-unmerged |
+| `docs/update-current-source-zip-hash-2026-11-01` | `1706b2cb5cf5` |MERGED PR HEAD — delete candidate; verify SHA |#63 merged |
+| `docs/update-security-policy-implementation-status-2026-11-01` | `568847dd57e2` |MERGED PR HEAD — delete candidate; verify SHA |#91 merged |
+| `docs/working-agreement-operating-priority-2026-11-01` | `aedd7815535e` |MERGED PR HEAD — delete candidate; verify SHA |#72 merged |
+| `feat/buyer-matching-crm-vertical-slice` | `5a399bc6df0b` |MERGED PR HEAD — delete candidate; verify SHA |#178 merged |
+| `feat/calendar-showing-local-admin-bff` | `f1615e1fb336` |CLOSED UNMERGED PR HEAD — preserve/review — keep |#183 closed-unmerged |
+| `feat/calendar-showing-local-admin-ui` | `d8064c432c20` |CLOSED UNMERGED PR HEAD — preserve/review — keep |#184 closed-unmerged |
+| `feat/calendar-showing-migrations-028-032` | `aafa7f2de07f` |CLOSED UNMERGED PR HEAD — preserve/review — keep |#181 closed-unmerged |
+| `feat/calendar-showing-runtime-http` | `937e85d625ec` |CLOSED UNMERGED PR HEAD — preserve/review — keep |#182 closed-unmerged |
+| `feat/held-showing-feedback-command` | `1a36ca13a3d7` |CLOSED UNMERGED PR HEAD — superseded; preserve |#185 closed |
+| `feat/key-os-contact-identity-preflight-2026-10-31` | `06989647cbec` |MERGED PR HEAD — delete candidate; verify SHA |#54 merged |
+| `feat/key-os-contact-identity-preflight-rebased-2026-11-01` | `02350aee8e07` |NO CURRENT PR — diverged, ahead 5; preserve pending semantic review. |— |
+| `feat/key-os-contact-identity-review-spike-2026-10-31` | `9707d8924a1e` |CLOSED UNMERGED PR HEAD — preserve/review |#52 closed-unmerged |
+| `feat/key-os-deal-command-repository-2026-11-01` | `8c5733b5eac8` |MERGED PR HEAD — delete candidate; verify SHA |#119 merged |
+| `feat/key-os-deal-entity-migration-011-2026-11-01` | `c368ea2c89b6` |MERGED PR HEAD — delete candidate; verify SHA |#118 merged |
+| `feat/key-os-employee-credentials-2026-11-01` | `8b34c81e47d1` |MERGED PR HEAD — delete candidate; verify SHA |#125 merged |
+| `feat/key-os-finance-commands-2026-11-01` | `1446eecd30af` |MERGED PR HEAD — delete candidate; verify SHA |#121 merged |
+| `feat/key-os-finance-core-migration-012-2026-11-01` | `bbb4e934a57a` |MERGED PR HEAD — delete candidate; verify SHA |#120 merged |
+| `feat/key-os-finance-read-model-2026-11-01` | `d9c6fdb6e8b7` |MERGED PR HEAD — delete candidate; verify SHA |#122 merged |
+| `feat/key-os-first-crm-cycle-integration-audit-2026-10-31` | `6c06cdaff24b` |MERGED PR HEAD — delete candidate; verify SHA |#55 merged |
+| `feat/key-os-lead-assignment-command-spike-2026-10-31` | `79d38af89cb2` |CLOSED UNMERGED PR HEAD — preserve/review |#51 closed-unmerged |
+| `feat/key-os-session-store-2026-11-01` | `294530e4eba6` |MERGED PR HEAD — delete candidate; verify SHA |#124 merged |
+| `feat/key-os-unified-finance-domain-2026-11-01` | `9d5653393aa3` |MERGED PR HEAD — delete candidate; verify SHA |#116 merged |
+| `feat/lead-interaction-history-main-first-2026-12-25` | `18d154cfa59d` | UNASSOCIATED — 9 ahead / 32 behind; superseded by v2; preserve provenance | — |
+| `feat/lead-interaction-history-main-first-v2-2026-12-25` | `ae90513dbd09` | OPEN PR HEAD — keep; 1 ahead / 30 behind; Draft #215 | #215 open |
+| `feat/manager-lead-read-scope-v1` | `5ba9a8e3bf57` |CLOSED UNMERGED PR HEAD — preserve/review |#29 closed-unmerged |
+| `feat/migration-runner-append-only-manifest-2026-12-14` | `ab41c6cdf37b` |CLOSED UNMERGED PR HEAD — superseded; preserve provenance |#200 closed |
+| `feat/shortlist-to-showing-handoff` | `9301f89eef35` |CLOSED UNMERGED PR HEAD — preserve/review — keep |#186 closed-unmerged |
+| `feat/showing-feedback-runtime-http-ui` | `46ac0477d9e0` |CLOSED UNMERGED PR HEAD — preserve/review — keep |#187 closed-unmerged |
+| `feature/crm-interaction-http-vertical-slice` | `d511687dfaac` |MERGED PR HEAD — delete candidate; verify SHA |#158 merged, #137 merged |
+| `feature/employee-mfa-enrollment-login` | `3446d445ee81` |MERGED PR HEAD — delete candidate; verify SHA |#139 merged |
+| `feature/key-os-developer-handoff-v1` | `4e4e133f1e94` |NO CURRENT PR — diverged, ahead 6; preserve pending semantic review. |— |
+| `feature/key-os-developer-handoff-v1-current` | `3d9f864cac66` |MERGED PR HEAD — delete candidate; verify SHA |#152 merged |
+| `feature/key-os-phase2-won-milestone-ui` | `487d891af7f4` |NO CURRENT PR — behind, ahead 0; tip reachable from main. |— |
+| `feature/key-os-twenty-workspace-foundation` | `3c7b016aace5` |MERGED PR HEAD — delete candidate; verify SHA |#145 merged |
+| `feature/key-os-workflow-execution-steps` | `9ab9f021483b` |CLOSED UNMERGED PR HEAD — preserve/review |#146 closed-unmerged |
+| `feature/key-os-workflow-execution-steps-v2` | `9cd3f548de67` |CLOSED UNMERGED PR HEAD — preserve/review |#147 closed-unmerged |
+| `feature/key-os-workflow-execution-steps-v3` | `7c61f0c2656f` |CLOSED UNMERGED PR HEAD — preserve/review |#148 closed-unmerged |
+| `feature/key-os-workflow-step-persistence` | `84e13aaee1e4` |CLOSED UNMERGED PR HEAD — preserve/review |#149 closed-unmerged |
+| `feature/key-os-workflow-step-persistence-final` | `00734c3a7d82` |MERGED PR HEAD — delete candidate; verify SHA |#150 merged |
+| `feature/key-os-workflow-step-persistence-rebased` | `21f4b1a28263` |NO CURRENT PR — diverged, ahead 4; preserve pending semantic review. |— |
+| `feature/key-os-workflow-steps-integrated` | `1fa2084685d6` |CLOSED UNMERGED PR HEAD — preserve/review |#151 closed-unmerged |
+| `feature/local-admin-auth-mfa-ui` | `6d91c1e7dc90` |MERGED PR HEAD — delete candidate; verify SHA |#140 merged |
+| `feature/local-admin-crm-api-bridge` | `5f0a7d6f7cf2` |MERGED PR HEAD — delete candidate; verify SHA |#141 merged |
+| `feature/local-admin-crm-workspace` | `78be3e0186b9` |MERGED PR HEAD — delete candidate; verify SHA |#142 merged |
+| `feature/local-admin-lead-intake-assignment-ui` | `e78fb34e2cae` |MERGED PR HEAD — delete candidate; verify SHA |#143 merged |
+| `feature/local-admin-task-status-actions` | `6942d8a799cf` |MERGED PR HEAD — delete candidate; verify SHA |#170 merged, #144 merged |
+| `feature/owner-first-manager-bootstrap` | `be8e87036600` |MERGED PR HEAD — delete candidate; verify SHA |#138 merged |
+| `finance/cfo-cockpit-ci-paths-cleanup-2026-11-01` | `6022ecc73178` |MERGED PR HEAD — delete candidate; verify SHA |#106 merged |
+| `finance/cfo-cockpit-demo-metric-labels-2026-11-01` | `15fc1c245c2e` |MERGED PR HEAD — delete candidate; verify SHA |#104 merged |
+| `finance/cfo-cockpit-foundation-2026-11-01` | `2f9c851b9cb3` |MERGED PR HEAD — delete candidate; verify SHA |#96 merged |
+| `finance/cfo-cockpit-kernel-2026-11-01` | `893f4968e594` |MERGED PR HEAD — delete candidate; verify SHA |#97 merged |
+| `finance/cfo-cockpit-register-integrity-2026-11-01` | `310e2be7a915` |MERGED PR HEAD — delete candidate; verify SHA |#108 merged |
+| `finance/cfo-cockpit-register-status-panel-2026-11-01` | `d46bd1958a39` |MERGED PR HEAD — delete candidate; verify SHA |#105 merged |
+| `finance/cfo-cockpit-spec-status-update-2026-11-01` | `4fe448cfed23` |MERGED PR HEAD — delete candidate; verify SHA |#107 merged |
+| `finance/cfo-cockpit-ui-v5-2026-11-01` | `e95c68d0855a` |NO CURRENT PR — diverged, ahead 5; separate finance workstream; preserve. |— |
+| `finance/cfo-cockpit-view-model-2026-11-01` | `0e1241a08ca5` |MERGED PR HEAD — delete candidate; verify SHA |#103 merged |
+| `finance/cfo-cockpit-working-copy-2026-11-01` | `a474030236e2` |MERGED PR HEAD — delete candidate; verify SHA |#102 merged |
+| `finance/cfo-expense-ledger-v01-2026-11-01` | `820c0d38867f` |MERGED PR HEAD — delete candidate; verify SHA |#100 merged |
+| `finance/cfo-kernel-agent-isolation-and-unallocated-gates-2026-11-01` | `d4605818081d` |MERGED PR HEAD — delete candidate; verify SHA |#99 merged |
+| `finance/cfo-movement-evidence-gate-2026-11-01` | `de9c77ad4793` |NO CURRENT PR — diverged, ahead 1; separate finance workstream; preserve. |— |
+| `finance/cfo-no-data-states-2026-11-01` | `b454ed380a26` |MERGED PR HEAD — delete candidate; verify SHA |#112 merged |
+| `finance/cfo-period-completeness-warning-2026-11-01` | `f8351b318d92` |MERGED PR HEAD — delete candidate; verify SHA |#114 merged |
+| `finance/cfo-register-adapters-contract-2026-11-01` | `d8fd73ea6a8e` |MERGED PR HEAD — delete candidate; verify SHA |#101 merged |
+| `finance/cfo-register-snapshot-v1-2026-11-01` | `cb29b79dd4a8` |MERGED PR HEAD — delete candidate; verify SHA |#110 merged |
+| `finance/minimum-deal-cash-register` | `2e8658387474` |CLOSED UNMERGED PR HEAD — preserve/review |#81 closed-unmerged |
+| `finance/minimum-deal-cash-register-rebased-2026-11-01` | `a9fd7aaf9d1f` |MERGED PR HEAD — delete candidate; verify SHA |#95 merged |
+| `finance/rub-decimal-contract-2026-11-01` | `190c689f5699` |MERGED PR HEAD — delete candidate; verify SHA |#135 merged |
+| `fix/ap01-defer-calendar-chain-until-028-029-ready-2026-12-14` | `c7ff22afe283` |CLOSED UNMERGED PR HEAD — preserve/review — final AP-01 deferred candidate |#204 closed-unmerged |
+| `fix/auth-store-outage-status-v1` | `fdb8e59dadf2` |CLOSED UNMERGED PR HEAD — preserve/review |#24 closed-unmerged |
+| `fix/buyer-matching-held-showing-ui-feedback-2026-12-14` | `8e78576c6bce` |CLOSED UNMERGED PR HEAD — superseded by #192 |#193 closed |
+| `fix/buyer-matching-shortlist-inventory-eligibility-2026-12-14` | `3cf3d645c374` |CLOSED UNMERGED PR HEAD — preserve/review — consolidated Buyer Matching hardening |#192 closed-unmerged |
+| `fix/buyer-matching-v2-acceptance-migration-path-2026-12-14` | `556ebbcceb40` |CLOSED UNMERGED PR HEAD — superseded by #192 |#191 closed |
+| `fix/buyer-matching-v2-ui-evidence-display-2026-12-14` | `8c8c12c3b228` |CLOSED UNMERGED PR HEAD — superseded by #192 |#195 closed |
+| `fix/catalogue-bff-route-current-main` | `65a689322240` |MERGED PR HEAD — delete candidate; verify SHA |#175 merged |
+| `fix/contact-identity-warning-no-auto-merge-2026-10-31` | `fb319b8472a7` |NO CURRENT PR — diverged, ahead 8; preserve pending semantic review. |— |
+| `fix/crm-http-explicit-action-authorization-2026-11-01` | `0340ad6bdb30` |MERGED PR HEAD — delete candidate; verify SHA |#71 merged |
+| `fix/crm-interaction-audit-atomicity-v1` | `3093f774be18` |CLOSED UNMERGED PR HEAD — preserve/review |#30 closed-unmerged |
+| `fix/crm-interaction-lead-owner-lock-2026-11-01` | `827d42df4329` |MERGED PR HEAD — delete candidate; verify SHA |#69 merged |
+| `fix/crm-request-integrity-before-action-2026-11-01` | `1ecb5e1641e7` |MERGED PR HEAD — delete candidate; verify SHA |#84 merged |
+| `fix/deal-lifecycle-developer-inventory-boundary-2026-12-14` | `5aecbe0d3249` |CLOSED UNMERGED PR HEAD — carried into #204 |#197 closed |
+| `fix/event-core-relational-integrity-2026-10-31` | `f17755f363a7` |MERGED PR HEAD — delete candidate; verify SHA |#15 merged |
+| `fix/interaction-command-lead-owner-scope-2026-10-31` | `ca3fd055cdfd` |NO CURRENT PR — diverged, ahead 2; preserve pending semantic review. |— |
+| `fix/local-admin-catalog-bff-routing` | `d1870d5bb7ab` |CLOSED UNMERGED PR HEAD — preserve/review |#172 closed-unmerged |
+| `fix/manager-lead-reassignment-ui-2026-12-25` | `77852b827817` | OPEN PR HEAD — keep; 8 ahead / 30 behind; Draft #216 | #216 open |
+| `fix/migration-ledger-filename-version-acceptance-2026-12-14` | `fa394c7fa5d5` |CLOSED UNMERGED PR HEAD — carried into #204 |#203 closed |
+| `fix/migration-postgres-acceptance-001-025-2026-12-14` | `33f4089900b0` |CLOSED UNMERGED PR HEAD — carried into #204 |#199 closed |
+| `fix/rc03-lead-read-action-enforcement-2026-12-14` | `9a62ad6f2f7e` |CLOSED UNMERGED PR HEAD — preserve/review; diverged, unique changes not yet reconciled with #209 |#207 closed-unmerged |
+| `fix/rc03-lead-read-action-enforcement-v2-2026-12-14` | `39092d3fe46b` |CLOSED UNMERGED PR HEAD — preserve/review — keep; Draft, 9 ahead / 78 behind live main; preserve pending semantic review |#209 closed-unmerged |
+| `fix/sparse-migration-version-ledger` | `6663555eb02e` |CLOSED UNMERGED PR HEAD — preserve/review — keep |#180 closed-unmerged |
+| `fix/task-visibility-owner-rule-2026-10-31` | `7c2b12239455` |MERGED PR HEAD — delete candidate; verify SHA |#35 merged |
+| `infra/infrastructure-design-v1` | `6d3dee3dceba` |MERGED PR HEAD — delete candidate; verify SHA |#127 merged |
+| `integrate/buyer-matching-schema-024-025` | `d9d5028c937a` |MERGED PR HEAD — delete candidate; verify SHA |#176 merged |
+| `integrate/buyer-matching-v2-runtime` | `4e41e8dab34b` |CLOSED UNMERGED PR HEAD — preserve/review |#177 closed-unmerged |
+| `integrate/showing-event-feedback-and-property-reactions-2026-12-14` | `22bb434f4048` |CLOSED UNMERGED PR HEAD — preserve/review — DIRTY; rebase/reconcile before review |#196 closed-unmerged |
+| `integration/argon2id-decision-record-2026-12-13` | `862d44797569` |MERGED PR HEAD — delete candidate; verify SHA |#166 merged |
+| `integration/buyer-matching-first-slice` | `82fd4c00128c` |CLOSED UNMERGED PR HEAD — preserve/review |#173 closed-unmerged |
+| `integration/crm-first-slice-clean-import-2026-12-13` | `2de87fafbc29` |MERGED PR HEAD — delete candidate; verify SHA |#163 merged |
+| `integration/crm-interaction-audit-2026-10-31` | `4bb41e0c9d69` |MERGED PR HEAD — delete candidate; verify SHA |#38 merged |
+| `integration/finance-exact-money-boundary-2026-12-13` | `b93b2f5ae36c` |MERGED PR HEAD — delete candidate; verify SHA |#165 merged |
+| `integration/infrastructure-and-recovery-docs-2026-12-13` | `bb2978dcde12` |MERGED PR HEAD — delete candidate; verify SHA |#167 merged |
+| `integration/key-os-10p-catalogue` | `52a8a8aac699` |MERGED PR HEAD — delete candidate; verify SHA |#169 merged |
+| `integration/manager-lead-read-auth-2026-10-31` | `9b0d11da35fa` |MERGED PR HEAD — delete candidate; verify SHA |#37 merged |
+| `integration/manager-mfa-local-admin-slice-2026-12-13` | `376dd0b3f472` |MERGED PR HEAD — delete candidate; verify SHA |#164 merged |
+| `integration/mvp-baseline-2026-12-13` | `3ddb611d5763` |MERGED PR HEAD — delete candidate; verify SHA |#155 merged |
+| `integration/mvp-code-2026-12-13` | `a89fae5b5990` |MERGED PR HEAD — delete candidate; verify SHA |#160 merged |
+| `integration/opaque-session-proof-2026-10-31` | `3b7b0200c9b7` |MERGED PR HEAD — delete candidate; verify SHA |#36 merged |
+| `integration/pr-1-151-preservation-2026-12-13` | `ce83a7900f65` |NO CURRENT PR — behind, ahead 0; tip reachable from main. |— |
+| `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` |NO CURRENT PR — diverged, ahead 3; preserve pending integration review. |— |
+| `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` |NO CURRENT PR — diverged, ahead 2; preserve pending integration review. |— |
+| `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` |MERGED PR HEAD — delete candidate; verify SHA |#168 merged |
+| `main` | `c9aaf6b16a9e` |MAIN — keep |live main at 2026-12-15 pre-update revalidation; this inventory commit advances main |
+| `nivsuvorov-wq-patch-1` | `89f72b98709e` |MERGED PR HEAD — delete candidate; verify SHA |#18 merged |
+| `nivsuvorov-wq-patch-2` | `3858e7921438` |MERGED PR HEAD — delete candidate; verify SHA |#74 merged |
+| `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` |MERGED PR HEAD — delete candidate; verify SHA |#75 merged |
+| `nivsuvorov-wq-patch-4` | `1e45322bf410` |MERGED PR HEAD — delete candidate; verify SHA |#76 merged |
+| `ops/rebuild-normalized-archive-v1` | `949b942a27b9` |NO CURRENT PR — diverged, ahead 31; 15 changed files; preserve. |— |
+| `prep/ap01-attachment-migration-028-2026-12-14` | `1a9a4b2ff7e6` |CLOSED UNMERGED PR HEAD — preserve/review — deferred attachment migration 028 |#202 closed-unmerged |
+| `prep/ap01-calendar-migration-029-2026-12-14` | `ccc5b8038841` |CLOSED UNMERGED PR HEAD — preserve/review — deferred calendar migration 029 |#201 closed-unmerged |
+| `reconcile/ap01-calendar-showing-current-main-2026-12-25` | `bd7543eed562` | CLOSED UNMERGED PR HEAD — preserve; superseded by #213 | #214 closed-unmerged |
+| `reconcile/ap01-stack-current-main-2026-12-25-g182` | `413aeeca7bc8` | OPEN PR HEAD — keep; 70 ahead / 30 behind; consolidated AP-01 Draft #213 | #213 open |
+| `reconcile/pr180-sparse-ledger-current-main-2026-12-25` | `d0ec96754814` | CLOSED UNMERGED PR HEAD — preserve; superseded by #213 | #212 closed-unmerged |
+| `reconcile/pr180-sparse-migration-ledger-2026-12-25` | `0689890c1b72` | UNASSOCIATED — 2 ahead / 173 behind; sibling sparse-ledger variant; preserve | — |
+| `reconcile/pr192-buyer-matching-hardening-2026-12-25` | `d3a84113e6dd` | CLOSED UNMERGED PR HEAD — preserve; superseded by #213 | #211 closed-unmerged |
+| `reconcile/pr209-approved-read-projections-2026-12-25` | `44f249aed1c4` | CLOSED UNMERGED PR HEAD — preserve; superseded by #213 | #210 closed-unmerged |
+| `reconcile/pr209-pr192-buyer-matching-2026-12-25` | `3dfe6340e443` | UNASSOCIATED — 8 ahead / 177 behind; combined donor reconstruction; preserve | — |
+| `security/approved-session-principal-policy-2026-11-01` | `b798a95543a3` |MERGED PR HEAD — delete candidate; verify SHA |#90 merged |
+| `security/argon2id-package-selection-2026-11-01` | `3333489017b5` |MERGED PR HEAD — delete candidate; verify SHA |#129 merged |
+| `security/shared-task-version-status-transition-2026-11-01` | `58b9334e6a03` |MERGED PR HEAD — delete candidate; verify SHA |#93 merged |
+| `security/testable-crm-http-boundary-2026-11-01` | `56453c3c5830` |MERGED PR HEAD — delete candidate; verify SHA |#92 merged |
+| `security/voice-proxy-boundary-2026-10-31` | `5f4f06587af9` |MERGED PR HEAD — delete candidate; verify SHA |#10 merged |
+| `security/voice-response-bounds-2026-11-01` | `299107a033de` |MERGED PR HEAD — delete candidate; verify SHA |#59 merged |
+| `source/import-normalized-candidate-2026-10-31` | `fbf181dfaccf` |MERGED PR HEAD — delete candidate; verify SHA |#5 merged |
+| `spike/opaque-session-proof` | `572b73bfdbe7` |CLOSED UNMERGED PR HEAD — preserve/review |#19 closed-unmerged |
+| `spike/opaque-session-proof-ci` | `f3762df9d836` |CLOSED UNMERGED PR HEAD — preserve/review |#21 closed-unmerged |
+| `spike/opaque-session-proof-tests` | `aa07ae05a2f9` |CLOSED UNMERGED PR HEAD — preserve/review |#20 closed-unmerged |
+| `spike/opaque-session-proof-v2` | `68e8e9736274` |CLOSED UNMERGED PR HEAD — preserve/review |#22 closed-unmerged |
+| `spike/opaque-session-proof-v3` | `f5e95398f2b2` |NO CURRENT PR — diverged, ahead 10; 9 changed files; preserve security proof pending review. |— |
+| `spike/postgres-trusted-session-resolver` | `c4221ff7d5ce` |NO CURRENT PR — diverged, ahead 9; 2 changed files; preserve security proof pending review. |— |
+| `test/actual-http-crm-route-absence-2026-11-01` | `c4babb7200a7` |MERGED PR HEAD — delete candidate; verify SHA |#87 merged |
+| `test/buyer-matching-cross-agent-scope-coverage-2026-12-14` | `1ca719d08801` |CLOSED UNMERGED PR HEAD — superseded by #192 |#194 closed |
+| `test/crm-routes-remain-unmounted-2026-11-01` | `87722dfb6b58` |MERGED PR HEAD — delete candidate; verify SHA |#85 merged |
+| `test/lead-scope-postgres-acceptance-v1` | `75af09a0d742` |CLOSED UNMERGED PR HEAD — preserve/review |#25 closed-unmerged |
+| `test/pagination-scope-acceptance-2026-10-31` | `c80d937be075` |CLOSED UNMERGED PR HEAD — preserve/review |#14 closed-unmerged |
+| `test/remove-forced-exit-2026-11-01` | `4ac3c4049c07` |MERGED PR HEAD — delete candidate; verify SHA |#61 merged |
+| `test/tenant-isolation-acceptance-2026-10-31` | `887e1b3a155f` |CLOSED UNMERGED PR HEAD — preserve/review |#13 closed-unmerged |
+| `validation/rc-0.3-proxy-contract-2026-12-12` | `8afca3c6c69c` |CLOSED UNMERGED PR HEAD — preserve/review |#153 closed-unmerged |
 
 ## Cleanup decision
 
@@ -1038,3 +1038,31 @@ Next: tree-level reconcile all 60 paths against current main-only history; no in
 - PR #213 existing branch `reconcile/ap01-stack-current-main-2026-12-25-g182` advanced from `d7e608301172d2fea1321fc6ca466cae1f12184c` to `a535efdd36a7e610ddd5f82abc84e82664f72843`.
 - Live compare at this checkpoint: 48 ahead / 0 behind / 57 changed paths; merge base equals main. PR remains OPEN / DRAFT / UNMERGED.
 - No branch was created or deleted; no merge or acceptance run. The PR's 57-path scope remains the reviewed AP-01 candidate package; do not activate migrations.
+
+## 13.1G245 — live branch census and newly surfaced provenance (2026-12-25)
+
+**Live census at main c9aaf6b16a9e7708f9f5a3a6b305a7b11b731b8a:** 243 branch refs (three API pages: 100 + 100 + 43) and 206 PR records (three pages: 100 + 100 + 6). PR state: 3 open / 139 merged / 64 closed-unmerged. All 243 branch names are now represented by the combined complete-reference table; 233 previous table rows were preserved, the main SHA was refreshed, and 10 previously unlisted rows were added. Of the 10, seven reconcile refs were already present in later G192/G218 census counts but absent from the older complete table; three interaction/reassignment refs were added after G218.
+
+**Open PRs and exact branch comparisons against the G245 main snapshot:**
+- #213 / reconcile/ap01-stack-current-main-2026-12-25-g182: 70 ahead / 30 behind / 58 changed paths; diverged; GitHub mergeable=false.
+- #215 / feat/lead-interaction-history-main-first-v2-2026-12-25: 1 ahead / 30 behind / 8 changed paths; diverged; GitHub mergeable=false.
+- #216 / fix/manager-lead-reassignment-ui-2026-12-25: 8 ahead / 30 behind / 2 changed paths; diverged; GitHub mergeable=false.
+
+**Newly indexed closed-unmerged donor branches:**
+- #214 / reconcile/ap01-calendar-showing-current-main-2026-12-25: 73 ahead / 169 behind / 58 paths; explicitly superseded by #213. #213 retains the required shortlist property_id, stronger HTTP/deal-lifecycle regression coverage and current-main control documents. Preserve #214 branch; no merge/delete.
+- #212 / reconcile/pr180-sparse-ledger-current-main-2026-12-25: 2 ahead / 173 behind / 2 paths; explicitly superseded by #213.
+- #211 / reconcile/pr192-buyer-matching-hardening-2026-12-25: 8 ahead / 175 behind / 8 paths; explicitly superseded by #213.
+- #210 / reconcile/pr209-approved-read-projections-2026-12-25: 9 ahead / 177 behind / 7 paths; explicitly superseded by #213.
+
+**Unassociated provenance refs added:**
+- feat/lead-interaction-history-main-first-2026-12-25: 9 ahead / 32 behind / 8 paths; earlier interaction-history branch with no PR, superseded by the v2 branch. Preserve, do not port independently.
+- reconcile/pr180-sparse-migration-ledger-2026-12-25: 2 ahead / 173 behind / 2 paths; sibling sparse-ledger variant with no PR. Its migration-runner source blob is identical to #213, while its migration-runner test blob differs; #213 uses the test blob from PR #212. Preserve both donor histories; do not replace the candidate's source/test pair without review.
+- reconcile/pr209-pr192-buyer-matching-2026-12-25: 8 ahead / 177 behind / 7 paths; combined Buyer Matching/read-projection donor reconstruction with no PR. Preserve provenance; #213 is the designated consolidated candidate.
+
+**Interaction-history branch tie-break:** original branch and v2 touch the same eight source/test paths. The CRM repository blob is identical; v2 refines the CRM HTTP contract/tests and UI/BFF tests. The original auth-proxy file is 335 lines; v2 is 173 lines. PR #215 points to v2 and remains Draft. Keep the original branch as provenance; v2 is the only current review candidate.
+
+**Manager reassignment branch:** PR #216 contains eight commits and two changed paths (`public/app.js` plus its focused UI contract test). Keep Draft. The reported Local Admin full-suite result remains 79 passed / 64 failed / 2 skipped; focused reassignment tests passed, but exact-base comparison and browser acceptance remain outstanding.
+
+**Historical PR closure refresh:** #180–#187, #192, #196, #201–#204 and #209–#212, #214 are CLOSED / UNMERGED where individually checked. #213/#215/#216 are the only open PRs. Closed donor refs remain preserved.
+
+All old 233 table-row SHAs match current live refs except `main`, which advanced to the G245 census SHA; the 10 additional refs are enumerated above. No branch was created, moved, force-pushed or deleted. No PR was merged. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run.
