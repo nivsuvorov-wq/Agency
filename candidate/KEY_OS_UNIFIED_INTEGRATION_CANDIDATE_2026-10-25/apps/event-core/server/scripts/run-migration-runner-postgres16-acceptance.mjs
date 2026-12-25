@@ -132,7 +132,7 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 1 || first.alreadyApplied !== 22 || first.applied[0] !== '023_real_estate_catalog.sql') {
+  if (first.applied.length !== 3 || first.alreadyApplied !== 22 || first.applied[0] !== '023_real_estate_catalog.sql' || first.applied[1] !== '024_buyer_matching.sql' || first.applied[2] !== '025_buyer_matching_v2_requirement_metadata.sql') {
     throw new Error(`Rollback recovery expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
@@ -145,7 +145,7 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (second.applied.length !== 0 || second.alreadyApplied !== 23) {
+  if (second.applied.length !== 0 || second.alreadyApplied !== 25) {
     throw new Error('Idempotent second-run expectation failed.');
   }
 
@@ -183,7 +183,7 @@ try {
   }
 
   await migrationClient.query(
-    "INSERT INTO public.key_schema_migrations(version, filename, checksum_sha256) VALUES (24, '099_unknown.sql', $1)",
+    "INSERT INTO public.key_schema_migrations(version, filename, checksum_sha256) VALUES (26, '099_unknown.sql', $1)",
     ['0'.repeat(64)]
   );
   try {
@@ -203,24 +203,28 @@ try {
     }
     if (!historyRefused) throw new Error('Runner did not refuse an unknown migration-history entry.');
   } finally {
-    await migrationClient.query('DELETE FROM public.key_schema_migrations WHERE version = 24');
+    await migrationClient.query('DELETE FROM public.key_schema_migrations WHERE version = 26');
   }
 
   const ledger = await migrationClient.query(
     'SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations ORDER BY version'
   );
-  if (ledger.rows.length !== 23 || Number(ledger.rows[0].version) !== 1 || Number(ledger.rows[22].version) !== 23) {
-    throw new Error('Migration ledger does not contain the complete ordered 001–023 sequence.');
+  if (ledger.rows.length !== 25 || Number(ledger.rows[0].version) !== 1 || Number(ledger.rows[24].version) !== 25) {
+    throw new Error('Migration ledger does not contain the complete ordered 001–025 sequence.');
   }
   const required = await migrationClient.query(`
     SELECT
       to_regclass('public.key_background_jobs') IS NOT NULL AS queue_ready,
       to_regclass('public.key_leads') IS NOT NULL AS crm_ready,
       to_regclass('public.key_developers') IS NOT NULL AS catalogue_ready,
-      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_leads' AND column_name='request_type') AS buyer_request_type_ready
+      to_regclass('public.key_buyer_requirements') IS NOT NULL AS buyer_requirements_ready,
+      to_regclass('public.key_buyer_shortlist_items') IS NOT NULL AS buyer_shortlist_ready,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_leads' AND column_name='request_type') AS buyer_request_type_ready,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_properties' AND column_name='external_availability') AS property_availability_observation_ready,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_buyer_requirements' AND column_name='criterion_importance') AS buyer_matching_v2_ready
   `);
   const readiness = required.rows[0];
-  if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready) {
+  if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_requirements_ready || !readiness.buyer_shortlist_ready || !readiness.buyer_request_type_ready || !readiness.property_availability_observation_ready || !readiness.buyer_matching_v2_ready) {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
 
