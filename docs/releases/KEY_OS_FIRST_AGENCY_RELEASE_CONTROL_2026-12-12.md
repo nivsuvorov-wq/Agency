@@ -7116,3 +7116,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G287 exit result: MANUAL_LEAD_INTAKE_POSTGRES_BROWSER_PASS / CONTACT_MASKING_PASS / DUPLICATE_IDENTITY_REJECTED / MANAGER_ASSIGNMENT_PASS / REASSIGNMENT_AND_TASK_HANDOFF_PASS / FORMER_AGENT_SCOPE_REVOCATION_PASS / TASK_COMPLETION_RELOAD_PASS / EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G288 — classify remaining lead-detail UI contract mismatch without widening the route surface (2026-12-25)
+
+**Exact evidence — source-integrity run #51846806762, tested commit `f52006f179eb4d62b97fdc5491e6b26e16c95c62`**
+- Representative Node 22.23.4 broad-suite result: Event Core **752 PASS / 81 FAIL / 0 SKIP**; Local Admin **97 PASS / 50 FAIL / 2 SKIP**. The same two broad-suite steps fail in all three Node matrix jobs. The dedicated first-agency UI/BFF, Chromium, credential lifecycle, session, Argon2id and PostgreSQL acceptance jobs pass.
+- Local Admin failure `lead detail update retains its idempotency key across ambiguous retries` was traced to an absent UI contract, not a flaky retry: current `public/app.js` contains no `crmLeadDetailsForm` or details-update submit handler. The UI currently exposes manager manual lead creation and agent interaction recording; the verified browser journey covers those paths.
+- The standalone `lead-details-command-repository.mjs` exists, but code search finds no current composition/wiring reference for `leadDetailsRepository` or `updateLeadDetails`. The Local Admin BFF allowlist exposes GET for an individual lead and does not expose a lead-details PATCH route. The current CRM HTTP handler likewise has no lead-details update route.
+
+**Disposition / safety**
+- Classify this one failing assertion as an **unwired capability / incomplete UI contract**, not a Node regression and not a defect in the passing first-agency intake/assignment/interaction journey.
+- Do not delete, skip or weaken the assertion. Do not wire the dormant repository, add a PATCH route, or expose a new BFF path as a quick CI fix: that would change the caller/role/action surface while RC-0.3 route/role/action contract remains DEFERRED BY OWNER.
+- Keep lead-detail editing visible as a separately gated capability. If later promoted, it requires explicit route/caller/role/field authorization, version-conflict and idempotency tests, audit verification, and real PostgreSQL/browser acceptance.
+- No production code, route, migration or dependency changed in this triage. No deferred module was activated.
+- PR #219 remains Draft / Open / Unmerged. `main` unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G288 exit result: LEAD_DETAILS_UI_GAP_IDENTIFIED / DORMANT_COMMAND_NOT_WIRED / ROUTE_SURFACE_NOT_EXPANDED / RC03_OWNER_GATE_PRESERVED / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
