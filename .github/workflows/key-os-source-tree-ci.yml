@@ -40,6 +40,29 @@ env:
   CANDIDATE_ROOT: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25
 
 jobs:
+  agent-provisioning-focused:
+    name: Agent provisioning focused tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22.23.4', '24', '26']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: \${{ matrix.node-version }}
+      - name: Install exact locked Event Core server dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run credential lifecycle, repository, schema, runtime and password policy tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: node --test --test-concurrency=1 tests/employee-credential-repository.test.mjs tests/employee-credential-lifecycle.test.mjs tests/employee-credential-schema.test.mjs tests/employee-credential-runtime.test.mjs tests/pwned-password-checker.test.mjs
+      - name: Validate local provisioning CLI syntax
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: node --check scripts/provision-local-agent.mjs
+
   baseline:
     name: Source integrity, unit tests and build
     runs-on: ubuntu-latest
