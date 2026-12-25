@@ -7753,3 +7753,23 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G311 exit result: DORMANT_CUSTOM_FIELD_ROLE_FILTER_DEFECT_CONFIRMED / ASSIGNMENT_LOCK_CONTRACT_MISSING / NOT_REACHABLE_FROM_FIRST_AGENCY_RUNTIME / NO_SCOPE_EXPANSION / PR219_DRAFT.**
+
+
+
+### G312 — classify legacy catalog/global-search source-contract failures (2026-12-26)
+
+**Exact CI evidence**
+- Reviewed the completed broad source-tree CI job `160309270282` from run #51852773661 (Node 22.23.4). The Local Admin suite reported 150 tests / 98 pass / 50 fail / 2 existing skips.
+- Event Core test failures 140–143 originate in `apps/event-core/server/tests/crm-catalog-navigation.test.mjs`. They load the Event Core server's legacy `public/app.js` and expect `crmCatalogQuery`, `loadRealEstateCatalog`, old `persistCrmHistoryUiState` / `pushCrmCatalogUrlState` navigation hooks and the legacy catalog selection handler.
+- That test source is not the compact first-agency Local Admin UI. The currently served first-agency UI is `apps/local-admin/public/app.js`; its catalog state and requests are implemented separately. The failing Event Core tests are therefore stale source-contract checks against a legacy UI artifact, not proof that the current first-agency catalog route is broken.
+- Event Core test 171 similarly reads the same legacy Event Core `public/app.js` and expects a global-search interaction label/navigation contract. That legacy global-search surface is not part of the current first-agency UI route set.
+- The broad suite also reports active independent failures (including KPI transaction-capable pool mocks, showing repository query fixtures, and missing deferred migration files); this entry does not reclassify those.
+
+**Disposition**
+- Keep these legacy source-contract tests visible in the broad matrix; do not delete, skip, weaken or quarantine them.
+- Do not restore the old Event Core admin UI or add global-search/catalog-history routes solely to satisfy tests for a UI not served by the current first-agency BFF.
+- Current first-agency catalogue remains a scoped MVP feature with its own Local Admin UI/BFF contract and PostgreSQL/Chromium acceptance. Continue validating those actual routes rather than inferring regressions from the legacy Event Core static-source suite.
+- No application code, route, permission, migration, test or dependency was changed in this diagnosis.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G312 exit result: LEGACY_EVENT_CORE_CATALOG_AND_GLOBAL_SEARCH_ASSERTIONS_CLASSIFIED / CURRENT_FIRST_AGENCY_CATALOG_ROUTE_NOT_IMPLICATED_BY_THOSE_TESTS / BROAD_MATRIX_STILL_RED / NO_TESTS_WEAKENED / PR219_DRAFT.**
