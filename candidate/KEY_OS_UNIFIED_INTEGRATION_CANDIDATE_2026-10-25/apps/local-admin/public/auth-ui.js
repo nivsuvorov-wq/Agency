@@ -85,9 +85,8 @@ window.KEYOS_AUTH = Object.freeze({
   }
 });
 
-async function logout() {
-  const button = auth$('#logoutBtn');
-  button.disabled = true;
+async function logout(button) {
+  if (button) button.disabled = true;
   try {
     await authRequest('/api/auth/logout', {}, true);
     csrfToken = null;
@@ -97,7 +96,7 @@ async function logout() {
   } catch (error) {
     auth$('#authError').textContent = error.message;
   } finally {
-    button.disabled = false;
+    if (button) button.disabled = false;
   }
 }
 
@@ -122,14 +121,18 @@ async function submitLogin(event) {
   }
 }
 
-auth$('#logoutBtn').addEventListener('click', logout);
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-auth-logout]');
+  if (!button) return;
+  event.preventDefault();
+  logout(button);
+});
 auth$('#loginForm').addEventListener('submit', submitLogin);
 
 fetch('/api/runtime', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
   .then(async runtime => {
     if (runtime.authProxyEnabled) {
-      auth$('#logoutBtn').hidden = false;
       auth$('#authScreen').hidden = false;
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       if (!await restoreSession()) {
@@ -137,7 +140,6 @@ fetch('/api/runtime', { cache: 'no-store' })
         showLogin('Вход в систему', 'Войдите под своей учётной записью.');
       }
     } else {
-      auth$('#logoutBtn').hidden = true;
       auth$('#authScreen').hidden = true;
       document.querySelector('.app-shell')?.removeAttribute('hidden');
     }
