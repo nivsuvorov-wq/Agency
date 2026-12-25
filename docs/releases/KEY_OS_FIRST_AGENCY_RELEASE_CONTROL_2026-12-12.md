@@ -7686,3 +7686,28 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Continue active first-agency work using the passing focused and real PostgreSQL/Chromium gates. D-03 remains an owner decision; no public activation/reset/provisioning routes are authorized. PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G308 exit result: FULL_CI_LOGS_RETRIEVED / DEFERRED_SUBSYSTEM_SOURCE_DEFECTS_IDENTIFIED / ACTIVE_FIRST_AGENCY_GATES_PASS / LOCAL_UNDERDEPENDENT_RUN_EXCLUDED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+### G309 — remove duplicate Local Admin full-suite execution without reducing coverage (2026-12-26)
+
+**Measured overlap in workflow definitions**
+- `.github/workflows/key-os-source-tree-ci.yml` triggers on `candidate/**` and runs the complete Local Admin `npm test` suite in the Node 22.23.4 / 24 / 26 baseline matrix.
+- `.github/workflows/local-admin-auth-ui.yml` also triggers on changes under `candidate/.../apps/local-admin/**` (a subset of `candidate/**`) and ran the same complete Local Admin `npm test` suite again on Node 22.23.4. Thus each Local Admin change caused a duplicate Node 22 full-suite execution in addition to the three-version baseline matrix.
+- The duplicate standalone invocation did not add a distinct suite or runtime version. On run #51852773674 it reproduced the same 50 broad Local Admin failures (98 pass / 50 fail / 2 existing skips) already reported by the source-tree matrix.
+
+**Change**
+- Keep the standalone workflow, its job identity, trigger, Node version and four JavaScript syntax checks unchanged.
+- Replace only the redundant standalone `npm test` invocation with the two auth-specific contract files not covered by the first-agency UI/BFF contract job: `tests/auth-ui-contract.test.mjs` and `tests/event-core-auth-proxy.test.mjs`.
+- The complete Local Admin test suite remains in the source-tree baseline matrix on Node 22.23.4, 24 and 26. No test file was deleted, skipped, weakened, or removed from the full-suite command.
+
+**Expected effect and verification boundary**
+- Removes one repeated full Local Admin suite execution per Local Admin PR run while retaining dedicated auth UI and Event Core proxy contract coverage in the standalone workflow.
+- This is a structural reduction in duplicated work; no wall-time savings are claimed until a completed run is measured.
+- Commit `fcb979efa3f6227ec249edee99c3e71fe068cc0a` contains the workflow-only change. It changes no application code, dependency, lockfile, route, permission or migration.
+- CI for this exact commit is pending at the time of this entry. Do not claim the focused standalone tests pass until its run completes.
+
+**Disposition**
+- Keep the broad Local Admin matrix red until its existing failures are resolved; this optimization does not mask or reclassify them.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G309 exit result: DUPLICATE_NODE22_LOCAL_ADMIN_FULL_SUITE_REMOVED_FROM_STANDALONE_WORKFLOW / FULL_MATRIX_COVERAGE_RETAINED / AUTH_SPECIFIC_CONTRACTS_RETAINED / CI_PENDING / NO_TESTS_WEAKENED / PR219_DRAFT.**
