@@ -98,7 +98,7 @@ export function createLeadStatusRepository(pool, { authorize } = {}) {
             ? 'lead.status.reopen' : 'lead.status.transition';
           if (await authorize({ client, actor, action: replayAction, lead }) !== true) throw denied('lead_status_permission_denied');
           await client.query('COMMIT');
-          return { ...stored, duplicate: true };
+          return { ...stored, auditEventId: prior.id, duplicate: true };
         }
 
         if (Number(lead.assignment_version) !== command.expectedVersion) throw conflict('stale_lead_version');
