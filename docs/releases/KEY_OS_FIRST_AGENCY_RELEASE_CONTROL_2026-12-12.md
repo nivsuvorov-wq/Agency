@@ -5600,3 +5600,15 @@ G200–G225 have completed branch census, donor disposition and initial static r
 | Paths / commits | `authz.mjs` — `2d595a7dd9af075538ed0378f86bfb869bf19e74`; `crm-http.mjs` — `d1feb658823c3da694788034081ff9026c6f9b38`; `authz.test.mjs` — `7023926f30f8b1a3e56806179e2accc192e2c12f`; `crm-http.test.mjs` — `8f58d6a908cb47b20f2a13283925197d13527c99`. |
 | Verification | All four files were read back from the PR branch; the role/action gates and corresponding negative-path assertions are present. Tests remain `AUTHORED_NOT_RUN`; no local Node test execution, Actions, PostgreSQL, runtime or browser acceptance is claimed. |
 | Next action | Continue the bounded review of the CRM interaction and follow-up-task write path, checking policy, transactional scope, idempotency and negative-path coverage without changing approved business rules. |
+
+
+### G237 — CRM interaction write-path static review (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Scope | Existing `POST /api/crm/leads/:id/interactions` path and its repository transaction, idempotency and audit tests. |
+| Static findings | The handler verifies request integrity before named-action authorization and resource reads; derives actor/contact from trusted server state; the repository locks the lead and rechecks current ownership before contact access; interaction, follow-up task and two audit events commit in one transaction. Replays compare the stored payload and audit counts; mismatched payloads conflict. |
+| Boundary | This is source/test review only. No database or runtime execution was performed. It does not prove PostgreSQL behavior or production acceptance. |
+| Disposition | No change made to this path in this review; existing protections are retained. The next code change should target a separately demonstrated defect rather than refactor this flow speculatively. |
+| Verification | Source and test files read from the current PR branch. Test execution remains `AUTHORED_NOT_RUN`. |
+| Next action | Review the remaining active CRM read surfaces for D-05 action/record-scope alignment, without expanding into deferred AP-01 activation or another repository-wide inventory. |
