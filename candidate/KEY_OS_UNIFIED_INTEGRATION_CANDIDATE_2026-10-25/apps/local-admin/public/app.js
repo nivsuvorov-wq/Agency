@@ -966,6 +966,8 @@ document.addEventListener('change', event => {
 document.addEventListener('input', event => {
   if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id)) {
     delete event.target.form.dataset.idempotencyKey;
+    delete event.target.form.dataset.occurredAt;
+    delete event.target.form.dataset.occurredAt;
   }
 });
 document.addEventListener('change', event => {
@@ -982,14 +984,16 @@ document.addEventListener('submit', async event => {
   if (Number.isNaN(dueAt.getTime())) { errorNode.textContent = 'Укажите корректный срок следующей задачи.'; return; }
   button.disabled = true; errorNode.textContent = '';
   const idempotencyKey = form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID());
+  const occurredAt = form.dataset.occurredAt || (form.dataset.occurredAt = new Date().toISOString());
   try {
     await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions', {
       method: 'POST',
       body: { idempotencyKey, channel: data.get('channel'), direction: data.get('direction'),
-        occurredAt: new Date().toISOString(), outcome: data.get('outcome'), notes: data.get('notes'),
+        occurredAt, outcome: data.get('outcome'), notes: data.get('notes'),
         nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' } }
     });
     delete form.dataset.idempotencyKey;
+    delete form.dataset.occurredAt;
     toast('Взаимодействие и следующая задача сохранены атомарно.');
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
