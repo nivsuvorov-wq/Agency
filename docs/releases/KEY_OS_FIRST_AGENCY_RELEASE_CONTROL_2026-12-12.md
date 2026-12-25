@@ -6587,3 +6587,15 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
 
 **G273 exit result: HIBP_CHECKER_6_OF_6_PASS / SEVEN_MAIN_ONLY_COMMITS_DOCS_ONLY / PR219_OPEN_DRAFT / REPOSITORY_AND_POSTGRES_ACCEPTANCE_PENDING.**
+
+## G274 — Provisioning authorization and deactivation test coverage
+| Field | Result |
+|---|---|
+| Scope | Continued PR #219 only. Added three repository-level tests: provisioning authorization denial must roll back before employee insertion; unauthorized activation-token issuance must not persist a token; deactivation must disable the employee and revoke active sessions and outstanding one-time tokens. |
+| Test inventory | `employee-credential-repository.test.mjs` now contains 9 test cases. The three newly added cases are committed on `feat/agent-provisioning-clean-main`; they have not been executed. |
+| Review metadata | PR #219 description updated to distinguish added tests from executed tests. PR remains OPEN / DRAFT / UNMERGED; six changed paths remain in scope. |
+| Execution limits | No GitHub Actions run. No PostgreSQL instance or full Node 22 repository checkout available through the current workflow; therefore no claim of test success is made for the repository suite or new cases. |
+| Next acceptance gate | Execute all 9 credential repository tests, then full `npm test`; follow with disposable PostgreSQL acceptance for manager authorization, duplicate username/idempotency, successful agent activation/login, one-time token consumption/revocation, and automatic cleanup. Validate raw passwords/tokens never appear in logs. |
+| Product direction | Once provisioning acceptance passes, move to the first actual CRM workflow: agent workspace and developer-client assignment. Do not restart repository-wide inventory or branch synchronization. |
+
+**G274 exit result: AUTHORIZATION_AND_DEACTIVATION_TESTS_ADDED_3 / EXECUTION_PENDING / PR219_OPEN_DRAFT / SIX_FILE_SCOPE_PRESERVED.**
