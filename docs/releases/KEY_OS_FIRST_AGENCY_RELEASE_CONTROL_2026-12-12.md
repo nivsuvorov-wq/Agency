@@ -6426,3 +6426,19 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Gate A A-01–A-49 remains NOT RUN. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G263 exit result: ONBOARDING_CONTRACT_DECIDED / PR218_RECONCILIATION_REQUIRED / TEST_REQUIRED.**
+
+
+### G264 — confirm canonical username login against existing main implementation (2026-12-25)
+
+**Reconciliation evidence**
+- The selected onboarding contract matches the already-established main-branch identity model; it does not introduce a new login identifier.
+- `sql/014_employee_credentials.sql` defines immutable `username`, a unique normalized username, and explicitly treats verified work email as optional metadata.
+- `src/employee-login-credential-reader.mjs` looks up credentials by `username_normalized`; `src/employee-login-service.mjs` accepts and rate-limits username-based login. Thus the PR #218 username field is consistent with the existing login path.
+- The account model already supports a provisioned but unactivated credential row (null password hash and activation timestamp), followed by password activation. PR #218's manager-assisted initial password setup is compatible with the selected first-ten-agent operating decision, subject to acceptance testing.
+
+**Resolved / remaining**
+- Resolved: canonical login identifier is username; email optional; phone is not a login identifier. No schema or login-service change is required to establish this decision.
+- Remaining PR #218 review items: verify that its local provisioning command is fully compatible with the current main credential repository/schema and existing Argon2id adapter configuration; inspect failure cleanup and audit behavior; reconcile the branch's 12-commit divergence before any source port. Keep PR open/draft and do not merge yet.
+- No tests, GitHub Actions, PostgreSQL, migrations, runtime, browser or deployment were executed. Any behavior remains TEST_REQUIRED until actual execution evidence is recorded against an exact SHA.
+
+**G264 exit result: USERNAME_LOGIN_CONFIRMED_IN_MAIN / IDENTITY_BLOCKER_CLOSED / PR218_TECHNICAL_REVIEW_REMAINS.**
