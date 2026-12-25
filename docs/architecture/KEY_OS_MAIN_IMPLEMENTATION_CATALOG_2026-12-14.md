@@ -624,3 +624,13 @@ The developer/project/property catalogue is source-wired through Event Core HTTP
 - Current Local Admin auth UI is password-only: no MFA/TOTP panels, no activation/reset token form, and no manager employee-provisioning panel. `auth-ui-contract.test.mjs` now asserts this boundary because MFA is owner-deferred and D-03 invitation/bootstrap, activation/reset, email delivery, rate-limit and credential-lifecycle details remain OPEN.
 - Employee credential repository/runtime/issue/public HTTP modules remain isolated source modules and are not composed by Event Core `server.mjs`, mounted by `http-server.mjs`, or allowlisted by the Local Admin BFF. Do not expose their UI/routes until D-03 details and operational dependencies are decided.
 - Current auth UI blob `f446316806aa0e396f76e52abbeeaf0b122f02f8`; index HTML blob `0040bcd0b1c99d67fea1499f8c61acec76985601`; auth UI contract test blob `7d228c71b9a4dfc57823c491301cb222fbc1a4b6`. Test remains AUTHORED_NOT_RUN.
+
+
+## G257 — post-G256 current-main UI reconciliation (2026-12-25)
+
+- Current-main `auth-ui.js` blob `343fe8b6466583cc62a453a8e5b874819764bfef` keeps the first-slice login password-only. MFA/TOTP and employee activation/reset/provisioning remain unexposed while their owner decisions are open. Reload restoration uses the host-only CSRF bootstrap cookie only after authenticated `GET /api/crm/me` confirms an allowed role. Logout calls the CSRF-protected `POST /api/auth/logout`.
+- Current-main `app.js` blob `45a50c4b01c8edc274a7b5bf62e00a65843832b9` renders the logout action in both the lead workspace and catalogue workspace headers, bound through `[data-auth-logout]`. The same current file retains manager reassignment UI and catalogue request-sequence ownership.
+- Current-main `index.html` blob `20a542c8feb50fe803cdbda385d6e4fcd87a1e5f` loads `auth-ui.js` and no longer contains a separate hidden `logoutBtn`; the logout action belongs to the visible authenticated workspace.
+- Current auth UI boundary contract test blob `233f84320ebe305e800ed07d4a2a0077a3f974ae` asserts the no-MFA/no-credential-lifecycle boundary, safe reload restoration and visible workspace logout binding. Test authored, NOT RUN.
+- This section supersedes the older G256 auth UI/app/index blob references for current-main navigation and logout-control placement. Historical G256 source checkpoint `264d572...` remains retained as provenance in the dated Source Manifest.
+- No runtime or browser behavior is inferred from source inspection. Tests/Actions/PostgreSQL/browser/deployment remain NOT RUN; Gate A A-01–A-49 remains NOT RUN.
