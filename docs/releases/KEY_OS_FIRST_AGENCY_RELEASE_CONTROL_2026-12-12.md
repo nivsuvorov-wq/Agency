@@ -5524,3 +5524,12 @@ G200–G225 have completed branch census, donor disposition and initial static r
 | Change | Updated catalog to 918 / 253 and explicitly labeled `c151e9a...` as the dated repository inventory snapshot; noted later main commits are documentation-only. Historical 917/252 snapshots elsewhere remain unchanged and dated as historical evidence. |
 | Verification boundary | Catalog now agrees with the Source Manifest counts; no source files, application behavior or migration state changed. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance. |
 | Next | Continue semantic inventory of specialist documents and configuration surfaces. Keep PR #213 Draft; synchronize its branch after the current control-document checkpoint. |
+
+
+#### G232 — PR #213 synchronization result
+
+- After the catalog correction and G232 control/inventory records landed on main, the existing PR #213 branch was rebuilt using a three-way tree comparison against merge base `2e0bd638adc7e208fd5db76cdd6d1ad54afc2254`.
+- All 57 previously reviewed candidate-only paths were preserved; no unresolved tree conflicts or candidate deletions were found.
+- Synchronization commit: `a535efdd36a7e610ddd5f82abc84e82664f72843`; first parent main `3c50a868c95589e376a2c0216e3edc88eb5a81cf`, second parent prior PR head `d7e608301172d2fea1321fc6ca466cae1f12184c`.
+- Live compare immediately after synchronization: 48 ahead / 0 behind / 57 changed paths; merge base equals main. PR #213 remains OPEN / DRAFT / UNMERGED. GitHub mergeability was not yet resolved at the time of this record.
+- No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data acceptance.
