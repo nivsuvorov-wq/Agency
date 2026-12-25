@@ -39,6 +39,8 @@ test('reassignment form requires a reason and an explicit active-agent choice fo
   assert.match(renderer, /preview\.tasks/);
   assert.match(renderer, /name="taskRecipient_/);
   assert.match(renderer, /Выберите активного агента/);
+  assert.doesNotMatch(renderer, /item\.id === task\.assignedTo \? 'selected'/,
+    'every open task recipient must be chosen explicitly, not preselected silently');
 });
 
 test('reassignment command uses the exact previewed lead and task versions and full task set', () => {
