@@ -328,7 +328,7 @@ PR #160 (336 commits / 87 changed paths) and PR #168 (43 commits / 14 changed pa
 
 ### Refreshed inventory counts
 
-The current main tree has 917 tracked files: 559 under candidate/, 465 Event Core files, 74 Local Admin files, 130 Event Core server source modules, 147 Event Core server test files, 100 Event Core SQL-directory files, 252 docs files, 29 archive files and 36 spike files. These counts match the machine-readable source manifest snapshot at `97e4b8e91ecd13a058a4f54a9223581036359200`.
+The repository inventory snapshot at `c151e9a8661bbc8a24cd621efba2b1a18184443f` contains 918 tracked files: 559 under candidate/, 465 Event Core files, 74 Local Admin files, 130 Event Core server source modules, 147 Event Core server test files, 100 Event Core SQL-directory files, 253 docs files, 29 archive files and 36 spike files. The recursive tree was complete (`truncated=false`). Main has advanced documentation-only commits since this inventory snapshot; the application-source baseline and these source-category counts remain unchanged. The machine-readable Source Manifest records the same counts and snapshot.
 
 
 ### Employee-auth runtime status correction — 2026-12-24
