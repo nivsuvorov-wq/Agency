@@ -1245,3 +1245,12 @@ This addendum supersedes earlier §8–§18 statements that assignment POST was 
 - Keep all older negative-test specifications as historical evidence, but classify the assignment/interaction absence claims and pre-PR178 Buyer Matching policy as superseded. Do not treat source/BFF tests as runtime acceptance.
 
 No route, policy, permission, test, source or UI changed. No tests, Actions, HTTP, database or browser acceptance was run.
+
+
+## G256 — current-main logout and named-action corrections (2026-12-25)
+
+- Supersedes the earlier statement that the BFF auth allowlist exposes POST login only and logout is not mounted. Current main explicitly allowlists POST `/api/auth/logout`; live-session logout requires exact Origin/session-bound CSRF, revokes only the current session and clears session plus CSRF cookies. Reload restoration validates the session through `/api/crm/me` before restoring the CSRF token in memory.
+- D-05 lead collection/detail GET now require `lead.read.agency` for manager or `lead.read.assigned` for agent before repository access. Missing, denied or throwing policy fails closed. Focused test asserts the authorization check precedes the repository call.
+- D-06/D-07/A-24 manager reassignment UI is present in main through existing preview/command routes, with reason, explicit per-open-task recipient, expected versions, idempotency and stale-preview refresh. PR #216 remains Draft and unmerged; its UI behavior is a donor only.
+- A-48 catalogue request ownership and stale-response invalidation are present; the focused test now matches the current renderer/loader.
+- All tests remain authored/not-run; no negative-test result or acceptance state is upgraded. Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL, runtime, browser or deployment was executed.
