@@ -35,7 +35,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, leadStatusRuntime = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -179,6 +179,43 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
           : await leadRepository.listAssignedLeads(principal, { limit, before });
         return json(200, { items });
+      }
+      const statusTransitionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/status-transitions$/);
+      if (statusTransitionMatch) {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (!UUID.test(statusTransitionMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!leadStatusRuntime || typeof leadStatusRuntime.transitionLead !== 'function') return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowed = ['toStatus', 'expectedVersion', 'requestId', 'reason'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            !['in_progress', 'closed'].includes(body.toStatus) ||
+            !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
+            (body.reason != null && typeof body.reason !== 'string')) {
+          return fail(400, 'invalid_lead_status_payload');
+        }
+        let actionAllowed = false;
+        try {
+          actionAllowed = typeof authorizeAction === 'function' &&
+            await authorizeAction(principal, 'lead.status.transition', {
+              resourceType: 'lead', resourceId: statusTransitionMatch[1]
+            }) === true;
+        } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const result = await leadStatusRuntime.transitionLead(request, statusTransitionMatch[1], {
+          toStatus: body.toStatus,
+          expectedVersion: body.expectedVersion,
+          requestId: body.requestId,
+          reason: body.reason
+        });
+        return json(200, { item: result });
       }
       const assignmentMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/assignment$/);
       if (assignmentMatch) {
