@@ -954,3 +954,17 @@ Reconciliation refs against candidate #213: `reconcile/ap01-stack-current-main-2
 Fresh #213 live status after G217 docs updates: open Draft, unmerged, mergeable=false; 24 ahead / 76 behind / 60 changed paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`; candidate head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`. Do not merge before tree-level reconciliation.
 
 Active manifest remains 001–025; AP-01 SQL stays deferred. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance run.
+
+## 13.1G219 — path-level #213/main reconciliation findings (2026-12-25)
+
+Static comparison of core source and active schema:
+
+- #213 sparse migration runner/test is stronger than main's contiguous-only 001–025 validator; retains immutable prefix and deferred AP-01 files.
+- Main Buyer Matching/timeline code queries `key_properties.status`, absent from migration 023; #213 correctly uses `external_availability`.
+- Main deal lifecycle queries `key_deals.property_id` and mutates `key_properties.status`; migration 011 defines `booking_agent_id`, not `property_id`; migration 023 has no property status and explicitly forbids deal lifecycle mutating external availability. #213 uses booking-agent ownership and avoids inventory mutation.
+- #213 CRM interaction adds same-lead/contact/agent completed-held-showing evidence keyed by calendarEventId; main lacks the gate.
+- Main showing-feedback code calls unregistered `key_workflow_trigger_outbox`; active manifest has no such table (021 only background jobs/attempts). #213 defers trigger publication pending approved registry.
+- #213 HTTP adds calendar/feedback routes, read-action authorization and response redaction; keep these additions.
+- OPEN: task projection field-level consumer review; manager read vs agent-only feedback write policy review.
+
+No source/branch changes; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
