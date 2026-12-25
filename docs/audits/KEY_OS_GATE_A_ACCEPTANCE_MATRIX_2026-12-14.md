@@ -379,3 +379,11 @@ Current main snapshot `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4` is 152 commits 
 - Current-main `app.js` (`45a50c4b01c8edc274a7b5bf62e00a65843832b9`) renders the shared logout control in both authenticated workspace headers. Current `index.html` (`20a542c8feb50fe803cdbda385d6e4fcd87a1e5f`) loads `auth-ui.js` and does not depend on a hidden `logoutBtn`.
 - Current auth UI contract test (`233f84320ebe305e800ed07d4a2a0077a3f974ae`) asserts this UI wiring and deferred-scope boundary. It is authored, NOT RUN.
 - This is a source reconciliation only. A-12/A-44/A-49 remain NOT RUN pending exact-SHA tests and HTTP/browser evidence. A-01–A-49 remain NOT RUN; no Gate A row is upgraded.
+
+
+## G258 — repository provenance refresh (acceptance unchanged, 2026-12-25)
+
+- Current main has advanced from G257 source snapshot `fddd19701a41068b49a26817a152bf54bed7c2a2` through 15 documentation-only commits across 10 paths. No source or test file changed in this delta.
+- Live branch census: 243 refs. Open PR comparisons at G258 start: #213 70 ahead / 199 behind / 58 paths; #215 1 / 199 / 8; #216 8 / 199 / 2. All remain OPEN/DRAFT/UNMERGED.
+- PR dispositions unchanged: #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as superseded donor provenance only.
+- No test, CI, HTTP, PostgreSQL, browser or deployment evidence was produced. Gate A A-01–A-49 remains NOT RUN; no row is upgraded.
