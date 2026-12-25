@@ -7157,3 +7157,36 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G289 exit result: LOGOUT_SESSION_REVOCATION_CONFIRMED / BROWSER_ASSERTION_WRONG_ENDPOINT / CORRECTION_TEST_ONLY / NO_BFF_ROUTE_EXPANSION / CI_FAILURE_CAUSE_ISOLATED / PR219_DRAFT.**
+
+
+### G290 — real browser logout, session revocation and safe login restoration (2026-12-25)
+
+**Exact evidence — run #51847562291, tested commit 385449b877f763dc0fb812fa440447fe2ebe86d5**
+- Employee credential lifecycle + PostgreSQL browser acceptance: PASS.
+- The agent.04 browser session performs the existing UI logout action. The authenticated CRM workspace becomes hidden and the login form becomes visible.
+- GET /api/crm/me returns 401 after logout, proving the server-side session is revoked.
+- A GET to the existing protected lead-detail URL /api/crm/leads/{leadId} also returns 401; no contact data remains available through the authenticated lead resource.
+- The readable CSRF bootstrap cookie is cleared. A full page reload returns to the safe login screen and does not restore the authenticated workspace.
+- The first attempt at the protected-resource assertion used /api/crm/contacts/{leadId}; that path is not in the approved Local Admin BFF allowlist and correctly returned 404. The test was corrected to use the existing lead-detail route. No new contacts route or BFF allowlist entry was added.
+- Browser journey completes without uncaught JavaScript errors.
+
+**Same-run evidence**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- First-agency fixture-backed Chromium: PASS.
+- Employee provisioning focused tests, opaque session resolver unit/PostgreSQL tests and native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: 18/21 jobs PASS. Three source-integrity matrix jobs fail only in the broad Event Core and Local Admin suites.
+
+**Broad-suite status**
+- Event Core: 833 tests, 752 PASS / 81 FAIL / 0 SKIP in the representative Node 22.23.4 job.
+- Local Admin: 149 tests, 97 PASS / 50 FAIL / 2 SKIP.
+- The broad failures remain the separately classified extended/deferred contracts; logout, manual intake, assignment/reassignment, task handoff/completion and credential/session acceptance are green.
+- No test was removed, skipped or weakened. No production route, permission or migration changed for logout.
+
+**Disposition**
+- Gate evidence now includes actual UI logout, server-side session revocation, protected lead-resource denial, CSRF cookie clearing and safe login restoration after reload.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G290 exit result: BROWSER_LOGOUT_PASS / SERVER_SESSION_REVOKED / PROTECTED_LEAD_READ_DENIED / CSRF_COOKIE_CLEARED / SAFE_LOGIN_AFTER_RELOAD_PASS / NO_ROUTE_EXPANSION / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
