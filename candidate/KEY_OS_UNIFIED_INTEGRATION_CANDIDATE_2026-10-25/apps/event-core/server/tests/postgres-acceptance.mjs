@@ -1072,11 +1072,18 @@ async function assertCrmInteractionTaskAtomicity() {
        (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
        (SELECT count(*)::int FROM key_tasks t JOIN key_interactions i ON i.id=t.interaction_id
          WHERE i.actor_id=$1 AND i.idempotency_key=$2) AS tasks,
-       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
+       (SELECT count(*)::int FROM key_audit_events a
+         JOIN key_interactions i ON a.entity_type='interaction' AND a.entity_id=i.id
+         WHERE i.actor_id=$1 AND i.idempotency_key=$2 AND a.event_type='interaction.recorded') AS interaction_audits,
+       (SELECT count(*)::int FROM key_audit_events a
+         JOIN key_tasks t ON a.entity_type='task' AND a.entity_id=t.id
+         JOIN key_interactions i ON i.id=t.interaction_id
+         WHERE i.actor_id=$1 AND i.idempotency_key=$2 AND a.event_type='task.created') AS task_audits`,
     [actorId, command.idempotencyKey]
   );
-  assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 2 },
-    'changed-payload conflict must leave the original interaction/task/audit pair untouched');
+  assert.deepEqual(conflictCounts.rows[0], {
+    interactions: 1, tasks: 1, interaction_audits: 1, task_audits: 1
+  }, 'changed-payload conflict must leave the original interaction/task/audit pair untouched');
 
   // A pre-existing command with only one audit event is corruption, not a valid replay.
   // Seed a partial historical state directly; the append-only ledger permits inserts only.
