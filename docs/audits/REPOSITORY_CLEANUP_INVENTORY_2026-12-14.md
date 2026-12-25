@@ -1,10 +1,10 @@
 # KEY OS — Repository Stabilization Inventory
 
-**Snapshot date:** 2026-12-14  
+**Snapshot date:** 2026-12-25 (G245 live branch/PR refresh; historical cleanup decisions retain their original dates)  
 **Repository:** `nivsuvorov-wq/Agency`  
-**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc`  
-**Inventory capture main:** `d8dc9f046cadc7d5aaf95fe93c70063ba01c6e19`  
-**Snapshot boundary:** captured after PR #206 current-main RC-0.3 evidence reconciliation. PR #207 (new RC-0.3 code candidate) and PR #208 (this inventory refresh) are post-snapshot follow-ups and are excluded from the 196-record totals.  
+**Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872`  
+**G245 live census main:** `c9aaf6b16a9e7708f9f5a3a6b305a7b11b731b8a` (snapshot immediately before inventory documentation update)  
+**Historical snapshot boundary:** original cleanup snapshot was captured after PR #206; its historical counts are superseded by G245 below.  
 **Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
 
@@ -12,8 +12,8 @@
 
 | Item | Verified value |
 |---|---:|
-| Tracked files on main | 915 |
-| `docs/` files | 250 |
+| Tracked files on main | 918 |
+| `docs/` files | 253 |
 | Canonical `candidate/` tree | 559 |
 | Event Core subtree | 465 |
 | Local Admin subtree | 74 |
@@ -24,11 +24,11 @@
 | Archive files | 29 |
 | Spike files | 36 |
 | Internal release artifacts | 12 |
-| Branch refs | 233 (live, fully paginated) |
-| PR records | 199 (live reconciliation) |
-| Open PRs | 13 (all Draft) |
+| Branch refs | 243 (live, fully paginated) |
+| PR records | 206 (live reconciliation) |
+| Open PRs | 3 (all Draft) |
 | Merged PRs | 139 |
-| Closed without merge | 47 |
+| Closed without merge | 64 |
 
 Counts are path-based Git tree counts. They do not imply that every file is active runtime code or that tests have passed.
 
@@ -10933,3 +10933,12 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - The Implementation Catalog previously mislabeled several closed candidate PRs as OPEN/DRAFT. Its summary and capability provenance rows now distinguish closed donor evidence from the single open consolidated AP-01 candidate.
 - No closed donor branch was deleted; no candidate source was merged by this documentation correction. AP-01 SQL remains deferred/unregistered.
 - No tests, Actions, PostgreSQL, SQL execution, runtime, browser or deployment acceptance.
+
+## G245 — latest branch/provenance census (2026-12-25)
+
+- Current main at census: c9aaf6b16a9e7708f9f5a3a6b305a7b11b731b8a. Branch API: 243 refs (100 + 100 + 43); PR API: 206 records (100 + 100 + 6), consisting of 3 open / 139 merged / 64 closed-unmerged.
+- The three open Draft PRs are #213 (AP-01), #215 (agent interaction history) and #216 (manager reassignment UI). All are diverged and GitHub reports mergeable=false at this census. Keep Draft; no merge or cherry-pick.
+- Seven reconciliation refs omitted from the older complete branch table were added to the branch inventory; three branches created after G218 were also added. The complete branch inventory now has 243 unique rows. All 233 prior row SHAs match current live refs except main, whose SHA was refreshed to the census snapshot.
+- Four closed-unmerged reconstruction PRs #210, #211, #212 and #214 are explicitly superseded by #213. Preserve their refs and commit history. The original interaction-history branch and two no-PR reconstruction variants are also preserved as provenance; #215 v2 is the active review branch.
+- No branch refs were created, deleted, moved or force-pushed in this inventory update. No PR was merged. Technical deletion candidates remain candidates only; owner approval and provenance checks are still required.
+- No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run.
