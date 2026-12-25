@@ -7773,3 +7773,27 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G312 exit result: LEGACY_EVENT_CORE_CATALOG_AND_GLOBAL_SEARCH_ASSERTIONS_CLASSIFIED / CURRENT_FIRST_AGENCY_CATALOG_ROUTE_NOT_IMPLICATED_BY_THOSE_TESTS / BROAD_MATRIX_STILL_RED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+
+### G313 — classify showing/property-link repository failures and verify MVP reachability (2026-12-26)
+
+**Exact CI evidence**
+- Re-read failing Node 22.23.4 source-integrity/unit job `160309270282` from run #51852773661. Tests 132–136 in `apps/event-core/server/tests/crm-calendar-event-availability.test.mjs` fail against `src/crm-calendar-event-repository.mjs`.
+- Test 132 expects a property-identity lookup with a different SQL shape than the repository currently uses. Test 133's fixture likewise does not recognize the repository's `SELECT id FROM key_properties WHERE id=ANY($1::uuid[])` query and therefore reports an unexpected query rather than proving the repository accepted an unresolved property.
+- Test 134 expects `showing_requires_property` before connecting, but the current repository accepts an empty `propertyIds` array for a showing. This is a genuine contract/implementation mismatch in the dormant showing repository; if that capability is ever enabled, a showing must not be persisted without at least one linked property.
+- Tests 135–136 similarly expect empty-property rejection and a fixture SQL shape that does not match the repository's current property identity query. Test 136's fixture also does not model all repository reads/writes consistently.
+- The repository does use a transaction-capable pool, locks the parent lead row for create, resolves active responsible agents, validates property IDs against `key_properties`, replaces event-property links and writes before/after property IDs into the audit record. These properties are visible in source but are not enough to call the feature production-ready.
+
+**Reachability check**
+- `src/first-slice-crm-runtime.mjs` does not import or instantiate `createCrmCalendarEventRepository`, and does not pass a calendar-event repository to `createCrmHttpHandler`.
+- The current first-agency composition therefore does not mount this showing/calendar repository as part of the active MVP runtime. The failures are not evidence of a currently reachable first-agency showing route.
+- No showing code, route, migration, test or dependency was changed. Do not mount the dormant repository or widen MVP scope solely to turn these legacy Event Core tests green.
+- If showing is later promoted into the approved MVP, make the minimum-property invariant an explicit acceptance criterion, align fixtures to actual SQL, and add PostgreSQL transaction/rollback and role-scoped HTTP/browser acceptance before enabling it.
+
+**Current CI / PR state**
+- At PR head `49ac80255aac58fb4f604032bd822834c2f2831b`, fresh runs #51853371584 (committed source tree CI) and #51853371492 (Local Admin auth UI) were pending/in progress when checked. No result is claimed for them.
+- PR #219 remains Draft / Open / Unmerged; base `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`.
+- D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G313 exit result: DORMANT_SHOWING_REPOSITORY_CONFIRMED / EMPTY_PROPERTY_INVARIANT_GAP_RECORDED / NOT_MOUNTED_IN_FIRST_AGENCY_MVP / NO_SCOPE_EXPANSION / NO_TESTS_WEAKENED / PR219_DRAFT.**
