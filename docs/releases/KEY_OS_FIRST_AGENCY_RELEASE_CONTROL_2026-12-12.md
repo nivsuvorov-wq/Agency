@@ -6468,3 +6468,28 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - No source files, PR state, branch or database changed in this review. No tests, Actions, PostgreSQL, migrations, runtime or deployment were executed. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G265 exit result: TECHNICAL_REVIEW_COMPLETE / PR218_REBASE_AND_SPLIT_REQUIRED / PASSWORD_POLICY_GAP / TEST_REQUIRED.**
+
+### G266 — clean provisioning implementation isolated in PR #219 (2026-12-25)
+
+**Implementation**
+- Created branch `feat/agent-provisioning-clean-main` directly from current main `e86cbc02103921f989b9c2e1a0892e09860a2ad6`; branch is 4 commits ahead / 0 behind main at review time.
+- Opened PR #219 as OPEN / DRAFT / UNMERGED: https://github.com/nivsuvorov-wq/Agency/pull/219.
+- The clean diff contains exactly four paths: Event Core package script, new local provisioning CLI, employee credential repository, and focused repository test. No PostgreSQL acceptance fixture, CRM assertion, or migration 021–025 is included.
+- The repository now supplies the locked target role to the shared password-policy context and rechecks the role under lock before credential activation.
+- CLI uses the shared `createEmployeePasswordPolicy` contract. It requires an operator-supplied local module via `KEY_OS_COMPROMISED_PASSWORD_CHECKER_MODULE`, exporting `isCommonOrCompromised(password)`. Missing/malformed/failing checker behavior fails closed. No weak seven-item list is represented as compromised-password screening.
+- CLI remains loopback-PostgreSQL-only, requires explicit local opt-in, authenticates an active manager/admin, hard-codes role=agent, hides password input, uses one-time activation, and refuses duplicate idempotent provisioning before cleanup target assignment.
+- PR #218 remains OPEN / DRAFT / UNMERGED and is not merged or modified by this work.
+
+**Verification and limitations**
+- GitHub compare against current main reports exactly 4 changed paths, 4 commits ahead, 0 behind; no unrelated CRM or migration changes appear in the feature diff.
+- GitHub PR metadata currently reports mergeable=false; do not infer a conflict-free merge from the ahead/behind comparison. Recheck mergeability before any merge decision.
+- No tests, GitHub Actions, PostgreSQL, migrations, runtime or end-to-end provisioning acceptance were executed. Package JSON was parsed during authoring; runtime syntax/behavior remains TEST_REQUIRED.
+- The local checker module has not yet been supplied or reviewed. The CLI is intentionally fail-closed and cannot be considered operational until a concrete checker module is approved and isolated acceptance passes.
+- Required acceptance remains: manager authorization/rejection; duplicate username and idempotency; successful agent login; token single-use/expiry; cleanup on token/activation failures; audit attribution; checker true/false/error cases; verify no raw password/token output.
+
+**Disposition / next work**
+- Keep PR #219 OPEN / DRAFT. Do not merge until the local checker is provided/reviewed and acceptance is completed in a disposable local PostgreSQL environment.
+- Keep PR #218 isolated; do not merge or cherry-pick it.
+- Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G266 exit result: CLEAN_PROVISIONING_DIFF_PREPARED / PR219_DRAFT / LOCAL_CHECKER_REQUIRED / TEST_REQUIRED.**
