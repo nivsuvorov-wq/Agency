@@ -666,9 +666,6 @@ test('showing editor does not focus a detached modal after a newer modal replace
   const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
   assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
 });
-)"));
-  assert.ok(proxySource.includes("methods: new Set(['GET', 'POST'])"));
-});
 
 test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
   const start = appSource.indexOf("if (createForm.id !== 'crmCreateLeadForm') return;");
