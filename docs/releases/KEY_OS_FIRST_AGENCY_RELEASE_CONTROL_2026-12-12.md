@@ -5882,3 +5882,38 @@ This map distinguishes source presence from runtime wiring. Deal/finance, job qu
 **SYNC-03 status:** ACTIVE — first concrete column-level schema drift identified and documented. Other first-slice migration/repository contracts still require the same review. No SQL, manifest, source, test, branch or PR was changed; no database or test execution occurred.
 
 **Next action:** continue the column-level review of CRM lead/task/contact and assignment schema (003/004/009/010/017/020) against repository queries and tests, then review catalog/Buyer Matching constraints (022–025) after recording the D-11 blocker. Keep all DB/CI execution blocked.
+
+
+### G242 — CRM lead/task/contact and assignment schema contract review (2026-12-25)
+
+**Lead and contact contracts**
+- Lead scope repository reads request_type, received_at, source, channel, status and responsible_user_id; migrations 001, 004 and 022 provide these columns. Agent lead list/detail predicates are constrained by responsible_user_id; manager list/detail intentionally omits contact PII.
+- Contact scope uses key_contacts joined through key_leads and requires at least one linked lead assigned to the agent. This matches owner-decided D-08's narrow agent scope. The BFF contact route remains intentionally closed per G239; no standalone contact workflow is required by Gate A.
+- Migration 009 provides the composite lead/contact key and interaction/task foreign-key pairing. Migration 020 tightens the interaction and task lead/contact relationship to RESTRICT, matching the repositories' linked-lead model.
+- Manual lead creation writes request_type='purchase'; migration 022 allows only NULL or purchase, so the current write contract is supported. Historical NULL values remain possible and are not silently backfilled.
+
+**Task and assignment contracts**
+- Task scope reads assigned_to, lead_id, contact_id, interaction_id, due_at, priority, status and timestamps from migration 003; assignment_version is introduced by 010 and maintained for both lead and task by 017.
+- D-07's SQL visibility predicate is implemented as task assignee OR current responsible agent of the linked lead. Status mutation is narrower: assignee-only, row-locked, transition-checked, version-checked and audited. Unit tests assert the distinction between read visibility and write authority.
+- Migration 017 supplies key_lead_assignments, key_task_assignments and key_lead_assignment_commands; migration 020 supplies the composite task/lead FK. Repository commands use the corresponding actor/request IDs, payload hash, version and history columns.
+- Reassignment repository locks the target users, lead and open task set, then writes current assignment, per-task history, audit and idempotency receipt in one transaction. Schema columns and unit-test query contracts align at source level.
+
+**Potential null-lead task gap — data-dependent**
+- Migration 003 allows key_tasks.lead_id to be NULL, and migration 020 does not make it NOT NULL.
+- Task list, detail and status queries use an INNER JOIN to key_leads. A task with NULL lead_id would therefore be invisible through these repository methods even to its assigned_to user.
+- D-07 describes visibility as task assignee OR current owner of the linked lead, but does not explicitly decide whether standalone/null-lead tasks are valid. No database was inspected, so the presence of such rows is UNKNOWN.
+- Disposition: do not add NOT NULL or change the join by inference. Keep as a data-integrity acceptance question: on a separately authorized disposable/test dataset, assert that all Gate A tasks have a linked lead, or obtain an owner decision for standalone tasks before changing the contract.
+
+**Audit immutability boundary**
+- Migrations 006 and 017 add trigger-level rejection of audit/history row mutation and truncate operations; repositories append audit events in the same transaction as the protected write.
+- D-10 remains OPEN: trigger guards alone do not prove the runtime DB role lacks table ownership or UPDATE/DELETE/TRUNCATE privileges, and retention/backup/restore controls remain unaccepted. Do not mark audit immutability PASS from schema triggers or unit tests alone.
+
+**Evidence classification**
+- The migration DDL and repository SQL columns inspected are SOURCE_ALIGNED for the linked-lead Gate A path.
+- The task NULL-lead behavior is a DATA_DEPENDENT_OPEN question, not a proven live-data defect.
+- The Buyer Matching key_properties.status mismatch from G241 remains BLOCKED pending D-11 owner decision and source/schema/test reconciliation.
+- All test files remain AUTHORED_NOT_RUN. No PostgreSQL, CI, runtime or browser execution occurred.
+
+**SYNC-03 status:** ACTIVE — linked-lead CRM and assignment schema contracts mapped; null-lead task and role-level audit controls retained as explicit open gates. No code, SQL, manifest, branch or PR changed.
+
+**Next action:** complete the catalog/Buyer Matching column-level pass: reconcile every property/project/developer SELECT and mutation field, source/freshness checks, Buyer Matching V2 criterion metadata, shortlist state constraints and the D-11 property-state blocker. Do not make a business-state choice or run database/CI checks.
