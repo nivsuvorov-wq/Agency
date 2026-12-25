@@ -1,8 +1,8 @@
 # KEY OS — актуальный каталог реализации main
 
-**Срез:** 2026-12-24 (source-status refresh; filename retained for provenance)  
+**Срез:** 2026-12-25 (source-status refresh; filename retained for provenance)  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — baseline реализации, зафиксированный Release Control. **Repository inventory snapshot:** `61335b66846b5f31e3b340d62eecc0e7f08200ed` (917 tracked files / 252 docs); это текущий проверенный срез дерева. Последующие main commits — documentation-only и не меняют application-source baseline. Buyer Matching PR #178 merged; hardening PR #192 — Draft candidate. Тесты и runtime acceptance не считаются выполненными.  
+**Application-source baseline:** `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` — baseline реализации, зафиксированный Release Control. **Repository inventory snapshot:** `d6e221d95d0f0259f3b806511582cde7df32eb9b` (918 tracked files / 253 docs); это текущий проверенный срез дерева. Последующие main commits — documentation-only и не меняют application-source baseline. Buyer Matching PR #178 merged; hardening PR #192 — Draft candidate. Тесты и runtime acceptance не считаются выполненными.  
 **Статус репозитория:** `PUBLIC`. **Статус продукта:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` — внутренняя система; production acceptance не подтверждён, реальные клиентские данные не разрешены.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
