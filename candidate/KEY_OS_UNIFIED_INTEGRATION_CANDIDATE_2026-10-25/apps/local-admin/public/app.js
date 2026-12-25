@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, timeline: { leadId: null, items: [], loading: false, error: '', hasMore: false, nextCursor: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -200,6 +200,73 @@ async function loadBuyerMatching(leadId) {
     if (crmState.selectedLeadId === leadId) { state.loading = false; renderCrmWorkspace(); }
   }
 }
+const crmTimelineEventLabels = {
+  'interaction.recorded': 'Взаимодействие',
+  'task.created': 'Создана задача',
+  'task.status_changed': 'Изменён статус задачи',
+  'lead.created.manual': 'Создан лид',
+  'lead.status_changed': 'Изменён статус лида',
+  'lead.assigned': 'Лид назначен',
+  'lead.reassigned': 'Лид переназначен',
+  'lead.details_updated': 'Обновлены данные лида',
+  'calendar_event.scheduled': 'Показ запланирован',
+  'calendar_event.completed': 'Показ проведён',
+  'calendar_event.cancelled': 'Показ отменён'
+};
+async function loadLeadTimeline(leadId, { append = false } = {}) {
+  if (!leadId || crmState.user?.role !== 'agent') return;
+  const timeline = crmState.timeline;
+  if (append && (timeline.loading || !timeline.hasMore || !timeline.nextCursor)) return;
+  const requestSequence = ++timeline.requestSequence;
+  const cursor = append ? timeline.nextCursor : null;
+  if (!append) { timeline.leadId = leadId; timeline.items = []; timeline.hasMore = false; timeline.nextCursor = null; }
+  timeline.loading = true; timeline.error = '';
+  renderCrmWorkspace();
+  const query = new URLSearchParams({ limit: '50' });
+  if (cursor) query.set('before', cursor.occurredAt + '|' + cursor.eventId);
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/timeline?' + query.toString());
+    if (crmState.selectedLeadId !== leadId || timeline.requestSequence !== requestSequence) return;
+    const items = Array.isArray(result.items) ? result.items : [];
+    timeline.items = append ? [...timeline.items, ...items] : items;
+    timeline.hasMore = result.hasMore === true;
+    timeline.nextCursor = result.nextCursor || null;
+  } catch (error) {
+    if (crmState.selectedLeadId === leadId && timeline.requestSequence === requestSequence) timeline.error = error.message;
+  } finally {
+    if (crmState.selectedLeadId === leadId && timeline.requestSequence === requestSequence) {
+      timeline.loading = false;
+      renderCrmWorkspace();
+    }
+  }
+}
+function renderLeadTimelinePanel(lead) {
+  if (crmState.user?.role !== 'agent') {
+    return '<section class="crm-panel crm-timeline-panel"><div class="crm-panel-heading"><h3>История клиента</h3></div><p class="crm-hint">История взаимодействий доступна ответственному агенту.</p></section>';
+  }
+  const timeline = crmState.timeline;
+  const items = timeline.leadId === lead.lead_id ? timeline.items : [];
+  const entries = items.map(item => {
+    const propertyLabels = (Array.isArray(item.properties) ? item.properties : []).map(property =>
+      [property.project_name, property.unit_number ? '№ ' + property.unit_number : '', property.building ? 'корпус ' + property.building : '', property.section ? 'секция ' + property.section : ''].filter(Boolean).join(' · ')
+    ).filter(Boolean).join(', ');
+    const details = [item.channel ? 'Канал: ' + item.channel : '', item.direction ? 'Направление: ' + item.direction : '', item.task_status ? 'Статус: ' + item.task_status : ''].filter(Boolean).map(esc).join(' · ');
+    return '<article class="crm-timeline-item"><div class="crm-timeline-heading"><strong>' + esc(item.title || crmTimelineEventLabels[item.event_type] || item.event_type || 'Событие') + '</strong><time>' + esc(fmtDate(item.occurred_at, true)) + '</time></div>' +
+      (item.actor_name ? '<small>Ответственный: ' + esc(item.actor_name) + '</small>' : '') +
+      (details ? '<p>' + details + '</p>' : '') +
+      (item.outcome ? '<p>Результат: ' + esc(item.outcome) + '</p>' : '') +
+      (item.notes ? '<p class="crm-timeline-notes">' + esc(item.notes) + '</p>' : '') +
+      (item.event_purpose ? '<p>Показ недвижимости: ' + esc(item.event_purpose) + '</p>' : '') +
+      (item.location ? '<p>Место: ' + esc(item.location) + '</p>' : '') +
+      (propertyLabels ? '<p>Объекты: ' + esc(propertyLabels) + '</p>' : '') + '</article>';
+  }).join('');
+  const loading = timeline.loading ? '<p class="crm-hint">Загружаем историю…</p>' : '';
+  const error = timeline.error ? '<p class="crm-form-error" role="alert">' + esc(timeline.error) + '</p>' : '';
+  const empty = !timeline.loading && !timeline.error && items.length === 0 ? '<p class="crm-empty">История пока пуста.</p>' : '';
+  const more = timeline.hasMore ? '<button type="button" class="outline-button" data-crm-timeline-more ' + (timeline.loading ? 'disabled' : '') + '>Загрузить ещё события</button>' : '';
+  return '<section class="crm-panel crm-timeline-panel"><div class="crm-panel-heading"><div><p class="eyebrow">ИСТОРИЯ РАБОТЫ</p><h3>История клиента</h3></div><span class="crm-muted">' + items.length + ' событий</span></div>' + loading + error + empty + '<div class="crm-timeline-list">' + entries + '</div>' + more + '</section>';
+}
+
 function renderBuyerMatchingPanel(lead) {
   const state = crmState.buyerMatching, req = state.leadId === lead.lead_id ? state.requirement : null;
   const busy = state.loading && state.leadId === lead.lead_id;
@@ -406,6 +473,7 @@ function renderCrmWorkspace() {
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
   }
   if (selected) detail += renderLeadStatusPanel(selected);
+  if (selected) detail += renderLeadTimelinePanel(selected);
   if (selected?.request_type === 'purchase') detail += renderBuyerMatchingPanel(selected);
   else if (selected) detail += '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
   if (manager && selected) detail += renderLeadReassignmentPanel(selected);
@@ -592,7 +660,7 @@ async function loadCrmWorkspace() {
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
-  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); }
+  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); if (crmState.selectedLeadId && crmState.user?.role === 'agent') loadLeadTimeline(crmState.selectedLeadId); }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
@@ -751,7 +819,8 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); loadBuyerMatching(crmState.selectedLeadId); return; }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); loadBuyerMatching(crmState.selectedLeadId); loadLeadTimeline(crmState.selectedLeadId); return; }
+  if (event.target.closest('[data-crm-timeline-more]')) { loadLeadTimeline(crmState.selectedLeadId, { append: true }); return; }
   if (event.target.closest('[data-bm-refresh]')) { loadBuyerMatching(crmState.selectedLeadId); return; }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
