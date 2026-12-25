@@ -414,6 +414,8 @@ try {
   const crmRuntime = createFirstSliceCrmRuntime({ pool: scopedPool, authRuntime: loginRuntime });
   const contactId = randomUUID();
   const leadId = randomUUID();
+  const browserContactId = randomUUID();
+  const browserLeadId = randomUUID();
   await scopedPool.query(
     'INSERT INTO key_contacts (id, name, phone, email) VALUES ($1,$2,$3,$4)',
     [contactId, 'Synthetic Buyer', '+79990000001', 'buyer-' + leadId + '@example.test']
@@ -423,6 +425,16 @@ try {
        (lead_id, contact_id, provider, submission_id, received_at, request_type, source, channel, interest, status)
      VALUES ($1,$2,'provisioning-acceptance',$3,now(),'purchase','website','phone','new build','new')`,
     [leadId, contactId, 'provisioning-' + leadId]
+  );
+  await scopedPool.query(
+    'INSERT INTO key_contacts (id, name, phone, email) VALUES ($1,$2,$3,$4)',
+    [browserContactId, 'Browser Acceptance Buyer', '+79990000002', 'browser-' + browserLeadId + '@example.test']
+  );
+  await scopedPool.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, request_type, source, channel, interest, status)
+     VALUES ($1,$2,'provisioning-browser-acceptance',$3,now(),NULL,'website','phone','browser acceptance purchase','new')`,
+    [browserLeadId, browserContactId, 'provisioning-browser-' + browserLeadId]
   );
 
   const managerCookie = managerLogin.sessionCookie.split(';', 1)[0];
@@ -571,6 +583,40 @@ try {
       Number(flowRows.rows[0].audit_count) !== 2) {
     throw new Error('provisioned_agent_interaction_task_audit_transaction_invalid');
   }
+
+  const browserAcceptance = spawn(process.execPath, [
+    '../../local-admin/scripts/acceptance/first-agency-postgres-browser.mjs'
+  ], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      DATABASE_URL: cliDatabaseUrl.toString(),
+      PGSSL: 'disable',
+      KEY_OS_TEST_BROWSER_LEAD_ID: browserLeadId
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let browserStdout = '';
+  let browserStderr = '';
+  browserAcceptance.stdout.setEncoding('utf8').on('data', chunk => { browserStdout += chunk; });
+  browserAcceptance.stderr.setEncoding('utf8').on('data', chunk => { browserStderr += chunk; });
+  let browserTimer;
+  const browserClose = new Promise((resolve, reject) => {
+    browserAcceptance.once('error', reject);
+    browserAcceptance.once('close', resolve);
+  });
+  const browserTimeout = new Promise((_, reject) => {
+    browserTimer = setTimeout(() => {
+      browserAcceptance.kill('SIGKILL');
+      reject(new Error('postgres_browser_acceptance_timed_out'));
+    }, 150000);
+  });
+  const browserExitCode = await Promise.race([browserClose, browserTimeout]);
+  clearTimeout(browserTimer);
+  if (browserExitCode !== 0) {
+    throw new Error('postgres_browser_acceptance_failed: ' + (browserStderr || browserStdout));
+  }
+  console.log(browserStdout.trim());
 
   for (let index = 1; index <= 10; index += 1) {
     const suffix = String(index).padStart(2, '0');
