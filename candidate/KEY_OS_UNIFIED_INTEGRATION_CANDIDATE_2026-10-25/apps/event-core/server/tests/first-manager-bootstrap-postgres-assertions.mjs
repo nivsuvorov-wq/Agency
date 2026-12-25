@@ -46,7 +46,7 @@ export async function assertFirstManagerBootstrap(client, pool) {
   ]);
 
   await assert.rejects(
-    bootstrapFirstManager({ pool, hashPassword: async () => TEST_ARGON2ID_HASH, input: {
+    bootstrapFirstManager({ pool, hashPassword: async () => TEST_ARGON2ID_HASH, passwordPolicy: async () => true, input: {
       ...input, username: username + '.retry'
     } }),
     /first_manager_already_exists/
