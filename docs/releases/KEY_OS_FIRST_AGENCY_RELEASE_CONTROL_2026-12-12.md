@@ -5468,3 +5468,18 @@ Final live refresh for this work block: PR #213 remains OPEN / DRAFT / UNMERGED 
 G200–G225 have completed branch census, donor disposition and initial static review of core migration/schema/runtime/UI/proxy paths. Targeted fixes were committed only to the PR #213 branch (attachment property scope, AP-01 backend/API/UI gates, auth-proxy duplicate-block cleanup); Release Control and Branch Inventory were updated on main. No donor branch was deleted or merged.
 
 **Next work is not another inventory restart:** reconcile the remaining 60 changed paths against 92 main-only commits at tree level, prioritizing auth proxy/runtime, migration runner/acceptance harness, calendar/attachment/feedback modules, and their tests/docs. Preserve current main-only improvements where needed; do not merge #213 until all 60 paths are dispositioned and the candidate is rebased/reconstructed on current main. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance has been run.
+
+### G227 — PR #213 tree-level reconciliation with current main (2026-12-25)
+
+| Field | Current record |
+|---|---|
+| Active gate / item | §3C — owner-directed repository-wide inventory completion; reconcile the existing AP-01 candidate without restarting prior audits. |
+| State | ACTIVE — candidate tree reconstructed; final synchronization against the refreshed documentation snapshot is the next operation. |
+| Main baseline examined | `d6e221d95d0f0259f3b806511582cde7df32eb9b`. Candidate before reconciliation: `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`. Merge base: `500890f642fe61dcf0f7a8f03a7862667e58911a`. |
+| Tree-level disposition | Compared all blobs at main, candidate and merge base. Of 63 differing paths: 57 candidate-only paths were carried; 3 main-only paths were preserved; the current-main versions of the Release Control and Repository Cleanup Inventory were preserved over older candidate copies; one candidate deletion of `buyer-matching-v2-postgres-assertions.mjs` was not applied, preserving the existing donor file. No unresolved source-file conflict remained. |
+| Change | Created merge commit `edb49d465b7984ccf671c293415e1b4b113431ef` with parents current main `d6e221d95d0f0259f3b806511582cde7df32eb9b` and prior candidate head `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; advanced only the existing PR #213 head ref using expected-head protection. |
+| Verification | PR #213 branch compared 39 ahead / 0 behind against the examined main baseline. PR remains OPEN / DRAFT / UNMERGED. This is Git tree/ancestry verification only; it is not acceptance. |
+| Documentation snapshot | Refreshed the main Source Manifest to 918 tracked files / 253 docs and updated the Implementation Catalog snapshot date/counts. Main advanced through documentation commits; the candidate must be synchronized once more against the resulting main head before this item is complete. |
+| Blockers / decisions | Preserve PR #213 as Draft. Do not merge or activate AP-01 migrations. No GitHub Actions, unit tests, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. The Finance Accounts/Transfers audit remains a separate deferred donor review and is not activated by this tree reconciliation. |
+| Next action | Rebuild the existing PR #213 candidate tree on the latest main SHA, preserving the 57 reviewed candidate-only paths and the main versions of shared control/inventory files; verify 0 commits behind and refresh PR metadata. |
+| Explicitly not authorized | No destructive ref/file cleanup, migration registration or execution, production data access, runtime/deployment or merge. |
