@@ -31,10 +31,10 @@
 
 ## Текущие технические evidence-материалы
 
-- [CRM route × role × action matrix](security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md) — статическая карта методов, ролей и named actions.
+- [CRM route × role × action matrix](security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md) — историческая статическая карта методов, ролей и named actions; текущие gaps и состояние main сверять с Release Control и Implementation Catalog.
 - [D-05 minimum action-permission policy](security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md) — owner-approved capabilities, role/resource scope and explicit deny-by-default boundaries.
 - [Authorization negative-test inventory](security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md) — существующие положительные/отрицательные проверки; тесты без запуска не считаются пройденными.
-- [Local Admin ↔ Event Core route contract matrix](audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md) — UI caller, BFF allowlist и Event Core handler.
+- [Local Admin ↔ Event Core route contract matrix](audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md) — specialist static route snapshot; current PR dispositions and implementation status are governed by Release Control.
 - [AP-01 migration registry proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — provenance; актуальную последовательность и deferred status сверять с Release Control и PR #204.
 - [Migration runner contract](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — safety contract; active manifest 001–025; PostgreSQL acceptance harness in main has stale 001–023 assertions and must not be run/cited as acceptance until separately reconciled.
 - [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — статические находки по calendar migration candidate.
@@ -56,7 +56,7 @@ All three PRs are candidates, not accepted main functionality. Current status an
 - [Repository cleanup inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — классификация файлов, PR и подтверждённых дубликатов.
 - [Git branch inventory](audits/GIT_BRANCH_INVENTORY_2026-12-14.md) — branch refs, связи с PR и SHA snapshot.
 - [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — ветки без текущей связи с открытыми PR; уникальные изменения и решения по сохранению.
-- [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — PR #1–#168 inventory; 15 stale status rows were reconciled against live GitHub on 2026-12-14, while its original summary counts remain a historical snapshot. PR #169–#209 live dispositions are in Repository Cleanup Inventory §10; PR #151 tree reconciliation is in §9.
+- [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — historical PR #1–#168 inventory; original summary counts remain a snapshot. PR #169–#216 current dispositions are in Release Control and Repository Cleanup Inventory; PR #151 tree reconciliation is in §9.
 
 ## Устаревшие управляющие документы и исторические snapshots
 
