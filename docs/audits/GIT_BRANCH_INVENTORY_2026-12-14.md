@@ -1008,3 +1008,9 @@ PR #213 head `93a4a5eea480e6a550d2fe3a902d85e5e4a9e9e0`; open Draft/unmerged/not
 Found candidate `event-core-auth-proxy.mjs` at 495 lines with three concatenated copies, duplicate exported function/helper declarations and a stray CRM route-array fragment. Replaced with one canonical 179-line module retaining one route allowlist and one proxy factory. Static structure: one `CRM_ROUTES`, one export; calendar/feedback routes present and still blocked downstream by default-off backend/UI gates. Commit `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; tests not run.
 
 PR #213 head `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; open Draft/unmerged/not mergeable; main→candidate 38 ahead/90 behind/60 paths.
+
+## 13.1G226 — current PR #213 checkpoint (2026-12-25)
+
+PR #213 remains open Draft, unmerged, mergeable=false. Head `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; stale base SHA `4d666795a8f7e5f30d638d5cd88f313d6a11149b`; live main→candidate 38 ahead/92 behind/60 changed paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
+
+Next: tree-level reconcile all 60 paths against current main-only history; no inventory restart. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
