@@ -404,25 +404,21 @@ test('finance write lock preserves period and evidence-deal context during in-fl
   }
 });
 
-test('unapproved write gates stop change events before delegated assignment handlers', () => {
-  const gateStart = appSource.indexOf('const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([');
-  const gateEnd = appSource.indexOf('function crmUnavailableWriteTarget', gateStart);
-  const changeGuardStart = appSource.indexOf("document.addEventListener('change', event => {", gateEnd);
-  const changeGuardEnd = appSource.indexOf("document.addEventListener('click', event => {", changeGuardStart);
-  const assignmentRenderer = appSource.indexOf('function renderCrmLeadAssignmentControl');
-  const delegatedChange = appSource.indexOf("document.addEventListener('change', async event => {", changeGuardEnd);
-  assert.ok(gateStart >= 0 && gateEnd > gateStart);
-  assert.ok(changeGuardStart > gateEnd && changeGuardEnd > changeGuardStart);
-  assert.ok(assignmentRenderer >= 0 && delegatedChange > changeGuardEnd);
-  const gates = appSource.slice(gateStart, gateEnd);
-  const guard = appSource.slice(changeGuardStart, changeGuardEnd);
-  const renderer = appSource.slice(assignmentRenderer, appSource.indexOf('function ', assignmentRenderer + 10));
-  assert.match(gates, /\[data-crm-assign\], \[data-crm-reassign\]/);
-  assert.match(renderer, /<select '\s*\+ attribute/);
-  assert.match(guard, /crmUnavailableWriteTarget\(event\.target\)/);
-  assert.match(guard, /event\.preventDefault\(\)/);
-  assert.match(guard, /event\.stopImmediatePropagation\(\)/);
-  assert.match(guard, /\}, true\)/);
+test('manager assignment controls remain available through the approved Event Core assignment route', () => {
+  const rendererStart = appSource.indexOf('function renderCrmWorkspace() {');
+  const rendererEnd = appSource.indexOf('function ', rendererStart + 10);
+  const renderer = appSource.slice(rendererStart, rendererEnd);
+  assert.ok(rendererStart >= 0 && rendererEnd > rendererStart);
+  assert.match(renderer, /const assignment = manager/);
+  assert.match(renderer, /data-crm-assign=/);
+  assert.match(renderer, /data-crm-reassign=/);
+  const handlerStart = appSource.indexOf("const select = event.target.closest('[data-crm-assign]')");
+  const handlerEnd = appSource.indexOf("document.addEventListener('submit', async event => {\n  const form = event.target;", handlerStart);
+  const handler = appSource.slice(handlerStart, handlerEnd);
+  assert.match(handler, /\/api\/crm\/leads\/.*\/assignment/);
+  assert.match(handler, /expectedCurrentAssigneeId: null/);
+  assert.match(appSource, /const CRM_ROUTES = \[/);
+  assert.match(appSource, /pattern: new RegExp\('\^\\/api\\/crm\\/leads\\/\(' \+ CRM_UUID \+ '\)\\/assignment\$'/);
 });
 
 test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
