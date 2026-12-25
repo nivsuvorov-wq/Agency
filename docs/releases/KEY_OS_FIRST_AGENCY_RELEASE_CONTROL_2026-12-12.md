@@ -6550,3 +6550,16 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - No source files changed in G270. Keep PR #219 Draft. Next engineering step is execute repository-level tests and the disposable PostgreSQL acceptance matrix, then reconcile the branch with current main before any merge decision.
 
 **G270 exit result: SIX_FILE_SCOPE_RECONFIRMED / PR219_OPEN_DRAFT_MERGEABLE / MAIN_DOC_COMMITS_UNSYNCED / FULL_ACCEPTANCE_PENDING.**
+
+
+## G271 — Provisioning HIBP response-stream memory bound
+| Field | Result |
+|---|---|
+| Scope | PR #219 only; HIBP Pwned Passwords response handling and focused regression test. |
+| Finding | The previous implementation called `response.text()` before checking the 512 KiB limit. This meant the entire response could be buffered before rejection; the old limit did not bound memory consumption. |
+| Change | Added streaming body consumption with a strict 512 KiB byte cap, early stream cancellation on overflow, content-length precheck when available, and fatal UTF-8 decoding. Added an oversized-stream regression test that asserts cancellation. |
+| Commits | Checker streaming fix `77ebfdea6eaa9fb15e6521c9e61ecdb1f31c901b`; focused test `9fed0e8ee224aeb47b55537080c33f5adf53ab76`; follow-up fixture/line-ending correction `199af4844efae8343276f5b475c5dbb8fbedf79a` and `3617a20b8f85a58892914f7e17a62b9b42f3c2d8`. |
+| Verification | Source and test files read back from the feature branch. The current revision's tests have not been executed; the previous 5/5 isolated run predates this change and is not evidence for the current code. GitHub Actions, full repository tests, PostgreSQL, and runtime acceptance remain unrun. |
+| PR status | #219 remains OPEN / DRAFT / UNMERGED. Latest PR snapshot reported mergeable=true; compare against main reports 11 commits ahead and 5 behind, with a diverged history. No rebase, merge, or branch synchronization performed. |
+| Next action | Run the focused checker test suite against the current branch in a Node 22 environment, then resolve the five-commit base divergence safely. Keep PR in Draft until provisioning acceptance is complete. |
+| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
