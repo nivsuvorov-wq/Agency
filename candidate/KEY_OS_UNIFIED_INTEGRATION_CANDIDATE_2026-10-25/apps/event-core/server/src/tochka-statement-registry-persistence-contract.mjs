@@ -61,7 +61,7 @@ export function buildTochkaStatementRegistryPersistencePlan({
       !SHA256.test(batch.providerStatementFingerprint) ||
       !SHA256.test(batch.archiveContentSha256) ||
       typeof batch.archiveStorageKey !== 'string' ||
-      !/^key-os\\/private\\/bank-statements\\/tochka\\/[a-f0-9]{64}\\/[a-f0-9]{64}\\.json$/.test(batch.archiveStorageKey) ||
+      !/^key-os\/private\/bank-statements\/tochka\/[a-f0-9]{64}\/[a-f0-9]{64}\.json$/.test(batch.archiveStorageKey) ||
       !validDate(batch.periodFrom) || !validDate(batch.periodTo) || batch.periodFrom > batch.periodTo ||
       typeof batch.currency !== 'string' || !/^[A-Z]{3}$/.test(batch.currency) ||
       typeof batch.openingBalance !== 'string' || !SIGNED_MONEY.test(batch.openingBalance) ||
