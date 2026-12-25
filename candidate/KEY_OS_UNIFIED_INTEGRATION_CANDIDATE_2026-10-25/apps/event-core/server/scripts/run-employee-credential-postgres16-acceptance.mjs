@@ -87,6 +87,8 @@ try {
 
   await assertEmployeeCredentialLifecycle(client, scopedPool);
 
+  const adminId = randomUUID();
+  const adminPassword = 'AdminPassphrase!2026';
   const managerId = randomUUID();
   const managerPassword = 'ManagerPassphrase!2026';
   const failurePassword = 'AnotherAgentPassphrase!2026';
@@ -97,6 +99,14 @@ try {
   await client.query(
     'INSERT INTO key_user_credentials (user_id, username, password_hash, provisioned_by, updated_by, idempotency_key, version, last_request_id) VALUES ($1,$2,NULL,$1,$1,$3,1,$4)',
     [managerId, 'manager1', 'seed-manager-1', 'seed-manager-request']
+  );
+  await client.query(
+    'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
+    [adminId, 'admin-provisioning@example.test', 'Provisioning Test Administrator', 'admin']
+  );
+  await client.query(
+    'INSERT INTO key_user_credentials (user_id, username, password_hash, provisioned_by, updated_by, idempotency_key, version, last_request_id) VALUES ($1,$2,NULL,$1,$1,$3,1,$4)',
+    [adminId, 'admin1', 'seed-admin-1', 'seed-admin-request']
   );
 
   const argon2 = createArgon2idAdapter({
@@ -112,17 +122,17 @@ try {
     authorizeIssuePasswordResetToken: allow,
     authorizeDeactivateEmployee: allow
   });
-  const managerActivation = await managerRepository.issueActivationToken({
-    actorId: managerId,
-    userId: managerId,
-    expiresAt: new Date(Date.now() + 600000),
-    requestId: 'seed-manager-activation'
-  });
-  await managerRepository.activateAccount({
-    token: managerActivation.token,
-    password: managerPassword,
-    requestId: 'seed-manager-password'
-  });
+  for (const [userId, password, label] of [[managerId, managerPassword, 'manager'], [adminId, adminPassword, 'admin']]) {
+    const activation = await managerRepository.issueActivationToken({
+      actorId: userId, userId,
+      expiresAt: new Date(Date.now() + 600000),
+      requestId: 'seed-' + label + '-activation'
+    });
+    await managerRepository.activateAccount({
+      token: activation.token, password,
+      requestId: 'seed-' + label + '-password'
+    });
+  }
 
   const cliDatabaseUrl = new URL(connectionString);
   cliDatabaseUrl.searchParams.set('options', '-c search_path=' + schema + ',public');
@@ -137,21 +147,15 @@ try {
     "};"
   ].join('\n'), 'utf8');
 
-  async function runCli({ username, displayName, managerPasswordInput, agentPassword, hibpMode, managerAuthExpected, expectedCode, expectedMarker }) {
+  async function runCli({ username, displayName, adminPasswordInput, adminAuthExpected, expectedCode, expectedMarker }) {
     const prompts = [
-      ['Manager username:', 'manager1'],
+      ['Administrator username:', 'admin1'],
       ['New agent username:', username],
       ['Agent display name:', displayName],
       ['Agent email (optional):', ''],
-      ['Manager password (hidden):', managerPasswordInput]
+      ['Administrator password (hidden):', adminPasswordInput]
     ];
-    if (managerAuthExpected) {
-      prompts.push(
-        ['New agent password (hidden):', agentPassword],
-        ['Confirm agent password (hidden):', agentPassword],
-        ['Type CREATE AGENT:', 'CREATE AGENT']
-      );
-    }
+    if (adminAuthExpected) prompts.push(['Type CREATE AGENT:', 'CREATE AGENT']);
     const env = {
       ...process.env,
       DATABASE_URL: cliDatabaseUrl.toString(),
@@ -164,7 +168,7 @@ try {
       KEY_OS_ARGON2_HASH_LENGTH: '32',
       KEY_OS_ARGON2_SALT_LENGTH: '16',
       NODE_OPTIONS: '--import=' + preloadPath,
-      KEY_OS_TEST_HIBP_MODE: hibpMode
+      KEY_OS_TEST_HIBP_MODE: 'unused'
     };
     const ptyDriver = [
       "import os, pty, select, time, signal, json, sys",
@@ -239,54 +243,56 @@ try {
     if (driverCode !== 0) throw new Error('provisioning_pty_driver_failed: ' + stderr);
     const result = JSON.parse(stdout.trim());
     const output = result.output || '';
-    const secrets = [managerPassword, managerPasswordInput, agentPassword].filter(Boolean);
-    const safeOutput = secrets.reduce((value, secret) => value.replaceAll(secret, '[REDACTED]'), output);
+    const tokenMatch = output.match(/Temporary password \(show once; valid until [^)]+\): ([A-Za-z0-9_-]{43})/);
+    const activationToken = tokenMatch?.[1] || null;
+    const secrets = [adminPassword, adminPasswordInput].filter(Boolean);
+    const safeOutput = secrets.reduce((value, secret) => value.replaceAll(secret, '[REDACTED]'), output)
+      .replace(/(Temporary password \(show once; valid until [^)]+\): )[A-Za-z0-9_-]{43}/, '$1[REDACTED]');
     if (result.error) throw new Error('provisioning_pty_driver_error: ' + result.error + ' sent=' + result.sent + ' output=' + safeOutput);
     if (result.sent !== prompts.length) throw new Error('provisioning_cli_prompt_sequence_incomplete: ' + safeOutput);
     if (result.exitCode !== expectedCode) throw new Error('provisioning_cli_exit_code_unexpected: ' + safeOutput);
     if (!output.includes(expectedMarker)) throw new Error('provisioning_cli_result_marker_missing: ' + safeOutput);
     if (secrets.some(secret => output.includes(secret))) throw new Error('provisioning_cli_echoed_a_password');
-    if (/\b[A-Za-z0-9_-]{43}\b/.test(output)) throw new Error('provisioning_cli_exposed_a_one_time_token');
-    return output;
+    if (expectedCode === 0 && !activationToken) throw new Error('provisioning_cli_activation_token_missing');
+    if (expectedCode !== 0 && activationToken) throw new Error('provisioning_cli_issued_token_after_failure');
+    return { output: safeOutput, activationToken };
   }
 
   await runCli({
     username: 'agent.rejected',
     displayName: 'Rejected Agent',
-    managerPasswordInput: 'WrongManagerPassphrase!2026',
-    agentPassword: 'RejectedAgentPassphrase!2026',
-    hibpMode: 'ok',
-    managerAuthExpected: false,
+    adminPasswordInput: 'WrongAdminPassphrase!2026',
+    adminAuthExpected: false,
     expectedCode: 1,
-    expectedMarker: 'manager_authentication_rejected'
+    expectedMarker: 'admin_authentication_rejected'
   });
+  const activationTokens = new Map();
   const agentPasswords = [];
   for (let index = 1; index <= 10; index += 1) {
     const suffix = String(index).padStart(2, '0');
     const password = 'AgentPassphrase!2026-' + suffix;
     agentPasswords.push(password);
-    await runCli({
+    const provisioned = await runCli({
       username: 'agent.' + suffix,
       displayName: 'Provisioned Agent ' + suffix,
-      managerPasswordInput: managerPassword,
-      agentPassword: password,
-      hibpMode: 'ok',
-      managerAuthExpected: true,
+      adminPasswordInput: adminPassword,
+      adminAuthExpected: true,
       expectedCode: 0,
-      expectedMarker: 'Agent account created and activated.'
+      expectedMarker: 'Agent account created.'
     });
+    activationTokens.set('agent.' + suffix, provisioned.activationToken);
   }
-  await runCli({
+  const failedPolicyProvisioning = await runCli({
     username: 'agent.failure',
     displayName: 'Failure Agent',
-    managerPasswordInput: managerPassword,
-    agentPassword: failurePassword,
-    hibpMode: 'fail',
-    managerAuthExpected: true,
-    expectedCode: 1,
-    expectedMarker: 'invalid_password_policy'
+    adminPasswordInput: adminPassword,
+    adminAuthExpected: true,
+    expectedCode: 0,
+    expectedMarker: 'Agent account created.'
   });
+  activationTokens.set('agent.failure', failedPolicyProvisioning.activationToken);
 
+  let rejectPasswordPolicy = false;
   const loginRuntime = await createEmployeeLoginRuntime({
     pool: scopedPool,
     argon2Parameters: {
@@ -303,7 +309,8 @@ try {
     sessionPolicy: { idleTimeoutSeconds: 900, absoluteLifetimeSeconds: 3600 },
     allowedOrigins: ['https://crm.example.test'],
     maxLoginBodyBytes: 4096,
-    resolveTrustedClientKey: async () => 'provisioning-acceptance-client'
+    resolveTrustedClientKey: async () => 'provisioning-acceptance-client',
+    isCommonOrCompromised: async () => rejectPasswordPolicy
   });
   const loginRequest = {
     method: 'POST',
@@ -345,10 +352,32 @@ try {
       headers: { cookie: sessionCookie.split(';', 1)[0] }
     });
     if (!principal.userId || principal.active !== true || principal.authMethod !== 'server-session' ||
-        principal.role !== (username === 'manager1' ? 'manager' : 'agent')) {
+        principal.role !== (username === 'admin1' ? 'admin' : username === 'manager1' ? 'manager' : 'agent')) {
       throw new Error('provisioned_account_login_did_not_resolve_expected_principal');
     }
     return { response, sessionCookie, csrfCookie, sessionToken, csrfToken, principal };
+  }
+
+  async function activate(username, password) {
+    const body = { token: activationTokens.get(username), password };
+    return loginRuntime.handleCredentialCompletion({
+      method: 'POST', url: '/api/auth/activate',
+      headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
+      body, bodyBytes: Buffer.byteLength(JSON.stringify(body)), requestId: randomUUID()
+    });
+  }
+  rejectPasswordPolicy = true;
+  const rejectedActivation = await activate('agent.failure', failurePassword);
+  rejectPasswordPolicy = false;
+  if (rejectedActivation.status !== 400 || rejectedActivation.body?.error !== 'password_policy_rejected') {
+    throw new Error('compromised_password_activation_was_not_rejected');
+  }
+  for (let index = 1; index <= 10; index += 1) {
+    const username = 'agent.' + String(index).padStart(2, '0');
+    const activated = await activate(username, agentPasswords[index - 1]);
+    if (activated.status !== 200 || activated.body?.ok !== true) throw new Error('agent_first_password_activation_failed');
+    const replay = await activate(username, agentPasswords[index - 1]);
+    if (replay.status !== 400 || replay.body?.error !== 'invalid_or_expired_link') throw new Error('activation_token_replay_was_not_rejected');
   }
 
   const agentLogin = await login('agent.01', 'AgentPassphrase!2026-01');
