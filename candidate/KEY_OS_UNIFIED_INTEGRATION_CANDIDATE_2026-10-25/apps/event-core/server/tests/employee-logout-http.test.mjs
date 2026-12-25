@@ -49,8 +49,12 @@ test('logout verifies the session-bound mutation and revokes only the current se
   const response = await handler(request);
   assert.equal(response.status, 200);
   assert.deepEqual(response.body, { ok: true });
-  assert.match(response.headers['set-cookie'], /__Host-key_os_session=; Path=\//);
-  assert.match(response.headers['set-cookie'], /HttpOnly; SameSite=Lax/);
+  assert.equal(Array.isArray(response.headers['set-cookie']), true);
+  assert.match(response.headers['set-cookie'][0], /__Host-key_os_session=; Path=\//);
+  assert.match(response.headers['set-cookie'][0], /HttpOnly; SameSite=Lax/);
+  assert.match(response.headers['set-cookie'][1], /__Host-key_os_csrf=; Path=\//);
+  assert.match(response.headers['set-cookie'][1], /Secure; SameSite=Strict/);
+  assert.doesNotMatch(response.headers['set-cookie'][1], /HttpOnly|Domain=/);
   assert.deepEqual(calls.map(call => call[0]), ['resolve', 'verify', 'revoke']);
   assert.deepEqual(calls[2][1], {
     actorId: principal.userId,
