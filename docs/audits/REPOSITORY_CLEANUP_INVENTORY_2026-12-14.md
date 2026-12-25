@@ -10977,3 +10977,10 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Current open Draft PR comparisons against G254 main: #213 70 ahead / 114 behind / 58 paths; #215 1 / 114 / 8; #216 8 / 114 / 2. All remain diverged and unmerged; preserve #213 REWORK/SPLIT, #215 PARK and #216 REWORK candidate dispositions.
 - Ten non-PR issues remain open. #128 and #46 were updated to correct stale runtime/route-wiring descriptions while retaining the staging and route-exposure stop conditions. No issue was closed.
 - No branch, PR, tag or release was deleted or mutated. Physical cleanup remains separately gated and is not required for synchronization. Gate A A-01–A-49 remains NOT RUN; no tests, Actions, PostgreSQL, runtime, browser, deployment or production-data acceptance was performed.
+## G255 — current-main D-05 source update (2026-12-25)
+
+- Main source snapshot: `50f9e6d4a81af2b36d3d5bd703442ec271c117de`. Relative to G254 main `821ba30b18b2d4e00f4f783c3debec10d00df98f`, two commits add D-05 lead-read authorization to `crm-http.mjs` and focused tests to `crm-http.test.mjs`. No DB schema, migration, workflow or runtime configuration changed.
+- Runtime change: role-specific `lead.read.agency` / `lead.read.assigned` checks run before lead list/detail repository access and fail closed. Focused tests are authored but not executed. Application-source and test-source baseline now both point to 50f9e6d4.
+- Branch/PR census remains 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged. Current open comparisons: #213 70/118/58, #215 1/118/8, #216 8/118/2 (ahead/behind/paths). All three remain Draft, unmerged and diverged.
+- PR #213's D-05 lead-read hunk is now redundant with main and must be reconciled before any integration. #213 remains AP-01 KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09; #216 remains KEEP DRAFT pending exact-base and browser acceptance.
+- No branch, PR, tag or release was deleted or mutated. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data acceptance was performed.
