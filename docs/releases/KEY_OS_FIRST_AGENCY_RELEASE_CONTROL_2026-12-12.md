@@ -6690,3 +6690,22 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | Release gate | Product remains INTERNAL_ONLY / NOT_PRODUCTION_APPROVED. PR creation/merge gate remains in force through January 2027. No production DB, real client data, deployment or main-branch mutation. |
 
 **G280 exit result: LEAD_STATUS_LOCAL_ADMIN_CONTRACTS_PASS / EVENT_CORE_STATUS_UNIT_TESTS_PASS / POSTGRESQL_16_STATUS_ACCEPTANCE_PASS / FULL_EVENT_CORE_SUITE_724_OF_813 / 89_UNRELATED_OR_UNRESOLVED_FAILURES / TIMELINE_INTEGRATION_NEXT / NO_PR / NO_MERGE.**
+
+
+## G281 — Agent lead timeline vertical slice (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Scope | Continued the same active branch and buyer-lead workflow. No branch creation, broad inventory, PR, merge or main mutation. |
+| Event Core HTTP/runtime | Composed the existing `timeline-scope-repository` into the first-slice runtime and exposed authenticated `GET /api/crm/leads/:id/timeline`. The route accepts only `limit` and `before`, validates cursor shape, and permits only the assigned agent. Manager timeline access is not exposed by this slice. |
+| Local Admin BFF | Added an exact read-only route with session-cookie forwarding and bounded query keys. No mutation or new privilege was introduced. |
+| Agent UI | Selected-lead detail now loads and displays the activity timeline, including interaction, task and lead-audit entries; pagination is cursor-based. Stale responses are ignored when the selected lead changes. Calendar-specific fields (`event_purpose`, location and linked properties) are rendered when present. |
+| Deferred calendar schema boundary | The calendar projection remains disabled by default because its required calendar/property schema is still deferred outside the active migration manifest. The active timeline query uses only installed interaction, task, lead and audit tables. Enabling calendar projection requires activation and PostgreSQL acceptance of the corresponding migrations; no deferred migration was activated here. |
+| PostgreSQL acceptance | Extended the isolated PostgreSQL 16 acceptance to exercise real timeline pagination over committed lead-status audit events. Run [#727](https://github.com/nivsuvorov-wq/Agency/actions/runs/51824461284): PostgreSQL acceptance PASS, including status transition, owner scope, manager-only reopen, concurrent idempotency, audit rollback and timeline cursor pagination. |
+| Event Core unit suite | Run [#727](https://github.com/nivsuvorov-wq/Agency/actions/runs/51824461284): 728/813 passed, 85 failed. The first-CRM lifecycle route and both timeline projection/UI tests passed. Remaining failures are outside the completed status/timeline slice and include calendar/showing, catalog pagination/search, attachments, finance, marketing, object metadata and workflow modules. |
+| Local Admin | Run [#1830](https://github.com/nivsuvorov-wq/Agency/actions/runs/51824224040): JavaScript syntax checks passed; 90/152 tests passed, 60 failed, 2 skipped. The lead-status UI contract, status-transition BFF route and timeline BFF route passed. The broad remainder is not treated as a status/timeline regression. |
+| Buyer matching test hygiene | Corrected two test-only false failures: the whitespace-city fixture now contains actual whitespace, and the showing-evidence SQL assertion tolerates line breaks. No buyer-matching business rule was relaxed. |
+| Next product work | Tighten the buyer inventory workflow: property catalogue search must find properties by residential-complex/project name. Then complete catalog read pagination/count and assess the deferred showing evidence schema as a separate gated slice. |
+| Release gate | INTERNAL_ONLY / NOT_PRODUCTION_APPROVED. No production DB, client data, deployment, PR, merge or main update. |
+
+**G281 exit result: LEAD_STATUS_AND_AGENT_TIMELINE_HTTP_BFF_UI_PASS / POSTGRESQL_16_STATUS_AND_TIMELINE_ACCEPTANCE_PASS / EVENT_CORE_SUITE_728_OF_813 / LOCAL_ADMIN_RELEVANT_CONTRACTS_PASS / 85_EVENT_CORE_AND_60_LOCAL_ADMIN_NONSLICE_FAILURES / NEXT_CATALOG_SEARCH / NO_PR / NO_MERGE.**
