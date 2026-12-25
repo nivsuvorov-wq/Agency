@@ -119,6 +119,37 @@ test('employee login uses a streaming byte limit and passes only the socket peer
   assert.equal(received.body.username, 'agent.one');
 });
 
+test('actual HTTP server dispatches bounded JSON logout and preserves both clearing cookies', async (t) => {
+  let received = null;
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    employeeLogoutHandler: async request => {
+      received = request;
+      return { status: 200, body: { ok: true }, headers: { 'set-cookie': ['session-cleared', 'csrf-cleared'] } };
+    },
+    logoutMaxBodyBytes: 64
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const response = await fetch(base + '/api/auth/logout', {
+    method: 'POST',
+    headers: { cookie: '__Host-key_os_session=opaque', origin: 'https://crm.example.test', 'content-type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal(received.method, 'POST');
+  assert.equal(received.url, '/api/auth/logout');
+  assert.deepEqual(received.body, {});
+  assert.equal(received.headers.cookie, '__Host-key_os_session=opaque');
+  const cookies = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [response.headers.get('set-cookie')];
+  assert.deepEqual(cookies, ['session-cleared', 'csrf-cleared']);
+});
+
 test('actual HTTP server does not expose CRM routes or process untrusted identity headers', async (t) => {
   let ingressCalls = 0;
   const server = createKeyHttpServer({
