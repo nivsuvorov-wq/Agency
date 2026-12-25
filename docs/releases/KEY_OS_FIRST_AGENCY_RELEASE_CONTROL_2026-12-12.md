@@ -6832,3 +6832,32 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No application runtime code, migrations, security controls or product scope changed. `main` remains unchanged; PR #219 remains Draft/Open/Unmerged.
 
 **G276 exit result: LOCAL_ADMIN_SUITE_SINGLE_INVOCATION / ALL_TESTS_RETAINED / CI_PENDING / PR219_DRAFT.**
+
+### G277 — first-slice Event Core server contract triage and catalogue read completion (2026-12-25)
+
+**Evidence reviewed — run #51841147951, commit a956b0d**
+- Source-integrity jobs: archive/hash checks PASS, reproducible archive PASS, Event Core root regression suite PASS, Event Core build PASS on Node 22.23.4 / 24 / 26.
+- Canonical Event Core server suite: 723 PASS / 90 FAIL on Node 22.23.4. The same source suite failed on Node 24 and 26; failures are not a Node-only issue.
+- Local Admin broad suite: 97 PASS / 50 FAIL / 2 SKIP. Separate first-agency UI/BFF contracts, Chromium acceptance, employee credential/PostgreSQL browser acceptance, PostgreSQL 16 acceptance, provisioning, session-resolver and native Argon2id jobs PASS.
+
+**First-slice defects isolated**
+- Manual-lead lifecycle test fixture violated the active purchase-only HTTP contract: it omitted `requestType: 'purchase'` and sent unsupported `status`. Correct the fixture; do not broaden the API payload.
+- HTTP security test sent `actorId` and `role` inside a mutation body even though the endpoint deliberately rejects unknown fields. Keep strict schema validation; test a valid body with forged identity headers, and separately assert that forged identity body fields are rejected without a write.
+- Auth-session-store test contained a malformed CSRF cookie path regex that prevented the test module from parsing. Correct the test regex; no auth implementation change.
+- Buyer Matching whitespace-only city fixture contained literal backslash characters rather than whitespace. Correct the fixture. The held-showing guard behavior already rejects the operation; normalize SQL whitespace in the test assertion rather than weakening the guard.
+- Catalogue repository was missing the tested `count` and repeatable-read `listPage` read operations, and property search omitted the parent project name. Add parameterized shared filter construction, consistent count/list predicates, repeatable-read page/count snapshot and project-name search. This completes the narrow catalogue read capability; no write, reservation or external inventory behavior is added.
+
+**Deferred failures retained and not promoted into the first slice**
+- Broad server failures also include future migrations 026, 028, 040, 057, 058 and 074 absent from the active migration tree 001–025; malformed test modules; object-capability/record-layout extensions; attachments and scanning; calendar/showings/outbox; deal lifecycle/documents/commission; Finance/Tochka; marketing and KPI analytics. Do not register or create deferred migrations, mount routes, or implement these modules merely to make the broad suite green.
+- Local Admin's 50 failures largely expect absent finance, documents, custom-object, calendar, marketing and advanced workspace loaders in `public/app.js`. Keep them visible; reconcile each against the first-agency UI contract before deciding whether any are release blockers. Do not suppress or delete assertions.
+
+**Change applied in this commit**
+- Correct only the first-slice test fixtures/assertions described above.
+- Implement catalogue `count` and `listPage` using one shared parameterized filter builder and a read-only repeatable-read transaction; include parent project name in property search without treating availability as a booking gate.
+- No migration, role grant, route exposure, security relaxation, production behavior or deferred capability was activated.
+
+**Evidence status**
+- Source changes are committed to the Draft PR branch. Focused server tests and the complete CI matrix on the new exact SHA are pending; no PASS is claimed until the logs confirm them.
+- `main` unchanged; PR #219 remains Draft/Open/Unmerged.
+
+**G277 exit result: FIRST_SLICE_FIXES_APPLIED / CATALOGUE_READ_COUNT_AND_SNAPSHOT_ADDED / DEFERRED_MODULES_UNCHANGED / CI_PENDING / PR219_DRAFT.**
