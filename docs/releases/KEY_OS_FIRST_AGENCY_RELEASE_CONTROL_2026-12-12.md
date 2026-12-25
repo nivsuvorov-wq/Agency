@@ -7388,3 +7388,60 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Keep PR #219 Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G298 exit result: FORMER_AGENT_INTERACTION_HTTP_DENIAL_PREVIOUSLY_ACCEPTED / POST_DENIAL_ZERO_INTERACTION_TASK_AUDIT_ASSERTIONS_ADDED / EXACT_SHA_CI_QUEUED / NO_RUNTIME_OR_SCHEMA_CHANGE / PR219_DRAFT.**
+
+
+### G299 — adopt the optimized engineering delivery system (2026-12-26)
+
+**Decision and authority**
+- The engineering operating model above is adopted as the mandatory development architecture for KEY OS, not an optional recommendation. This Release Control remains the sole active authority for task order, implementation state, CI evidence, blockers and release disposition.
+- The process is optimized for the first-agency MVP and ten agents. It does not authorize scope expansion, production deployment, changes to access policy, public provisioning endpoints or a new external trust boundary.
+- The user authorized autonomous execution and use of available compute without an arbitrary token budget. Use concurrency where it reduces elapsed time; preserve serialized writes and shared-state safety.
+
+**Observed repository/CI topology at adoption**
+- The active candidate CI is `.github/workflows/key-os-source-tree-ci.yml`. It has independent provisioning-focused, source-integrity/unit/build, first-agency UI/BFF contract, fixture Chromium, Local Admin PostgreSQL 16, Event Core PostgreSQL 16, credential lifecycle/PostgreSQL/Chromium, and other focused acceptance jobs.
+- The source-integrity matrix runs Node 22.23.4, 24 and 26. The Local Admin broad unit/contract suite is intentionally still visible in that matrix; the known 50 failures are not to be hidden. The focused first-agency tests and the PostgreSQL/Chromium acceptance are separate evidence layers.
+- The real PostgreSQL and Chromium journeys are independent high-value gates and must remain independently observable. Do not combine them merely to reduce job count.
+- Existing lockfiles are present for Event Core server and Local Admin. The source-tree workflow uses pinned actions and `npm ci` in its principal jobs. Browser setup is an explicit Playwright install step. No claim is made that caching or setup is currently optimal.
+- The latest known branch head at this review is `3f64de5ca046b1614cce777e2170920693c0a3da`; main is `72a5102943efe884ea0528a8b697bed54ad03550`; PR #219 remains Draft / Open / Unmerged. Do not infer CI completion for later commits from older runs.
+
+**Mandatory execution pipeline**
+1. **Select one outcome.** Read this Release Control and the latest branch/PR/CI state. Choose the highest-priority blocker or smallest vertical slice. Record intended user outcome, touched boundary, acceptance proof and non-goals before implementation.
+2. **Parallelize discovery, not conflicting writes.** Split independent read-only work into source, security, test/CI and product-contract investigations. Run up to ten independent tool/test tasks concurrently when actual tool capacity and isolation permit. No simulated subagent claims. One integration owner reconciles findings before edits.
+3. **Implement one coherent change.** Keep source, tests and relevant documentation together where practical. One active work branch and Draft PR #219 remain the default. Serialize edits to the same file/ref; use expected-head checks and current blob SHAs. Do not merge or alter main.
+4. **Run an impact-selected test ladder.**
+   - Tier 0: syntax, formatting/static checks and the narrowest deterministic unit/source-contract tests.
+   - Tier 1: module/API contract and focused integration tests for changed boundaries.
+   - Tier 2: disposable PostgreSQL 16 acceptance for persistence, transactions, migrations, authorization, credentials and no-side-effect guarantees.
+   - Tier 3: Chromium against the real application/BFF and real persistence for user-critical workflows.
+   - Tier 4: full relevant suite and supported-runtime matrix at integration/release checkpoints or after shared-runtime changes.
+   Run independent isolated tiers/jobs in parallel. Serialize jobs that share a DB/schema, port, mutable fixture or filesystem. A test failure triggers diagnosis and targeted reruns, not blind repetition of every matrix job.
+5. **Diagnose once, preserve evidence.** For each CI failure, collect the failing job/step/log and exact SHA; classify root cause as product defect, test defect, deferred-scope contract, environment/infrastructure, or flaky/unproven. Group by root cause. Keep failures visible until fixed or explicitly dispositioned. Retry only failed jobs when the commit and environment are unchanged and the failure is plausibly transient.
+6. **Integrate and report.** Re-read branch head, PR state and exact-SHA workflow runs. Record what changed, test commands/evidence, unresolved failures, risks and next executable action here. Do not report authored tests as executed, source review as runtime proof, or a queued workflow as pass.
+
+**CI optimization policy**
+- First instrument/collect baseline data; then optimize. At minimum capture per-job queue/wait and execution duration, workflow wall time, reruns, repeated dependency/browser setup and number of duplicate test executions. Use Actions timestamps/logs and summaries; do not fabricate historical baselines.
+- Prefer the existing npm lockfile/cache mechanism supported by setup-node and the existing job topology. Before adding cache keys, confirm each job's lockfile path and that the cache stores package download data rather than mutable `node_modules`. Keep cache keys lockfile-scoped and fall back safely on cache misses.
+- Consider a reusable Playwright browser cache only after measuring the current browser install/dependency step; key it by OS, Playwright version and browser revision. Never reuse an incompatible browser binary or skip required Linux system dependencies.
+- Preserve `npm ci`, pinned action SHAs, explicit timeouts, least-privilege workflow permissions and reproducible disposable PostgreSQL services. Do not replace deterministic installs with floating `npm install` for locked packages.
+- Add Test Impact Analysis/path filtering only when dependency ownership is explicit and a coverage map proves no affected consumer is omitted. Keep a full relevant checkpoint gate.
+- Add a failure analyzer or test-impact helper only if it consumes existing GitHub Actions artifacts/logs and demonstrably removes repeated manual work. Prefer a small script and machine-readable summary over a new service, database, SaaS or duplicate test harness.
+- Do not widen parallelism beyond runner capacity or starve long-running PostgreSQL/Chromium gates. Measure queue time before changing matrix width or job dependencies.
+
+**Implementation sequence and exit criteria**
+- **Phase A — visibility and batching (current):** use exact-SHA workflow/job/log collection; maintain a single root-cause register in this Release Control; batch related source/test/doc edits; run only impact-selected jobs during diagnosis. Exit when the current 50 Local Admin failures and any Event Core failures have one evidence-backed classification each and duplicate test execution is mapped.
+- **Phase B — safe CI acceleration:** capture a timing baseline; add lockfile-scoped npm download caching to the existing setup-node steps if it measurably reduces install time; evaluate Playwright browser caching only against measured install cost. Exit only after same-contract CI evidence confirms reproducibility and no lost coverage.
+- **Phase C — automated diagnosis and impact map:** add a lightweight failure-summary/test-impact utility only where the repository's existing scripts and workflow artifacts do not already provide the capability. It must report exact test names, job, step, commit, failure category and suggested owning surface; it must never auto-skip tests or mark failures as acceptable.
+- **Phase D — controlled parallel engineering:** formalize independent investigation/test work packages with explicit inputs, output evidence and file ownership. Parallel branches are exceptional and require independent integration boundaries; shared branch writes remain serialized.
+- **Phase E — release checkpoint measurement:** compare median/p90 push-to-actionable-result, queue and execution time, workflow count/reruns, repeated setup, duplicate tests, defect escape and rework. Keep or revert optimizations based on measured outcomes, not target multipliers.
+
+**Current rollout state**
+- Architecture/process adoption: **APPROVED AND RECORDED** by user instruction.
+- Parallel tool-level discovery and branch/CI inspection: **APPLIED** in this work session. No real subagents are available/claimed.
+- Current workflow timing baseline: **NOT YET COLLECTED** as a consistent per-job dataset.
+- CI cache, test-impact automation and failure analyzer: **NOT YET IMPLEMENTED**; intentionally gated on baseline and duplication analysis to avoid speculative infrastructure.
+- Broad suite failures: remain visible and unresolved; no test removed, skipped, weakened or quarantined by this adoption.
+- Credential delivery D-03 remains an explicit owner decision. No public activation/reset/provisioning routes are authorized.
+
+**Non-negotiable quality invariant:** reduce time-to-trustworthy-feedback and repeated work; never reduce security guarantees, acceptance coverage, reproducibility or honesty of evidence.
+
+**G299 exit result: ENGINEERING_PROCESS_ADOPTED / PARALLEL_READS_USED / SINGLE_RELEASE_AUTHORITY_RETAINED / CI_OPTIMIZATIONS_BASELINE_GATED / NO_TEST_COVERAGE_REDUCED / PR219_DRAFT.**
