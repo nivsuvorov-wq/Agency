@@ -304,3 +304,15 @@ The current Event Core entrypoint separately mounts a signed external-form webho
 - The actual provider remains unidentified. Event Core is the canonical CRM owner; no third-party CRM synchronization is implemented.
 
 **Status:** source-mounted HMAC webhook / partial provider contract / request type unresolved / consent and operational acceptance open. No provider, real form, real client data, test, Actions, runtime, database, migration or deployment was used in this review.
+
+
+## Current-main snapshot refresh — 2026-12-25 (G227–G229)
+
+This is a dated repository/source-tree refresh. It supplements the 2026-12-24 reconciliation above; it does not upgrade runtime or acceptance status.
+
+- Current main tree used for the inventory refresh: `d6e221d95d0f0259f3b806511582cde7df32eb9b`; recursive tree is complete (`truncated=false)): **918 tracked blobs / 253 docs / 559 candidate / 465 Event Core / 74 Local Admin / 29 archive / 36 spikes / 12 internal release artifacts**. Event Core server source/tests/SQL remain 130/147/100; Local Admin source/tests remain 8/20.
+- Source Manifest and Implementation Catalog counts were refreshed to 918/253. The application-source baseline `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` remains distinct from the repository inventory snapshot; the count increase is documentation/repository inventory, not a new product feature baseline.
+- PR #213's existing AP-01 candidate was reconstructed against current main with three-way blob comparison. Fifty-seven candidate-only paths were preserved; main-only paths and current-main control documents were retained; a candidate deletion of the Buyer Matching V2 PostgreSQL assertion donor was not applied. The branch is synchronized with current main at the latest G227/G229 checkpoint: 42 ahead / 0 behind / 57 changed paths. PR remains Draft/open/unmerged.
+- AP-01 migrations 028/029/030/032/033/035 remain deferred and unregistered. The active migration manifest remains 001–025. No SQL or migration was executed.
+- Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No unit tests, GitHub Actions, PostgreSQL, runtime, browser, security, production-data or deployment acceptance was executed.
+
