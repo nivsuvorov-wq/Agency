@@ -529,3 +529,11 @@ This document remains a specialist static route-contract snapshot, not an active
 - Current main now invokes `authorizeAction` before lead collection and detail GET: manager uses `lead.read.agency`, agent uses `lead.read.assigned`; missing/false/throwing policy fails closed before repository access. This source change is in commits `66e6aae4b2564fe62f6740de35f2c509735629b7` / `50f9e6d4a81af2b36d3d5bd703442ec271c117de`, with focused tests authored but not executed. PR #213 remains OPEN / DRAFT; its D-05 read-action hunk is now overlapping/redundant and requires reconciliation before integration.
 - Current first-slice scope remains narrower than historical route families in this document: calendar/showings, attachments, deals/documents and finance are not mounted as accepted first-slice runtime features. AP-01 remains deferred/unregistered.
 - For current source state, capability wiring, open blockers and acceptance status, use Release Control and the Implementation Catalog. This file's older candidate projections and route tables are provenance evidence only. No code, route, permission or test was changed by this status note.
+
+## G256 — auth logout and reassignment caller update (2026-12-25)
+
+- Added Local Admin BFF allowlist entry: `POST /api/auth/logout`. It forwards the session cookie and `x-csrf-token`, replaces browser Origin with the configured Event Core origin, and preserves both Set-Cookie values returned by Event Core. Live-session logout is protected by the same exact-Origin/session-bound CSRF verifier as CRM mutations.
+- Existing authenticated `GET /api/crm/me` is used during reload to verify the server session before the UI restores the CSRF token from the host-only bootstrap cookie. No new session-read API was added.
+- Existing `GET/POST /api/crm/leads/:id/assignment` routes now have a mainline UI caller for manager reassignment. The UI requires a reason and explicit recipient for every open task and submits previewed versions/idempotency through the existing contract. No new route was introduced.
+- Catalogue UI request sequencing is a client-side state-ownership correction; it does not change the BFF allowlist.
+- Focused tests are authored but NOT RUN; route/browser acceptance remains NOT RUN.
