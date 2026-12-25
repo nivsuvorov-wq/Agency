@@ -6815,3 +6815,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No migration was added or activated, no failing test was removed, no security gate was weakened, and `main` remains unchanged.
 
 **G275 exit result: EVENT_CORE_ROOT_SERVER_TEST_DUPLICATION_REMOVED / CANONICAL_SERVER_SUITE_RETAINED / INDEPENDENT_CHECKS_ALWAYS_RUN / SERVER_SUITE_92_FAILURES_CLASSIFIED_PENDING_CI / PR219_DRAFT.**
+
+
+### G276 — remove duplicate Local Admin suite invocation (2026-12-25)
+
+**Evidence reviewed — commit a956b0d and workflow source**
+- The G275 workflow change correctly separated Event Core root tests, the canonical Event Core server suite, and Local Admin tests so independent checks continue after failures.
+- Review of the resulting workflow found the original Local Admin unit/contract step still present after the new `if: always()` step. This caused the same Local Admin suite to run twice in each Source integrity matrix job.
+
+**Change applied**
+- Removed only the stale second Local Admin step. Exactly one Local Admin unit/contract suite remains at the end of each Node 22.23.4 / 24 / 26 source-integrity job.
+- The suite remains enabled, unfiltered and unchanged. Event Core root tests, build, canonical server tests and archive verification remain separate; no failing tests are hidden or waived.
+
+**Evidence status**
+- Static workflow inspection confirms one Local Admin suite invocation per matrix job. CI on this commit must confirm the complete step sequence and outcomes.
+- No application runtime code, migrations, security controls or product scope changed. `main` remains unchanged; PR #219 remains Draft/Open/Unmerged.
+
+**G276 exit result: LOCAL_ADMIN_SUITE_SINGLE_INVOCATION / ALL_TESTS_RETAINED / CI_PENDING / PR219_DRAFT.**

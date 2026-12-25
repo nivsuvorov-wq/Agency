@@ -151,11 +151,6 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
-      - name: Local Admin unit and contract tests
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
 
   first-agency-ui-contracts:
     name: First-agency CRM UI and BFF contract acceptance
