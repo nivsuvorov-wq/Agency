@@ -1,6 +1,12 @@
 name: KEY OS Local Admin authentication UI
 
 on:
+  push:
+    branches:
+      - feat/lead-operational-status-lifecycle
+    paths:
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/**'
+      - '.github/workflows/local-admin-auth-ui.yml'
   pull_request:
     paths:
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/**'
