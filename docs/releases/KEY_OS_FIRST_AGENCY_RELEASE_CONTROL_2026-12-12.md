@@ -5439,3 +5439,16 @@ Static review of the six deferred migrations against candidate repositories:
 - `deal-lifecycle-repository.mjs` is not wired into the first-slice runtime and depends on a separate `key_deal_lifecycle_events` schema not present in active 001–025. Keep it dormant; do not infer deal lifecycle availability or merge/release it as an active first-slice feature.
 
 **G223 disposition:** AP-01 dependency chain is statically cross-referenced and default runtime access is fail-closed. All six SQL files remain deferred/unregistered. No SQL execution, tests, Actions, PostgreSQL, runtime, browser or deployment acceptance.
+### G224 — hide AP-01 calendar UI while schema is deferred (2026-12-25)
+
+Backend route gating alone left the Local Admin UI showing a Calendar tab and a shortlist “Schedule showing” action while the default server runtime returned 404. Added a matching fail-closed UI gate:
+
+- `AP01_CALENDAR_ENABLED = false` is the explicit frontend default.
+- Calendar navigation is omitted from lead, catalog and calendar workspaces while disabled; shortlist “Schedule showing” action is hidden.
+- Calendar loader and showing-feedback loader return without network calls when disabled; event navigation and shortlist handoff also require the flag.
+- Added a UI contract test that checks default-off state and all entry-point guards. Calendar source/UI remains present for later owner-approved activation; no feature was deleted.
+- Commits: app UI gate `929d886`, nav/loader correction `3ad9205`, nav syntax correction `419cb7e`, UI test `93a4a5e`. Tests not run.
+
+PR #213 head `93a4a5eea480e6a550d2fe3a902d85e5e4a9e9e0`; open Draft/unmerged/not mergeable. Current main→candidate compare 37 ahead / 88 behind / 60 paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
+
+Release boundary unchanged: AP-01 SQL remains deferred/unregistered and no SQL/DB/runtime acceptance has occurred.
