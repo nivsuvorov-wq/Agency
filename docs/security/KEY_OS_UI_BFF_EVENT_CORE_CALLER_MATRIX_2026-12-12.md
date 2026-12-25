@@ -55,7 +55,7 @@ The BFF source declares 85 CRM route-pattern entries with explicit method and qu
 - Saved views intentionally use query keys by method: GET supports \`id/objectKey/defaults\`, PATCH supports \`id\`, PUT supports \`defaults/objectKey\`, DELETE supports \`id\`.
 - The generic record-list UI constructs paging, filtering, sorting, grouping, custom-column and related-column query keys; the BFF allowlist includes those keys.
 - Calendar list uses \`from/to/assigneeId/limit/cursor\`; the BFF allowlist includes those keys.
-- Catalogue lists use \`q/limit/offset/projectId/status\`; the BFF allowlist includes those keys.
+- Catalogue collection GET uses `limit/offset/q/projectId/developerId/status/externalAvailability`; the current BFF and Event Core allowlists both include this complete set.
 - Attachment list uses \`parentType/parentId/limit\`; finance and analytics date ranges use \`from/to\`; matching suggestions use \`limit\`.
 - The BFF rejects unknown or duplicate query keys and disallows mutation query strings except for explicitly supported method-specific saved-view operations.
 
@@ -415,3 +415,18 @@ This correction supersedes the older §10/§11 statements that assignment, Buyer
 - Auth BFF remains POST login only. MFA is deferred and its UI scaffolding is unreachable; logout is not mounted. Contact list remains 404; contact detail is not allowlisted. Calendar/showing, deal/document, Finance, attachments, workflow and global search remain outside the current BFF route family.
 
 Treat the current 15-pattern BFF route array, current crm-http, app.js and current Local Admin Route Contract Matrix as controlling. This is source/caller evidence only; no tests, browser, runtime or PostgreSQL acceptance was executed. No source, route, BFF, UI, action or permission changed.
+
+## 8. Current-main catalogue route refresh — G249 (2026-12-25)
+
+**Snapshot:** application-source tree at main `46f9df61b44d4b256ac7651a6949423700bba159`; this addendum is documentation-only.
+
+- Current Event Core route blob: `crm-http.mjs` `78342539c6dfb989189b54251260a24f052ea433`; catalogue repository `real-estate-catalog-repository.mjs` `c38551a3b3eca2f28321aec28105c1ce346ba8d3`.
+- Current Local Admin BFF `event-core-auth-proxy.mjs`: `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`; current UI `public/app.js`: `6d307723149e45587b94b9a38478612254d819e3`.
+- Both Event Core and BFF collection-read allowlists accept `limit`, `offset`, `q`, `projectId`, `developerId`, `status`, and `externalAvailability`. The current UI actively sends query, pagination and external-availability filters; `developerId` is accepted at the API boundary even where the current UI does not expose a dedicated filter.
+- Catalogue reads are `agent`/`manager` plus `catalog.read`; create/update are manager-only, require `catalog.manage` and mutation verification; item updates use an optimistic version; no DELETE route is exposed.
+- Property records carry `source_kind`, `source_label`, `source_note`, `availability_checked_at`, and `price_checked_at`. Available status requires a check timestamp; unknown availability and absent price clear stale verification timestamps. The UI explicitly describes availability as an external observation, not a KEY OS reservation.
+- Remaining contract gap: no age/TTL rule converts an old `available` observation into a visibly stale state. The UI renders source/check timestamps and current status but does not calculate staleness from elapsed time. Do not present this as live inventory or reservation confirmation.
+- Test evidence is authored only: Event Core catalogue HTTP/repository/contract tests; Local Admin proxy allowlist, catalogue BFF integration and UI request-sequence tests. The BFF integration test directly exercises developer GET/POST only; it is not full all-kind/property-update coverage. No browser acceptance was run.
+- Source hashes for the key authored tests: `real-estate-catalog-http.test.mjs` `a99553f4d00243f78c10fb8bb06a62b5d30a51ca`; `real-estate-catalog-repository.test.mjs` `83062a04bbb90afe41e41ec001625ee0118a0e68`; `real-estate-catalog-contract.test.mjs` `5964071c23e71b48ae83bacd9dd36fdbda8e0a64`; `event-core-auth-proxy.test.mjs` `11237bca97315dd386e1d9dc2b84a44ff498cd44`; `catalogue-bff-http-integration.test.mjs` `9c9cc1ba914ee269252b4feae928bd08dc862e0b`; `catalog-ui-request-sequence.test.mjs` `6c15589b97314e25edcf2ecc8347227e46a1ee98`.
+
+**Evidence boundary:** static source and test-file inspection only. No tests, Actions, PostgreSQL, browser, provider or deployment operation was run.
