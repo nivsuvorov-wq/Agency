@@ -6645,3 +6645,16 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | Next action | Obtain a complete Node 22 checkout and execute the focused CRM server + Local Admin suites, then perform disposable-PostgreSQL acceptance. Do not merge or deploy before those gates. |
 
 **G277 exit result: HTTP_RUNTIME_WIRING_REVIEWED / INPUT_VALIDATION_CORRECTED / AUDIT_FAIL_CLOSED / 16_TESTS_PENDING_EXECUTION / NO_PR / ACCEPTANCE_PENDING.**
+
+
+## G278 — Owner-approved Development Process 2.0 (2026-12-25)
+
+**Owner decision:** all recommendations in the Development Process 2.0 proposal are approved and binding for subsequent KEY OS work.
+
+**Canonical standard:** `docs/architecture/KEY_OS_DEVELOPMENT_PROCESS_2_0.md`. The lifecycle architecture contract §20 binds this standard to the architecture. Release Control remains the sole authority for product scope, ordered backlog, active workstream and release gates.
+
+**Mandatory operating rules:** one active product workstream; vertical user-visible slices; reuse the current canonical feature branch; no routine repository-wide/branch inventories; no duplicate roadmaps or documents; risk-based non-redundant testing; no accumulation of unexecuted tests without an execution plan; exact-revision test evidence; concise targeted retrieval; update this Release Control only at meaningful milestones. Preserve security, authorization, audit, transactional, migration and release gates.
+
+**Current application:** continue the existing `feat/lead-operational-status-lifecycle` workstream; do not create a replacement branch. Its 16 tests remain `AUTHORED_NOT_RUN`. Do not create a PR during the existing December 2026 PR-creation gate. Next action remains obtaining an executable Node 22 environment and running focused server + Local Admin checks, followed by disposable-PostgreSQL acceptance. No test or acceptance status changed in this documentation amendment.
+
+**G278 exit result: OWNER_APPROVED / DEVELOPMENT_PROCESS_2_0_RECORDED / LIFECYCLE_ARCHITECTURE_BOUND / NO_NEW_BRANCH / NO_PR / TESTS_STILL_NOT_RUN.**
