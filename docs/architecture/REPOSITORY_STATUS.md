@@ -1031,3 +1031,14 @@ No field, route, policy, permission, source, schema, test, database or deploymen
 - In Event Core proxy mode, app.js replaces the page-wrap with the CRM workspace and CSS hides the legacy sidebar/topbar; old Local JSON demo views are not the authenticated CRM UI. Local JSON remains demo-only.
 
 No UI, route, BFF, action, policy, source, test, database or deployment changed. No tests, HTTP, browser, PostgreSQL or runtime acceptance was executed.
+
+
+## G256 — current-main source remediation state (2026-12-25)
+
+This addendum supersedes earlier statements in this status file that logout is not mounted or manager reassignment UI is absent.
+
+- Current-main source now mounts POST `/api/auth/logout` from employee auth runtime through Event Core HTTP and Local Admin BFF. Live-session logout verifies Origin/session-bound CSRF, revokes the current session and clears session plus CSRF cookies. Reload restoration reads a host-only session-bound CSRF bootstrap cookie and calls authenticated `/api/crm/me` before restoring the token in memory.
+- D-05 lead list/detail reads enforce role-specific named actions before repository access. D-06/D-07/A-24 manager reassignment UI uses existing preview/command routes with required reason, explicit recipient per open task, expected versions, idempotency and stale-preview refresh.
+- A-48 catalogue loads capture immutable request inputs and sequence ownership; workspace/search changes invalidate stale requests. The focused test now matches the current loader/renderer.
+- Focused tests are authored but NOT RUN. Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL, runtime, browser, deployment or production acceptance is claimed. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- D-09, D-10, D-11, A-28 and package-lock checksum reconciliation remain outside the authorized source tranche. Employee provisioning/activation remains not mounted/accepted; MFA remains deferred.
