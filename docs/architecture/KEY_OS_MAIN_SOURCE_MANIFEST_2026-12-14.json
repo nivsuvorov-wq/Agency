@@ -155,17 +155,17 @@
           {
             "number": 215,
             "status": "OPEN_DRAFT",
-            "scope": "agent-scoped lead interaction-history API/BFF/UI candidate; 1 ahead / 21 behind / 8 changed paths; GitHub mergeable=false; not integrated or accepted"
+            "scope": "agent-scoped lead interaction-history API/BFF/UI candidate; 1 ahead / 25 behind / 8 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4; GitHub mergeable=false"
           },
           {
             "number": 216,
             "status": "OPEN_DRAFT",
-            "scope": "manager reassignment UI with explicit open-task handoff; 8 ahead / 21 behind / 2 changed paths; GitHub mergeable=false; not integrated or accepted"
+            "scope": "manager reassignment UI with explicit open-task handoff; 8 ahead / 25 behind / 2 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4; GitHub mergeable=false"
           },
           {
             "number": 213,
             "status": "OPEN_DRAFT",
-            "scope": "consolidated AP-01 candidate also carries read-policy changes; 70 ahead / 21 behind / 58 changed paths; GitHub mergeable=false; not integrated"
+            "scope": "consolidated AP-01 candidate also carries read-policy changes; 70 ahead / 25 behind / 58 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4; GitHub mergeable=false"
           },
           {
             "number": 160,
@@ -197,7 +197,7 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "Lead GET handlers still lack the owner-required named-action invocation; #213/#215/#216 are open Draft, diverged and GitHub reports mergeable=false (21 commits behind live main); they share CRM HTTP/UI/BFF surfaces and remain unintegrated; manager reassignment UI and interaction history are not accepted; contact route remains explicitly 404/out of scope; all HTTP/browser acceptance NOT_RUN.",
+        "next_blocker": "Lead GET handlers still lack the owner-required named-action invocation; #213/#215/#216 are open Draft, diverged and GitHub reports mergeable=false at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4 (25 commits behind); they share CRM HTTP/UI/BFF surfaces and remain unintegrated; manager reassignment UI and interaction history are not accepted; contact route remains explicitly 404/out of scope; all HTTP/browser acceptance NOT_RUN.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
@@ -346,7 +346,7 @@
           {
             "number": 213,
             "status": "OPEN_DRAFT",
-            "scope": "consolidated candidate contains schema-aligned property eligibility changes and AP-01 dependencies; 70 ahead / 21 behind / 58 changed paths; mergeable=false; not integrated"
+            "scope": "consolidated candidate contains schema-aligned property eligibility changes and AP-01 dependencies; 70 ahead / 25 behind / 58 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4; mergeable=false; not integrated"
           }
         ],
         "source_paths": [
@@ -462,7 +462,7 @@
           {
             "number": 213,
             "status": "OPEN_DRAFT",
-            "scope": "consolidated AP-01 candidate; 70 ahead / 21 behind / 58 changed paths; mergeable=false; 028/029/030/032/033/035 remain deferred and unregistered"
+            "scope": "consolidated AP-01 candidate; 70 ahead / 25 behind / 58 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4; mergeable=false; 028/029/030/032/033/035 remain deferred and unregistered"
           }
         ],
         "source_paths": [
@@ -477,7 +477,7 @@
         ],
         "acceptance_boundary": "A-42/A-43 test only the fail-closed held-showing dependency; they do not accept calendar/showing functionality.",
         "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "AP-01 remains disabled by default and SQL deferred/unregistered. PR #213 is OPEN/DRAFT, 70 ahead / 21 behind / 58 changed paths vs live main and mergeable=false; it must be reconciled before any merge decision. No calendar/showing feature acceptance.",
+        "next_blocker": "AP-01 remains disabled by default and SQL deferred/unregistered. PR #213 is OPEN/DRAFT, 70 ahead / 25 behind / 58 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4 and mergeable=false; it must be reconciled before any merge decision. No calendar/showing feature acceptance.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
@@ -811,7 +811,7 @@
           {
             "number": 213,
             "status": "OPEN_DRAFT",
-            "scope": "consolidated AP-01 candidate; 70 ahead / 21 behind / 58 changed paths; mergeable=false; attachment schema remains deferred"
+            "scope": "consolidated AP-01 candidate; 70 ahead / 25 behind / 58 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4; mergeable=false; attachment schema remains deferred"
           }
         ],
         "source_paths": [
@@ -826,7 +826,7 @@
         "acceptance_matrix_checks": [],
         "acceptance_boundary": "Outside Gate A acceptance scope; NOT_RUN/NOT_ACCEPTED unless a separate exact-SHA acceptance record is added.",
         "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "User workflow remains unmounted; AP-01 SQL remains deferred/unregistered; PR #213 is open Draft, 70 ahead / 21 behind / 58 changed paths and mergeable=false; storage, retention and scanning security acceptance absent.",
+        "next_blocker": "User workflow remains unmounted; AP-01 SQL remains deferred/unregistered; PR #213 is open Draft, 70 ahead / 25 behind / 58 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4 and mergeable=false; storage, retention and scanning security acceptance absent.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
       }
     },
