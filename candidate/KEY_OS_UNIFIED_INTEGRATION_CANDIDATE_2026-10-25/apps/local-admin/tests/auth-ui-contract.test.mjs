@@ -14,10 +14,17 @@ test('first-slice auth UI is password-only and contains no deferred MFA/TOTP flo
   assert.match(authUi, /result\.status !== 200/);
 });
 
-test('employee credential activation/reset remains unexposed while D-03 lifecycle details are open', () => {
-  assert.doesNotMatch(authUi, /location\.hash|credentialToken|\/api\/auth\/activate|\/api\/auth\/password-reset/i);
-  assert.doesNotMatch(indexHtml, /credentialForm|credentialPasswordConfirm/i);
-  assert.doesNotMatch(authProxy, /\/api\/auth\/activate|\/api\/auth\/password-reset|\/api\/auth\/employees/i);
+test('employee first-login activation is available without persisting the temporary credential or creating a session', () => {
+  assert.match(authUi, /\\/api\\/auth\\/activate/);
+  assert.match(authUi, /async function submitActivation/);
+  assert.match(authUi, /showLogin\\('Пароль установлен'/);
+  assert.doesNotMatch(authUi, /localStorage|sessionStorage|location\\.hash/);
+  assert.match(indexHtml, /id="credentialForm"/);
+  assert.match(indexHtml, /id="activationToken"/);
+  assert.match(indexHtml, /id="newPermanentPassword"/);
+  assert.match(indexHtml, /id="confirmPermanentPassword"/);
+  assert.match(authProxy, /\\/api\\/auth\\/activate/);
+  assert.doesNotMatch(authProxy, /\\/api\\/auth\\/employees/i);
 });
 
 test('manager employee provisioning UI remains unexposed until invitation/bootstrap policy is closed', () => {
