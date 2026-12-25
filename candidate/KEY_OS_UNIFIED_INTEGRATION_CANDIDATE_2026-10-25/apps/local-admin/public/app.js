@@ -622,7 +622,7 @@ function renderRealEstateCatalogWorkspace(){
     '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button></nav>'+
     '<div class="crm-catalog-tabs">'+tabs+'</div>'+
     (state.error?'<div class="crm-error" role="alert">'+esc(state.error)+'</div>':'')+
-    '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>'+esc(CRM_CATALOG_LABELS[kind])+'</h2><span class="crm-muted">'+items.length+'</span></div>'+
+    '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>'+esc(CRM_CATALOG_LABELS[kind])+'</h2><span class="crm-muted">'+countLabel+'</span></div>'+
     '<div class="crm-catalog-toolbar"><input data-catalog-search type="search" value="'+esc(state.query)+'" placeholder="Поиск по каталогу">'+filter+'<button type="button" class="outline-button" data-catalog-refresh>Обновить</button></div>'+
     (state.loading?'<p class="crm-empty">Загрузка…</p>':rows||'<p class="crm-empty">Записей пока нет.</p>')+moreButton+'</section>'+
     '<section class="crm-panel"><h2>'+(selected?esc(label(selected)):'Карточка объекта')+'</h2>'+details+editForm+createForm+'</section></div>'+
