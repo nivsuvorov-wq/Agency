@@ -143,5 +143,5 @@ test('agent and manager lead read projections include the shared optimistic vers
   await repo.listAllLeadsForManager(manager);
   await repo.getLeadForManager(manager, leadId);
   assert.equal(queries.length, 4);
-  assert.ok(queries.every(sql => /l\\.assignment_version/.test(sql)));
+  assert.ok(queries.every(sql => /l\.assignment_version/.test(sql)));
 });
