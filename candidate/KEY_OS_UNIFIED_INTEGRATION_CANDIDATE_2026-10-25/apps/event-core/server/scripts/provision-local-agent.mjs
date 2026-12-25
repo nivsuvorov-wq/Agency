@@ -187,6 +187,9 @@ async function main() {
       idempotencyKey: randomUUID(),
       requestId: randomUUID()
     });
+    if (provisioned.duplicate) {
+      throw new Error('Provisioning returned an existing idempotent result; refusing to activate or deactivate an existing account.');
+    }
     provisionedUserId = provisioned.userId;
 
     const activation = await repository.issueActivationToken({
