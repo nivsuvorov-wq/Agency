@@ -158,4 +158,5 @@ export async function assertLeadStatusPostgresAcceptance({ pool } = {}) {
   assert.equal(auditCount.rows[0].count, 3);
 
   console.log('PASS: PostgreSQL lead status transitions, owner scope, manager-only reopen, concurrent idempotency and audit rollback');
+  return { agent, manager, leadId, suffix };
 }
