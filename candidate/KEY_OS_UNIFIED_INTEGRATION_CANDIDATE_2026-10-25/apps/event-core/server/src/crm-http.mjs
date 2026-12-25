@@ -169,7 +169,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
-        if (principal.role !== 'agent' || !(await authorizeReadAction('lead.read.assigned'))) return fail(403, 'forbidden');
+        if (principal.role !== 'agent' || !(await authorizeReadAction('contact.read.via_assigned_lead'))) return fail(403, 'forbidden');
         if (!contactRepository || typeof contactRepository.getContactForAssignedLead !== 'function') return fail(404, 'not_found');
         const item = await contactRepository.getContactForAssignedLead(principal, contactMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
