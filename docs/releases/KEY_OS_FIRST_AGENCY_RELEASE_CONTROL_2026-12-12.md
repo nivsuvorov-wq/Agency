@@ -7003,3 +7003,23 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` is unchanged.
 
 **G284 exit result: POSTGRES_BROWSER_RELOAD_PERSISTENCE_PASS / AGENT_SESSION_RESTORATION_PASS / ASSIGNED_CONTACT_SCOPE_PASS / TASK_PERSISTENCE_READ_PASS / BROAD_SUITES_STILL_FAILING_VISIBLE / PR219_DRAFT.**
+
+
+### G285 — execute the owner-approved manager reassignment UI contract (2026-12-25)
+
+**Change**
+- The focused `first-agency-ui-contracts` CI job now includes `tests/lead-reassignment-ui-contract.test.mjs`.
+- This test file was already authored for A-24 but had not been part of the focused first-agency CI gate. It checks that reassignment is exposed only for already assigned leads; preview is lead-scoped and discarded when replaced; a reason and explicit active-agent recipient are required for every open task; the submitted command uses the exact previewed lead/task versions and complete task set; and the idempotency key is preserved until input changes.
+- No application runtime code, API contract, migration or dependency changed.
+
+**Exact evidence — run #51844425676, commit `26c736af18194afc7c1024725e5b0930e1315be2`**
+- First-agency CRM UI/BFF contract job: **PASS**, including all five manager reassignment UI contract tests.
+- PostgreSQL assignment repository tests cover atomic lead reassignment, explicit per-task handoff, changed-recipient history, idempotent replay/conflict, authorization/recipient denial rollback, audit rollback, and preview scope. The PostgreSQL acceptance matrix additionally exercises recipient-role and task-status/assignment race cases.
+- Real PostgreSQL/Chromium browser reload acceptance and the other independent first-agency/provisioning/session/Argon2id/PostgreSQL jobs: PASS.
+- Overall workflow: **18/21 jobs PASS**; the three Source integrity matrix jobs fail only in the broad suites. Representative Node 22.23.4 result remains Event Core **745 PASS / 80 FAIL** and Local Admin **97 PASS / 50 FAIL / 2 SKIP**. The failures remain visible; this change does not waive them.
+
+**Disposition**
+- A-24's focused UI source contract is now executed, not merely authored. This is not a full browser-driven reassignment journey and must not be described as one.
+- No test was removed, weakened, quarantined or hidden. PR #219 remains Draft / Open / Unmerged; `main` unchanged.
+
+**G285 exit result: A24_REASSIGNMENT_UI_CONTRACT_PASS / POSTGRES_ASSIGNMENT_HANDOFF_COVERAGE_PRESENT / FULL_BROWSER_REASSIGNMENT_NOT_CLAIMED / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
