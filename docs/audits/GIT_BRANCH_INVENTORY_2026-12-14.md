@@ -872,3 +872,17 @@ Compared indices 60–69 against live main:
 - Employee credential repository and finance repository variants differ slightly from main; current main remains authoritative. Keep donor branches for targeted test review only.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 70–79.
+
+## 13.1G212 — feature/AP-01 donor audit, indices 70–79 (2026-12-25)
+
+Compared indices 70–79 against main; targeted file blobs compared with candidate #213:
+
+- Finance read-model source is blob-identical to main; PR #122 merged.
+- First CRM cycle integration and lead-assignment command branches are isolated PostgreSQL/contact-identity/assignment spikes with workflows; keep dormant.
+- Session-store branch 10/6 is an older auth/session source/SQL/test variant. Unified finance domain 3/3 is older documentation.
+- Manager lead-read scope 51/18 is an older candidate authorization/lead-scope implementation plus session-resolver spike and ZIP/hash artifacts; lead-scope repository differs from #213. Keep as donor only.
+- Append-only migration-runner branch 2/2 is inferior to #213's newer runner/test pair; do not transplant.
+- Shortlist-to-showing PR #186 (85/34) and showing-feedback PR #187 (152/44) are closed/unmerged donor stacks; #213 supersedes them. Showing-feedback repository source itself is blob-identical to #213.
+- AP-01 defer branch is closed PR #204 (224 ahead/58 paths; 1719 behind #213). PR body explicitly says superseded by #213. Preserve canonical deferred layout 028 attachments, 029 calendar, 030 showing integrity, 031 deferred, 032 links, 033 idempotency, 034 unused, 035 feedback. Active manifest remains 001–025; AP-01 SQL stays in `sql/deferred/ap01/`. Do not merge #204 separately.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. #213 remains the selected integrated candidate.
