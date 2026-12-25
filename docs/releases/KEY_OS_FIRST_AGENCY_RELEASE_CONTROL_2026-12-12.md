@@ -5345,3 +5345,29 @@ Compared the remaining `integrate/*`, `integration/*`, `prep/*`, `security/*`, `
 - `source/import-normalized-candidate` (37/204): old normalized candidate import snapshot with legacy workflows, audit/test-output artifacts and ZIP/hash releases. Preserve as provenance only; no bulk restore.
 
 **G217 disposition:** PR #201/#202/#204 are closed, unmerged donor stack superseded by #213. Active migration manifest remains 001–025; AP-01 migrations remain deferred. No source or branch changes. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance.
+### G218 — complete live branch census and reconciliation-candidate tie-break (2026-12-25)
+
+Fetched all three GitHub branch-list pages: **240 refs total including `main` (239 non-main)**. Prefix census:
+
+| Family | Refs |
+|---|---:|
+| `backup/*` | 22 |
+| `spike/*` | 6 |
+| `test/*` | 7 |
+| `nivsuvorov-wq-patch-*` | 4 |
+| `reconcile/*` | 7 |
+| `docs/*` + `feat/*` + `fix/*` | 101 |
+| Remaining prefixes (`architecture`, `audit`, `auth`, `cfo-cockpit`, `chore`, `ci`, `design`, `feature`, `finance`, `infra`, `integrate`, `integration`, `ops`, `prep`, `security`, `source`, `validation`, root `docs-status-refresh`) | 92 |
+| `main` | 1 |
+
+Every non-main ref is now assigned a family-level disposition in G202–G217 or earlier G200–G201 records. No refs were deleted, force-pushed, merged or rebased. Ancestor refs have no unique tree delta; historical candidate/spike/feature refs remain preserved as provenance; current main copies are retained where they are newer.
+
+**Seven reconciliation refs — final exact tie-break against candidate #213 (`41c42ae3`):**
+- `reconcile/ap01-stack-current-main-2026-12-25-g182` is exactly identical to #213 (0 ahead/0 behind/0 changed paths). It is a redundant mirror, not a second candidate.
+- `reconcile/ap01-calendar-showing-current-main-2026-12-25` is 73 ahead/36 behind/58 changed paths vs #213. Its AP-01 deferred SQL 028/029 and attachment/calendar repositories plus CRM HTTP are blob-identical to #213. Its migration runner is older/weaker (does not include #213's explicit preflight-script rejection); its migration-runner test is identical. Its Local Admin UI is older and lacks #213's added matching-score explanation and stronger showing-evidence message. **#213 remains the preferred candidate; do not merge the alternate branch.**
+- Sparse ledger refs remain split inferior variants: `pr180-sparse-migration-ledger` has #213's runner but an older test; `pr180-sparse-ledger-current-main` has #213's test but weaker runner. Keep #213's matched runner/test pair.
+- PR #192 donor remains an 8-path historical Buyer Matching variant; separate PostgreSQL assertion file remains unapproved for activation. PR #209 projection review is closed against actual UI consumers (G201); current projection is retained.
+
+**Fresh PR #213 status after G217 main documentation updates:** still OPEN / DRAFT / UNMERGED / `mergeable=false`. Live compare `main` → candidate: 24 commits ahead, 76 behind, 60 changed paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`. Candidate head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; recorded PR base SHA remains stale. This is not a merge authorization. The 76-commit drift must be reconciled at tree level before any merge decision.
+
+**Boundary remains:** active migration manifest 001–025; AP-01 028/029/030/032/033/035 remain deferred under `sql/deferred/ap01/`; no SQL execution. Tests/Actions/PostgreSQL/runtime/browser/deployment acceptance have not been run in this work pass.
