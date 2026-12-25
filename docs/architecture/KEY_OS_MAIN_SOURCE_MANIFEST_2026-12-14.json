@@ -962,11 +962,9 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Follow docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md §3C. The owner-directed active workstream is the remaining repository-wide file/document/configuration inventory and reconciliation against current main.",
-    "PR #151 Compare API positions 1–717 and all 23 branch-only research documents are reconciled; do not restart or recount this stream.",
-    "All 17 live non-backup unassociated refs (15 divergent and two behind-only) and all 22 backup refs / 21 unique SHAs are reconciled; do not reopen branch review unless live refs change. No branch deletion is authorized.",
-    "Continue the file-level audit of archive/, releases/, spikes/, docs/, .github/ and package/configuration surfaces. Distinguish source presence, runtime wiring, migration registration/application, authored tests and executed acceptance. Update canonical docs only when exact current-main evidence supports the correction.",
-    "No tests, GitHub Actions, package installation, runtime, browser, PostgreSQL, migration execution, S3, ClamAV, production access or deployment without separate owner authorization."
+    "Follow docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md §G250: SYNC-07 synchronization exit review. Release Control is the sole work order.",
+    "Recheck the live main SHA, canonical documents, branch/PR census and unresolved blocker register against the G235 exit criteria. Reconcile stale manifest/inventory pointers; confirm one coherent current-main state and exactly one next product/release decision.",
+    "Do not run tests, GitHub Actions, package installation, runtime, browser, PostgreSQL, migration execution, S3, ClamAV, production access, deployment or destructive cleanup without separate explicit owner authorization."
   ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
