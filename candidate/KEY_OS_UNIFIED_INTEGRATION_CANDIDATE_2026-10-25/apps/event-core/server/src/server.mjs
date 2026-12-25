@@ -34,6 +34,7 @@ const server = createKeyHttpServer({
   maxAudioBytes: VOICE_TRANSCRIPTION_MAX_BYTES,
   internalApiToken: process.env.INTERNAL_API_TOKEN,
   employeeLoginHandler: authRuntime.handleLoginRequest,
+  employeeLogoutHandler: authRuntime.handleLogoutRequest,
   employeeMfaHandler: authRuntime.handleMfaRequest,
   crmHandler: crmRuntime.handleCrmRequest,
   loginMaxBodyBytes: authConfig.maxLoginBodyBytes,
