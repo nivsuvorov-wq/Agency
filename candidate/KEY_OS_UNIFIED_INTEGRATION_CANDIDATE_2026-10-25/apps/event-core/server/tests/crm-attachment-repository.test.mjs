@@ -121,7 +121,7 @@ test('agent property attachments require a property on the agent active shortlis
  const scopeSql=assigned.calls.find(call=>call.sql.includes('FROM key_properties p WHERE p.id=$1::uuid')).sql;
  assert.match(scopeSql,/FROM key_buyer_requirements br/);
  assert.match(scopeSql,/JOIN key_buyer_shortlist_items si ON si.requirement_id=br.id/);
- assert.match(scopeSql,/si\.status IN \\(\x27proposed\x27,\x27presented\x27,\x27interested\x27\\)/);
+ assert.ok(scopeSql.includes("si.status IN ('proposed','presented','interested')"));
  assert.match(scopeSql,/l\.responsible_user_id=\$2::uuid/);
  assert.match(scopeSql,/key_calendar_event_properties/);
  const outside=fixture('agent',userId,otherPropertyId,'shortlist');
