@@ -83,7 +83,6 @@ try {
 
   const managerId = randomUUID();
   const managerPassword = 'ManagerPassphrase!2026';
-  const successPassword = 'AgentPassphrase!2026';
   const failurePassword = 'AnotherAgentPassphrase!2026';
   await client.query(
     'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
