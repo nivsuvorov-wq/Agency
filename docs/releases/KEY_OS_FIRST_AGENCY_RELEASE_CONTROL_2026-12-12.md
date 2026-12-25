@@ -6442,3 +6442,29 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - No tests, GitHub Actions, PostgreSQL, migrations, runtime, browser or deployment were executed. Any behavior remains TEST_REQUIRED until actual execution evidence is recorded against an exact SHA.
 
 **G264 exit result: USERNAME_LOGIN_CONFIRMED_IN_MAIN / IDENTITY_BLOCKER_CLOSED / PR218_TECHNICAL_REVIEW_REMAINS.**
+
+
+### G265 — PR #218 technical reconciliation: keep isolated, do not port yet (2026-12-25)
+
+**Review base and scope**
+- Reviewed PR #218 head `54ba391753cb38a9afc2cc13604069f20a11ff1f` against current main before this entry `fef0a48a98cb8a0d6ece8e8ffcec31c5f0e28fd6`. Comparison: diverged, 13 commits ahead / 12 behind; mergeability reported false. PR remains OPEN / DRAFT / UNMERGED.
+- Six changed paths: package script, 233-line local provisioning CLI, credential repository, its tests, lifecycle tests, and PostgreSQL acceptance fixture. The acceptance fixture also contains unrelated CRM assertion edits and adds migrations 021–025; these are outside agent provisioning scope and must not ride along with this feature.
+
+**Compatibility findings**
+- Main already contains the required schema migration 014, Argon2id adapter, employee credential lifecycle repository/runtime, and username-based login reader/service. No new schema migration is required by the local CLI itself.
+- The repository change in PR #218 passes the target role into password-policy context and rechecks role consistency under row lock. This is a coherent, security-relevant compatibility change: the CLI's password policy requires role=agent. Existing main repository currently supplies purpose only, so the CLI would reject every password if used without this repository change.
+- Provisioning inserts a `key_users` row with role=agent and active=true, plus an unactivated credential row with null password hash; the one-time token is then issued and consumed to set the initial Argon2id password. Login remains unavailable until activation succeeds. On caught post-provisioning failures, CLI attempts deactivation; if cleanup fails, it emits a warning for manual review.
+- Manager authentication is performed by direct username lookup and Argon2id verification. Authorization for provisioning/token/deactivation is constrained to active manager/admin actor and agent target by repository locks plus injected policy functions. DB URL is constrained to loopback PostgreSQL and CLI refuses production mode.
+
+**Blocking issues before source port**
+1. The CLI's inline password policy checks length >=12 and only seven hard-coded common strings. Main's shared `createEmployeePasswordPolicy` contract requires a fail-closed `isCommonOrCompromised` checker. The CLI bypasses that shared policy and provides no credible compromised-password check. It must use the shared policy abstraction with an explicitly chosen local checker or the feature must document and approve a narrower MVP password policy; do not silently equate a seven-item list with compromised-password screening.
+2. PR #218 is not a clean feature diff: PostgreSQL acceptance changes include unrelated CRM integrity/reassignment assertions and migration additions 021–025. Those changes must be split out or excluded from the provisioning change.
+3. The branch is 12 commits behind main and diverged; GitHub reports mergeability false. Reconcile onto current main before considering any merge. Do not merge the branch wholesale.
+4. Runtime acceptance is absent. In particular, test the exact CLI against a disposable migrated database: manager rejection/acceptance, duplicate username, successful agent login, token one-time semantics, rollback/cleanup after token issue and activation failures, and audit attribution. All remain TEST_REQUIRED.
+
+**Disposition / next work**
+- Keep PR #218 OPEN / DRAFT. Do not merge, cherry-pick or copy files to main in its current form.
+- Prepare a clean, narrowly scoped provisioning change: retain the role-aware repository policy-context adjustment and focused tests; retain the local-only CLI/package script only after resolving the shared password-policy contract; remove unrelated PostgreSQL acceptance fixture edits from this feature.
+- No source files, PR state, branch or database changed in this review. No tests, Actions, PostgreSQL, migrations, runtime or deployment were executed. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G265 exit result: TECHNICAL_REVIEW_COMPLETE / PR218_REBASE_AND_SPLIT_REQUIRED / PASSWORD_POLICY_GAP / TEST_REQUIRED.**
