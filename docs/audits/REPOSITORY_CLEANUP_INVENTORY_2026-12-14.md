@@ -10813,3 +10813,26 @@ Release Control §G195 is authoritative.
 - No branch refs were deleted, rebased, force-pushed or merged in this pass. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment executed.
 
 Disposition: KEEP #44/#51/#52 as provenance; MERGE none; DELETE none; POSTPONE donor-only #52 workflow pending separate CI decision. Continue BRANCH-SYNC-06 with the next unreviewed closed-unmerged PR family.
+
+
+## 13.1G211 — BRANCH-SYNC-07: feature branch family, indices 60–69 (2026-12-25)
+
+Live comparison:
+- Main SHA: `b012678e6e5915c04454c03874f1bbe22b929f61`.
+- PR #213 head: `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; open Draft; mergeable=false.
+- Compare: 24 ahead / 53 behind / 60 changed paths; diverged. Keep Draft; no merge or branch-ref mutation.
+
+| Branch | Exact finding | Disposition |
+|---|---|---|
+| `feat/calendar-showing-runtime-http` | Older calendar/showing implementation and 028/030/032/033 SQL; superseded by attachment-first #213. | KEEP provenance; no port; no SQL activation. |
+| `feat/held-showing-feedback-command` | Earlier held-showing implementation/tests; superseded by #213's consolidated workflow and safeguards. | KEEP provenance; no independent merge. |
+| `feat/key-os-contact-identity-preflight` | Legacy preflight source and workflow are byte-identical to main; no unique source delta. | KEEP provenance. |
+| `feat/key-os-contact-identity-preflight-rebased` | Source/workflow identical; donor test is older/smaller than main (3,123 vs 3,685 bytes). | KEEP provenance; no test transplant. |
+| `feat/key-os-contact-identity-review-spike` | Isolated review-table prototype with separate migration 001 and workflow; not the current fail-closed identity contract. | KEEP isolated; POSTPONE; do not activate SQL/workflow. |
+| `feat/key-os-deal-command-repository` | Deal repository blob identical to main (SHA `42562c376bb1981f521d05b12a2bab4340d4222a`). | KEEP provenance; no port. |
+| `feat/key-os-deal-entity-migration-011` | Migration 011 blob identical to main (SHA `8271dd030ae3be4aa3e98e179db6f6474349e778`). | KEEP provenance; no re-registration. |
+| `feat/key-os-employee-credentials` | Migration 014 identical to main; donor credential repository is older and has narrower PHC parsing/role support. | KEEP provenance; no port. |
+| `feat/key-os-finance-commands` | Donor finance repository is older than main (21,403 vs 21,423 bytes). | KEEP provenance; no port. |
+| `feat/key-os-finance-core-migration-012` | Migration 012 blob identical to main (SHA `1c3f1400d9488fed445618213757f66e0c39b6b2`). | KEEP provenance; no re-registration. |
+
+No branches deleted, rebased, force-pushed or merged. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed. Next: indices 70–79 of the 101-ref docs/feat/fix family.
