@@ -7626,3 +7626,32 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` remains unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G306 exit result: ACTIVE_SLICE_FAILURE_IDENTIFIERS_RECONCILED / NO_NEW_ACTIVE_LEAD_TASK_REGRESSION_FOUND / BROAD_MATRIX_STILL_RED / D03_OWNER_DECISION_BLOCKS_PUBLIC_CREDENTIAL_DELIVERY / PR219_DRAFT.**
+
+
+### G307 — exact-SHA CI rerun and confirmation of remaining broad-suite failures (2026-12-26)
+
+**Run identity**
+- PR #219 head verified as `1e6bfc3207cb2eb02bfe50d6c36cab8ab47d6e98`; PR remains OPEN / DRAFT / UNMERGED, base `main` at `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Pull-request workflow run #51851876423 tested this exact head. Separate Local Admin authentication UI run #51851876429 also tested the PR head.
+- Both workflows completed with FAILURE because their broad Local Admin/Event Core test steps failed; setup, checkout, Node installation, source archive integrity/reproducibility and Event Core build steps completed successfully.
+
+**Exact results and passing gates**
+- Node 22.23.4, 24 and 26 broad source-integrity/unit/build jobs all failed in Event Core server unit/contract tests and Local Admin unit/contract tests.
+- Node 22 detailed totals: Event Core 834 tests / 753 pass / 81 fail; Local Admin 150 tests / 98 pass / 50 fail / 2 existing skips. The separate Local Admin authentication UI workflow reproduces the same 50 Local Admin failures.
+- Agent provisioning focused tests passed on Node 22.23.4, 24 and 26.
+- Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26; Local Admin PostgreSQL 16 acceptance passed on all three.
+- First-agency CRM UI/BFF contract acceptance, first-agency Chromium acceptance, employee credential lifecycle + PostgreSQL browser acceptance, opaque-session resolver tests and native Argon2id runtime checks passed.
+
+**Failure classification from the downloaded logs**
+- Local Admin failures are source-contract assertions for older workspace features and state not present in the compact first-agency `public/app.js`: finance overview/movement/account state and writes, marketing campaign association, deal/document and attachment workspaces, generic object/page-layout/widget loaders, saved views, showing editor, and older route/bootstrap lifecycle helpers.
+- Event Core failures include widget/KPI aggregation, workflow compiler and Outbox dispatch contracts, booking-agent commission/document history, document lifecycle and attachment behavior, object capability/custom-field/page-layout contracts, lead timeline showing labels, pipeline matcher validation, and finance statement/import contracts. These map to subsystems not composed into the first-agency runtime per G296/G302.
+- Active first-agency lead/task/agent authorization, assignment, interaction/task persistence and pagination remain covered by separate passing focused and real PostgreSQL/Chromium acceptance. G306 already reconciles the remaining lead-related candidate failures against the actual routes and runtime; this run supplies no contrary evidence of a new active-slice regression.
+- This is not a blanket claim that all broad-suite failures are harmless, and it does not make the broad matrix green.
+
+**Disposition**
+- No application code, route, permission, migration, test or dependency was changed in this entry. No test was removed, skipped, weakened or quarantined.
+- Keep the broad matrix visibly red; do not restore deferred legacy surfaces solely to satisfy stale source assertions. Continue with active MVP work while preserving these failures as a diagnostic backlog.
+- D-03 remains an owner decision. No public activation/reset/provisioning routes are authorized by this CI result.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G307 exit result: EXACT_HEAD_CI_RECONFIRMED / 81_EVENT_CORE_AND_50_LOCAL_ADMIN_BROAD_FAILURES / FOCUSED_PROVISIONING_POSTGRES_BROWSER_GATES_PASS / NO_NEW_ACTIVE_SLICE_REGRESSION_IDENTIFIED / NO_TESTS_WEAKENED / PR219_DRAFT.**
