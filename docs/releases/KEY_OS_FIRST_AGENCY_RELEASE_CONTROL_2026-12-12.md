@@ -6627,3 +6627,33 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production database, deployment, live staff account or real client data used.
 
 **G270 exit result: FIRST_AGENCY_CHROMIUM_UI_BFF_PASS / TEN_AGENT_CREDENTIAL_POSTGRES16_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_50_FAILING / FULL_LOCAL_ADMIN_ACCEPTANCE_PENDING / PR219_DRAFT.**
+
+
+### G271 — PostgreSQL-backed Chromium first-agency acceptance (2026-12-25)
+
+**Exact source and execution**
+- PR #219, branch `feat/agent-provisioning-clean-main`; exact tested head `40dcc88bd230906b644ec491f075c21e975eaeb8`.
+- Actions run #51837945952: https://github.com/nivsuvorov-wq/Agency/actions/runs/51837945952
+- The employee credential acceptance now installs the pinned Playwright 1.66.1 runtime in CI, starts the actual Event Core HTTP server against the job's isolated PostgreSQL 16 schema, starts the actual Local Admin BFF, and runs Chromium against the served application. No mock upstream is used in this PostgreSQL browser path.
+
+**Verified in one isolated PostgreSQL schema**
+- Manager and ten synthetic agents provisioned/activated; credential lifecycle, immutable usernames, one-time activation/reset tokens, hash-only tokens, session revocation and offboarding: PASS.
+- Manager authenticates through the actual Event Core HTTP login/session/CSRF path.
+- Manager sees an unassigned synthetic lead without customer phone/email, assigns it to active agent `agent.02` through the browser and BFF.
+- Agent `agent.02` authenticates in a separate browser context, sees only the assigned lead and its customer contact details, and has no manager assignment controls.
+- Agent records an interaction through the browser; Event Core persists it and the follow-up task in PostgreSQL; the task appears after the UI reload.
+- Existing direct PostgreSQL acceptance also confirms ten active agent accounts, Argon2id hashes, manager authorization, lead-scope isolation, interaction/task transaction and audit, fail-closed HIBP handling, and secret non-disclosure.
+- Browser journey reports no uncaught JavaScript errors.
+
+**Run disposition**
+- Employee credential lifecycle + PostgreSQL browser acceptance: PASS.
+- Fixture-backed Chromium acceptance: PASS.
+- Focused provisioning Node 22.23.4 / 24 / 26 matrix: PASS.
+- Native Argon2id Node 22.23.4 / 24 / 26: PASS.
+- Opaque session resolver unit/PostgreSQL matrix: PASS.
+- Event Core PostgreSQL 16 acceptance Node 22.23.4 / 24 / 26: PASS.
+- First-agency UI/BFF contract acceptance: PASS.
+- Aggregate workflow remains FAILURE only because broad Source integrity and Local Admin PostgreSQL jobs still report the unrelated-to-this-vertical-slice Local Admin test failures (97 pass / 50 fail / 2 skipped). Those tests remain enabled and are not waived; full Local Admin acceptance remains pending.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. The PostgreSQL schema is disposable and dropped by the acceptance script. No production database, deployment, live staff account or client data used.
+
+**G271 exit result: TEN_AGENT_CREDENTIAL_POSTGRES16_PASS / REAL_EVENT_CORE_HTTP_PASS / LOCAL_ADMIN_BFF_CHROMIUM_POSTGRES16_PASS / AGENT_ASSIGNMENT_AND_INTERACTION_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BROAD_SUITE_50_FAILING / PR219_DRAFT.**
