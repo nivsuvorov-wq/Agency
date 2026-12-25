@@ -135,7 +135,8 @@ export function createLeadStatusRepository(pool, { authorize } = {}) {
             command.requestId
           ]
         );
-        result.auditEventId = audit.rows[0]?.id ?? null;
+        if (!audit.rows[0]?.id) throw new Error('lead_status_audit_insert_failed');
+        result.auditEventId = audit.rows[0].id;
         await client.query('COMMIT');
         return result;
       } catch (error) {
