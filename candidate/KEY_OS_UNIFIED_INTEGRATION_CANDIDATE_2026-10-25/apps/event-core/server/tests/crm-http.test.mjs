@@ -49,7 +49,7 @@ function harness(overrides = {}) {
     async record(p, lead, event, property, body) { feedbackCalls.push(['record', p.userId, lead, event, property, body]); return { id: 'feedback-1', duplicate: body.idempotencyKey === 'feedback-replay' }; },
     ...overrides.showingFeedbackRepository
   };
-  return { calls, crmCalls, calendarCalls, feedbackCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, calendarEventRepository, showingFeedbackRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: overrides.authorizeAction === undefined ? (async (p, action) => (p.role === 'agent' && ['lead.read.assigned','contact.read.via_assigned_lead','calendar.read','calendar.event.create','calendar.event.update','calendar.event.attendance','calendar.event.respond'].includes(action)) || (p.role === 'manager' && ['lead.read.agency','calendar.read','calendar.event.create','calendar.event.update','calendar.event.attendance','calendar.event.respond'].includes(action))) : overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, calendarCalls, feedbackCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, calendarEventRepository, showingFeedbackRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: overrides.authorizeAction === undefined ? (async (p, action) => (p.role === 'agent' && ['lead.read.assigned','contact.read.via_assigned_lead','task.read.visible','calendar.read','calendar.event.create','calendar.event.update','calendar.event.attendance','calendar.event.respond'].includes(action)) || (p.role === 'manager' && ['lead.read.agency','calendar.read','calendar.event.create','calendar.event.update','calendar.event.attendance','calendar.event.respond'].includes(action))) : overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -77,6 +77,45 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
     assert.equal(calls.at(-1)[0], expected);
     assert.equal(calls.at(-1)[1], agentId);
   }
+});
+
+test('task list/detail reads require task.read.visible before repository access', async () => {
+  const agentActions = [];
+  const agent = harness({
+    authorizeAction: async (p, action) => { agentActions.push([p.role, action]); return action === 'task.read.visible'; }
+  });
+  for (const url of ['/api/crm/tasks?limit=20', '/api/crm/tasks/' + taskId]) {
+    assert.equal((await agent.handler({ method: 'GET', url })).status, 200);
+  }
+  assert.deepEqual(agentActions, [
+    ['agent', 'task.read.visible'],
+    ['agent', 'task.read.visible']
+  ]);
+
+  const denied = harness({
+    authorizeAction: async () => false,
+    taskRepository: {
+      async listAssignedTasks() { throw new Error('denied_task_list_reached_repository'); },
+      async getAssignedTask() { throw new Error('denied_task_detail_reached_repository'); }
+    }
+  });
+  for (const url of ['/api/crm/tasks?limit=20', '/api/crm/tasks/' + taskId]) {
+    assert.equal((await denied.handler({ method: 'GET', url })).status, 403);
+  }
+  assert.equal(denied.calls.length, 0);
+
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    taskRepository: {
+      async listAssignedTasks() { throw new Error('manager_task_list_reached_repository'); },
+      async getAssignedTask() { throw new Error('manager_task_detail_reached_repository'); }
+    }
+  });
+  for (const url of ['/api/crm/tasks?limit=20', '/api/crm/tasks/' + taskId]) {
+    assert.equal((await manager.handler({ method: 'GET', url })).status, 403);
+  }
+  assert.equal(manager.calls.length, 0);
 });
 
 test('all lead-scoped read routes require the role-specific named action before repository access', async () => {
