@@ -30,7 +30,7 @@ test('lead status controls expose only the approved operational transitions', ()
 
 test('workspace renders status controls for the selected lead without optimistic status writes', () => {
   const renderer = sourceBetween('function renderCrmWorkspace() {', 'const CRM_CATALOG_LABELS');
-  assert.match(renderer, /if (selected) detail += renderLeadStatusPanel(selected)/);
+  assert.match(renderer, /if \(selected\) detail \+= renderLeadStatusPanel\(selected\)/);
   assert.match(renderer, /selected.assignment_version/);
   assert.doesNotMatch(renderer, /selected.status\s*=/);
 });
@@ -45,5 +45,5 @@ test('status form submits the expected version, fresh idempotency key and reason
   assert.match(handler, /requestId: crypto\.randomUUID\(\)/);
   assert.match(handler, /reason/);
   assert.match(handler, /await loadCrmWorkspace\(\)/);
-  assert.doesNotMatch(handler, /lead\.status\s*=/);
+  assert.doesNotMatch(handler, /lead\.status\s*=(?!=)/);
 });
