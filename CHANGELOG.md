@@ -98,3 +98,11 @@ The following entries preserve the original change notes. They describe earlier 
 - Reconciled the Gate A matrix, Implementation Catalog and Release Control with the exact source/test evidence. The catalogue UI request-sequence test remains mismatched with the current renderer and stale-response ownership is still an open UI defect.
 - Refreshed the 243-ref / 206-PR census and current open-PR comparisons. All three open candidates remain Draft, diverged and unmerged. No branches or PRs were deleted, rebased or merged.
 - No tests, Actions, PostgreSQL, migrations, runtime, browser or deployment acceptance were run. Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.
+
+## 2026-12-25 — G256 bounded source remediation
+
+- Wired Event Core logout through the canonical auth runtime and Local Admin BFF. Added a host-only, session-bound CSRF bootstrap cookie so the UI can safely restore the request token after reload only after `/api/crm/me` confirms the server-side session. Logout revokes the current session and clears both cookies.
+- Ported the manager lead-reassignment UI from PR #216 into main without merging the PR. The flow requires a reason and explicit recipient for each open task, carries expected versions/idempotency and refreshes on stale conflicts.
+- Added catalogue request-sequence ownership and invalidation; replaced the stale catalogue UI test with source-aligned assertions. Strengthened D-05 tests to assert named-action authorization occurs before lead repository access.
+- Updated Release Control, Implementation Catalog, Acceptance Matrix, branch/cleanup inventories and source evidence to G256. PR #216 remains Draft as donor provenance; no PR or branch was merged or deleted.
+- Focused tests are authored but NOT RUN. Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL execution, migrations, runtime, browser, deployment or production data were used. D-09/D-10/D-11/A-28 and package-lock checksum reconciliation remain outside scope.
