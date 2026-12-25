@@ -6500,3 +6500,34 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G266 exit result: AGENT_PROVISIONING_FOCUSED_NODE_MATRIX_PASS / ISOLATED_POSTGRES16_CREDENTIAL_LIFECYCLE_PASS / BROAD_CRM_ACCEPTANCE_BLOCKED / PR219_DRAFT.**
+
+
+
+### G267 — ten-agent CLI pseudo-terminal acceptance and Event Core PostgreSQL recovery (2026-12-25)
+
+**Review base and exact source**
+- Workstream: PR #219, `feat/agent-provisioning-clean-main`; exact tested head `95bffc919c906be721d155021aa9d515c001a29c`.
+- PR #219 remains OPEN / DRAFT / UNMERGED. No merge or write to `main`.
+- The local manager CLI now uses one raw-TTY line reader for hidden passwords and the visible final confirmation. The listener is attached before the prompt is written; this avoids switching from paused raw-mode stdin to a second readline interface.
+- The acceptance harness now drives the CLI through a real pseudo-terminal, waits for each prompt before sending input, and keeps password/token non-disclosure assertions enabled. Its mocked HIBP range response is syntactically valid and cannot match the test passwords.
+
+**Executed evidence — GitHub Actions run #51831803965**
+- Run: https://github.com/nivsuvorov-wq/Agency/actions/runs/51831803965
+- Agent provisioning focused tests and CLI syntax checks: PASS on Node 22.23.4, 24 and 26.
+- Native Argon2id runtime acceptance: PASS on Node 22.23.4, 24 and 26.
+- Opaque session resolver unit and PostgreSQL 16 tests: PASS on Node 22.23.4, 24 and 26.
+- Dedicated isolated PostgreSQL 16 employee credential lifecycle acceptance: PASS. The manager CLI rejected incorrect manager credentials, provisioned and activated ten synthetic agent accounts, verified their active `agent` role and Argon2id password hashes, exercised fail-closed HIBP rejection and cleanup, and verified that passwords and one-time tokens were not disclosed in output or audit state. The uniquely named disposable schema is removed in `finally`.
+- Full Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26. The acceptance assertion now counts audit rows attached to the original interaction/task pair rather than an intentionally seeded unrelated event sharing the request ID. The reassignment race assertion normalizes PostgreSQL's bigint version value before comparing it with the numeric fixture expectation.
+
+**Remaining aggregate CI failures — not waived**
+- The overall workflow remains FAILURE because Local Admin unit/contract tests report 85 passed, 60 failed and 2 skipped. The failures include existing UI request-sequencing, CRM tab/navigation, finance and document-workspace contracts; they are outside the provisioning change and must not be hidden or broadly rewritten as part of this workstream.
+- Local Admin PostgreSQL acceptance jobs also remain failing on all three Node versions. Their failures must be triaged against the actual 10-agent MVP surface before they are classified as release blockers or unrelated baseline debt.
+- Event Core PostgreSQL acceptance and focused provisioning acceptance are no longer blocked by the earlier audit-count/type assertions or the CLI pseudo-terminal timeout.
+
+**Disposition / next work**
+- Provisioning status: `TEN_SYNTHETIC_AGENTS_CLI_PTY_ACCEPTANCE_PASS`; focused Node matrix, native Argon2id and isolated PostgreSQL 16 credential lifecycle are PASS.
+- This is automated acceptance against a disposable test schema, not the creation or onboarding of real staff accounts. No production database, deployment, browser session or live operator onboarding was used.
+- Keep PR #219 Draft. Do not merge or deploy. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Next: verify that accounts created by this exact provisioning path authenticate through the existing employee login/session runtime, then validate the manager-assignment → agent lead access → interaction/follow-up task vertical slice. Keep Local Admin baseline failures separately classified and fix only those proven to block that MVP journey.
+
+**G267 exit result: TEN_AGENT_CLI_PTY_ACCEPTANCE_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_BLOCKED / PR219_DRAFT.**
