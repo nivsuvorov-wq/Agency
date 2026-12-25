@@ -88,7 +88,7 @@
 
 Основные модули: `employee-login-runtime.mjs`, `employee-login-service.mjs`, `employee-credential-runtime.mjs`, `auth-session-store.mjs`, `authz.mjs`, `employee-login-http.mjs`, `employee-logout-http.mjs`, `login-rate-limiter.mjs`, password/Argon2id и mutation-integrity modules.
 
-`server.mjs` создаёт один PostgreSQL pool, поднимает employee login runtime и передаёт login/MFA handlers в HTTP server. Владелец отложил MFA для всех ролей первого среза: наличие MFA modules не означает, что MFA является обязательным gate. Runtime/browser/security acceptance не выполнен.
+`server.mjs` создаёт один PostgreSQL pool, поднимает employee login runtime и передаёт login/MFA/logout handlers в HTTP server. `http-server.mjs` dispatches `POST /api/auth/logout`; Local Admin BFF allowlists login/logout; `auth-ui.js` exposes sign-out and restores a live session after reload by reading the host-only `__Host-key_os_csrf` cookie and calling authenticated `GET /api/crm/me`. Login issues and logout clears the CSRF cookie; the opaque session cookie remains HttpOnly. MFA is deferred. Credential provisioning/activation/reset remains unmounted. Tests are authored, NOT_RUN; runtime/browser/security acceptance не выполнен.
 
 ### 4.2 CRM foundation: leads, contacts, tasks, interactions, assignment
 
@@ -221,8 +221,8 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 | Capability ID | Рабочий участок | Текущее состояние в main | Gate A checks | PR / provenance | Главный блокер / следующий gate |
 |---|---|---|---|---|---|
-| auth_sessions | Employee login/session | Source mounted; runtime acceptance отсутствует | A-05–A-13, A-44, A-49 — NOT RUN | Отдельный текущий PR не зарегистрирован; source baseline | Exact-SHA runtime, DB, browser и security acceptance; Actions/tests owner-locked |
-| crm_leads_tasks_assignment_interactions | CRM leads/tasks/assignment/interactions | Source mounted / partial; contacts repository composed, но `GET /api/crm/contacts` отвечает 404 | A-14–A-18, A-23–A-27, A-45, A-47 — NOT RUN | #209 CLOSED/UNMERGED donor; #215 OPEN/DRAFT interaction-history vertical slice; #216 OPEN/DRAFT reassignment UI; #213 OPEN/DRAFT also carries read-policy changes | HTTP/browser acceptance; lead-read named-action handler gap remains; interaction-history and reassignment candidates overlap current UI/BFF surfaces and are not integrated; contact workspace/API remains out of scope/404 |
+| auth_sessions | Employee login/session | Login/logout/session-restore source wired across Event Core, BFF and browser UI; credential lifecycle incomplete; runtime acceptance absent | A-05–A-13, A-44, A-49 — NOT RUN | G256 source/test linkage; no current auth PR | Credential provisioning/activation/reset and relay; exact-SHA HTTP/browser/PostgreSQL/security acceptance; Actions/tests separately authorized |
+| crm_leads_tasks_assignment_interactions | CRM leads/tasks/assignment/interactions | D-05 lead-read action and manager reassignment UI source-present; contacts repository composed, but `GET /api/crm/contacts` remains 404 | A-14–A-18, A-23–A-27, A-45, A-47 — NOT RUN | #209 CLOSED/UNMERGED donor; #215 OPEN/DRAFT interaction-history vertical slice; #216 OPEN/DRAFT superseded reassignment donor; #213 OPEN/DRAFT includes redundant D-05 hunk | Exact-SHA HTTP/browser acceptance; D-09 history remains deferred; legacy lead-list test markers are stale; contact workspace/API remains out of scope/404 |
 | buyer_purchase_manual_intake | Buyer purchase manual intake | Source mounted / partial; provider E2E не принят | A-19–A-22, A-28, A-45 — NOT RUN | Отдельный текущий PR не зарегистрирован; source baseline | Provider/webhook ingress и duplicate-delivery E2E не приняты |
 | developer_project_property_catalogue | Developer catalogue | Event Core mounted; Local Admin BFF route wired; acceptance pending | A-29–A-34 — NOT RUN | #175 MERGED — BFF catalogue route; runtime/browser acceptance не следует из merge | Catalogue provenance, staleness и role-scope acceptance |
 | buyer_requirements_matching | Buyer matching | PR #178 merged: runtime/HTTP/BFF/UI source wired; migrations 024–025 registered, not applied; acceptance pending; current-main p.status vs migration-023 external_availability mismatch blocks clean-DB PostgreSQL acceptance | A-35–A-43, A-46, A-48 — NOT RUN | #178 MERGED; #192/#209 CLOSED/UNMERGED donors; #213 OPEN/DRAFT candidate contains schema-aligned inventory eligibility changes, not integrated | D-11 property-state decision is OPEN; resolve schema/repository/fixture mismatch before PostgreSQL acceptance; SQL/JS parity and browser acceptance remain NOT RUN; held-showing positive path depends on deferred calendar |
@@ -331,12 +331,16 @@ PR #160 (336 commits / 87 changed paths) and PR #168 (43 commits / 14 changed pa
 The repository inventory snapshot at `c151e9a8661bbc8a24cd621efba2b1a18184443f` contains 918 tracked files: 559 under candidate/, 465 Event Core files, 74 Local Admin files, 130 Event Core server source modules, 147 Event Core server test files, 100 Event Core SQL-directory files, 253 docs files, 29 archive files and 36 spike files. The recursive tree was complete (`truncated=false`). Main has advanced documentation-only commits since this inventory snapshot; the application-source baseline and these source-category counts remain unchanged. The machine-readable Source Manifest records the same counts and snapshot.
 
 
-### Employee-auth runtime status correction — 2026-12-24
+### Historical employee-auth runtime status — 2026-12-24 (superseded by G256)
+
+This section is a historical snapshot of the pre-G256 source wiring and must not be used as the current status; see §6E G256.
 
 The current Event Core `server.mjs` composes `createEmployeeLoginRuntime()` from required `first-slice-runtime-config` and mounts `employeeLoginHandler`, `employeeMfaHandler` and the CRM handler through `createKeyHttpServer()`. Password login and CRM are source-mounted. MFA is deferred for every role by the owner decision; `/api/auth/mfa/*` returns `404 mfa_deferred`. The `.env.example` values are local placeholders, not approved production parameters/secrets. No tests or runtime acceptance were run.
 
 
-### Employee-auth lifecycle wiring correction — 2026-12-24
+### Historical employee-auth lifecycle wiring — 2026-12-24 (superseded by G256)
+
+This section is a historical snapshot of the pre-G256 source wiring and must not be used as the current status; see §6E G256.
 
 The module list above is a source inventory, not proof that every module is composed. Current-main inspection confirms:
 
@@ -570,7 +574,9 @@ Shared candidate failures:
 
 Gate A matrix remains NOT RUN on main. Candidate CI evidence is recorded separately from main acceptance. Buyer Matching still has its independent D-11 property-state schema blocker; its candidate PostgreSQL run fails earlier at manual-lead fixture setup and does not reach Buyer Matching assertions.
 
-### G249–G252 acceptance supplement — catalogue and Local Admin (2026-12-25)
+### Historical G249–G252 acceptance supplement — catalogue and Local Admin (superseded by G256)
+
+This section is a historical snapshot of the pre-G256 source wiring and must not be used as the current status; see §6E G256.
 
 The developer/project/property catalogue is source-wired through Event Core HTTP, Local Admin BFF and UI, but remains **NOT ACCEPTED**. Exact evidence and SHA references are in Release Control §§G249/G251 and Acceptance Matrix §12/§6C/§G252. All affected Gate A rows remain NOT RUN.
 
