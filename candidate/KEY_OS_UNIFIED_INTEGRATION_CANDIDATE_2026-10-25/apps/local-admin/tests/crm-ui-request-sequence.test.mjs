@@ -204,14 +204,14 @@ test('saved lead-view refresh ignores stale user-context responses and loading c
 
 test('leaving the lead view invalidates its in-flight timeline request', () => {
   const start = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection)');
-  const end = appSource.indexOf('\\nasync function loadRealEstateCatalog', start);
+  const end = appSource.indexOf('\nasync function loadRealEstateCatalog', start);
   const invalidation = appSource.slice(start, end);
-  assert.match(invalidation, /catalog\\.requestSequence \\+= 1/);
-  assert.match(invalidation, /nextSection !== 'leads'[\\s\\S]*?crmState\\.timeline\\.requestSequence \\+= 1;[\\s\\S]*?crmState\\.timeline\\.loading = false/);
+  assert.match(invalidation, /catalog\.requestSequence \+= 1/);
+  assert.match(invalidation, /nextSection !== 'leads'[\s\S]*?crmState\.timeline\.requestSequence \+= 1;[\s\S]*?crmState\.timeline\.loading = false/);
   const loader = sourceFunction('loadLeadTimeline', 'function renderLeadTimelinePanel');
-  assert.match(loader, /crmState\\.view !== 'leads'/);
-  assert.match(loader, /crmState\\.view === 'leads'/);
-  assert.match(loader, /timeline\\.requestSequence === requestSequence/);
+  assert.match(loader, /crmState\.view !== 'leads'/);
+  assert.match(loader, /crmState\.view === 'leads'/);
+  assert.match(loader, /timeline\.requestSequence === requestSequence/);
 });
 test('finance pagination suppresses stale errors after leaving the finance workspace', () => {
   const loader = sourceFunction('loadMoreCrmFinance', 'let crmMarketingAnalyticsRequestSequence');
