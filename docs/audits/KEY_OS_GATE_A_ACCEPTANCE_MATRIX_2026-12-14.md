@@ -271,3 +271,30 @@ This addendum records source/document reconciliation only. It does not execute o
 - **AP-01 calendar/showing/attachments:** PR #213 is OPEN/DRAFT, 70 commits ahead / 25 behind / 58 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4, and GitHub reports mergeable=false. Its migrations 028/029/030/032/033/035 remain deferred and unregistered; 031 remains intentionally deferred and 034 intentionally unused. No candidate migration is active.
 - **Donor closure:** PRs #180–#209 in the AP-01/Buyer Matching/CRM donor stream have been refreshed against live GitHub as CLOSED / UNMERGED where individually checked. Their branches/provenance remain preserved; closure does not mean unique behavior was discarded.
 - **Execution boundary:** no tests, Actions, PostgreSQL, migration execution, runtime, browser or deployment acceptance was performed in G244. The matrix remains PREPARED / NOT EXECUTED / RELEASE BLOCKED; all rows remain NOT RUN unless a later exact-SHA evidence record explicitly changes them.
+## 11. Exact candidate CI evidence — G246 (2026-12-25)
+
+These are pre-existing GitHub Actions results read from exact PR head commits; G246 did not trigger or rerun any workflow. They do not change Gate A's current-main acceptance status.
+
+| Candidate | Head SHA | Check runs | Result |
+|---|---|---:|---|
+| #213 | `413aeeca7bc896b12c6742e08c098a9ac8fed17b` | 17 | 6 success / 11 failure |
+| #215 | `ae90513dbd09026f2fe93b0e625da2b9ce878ec9` | 17 | 7 success / 10 failure |
+| #216 | `77852b82781767c633c14209470b513eac8a6665` | 16 | 6 success / 10 failure |
+
+**Shared failures and exact causes**
+- **Source integrity:** all three candidates fail the checksum check for `apps/event-core/server/package-lock.json`. The workflow uses `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256`, which expects `5eba221aa282654369f0ae7814c1c0bd817326e1298c5b1d40dbdac9ae8e1263`. The package-lock Git blob is identical on main and all three candidate heads (`a31b86140a89f65c7c7e7a782cf24f432e329867`), so the mismatch is shared with the main baseline. Main itself has no check run; do not claim a main CI failure.
+- **Event Core PostgreSQL acceptance:** all three candidates fail at `manual-lead-repository.createLead` with `invalid_unsupported_fields`. The source blob is identical on main and all candidate heads (`b5538af87fc2a8c50d901fa1c3fca3f4de2ce596`). The PostgreSQL fixture sends `property`, `interestType`, and `status`, which the repository rejects, and omits the required `requestType='purchase'`. Main and #215/#216 have the same test-file blob; #213 modifies the file but retains this invalid command. Classify as a shared source/test contract mismatch, not accepted behavior.
+- **Local Admin auth/UI:** all three candidate heads report 64 failing tests. Named examples include `lead-list-request-sequence.test.mjs` and marketing UTM/campaign projection assertions. No exact-base main run is available, so whether these failures predate the candidates is unresolved.
+- **Spike proof:** PR #213's separate first-crm-cycle-integration workflow fails because a spike query expects `i.calendar_event_id` after applying only legacy 001–009 and assignment proof schema. PR #215's equivalent proof passes. This is a spike acceptance artifact, not proof of failure in the current first-slice runtime.
+
+**Narrow passing checks**
+- Native Argon2id runtime on Node 22.23.4, 24 and 26 passes on #213/#215/#216.
+- Opaque session resolver unit and PostgreSQL 16 checks pass on #213/#215/#216.
+- The canonical Event Core/contact/assignment proof passes on #215; it fails on #213 for the spike-only missing calendar_event_id column. #216 does not run that proof.
+
+**Acceptance interpretation**
+- Keep all Gate A matrix rows NOT_RUN for current main. Candidate CI is exact-head evidence, not current-main acceptance or release approval.
+- Manual intake A-19–A-22 is blocked by the invalid test fixture until the test contract is corrected; do not weaken repository validation to make the stale fixture pass.
+- Buyer Matching A-35–A-43 remains independently blocked by the D-11 `key_properties.status` vs migration-023 `external_availability` mismatch. The current candidate PostgreSQL run fails earlier at manual lead creation and therefore does not reach Buyer Matching assertions.
+- Argon2/session narrow passes do not accept the complete auth/session Gate A boundary.
+- Links: [#213 workflow run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51771869891), [#213 spike proof](https://github.com/nivsuvorov-wq/Agency/actions/runs/51771870026), [#215 workflow run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51772010863), [#215 auth/UI run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51772010822), [#216 workflow run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51772471925), [#216 auth/UI run](https://github.com/nivsuvorov-wq/Agency/actions/runs/51772471918).
