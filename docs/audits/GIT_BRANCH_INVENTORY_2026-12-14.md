@@ -314,7 +314,7 @@ All 22 `backup/*` refs compare with `ahead_by=0`; their tips are already reachab
 | `integration/pr145-phase-a-a1-catalogue-2026-12-13` | `dca86a6978d7` |NO CURRENT PR — diverged, ahead 3; preserve pending integration review. |— |
 | `integration/pr145-phase-a-a1-catalogue-v2-2026-12-13` | `157c4e1a63b3` |NO CURRENT PR — diverged, ahead 2; preserve pending integration review. |— |
 | `integration/pr145-phase-a-extraction-2026-12-13` | `6f4e7ca89b3f` |MERGED PR HEAD — delete candidate; verify SHA |#168 merged |
-| `main` | `8af826ec19c4` |MAIN — keep |live main at G253 final census snapshot; later main commits are documentation/control-only |
+| `main` | `72e5ef21f752` |MAIN — keep |main at G253 current-main synchronization snapshot; subsequent commits are documentation/control-only |
 | `nivsuvorov-wq-patch-1` | `89f72b98709e` |MERGED PR HEAD — delete candidate; verify SHA |#18 merged |
 | `nivsuvorov-wq-patch-2` | `3858e7921438` |MERGED PR HEAD — delete candidate; verify SHA |#74 merged |
 | `nivsuvorov-wq-patch-3` | `2f6cfdf3e511` |MERGED PR HEAD — delete candidate; verify SHA |#75 merged |
@@ -1100,7 +1100,7 @@ All old 233 table-row SHAs match current live refs except `main`, which advanced
 - Since G252, the main-only commits are documentation/control synchronization. The application-source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; no runtime/source module changed. Test-only fixture corrections are recorded separately and have not been executed.
 - No branch was created, moved, rebased, force-pushed, merged or deleted. No PR was merged. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. Subsequent SYNC-07 documentation-only commits are outside this comparison snapshot.
 
-## G253 — current-main synchronization exit snapshot (2026-12-25)
+## Current-main synchronization exit snapshot (2026-12-25)
 
 **Current main at G253 review snapshot:** `72e5ef21f75249964b3e4886cd75f3002c5bab97`. The complete G252 branch census is reused: 243 branch refs and 206 PR records (3 OPEN / 139 MERGED / 64 CLOSED_UNMERGED). Current PR metadata confirms the same three open candidates: #213, #215 and #216.
 
