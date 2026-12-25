@@ -10992,3 +10992,11 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Branch/PR census remains 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged. Current open comparisons: #213 70/184/58, #215 1/184/8, #216 8/184/2 (ahead/behind/paths). All three remain Draft, unmerged and diverged.
 - PR #216's reassignment UI behavior is now present in main; keep the PR Draft as provenance and do not merge it. #213 remains KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09.
 - No branch, PR, tag or release was deleted, closed, rebased, force-pushed or merged. No tests, Actions, PostgreSQL, SQL, migrations, runtime, browser, deployment or production-data acceptance was performed.
+
+
+## G258 — post-G257 repository control refresh (2026-12-25)
+
+- Current main: `c6ef58d57b23cad9da498759f5e6de2fd9e210c9`. Delta from G257's pre-documentation snapshot is 15 commits across 10 documentation paths only; no source, test, SQL/migration, package or workflow paths changed.
+- Live branch census: 243 refs (242 non-main). Open PRs #213/#215/#216 remain OPEN/DRAFT/UNMERGED. Current comparisons (ahead/behind/changed paths): #213 70/199/58; #215 1/199/8; #216 8/199/2.
+- Preserve dispositions: #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. No PR or branch cleanup action is authorized by this refresh.
+- Focused tests remain NOT RUN; Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL/migrations, runtime, browser, deployment or production access was performed.
