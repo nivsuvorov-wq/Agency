@@ -976,3 +976,9 @@ No source/branch changes; no tests/Actions/DB/SQL/runtime/browser/deployment acc
 - Found invalid `key_deals.property_id` references in candidate attachment property-parent authorization; migration 011 does not define the column and no migration adds it. Replaced with active buyer shortlist (`key_buyer_requirements` + `key_buyer_shortlist_items`, active requirement and proposed/presented/interested status) OR assigned showing link. Manager read remains agency-wide; agent property writes denied. Updated test fixture/assertions. Commits: `23f4a601`, `3efbd6a`, `a1e5c99`, `b45a046`, `a114303`.
 - Tests not run. Candidate #213 now head `a114303d3f1ee93fb9ba20d46fef7fa33faa164b`; compare main→candidate 29 ahead/80 behind/60 paths, merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`; still open Draft/unmerged/mergeable=false.
 - OPEN release gate: runtime composes calendar and feedback repositories although their 029/032/033/035 SQL remains deferred; prove routes cannot execute until approved schema activation or add an explicit feature gate.
+
+## 13.1G221 — fail-closed AP-01 runtime gate (2026-12-25)
+
+PR #213 runtime now takes `enableAp01Calendar=false` by default, validates the option as boolean, and only constructs calendar/showing-feedback repositories when explicitly enabled. The ordinary server entrypoint passes no flag, so AP-01 routes return 404 and do not query deferred tables. Added a test for default no-query/404 and explicit opt-in. SQL remains deferred/unregistered. Commits `389312c` and `908a952`; tests not run.
+
+PR #213 head `908a95222187cc9658c46bdd7f018a7dc0f9dae0`; open Draft/unmerged/not mergeable; main→candidate 31 ahead/82 behind/60 paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
