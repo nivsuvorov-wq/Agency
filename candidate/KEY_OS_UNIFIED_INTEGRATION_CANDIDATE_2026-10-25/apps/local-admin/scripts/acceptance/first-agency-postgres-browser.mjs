@@ -233,7 +233,7 @@ try {
   const intakeForm = managerPage.locator('#crmCreateLeadForm');
   await intakeForm.waitFor({ state: 'visible' });
   await intakeForm.locator('input[name="name"]').fill('Manual Intake Buyer');
-  await intakeForm.locator('input[name="phone"]').fill('+7 999 000-00-03');
+  await intakeForm.locator('input[name="phone"]').fill('+79990000003');
   await intakeForm.locator('input[name="email"]').fill('manual-intake-browser@example.test');
   await intakeForm.locator('input[name="source"]').fill('Browser acceptance');
   await intakeForm.locator('select[name="channel"]').selectOption('website');
@@ -274,7 +274,7 @@ try {
   const duplicateIntakeForm = managerPage.locator('#crmCreateLeadForm');
   await duplicateIntakeForm.waitFor({ state: 'visible' });
   await duplicateIntakeForm.locator('input[name="name"]').fill('Duplicate Intake Buyer');
-  await duplicateIntakeForm.locator('input[name="phone"]').fill('+7 999 000-00-03');
+  await duplicateIntakeForm.locator('input[name="phone"]').fill('+79990000003');
   await duplicateIntakeForm.locator('input[name="email"]').fill('duplicate-manual-intake@example.test');
   await duplicateIntakeForm.locator('input[name="source"]').fill('Browser acceptance');
   await duplicateIntakeForm.locator('select[name="channel"]').selectOption('website');
