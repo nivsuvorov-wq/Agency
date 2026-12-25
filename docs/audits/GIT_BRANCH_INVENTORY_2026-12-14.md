@@ -1002,3 +1002,9 @@ All AP-01 SQL remains deferred/unregistered; no SQL/tests/Actions/DB/runtime/bro
 Added `AP01_CALENDAR_ENABLED=false` in Local Admin. Calendar nav is hidden in all workspaces, shortlist showing handoff is hidden, calendar/feedback loaders and navigation are guarded. Added UI contract test. Commits `929d886`, `3ad9205`, `419cb7e`, `93a4a5e`; tests not run.
 
 PR #213 head `93a4a5eea480e6a550d2fe3a902d85e5e4a9e9e0`; open Draft/unmerged/not mergeable; main→candidate 37 ahead/88 behind/60 paths.
+
+## 13.1G225 — Local Admin auth-proxy duplicate-block repair (2026-12-25)
+
+Found candidate `event-core-auth-proxy.mjs` at 495 lines with three concatenated copies, duplicate exported function/helper declarations and a stray CRM route-array fragment. Replaced with one canonical 179-line module retaining one route allowlist and one proxy factory. Static structure: one `CRM_ROUTES`, one export; calendar/feedback routes present and still blocked downstream by default-off backend/UI gates. Commit `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; tests not run.
+
+PR #213 head `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; open Draft/unmerged/not mergeable; main→candidate 38 ahead/90 behind/60 paths.
