@@ -1131,3 +1131,16 @@ Current open PR comparisons at G255 main: #213 70 ahead / 118 behind / 58 paths;
 - D-05 lead-read named-action enforcement is now in main. PR #213's corresponding lead-read hunk is redundant; retain #213 as KEEP DRAFT / REWORK-SPLIT for AP-01 and other candidate content. Do not merge the whole PR.
 - #215 remains PARK pending D-09 interaction-history visibility. #216 remains KEEP DRAFT pending exact-base reconciliation and browser acceptance.
 - No branch, PR, tag or release was created, moved, rebased, force-pushed, merged, closed or deleted. All donor and backup refs remain preserved.
+
+
+## G256 — owner-authorized source remediation branch/PR refresh (2026-12-25)
+
+**Main snapshot:** `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4`. Live branch census remains 243 refs; no non-main branch SHA changed. PR census remains 206 records (3 OPEN / 139 MERGED / 64 CLOSED_UNMERGED).
+
+Current open PR comparisons against G256 main: #213 70 ahead / 152 behind / 58 changed paths; #215 1 ahead / 152 behind / 8 changed paths; #216 8 ahead / 152 behind / 2 changed paths. All remain OPEN / DRAFT / UNMERGED / diverged. No merge is authorized by metadata.
+
+- #213 remains KEEP DRAFT / REWORK-SPLIT; its D-05 lead-read hunk is redundant with main. Keep AP-01 deferred and do not merge the full PR.
+- #215 remains PARK pending D-09 owner decision.
+- #216 remains OPEN / DRAFT as donor provenance only. Its manager reassignment UI behavior was ported into main as a bounded source change; do not merge the PR. Browser/HTTP acceptance remains pending.
+- No branch, PR, tag or release was created, moved, rebased, force-pushed, merged, closed or deleted. Closed-unmerged donor refs and backup refs remain preserved.
+- No tests, Actions, PostgreSQL, SQL execution, migrations, runtime, browser or deployment acceptance was run. Gate A remains A-01–A-49 NOT RUN.
