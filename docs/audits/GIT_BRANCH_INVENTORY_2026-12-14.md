@@ -905,3 +905,12 @@ Compared CFO Cockpit demo 10/2; CI consolidation 22/13; repository organization 
 Disposition: preserve old archive/CFO/CI snapshots as provenance; no bulk merge, workflow activation, lockfile transplant or acceptance claim. Main policy/docs remain authoritative. Three chore refs are ancestors with no tree delta.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
+
+## 13.1G215 — feature/* branch-family audit (2026-12-25)
+
+Compared all 19 `feature/*` refs against main:
+
+- 13 are strict ancestors with zero changed paths (CRM interaction HTTP, MFA enrollment/login, current developer handoff, Phase2 UI, twenty-workspace foundation, workflow persistence final/integrated, Local Admin auth/API/workspace/intake/task UI and owner-first bootstrap).
+- Six divergent donors: developer handoff v1 (6/6; migration 061); workflow execution steps 16/6, v2 16/6, v3 14/6, persistence 21/6, rebased persistence 4/4 (migrations 044/045, repository/tests and acceptance). Keep as future-scope provenance; no SQL/workflow activation or merge.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
