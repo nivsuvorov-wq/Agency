@@ -1,6 +1,6 @@
 # Changelog
 
-> **Current status (2026-12-24):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not grant production approval or authorize real client data. Current inventory snapshot: 917 tracked files; see the current source manifest and Release Control for authoritative counts and work status.
+> **Current status (2026-12-25):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not grant production approval or authorize real client data. Current inventory snapshot: 918 tracked files / 253 docs; see the current source manifest and Release Control for authoritative counts and work status.
 
 ## 2026-12-24 — Repository inventory and status reconciliation
 
@@ -10,6 +10,13 @@
 - Confirmed that the repository root currently has no `LICENSE` or `SECURITY.md`. No license grant or vulnerability-reporting contact/channel is inferred. These require explicit owner/legal/security decisions before adding claims or terms.
 - Confirmed the complete `.github/` directory listing contains only `pull_request_template.md` and `workflows/`; the `ISSUE_TEMPLATE/` directory is absent. The workflows directory contains exactly seven YAML files.
 - No tests, GitHub Actions, package installation, runtime, database, migrations or deployment were run as part of this documentation inventory.
+
+
+## 2026-12-25 — current-main inventory and PR #213 reconciliation
+
+- Refreshed the current source inventory to 918 tracked files / 253 docs; candidate, Event Core, Local Admin, source, test, SQL, archive and spike counts remain consistent with the complete recursive tree.
+- Reconciled the existing PR #213 candidate against current main at tree level. Its 57 reviewed candidate-only paths are retained; main-only/control-document versions are preserved. The candidate is now 42 commits ahead / 0 behind current main and remains Draft/unmerged.
+- AP-01 migrations remain deferred and unregistered. No tests, GitHub Actions, PostgreSQL, SQL execution, runtime, browser, production data or deployment were used.
 
 ## Historical notes from earlier repository snapshots
 
