@@ -28,7 +28,10 @@ function validateCursor(before) {
   return { occurredAt: new Date(before.occurredAt).toISOString(), eventId: before.eventId };
 }
 
-export function createTimelineScopeRepository(pool) {
+// Depends on deferred calendar/property schema. Keep disabled until those migrations and acceptance checks are active.
+const CALENDAR_TIMELINE_PROJECTION = "\n           UNION ALL\n\n           SELECT\n             'calendar_event:' || e.id::text AS event_id,\n             e.starts_at AS occurred_at,\n             CASE e.status\n               WHEN 'scheduled' THEN 'calendar_event.scheduled'\n               WHEN 'completed' THEN 'calendar_event.completed'\n               ELSE 'calendar_event.cancelled'\n             END AS event_type,\n             e.title,\n             NULL::text AS channel,\n             NULL::text AS direction,\n             e.attendance_result AS outcome,\n             e.description AS notes,\n             e.status AS task_status,\n             COALESCE(e.responsible_agent_id,e.created_by) AS actor_id,\n             COALESCE(ru.display_name,cu.display_name) AS actor_name,\n             e.event_purpose,\n             e.location,\n             COALESCE((\n               SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.status) ORDER BY pr.name,p.unit_number,p.id)\n               FROM key_calendar_event_properties ep\n               JOIN key_properties p ON p.id=ep.property_id\n               JOIN key_projects pr ON pr.id=p.project_id\n               WHERE ep.event_id=e.id\n             ),'[]'::jsonb) AS properties\n           FROM key_calendar_events e\n           JOIN key_leads l ON l.lead_id=e.lead_id\n           LEFT JOIN key_users ru ON ru.id=e.responsible_agent_id\n           LEFT JOIN key_users cu ON cu.id=e.created_by\n           WHERE e.lead_id=$1::uuid\n             AND l.responsible_user_id=$2::uuid";
+
+export function createTimelineScopeRepository(pool, { includeCalendarEvents = false } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
 
   return Object.freeze({
@@ -107,39 +110,7 @@ export function createTimelineScopeRepository(pool) {
                (a.entity_type = 'lead' AND a.event_type IN ('lead.created.manual', 'lead.status_changed', 'lead.assigned', 'lead.reassigned', 'lead.details_updated'))
              )
 
-           UNION ALL
-
-           SELECT
-             'calendar_event:' || e.id::text AS event_id,
-             e.starts_at AS occurred_at,
-             CASE e.status
-               WHEN 'scheduled' THEN 'calendar_event.scheduled'
-               WHEN 'completed' THEN 'calendar_event.completed'
-               ELSE 'calendar_event.cancelled'
-             END AS event_type,
-             e.title,
-             NULL::text AS channel,
-             NULL::text AS direction,
-             e.attendance_result AS outcome,
-             e.description AS notes,
-             e.status AS task_status,
-             COALESCE(e.responsible_agent_id,e.created_by) AS actor_id,
-             COALESCE(ru.display_name,cu.display_name) AS actor_name,
-             e.event_purpose,
-             e.location,
-             COALESCE((
-               SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.status) ORDER BY pr.name,p.unit_number,p.id)
-               FROM key_calendar_event_properties ep
-               JOIN key_properties p ON p.id=ep.property_id
-               JOIN key_projects pr ON pr.id=p.project_id
-               WHERE ep.event_id=e.id
-             ),'[]'::jsonb) AS properties
-           FROM key_calendar_events e
-           JOIN key_leads l ON l.lead_id=e.lead_id
-           LEFT JOIN key_users ru ON ru.id=e.responsible_agent_id
-           LEFT JOIN key_users cu ON cu.id=e.created_by
-           WHERE e.lead_id=$1::uuid
-             AND l.responsible_user_id=$2::uuid
+           ${includeCalendarEvents ? CALENDAR_TIMELINE_PROJECTION : ''}
          )
          SELECT event_id, occurred_at, event_type, title, channel, direction,
                 outcome, notes, task_status, actor_id, actor_name, event_purpose, location, properties
