@@ -5118,3 +5118,16 @@ Compared the next 10 refs in the live `docs/*` family:
 - `docs/key-os-finance-integration-status` (3/3): older repository-status, CFO data-contract and rebuild-spec snapshots. Main has later repository, money-boundary, adapter/wiring and current-main status supplements. No overwrite or activation of data imports.
 
 All ten refs are historical/superseded or have no unique tree delta. No source or branch changes. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next: indices 30–39.
+### G210 — docs and feature branch audit, indices 50–59 (2026-12-25)
+
+Exact compare against live main for indices 50–59:
+
+- `docs/refresh-node22-verification` (4/4): older CHANGELOG, candidate README/BRANCH_MANIFEST and status snapshot. Current branch manifest in main is newer/larger (39,431 vs 38,884 bytes). No overwrite; no fresh Node verification was run.
+- `docs/single-agency-single-legal-entity-decision` (1/1): older decision document; preserve as history, do not overwrite current architecture decisions.
+- `docs/sync-main-after-buyer-matching-merge` (16/5): older README, calendar plan, source manifest and migration review. Main calendar plan is newer/larger (15,672 vs 12,275 bytes); main source manifest is much more complete (53,227 vs 14,080 bytes). No overwrite.
+- `docs/update-current-source-zip-hash` (1/1) and `docs/update-security-policy-implementation-status` (5/3): old repository-status and decision/mapping snapshots; no transplant.
+- `docs/working-agreement-operating-priority` (1/1): longer historical working agreement (9,136 bytes) but predates current single-queue governance. Main's 5,332-byte agreement is the operative contract: Release Control alone orders work, one active task, no parallel trackers, no manual Actions or production/shared DB actions. Do not restore donor wording.
+- `feat/buyer-matching-crm-vertical-slice` (52/13): its core `buyer-matching-repository.mjs` is blob-identical to main; remaining paths are older candidate/UI/test variants and historical source manifest/catalogue docs. No wholesale merge; retain donor for any test-only delta review.
+- Calendar feature branches `feat/calendar-showing-local-admin-bff` (48/27), `...-ui` (80/34), and `...-migrations-028-032` (31/18) are old integrated vertical-slice candidates with unregistered 028/030/032/033 SQL and older runtime/UI/tests. The migrations branch's manifest is blob-identical to main 001–025; its extra SQL files are not registered there. These branches do not implement the current PR #204 028/029 attachments/calendar plan. Do not merge or activate their SQL. Preserve as provenance; current PR #204/#213 contract governs.
+
+**G210 disposition:** no source or branch changes. Core Buyer Matching repository already matches main; old calendar SQL stays unregistered/deferred. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 60–69.
