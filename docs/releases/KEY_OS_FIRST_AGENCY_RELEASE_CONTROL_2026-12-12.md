@@ -6894,3 +6894,38 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - `main` unchanged; PR #219 remains Draft/Open/Unmerged.
 
 **G279 exit result: FIRST_CRM_LIFECYCLE_TEST_ALIGNED_TO_D09 / INTERACTION_HISTORY_FAIL_CLOSED / CATALOG_NAVIGATION_DEFERRED / CI_PENDING / PR219_DRAFT.**
+
+### G280 — classify the 50 Local Admin failures against the ten-agent first-agency MVP (2026-12-25)
+
+**Exact evidence — run #51842433851, tested commit ab7773ba5e937483bb790f605994166c372c1922**
+- Run completed FAILURE; PR #219 remains OPEN / DRAFT / UNMERGED.
+- Source-integrity sequence: normalized source archive PASS; byte-reproducible archive PASS; Event Core root regression tests PASS; Event Core build PASS; canonical Event Core server suite FAIL at 743 PASS / 82 FAIL; Local Admin unit/contract suite FAIL at 97 PASS / 50 FAIL / 2 SKIP.
+- Independent acceptance jobs PASS: first-agency Chromium; first-agency CRM UI/BFF contract; employee credential lifecycle against isolated PostgreSQL 16 plus Chromium; Local Admin PostgreSQL 16 on Node 22.23.4 / 24 / 26; Event Core PostgreSQL 16 on Node 22.23.4 / 24 / 26; provisioning focused tests; opaque session resolver; native Argon2id.
+- This separates the aggregate failure from the first-agency vertical slice: its dedicated browser, BFF and PostgreSQL acceptance jobs are green. It does NOT make the broad Local Admin or Event Core suites green and does not establish production readiness.
+
+**Exact Local Admin failure inventory (50 total; all assertions retained)**
+1. **46 failures in apps/local-admin/tests/crm-ui-request-sequence.test.mjs:**
+   - Custom lead metadata, sales analytics and KPI loaders: test cases 20–22.
+   - Deal document register, attachment review/list, document detail and record-scoped document loaders: 23–27, 31, 54–55, 62–63.
+   - Custom object metadata/collections, stale-route restoration, related-object navigation, saved views, object-view persistence, widgets and page layouts: 28–30, 33–38, 57–65.
+   - Lead-list pagination and cross-workspace invalidation: 32 and 39. The base role-scoped lead list and initial assignment flow are separately covered by passing lead-list-request-sequence.test.mjs; pagination and the broader cross-module invalidation graph are not a first-slice requirement for ten agents.
+   - Finance loading, evidence, mutation serialization, movement history, account balances and internal transfers: 40, 43, 45–48, 66–68.
+   - Calendar/showing property picker, calendar collection invalidation and calendar command idempotency: 41–42, 56, 69.
+   - Related-lead navigation: 44. Lead-detail edit idempotency: 51; the current first-slice UI exposes manual lead creation and agent interaction, not a general lead-detail edit workflow.
+2. **Two Finance file-level contract failures:** finance-overview-request-sequence.test.mjs and finance-payment-execution-boundary.test.mjs stop at module initialization because the Finance loader/panel is not implemented in the current public/app.js. The overview test also contains a latent test-source defect: formatterEnd is referenced without being defined; repair that test when Finance is explicitly activated, not by weakening its assertions now.
+3. **Two Marketing UI contract failures:** UTM observation/review and canonical campaign-to-spend association UI are not implemented in the current public/app.js.
+
+**MVP disposition**
+- **Keep in the first-agency release gate:** manager login and role-scoped lead list; manual purchase-lead intake; manager assignment/reassignment through approved Event Core routes; agent-only access to assigned customer contact details; interaction recording; follow-up task creation/completion; real PostgreSQL persistence; catalogue read/role scope/provenance and its approved BFF boundary; credential provisioning and session security.
+- Passing evidence for this slice includes the dedicated lead-list request-sequence tests, lead-reassignment UI contract tests, catalogue UI request-sequence tests, first-agency UI/BFF contract job, and the real PostgreSQL/Chromium manager-to-agent journey. That journey verifies manager contact-data masking, agent access to the assigned contact, interaction/task persistence after reload, and absence of manager assignment controls in the agent session.
+- **Defer; do not implement merely to turn the broad suite green:** custom-field/metadata builder, sales analytics/KPI, document register and attachment scanning/review, generic object workspace and advanced saved views, configurable widgets/page layouts, finance and payment/transfer recording UI, calendar/showings, and marketing attribution UI. Keep their tests intact as future product contracts.
+- The four broader catalogue URL/history/deep-link expectations previously classified in G279 remain deferred; they are not the approved Gate A catalogue hierarchy, scope, provenance/staleness, BFF allowlist or demo-isolation criteria.
+- No new route, migration, database capability, payment execution, interaction-history disclosure, test skip, assertion removal or security relaxation is authorized by this classification. D-09 interaction-history visibility/retention remains an owner decision.
+
+**Next execution order**
+1. Preserve the current first-slice acceptance jobs as the release-critical regression gate.
+2. Continue reducing the 82 canonical Event Core server failures by root-cause cluster; do not create future migrations or activate deferred modules solely to satisfy speculative tests.
+3. Keep the 50 Local Admin failures visible and grouped as above. Reopen an individual deferred group only when the corresponding product scope is explicitly promoted into the first-agency release.
+4. Keep PR #219 Draft/Open/Unmerged and product status INTERNAL_PRODUCT / NOT_PRODUCTION_READY until all release gates and operator decisions are resolved.
+
+**G280 exit result: LOCAL_ADMIN_50_FAILURES_CLASSIFIED / FIRST_AGENCY_VERTICAL_SLICE_ACCEPTANCE_GREEN / BROAD_EVENT_CORE_82_FAILURES_VISIBLE / NO_TESTS_WAIVED / PR219_DRAFT.**
