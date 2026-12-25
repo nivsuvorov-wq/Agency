@@ -6404,3 +6404,25 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Read-only GitHub source review plus this documentation entry. No tests, Actions, PostgreSQL, migrations, runtime, browser, deployment or production data used. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G262 exit result: PR218_STATIC_REVIEW_COMPLETE / PROVISIONING_DECISION_REQUIRED / NO_SOURCE_PORT.**
+
+
+### G263 — first-ten-agent onboarding contract (2026-12-25)
+
+**Owner decision**
+- Canonical agent login identifier: unique `username`, not email and not phone.
+- Email remains optional profile/contact data and is not required for authentication.
+- For the first-ten-agent MVP, a manager/admin provisions the account and personally hands the agent the initial password through an appropriate private channel. The manager-assisted local CLI flow may set that initial password; it is not a self-service activation flow.
+- Self-service activation delivery, password reset and recovery are deferred from the first-ten-agent MVP. They must be implemented as a separate authenticated/recovery workflow before the product claims to support those capabilities.
+- This decision accepts the operational trade-off that an agent who loses the initial password requires manager-assisted recovery until the dedicated reset workflow exists. Passwords must never be recorded in CRM notes, audit events or Release Control.
+
+**Implementation direction**
+- PR #218 may proceed as the provisioning candidate against this contract, but remains OPEN / DRAFT / UNMERGED pending focused source reconciliation and runtime acceptance. Do not merge solely because the product decision is now settled.
+- Preserve the existing restrictions: local-only command, loopback PostgreSQL, explicit manager/admin authentication, target role fixed to `agent`, Argon2id hashing, no public provisioning endpoint, no production execution.
+- Any initial-password handoff procedure must avoid logging or persisting plaintext credentials. Confirm failure cleanup and that a partially provisioned account cannot be left active without a usable credential.
+- Verification remains `TEST_REQUIRED` until executed in a controlled virtual/server environment with evidence tied to the exact commit SHA. No Actions, PostgreSQL, migrations or tests were run for this decision.
+
+**Status**
+- G263 resolves the product-level identity and first-password handoff decision. It does not mark PR #218 accepted, tested or merged.
+- Gate A A-01–A-49 remains NOT RUN. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G263 exit result: ONBOARDING_CONTRACT_DECIDED / PR218_RECONCILIATION_REQUIRED / TEST_REQUIRED.**
