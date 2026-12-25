@@ -6287,3 +6287,23 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 **G256 exit result: SOURCE_REMEDIATION_COMPLETE / ACCEPTANCE_PENDING.** The authorized source changes and focused test updates are present in main. The next step is a separately authorized exact-SHA test/CI and browser/HTTP evidence pass; no acceptance or release status is inferred from authored tests.
 
 **Execution boundary:** static source and document changes only. No tests, Actions, PostgreSQL, SQL execution, migrations, runtime, browser, deployment or production data.
+
+
+### G257 — post-G256 current-main reconciliation (2026-12-25)
+
+**Current repository checkpoint**
+- Live `main` before this G257 documentation update: `fddd19701a41068b49a26817a152bf54bed7c2a2`.
+- Compared with the G256 source checkpoint `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4`, current main is 32 commits ahead / 0 behind. The comparison contains 22 changed paths: four Local Admin source/test paths and 18 documentation paths. This is not a clean documentation-only delta; the post-checkpoint UI corrections below are real source changes and are now reflected here.
+
+**Post-G256 Local Admin source corrections verified on current main**
+- `public/auth-ui.js` blob `343fe8b6466583cc62a453a8e5b874819764bfef`: password-only first-slice auth; deferred MFA/TOTP and employee activation/reset flows are not exposed. Session restoration reads the host-only CSRF cookie, validates the session/role with `GET /api/crm/me`, and restores the token in memory. Logout sends the CSRF-protected `POST /api/auth/logout`.
+- `public/app.js` blob `45a50c4b01c8edc274a7b5bf62e00a65843832b9`: visible logout controls are rendered in both the lead workspace and catalogue workspace headers, using the shared `[data-auth-logout]` action. This supersedes the earlier G256 app blob `1f6fc2ea...` for the current UI source state; reassignment and catalogue request-ownership source remain present.
+- `public/index.html` blob `20a542c8feb50fe803cdbda385d6e4fcd87a1e5f`: loads `auth-ui.js`; no hard-coded hidden `logoutBtn` remains. Logout is rendered inside the active workspace, avoiding a hidden topbar control in proxy mode.
+- `tests/auth-ui-contract.test.mjs` blob `233f84320ebe305e800ed07d4a2a0077a3f974ae`: asserts password-only auth boundary, no deferred MFA/credential activation UI, session restoration and visible workspace logout binding. This is authored coverage only; NOT RUN.
+
+**Static review result and limits**
+- Current source inspection confirms the logout control is rendered in both authenticated workspace headers and delegated by `auth-ui.js`; session restoration is gated by a successful `/api/crm/me` response and an allowed role; no localStorage/sessionStorage is used.
+- This was a GitHub source read/static inspection only. No Node tests, Actions, HTTP runtime, PostgreSQL, browser, deployment or production access was performed. No Gate A status changes.
+- G256's D-05, D-06/D-07/A-24, A-12/A-44/A-49 and A-48 scope remains SOURCE_IMPLEMENTED / TESTS_AUTHORED_NOT_RUN / ACCEPTANCE_PENDING. D-03 lifecycle details remain OPEN; MFA remains deferred for all roles.
+
+**G257 exit result: CURRENT_MAIN_SOURCE_RECONCILED / ACCEPTANCE_PENDING.** Current main and the post-G256 auth UI corrections are now reflected in the release record. Next permitted step remains a separately authorized exact-SHA focused test/CI and HTTP/browser evidence pass. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
