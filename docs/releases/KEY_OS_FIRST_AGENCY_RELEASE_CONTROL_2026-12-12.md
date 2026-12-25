@@ -7655,3 +7655,34 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G307 exit result: EXACT_HEAD_CI_RECONFIRMED / 81_EVENT_CORE_AND_50_LOCAL_ADMIN_BROAD_FAILURES / FOCUSED_PROVISIONING_POSTGRES_BROWSER_GATES_PASS / NO_NEW_ACTIVE_SLICE_REGRESSION_IDENTIFIED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+### G308 — exact failure-log diagnosis and local-reproduction correction (2026-12-26)
+
+**Evidence source**
+- Retrieved the complete GitHub Actions job logs for run #51851876423, including Event Core/Local Admin broad matrix jobs on Node 22.23.4, 24 and 26, plus the separate Local Admin authentication UI run #51851876429.
+- The run tested PR code head `1e6bfc3207cb2eb02bfe50d6c36cab8ab47d6e98`; the current PR head at this entry is a later Release Control-only commit. No application-code change is implied by that documentation advance.
+- Node 22 CI totals remain Event Core 834 / 753 pass / 81 fail and Local Admin 150 / 98 pass / 50 fail / 2 existing skips. The separate Local Admin authentication UI job reproduces the same 50 failures. Node 24/26 logs show the same legacy Local Admin source-contract signatures; all three broad matrix jobs remain failed.
+
+**Specific source-level failure signatures confirmed in the CI logs**
+- Generic object capability registry tests cannot load because `object-capability-registry-v2.mjs` imports `CRM_RECORD_QUERY_CAPABILITIES` from `crm-record-scope-repository.mjs`, which does not export it; the legacy registry test also imports missing `CRM_RECORD_QUERY_FIELDS`. These are real module-contract defects in the generic object-query subsystem, not Node-version or runner failures. G296 records that this subsystem is not composed into the first-agency runtime.
+- Workflow/Outbox tests reject the current trigger occurrence contract (for example `unsupported_workflow_trigger_occurrence_field` and `unsupported_workflow_trigger_type`). The associated Outbox migrations referenced by tests are not in the promoted migration manifest. This is an incomplete/deferred workflow subsystem contract, not a passing implementation.
+- Calendar/attachment-scan and per-property-feedback tests reference migration files absent from the promoted migration set (including `057_calendar_event_properties.sql`, `058_crm_attachment_scanning_state.sql`, `064_workflow_outbox_property_feedback_events.sql`, `065_buyer_feedback_history_lookup_index.sql`, and `074_calendar_event_command_idempotency.sql`). Their test failures are genuine source/migration inventory mismatches; these features are outside the current composed first-agency slice.
+- Finance/statement-import tests expose additional incomplete contracts, including `invalid_statement_line_identity_currency_or_direction`, `invalid_registry_fingerprint_key_version`, and an undefined `MAX_LINES` reference. Finance is not part of the current first-agency runtime; do not treat these as harmless or production-ready, but do not widen MVP scope implicitly to fix them.
+- Local Admin failures assert legacy source elements absent from the compact first-agency UI, including `loadCrmObjectRecord`, finance loaders/panels/account forms, showing editor functions, and marketing UTM/campaign-association UI. The broad test names also include stale-response contracts for deferred object, finance, calendar, documents, attachments, saved views and page layouts. The active pagination assertion still fails only in its legacy grouping/saved-view form; the separate first-agency keyset pagination contract passes.
+- KPI test constructors reject query-only mocks with `transaction_capable_pool_required`; the repository intentionally requires a transaction-capable pool. These failures need fixture/contract reconciliation before any implementation change is selected.
+
+**Active first-agency gates**
+- In the same run, provisioning focused tests passed on Node 22.23.4, 24 and 26; Event Core and Local Admin PostgreSQL 16 acceptance passed on all three; first-agency CRM UI/BFF contract acceptance, first-agency Chromium acceptance, employee credential lifecycle + PostgreSQL browser acceptance, opaque-session resolver and native Argon2id runtime checks passed.
+- The focused active lead-pagination contract independently passed against the archived source snapshot (1/1). This does not substitute for the real-browser/PostgreSQL CI gates, which are the authoritative acceptance evidence.
+- No new failure was identified in the currently composed lead/task/agent vertical slice. This is scoped to the enabled MVP routes and does not mean the broad suite is green or all deferred subsystem failures are harmless.
+
+**Correction to local diagnostic attempt**
+- The downloaded artifact was a normalized source snapshot, not a CI test-log artifact and did not include installed dependencies. The initial local full-suite run used Node 22.16.0 (CI used 22.23.4) and lacked the Event Core `argon2` package; its 83 Event Core failures are not a valid reproduction of CI and are excluded from release evidence. Exact CI logs, not that local run, are the source of the counts and classifications above.
+
+**Disposition**
+- No application code, route, permission, migration, test or dependency was changed. No failing test was removed, skipped, weakened or quarantined.
+- Do not implement the deferred generic object/finance/workflow/calendar/document subsystems merely to turn the broad source-contract matrix green. Keep their exact failures visible as a separately scoped backlog. Fix only after the subsystem is explicitly promoted into the product scope with its route, data, migration and acceptance contract.
+- Continue active first-agency work using the passing focused and real PostgreSQL/Chromium gates. D-03 remains an owner decision; no public activation/reset/provisioning routes are authorized. PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G308 exit result: FULL_CI_LOGS_RETRIEVED / DEFERRED_SUBSYSTEM_SOURCE_DEFECTS_IDENTIFIED / ACTIVE_FIRST_AGENCY_GATES_PASS / LOCAL_UNDERDEPENDENT_RUN_EXCLUDED / NO_TESTS_WEAKENED / PR219_DRAFT.**
