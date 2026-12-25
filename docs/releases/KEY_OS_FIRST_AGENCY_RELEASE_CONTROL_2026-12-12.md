@@ -7833,3 +7833,27 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G314 exit result: ACTIVE_LEAD_ASSIGNMENT_AND_TASK_PATHS_TRACED / POSTGRES_REASSIGNMENT_RACE_ACCEPTANCE_PASS_ON_PRIOR_CODE_EQUIVALENT_HEAD / AUTH_UI_17_OF_17_PASS / NO_NEW_ACTIVE_DEFECT_CONFIRMED / BROAD_CI_PENDING / PR219_DRAFT.**
+
+
+
+### G315 — exact-head-equivalent CI evidence after active lead/task trace (2026-12-26)
+
+**Run and source equivalence**
+- Workflow run #51853472650 tested PR head `775bdbe22ad48b63382f93b52e6dcfc8c3ecd1b8`. The subsequent G314 commit `a35f30d04f9eabd2ab5c4969f21da60e48e64f5f` changed only this Release Control document; application source, tests, dependencies and workflow files were unchanged. The results below therefore apply to the same executable source snapshot, but are not a fresh run on the G314 documentation commit.
+- Run #51853472650 completed with all three broad source-integrity/unit/build matrix jobs failing. Node 22.23.4 reported Event Core 81 failures and Local Admin 50 failures (150 tests, 98 pass, 50 fail, 2 existing skips). The broad failures remain visible; no test was removed, skipped, weakened or quarantined.
+
+**First-agency and security gates that passed**
+- First-agency CRM UI/BFF contract job `160311536048`: 4 tests, 4 pass, 0 fail, 0 skipped.
+- First-agency Chromium browser acceptance job `160311536349`: PASS; exercised manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task.
+- Event Core PostgreSQL 16 acceptance jobs `160311536448` (Node 22.23.4), `160311536447` (Node 24) and `160311536486` (Node 26): all SUCCESS; each logged `PostgreSQL acceptance: PASS`. This includes the canonical harness path containing the deterministic interaction/reassignment race and task-status audit atomicity assertions.
+- Agent provisioning focused tests job `160311536525` (Node 22.23.4): 32 tests, 32 pass, 0 fail, 0 skipped. The corresponding Node 24 and Node 26 jobs also completed SUCCESS.
+- Opaque session resolver PostgreSQL 16 jobs `160311536394` (Node 22.23.4), `160311536417` (Node 24), `160311536518` (Node 26): all SUCCESS; Node 22 reports 12 tests, 12 pass, 0 fail, 0 skipped.
+- Local Admin PostgreSQL 16 acceptance jobs `160311536386` (Node 22.23.4), `160311536461` (Node 24), `160311536404` (Node 26): all SUCCESS. Native Argon2id runtime jobs across Node 22/24/26 also SUCCESS.
+- Local Admin auth proxy/UI run #51853472633 remains green: job `160311510063`, 17/17 tests, 0 failures, 0 skipped.
+
+**Disposition**
+- The active first-agency lead/assignment/interaction/task slice has positive Chromium, HTTP/BFF, PostgreSQL and concurrency acceptance on the source-equivalent snapshot. This does not turn the entire repository matrix green or establish production readiness.
+- Keep the dormant generic Event Core contracts separate from the active MVP. Continue classifying the broad failures by actual reachability; do not hide them or expand scope solely for green CI.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G315 exit result: FIRST_AGENCY_UI_4_OF_4_PASS / CHROMIUM_PASS / EVENT_CORE_PG_3_NODE_VERSIONS_PASS / PROVISIONING_32_OF_32_PASS / AUTH_UI_17_OF_17_PASS / BROAD_MATRIX_3_NODE_JOBS_RED / NO_TESTS_WEAKENED / PR219_DRAFT.**
