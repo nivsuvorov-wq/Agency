@@ -925,3 +925,22 @@ Compared all 20 `finance/*` refs against main:
 - RUB decimal contract is an ancestor with zero tree delta.
 
 No refs/source changed; no tests/Actions/DB/runtime acceptance.
+
+## 13.1G217 — integration/prep/security/source branch audit (2026-12-25)
+
+Compared the remaining integration/prep/security/ops/source/validation/infra refs:
+
+- Buyer Matching schema branch 6/5: donor 025 blob-identical to main; donor 024 incorrectly carries metadata now separated into canonical main 025. Do not transplant 024. Buyer Matching runtime/first-slice variants 22/10 and 21/10; no wholesale merge.
+- Showing-event feedback integration 115/38: old 028/030/032/033/035 chain; no merge.
+- Prep PR #201 (156/46) and #202 (161/48): closed/unmerged; both PR bodies explicitly say superseded by #213; active manifest 001–025 and all AP-01 SQL deferred. No independent merge.
+- CRM clean import 53/53 and manager MFA Local Admin 53/51: old wide auth/MFA candidate snapshots; no bulk merge or MFA/SQL/workflow activation.
+- CRM audit 9/8 and manager lead-read 21/13: historical security donors plus ZIP/hash artifacts.
+- Security principal/task-scope/HTTP-boundary/voice branches 18/14, 11/4, 6/5, 33/19, 6/5; Argon2id branch ancestor. Preserve only for targeted review; no session resolver SQL/workflow activation.
+- Opaque-session proof 10/10 and normalized archive rebuild 31/15: dormant experiments; no activation.
+- RC03 proxy validation 3/2: historical proxy/test donor.
+- Finance exact-money branch 8/8: `rubMoney.mjs` and finance repository blobs identical to main.
+- Infrastructure/recovery docs 4/4: three main copies newer/larger; provider matrix identical.
+- Argon2id decision doc 1/1 and MVP baseline 2/2, catalogue A1 docs 3/2 and 2/2: historical docs. MVP code, 10p catalogue, PR145 extraction/preservation, infra design are ancestors with no tree delta.
+- Source normalized candidate import 37/204: old candidate/workflow/audit/evidence/ZIP snapshot; preserve, no bulk restore.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. PR #213 remains the selected integrated candidate.
