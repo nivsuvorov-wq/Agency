@@ -99,7 +99,7 @@ jobs:
             await assertLivePostgresTestTarget(client, { connectionString: url, allowDestructiveTests: allow });
             const manifest = JSON.parse(await readFile('sql/migrations.manifest.json', 'utf8'));
             for (const migration of manifest.migrations.slice(0, 20)) {
-              await client.query(await readFile('sql/' + migration.file, 'utf8'));
+              await client.query(await readFile('sql/' + migration, 'utf8'));
             }
             pool = new pg.Pool({ connectionString: url, ssl: false, max: 2 });
             await assertEmployeeCredentialLifecycle(client, pool);
