@@ -234,3 +234,28 @@ Gate A may be marked PASS only if A-01 through A-49 are PASS or explicitly NOT A
 A PASS may be considered evidence in a later Release Control review only; it does not automatically authorize another gate or task. It never authorizes production deployment, real customer data, live developer inventory writes, reminders, payment operations or public release.
 
 **Current decision: PREPARED / NOT EXECUTED / RELEASE BLOCKED.**
+
+
+## 9. Current-main owner-policy clarification — 2026-12-25
+
+This addendum clarifies existing Gate A acceptance semantics. It does not change the matrix's `PREPARED / NOT EXECUTED` status, authorize execution, or approve any new feature.
+
+### A-14–A-16 — lead read authorization
+The owner-approved first-slice D-05 action policy explicitly names `lead.read.agency` for managers and `lead.read.assigned` for agents. The HTTP collection and item handlers must invoke the matching named action before repository access; SQL record scope remains an independent defense-in-depth requirement. Current main has the SQL scopes and named actions in the policy map, but the lead GET handlers do not invoke the action authorizer. This is an implementation gap to resolve before Gate A acceptance.
+
+### A-15–A-16 — contact detail boundary
+D-08 owner policy permits an agent to read contact details only when at least one linked lead is assigned to that agent. Manager-wide lead visibility does not grant contact details. The current contact repository enforces the agent/assigned-lead predicate; the HTTP detail handler delegates to it. The standalone contact route remains denied by the Local Admin BFF and has no current UI caller. A standalone browser contact workflow is not an additional Gate A acceptance requirement; keep it unexposed unless a concrete first-slice user path and its minimal response contract are approved.
+
+### D-07 — task read and reassignment handoff
+Task visibility is owner-decided as task assignee OR current responsible agent of the linked lead. The repository SQL predicate and tests enforce this boundary. The owner-approved D-05 named-action map does not currently define a separate task-read action. Do not invent `task.read.visible` as an approved capability; any expansion of the named-action matrix requires an owner decision. Manager reassignment handoff is narrow: the manager may preview and explicitly select recipients for open tasks on the lead being reassigned, not gain general task access.
+
+### A-24 — manager reassignment
+A-24 requires manager reassignment with correct scope change and auditable history. Read together with D-06/D-07, the command must require a reason, use concurrency/version checks, preserve assignment history/audit, and explicitly choose each open-task recipient in one atomic operation. Current main has backend support but no reassignment UI. PR #216 is a candidate UI implementation; it is not integrated or accepted. The stale main test in `lead-list-request-sequence.test.mjs` that expects `data-crm-reassign` belongs with this candidate feature; it must not be weakened to match the missing UI.
+
+### A-27 — interaction write vs interaction-history read
+A-27's current Gate A acceptance is append semantics for the interaction write path: the interaction is associated with the correct lead and trusted actor/time, and a repeat does not overwrite prior records. Current main's POST interaction + next-task transaction and repository tests are the relevant source contracts. A-27 does not by itself approve a GET timeline/read-history feature. D-09 activity/external-event/audit read, projection and retention policy remains open; PR #215's interaction-history GET/UI must remain parked pending that decision.
+
+### Candidate scope boundary
+PR #213 adds owner-approved lead-read action enforcement, but its same patch also introduces new `contact.read.via_assigned_lead`, `task.read.visible` and calendar action names. Those additions are not all part of the owner-approved D-05 first-slice map; calendar actions belong to the separately gated calendar/showing scope. Do not merge the complete PR as-is. Rework/split it so the lead-read fix can be reviewed independently, and park the new task/contact/calendar named actions until their policy and release scope are explicitly approved.
+
+All rows remain `NOT RUN`. No test, CI, browser, runtime, PostgreSQL, migration or deployment execution occurred as part of this clarification.
