@@ -5305,3 +5305,16 @@ Compared all 20 `finance/*` refs against live main and checked representative so
 - `finance/rub-decimal-contract` is a strict ancestor of main (0 ahead/0 changed).
 
 **G216 disposition:** all 20 finance branches are either superseded by main, ancestor refs, or historical feature donors. No finance source transplant required by this audit. Demo fixtures/snapshots remain non-factual; no bank/CRM data connection or financial acceptance is implied. No tests, Actions or runtime checks were run.
+
+### G215 — BRANCH-SYNC-10: workflow execution and developer handoff donors (2026-12-25)
+
+- Live main: `5ae78c2abe8c5a210e4b4bf102828a664e8234de`.
+- Workflow execution branches were compared against main. The execution-steps v1/v2/v3 source blobs are identical; v3's test snapshot is older than main. The step-persistence and rebased source blobs are identical to one another and older than main's 52 KB implementation. Main already contains workflow-step persistence/read/locking/update/completion behavior and a larger PostgreSQL assertion suite.
+- Donor SQL files 044/045 are not adopted. Their registration and migration-ID/dependency compatibility remain unverified; no SQL activation.
+- The persistence-final, integrated-workflow, developer-handoff-current and twenty-workspace refs have no tree delta against main (ancestor/provenance only).
+- The older developer-handoff-v1 branch has six ahead commits and six changed paths, including proposed migration 061 and deal-lifecycle source/tests. KEEP for bounded comparison only; do not register 061 or transplant wholesale.
+- Full branch-level evidence and SHA values: `docs/audits/BRANCH_SYNC_G215_WORKFLOW_AND_HANDOFF_2026-12-25.md`.
+- Disposition: KEEP all refs; MERGE none; DELETE none; no ref updates. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance.
+- Live PR #213 comparison refreshed: main `5ae78c2abe8c5a210e4b4bf102828a664e8234de`, head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`, merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`; diverged, 24 ahead / 65 behind / 60 paths. Keep Draft; no merge.
+
+Next: continue remaining feature/finance branch families.
