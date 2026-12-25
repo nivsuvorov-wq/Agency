@@ -10880,3 +10880,22 @@ Live PR #213 comparison after G212:
 | `fix/crm-interaction-lead-owner-lock` | Older owner-lock implementation; current main interaction transaction/owner-scope contract is authoritative. | KEEP provenance; no port. |
 
 No branch refs changed. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed. Next: indices 90–100, final 11 refs of the docs/feat/fix family.
+
+
+## 13.1G227 — PR #213 tree-level reconciliation (2026-12-25)
+
+Live repository census:
+- Branch refs: 240 (100 + 100 + 40 across API pages).
+- PR records: 204 (100 + 100 + 4); 1 open, 139 merged, 64 closed-unmerged.
+- Only open PR: #213, `reconcile/ap01-stack-current-main-2026-12-25-g182`, Draft.
+
+Tree reconciliation:
+- Main baseline `d6e221d95d0f0259f3b806511582cde7df32eb9b`; prior PR #213 head `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
+- Recursive blob comparison identified 63 differing paths: 57 candidate-only changes, 3 main-only changes, 2 shared control-document conflicts, and 1 candidate deletion.
+- Carried the 57 candidate-only paths into a merge tree based on main. Preserved all 3 main-only files and the current-main versions of Release Control and this inventory. Did not apply the candidate deletion of `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-postgres-assertions.mjs`; retain the existing file as donor evidence rather than deleting it without a separate disposition.
+- Merge commit: `edb49d465b7984ccf671c293415e1b4b113431ef`, parents main `d6e221d95d0f0259f3b806511582cde7df32eb9b` and previous candidate `8cc2b6d8303a86689a6850fb1f3ed4bf4dc65c49`. Updated the existing PR head with expected-SHA protection; no new branch was created.
+- Against the examined main baseline, candidate became 39 ahead / 0 behind. PR remains Draft/open/unmerged.
+
+The main Source Manifest and Implementation Catalog inventory snapshot were refreshed to 918 tracked files / 253 docs. Release Control G227 records the operation. Main has since advanced with those documentation commits; the next operation is to carry the already-reviewed candidate-only paths onto the refreshed main tree and verify the final 0-behind state.
+
+Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 migration registration/execution. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed.
