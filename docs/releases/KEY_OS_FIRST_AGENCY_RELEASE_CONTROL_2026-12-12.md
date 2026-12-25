@@ -6861,3 +6861,19 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - `main` unchanged; PR #219 remains Draft/Open/Unmerged.
 
 **G277 exit result: FIRST_SLICE_FIXES_APPLIED / CATALOGUE_READ_COUNT_AND_SNAPSHOT_ADDED / DEFERRED_MODULES_UNCHANGED / CI_PENDING / PR219_DRAFT.**
+### G278 — repair catalogue repository patch and correct whitespace fixture (2026-12-25)
+
+**Failure evidence — run #51841850926, commit 6869c4a**
+- The G277 catalogue edit was malformed: a replacement-string operation interpreted the SQL placeholder text `$'` as a special replacement token, expanding and duplicating the source file. The resulting repository had repeated methods and failed to parse at line 145. Event Core PostgreSQL acceptance and the employee credential/PostgreSQL browser job consequently failed before useful acceptance. This run is not valid evidence for the G277 catalogue behavior.
+- The Buyer Matching whitespace fixture still contained two backslashes before `t`/`n`; it therefore represented literal backslash characters, not whitespace. Correct the fixture to use actual JavaScript whitespace escapes.
+
+**Correction applied**
+- Rebuilt the catalogue repository from the clean parent source at `990c58d`, then inserted the shared parameterized filter helper using a callback replacement to avoid `$` replacement-token expansion. The resulting source contains exactly one `list`, one `count`, one `listPage` and one `create` method.
+- `list`, `count` and `listPage` now share identical filters; `listPage` reads rows and total in a read-only repeatable-read transaction. Property search includes the related project name.
+- Corrected the Buyer Matching whitespace fixture. No matching algorithm or held-showing guard was weakened.
+
+**Evidence status**
+- The corrected source is committed on the Draft PR branch. Focused tests and complete CI on this exact SHA are pending. Run #51841850926 remains a failed, invalidated run and must not be used as PASS evidence.
+- `main` unchanged; PR #219 remains Draft/Open/Unmerged. Deferred migrations and modules remain untouched.
+
+**G278 exit result: CATALOGUE_SOURCE_RESTORED_AND_PATCHED / WHITESPACE_FIXTURE_CORRECTED / PRIOR_MALFORMED_RUN_INVALIDATED / CI_PENDING / PR219_DRAFT.**
