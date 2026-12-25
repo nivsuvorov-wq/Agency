@@ -1413,7 +1413,7 @@ async function assertCrmInteractionReassignmentRace() {
       'reassignment based on an empty open-task preview must not omit the newly created follow-up');
     assert.equal(reassignmentResult.error?.code, 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
     const persisted = await client.query(`
-      SELECT l.responsible_user_id, l.assignment_version,
+      SELECT l.responsible_user_id, l.assignment_version::int AS assignment_version,
         (SELECT count(*)::int FROM key_interactions i
           WHERE i.lead_id=l.lead_id AND i.actor_id=$2 AND i.idempotency_key=$3) AS interactions,
         (SELECT count(*)::int FROM key_tasks t
