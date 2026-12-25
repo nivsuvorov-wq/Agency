@@ -3,7 +3,7 @@
   "snapshot_date": "2026-12-25",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "fddd19701a41068b49a26817a152bf54bed7c2a2",
+  "audited_commit": "c6ef58d57b23cad9da498759f5e6de2fd9e210c9",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
@@ -981,10 +981,11 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Release Control G256 records the owner-authorized bounded source-remediation tranche on current main 264d572ede2a8722f5fc7f4377e7b2d6ed9637f4. SYNC-00 through SYNC-07 remain complete in their recorded lifecycle states; Release Control remains the sole task-order authority.",
-    "The authorized source work is complete for D-05 lead-read action ordering, D-06/D-07/A-24 manager reassignment UI, A-12/A-44/A-49 logout and safe session restoration, and A-48 catalogue stale-response ownership. Focused tests are authored, not executed. The next step is a separate explicit authorization for exact-SHA focused test/CI, HTTP, disposable PostgreSQL and browser evidence.",
-    "Keep D-09, D-10, D-11, A-28 and package-lock checksum reconciliation outside the completed tranche until their owner decisions/technical prerequisites are explicit. PR #213 remains KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09; #216 remains OPEN/DRAFT as superseded donor provenance only.",
-    "Gate A A-01–A-49 remains NOT RUN. Tests, GitHub Actions, PostgreSQL, migrations, runtime, browser, deployment and production access require their separate explicit authorization."
+    "Release Control remains the sole task-order authority. G258 reconciles the current repository snapshot and live branch/PR census; it does not change application source or acceptance status.",
+    "The G256/G257 source tranche remains implemented on main: D-05 lead-read action ordering, D-06/D-07/A-24 manager reassignment UI, A-12/A-44/A-49 logout/session restoration, and A-48 catalogue stale-response ownership. Focused tests remain authored, not executed.",
+    "The next work item is the separate exact-SHA focused test and HTTP/browser evidence pass. It requires explicit authorization. Do not start GitHub Actions, Node tests, HTTP runtime, PostgreSQL, SQL/migrations, browser or deployment acceptance without that authorization.",
+    "Keep D-09, D-10, D-11, A-28 and package-lock checksum reconciliation outside the completed tranche until their owner decisions/prerequisites are explicit. PR #213 remains KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09; #216 remains OPEN/DRAFT as superseded donor provenance only.",
+    "Gate A A-01–A-49 remains NOT RUN. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY."
   ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
@@ -1029,7 +1030,7 @@
     "acceptance_matrix_checks": "IDs refer to Gate A matrix rows. An empty array means the capability is outside Gate A; it is not implicitly accepted or tested."
   },
   "current_main_reconciliation": {
-    "audited_commit": "fddd19701a41068b49a26817a152bf54bed7c2a2",
+    "audited_commit": "c6ef58d57b23cad9da498759f5e6de2fd9e210c9",
     "mainline_merge_commit": "b6681b8cfafb1d1744c2ad120d2dc7727b3cf848",
     "merged_prs": [
       {
@@ -1239,5 +1240,55 @@
       "AP-01 migrations"
     ],
     "execution_boundary": "No tests, Actions, PostgreSQL, SQL execution, migrations, runtime, browser, deployment or production data."
+  },
+  "post_g257_documentation_reconciliation": {
+    "audited_commit": "c6ef58d57b23cad9da498759f5e6de2fd9e210c9",
+    "comparison_base": "fddd19701a41068b49a26817a152bf54bed7c2a2",
+    "ahead_by": 15,
+    "behind_by": 0,
+    "changed_paths": 10,
+    "changed_path_scope": "documentation_only",
+    "branch_refs": 243,
+    "non_main_branch_refs": 242,
+    "open_pull_requests": [
+      {
+        "number": 213,
+        "state": "OPEN",
+        "draft": true,
+        "merged": false,
+        "head_sha": "413aeeca7bc896b12c6742e08c098a9ac8fed17b",
+        "ahead_by": 70,
+        "behind_by": 199,
+        "changed_paths": 58,
+        "disposition": "KEEP_DRAFT_REWORK_SPLIT"
+      },
+      {
+        "number": 215,
+        "state": "OPEN",
+        "draft": true,
+        "merged": false,
+        "head_sha": "ae90513dbd09026f2fe93b0e625da2b9ce878ec9",
+        "ahead_by": 1,
+        "behind_by": 199,
+        "changed_paths": 8,
+        "disposition": "PARK_PENDING_D09"
+      },
+      {
+        "number": 216,
+        "state": "OPEN",
+        "draft": true,
+        "merged": false,
+        "head_sha": "77852b82781767c633c14209470b513eac8a6665",
+        "ahead_by": 8,
+        "behind_by": 199,
+        "changed_paths": 2,
+        "disposition": "KEEP_DRAFT_DONOR_ONLY"
+      }
+    ],
+    "source_delta_since_g257": "none",
+    "tests": "NOT_RUN",
+    "gate_a": "A-01 through A-49 NOT_RUN",
+    "runtime_browser_postgresql_actions": "NOT_RUN",
+    "product_status": "INTERNAL_PRODUCT_NOT_PRODUCTION_READY"
   }
 }
