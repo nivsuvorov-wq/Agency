@@ -6381,3 +6381,26 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Gate A A-01–A-49 remains NOT RUN. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Existing test/acceptance gaps remain open and must not be represented as PASS.
 
 **G261 exit result: TEST_ENVIRONMENT_BLOCKER_DEMOTED / MVP_WORK_MAY_CONTINUE / ACCEPTANCE_PENDING.** The next work should be the next authorized MVP implementation item, not another environment-retrieval or repository-inventory cycle.
+
+
+### G262 — static review of PR #218 agent provisioning candidate (2026-12-25)
+
+**Current review base**
+- Main before this entry: `fcebc61b4893a672c4a3ff4811972add303b49bb` (G261).
+- PR #218 remains OPEN / DRAFT / UNMERGED; head `54ba391753cb38a9afc2cc13604069f20a11ff1f`. No merge or branch mutation performed.
+
+**Static review findings (no execution)**
+- Candidate is a cohesive but cross-file slice: Event Core package command, local CLI, employee-credential repository role-aware password-policy context, focused repository test, and PostgreSQL acceptance fixture updates.
+- Positive boundaries visible in source: explicit local opt-in; production refusal; PostgreSQL loopback-only URL; interactive TTY; fresh manager/admin password verification; hard-coded target role `agent`; Argon2id adapter; hashed one-time activation token; duplicate provisioning refusal; best-effort deactivation of a newly created account after activation failure. The CLI does not add a public HTTP provisioning route or email-delivery dependency.
+- The CLI's mandatory login identifier is a username; email is optional. This is a product-level identity decision, not merely an implementation detail. The current approved native-account model does not by itself settle whether username is the canonical agent login identifier or how credentials are initially handed to agents and reset later.
+- The CLI performs immediate local activation by issuing and consuming the one-time token internally. There is no agent-facing activation delivery/claim flow in this PR. This is acceptable only if owner explicitly chooses manager-assisted in-person initial password setup for the first-ten-agent MVP; it must not be described as a complete self-service activation lifecycle.
+- Static review does not establish correct runtime behavior, DB schema compatibility, cleanup under failures, or successful agent login. PR description reports a failed overall CI run and no end-to-end provisioning acceptance. Do not infer pass from authored tests or separate green jobs.
+
+**Disposition**
+- KEEP PR #218 DRAFT / MVP-CANDIDATE / VALIDATION REQUIRED. Do not merge or cherry-pick the cross-file slice yet: it depends on an unresolved canonical login identifier and first-password handoff/reset operating decision. No part of the CLI should be copied alone because it relies on the repository policy-context change and matching package/test wiring.
+- Safe next action is to settle the single first-ten-agent onboarding contract, then implement the selected path as one coherent slice. Until then, existing manager assignment and agent CRM functionality remain the MVP implementation focus; provisioning is a gated dependency, not a reason to reopen repository-wide inventory.
+
+**Execution boundary**
+- Read-only GitHub source review plus this documentation entry. No tests, Actions, PostgreSQL, migrations, runtime, browser, deployment or production data used. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G262 exit result: PR218_STATIC_REVIEW_COMPLETE / PROVISIONING_DECISION_REQUIRED / NO_SOURCE_PORT.**
