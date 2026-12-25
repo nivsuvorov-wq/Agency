@@ -5094,3 +5094,13 @@ Compared the next 10 refs in the live `docs/*` family:
 - `docs/finance-model-evidence-alignment` (3 ahead, zero changed paths): its financial-model spec blob is exactly identical to main; no content to port.
 
 All ten refs are historical/superseded or have no unique tree delta. No source or branch changes. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
+### G209 — documentation branch audit, indices 40–49 (2026-12-25)
+
+Exact compare against live main for indices 40–49:
+
+- `docs/reconcile-key-os-policy-implementation` and `docs/record-http-acceptance-and-password-policy-review`: strict ancestors of main, no changed paths.
+- Policy reconciliation v2 (4/4), v3 (6/6), and task-visibility status (3/3) are historical drafts. The sampled v2/v3 lead-assignment, buyer-lifecycle and canonical-backend documents are all older/smaller than main (lead assignment 31,440 vs 34,895 bytes; buyer lifecycle 24,529 vs 24,726; backend decision register 12,095 vs 16,974). Preserve as decision provenance; no overwrite or bulk merge.
+- `docs/record-natural-test-shutdown`, `docs/record-node-ci-matrix`, and `docs/record-voice-hardening`: each is a one-commit, one-path old `REPOSITORY_STATUS.md` snapshot. Main status is current and materially more comprehensive. No transplant.
+- `docs/refresh-key-os-context-and-pr-map` (2/2) and `docs/refresh-key-os-current-state` (1/1): old working-agreement/status snapshots. Current main working agreement explicitly makes Release Control the only queue and forbids duplicate trackers; no overwrite.
+
+**G209 disposition:** no unique implementation/source change identified. Retain all donor refs for historical provenance; current main policy/contract/status documents remain authoritative. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 50–59.
