@@ -581,3 +581,10 @@ Important precision points:
 - UI shows provenance/check timestamps and warns that external availability is not a reservation. It does not expose a distinct stale-observation state or page navigation beyond the first 100 records.
 - Local Admin source disables Local JSON demo API when Event Core proxy mode is active; a dedicated server-mode integration test was not found.
 - A-29–A-34 and A-45–A-48 remain NOT RUN. No runtime, browser, test, Actions or PostgreSQL acceptance is implied.
+
+### G252 test-fixture reconciliation — 2026-12-25
+
+- The manual-intake PostgreSQL acceptance fixture was corrected in main at `f238be1480589d7c6c3572c4c5f1d609fb904371`: both `createLead` commands now use the required `requestType='purchase'` and no longer pass unsupported `property`, `interestType` or `status` fields. Repository validation and production code were not weakened.
+- The catalogue repository read-test fixtures were corrected at `3621a3d7330d53f635b8f899aa367306e732937b`: property queries now use `externalAvailability`, matching the current repository/schema contract. No production repository/schema change was made.
+- Neither fixture correction has been rerun. Gate A A-19–A-22 and A-29 remain NOT RUN; candidate CI results remain historical exact-head evidence.
+- The catalogue UI source/test mismatch recorded in G251 remains open: the test references obsolete renderer/request-sequence markers and the current loader lacks stale-response ownership. A-48 remains NOT RUN and the UI race is an open implementation defect.
