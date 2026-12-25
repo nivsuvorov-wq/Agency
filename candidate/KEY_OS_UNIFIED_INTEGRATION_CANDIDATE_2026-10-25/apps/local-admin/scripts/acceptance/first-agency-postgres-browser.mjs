@@ -284,6 +284,23 @@ try {
   assert.equal(await managerPage.locator('.crm-lead-entry').filter({ hasText: 'Duplicate intake browser acceptance purchase' }).count(), 0,
     'duplicate contact identity must not create another lead');
 
+  // Logout must revoke the real server session, clear the CSRF cookie and hide the privileged workspace.
+  await intakeAgentPage.locator('[data-auth-logout]').click();
+  await intakeAgentPage.locator('#loginForm').waitFor({ state: 'visible' });
+  assert.equal(await intakeAgentPage.locator('.app-shell').isVisible(), false, 'logout must hide the authenticated CRM workspace');
+  const meAfterLogout = await intakeAgentPage.evaluate(async () =>
+    (await fetch('/api/crm/me', { method: 'GET', cache: 'no-store', credentials: 'same-origin' })).status);
+  assert.equal(meAfterLogout, 401, 'logout must revoke the server-side session');
+  const contactAfterLogout = await intakeAgentPage.evaluate(async lead =>
+    (await fetch('/api/crm/contacts/' + encodeURIComponent(lead), { method: 'GET', cache: 'no-store', credentials: 'same-origin' })).status, intakeLeadId);
+  assert.equal(contactAfterLogout, 401, 'logged-out session must not retain customer contact access');
+  const csrfCookieAfterLogout = await intakeAgentPage.evaluate(() =>
+    document.cookie.split(';').some(part => part.trim().startsWith('__Host-key_os_csrf=')));
+  assert.equal(csrfCookieAfterLogout, false, 'logout must clear the readable CSRF bootstrap cookie');
+  await intakeAgentPage.reload({ waitUntil: 'domcontentloaded' });
+  await intakeAgentPage.locator('#loginForm').waitFor({ state: 'visible' });
+  assert.equal(await intakeAgentPage.locator('.app-shell').isVisible(), false, 'reload after logout must return to the safe login screen');
+
   assert.deepEqual(pageErrors, [], 'PostgreSQL browser journey must not raise uncaught JavaScript errors');
   await intakeAgentContext.close();
   await successorContext.close();
