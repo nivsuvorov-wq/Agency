@@ -634,3 +634,12 @@ The developer/project/property catalogue is source-wired through Event Core HTTP
 - Current auth UI boundary contract test blob `233f84320ebe305e800ed07d4a2a0077a3f974ae` asserts the no-MFA/no-credential-lifecycle boundary, safe reload restoration and visible workspace logout binding. Test authored, NOT RUN.
 - This section supersedes the older G256 auth UI/app/index blob references for current-main navigation and logout-control placement. Historical G256 source checkpoint `264d572...` remains retained as provenance in the dated Source Manifest.
 - No runtime or browser behavior is inferred from source inspection. Tests/Actions/PostgreSQL/browser/deployment remain NOT RUN; Gate A A-01–A-49 remains NOT RUN.
+
+
+## G258 — repository snapshot and PR provenance refresh (2026-12-25)
+
+- Current repository snapshot after G258 documentation updates: main advances by documentation-only commits from G257's source snapshot `fddd19701a41068b49a26817a152bf54bed7c2a2`. The G257→G258 delta contains no application source, tests, SQL/migrations, package files or workflows; current application source remains exactly the G257 source state.
+- Live branch census at G258 start: 243 refs (242 non-main). Current open PR comparisons against the then-current main: #213 70 ahead / 199 behind / 58 paths; #215 1 / 199 / 8; #216 8 / 199 / 2. All remain OPEN/DRAFT/UNMERGED.
+- Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. No PR or branch was changed or merged.
+- The Source Manifest now distinguishes the repository documentation snapshot (`c6ef58d...`) from the unchanged application-source baseline (`fddd197...`).
+- Acceptance remains unchanged: focused tests NOT RUN; Gate A A-01–A-49 NOT RUN; no CI, runtime, PostgreSQL, browser or deployment acceptance.
