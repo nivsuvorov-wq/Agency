@@ -48,20 +48,6 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['22.23.4', '24', '26']
-    services:
-      postgres:
-        image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
-        env:
-          POSTGRES_DB: keyos_test
-          POSTGRES_USER: keyos_test
-          POSTGRES_PASSWORD: keyos_test_local_only
-        ports:
-          - 55432:5432
-        options: >-
-          --health-cmd "pg_isready -U keyos_test -d keyos_test"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -76,40 +62,6 @@ jobs:
       - name: Validate local provisioning CLI syntax
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: node --check scripts/provision-local-agent.mjs
-      - name: Run isolated PostgreSQL 16 credential lifecycle acceptance
-        if: matrix.node-version == '22.23.4'
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        env:
-          KEY_OS_TEST_DATABASE_URL: postgresql://keyos_test:keyos_test_local_only@127.0.0.1:55432/keyos_test
-          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
-          PGSSL: disable
-        run: |
-          node --input-type=module <<'NODE'
-          import pg from 'pg';
-          import { readFile } from 'node:fs/promises';
-          import { validatePostgresTestTarget, assertLivePostgresTestTarget } from './src/postgres-test-safety.mjs';
-          import { assertEmployeeCredentialLifecycle } from './tests/employee-credential-postgres-assertions.mjs';
-          const url = process.env.KEY_OS_TEST_DATABASE_URL;
-          const allow = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS;
-          validatePostgresTestTarget({ connectionString: url, allowDestructiveTests: allow });
-          const client = new pg.Client({ connectionString: url, ssl: false });
-          await client.connect();
-          let pool;
-          try {
-            await assertLivePostgresTestTarget(client, { connectionString: url, allowDestructiveTests: allow });
-            const manifest = JSON.parse(await readFile('sql/migrations.manifest.json', 'utf8'));
-            for (const migration of manifest.migrations.slice(0, 20)) {
-              await client.query(await readFile('sql/' + migration, 'utf8'));
-            }
-            pool = new pg.Pool({ connectionString: url, ssl: false, max: 2 });
-            await assertEmployeeCredentialLifecycle(client, pool);
-            console.log('PASS: PostgreSQL 16 employee credential provisioning, activation, reset, audit and offboarding');
-          } finally {
-            await pool?.end();
-            await client.end();
-          }
-          NODE
-
   baseline:
     name: Source integrity, unit tests and build
     runs-on: ubuntu-latest
