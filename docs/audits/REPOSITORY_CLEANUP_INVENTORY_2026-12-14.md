@@ -10836,3 +10836,25 @@ Live comparison:
 | `feat/key-os-finance-core-migration-012` | Migration 012 blob identical to main (SHA `1c3f1400d9488fed445618213757f66e0c39b6b2`). | KEEP provenance; no re-registration. |
 
 No branches deleted, rebased, force-pushed or merged. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed. Next: indices 70–79 of the 101-ref docs/feat/fix family.
+
+
+## 13.1G212 — BRANCH-SYNC-08: feature branch family, indices 70–79 (2026-12-25)
+
+Live PR #213 comparison after G211:
+- Main `ec7aa03c1c0bb09f4d081560cff1a508d2150a91`; candidate `41c42ae3c2540ecc07b880fadc35ead6fea79de6`.
+- Diverged: 24 ahead / 57 behind / 60 changed paths. Keep Draft; no merge.
+
+| Branch | Finding | Disposition |
+|---|---|---|
+| `feat/key-os-finance-read-model` | Separate finance read-model source/tests; not part of CRM/AP-01 scope. | KEEP; POSTPONE adoption pending finance contract/parity review. |
+| `feat/key-os-first-crm-cycle-integration-audit` | 27-path research bundle with contact-identity/lead-assignment spikes, prototype SQL and workflows. | KEEP isolated; no workflow activation or SQL. |
+| `feat/key-os-lead-assignment-command-spike` | Standalone lead-assignment prototype, tests and migration 001. | KEEP isolated; no port or SQL activation. |
+| `feat/key-os-session-store` | Session-store source/tests and migration 013 donor. | KEEP; POSTPONE parity review; no independent SQL registration. |
+| `feat/key-os-unified-finance-domain` | Historical finance-domain decision and README variants. | KEEP provenance; no overwrite of main finance contracts. |
+| `feat/manager-lead-read-scope-v1` | Earlier lead-read auth/repository/CI snapshot plus opaque-session spike artifacts; superseded by later named read-action policy carried in #213. | KEEP provenance; no wholesale transplant. |
+| `feat/migration-runner-append-only-manifest` | Older runner/test variant; sparse-ID behavior is represented in #213. | KEEP provenance; no independent merge. |
+| `feat/shortlist-to-showing-handoff` | Earlier calendar/showing stack; superseded by #213. | KEEP provenance; no separate merge or old manifest activation. |
+| `feat/showing-feedback-runtime-http-ui` | Earlier calendar/showing stack with obsolete active-manifest variant; superseded by #213. | KEEP provenance; no separate merge or SQL activation. |
+| `fix/ap01-defer-calendar-chain-until-028-029-ready` | Attachment-first 028/029 deferral/evidence donor; AP-01 remains deferred in #213, active manifest 001–025. | KEEP provenance; no independent merge or SQL execution. |
+
+No branch refs changed. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance performed. Next: indices 80–89 of the 101-ref docs/feat/fix family.
