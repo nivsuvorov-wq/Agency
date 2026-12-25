@@ -6307,3 +6307,26 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - G256's D-05, D-06/D-07/A-24, A-12/A-44/A-49 and A-48 scope remains SOURCE_IMPLEMENTED / TESTS_AUTHORED_NOT_RUN / ACCEPTANCE_PENDING. D-03 lifecycle details remain OPEN; MFA remains deferred for all roles.
 
 **G257 exit result: CURRENT_MAIN_SOURCE_RECONCILED / ACCEPTANCE_PENDING.** Current main and the post-G256 auth UI corrections are now reflected in the release record. Next permitted step remains a separately authorized exact-SHA focused test/CI and HTTP/browser evidence pass. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+### G258 — post-G257 repository/document control refresh (2026-12-25)
+
+**Current repository snapshot**
+- Current `main`: `c6ef58d57b23cad9da498759f5e6de2fd9e210c9`.
+- Compared with G257's pre-documentation snapshot `fddd19701a41068b49a26817a152bf54bed7c2a2`, `main` is 15 commits ahead / 0 behind. The entire delta is documentation-only across 10 paths: `CHANGELOG.md`, `README.md`, `docs/INDEX.md`, Implementation Catalog, Source Manifest, Repository Status, branch inventory, Acceptance Matrix, cleanup inventory and Release Control. No application source, tests, SQL/migrations, package files or workflows changed in this delta.
+- Live branch census: 243 refs (1 main + 242 non-main). No branch refs were changed by this reconciliation.
+
+**Live open-PR state against current main**
+- #213: OPEN / DRAFT / UNMERGED; head `413aeeca7bc896b12c6742e08c098a9ac8fed17b`; base SHA `4d666795a8f7e5f30d638d5cd88f313d6a11149b`; 70 ahead / 199 behind / 58 changed paths.
+- #215: OPEN / DRAFT / UNMERGED; head `ae90513dbd09026f2fe93b0e625da2b9ce878ec9`; base SHA `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; 1 ahead / 199 behind / 8 changed paths.
+- #216: OPEN / DRAFT / UNMERGED; head `77852b82781767c633c14209470b513eac8a6665`; base SHA `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; 8 ahead / 199 behind / 2 changed paths.
+- These are compare results against current main, not GitHub's stale base-branch metadata. No PR is authorized to merge by these counts or by `mergeable` metadata.
+- Dispositions remain unchanged: #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only (its reassignment UI behavior is already on main). No branch or PR state was changed.
+
+**Acceptance and next-work boundary**
+- G256/G257 source corrections remain on main. The G257→G258 delta contains documentation only; source blobs are unchanged from G257.
+- Focused tests remain authored / NOT RUN. Gate A A-01–A-49 remains NOT RUN. No GitHub Actions, Node tests, HTTP runtime, PostgreSQL, SQL/migrations, browser, deployment or production data were used.
+- The next work item is still the separate exact-SHA focused test and HTTP/browser evidence pass. It requires its own explicit authorization; do not infer acceptance from static source or documentation.
+- D-09, D-10, D-11, A-28 and package-lock checksum reconciliation remain outside the completed tranche. AP-01 migrations remain deferred/unregistered. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G258 exit result: REPOSITORY_AND_DOCUMENT_CONTROL_RECONCILED / ACCEPTANCE_PENDING.** Main/source provenance, live PR comparisons and branch count now share the same snapshot. No acceptance or release status is upgraded.
