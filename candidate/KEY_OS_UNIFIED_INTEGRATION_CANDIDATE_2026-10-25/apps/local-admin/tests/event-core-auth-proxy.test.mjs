@@ -28,6 +28,25 @@ test('password login replaces browser Origin and preserves the session cookie', 
   assert.equal(calls[0].options.redirect, 'manual');
 });
 
+test('logout is allowlisted only as a CSRF-protected POST and forwards the browser session', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'set-cookie': '__Host-key_os_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' } });
+  }});
+  const path = '/api/auth/logout';
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie }, body: {} })).status, 403);
+  assert.equal((await proxy({ method: 'GET', url: path, headers: { cookie: sessionCookie } })).status, 405);
+  const result = await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} });
+  assert.equal(result.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
+  assert.equal(calls[0].options.method, 'POST');
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+});
+
 test('MFA routes remain unavailable while MFA is deferred for every role', async () => {
   let calls = 0;
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => { calls += 1; return new Response('{}'); } });
