@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/key-os-phase2-won-milestone-ui
+      - feat/lead-operational-status-lifecycle
     paths:
       - "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/**"
       - ".github/workflows/event-core-unit-tests.yml"
