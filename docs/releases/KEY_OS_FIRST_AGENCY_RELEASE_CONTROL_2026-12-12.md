@@ -5608,7 +5608,7 @@ Bring the current repository to one coherent, evidence-backed state across:
 
 | ID | Workstream and required output | Entry / exit criteria | Status |
 |---|---|---|---|
-| SYNC-00 | **Lock the live baseline.** Record exact `main` SHA, complete tree counts, current open PRs/issues, and the canonical control/evidence documents. | Exit: baseline and freshness boundary are explicit; no historical snapshot is mistaken for live state. | DONE_SOURCE — baseline `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; tree previously verified complete: 1,038 entries / 918 blobs / 253 docs. |
+| SYNC-00 | **Lock the live baseline.** Record exact `main` SHA, complete tree counts, current open PRs/issues, and the canonical control/evidence documents. | Exit: baseline and freshness boundary are explicit; no historical snapshot is mistaken for live state. | DONE_SOURCE — source baseline before G235: `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; tree verified complete: 1,038 entries / 918 blobs / 253 docs. G235 added only this control document; current main is `06effe0ed0bf7c5f58a92bf8fddffe0f7970ca14`, with application-source tree unchanged. |
 | SYNC-01 | **Reconcile active PR candidates and overlapping diffs.** Build one path-level and dependency-level map for every open PR; identify shared files, unique changes, supersession, base/head freshness and the single safe integration order. | Exit: each open PR has a KEEP / REWORK / PARK / MERGE-CANDIDATE disposition; every changed path is mapped to a capability and conflict owner; no overlapping candidate is merged independently. | ACTIVE |
 | SYNC-02 | **Reconcile first-slice application architecture.** Trace each in-scope user path end-to-end: Local Admin UI → BFF allowlist/auth/CSRF → Event Core route/authorization → runtime composition → repository → database schema. Identify source-present, wired, missing and contradictory segments. | Exit: each in-scope capability has one current-main implementation path and no undocumented competing path; defects are separated from deferred scope. | NOT_STARTED |
 | SYNC-03 | **Reconcile data model and migrations.** Compare repositories, SQL schema, active manifest, migration runner, deferred migration folders and acceptance assertions. Preserve migration numbering/dependencies and document intentional gaps. | Exit: active vs deferred migrations are unambiguous; SQL/repository/test contracts agree; no migration is registered or executed without separate approval. | NOT_STARTED |
@@ -5619,13 +5619,13 @@ Bring the current repository to one coherent, evidence-backed state across:
 
 #### Live starting register — 2026-12-25
 
-The live `main` ref was read as `f70a8094ca0e18c2755ce65b504c9c53c90cd872`. The open PR list currently contains three Draft candidates, all based on `main`:
+The pre-G235 live `main` ref was `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; after the documentation-only G235 update, current `main` is `06effe0ed0bf7c5f58a92bf8fddffe0f7970ca14`. The open PR list currently contains three Draft candidates; each is now one documentation commit behind current `main`:
 
 | PR | Scope | Live compare against main | Shared-surface warning | Initial treatment |
 |---|---|---:|---|---|
-| #213 | AP-01 calendar / attachment / showing-feedback integration | 70 ahead / 0 behind; 57 changed paths | Touches Local Admin `public/app.js` and `src/event-core-auth-proxy.mjs`, plus Event Core runtime, repositories, SQL and tests. | KEEP Draft; reconcile all changed paths and migration dependencies before any merge decision. |
-| #215 | Agent-scoped lead interaction history | 1 ahead / 0 behind; 8 changed paths | Touches `crm-http.mjs`, `crm-repository.mjs`, Local Admin `public/app.js` and BFF. | KEEP Draft; reconcile with #213 and #216 before integrating shared files. |
-| #216 | Manager lead reassignment with explicit open-task handoff | 8 ahead / 0 behind; 2 changed paths | Touches Local Admin `public/app.js`, also changed by #213 and #215. | KEEP Draft; do not merge independently until shared UI changes are reconciled. |
+| #213 | AP-01 calendar / attachment / showing-feedback integration | 70 ahead / 1 behind; 58 compare paths (57 candidate paths plus G235 control update) | Touches Local Admin `public/app.js` and `src/event-core-auth-proxy.mjs`, plus Event Core runtime, repositories, SQL and tests. | KEEP Draft; reconcile all changed paths and migration dependencies before any merge decision. |
+| #215 | Agent-scoped lead interaction history | 1 ahead / 1 behind; 8 changed paths | Touches `crm-http.mjs`, `crm-repository.mjs`, Local Admin `public/app.js` and BFF. | KEEP Draft; reconcile with #213 and #216 before integrating shared files. |
+| #216 | Manager lead reassignment with explicit open-task handoff | 8 ahead / 1 behind; 2 changed paths | Touches Local Admin `public/app.js`, also changed by #213 and #215. | KEEP Draft; do not merge independently until shared UI changes are reconciled. |
 
 Issue #217 tracks the Local Admin suite failures observed during the #216 CI run (79 passed, 64 failed, 2 skipped) and requires a base-`main` comparison before those failures can be labeled pre-existing. Five focused reassignment UI tests passed in that run; this does not offset the full-suite failure. No runtime, browser or PostgreSQL acceptance is established.
 
@@ -5649,4 +5649,4 @@ A new chat must begin by reading the live Release Control and resuming the recor
 A completed substep may be reopened only for: (a) a relevant source change after its recorded SHA; (b) a concrete contradiction; (c) a failed required check; or (d) an explicit owner decision changing scope. Reopen only the affected substep and record the triggering evidence. Missing chat context, a new chat, a similar question or an old stale snapshot is not a reopen reason.
 
 **Current active item: SYNC-01 — reconcile the three open PRs and their shared-file/dependency surface.**
-**Next action:** compare the exact current diffs of #213, #215 and #216, map every changed path and overlapping hunk to the first-slice capability/source map, and record one safe integration order before making further code changes.
+**Next action:** inspect the exact diff hunks and runtime dependencies for the shared `public/app.js` and `event-core-auth-proxy.mjs` surfaces across #213/#215/#216; then map each remaining changed path to the capability/source map and record one safe integration order before making further code changes.
