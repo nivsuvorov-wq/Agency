@@ -91,6 +91,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!realEstateCatalogRepository) return fail(404, 'not_found');
         const kind = catalogMatch[1];
         if (method === 'GET') {
+          if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
           const keys = [...url.searchParams.keys()];
           const allowed = ['limit','offset','q','projectId','developerId','status','externalAvailability'];
           if (keys.some(key => !allowed.includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
