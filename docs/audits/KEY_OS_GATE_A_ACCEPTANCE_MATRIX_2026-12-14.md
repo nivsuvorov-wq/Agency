@@ -346,3 +346,46 @@ This checklist separates policy decisions, engineering repairs and execution aut
 6. Gate A may be PASS only when A-01–A-49 are PASS or individually owner-approved NOT APPLICABLE, with no unknown job, P0/P1 failure or missing migration/security evidence.
 
 **Current decision remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.** Candidate CI results in G246 are historical exact-head evidence, not current-main acceptance. No test, Actions, PostgreSQL, migration, runtime, browser or deployment execution is authorized by this checklist.
+
+## 12. Catalogue and browser workflow source/test reconciliation — G249 (2026-12-25)
+
+Baseline: application source remains on `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; the G249 review baseline main is `46f9df61b44d4b256ac7651a6949423700bba159` and has zero check runs. All source/test statements below are static; all A-29–A-34 and A-45–A-48 rows remain NOT RUN.
+
+**A-29 — catalogue read**
+- Current `crm-http.mjs` `78342539c6dfb989189b54251260a24f052ea433` mounts GET `/api/crm/catalog/{developers,projects,properties}`, requires `catalog.read`, validates the allowlisted query set, and delegates to `real-estate-catalog-repository.mjs` `c38551a3b3eca2f28321aec28105c1ce346ba8d3`. BFF allowlist is in `event-core-auth-proxy.mjs` `56fc3efcce0e95c8d10be3f33fcdbaaaef4208da`.
+- Authored tests: `real-estate-catalog-http.test.mjs` `a99553f4d00243f78c10fb8bb06a62b5d30a51ca`, repository test `83062a04bbb90afe41e41ec001625ee0118a0e68`, BFF test `9c9cc1ba914ee269252b4feae928bd08dc862e0b`. They are not executed on main; the BFF test uses a stub upstream.
+
+**A-30 — catalogue role scope**
+- Server requires `catalog.manage` for POST/PATCH; repository write methods are manager-only; authorized agents can read the shared catalogue. HTTP tests explicitly deny agent create/update and DELETE (405). PostgreSQL assertions also author manager/agent role checks.
+- Status: AUTHORED_NOT_RUN. No live role/DB acceptance.
+
+**A-31 / A-32 — property provenance and freshness semantics**
+- Migration 023 `d85a834704bb060cba9e57fa787198914e629091` stores `external_availability`, `source_kind`, source label/note, availability/price check timestamps, version, append-only property history and audit. Repository requires a check timestamp for known availability and non-null price; `unknown` clears stale verification time. Contract tests `5964071c23e71b48ae83bacd9dd36fdbda8e0a64` reject numeric money values, missing timestamps and `reserved` as external availability; PostgreSQL assertion source `73d93156bc7daf9b6fcc222b2e5834c543b7651b` covers exact decimal and history semantics.
+- UI header explicitly describes external availability as an observation from a named source, not a reservation. The UI displays source/check metadata. No accepted freshness TTL or live availability guarantee is claimed.
+- Status: AUTHORED_NOT_RUN; migration 023 is registered but not verified against a database.
+
+**A-33 / A-34 — BFF allowlist and demo isolation**
+- BFF explicitly permits catalogue collection GET/POST and item PATCH with a restricted query set; unknown paths/methods/duplicate or unknown query parameters fail closed. `event-core-auth-proxy.test.mjs` `11237bca97315dd386e1d9dc2b84a44ff498cd44` tests route/method/query/CSRF boundaries. `catalogue-bff-http-integration.test.mjs` exercises Local Admin against a stub upstream, not the real Event Core.
+- `server.mjs` `c8ed169b618a1cb29562671b5e221e1fff5419f5` creates LocalJsonRepository only when Event Core proxy mode is absent and returns `demo_api_disabled` for demo APIs in proxy mode. `auth-proxy-mode.integration.test.mjs` `4650ff75223191043d2fcda081aad76f9fe7f66a` asserts `/api/leads` returns 404 in Event Core mode.
+- Status: AUTHORED_NOT_RUN on main. These are unit/source integration contracts, not production-mode acceptance.
+
+**A-45 — manager workflow**
+- Main UI supports manager manual purchase-lead intake, lead inspection, and initial assignment. Manager contact fields remain masked. Manager reassignment with explicit per-open-task handoff is only in PR #216; it is not main functionality. Manager interaction-history GET is not approved/wired. D-05 lead GET named-action invocation remains a blocker.
+- `lead-list-request-sequence.test.mjs` `24e5038b2746f4ca060d4c0d12e1d23eba13d178` and `crm-http.test.mjs` author source-contract tests; candidate Local Admin CI fails at the lead-list test module and broader UI suite. No browser workflow acceptance.
+
+**A-46 — Agent A workflow**
+- Main UI renders assigned-lead requirements, Buyer Matching suggestions, shortlist and empty-state messaging; server/repository scope restricts agents to assigned purchase leads. Backend tests: `buyer-matching-repository.test.mjs` `c36e1af0dc02a3226f1afbc5fc7779d7399770cb`, V2 evaluator `170bee7d50a6b70cf27c0752fdbea17631ab01dc`, SQL/JS parity `b04c5648e2f145337d7870848f2b7fac564e15c0`, PostgreSQL assertions `de9818aaa0e710cb6536ec7bc9fe7e74ff123281`.
+- No dedicated Buyer Matching UI contract test exists. D-11 mismatch (`p.status` vs migration-023 `external_availability`) blocks clean-database suggestion/shortlist acceptance. Candidate PostgreSQL CI fails earlier at manual-lead fixture setup and does not reach Buyer Matching assertions.
+
+**A-47 — Agent B isolation**
+- Lead/task SQL scope and role-aware UI projection exist; `crm-record-tab-deep-link.test.mjs` `3ca02903929a4d233a8aa354146afe7370af0a64` attempts to assert role-specific tab visibility, and repository tests assert assigned-lead scope.
+- Candidate Local Admin CI shows this record-tab test is stale: it expects `writeCrmUrlState`, `readCrmUrlState` and `restoreCrmWorkspaceUrlState` markers that do not exist in current source. No browser automation suite is present. Contact API remains intentionally 404/out of scope.
+
+**A-48 — error, empty and loading states**
+- Current UI has explicit loading/error state and empty messages for no selected lead, no shortlist, no suggestions and catalogue empty selection. However `loadRealEstateCatalog` has no request-sequence token/guard around its awaited dependency and collection reads; stale responses can overwrite a newer catalogue view.
+- `catalog-ui-request-sequence.test.mjs` `6c15589b97314e25edcf2ecc8347227e46a1ee98` expects an obsolete `renderRealEstateCatalogPanel` marker and a request-sequence snapshot that current `renderRealEstateCatalogWorkspace`/loader do not provide. Candidate CI fails this test. Treat as a confirmed source/test drift plus an unimplemented stale-response guard, not a passing resilience test.
+
+**SYNC-06 disposition at G249**
+- Gate A source/test mapping is now complete across A-01–A-49, including catalogue and browser workflow rows. Every current-main Gate A row remains NOT RUN; test source existence and candidate CI results are not PASS.
+- Confirmed open implementation/data blockers: D-05 lead GET action invocation; A-24 manager reassignment UI only in #216; D-09 interaction-history visibility decision; D-11 Buyer Matching property-state mismatch; A-28 provider ingress not accepted; A-48 catalogue stale-response guard absent; Local Admin test/source drift and package-lock checksum mismatch; DB role/ledger and runtime/browser acceptance remain unverified.
+- No browser automation, current-main CI, PostgreSQL, migration execution, runtime or deployment acceptance was performed.
