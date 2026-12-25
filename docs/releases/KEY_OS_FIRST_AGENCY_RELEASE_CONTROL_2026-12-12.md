@@ -6531,3 +6531,40 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Next: verify that accounts created by this exact provisioning path authenticate through the existing employee login/session runtime, then validate the manager-assignment → agent lead access → interaction/follow-up task vertical slice. Keep Local Admin baseline failures separately classified and fix only those proven to block that MVP journey.
 
 **G267 exit result: TEN_AGENT_CLI_PTY_ACCEPTANCE_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_BLOCKED / PR219_DRAFT.**
+
+
+### G268 — provisioned-agent CRM vertical-slice PostgreSQL acceptance (2026-12-25)
+
+**Scope and exact source**
+- Workstream: PR #219, `feat/agent-provisioning-clean-main`; exact tested head `cacec3db1c1e8f4c020e071607e7abdb7e37ede4`.
+- PR #219 remains OPEN / DRAFT / UNMERGED. `main` was not modified.
+- The isolated credential acceptance now composes the existing employee login/session runtime with `createFirstSliceCrmRuntime` over the same disposable PostgreSQL schema.
+- The manager fixture uses the owner-approved `manager` role. The CLI continues to accept manager/admin actors and provisions only `agent` accounts.
+- The acceptance applies only the existing migration dependencies required for this scenario, including 017 lead assignment and 022 purchase request type, in its unique disposable schema. No production migration is applied.
+
+**Executed evidence — GitHub Actions run #51833575749**
+- Run: https://github.com/nivsuvorov-wq/Agency/actions/runs/51833575749
+- Dedicated employee credential lifecycle PostgreSQL 16 job: PASS.
+- Ten synthetic agents are provisioned through the manager CLI; the exact provisioned accounts are checked for active `agent` role, immutable username and valid Argon2id hashes.
+- Manager and two agents authenticate through the real Event Core login runtime and receive server-side sessions. Principal resolution and CSRF binding are verified.
+- Manager can read an unassigned agency lead and assign it to the selected agent. The assigned agent can read it; a second agent cannot see it in the list or retrieve its detail.
+- The assigned agent can record an interaction and create the next task. The task is visible to that agent and is assigned/created by the trusted agent principal. PostgreSQL verifies the interaction, task and both audit events.
+- Negative cases verify that a manager cannot perform the agent-only interaction action and an unassigned agent cannot record an interaction on another agent's lead.
+- Password/activation-token non-disclosure and fail-closed HIBP cleanup remain enabled.
+- Focused provisioning tests, native Argon2id runtime and opaque-session resolver tests: PASS on Node 22.23.4, 24 and 26.
+- Full Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
+- Local Admin BFF real-HTTP test: PASS. It verifies login/session/CRM assignment/logout and confirms activation and manager provisioning routes remain unmounted under G263.
+
+**Remaining aggregate CI failures — not waived**
+- The overall workflow remains FAILURE because Local Admin unit/contract tests report 87 passed, 58 failed and 2 skipped. The failures include stale source-marker expectations for finance loaders, record-tab deep links, and other finance/document/workspace UI behavior. They are not fixed or waived by this provisioning acceptance; each must be mapped to the actual first-agency MVP surface before disposition.
+- Local Admin PostgreSQL acceptance jobs remain failing on all three Node versions because the same Local Admin suite does not pass.
+- The Source integrity/unit/build jobs stop at the failing Local Admin test step; their Event Core regression/build steps are skipped. This is not a package-lock checksum failure. Separate Event Core PostgreSQL acceptance is green.
+- No production database, deployment, browser UI session or real employee onboarding was used.
+
+**Disposition / next work**
+- Provisioning + login + CRM vertical slice status: `TEN_AGENT_PROVISIONING_PASS / REAL_LOGIN_SESSION_CSRF_PASS / MANAGER_ASSIGNMENT_AGENT_SCOPE_PASS / INTERACTION_FOLLOWUP_AUDIT_PASS` on the exact candidate SHA above.
+- The automated flow is still an internal candidate acceptance against disposable PostgreSQL. It does not authorize deployment or merging.
+- Keep PR #219 Draft. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Next: verify the same manager-to-agent journey through the actual Local Admin browser UI and classify the remaining 58 Local Admin failures against that first-agency journey. Do not repair unrelated finance/document/calendar features merely to make the aggregate workflow green.
+
+**G268 exit result: TEN_AGENT_CREDENTIAL_AND_CRM_VERTICAL_SLICE_POSTGRES16_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_BLOCKED / PR219_DRAFT.**
