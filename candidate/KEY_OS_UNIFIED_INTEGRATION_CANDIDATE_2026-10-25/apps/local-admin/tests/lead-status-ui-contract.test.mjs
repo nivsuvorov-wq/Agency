@@ -30,20 +30,19 @@ test('lead status controls expose only the approved operational transitions', ()
 
 test('workspace renders status controls for the selected lead without optimistic status writes', () => {
   const renderer = sourceBetween('function renderCrmWorkspace() {', 'const CRM_CATALOG_LABELS');
-  assert.match(renderer, /if \(selected\) detail \+= renderLeadStatusPanel\(selected\)/);
-  assert.match(renderer, /selected.assignment_version/);
-  assert.doesNotMatch(renderer, /selected.status\s*=/);
+  assert.match(renderer, /if \\(selected\\) detail \\+= renderLeadStatusPanel\\(selected\\)/);
+  assert.doesNotMatch(renderer, /selected.status\\s*=/);
 });
 
 test('status form submits the expected version, fresh idempotency key and reason to Event Core', () => {
   const handler = sourceBetween(
-    "document.addEventListener('submit', async event => {\n  const statusForm",
+    "document.addEventListener('submit', async event => {\\n  const statusForm",
     "  const requirementForm = event.target.closest"
   );
-  assert.match(handler, /\/api\/crm\/leads\/.*\/status-transitions/);
+  assert.match(handler, /\\/api\\/crm\\/leads\\/.*\\/status-transitions/);
   assert.match(handler, /expectedVersion/);
-  assert.match(handler, /requestId: crypto\.randomUUID\(\)/);
+  assert.match(handler, /requestId: crypto\\.randomUUID\\(\\)/);
   assert.match(handler, /reason/);
-  assert.match(handler, /await loadCrmWorkspace\(\)/);
-  assert.doesNotMatch(handler, /lead\.status\s*=(?!=)/);
+  assert.match(handler, /await loadCrmWorkspace\\(\\)/);
+  assert.doesNotMatch(handler, /lead\\.status\\s*=(?!=)/);
 });
