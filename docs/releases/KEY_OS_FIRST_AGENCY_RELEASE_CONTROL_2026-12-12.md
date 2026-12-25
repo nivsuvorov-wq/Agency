@@ -7711,3 +7711,23 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G309 exit result: DUPLICATE_NODE22_LOCAL_ADMIN_FULL_SUITE_REMOVED_FROM_STANDALONE_WORKFLOW / FULL_MATRIX_COVERAGE_RETAINED / AUTH_SPECIFIC_CONTRACTS_RETAINED / CI_PENDING / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+### G310 — focused Local Admin authentication workflow verification (2026-12-26)
+
+**Exact commit and run**
+- Workflow-only change commit: `fcb979efa3f6227ec249edee99c3e71fe068cc0a`; Release Control follow-up: `1eae3858de1f56cd96eb8b93675bdc70a5d3187a`.
+- Standalone workflow run #51853103255 completed SUCCESS for the updated workflow. Job `Local Admin auth proxy and UI tests` completed all steps successfully.
+- Exact focused test output: 17 tests / 17 pass / 0 fail / 0 skipped. The browser and proxy JavaScript syntax checks also passed.
+
+**Coverage and efficiency result**
+- The standalone auth workflow now runs `tests/auth-ui-contract.test.mjs` and `tests/event-core-auth-proxy.test.mjs`, preserving the dedicated D-03 route-exposure, session/CSRF, login/logout, proxy allowlist and browser-auth UI contracts.
+- The complete Local Admin `npm test` suite remains enabled in the source-tree baseline matrix for Node 22.23.4, 24 and 26. No test file was deleted, skipped, weakened, or removed from that full-suite gate.
+- This confirms the standalone focused gate is green. It does not yet quantify wall-time savings; the saved duplicate Node 22 full-suite duration has not been measured.
+- The source-tree workflow run #51853103376 for the same PR update was still pending behind the previous branch run at the time of this entry. No result is claimed for that run.
+
+**Disposition**
+- The standalone auth workflow is now independently green while the broad Local Admin suite remains red in the separate full matrix. These are distinct signals and must remain visible.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G310 exit result: LOCAL_ADMIN_AUTH_FOCUSED_17_OF_17_PASS / FULL_THREE_NODE_MATRIX_RETAINED / DUPLICATE_FULL_SUITE_NOT_REEXECUTED / NO_TESTS_WEAKENED / SOURCE_TREE_RUN_PENDING / PR219_DRAFT.**
