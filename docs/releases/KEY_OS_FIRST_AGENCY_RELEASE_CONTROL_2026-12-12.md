@@ -4904,3 +4904,27 @@ G196's wording that PR #77 was "superseded in two bounded steps" must be read na
 - G194's exact path review remains authoritative: PR #77 had 23 changed paths, of which 14 were absent from main at that review. Those absent business-plan, Academy, legacy HTML, strategy and design-reference materials were not all transplanted by #78/#79.
 - Therefore #77 is **PARTIALLY SUPERSEDED / KEEP AS HISTORICAL KNOWLEDGE SNAPSHOT**, not fully superseded. Do not replay its broad reorganization. The 14 unique materials remain preserved on the donor branch; individually review only if a current business task needs one. Do not move them into KEY OS product source or overwrite current business documents without owner review.
 - No branch or file mutation was made for #77. This correction supersedes any broader reading of the G196 summary.
+
+### G198 — BRANCH-SYNC-06 / PR #181–#214 donor reconciliation (2026-12-25)
+
+This checkpoint records the live PR metadata review and current-main comparison performed after G197. It does not claim source/runtime acceptance.
+
+**Calendar, showing and AP-01 donors**
+- #181–#184 (calendar/showing migrations, Event Core HTTP, Local Admin BFF and UI), #186 (shortlist-to-showing handoff), #187 (unified showing feedback/property reactions/next tasks), #201 (calendar 029), #202 (attachment 028), and #204 (AP-01 deferral/runner acceptance) are closed-unmerged and explicitly superseded by canonical candidate #213. Preserve their refs as provenance; do not merge them separately.
+- #185's event-level feedback/atomic next-task work is superseded by #187. #196 is superseded by #187 after the recorded bounded comparison: all nine changed paths are represented, #187 has the stronger responsible-agent/follow-up-task behavior and tests, and the manager-reassignment variant is not adopted.
+- #180 remains superseded by #213; sparse numeric filename-prefix ledger handling is represented in #213. Do not revive the stale 028/030/032 sequence.
+- #213 remains the sole AP-01/calendar/showing reconciliation review surface. It is still open, Draft, unmerged, and not merge-ready. Its head is 41c42ae3c2540ecc07b880fadc35ead6fea79de6 on reconcile/ap01-stack-current-main-2026-12-25-g182. A fresh comparison against live main reports 24 commits ahead / 20 behind / 60 changed paths, status diverged; GitHub PR metadata reports mergeable=false. Do not merge, force-push, or claim branch synchronization.
+- The active Event Core migration manifest was fetched directly from live main and contains exactly 001–025. AP-01 migrations remain deferred and unregistered; no SQL was executed. The candidate must be synchronized by a real tree-level merge/reconciliation, not by editing snapshot prose or copying stale RC files.
+
+**Buyer Matching and read-policy donors**
+- #191 is superseded by #192. #193–#195 are superseded by #192. #192 is in turn superseded by #213; its approved eligibility, scope, evidence/UI and regression changes are represented there, but its standalone PostgreSQL assertion module is excluded because it is not wired into the acceptance harness and references absent deferred migration 062. Preserve all original branches; no separate merge.
+- #207 is superseded by #209. #209 is reconstructed in #210 and then superseded by #213. #210 and #211 are also superseded by #213. Their approved named lead-read policy, minimized response projections, Buyer Matching hardening and tests are represented in the single candidate; no donor is to be merged independently.
+- #214 is closed-unmerged and superseded by #213. Its regressions include loss of shortlist property_id required by the calendar handoff, weaker idempotency/reminder expectations, and omitted lead-read, authorization and lifecycle regression coverage. Keep the donor branch for provenance.
+
+**Other PRs in this reviewed interval**
+- #188, #189, #190, #205, #206 and #208 are merged documentation/governance or evidence checkpoints. Their merged status does not mean tests or product runtime acceptance occurred; retain their history.
+- #197 and #198 are closed-unmerged and superseded by #204/#213. #199 and #200 are closed-unmerged and superseded by #204; specifically, do not transplant ordinal-ledger semantics from #200.
+- No branch was deleted, rebased, force-pushed or merged in this checkpoint. No tests, Actions, PostgreSQL, browser, runtime or deployment acceptance were executed.
+- Current disposition is provenance preservation plus one canonical candidate. No duplicate donor merge path is authorized.
+
+**Next active item:** continue with exact path/blob reconciliation of the remaining closed-unmerged PR families outside #181–#214 and refresh the Git branch inventory against live refs. Before any candidate merge, reconcile the 20 main-only commits into #213 with a real merge and review all 60 changed paths. Preserve the active migration boundary 001–025 and all deferred AP-01 SQL.
