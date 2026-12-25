@@ -7081,3 +7081,38 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. main is unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G286 exit result: RUN_51845902004_RECONCILED / EVENT_CORE_84_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / FIRST_AGENCY_ACCEPTANCE_GREEN / DEFERRED_MIGRATIONS_NOT_ACTIVATED / PR219_DRAFT.**
+
+
+### G287 — real PostgreSQL browser proof of manual lead intake and duplicate-identity rejection (2026-12-25)
+
+**Exact evidence — run #51846806762, tested commit f52006f179eb4d62b97fdc5491e6b26e16c95c62**
+- Employee credential lifecycle + PostgreSQL browser acceptance: PASS.
+- Manager creates a new purchase lead through the actual Local Admin UI and authenticated Event Core/BFF route. The contact and lead are persisted in the isolated PostgreSQL 16 schema.
+- The manager lead list continues to mask the new contact's phone and email. Manager assigns the new lead to agent.04 through the actual UI; agent.04 authenticates independently and sees the manually entered contact name, phone and email. The agent does not receive manager assignment controls.
+- A second manual intake using the same normalized phone and a different email is rejected with the contact-identity conflict message; no duplicate lead row is rendered. The repository-level transaction/unique-key tests remain the authoritative DB atomicity proof.
+- The same browser job also retains the previously verified full workflow: manager assigns the seeded lead to agent.02; agent.02 records an interaction and creates a follow-up; manager reassigns the lead and explicitly hands the open task to agent.03; agent.02 loses lead/contact/task access; agent.03 receives the lead and task, completes the task, and the completed state survives a fresh page load.
+- Ten agents are provisioned and activated through the manager CLI. The credential lifecycle checks cover immutable usernames, one-time activation/reset, hash-only tokens, session revocation, offboarding and HIBP fail-closed behavior with controlled test responses.
+
+**Other release evidence — same run**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- Fixture-backed first-agency Chromium acceptance: PASS.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Opaque session resolver unit/PostgreSQL tests: PASS on Node 22.23.4 / 24 / 26.
+- Agent provisioning focused tests: PASS on Node 22.23.4 / 24 / 26.
+- Native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: the three source-integrity matrix jobs fail only in the broad Event Core and Local Admin unit/contract suites. All dedicated first-agency, credential, session, Argon2id, UI/BFF and PostgreSQL acceptance jobs pass.
+
+**Current broad-suite status**
+- Representative Node 22.23.4 Event Core server suite: 833 tests, 752 PASS / 81 FAIL / 0 SKIP.
+- Local Admin: 149 tests, 97 PASS / 50 FAIL / 2 SKIP.
+- The 81 Event Core and 50 Local Admin failures remain concentrated in extended/deferred modules and contracts already classified in G282/G286. No assertion was removed, skipped, weakened or reclassified as passed. The Event Core suite count and pass total improved as deferred attachment contracts were added and corrected; the broad suite is still not green.
+- Do not use the aggregate source-integrity failure as a reason to implement deferred Finance, Marketing, Calendar, generic object workspace, document or workflow modules in the ten-agent MVP.
+
+**Disposition**
+- The approved first-agency vertical slice now has real PostgreSQL/Chromium evidence for manager manual intake, contact-data masking, assignment, reassignment, explicit open-task handoff, former-assignee scope revocation, successor access, interaction recording, task creation/completion and persistence after reload.
+- No production rollout, public activation/reset route, interaction-history disclosure, finance/marketing/calendar/document module activation or new migration is implied by these results.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G287 exit result: MANUAL_LEAD_INTAKE_POSTGRES_BROWSER_PASS / CONTACT_MASKING_PASS / DUPLICATE_IDENTITY_REJECTED / MANAGER_ASSIGNMENT_PASS / REASSIGNMENT_AND_TASK_HANDOFF_PASS / FORMER_AGENT_SCOPE_REVOCATION_PASS / TASK_COMPLETION_RELOAD_PASS / EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
