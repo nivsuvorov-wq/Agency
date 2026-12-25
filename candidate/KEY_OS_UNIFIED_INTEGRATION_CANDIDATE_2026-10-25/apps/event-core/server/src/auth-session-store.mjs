@@ -296,6 +296,21 @@ export function createPostgresAuthSessionStore({
   });
 }
 
+/** Readable synchronizer token cookie used only to rehydrate the in-memory request header after a page reload. */
+export function serializeCsrfTokenCookie(csrfToken, expiresAt) {
+  if (typeof csrfToken !== 'string' || !TOKEN.test(csrfToken)) throw invalid('csrf_token');
+  const expires = new Date(expiresAt);
+  if (Number.isNaN(expires.getTime())) throw invalid('csrf_expiry');
+  return '__Host-key_os_csrf=' + csrfToken +
+    '; Path=/; Expires=' + expires.toUTCString() +
+    '; Secure; SameSite=Strict';
+}
+
+/** Clear the readable synchronizer token using the same host-only security attributes. */
+export function serializeClearedCsrfTokenCookie() {
+  return '__Host-key_os_csrf=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Secure; SameSite=Strict';
+}
+
 /** Exact D-04 cookie attributes. No Domain attribute is ever emitted. */
 export function serializeSessionCookie(sessionToken, expiresAt) {
   if (typeof sessionToken !== 'string' || !TOKEN.test(sessionToken)) throw invalid('session_token');
