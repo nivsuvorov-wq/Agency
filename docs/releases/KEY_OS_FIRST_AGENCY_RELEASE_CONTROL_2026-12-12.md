@@ -6563,3 +6563,14 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | PR status | #219 remains OPEN / DRAFT / UNMERGED. Latest PR snapshot reported mergeable=true; compare against main reports 11 commits ahead and 5 behind, with a diverged history. No rebase, merge, or branch synchronization performed. |
 | Next action | Run the focused checker test suite against the current branch in a Node 22 environment, then resolve the five-commit base divergence safely. Keep PR in Draft until provisioning acceptance is complete. |
 | Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+
+
+## G272 — Verification and branch-state correction for G271
+| Field | Result |
+|---|---|
+| Focused verification | Reconstructed the exact current checker source and test file fetched from PR #219 in a temporary Node v22.16.0 harness. `node --test`: 6 passed, 0 failed. Covered k-anonymity prefix-only request, compromised match, absent match, padded zero-count row, service/malformed failure, 512 KiB overflow rejection with early cancellation, and input/config validation. This is isolated module verification, not a full repository test run. |
+| Branch read-back | Current feature-branch checker and test were fetched again; line parsing is `/\\r?\\n/`, test fixtures use CRLF, and the bounded streaming reader is present. |
+| Corrected branch comparison | Latest compare: 15 commits ahead / 6 behind main; common ancestor remains `e86cbc02103921f989b9c2e1a0892e09860a2ad6`; status DIVERGED. The earlier G271 note saying 5 behind was stale and is superseded by this correction. |
+| PR status | #219 OPEN / DRAFT / UNMERGED; latest fetch reports `mergeable=false`. Do not treat earlier `mergeable=true` snapshots as current. |
+| Next action | Resolve six main-only commits without rewriting shared history; inspect whether they are documentation-only before any controlled synchronization. Then run the focused credential-repository tests in a complete checkout and schedule disposable-PostgreSQL acceptance. |
+| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
