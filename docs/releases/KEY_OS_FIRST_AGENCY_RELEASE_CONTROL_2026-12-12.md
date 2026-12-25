@@ -4928,3 +4928,15 @@ This checkpoint records the live PR metadata review and current-main comparison 
 - Current disposition is provenance preservation plus one canonical candidate. No duplicate donor merge path is authorized.
 
 **Next active item:** continue with exact path/blob reconciliation of the remaining closed-unmerged PR families outside #181–#214 and refresh the Git branch inventory against live refs. Before any candidate merge, reconcile the 20 main-only commits into #213 with a real merge and review all 60 changed paths. Preserve the active migration boundary 001–025 and all deferred AP-01 SQL.
+
+### G199 — BRANCH-SYNC-06 live repository census (2026-12-25)
+
+Fresh complete GitHub branch pagination returned **240 unique refs** (100 + 100 + 40; no next cursor). Prefix distribution: docs 56; feat 23; fix 22; backup 22; finance 20; feature 19; integration 16; chore 7; reconcile 7; test 7; architecture 6; security 6; spike 6; unprefixed 5; audit 2; auth 2; ci 2; prep 2; and one each cfo-cockpit, design, infra, integrate, main, ops, source and validation. These are counts, not deletion groups. The 22 backup refs remain preserved.
+
+Fresh PR search: **64 closed-unmerged PRs** and **one open PR**. The sole open PR is #213 (Draft, unmerged); this is not a full merged-PR count because the merged search endpoint is capped at 100 results. Do not treat earlier historical counts as current totals.
+
+Fresh PR #213 comparison against live main: candidate head 41c42ae3c2540ecc07b880fadc35ead6fea79de6; merge base 500890f642fe61dcf0f7a8f03a7862667e58911a; **24 commits ahead / 22 behind / 60 changed paths**, status `diverged`; GitHub PR metadata `mergeable=false`. PR #213 remains unsynchronized and must not be merged. Its recorded base SHA is stale relative to live main.
+
+Repository default branch is `main`; visibility is public. No branch was deleted, rebased, force-pushed or merged in this census. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run. Active migration manifest remains 001–025; AP-01 remains deferred.
+
+Next: classify the remaining 240 refs by exact head SHA and associated PR, starting with non-PR/orphan refs and duplicate reconciliation candidates. Do not infer safety from prefix or branch age. Keep all refs until path/tree provenance and current-main equivalence are established.
