@@ -241,14 +241,16 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   },
   async createDownload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
-   const r=await pool.query("SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid",[attachmentId]);
-   if(!r.rowCount)throw notFound();
-   const row=r.rows[0];
-   await withTransaction(pool,client=>authorizeParent(client,principal,row.parent_type,row.parent_id,false));
-   if(row.state!=='available')throw Object.assign(new Error('attachment_not_available'),{status:409});
-   const signed=await storage.createDownloadUrl({attachmentId});
-   await pool.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'download_authorized','{}'::jsonb)",[attachmentId,principal.userId]);
-   return {url:signed.url,expiresIn:signed.expiresIn};
+   return withTransaction(pool,async client=>{
+    const r=await client.query("SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE",[attachmentId]);
+    if(!r.rowCount)throw notFound();
+    const row=r.rows[0];
+    await authorizeParent(client,principal,row.parent_type,row.parent_id,false);
+    if(row.state!=='available')throw Object.assign(new Error('attachment_not_available'),{status:409});
+    const signed=await storage.createDownloadUrl({attachmentId});
+    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'download_authorized','{}'::jsonb)",[attachmentId,principal.userId]);
+    return {url:signed.url,expiresIn:signed.expiresIn};
+   });
   },
   async delete(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
