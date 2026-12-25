@@ -5,6 +5,7 @@ import { createKeyHttpServer } from './http-server.mjs';
 import { createLeadRepository } from './repository.mjs';
 import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
+import { createPwnedPasswordChecker } from './pwned-password-checker.mjs';
 import { readFirstSliceRuntimeConfig, resolveSocketClientKey } from './first-slice-runtime-config.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 
@@ -23,6 +24,7 @@ const authRuntime = await createEmployeeLoginRuntime({
   pool,
   ...authConfig,
   resolveTrustedClientKey: resolveSocketClientKey,
+  isCommonOrCompromised: createPwnedPasswordChecker(),
 });
 const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
@@ -34,6 +36,8 @@ const server = createKeyHttpServer({
   maxAudioBytes: VOICE_TRANSCRIPTION_MAX_BYTES,
   internalApiToken: process.env.INTERNAL_API_TOKEN,
   employeeLoginHandler: authRuntime.handleLoginRequest,
+  employeeCredentialCompletionHandler: authRuntime.handleCredentialCompletion,
+  credentialCompletionMaxBodyBytes: Math.min(authConfig.maxLoginBodyBytes, 16384),
   employeeLogoutHandler: authRuntime.handleLogoutRequest,
   employeeMfaHandler: authRuntime.handleMfaRequest,
   crmHandler: crmRuntime.handleCrmRequest,
@@ -41,7 +45,7 @@ const server = createKeyHttpServer({
   mfaMaxBodyBytes: authConfig.maxLoginBodyBytes,
 });
 const port = Number(process.env.PORT || 8787);
-server.listen(port, host, () => console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, deferred MFA route and CRM handlers mounted; internal product, not production-ready, production use not approved)`));
+server.listen(port, host, () => console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, credential completion, deferred MFA route and CRM handlers mounted; internal product, not production-ready, production use not approved)`));
 const shutdown = async () => {
   server.close();
   await pool.end();
