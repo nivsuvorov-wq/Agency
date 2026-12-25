@@ -346,3 +346,11 @@ This checklist separates policy decisions, engineering repairs and execution aut
 6. Gate A may be PASS only when A-01–A-49 are PASS or individually owner-approved NOT APPLICABLE, with no unknown job, P0/P1 failure or missing migration/security evidence.
 
 **Current decision remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.** Candidate CI results in G246 are historical exact-head evidence, not current-main acceptance. No test, Actions, PostgreSQL, migration, runtime, browser or deployment execution is authorized by this checklist.
+
+## G252 — current-main test-fixture corrections and catalogue UI boundary (2026-12-25)
+
+- **Manual intake A-19–A-22:** `postgres-acceptance.mjs` fixture correction is on main at commit `f238be1480589d7c6c3572c4c5f1d609fb904371`, blob `03173bac489e8c4d6631dc8692abd5de6ae18b1d`. Both manual `createLead` fixtures now pass `requestType: 'purchase'` and no longer pass unsupported `property`, `interestType` or `status` fields. The previous candidate CI failures are pre-fix exact-head evidence; no current-main rerun occurred.
+- **Catalogue A-29:** `real-estate-catalog-repository.test.mjs` correction is on main at commit `3621a3d7330d53f635b8f899aa367306e732937b`, blob `7823b67a119a234cf35f8b100cc3b86fa012fdc0`. All three property query fixtures now use `externalAvailability: 'available'` rather than the invalid `status` property filter. Production repository/schema behavior was not changed.
+- These are test-only fixture corrections. No test, Actions workflow or PostgreSQL acceptance was run after either edit. A-19–A-22 and A-29 remain NOT RUN; candidate CI results remain historical and cannot be promoted to current-main PASS.
+- **Catalogue UI A-48 remains blocked:** the focused `catalog-ui-request-sequence.test.mjs` is source-mismatched with current `renderRealEstateCatalogWorkspace` and the loader lacks request ownership/stale-response invalidation. Do not count this test as valid stale-response coverage until both the test and implementation are aligned. A-45–A-48 remain NOT RUN.
+- Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED. No acceptance row is upgraded by these test-source edits.
