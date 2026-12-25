@@ -7516,3 +7516,36 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Next executable work: extract the exact failing test identifiers for the active-slice candidate group and trace each to the current composed runtime, BFF route and first-agency acceptance. Then decide, per test, whether it is an active product defect, a stale test contract or a deliberately deferred capability; make no scope expansion without approval.
 
 **G302 exit result: BROAD_FAILURES_ROOT_CAUSE_FAMILIES_CLASSIFIED / LEGACY_AND_DEFERRED_CONTRACT_DRIFT_IDENTIFIED / ACTIVE_SLICE_CANDIDATES_REMAIN_FOR_ROUTE_LEVEL_RECONCILIATION / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+### G303 — close active-slice lead pagination candidate with scoped keyset UI (2026-12-26)
+
+**Route-level reconciliation**
+- G302 left lead-list pagination/workspace state as an active-slice candidate rather than classifying it as legacy.
+- The active Event Core `GET /api/crm/leads` route already parses the `limit` and `before` query parameters and converts the cursor to `{ receivedAt, leadId }`.
+- `lead-scope-repository.mjs` applies role-specific SQL scope (manager: agency-wide; agent: assigned leads only) and keyset pagination using `(received_at, lead_id) < cursor`, ordered by both columns descending.
+- The Local Admin BFF allowlist already permits `limit` and `before`.
+- The compact first-agency UI previously requested only `limit=50` and rendered no continuation control. Therefore the pagination test family was not wholly stale: the old grouping/saved-view contract is deferred, but the absence of a continuation control was a real usability gap.
+
+**Implementation**
+- Added first-agency “Загрузить ещё лиды” using the existing role-scoped keyset endpoint; no new HTTP route, permission, repository, migration or schema was introduced.
+- Cursor is derived from the last returned `{ received_at, lead_id }`; the next request passes it as `before`.
+- Pages append to the current list with ID de-duplication. Loading/error states are visible; an unsuccessful page can be retried without losing the existing list.
+- Pagination requests are invalidated when a fresh workspace load starts or the user changes workspace, and results are accepted only while the same role/user context and lead workspace remain active.
+- Added a focused active-slice contract test and included it in the first-agency UI/BFF CI gate. Existing broad legacy tests remain untouched.
+
+**Commits**
+- `4d41e8f3af30a62bd49afdf296e8b778d258005f` — first-agency lead keyset pagination UI.
+- `0490e2518ac9e81c3b536f45d532f6103abd9520` — focused pagination contract test.
+- `cd0cc10103d0438fdbff01955dbe9eb15f1a70d1` — include the contract in the focused CI gate.
+
+**Verification state**
+- CI run #51851154769 was created for `cd0cc10103d0438fdbff01955dbe9eb15f1a70d1`; at the time of this entry it remained pending and had not exposed jobs. No test pass is claimed yet.
+- The broad Local Admin legacy test `lead list pagination commits only for the same workspace, grouping and saved view` still describes obsolete grouping/saved-view state. The new focused test covers the actual first-agency keyset behavior instead; the old assertion has not been removed, skipped, weakened or quarantined.
+- Event Core lead list SQL scope and cursor parsing remain unchanged. No application write route or data-access boundary was widened.
+
+**Disposition**
+- Active lead pagination gap implemented; focused CI proof pending.
+- Other broad Event Core and Local Admin failure families remain classified per G302 as deferred/legacy at family level, with no blanket claim that all failures are harmless.
+- PR #219 remains Draft / Open / Unmerged. `main` remains unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G303 exit result: ACTIVE_LEAD_PAGINATION_IMPLEMENTED / EXISTING_ROLE_SCOPED_CURSOR_REUSED / FOCUSED_CI_PENDING / NO_TESTS_WEAKENED / PR219_DRAFT.**
