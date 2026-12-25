@@ -5258,3 +5258,12 @@ Compared the next 12 nonstandard refs against live main:
 - `docs-status-refresh` (4/4): old CHANGELOG, candidate README/branch manifest and repository-status snapshot; current main docs are authoritative.
 
 **G214 disposition:** preserve historical CI/archive evidence, do not reintroduce old workflows or snapshots. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: feature/* and finance/* families.
+### G215 — feature/* branch-family audit (2026-12-25)
+
+Compared all 19 `feature/*` refs against live main:
+
+- 13 refs are strict ancestors of main with zero changed paths: CRM interaction HTTP vertical slice, employee MFA enrollment/login, current developer-handoff v1, Phase2 won milestone UI, twenty-workspace foundation, workflow-execution persistence final, integrated workflow steps, Local Admin auth/MFA UI, CRM API bridge, CRM workspace, lead intake/assignment UI, task-status actions and owner-first manager bootstrap. No merge/source reconciliation required.
+- `feature/key-os-developer-handoff-v1` (6/6): old candidate adds migration 061, deal lifecycle/UI and tests plus research doc. This is a later developer-document handoff extension, not in the current bounded first-release scope; preserve as future feature donor, do not activate migration 061.
+- Workflow execution branches `feature/key-os-workflow-execution-steps` (16/6), `...-v2` (16/6), `...-v3` (14/6), `...-persistence` (21/6), and `...-persistence-rebased` (4/4) contain migration 044/045, workflow execution repository, PostgreSQL acceptance and future roadmap/contract docs. These are future workflow-engine scope, not required for the 10-agent minimal CRM first release. Preserve as dormant feature history; do not activate SQL or acceptance workflows and do not merge any variant.
+
+**G215 disposition:** 13 ancestor refs need no action; six divergent feature refs are explicitly deferred future scope. No source or branch changes. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: finance/* family.
