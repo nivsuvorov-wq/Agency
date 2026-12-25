@@ -6330,3 +6330,12 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - D-09, D-10, D-11, A-28 and package-lock checksum reconciliation remain outside the completed tranche. AP-01 migrations remain deferred/unregistered. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G258 exit result: REPOSITORY_AND_DOCUMENT_CONTROL_RECONCILED / ACCEPTANCE_PENDING.** Main/source provenance, live PR comparisons and branch count now share the same snapshot. No acceptance or release status is upgraded.
+
+
+### G259 — post-G258 documentation-head PR comparison refresh (2026-12-25)
+
+- Comparison base at start of G259: main `7ecca571854b78b793269d9bb178f3c0b55fa7ec`. Since the G258 comparison base `c6ef58d57b23cad9da498759f5e6de2fd9e210c9`, ten additional commits updated only the control/documentation files. No application source or tests changed.
+- Recomputed against this exact main SHA: PR #213 70 ahead / 209 behind / 58 paths; #215 1 ahead / 209 behind / 8 paths; #216 8 ahead / 209 behind / 2 paths. All remain OPEN / DRAFT / UNMERGED.
+- Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. No PR or branch state changed.
+- This is a dated comparison snapshot; later documentation commits can increase `behind_by` without changing the PR heads or application source. Use exact current-main comparisons before any future merge decision.
+- Gate A A-01–A-49 remains NOT RUN. Focused tests remain NOT RUN. No Actions, runtime, PostgreSQL, browser or deployment acceptance was performed.
