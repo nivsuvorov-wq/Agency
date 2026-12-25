@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { createEmployeeCredentialRepository } from '../src/employee-credential-repository.mjs';
+import { createEmployeeLoginRuntime } from '../src/employee-login-runtime.mjs';
 import {
   assertLivePostgresTestTarget,
   validatePostgresTestTarget
@@ -45,7 +47,9 @@ try {
     '006_audit_append_only.sql',
     '013_employee_sessions.sql',
     '014_employee_credentials.sql',
-    '015_argon2_phc_parameter_order.sql'
+    '015_argon2_phc_parameter_order.sql',
+    '016_login_rate_limit_buckets.sql',
+    '018_employee_mfa_state.sql'
   ];
   for (const migration of migrations) {
     const source = await readFile(new URL('../sql/' + migration, import.meta.url), 'utf8');
@@ -281,6 +285,118 @@ try {
     expectedMarker: 'invalid_password_policy'
   });
 
+  const loginRuntime = await createEmployeeLoginRuntime({
+    pool: scopedPool,
+    argon2Parameters: {
+      memoryCostKiB: 19456, timeCost: 2, parallelism: 1, hashLength: 32, saltLength: 16
+    },
+    rateLimitPolicy: {
+      hmacSecret: 'local-provisioning-acceptance-hmac-secret-32-bytes',
+      windowSeconds: 60,
+      maxAttempts: 5,
+      blockSeconds: 120,
+      retentionSeconds: 3600,
+      pruneBatchSize: 100
+    },
+    sessionPolicy: { idleTimeoutSeconds: 900, absoluteLifetimeSeconds: 3600 },
+    allowedOrigins: ['https://crm.example.test'],
+    maxLoginBodyBytes: 4096,
+    resolveTrustedClientKey: async () => 'provisioning-acceptance-client'
+  });
+  const loginBody = { username: 'agent.01', password: 'AgentPassphrase!2026-01' };
+  const loginRequest = {
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
+    body: loginBody,
+    bodyBytes: Buffer.byteLength(JSON.stringify(loginBody)),
+    requestId: randomUUID()
+  };
+  const loginResponse = await loginRuntime.handleLoginRequest(loginRequest);
+  if (loginResponse.status !== 200 || !/^[A-Za-z0-9_-]{43}$/.test(loginResponse.body?.csrfToken || '')) {
+    throw new Error('provisioned_agent_login_http_authentication_failed');
+  }
+  const cookies = loginResponse.headers['set-cookie'];
+  const sessionCookie = Array.isArray(cookies)
+    ? cookies.find(value => value.startsWith('__Host-key_os_session='))
+    : null;
+  const csrfCookie = Array.isArray(cookies)
+    ? cookies.find(value => value.startsWith('__Host-key_os_csrf='))
+    : null;
+  if (!sessionCookie || !csrfCookie ||
+      !sessionCookie.includes('; Path=/') || !sessionCookie.includes('; Secure') ||
+      !sessionCookie.includes('; HttpOnly') || !sessionCookie.includes('; SameSite=Lax') ||
+      /;\s*Domain=/i.test(sessionCookie) ||
+      !csrfCookie.includes('; Path=/') || !csrfCookie.includes('; Secure') ||
+      !csrfCookie.includes('; SameSite=Strict') || /;\s*Domain=/i.test(csrfCookie)) {
+    throw new Error('provisioned_agent_login_cookie_security_attributes_invalid');
+  }
+  const sessionToken = sessionCookie.split(';', 1)[0].split('=', 2)[1];
+  const csrfToken = loginResponse.body.csrfToken;
+  const principal = await loginRuntime.resolvePrincipal({
+    method: 'GET',
+    headers: { cookie: sessionCookie.split(';', 1)[0] }
+  });
+  if (principal.userId == null || principal.role !== 'agent' || principal.active !== true ||
+      principal.authMethod !== 'server-session') {
+    throw new Error('provisioned_agent_login_did_not_resolve_trusted_agent_principal');
+  }
+  const mutationAllowed = await loginRuntime.verifyMutationRequest({
+    method: 'POST',
+    headers: {
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json',
+      'x-csrf-token': csrfToken
+    }
+  }, principal);
+  const mutationDenied = await loginRuntime.verifyMutationRequest({
+    method: 'POST',
+    headers: {
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json',
+      'x-csrf-token': 'X'.repeat(43)
+    }
+  }, principal);
+  if (mutationAllowed !== true || mutationDenied !== false) {
+    throw new Error('provisioned_agent_login_csrf_binding_invalid');
+  }
+  const badPasswordBody = { username: 'agent.01', password: 'WrongAgentPassword!2026' };
+  const badPasswordResponse = await loginRuntime.handleLoginRequest({
+    ...loginRequest,
+    body: badPasswordBody,
+    bodyBytes: Buffer.byteLength(JSON.stringify(badPasswordBody)),
+    requestId: randomUUID()
+  });
+  const inactiveBody = { username: 'agent.failure', password: failurePassword };
+  const inactiveResponse = await loginRuntime.handleLoginRequest({
+    ...loginRequest,
+    body: inactiveBody,
+    bodyBytes: Buffer.byteLength(JSON.stringify(inactiveBody)),
+    requestId: randomUUID()
+  });
+  if (badPasswordResponse.status !== 401 || inactiveResponse.status !== 401) {
+    throw new Error('invalid_or_inactive_agent_login_was_not_rejected');
+  }
+  const expectedSessionHash = createHash('sha256').update(sessionToken, 'utf8').digest('hex');
+  const expectedCsrfHash = createHash('sha256').update(csrfToken, 'utf8').digest('hex');
+  const storedSession = await scopedPool.query(
+    'SELECT user_id, token_hash, csrf_token_hash, revoked_at FROM key_sessions WHERE token_hash=$1',
+    [expectedSessionHash]
+  );
+  if (storedSession.rowCount !== 1 || storedSession.rows[0].user_id !== principal.userId ||
+      storedSession.rows[0].token_hash !== expectedSessionHash ||
+      storedSession.rows[0].csrf_token_hash !== expectedCsrfHash ||
+      storedSession.rows[0].revoked_at !== null) {
+    throw new Error('provisioned_agent_session_hash_persistence_invalid');
+  }
+  const rawSessionLeaks = await scopedPool.query(
+    "SELECT count(*)::int AS count FROM key_audit_events WHERE after_state::text LIKE '%' || $1 || '%' OR before_state::text LIKE '%' || $1 || '%' OR after_state::text LIKE '%' || $2 || '%' OR before_state::text LIKE '%' || $2 || '%'",
+    [sessionToken, csrfToken]
+  );
+  if (Number(rawSessionLeaks.rows[0].count) !== 0) {
+    throw new Error('raw_login_session_or_csrf_token_found_in_audit');
+  }
+
   for (let index = 1; index <= 10; index += 1) {
     const suffix = String(index).padStart(2, '0');
     const password = 'AgentPassphrase!2026-' + suffix;
@@ -322,6 +438,7 @@ try {
   await rm(preloadDirectory, { recursive: true, force: true });
 
   console.log('PASS: 10 agents provisioned and activated through the manager CLI.');
+  console.log('PASS: provisioned agent authenticated through the real Event Core HTTP login, session, principal and CSRF path.');
   console.log('PASS: local CLI manager authentication, agent activation, HIBP fail-closed cleanup, and secret non-disclosure.');
   console.log('PASS: isolated PostgreSQL 16 employee credential lifecycle acceptance.');
 
