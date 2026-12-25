@@ -22,7 +22,7 @@ function validateCursor(before) {
   if (before == null) return null;
   if (!before || typeof before !== 'object' ||
       typeof before.occurredAt !== 'string' || !Number.isFinite(Date.parse(before.occurredAt)) ||
-      typeof before.eventId !== 'string' || !/^(?:interaction|audit):[0-9a-f-]{1,36}$/.test(before.eventId)) {
+      typeof before.eventId !== 'string' || !/^(?:interaction:[0-9a-f-]{36}|audit:[0-9]{1,20})$/i.test(before.eventId)) {
     throw denied();
   }
   return { occurredAt: new Date(before.occurredAt).toISOString(), eventId: before.eventId };
@@ -76,6 +76,8 @@ export function createTimelineScopeRepository(pool) {
              CASE a.event_type
                WHEN 'task.created' THEN 'Создана задача'
                WHEN 'task.status_changed' THEN 'Изменён статус задачи'
+               WHEN 'lead.created.manual' THEN 'Создан лид'
+               WHEN 'lead.status_changed' THEN 'Изменён статус лида'
                WHEN 'lead.assigned' THEN 'Лид назначен'
                WHEN 'lead.reassigned' THEN 'Лид переназначен'
                WHEN 'lead.details_updated' THEN 'Обновлены данные лида'
@@ -102,7 +104,7 @@ export function createTimelineScopeRepository(pool) {
              AND (
                (a.entity_type = 'task' AND a.event_type IN ('task.created', 'task.status_changed') AND t.id IS NOT NULL)
                OR
-               (a.entity_type = 'lead' AND a.event_type IN ('lead.assigned', 'lead.reassigned', 'lead.details_updated'))
+               (a.entity_type = 'lead' AND a.event_type IN ('lead.created.manual', 'lead.status_changed', 'lead.assigned', 'lead.reassigned', 'lead.details_updated'))
              )
 
            UNION ALL
