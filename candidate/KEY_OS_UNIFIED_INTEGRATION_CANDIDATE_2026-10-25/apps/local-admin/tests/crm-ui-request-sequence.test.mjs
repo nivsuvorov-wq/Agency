@@ -414,9 +414,9 @@ test('manager assignment controls remain available through the approved Event Co
   assert.match(renderer, /data-crm-assign=/);
   assert.match(renderer, /data-crm-reassign=/);
   const handlerStart = appSource.indexOf("const select = event.target.closest('[data-crm-assign]')");
-  const handlerEnd = appSource.indexOf("document.addEventListener('submit', async event => {\\n  const form = event.target;", handlerStart);
+  const handlerEnd = appSource.indexOf("document.addEventListener('submit', async event => {\n  const form = event.target;", handlerStart);
   const handler = appSource.slice(handlerStart, handlerEnd);
-  assert.match(handler, /\\/api\\/crm\\/leads\\/.*\\/assignment/);
+  assert.match(handler, /\/api\/crm\/leads\/.*\/assignment/);
   assert.match(handler, /expectedCurrentAssigneeId: null/);
   assert.ok(proxySource.includes("CRM_UUID + ')/assignment$')"));
   assert.ok(proxySource.includes("methods: new Set(['GET', 'POST'])"));
