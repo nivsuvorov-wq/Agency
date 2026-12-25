@@ -166,6 +166,15 @@ try {
   await agentPage.locator('#crmInteractionForm button[type="submit"]').click();
   await agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' }).waitFor({ state: 'visible' });
 
+  // Verify that the authenticated session and PostgreSQL-backed task survive a real browser reload.
+  await agentPage.reload({ waitUntil: 'domcontentloaded' });
+  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  const reloadedAgentDetail = await agentPage.locator('.crm-detail').innerText();
+  assert.ok(reloadedAgentDetail.includes('Browser Acceptance Buyer'), 'agent session must restore the assigned lead after reload');
+  assert.ok(reloadedAgentDetail.includes('+79990000002'), 'reloaded agent session must retain authorized contact access');
+  assert.equal(await agentPage.locator('[data-crm-assign]').count(), 0, 'reloaded agent session must not expose manager assignment controls');
+  await agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' }).waitFor({ state: 'visible' });
+
   assert.deepEqual(pageErrors, [], 'PostgreSQL browser journey must not raise uncaught JavaScript errors');
   await agentContext.close();
   await managerContext.close();
