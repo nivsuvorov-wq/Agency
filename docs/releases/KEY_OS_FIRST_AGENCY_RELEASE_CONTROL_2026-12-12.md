@@ -7,18 +7,6 @@
 **Authority:** this is the only active release plan, ordered backlog and work-selection document.
 
 
-## Owner amendment — Main-first development (2026-12-25)
-
-**Authority:** explicit owner direction in the current project conversation. This amendment supersedes earlier work-order restrictions wherever they conflict with the latest owner decision.
-
-- **Current active workstream:** Main-first development. Treat live `main` as the authoritative product state. Stop the repository-wide G-inventory/§3C documentation-only loop; do not restart completed inventory streams or repeat prior audits.
-- **Authorized:** inspect current-main source, architecture, schema, API, authorization, UI and tests; identify concrete user-facing defects and missing critical behavior; make bounded, evidence-backed source/test changes in the existing canonical open-PR development surface, based on the latest `main`. Reuse existing work and avoid parallel plans or duplicate implementation.
-- **Superseded to the extent of conflict:** the §3C-only documentation/provenance work order, the prohibition on application-code changes, and the rule that feature development must wait for RC-0.3/Gate 0 completion. Those are historical controls, not blockers to this owner-authorized workstream.
-- **Still in force:** no direct experimental pushes to `main`; no PR merge/closure, branch deletion/ref rewrite, migration registration or SQL execution, production/shared database or real-client-data access, deployment, or release claim without separate explicit authorization and evidence. Keep deferred AP-01 migrations deferred. Do not trigger GitHub Actions while quota is unavailable. Distinguish static review, authored tests, executed tests and runtime acceptance.
-- **Execution discipline:** one bounded change set at a time; inspect live `main` and overlapping open PRs first; preserve provenance; update this same Release Control with exact SHAs and actual verification results. Do not create cosmetic documentation commits.
-
-This amendment changes the active work order; it does not mark Gate 0, security, acceptance or production readiness as complete.
-
 > If another document, PR description, issue, chat message or historical note conflicts with this file, stop and reconcile the evidence here before acting. Supporting documents may contain detailed contracts and evidence; they do not create a competing task order.
 
 ## 1. Product objective
