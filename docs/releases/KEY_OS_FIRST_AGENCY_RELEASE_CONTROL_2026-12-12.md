@@ -7059,3 +7059,25 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G286 exit result: REAL_PG_BROWSER_REASSIGNMENT_PASS / OPEN_TASK_HANDOFF_PASS / FORMER_AGENT_SCOPE_REVOCATION_PASS / SUCCESSOR_AGENT_ACCESS_PASS / TASK_COMPLETION_RELOAD_PASS / BROAD_EVENT_CORE_84_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G286 — reconcile latest broad-suite CI against deferred candidate scope (2026-12-25)
+
+**Exact evidence — run #51845902004, commit 59d0e910aea68269d0085f41a8658d8f87859d68**
+- All three source-integrity matrix jobs (Node 22.23.4 / 24 / 26) fail in the same two broad-suite steps: Event Core server unit/contracts and Local Admin unit/contracts. The build and archive/source-normalization checks are not the failing steps.
+- Representative Node 26 job: Event Core **749 PASS / 84 FAIL**; Local Admin **97 PASS / 50 FAIL**. The other matrix jobs report the same failing step groups.
+- Independent first-agency UI/BFF contracts, employee credential lifecycle + PostgreSQL browser acceptance, Local Admin PostgreSQL 16 acceptance, Event Core PostgreSQL 16 acceptance, provisioning focused tests, opaque session resolver, native Argon2id and first-agency Chromium acceptance all PASS on this exact commit.
+
+**Root-cause reconciliation — do not repair by activating deferred product scope**
+- The three missing migration paths reported by broad tests are present under the explicitly deferred server/sql/deferred/ PR folders (pr151 and pr154). The tests still read them as if they were active root-level migrations. Do not copy/move them into the active migration sequence merely to satisfy those tests.
+- The generic object-capability registry imports CRM_RECORD_QUERY_CAPABILITIES; its paired contract test also imports CRM_RECORD_QUERY_FIELDS and CRM_RECORD_QUERY_LIMITS. The current CRM record-scope repository exports only its repository factory, not these legacy capability constants. This is a stale/deferred generic-object contract mismatch, not a provisioning regression. Keep the generic object workspace deferred unless its scope is explicitly promoted.
+- Remaining Event Core failures cluster in deferred KPI, attachment scanning/review and deal/property attachment history, calendar/showings, catalogue deep-link/history, marketing attribution/spend, generic object metadata/workspace, feedback history, widgets, outbox automation, booking/commission and document lifecycle, plus Finance statement processing. The attachment validator mismatch (attachment_content_type_mismatch versus invalid_ooxml_zip) belongs to the deferred attachment-validation contract and requires a separately scoped review before implementation.
+- The 50 Local Admin failures remain concentrated in UI contracts for deferred analytics/KPI, document/attachment workspaces, generic object metadata/layout/widgets, calendar/showings, Finance and Marketing, plus request-sequence/idempotency behavior for those surfaces. The first-agency UI/BFF and browser acceptance jobs pass independently.
+- No failing test was removed, skipped, weakened or reclassified as passed. No migration was activated and no authorization boundary was relaxed.
+
+**Disposition / next step**
+- Treat this run as first-agency vertical slice acceptance green; broad legacy/deferred suites still red. These are not a single CI infrastructure failure and are not evidence that the first-agency provisioning flow regressed.
+- Continue fixing only defects reachable in the approved first-agency slice or security defects proven reachable from it. Do not implement deferred modules solely to turn the broad suites green.
+- PR #219 remains Draft / Open / Unmerged. main is unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G286 exit result: RUN_51845902004_RECONCILED / EVENT_CORE_84_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / FIRST_AGENCY_ACCEPTANCE_GREEN / DEFERRED_MIGRATIONS_NOT_ACTIVATED / PR219_DRAFT.**
