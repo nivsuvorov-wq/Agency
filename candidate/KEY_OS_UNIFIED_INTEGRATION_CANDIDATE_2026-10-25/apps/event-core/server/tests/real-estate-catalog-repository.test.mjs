@@ -26,7 +26,7 @@ test('catalog list binds limit and offset as SQL parameters', async () => {
     offset: 50,
     query: 'корпус',
     projectId: '22222222-2222-4222-8222-222222222222',
-    status: 'available'
+    externalAvailability: 'available'
   });
 
   assert.deepEqual(items, [{ id: 'property-1' }]);
@@ -62,7 +62,7 @@ test('catalogue page reads rows and total in one repeatable-read snapshot', asyn
     offset: 50,
     query: 'корпус',
     projectId: '22222222-2222-4222-8222-222222222222',
-    status: 'available'
+    externalAvailability: 'available'
   });
 
   assert.deepEqual(page, { items: [{ id: 'property-1' }], total: 17 });
@@ -95,7 +95,7 @@ test('catalog list and count share the exact parameterized filter predicates', a
     offset: 50,
     query: 'корпус',
     projectId: '22222222-2222-4222-8222-222222222222',
-    status: 'available'
+    externalAvailability: 'available'
   };
   const items = await repository.list(principal, 'properties', options);
   const total = await repository.count(principal, 'properties', options);
