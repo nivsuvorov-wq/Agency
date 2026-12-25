@@ -5178,3 +5178,19 @@ Exact donor review against current main for feature-family indices 60–69:
 - `feat/key-os-finance-core-migration-012`: migration 012 is byte-identical to main (SHA `1c3f1400d9488fed445618213757f66e0c39b6b2`). No transplant or re-registration.
 
 Disposition: KEEP all ten refs as provenance; MERGE none; DELETE none; POSTPONE isolated contact-identity review-table prototype. Current main source/migration files remain authoritative. No tests, Actions, PostgreSQL, SQL, runtime, browser, provider or deployment acceptance was run. Next: indices 70–79 of the 101-ref docs/feat/fix family.
+
+### G212 — feature/AP-01 donor audit, indices 70–79 (2026-12-25)
+
+Exact compare against live main for indices 70–79 and targeted blob checks against candidate #213:
+
+- `feat/key-os-finance-read-model` (6/3): finance read-model source is blob-identical to main; its PR #122 is merged. No transplant.
+- `feat/key-os-first-crm-cycle-integration-audit` (6/27) and `feat/key-os-lead-assignment-command-spike` (3/9): isolated contact-identity/lead-assignment spikes with SQL, package manifests, PostgreSQL acceptance and dedicated workflows. Preserve as dormant experiments; do not activate SQL or workflows.
+- `feat/key-os-session-store` (10/6): older auth-session store/SQL and PostgreSQL test variant. Preserve for provenance; no wholesale source replacement.
+- `feat/key-os-unified-finance-domain` (3/3): older finance domain decision/README/spec docs; current main finance contracts and decision docs are newer. No overwrite.
+- `feat/manager-lead-read-scope-v1` (51/18): old candidate authorization/lead-scope implementation plus PostgreSQL session resolver spike and normalized ZIP/hash artifacts. Its `lead-scope-repository.mjs` differs from #213 (4,694 vs 5,108 bytes). Preserve as security donor; no bulk merge, no ZIP/SQL/workflow activation.
+- `feat/migration-runner-append-only-manifest` (2/2): runner and tests are not blob-identical to #213; #213's pair is newer/larger (13,414 vs 13,148 bytes; tests 11,568 vs 10,088) and includes explicit preflight-script rejection. Do not transplant this branch independently.
+- `feat/shortlist-to-showing-handoff` (85/34; closed PR #186): old calendar repository differs from #213 (27,666 vs 28,456 bytes); no separate merge.
+- `feat/showing-feedback-runtime-http-ui` (152/44; closed PR #187): showing-feedback repository file is blob-identical to #213, but the wider branch contains old SQL/runtime/UI/test and migration variants. No separate merge.
+- `fix/ap01-defer-calendar-chain-until-028-029-ready` is closed PR #204 (224 ahead/58 changed paths vs main; 1719 behind candidate #213). Its PR body explicitly says **SUPERSEDED BY PR #213**, directs that its useful changes are represented in #213, and says not to merge the stack independently. It preserves the approved deferred AP-01 layout: 028 attachments, 029 calendar, 030 showing integrity, 031 deferred no-show recontact, 032 event/property links, 033 idempotency, 034 unused, 035 property feedback. Active manifest remains immutable 001–025; all six AP-01 SQL files remain under `sql/deferred/ap01/`. PR #204 is closed/unmerged and remains provenance only.
+
+**G212 disposition:** #204/#186/#187 are not independent merge targets; #213 is the selected integrated candidate. Keep all donor refs. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: final indices 80–100 have already been reviewed in G204; reconcile the complete 101-ref family register and then inspect remaining unclassified branch prefixes.
