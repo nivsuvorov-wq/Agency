@@ -56,6 +56,9 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run unit tests
         run: npm test
+      - name: Verify native Argon2id and employee login runtime
+        if: always()
+        run: npm run test:argon2
       - name: Run isolated PostgreSQL 16 acceptance
         if: always()
         env:
@@ -63,3 +66,31 @@ jobs:
           KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
           PGSSL: disable
         run: npm run test:postgres
+      - name: Prepare least-privilege migration and runtime roles
+        id: migration-roles
+        if: always()
+        env:
+          PGPASSWORD: keyos_test_local_only
+        run: |
+          psql -h 127.0.0.1 -p 55432 -U keyos_test -d keyos_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE keyos_migration LOGIN PASSWORD 'keyos_migration_local_only';
+          CREATE ROLE keyos_runtime LOGIN PASSWORD 'keyos_runtime_local_only';
+          REVOKE CREATE ON DATABASE keyos_test FROM PUBLIC;
+          GRANT CONNECT ON DATABASE keyos_test TO keyos_migration, keyos_runtime;
+          GRANT CREATE ON DATABASE keyos_test TO keyos_migration;
+          REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+          GRANT USAGE, CREATE ON SCHEMA public TO keyos_migration;
+          GRANT USAGE ON SCHEMA public TO keyos_runtime;
+          SQL
+      - name: Verify migration runner against PostgreSQL 16
+        if: always() && steps.migration-roles.outcome == 'success'
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgresql://keyos_test:keyos_test_local_only@127.0.0.1:55432/keyos_test
+          DATABASE_MIGRATION_URL: postgresql://keyos_migration:keyos_migration_local_only@127.0.0.1:55432/keyos_test
+          DATABASE_URL: postgresql://keyos_runtime:keyos_runtime_local_only@127.0.0.1:55432/keyos_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+          KEY_OS_MIGRATION_ENV: test
+          KEY_OS_MIGRATION_CONFIRM_DATABASE: keyos_test
+          KEY_OS_MIGRATION_ROLE: keyos_migration
+          PGSSL: disable
+        run: npm run test:migrations:postgres
