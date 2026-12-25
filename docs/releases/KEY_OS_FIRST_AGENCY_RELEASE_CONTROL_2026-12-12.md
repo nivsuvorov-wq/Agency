@@ -5194,3 +5194,22 @@ Exact compare against live main for indices 70–79 and targeted blob checks aga
 - `fix/ap01-defer-calendar-chain-until-028-029-ready` is closed PR #204 (224 ahead/58 changed paths vs main; 1719 behind candidate #213). Its PR body explicitly says **SUPERSEDED BY PR #213**, directs that its useful changes are represented in #213, and says not to merge the stack independently. It preserves the approved deferred AP-01 layout: 028 attachments, 029 calendar, 030 showing integrity, 031 deferred no-show recontact, 032 event/property links, 033 idempotency, 034 unused, 035 property feedback. Active manifest remains immutable 001–025; all six AP-01 SQL files remain under `sql/deferred/ap01/`. PR #204 is closed/unmerged and remains provenance only.
 
 **G212 disposition:** #204/#186/#187 are not independent merge targets; #213 is the selected integrated candidate. Keep all donor refs. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: final indices 80–100 have already been reviewed in G204; reconcile the complete 101-ref family register and then inspect remaining unclassified branch prefixes.
+
+### G212 — BRANCH-SYNC-08: feature branch family, indices 70–79 (2026-12-25)
+
+Live candidate comparison after G211 documentation commits:
+- Main: `ec7aa03c1c0bb09f4d081560cff1a508d2150a91`.
+- PR #213 head: `41c42ae3c2540ecc07b880fadc35ead6fea79de6`.
+- Compare: diverged, 24 ahead / 57 behind / 60 changed paths. PR remains open Draft and not mergeable. No merge or ref update.
+
+Donor findings:
+- `feat/key-os-finance-read-model` (6 ahead / 3 paths): isolated finance read-model source/test donor. Keep separate from CRM/AP-01 integration; POSTPONE any adoption until a finance-domain acceptance contract and source-level parity review.
+- `feat/key-os-first-crm-cycle-integration-audit` (6 / 27) and `feat/key-os-lead-assignment-command-spike` (3 / 9): contain isolated contact-identity and lead-assignment spikes, dedicated workflows and prototype SQL. Keep as research/provenance; do not activate workflows or apply spike SQL.
+- `feat/key-os-session-store` (10 / 6): session-store implementation and migration 013 donor. Preserve for a dedicated identity/session source and migration parity review; do not independently port or register SQL from this branch.
+- `feat/key-os-unified-finance-domain` (3 / 3): historical finance-domain decision and README variants. Keep as provenance; current main finance contracts remain authoritative.
+- `feat/manager-lead-read-scope-v1` (51 / 18): earlier lead-read authorization, repository and CI snapshot, including opaque-session spike artifacts. Its policy lineage is superseded by the later named lead-read action/projection implementation carried in #213. No wholesale transplant.
+- `feat/migration-runner-append-only-manifest` (2 / 2): older migration-runner/test variant. Sparse-ID behavior is already represented in #213; do not merge this donor independently or replace the current candidate runner.
+- `feat/shortlist-to-showing-handoff` and `feat/showing-feedback-runtime-http-ui`: earlier calendar/showing stack variants, superseded by consolidated #213. Keep as provenance; do not merge separately or activate their older manifest sequence.
+- `fix/ap01-defer-calendar-chain-until-028-029-ready` (224 / 58): source/evidence donor for the attachment-first 028/029 deferral and dependent AP-01 files. Its useful preparation/evidence is represented in #213, while all AP-01 SQL remains under `sql/deferred/ap01/` and active manifest remains 001–025. Keep as provenance; no independent merge or SQL execution.
+
+Disposition: KEEP all ten refs; MERGE none; DELETE none; POSTPONE finance read-model and session-store donor adoption pending their own bounded parity/acceptance review. Do not activate spike SQL/workflows or the AP-01 migration chain. No tests, Actions, PostgreSQL, SQL, runtime, browser, provider or deployment acceptance was run. Next: indices 80–89 of the 101-ref docs/feat/fix family.
