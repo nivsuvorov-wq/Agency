@@ -5540,3 +5540,15 @@ G200–G225 have completed branch census, donor disposition and initial static r
 - The G232 branch-inventory entry was committed after the first synchronization record. To keep the candidate based on the complete control-document state, PR #213 was synchronized again.
 - Final synchronization commit: `a37856b78a3ef7a725371c921e089f4bbec0cc75`; first parent main `45cf9c779e486ddac00fded94d43216feaf92f4d`, second parent prior PR head `a535efdd36a7e610ddd5f82abc84e82664f72843`.
 - Final compare at this checkpoint: 49 ahead / 0 behind / 57 changed paths; merge base equals main. PR #213 remains OPEN / DRAFT / UNMERGED. Mergeability status is pending/unknown; no merge attempted.
+
+
+### G233 — live PR-state correction in implementation catalog (2026-12-25)
+
+| Field | Current record |
+|---|---|
+| State | DONE — stale open/Draft labels corrected using live GitHub PR metadata. |
+| Finding | The Implementation Catalog still described PRs #180–#187, #192, #196, #201–#204 and #209 as OPEN/DRAFT. Live API confirms these are CLOSED / UNMERGED; PR #178 is MERGED; PR #213 is the only currently OPEN / DRAFT PR. |
+| Change | Updated the catalog's summary and capability-table provenance cells: closed candidates are now explicitly labeled CLOSED/UNMERGED donor evidence; PR #213 is identified as the consolidated AP-01 candidate. No code, SQL, manifest or runtime wiring changed. |
+| Verification | Re-read the catalog after update; no stale open/Draft labels remain for the closed PR set. The migration manifest remains 001–025; AP-01 remains deferred. |
+| Acceptance boundary | PR status is repository workflow metadata, not feature acceptance. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. |
+| Next | Continue semantic review of the remaining architecture/security/finance/infrastructure documents. Keep PR #213 Draft; synchronize after the G233 control record. |
