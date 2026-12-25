@@ -6520,3 +6520,12 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Keep PR #219 in Draft until these checks pass. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G267 exit result: HIBP_COMPROMISE_CHECKER_ADDED / SIX_FILE_DIFF / PR219_DRAFT_MERGEABLE / TEST_REQUIRED / COMMON_PASSWORD_COVERAGE_NOT_EXHAUSTIVE.**
+
+### G268 — activation role-change regression covered (2026-12-25)
+
+- Added a repository regression test proving that if the target account role changes between token lookup and the locked transaction, activation is rejected and no credential update occurs.
+- PR #219 still contains exactly six changed paths; compare currently reports 11 commits ahead / 2 behind main. The two behind commits are Release Control documentation updates; no migrations or CRM acceptance files are in the feature diff.
+- PR metadata recheck reports OPEN / DRAFT / UNMERGED and mergeable=true. Keep it Draft; do not merge before runtime and PostgreSQL acceptance.
+- No tests, Actions, PostgreSQL, migrations, or runtime were executed.
+
+**G268 exit result: ROLE_CHANGE_GUARD_TEST_ADDED / PR219_DRAFT_MERGEABLE / SIX_FILE_SCOPE / TEST_REQUIRED.**
