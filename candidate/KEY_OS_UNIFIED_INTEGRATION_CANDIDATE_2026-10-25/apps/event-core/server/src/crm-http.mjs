@@ -18,6 +18,17 @@ function parseCursor(value, kind) {
   return kind === 'lead' ? { receivedAt: timestamp, leadId: parts[1] } : { createdAt: timestamp, id: parts[1] };
 }
 
+function parseTimelineCursor(value) {
+  if (value === null) return null;
+  const separator = value.indexOf('|');
+  if (separator < 0 || value.indexOf('|', separator + 1) !== -1) return undefined;
+  const occurredAt = value.slice(0, separator);
+  const eventId = value.slice(separator + 1);
+  if (!Number.isFinite(Date.parse(occurredAt)) ||
+      !/^(?:interaction:[0-9a-f-]{36}|audit:[0-9]{1,20})$/i.test(eventId)) return undefined;
+  return { occurredAt: new Date(occurredAt).toISOString(), eventId };
+}
+
 async function canReadLead(principal, authorizeAction) {
   const action = principal?.role === 'manager' ? 'lead.read.agency' : 'lead.read.assigned';
   try {
@@ -35,7 +46,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, leadStatusRuntime = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, leadStatusRuntime = null, timelineRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -179,6 +190,22 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
           : await leadRepository.listAssignedLeads(principal, { limit, before });
         return json(200, { items });
+      }
+      const timelineMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/timeline$/);
+      if (timelineMatch) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!UUID.test(timelineMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!timelineRepository || typeof timelineRepository.listLeadTimeline !== 'function') return fail(404, 'not_found');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit', 'before'].includes(key)) || new Set(keys).size !== keys.length) {
+          return fail(400, 'invalid_query');
+        }
+        if (principal.role !== 'agent' || !await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        const before = parseTimelineCursor(url.searchParams.get('before'));
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
+        const result = await timelineRepository.listLeadTimeline(principal, timelineMatch[1], { limit, before });
+        return json(200, result);
       }
       const statusTransitionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/status-transitions$/);
       if (statusTransitionMatch) {
@@ -498,7 +525,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, leadStatusRuntime = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, leadStatusRuntime = null, timelineRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, leadStatusRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, leadStatusRuntime, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, leadStatusRuntime, timelineRepository, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, authorizeAction, verifyMutationRequest });
 }
