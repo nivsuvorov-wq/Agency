@@ -163,8 +163,7 @@ test('provisioning authorization denial rolls back before inserting an employee'
   });
   const repo = createEmployeeCredentialRepository({
     pool, ...config,
-    authorizeProvisionEmployee: async ({ actor, employee }) =>
-      actor.role === 'manager' && employee.role === 'agent' && false
+    authorizeProvisionEmployee: async () => false
   });
   await assert.rejects(
     repo.provisionEmployee({
