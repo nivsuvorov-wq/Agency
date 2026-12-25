@@ -43,7 +43,7 @@
 
 - [Gate A acceptance matrix](audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md) — prepared checks only; execution requires explicit Release Control authorization.
 
-- [PR #213 — AP-01 consolidated candidate](https://github.com/nivsuvorov-wq/Agency/pull/213) — OPEN/DRAFT, deferred migrations, not mergeable against current main.
+- [PR #213 — AP-01 consolidated candidate](https://github.com/nivsuvorov-wq/Agency/pull/213) — OPEN/DRAFT, deferred migrations, diverged from current main with a stale base; mergeability is not asserted.
 - [PR #215 — agent-scoped interaction history](https://github.com/nivsuvorov-wq/Agency/pull/215) — OPEN/DRAFT, API/BFF/UI candidate, not integrated.
 - [PR #216 — manager reassignment UI](https://github.com/nivsuvorov-wq/Agency/pull/216) — OPEN/DRAFT, full Local Admin suite and browser acceptance unresolved.
 
@@ -81,6 +81,6 @@ All three PRs are candidates, not accepted main functionality. Current status an
 - Датированные документы и audit snapshots сохраняются для provenance. Старый статус, branch SHA или рекомендация не считаются текущими без сверки с Release Control и current `main`.
 
 
-## Примечание о Source Manifest — 2026-12-24
+## Примечание о Source Manifest — 2026-12-25
 
-KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json is a dated machine-readable snapshot with its own snapshot_date and audited_commit, not a live mirror regenerated on every documentation commit. Its tracked-file counts and provenance fields must be interpreted at that exact audited commit. Later document-only inventory and Release Control updates do not automatically refresh the JSON. Use Release Control for active work order, Repository Cleanup Inventory for later repository/PR provenance, and exact current-main source reads plus Implementation Catalog for present wiring.
+KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json is a dated machine-readable snapshot with its own snapshot_date and audited_commit, not a live mirror regenerated on every documentation commit. Its tracked-file counts and provenance fields must be interpreted at that exact audited commit. Later documentation/control and test-only fixture updates do not automatically refresh the JSON. Use Release Control for active work order, Repository Cleanup Inventory for later repository/PR provenance, and exact current-main source reads plus Implementation Catalog for present wiring.
