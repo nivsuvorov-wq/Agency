@@ -1,5 +1,6 @@
 const AUTH_ROUTES = new Map([
-  ['/api/auth/login', new Set(['POST'])]
+  ['/api/auth/login', new Set(['POST'])],
+  ['/api/auth/logout', new Set(['POST'])]
 ]);
 const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const CRM_ROUTES = [
@@ -117,7 +118,7 @@ export function createEventCoreAuthProxy({
     }
     const mutating = method !== 'GET';
     const csrf = request.headers?.['x-csrf-token'];
-    if (isCrm && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
+    if ((isCrm || target.pathname === '/api/auth/logout') && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
       return { status: 403, body: { error: 'mutation_request_rejected' }, headers: {} };
     }
     if (mutating && (!request.body || typeof request.body !== 'object' || Array.isArray(request.body))) {
