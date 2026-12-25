@@ -127,7 +127,7 @@ try {
     "  if (!/^https:\\/\\/api\\.pwnedpasswords\\.com\\/range\\/[A-F0-9]{5}$/.test(String(url))) throw new Error('unexpected_hibp_endpoint');",
     "  if (options?.method !== 'GET' || options?.redirect !== 'error' || options?.headers?.['Add-Padding'] !== 'true') throw new Error('hibp_request_policy_invalid');",
     "  if (process.env.KEY_OS_TEST_HIBP_MODE === 'fail') return new Response('', { status: 503 });",
-    "  return new Response('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:1\\\\r\\\\n', { status: 200 });",
+    "  return new Response('00000000000000000000000000000000000:1\\r\\n', { status: 200 });",
     "};"
   ].join('\n'), 'utf8');
 
