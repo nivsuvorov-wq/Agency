@@ -7992,3 +7992,28 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests were removed, skipped, weakened or quarantined. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G321 exit result: LOCAL_PROVISIONING_ADMIN_ONLY_SOURCE_CHANGE / MANAGER_DENIED_BY_POLICY / NEW_UNIT_TESTS_NOT_CI_VERIFIED / TEMPORARY_PASSWORD_LIFECYCLE_STILL_BLOCKING / PR219_DRAFT.**
+
+
+### G322 — employee temporary credential and mandatory first-login activation wired end-to-end (2026-12-26)
+
+**Implementation**
+- Local provisioning remains strictly administrator-only. The CLI no longer prompts the administrator to choose or confirm the employee's permanent password and no longer calls `activateAccount`.
+- After provisioning an inactive agent credential record, the CLI issues a 256-bit random, single-use activation secret with a 10-minute expiry. The raw secret is printed once as the employee's temporary password; PostgreSQL stores only its SHA-256 digest. The administrator never receives or sets the employee's permanent password.
+- Event Core runtime now composes the existing credential repository over the same canonical PostgreSQL pool and Argon2id adapter used by login. Activation and password reset use the shared PostgreSQL login abuse limiter, keyed by a digest-derived token subject and trusted socket peer.
+- Event Core HTTP server mounts bounded `POST /api/auth/activate` and `POST /api/auth/password-reset` completion handlers with exact HTTPS Origin allowlist, JSON-only bodies, no-store responses and rate limiting.
+- Activation consumes the one-time secret and writes the employee-selected permanent Argon2id password atomically. The completion handler does not issue a session or set session cookies. Until activation, the account has no password hash and ordinary login cannot create a session. The employee must then sign in using the permanent password.
+- Local Admin BFF now explicitly allowlists activation and password-reset POSTs. The login screen has a first-login form for temporary secret, new permanent password and confirmation. The secret is kept only in the page/form memory, is not persisted to localStorage/sessionStorage, and successful activation returns to the ordinary login form rather than opening the CRM.
+- No new credential table or migration was added; the existing one-time-token repository and migration 014 remain canonical.
+
+**Verification evidence**
+- Local Admin authentication UI/BFF workflow run `51856644002`, job `160321743716`: SUCCESS. Log confirms 18 tests, 18 passed, 0 failed, 0 skipped; includes the activation BFF route and public same-origin proxy contract.
+- Event Core committed source-tree CI run `51856643995` is still PENDING at this checkpoint. The PostgreSQL HTTP acceptance was extended to assert that the temporary secret fails ordinary login with no session cookie, activation succeeds with no session cookie, replay is rejected, and only the employee's newly chosen permanent password creates a normal session. This PostgreSQL acceptance is not yet claimed as passed.
+- New Local Admin UI, BFF and Event Core unit/HTTP test source is present. Do not claim those tests passed until the matching source-tree workflow completes and its job logs are inspected.
+- No tests were removed, skipped, weakened or quarantined. No production migration or deployment was performed.
+
+**Scope and status**
+- Owner-selected D-03 temporary-password policy is implemented as an opaque one-time activation secret rather than a reusable login password: the secret is accepted only by the activation endpoint and cannot establish an ordinary session.
+- PR #219 head: `df18133afb63531177b4d18151b520426095eef7`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G322 exit result: ADMIN_ONLY_PROVISIONING / TEMP_SECRET_HASH_ONLY_SINGLE_USE_10M / EMPLOYEE_SET_PERMANENT_PASSWORD / ACTIVATION_NO_SESSION / LOGIN_AFTER_ACTIVATION_ONLY / LOCAL_ADMIN_CI_18_PASS / EVENT_CORE_SOURCE_TREE_CI_PENDING / PR219_DRAFT.**
