@@ -23,45 +23,49 @@ export function unwrapOuterTransaction(sql) {
   return sql.replace(leading, '$1').replace(trailing, '\n');
 }
 
+export function migrationVersion(filename) {
+  const match = /^(\d{3})_[a-z0-9_]+\.sql$/.exec(filename);
+  if (!match) throw new Error('Manifest contains an invalid migration filename or a preflight script.');
+  return Number(match[1]);
+}
+
 export function validateManifest(manifest) {
-  if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.migrations)) {
+  if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.migrations) || manifest.migrations.length === 0) {
     throw new Error('Unsupported or malformed migration manifest.');
   }
-  const expected = [
-    "001_init.sql",
-    "002_phone_key_normalization.sql",
-    "003_crm_interactions_tasks.sql",
-    "004_responsible_user_fk.sql",
-    "005_crm_audit_events.sql",
-    "006_audit_append_only.sql",
-    "007_phone_key_ru_normalization.sql",
-    "008_scope_list_order_indexes.sql",
-    "009_relational_integrity_constraints.sql",
-    "010_task_assignment_version.sql",
-    "011_crm_deals.sql",
-    "012_finance_core.sql",
-    "013_employee_sessions.sql",
-    "014_employee_credentials.sql",
-    "015_argon2_phc_parameter_order.sql",
-    "016_login_rate_limit_buckets.sql",
-    "017_lead_assignment.sql",
-    "018_employee_mfa_state.sql",
-    "019_employee_auth_challenges.sql",
-    "020_crm_history_integrity.sql",
-    "021_background_job_queue.sql",
-    "022_lead_request_type_purchase.sql",
-    "023_real_estate_catalog.sql",
-    "024_buyer_matching.sql",
-    "025_buyer_matching_v2_requirement_metadata.sql"
+  const names = manifest.migrations;
+  const seen = new Set();
+  let previousVersion = 0;
+  for (const filename of names) {
+    const version = migrationVersion(filename);
+    if (/preflight/i.test(filename)) {
+      throw new Error('Migration manifest must not include preflight scripts.');
+    }
+    if (seen.has(filename) || version <= previousVersion) {
+      throw new Error('Migration manifest must contain unique migration filenames in strictly increasing numeric order.');
+    }
+    seen.add(filename);
+    previousVersion = version;
+  }
+  // Existing canonical migrations 001–025 retain their immutable filename and
+  // ledger version. Future migrations may use reserved sparse IDs; never add no-op gaps.
+  const legacy = [
+    "001_init.sql","002_phone_key_normalization.sql","003_crm_interactions_tasks.sql",
+    "004_responsible_user_fk.sql","005_crm_audit_events.sql","006_audit_append_only.sql",
+    "007_phone_key_ru_normalization.sql","008_scope_list_order_indexes.sql",
+    "009_relational_integrity_constraints.sql","010_task_assignment_version.sql",
+    "011_crm_deals.sql","012_finance_core.sql","013_employee_sessions.sql",
+    "014_employee_credentials.sql","015_argon2_phc_parameter_order.sql",
+    "016_login_rate_limit_buckets.sql","017_lead_assignment.sql",
+    "018_employee_mfa_state.sql","019_employee_auth_challenges.sql",
+    "020_crm_history_integrity.sql","021_background_job_queue.sql",
+    "022_lead_request_type_purchase.sql","023_real_estate_catalog.sql",
+    "024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql"
   ];
-  if (manifest.migrations.length !== expected.length ||
-      manifest.migrations.some((name, index) => name !== expected[index])) {
-    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–025.');
+  if (names.length < legacy.length || legacy.some((name, index) => names[index] !== name)) {
+    throw new Error('Migration manifest must preserve the reviewed immutable sequence 001–025 as its prefix.');
   }
-  if (manifest.migrations.some(name => !/^\d{3}_[a-z0-9_]+\.sql$/.test(name) || /preflight/i.test(name))) {
-    throw new Error('Manifest contains an invalid migration filename or a preflight script.');
-  }
-  return manifest.migrations;
+  return names;
 }
 
 export async function runMigrations({ client, migrationsDir, manifestPath, environment, confirmedDatabase, expectedMigrationRole, runtimeDatabaseUrl }) {
@@ -189,7 +193,7 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
     if (applied.length > names.length) throw new Error('Migration ledger contains versions unknown to this manifest.');
     for (let i = 0; i < applied.length; i++) {
       const row = applied[i];
-      if (Number(row.version) !== i + 1 || row.filename !== names[i]) {
+      if (Number(row.version) !== migrationVersion(names[i]) || row.filename !== names[i]) {
         throw new Error('Migration ledger has an unknown, missing, or out-of-order history entry.');
       }
       const sql = await readFile(path.join(migrationsDir, row.filename), 'utf8');
@@ -202,7 +206,7 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
     for (let i = applied.length; i < names.length; i++) {
       const filename = names[i];
       const rawSql = await readFile(path.join(migrationsDir, filename), 'utf8');
-      pending.push({ version: i + 1, filename, checksum: sha256(rawSql), sql: unwrapOuterTransaction(rawSql) });
+      pending.push({ version: migrationVersion(filename), filename, checksum: sha256(rawSql), sql: unwrapOuterTransaction(rawSql) });
     }
 
     for (const migration of pending) {
