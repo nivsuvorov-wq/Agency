@@ -4840,3 +4840,15 @@ This batch adds no production source change. Closed-unmerged branches remain pre
 Snapshot: main `4a9d286afd68b074460d073af4a462f211ec4a11`; candidate #213 head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; compare 24 ahead / 15 behind / 60 changed paths. PR #213 remains Draft.
 
 Next active item: continue the remaining closed-unmerged PR-head audit, grouping older branches by their explicit superseding PRs and isolating any genuinely unique files before considering cleanup.
+
+
+### Authoritative session checkpoint — 2026-12-25 (G195: BRANCH-SYNC-06 / closed-unmerged PR batch 2)
+
+- Refreshed live PR #213 before continuing the branch audit. It remains the only open PR, Draft, not merged. Current head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`; live main `e0118b6bfb7e192d76f39f4bdbc6c19006ea04b8`; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`; comparison is 24 ahead / 16 behind / 60 changed paths, status diverged, GitHub mergeable=false. PR #213's body was corrected with this live snapshot; no branch ref or source file was changed. Do not merge until a real tree-level reconciliation incorporates the 16 main-only commits and resolves shared-file conflicts.
+- PR #44 (contact identity collision design) has zero changed paths against current main; the exact design document is already present. KEEP branch as provenance; no port. The design remains proposal-only; issue #33 tracks implementation.
+- PR #51 (lead-assignment spike): exact blob comparisons confirm workflow, package files, SQL, repository implementation and both unit/PostgreSQL acceptance tests are identical to current main. The donor README/DESIGN differ, but current main versions are longer/current. KEEP branch as provenance; no source/test/documentation port. The spike remains isolated under `spikes/lead-assignment/`; it does not authorize runtime route/UI wiring or production migration.
+- PR #52 (contact-identity review spike): repository implementation, SQL, package files and repository test are identical to current main. Current main's README/DESIGN and PostgreSQL acceptance fixture are newer; the donor's acceptance fixture predates the main fixture's read-only legacy collision preflight and broader coverage. The donor-only workflow `.github/workflows/key-os-contact-identity-review-spike.yml` is absent from main; do not restore it without a separate CI-scope decision. KEEP branch as provenance; no unique source/test delta to port. Contact identity remains an isolated spike, not a production intake/review workflow.
+- This batch found no missing product-source change and no safe branch cleanup candidate. Preserve all closed-unmerged refs; do not delete, rebase or force-push.
+- Verification was static blob/path comparison only. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment executed.
+
+Next active item: continue BRANCH-SYNC-06 with the next unreviewed closed-unmerged PR family after #52, preserving refs and checking exact blobs against current main before any port or cleanup.
