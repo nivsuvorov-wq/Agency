@@ -6493,3 +6493,30 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G266 exit result: CLEAN_PROVISIONING_DIFF_PREPARED / PR219_DRAFT / LOCAL_CHECKER_REQUIRED / TEST_REQUIRED.**
+
+### G267 — breached-password screening integrated; PR #219 revalidated (2026-12-25)
+
+**Implementation**
+- Replaced the unresolved operator-supplied checker-module dependency with a concrete Have I Been Pwned Pwned Passwords range checker in `src/pwned-password-checker.mjs`.
+- Password is SHA-1 hashed locally solely for lookup; only the first five hexadecimal characters are sent to `api.pwnedpasswords.com` over HTTPS. The full suffix comparison remains local. `Add-Padding: true` is sent; padded zero-count rows are ignored.
+- Checker validates response shape/size and uses a bounded timeout. HTTP errors, malformed/empty responses and timeout/network errors fail closed through the existing password-policy contract.
+- CLI now uses the checker directly; no custom local module path or environment variable is required.
+- Added focused tests for matching/absent hashes, privacy of the request, padded rows, malformed responses, service failure and input/config validation.
+- Updated PR description to disclose the external dependency and privacy behavior.
+
+**Important policy limitation**
+- HIBP Pwned Passwords is a large breached-password corpus, not a complete common-password dictionary or entropy estimator. The seven-item denylist is not restored. Common-password coverage must remain explicitly non-exhaustive until a separate reviewed dictionary/estimator is added or the product owner accepts the first-slice scope.
+- Offline use is not supported by this implementation; outbound HTTPS is required during password validation. Service failure rejects activation.
+
+**Current repository state**
+- PR #219 remains OPEN / DRAFT / UNMERGED; GitHub reports mergeable=true at the latest metadata read.
+- Current compare: main `86e776be4cdd916fe5ea2948c60fa7b8a2ee6dd8`; feature `feat/agent-provisioning-clean-main`; 10 commits ahead / 1 behind. The single behind commit is the Release Control documentation update; feature diff remains exactly six files.
+- Six changed paths: package script, provisioning CLI, credential repository, Pwned Passwords checker, credential repository test, checker test. No CRM acceptance fixture or migration was added.
+- PR #218 remains separate and untouched.
+
+**Verification**
+- Static code/diff review only. No tests, Actions, PostgreSQL, migrations, runtime, or end-to-end provisioning acceptance were run.
+- Required next validation: run focused Node tests; then isolated disposable-PostgreSQL acceptance for manager authorization, duplicate username/idempotency, successful agent login, token single-use/expiry, cleanup, audit attribution, compromised-password detection and failure-closed behavior.
+- Keep PR #219 in Draft until these checks pass. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G267 exit result: HIBP_COMPROMISE_CHECKER_ADDED / SIX_FILE_DIFF / PR219_DRAFT_MERGEABLE / TEST_REQUIRED / COMMON_PASSWORD_COVERAGE_NOT_EXHAUSTIVE.**
