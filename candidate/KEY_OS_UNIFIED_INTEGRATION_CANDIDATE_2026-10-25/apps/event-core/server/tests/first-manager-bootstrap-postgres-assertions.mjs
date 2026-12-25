@@ -17,6 +17,7 @@ export async function assertFirstManagerBootstrap(client, pool) {
   const result = await bootstrapFirstManager({
     pool,
     hashPassword: async () => TEST_ARGON2ID_HASH,
+    passwordPolicy: async () => true,
     input
   });
 
