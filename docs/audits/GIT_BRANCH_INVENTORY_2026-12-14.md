@@ -886,3 +886,14 @@ Compared indices 70–79 against main; targeted file blobs compared with candida
 - AP-01 defer branch is closed PR #204 (224 ahead/58 paths; 1719 behind #213). PR body explicitly says superseded by #213. Preserve canonical deferred layout 028 attachments, 029 calendar, 030 showing integrity, 031 deferred, 032 links, 033 idempotency, 034 unused, 035 feedback. Active manifest remains 001–025; AP-01 SQL stays in `sql/deferred/ap01/`. Do not merge #204 separately.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. #213 remains the selected integrated candidate.
+
+## 13.1G213 — architecture/audit/auth branch audit (2026-12-25)
+
+Compared the first 10 nonstandard refs against main:
+
+- Architecture boundary/data-model/source-mapping branches: 30/8, 12/14, 3/3, 65/211 and 27/14; old drafts/candidate snapshots/workflows/archives. No wholesale merge.
+- Repository-status refresh 3/2; relational-integrity audit 1/1; MVP-readiness audit 2/2: historical documentation, not current acceptance.
+- Argon2id runtime branch is ancestor/no tree delta.
+- Employee-login service branch 18/3: three auth source/test files differ from main; preserve as donor for targeted auth review, no replacement.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
