@@ -2,6 +2,14 @@
 
 > **Current status (2026-12-25):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not grant production approval or authorize real client data. Current inventory snapshot: 918 tracked files / 253 docs; see the current source manifest and Release Control for authoritative counts and work status.
 
+## 2026-12-25 — G249 Gate A catalogue and browser workflow mapping
+
+- Mapped A-29–A-34 to current-main catalogue API, repository, migration 023, Local Admin BFF, UI, unit tests and PostgreSQL assertion source. All rows remain NOT RUN.
+- Confirmed catalogue role gates (`catalog.read` / manager-only `catalog.manage`), source/freshness timestamps, append-only property history, exact decimal price handling and external-availability semantics. No live database acceptance.
+- Identified missing catalogue UI request-sequence guard and stale `catalog-ui-request-sequence.test.mjs` source markers; candidate CI fails this test. BFF catalogue integration test uses a stub upstream, not real Event Core.
+- Mapped A-45–A-48: manager intake/initial assignment is source-present, reassignment UI remains PR #216 only; Buyer Matching UI is source-present but lacks a dedicated UI contract test and remains blocked by D-11; agent isolation tests use stale URL-state markers; browser automation suite is absent.
+- Gate A source/test mapping A-01–A-49 is complete, but all current-main acceptance rows remain NOT RUN. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance were executed.
+
 ## 2026-12-25 — G246 exact candidate CI evidence reconciliation
 
 - Read existing GitHub Actions results for exact PR heads; no workflow was triggered or rerun. #213: 6/17 success, #215: 7/17 success, #216: 6/16 success.
