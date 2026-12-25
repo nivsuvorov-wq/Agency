@@ -727,3 +727,14 @@ Disposition: historical checkpoint, no merge required, preserve for now. No dele
 - Remaining `test/*` refs are diverged historical candidate/CI/test/archive snapshots; six require exact path/semantic review before final disposition.
 
 No branches changed/deleted; no tests or runtime acceptance run.
+
+## 13.1G203 — spike/test/patch branch-family disposition (2026-12-25)
+
+Compared 17 refs on the live page-3 branch set against main by exact SHA.
+
+- Four `nivsuvorov-wq-patch-*` refs: ahead 0, zero changed paths, strict ancestors of main. Historical patch checkpoints; no merge.
+- Six `spike/*` refs: diverged from old merge base `723ce392a21ac12a6b71e31ca567da6c6d5397c1`, 2–22 ahead. Preserve dormant PostgreSQL trusted-session resolver/schema/CI experiment; no SQL or workflow activation. Related PR search returned closed session-proof/session-resolver spike PRs; v3 and candidate-local resolver had no matching PR result.
+- Seven `test/*` refs: old-baseline isolated deltas. Actual HTTP route absence (2 ahead/2 paths), CRM unmounted route guard (1/1), remove forced process exit (3/3), PostgreSQL lead-scope acceptance (35/16), pagination acceptance (30/9), tenant isolation acceptance (18/6), and Buyer Matching cross-agent coverage (3/3). Preserve historical evidence; do not merge old source trees, workflows or ZIP/hash artifacts.
+- Buyer Matching donor's three test cases absent from main: all-operation assignment-scope denial; all-operation unsupported-role rejection before DB acquisition; direct HTTP reads/mutations hiding unassigned leads. Closed PR title identifies it as superseded by #192. Preserve as donor for adaptation when tests can be run.
+
+No branch was deleted, merged, rebased or force-pushed. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance run. Next family: remaining docs/fix/feat/finance/integration refs.
