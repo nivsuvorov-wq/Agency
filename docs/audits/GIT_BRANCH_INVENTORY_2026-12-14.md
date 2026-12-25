@@ -834,3 +834,16 @@ No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment accep
 - Finance integration status (3/3): old repository-status/CFO contract/spec snapshots; main includes current money boundary and adapter/wiring status.
 
 No source or branch changes; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next indices 30–39.
+
+## 13.1G210 — docs/feature branch audit, indices 50–59 (2026-12-25)
+
+Compared indices 50–59 against live main:
+
+- Node22 verification docs 4/4: older candidate branch manifest; main copy newer. No new Node run.
+- Single legal entity decision 1/1; current-source ZIP hash 1/1; security implementation status 5/3: historical docs/status snapshots.
+- Buyer-matching merge sync 16/5: older calendar plan/source manifest; main versions larger and current.
+- Working-agreement operating priority 1/1: old longer policy; main's Release Control-only queue rules prevail.
+- Buyer Matching vertical slice 52/13: core repository file identical to main; no wholesale merge.
+- Calendar BFF/UI/migration branches 48/27, 80/34, 31/18: old vertical-slice variants with unregistered 028/030/032/033 SQL; migration branch manifest identical to main 001–025. Not compatible with current PR #204 028/029 plan; keep SQL dormant.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 60–69.
