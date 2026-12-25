@@ -667,3 +667,33 @@ test('showing editor does not focus a detached modal after a newer modal replace
   assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
 });
 
+test('first-agency lead pagination uses the existing role-scoped keyset cursor and ignores stale pages', () => {
+  const stateStart = appSource.indexOf('const crmState =');
+  const stateEnd = appSource.indexOf('\nasync function crmRequest', stateStart);
+  const state = appSource.slice(stateStart, stateEnd);
+  assert.match(state, /leadPagination: \{[^}]*requestSequence: 0/);
+
+  const initialStart = appSource.indexOf('async function loadCrmWorkspace()');
+  const initialEnd = appSource.indexOf("window.addEventListener('keyos:authenticated'", initialStart);
+  const initialLoader = appSource.slice(initialStart, initialEnd);
+  assert.match(initialLoader, /pagination\.requestSequence \+= 1/);
+  assert.match(initialLoader, /const lastLead = crmState\.leads\.at\(-1\)/);
+  assert.ok(initialLoader.includes("pagination.before = lastLead ? `${lastLead.received_at}|${lastLead.lead_id}` : null"));
+  assert.match(initialLoader, /pagination\.hasMore = crmState\.leads\.length === 50/);
+
+  const loader = sourceFunction('loadMoreCrmLeads', 'async function loadCrmWorkspace');
+  assert.match(loader, /new URLSearchParams\(\{ limit: '50', before: request\.before \}\)/);
+  assert.match(loader, /crmRequest\('\/api\/crm\/leads\?' \+ params\.toString\(\)\)/);
+  assert.match(loader, /pagination\.requestSequence === request\.sequence/);
+  assert.match(loader, /crmState\.user\?\.id === request\.userId/);
+  assert.match(loader, /const knownIds = new Set\(crmState\.leads\.map\(item => item\.lead_id\)\)/);
+  assert.match(loader, /pagination\.hasMore = items\.length === 50/);
+  assert.match(loader, /if \(isCurrentLoad\(\)\) \{ pagination\.loading = false; renderCrmWorkspace\(\); \}/);
+
+  const rendererStart = appSource.indexOf('function renderCrmWorkspace()');
+  const rendererEnd = appSource.indexOf('const CRM_CATALOG_LABELS', rendererStart);
+  const renderer = appSource.slice(rendererStart, rendererEnd);
+  assert.match(renderer, /data-crm-load-more-leads/);
+  assert.match(appSource, /loadMoreButton = event\.target\.closest\('\[data-crm-load-more-leads\]'\)/);
+  assert.match(proxySource, /new Set\(\['limit', 'before'\]\)/);
+});
