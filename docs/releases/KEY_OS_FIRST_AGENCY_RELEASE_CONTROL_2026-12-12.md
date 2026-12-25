@@ -5426,3 +5426,16 @@ Fixed on PR #213 branch:
 Fresh PR #213: head `766e557416636d92be4527c2e0b60665a692143a`, OPEN/DRAFT/UNMERGED/mergeable=false; main→candidate 33 ahead / 84 behind / 60 paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
 
 Release boundary unchanged: AP-01 SQL 028/029/030/032/033/035 remains deferred and unregistered; no database execution or runtime acceptance.
+### G223 — AP-01 SQL/source dependency crosswalk (2026-12-25)
+
+Static review of the six deferred migrations against candidate repositories:
+
+- **028 attachments:** parent types include lead/contact/deal/property; states include pending/quarantined/scanning/available/rejected/deleted; audit action constraint includes `quarantined` and `scan_rejected`. `attachment-scan-recovery.mjs` now uses `quarantined`, which is schema-valid. Attachment repository uses 011 `booking_agent_id` for former booking-agent read and 024 active shortlist / 029+032 assigned-showing links for property scope. The invalid `key_deals.property_id` reference has been removed. No attachment HTTP handler is composed into the active runtime; repository remains staged.
+- **029 calendar:** creates calendar events and attendees. **030 showing integrity** adds purpose, responsible agent, attendance result and composite interaction-to-event/lead/contact integrity; historical events default to meeting and are not backfilled as showings.
+- **032 property links:** links events to existing catalog properties; no property inventory status is mutated.
+- **033 command idempotency:** creates `key_calendar_event_command_idempotency`, which calendar repository uses for create/update/attendance/respond command replay. This dependency is why the calendar repository remains disabled by default.
+- **035 property feedback:** creates append-only versioned feedback for event/property pairs; trigger requires completed held showing, ended window and responsible agent authorship. Repository and UI enforce manager read-only / responsible-agent write.
+- `createFirstSliceCrmRuntime` gates calendar and feedback repository construction behind `enableAp01Calendar=false`; HTTP routes return 404 by default. Interaction POST with `calendarEventId` is also rejected before lead lookup/transaction when disabled. Thus deferred calendar tables are not queried by ordinary server startup.
+- `deal-lifecycle-repository.mjs` is not wired into the first-slice runtime and depends on a separate `key_deal_lifecycle_events` schema not present in active 001–025. Keep it dormant; do not infer deal lifecycle availability or merge/release it as an active first-slice feature.
+
+**G223 disposition:** AP-01 dependency chain is statically cross-referenced and default runtime access is fail-closed. All six SQL files remain deferred/unregistered. No SQL execution, tests, Actions, PostgreSQL, runtime, browser or deployment acceptance.
