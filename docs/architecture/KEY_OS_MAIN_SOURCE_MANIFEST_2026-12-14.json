@@ -54,7 +54,7 @@
   "capabilities": [
     {
       "id": "auth_sessions",
-      "status": "LOGIN_AND_CRM_SOURCE_MOUNTED; CREDENTIAL_PROVISIONING_ACTIVATION_RESET_NOT_WIRED; MFA_DEFERRED; LOGOUT_AND_SESSION_RESTORE_NOT_WIRED; RUNTIME_NOT_ACCEPTED",
+      "status": "LOGIN_MFA_LOGOUT_SESSION_RESTORE_SOURCE_MOUNTED; CREDENTIAL_PROVISIONING_ACTIVATION_RESET_NOT_WIRED; MFA_DEFERRED; RUNTIME_NOT_ACCEPTED",
       "catalog_section": "§4.1",
       "evidence_register": {
         "acceptance_scope": "Gate A matrix; A-01 through auth/session checks",
@@ -88,7 +88,12 @@
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/auth-session-store.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-login-http.mjs",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-logout-http.mjs"
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-logout-http.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/http-server.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/server.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/auth-ui.js",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/index.html"
         ],
         "acceptance_matrix_checks": [
           "A-05",
@@ -105,22 +110,32 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "Exact-SHA runtime, DB migration, browser and security acceptance; CI is owner-locked.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
-        "candidate_ci_status": "PARTIAL_PASS_ON_CANDIDATE_HEADS: Argon2id runtime and opaque session resolver unit/PostgreSQL checks passed on #213/#215/#216; Gate A auth/session acceptance remains NOT_RUN."
+        "next_blocker": "Complete owner-authorized credential provisioning, one-time activation/reset delivery and relay configuration; then exact-SHA HTTP/browser/PostgreSQL/security acceptance for login, MFA-deferred behavior, logout, session restore, expiry, revocation and stale privileged UI. CI remains separately owner-authorized; no acceptance is implied by source wiring.",
+        "evidence_status": "LOGIN_LOGOUT_SESSION_RESTORE_SOURCE_AND_TEST_LINKAGE_RECONCILED; CREDENTIAL_LIFECYCLE_AND_RELAY_UNCONFIGURED; ACCEPTANCE NOT UPGRADED",
+        "candidate_ci_status": "PARTIAL_PASS_ON_CANDIDATE_HEADS: Argon2id runtime and opaque session resolver unit/PostgreSQL checks passed on #213/#215/#216; Gate A auth/session acceptance remains NOT_RUN.",
+        "test_paths": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/auth-session-store.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-login-runtime.acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-login-service.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-logout-http.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/http-server.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/auth-ui-contract.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/auth-proxy-mode.integration.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs"
+        ]
       },
-      "evidence_status": "LOGIN_CRM_SOURCE_MOUNTED; CREDENTIAL_LIFECYCLE_MODULES_ISOLATED; EMAIL_RELAY_UNCONFIGURED; LOGOUT_MODULE_ISOLATED; CSRF_RESTORE_ABSENT; ACCEPTANCE NOT UPGRADED",
+      "evidence_status": "LOGIN_LOGOUT_SESSION_RESTORE_SOURCE_AND_TEST_LINKAGE_RECONCILED; CREDENTIAL_LIFECYCLE_AND_RELAY_UNCONFIGURED; ACCEPTANCE NOT UPGRADED",
       "wiring_notes": [
-        "employee-logout-http.mjs and its unit test are source-present but are not constructed by employee-login-runtime.mjs, imported/passed by server.mjs, or dispatched by http-server.mjs.",
-        "Local Admin AUTH_ROUTES only allows POST /api/auth/login; Local Admin server and auth UI expose no logout route/control.",
-        "CSRF token is held in auth-ui.js module memory only; no __Host-key_os_csrf cookie or hard-reload rehydration path exists in current main.",
+        "employee-login-runtime.mjs constructs and returns the logout handler; server.mjs passes it as employeeLogoutHandler; http-server.mjs dispatches POST /api/auth/logout. The Local Admin BFF AUTH_ROUTES allowlists login and logout.",
+        "auth-ui.js exposes sign-out and performs hard-reload session restoration: it reads the host-only __Host-key_os_csrf cookie and calls authenticated GET /api/crm/me before restoring the workspace. The opaque session cookie remains HttpOnly.",
+        "employee-login-service.mjs issues the session-bound CSRF cookie; employee-logout-http.mjs revokes the current server session and clears both session and CSRF cookies. BFF and UI contract tests cover the source wiring; all remain NOT_RUN.",
         "Session store exposes revokeCurrentSession and rotateSession primitives; revokeAllSessions requires an authorization callback not supplied by current runtime.",
         "employee-credential-runtime.mjs, employee-provision-http.mjs, employee-credential-issue-http.mjs and employee-credential-public-http.mjs are source-present with tests but are not imported/composed by active server.mjs or dispatched by http-server.mjs.",
-        "Local Admin BFF/UI has no employee-management panel, credential issue, activation or reset routes. AUTH_ROUTES only exposes POST /api/auth/login.",
-        "Credential issue/delivery requires AUTH_CREDENTIAL_MAIL_RELAY_URL, AUTH_CREDENTIAL_MAIL_RELAY_TOKEN and AUTH_PUBLIC_APP_ORIGIN; no relay is provisioned. Public completion requires a mandatory rate-limit dependency and is not mounted.",
+        "Local Admin BFF/UI has no employee-management panel, credential issue, activation or reset routes. Credential issue/delivery requires AUTH_CREDENTIAL_MAIL_RELAY_URL, AUTH_CREDENTIAL_MAIL_RELAY_TOKEN and AUTH_PUBLIC_APP_ORIGIN; no relay is provisioned.",
+        "Public credential completion requires a mandatory rate-limit dependency and is not mounted. MFA enrollment remains deferred for all roles; the reserved MFA routes return 404 mfa_deferred.",
         "Migration 014 is present in the active manifest but unapplied/unaccepted; first-manager bootstrap is local-only and was not executed."
       ],
-      "next_blocker": "Complete owner-authorized provisioning, one-time activation/reset delivery, logout and CSRF/session restoration wiring; provision/approve relay and account lifecycle; then exact-SHA HTTP/browser/PostgreSQL/security acceptance. CI remains owner-locked."
+      "next_blocker": "Complete owner-authorized credential provisioning, one-time activation/reset delivery and relay configuration; then exact-SHA HTTP/browser/PostgreSQL/security acceptance for login, MFA-deferred behavior, logout, session restore, expiry, revocation and stale privileged UI. CI remains separately owner-authorized; no acceptance is implied by source wiring."
     },
     {
       "id": "crm_leads_tasks_assignment_interactions",
@@ -160,8 +175,8 @@
           },
           {
             "number": 216,
-            "status": "OPEN_DRAFT",
-            "scope": "manager reassignment UI with explicit open-task handoff; 8 ahead / 25 behind / 2 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4; GitHub mergeable=false"
+            "status": "OPEN_DRAFT_SUPERSEDED_DONOR",
+            "scope": "Older manager reassignment UI candidate; current main now contains the same behavior and a dedicated aligned contract test. Keep Draft; no merge; reconcile unique deltas before closure."
           },
           {
             "number": 213,
@@ -198,8 +213,8 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "D-05 lead-read named-action invocation is now source-present on main: manager/agent role-specific action is checked before lead list/detail repository access and fails closed. Focused tests are authored but not executed; Gate A/runtime/browser acceptance remains NOT_RUN. PR #213's D-05 hunk is now overlapping/redundant and must be reconciled before any integration. Interaction history remains D-09 deferred; manager reassignment UI remains PR #216 only; contact route remains out of scope/404.",
-        "evidence_status": "SOURCE_AND_TEST_LINKAGE_RECONCILED; CANDIDATE_CI_FAILURES_AND_UI_TEST_DRIFT_RECORDED; ACCEPTANCE NOT UPGRADED",
+        "next_blocker": "D-05 lead-read action enforcement and D-06/D-07/A-24 manager reassignment UI are source-present on current main. Focused CRM HTTP and lead-reassignment-ui-contract tests are authored, NOT_RUN; Gate A/runtime/browser acceptance remains NOT_RUN. PR #213's D-05 hunk is redundant and PR #216's reassignment UI is superseded/overlapping with main; keep both unmerged and reconcile unique deltas. Interaction history remains D-09 deferred; contact route remains out of scope/404.",
+        "evidence_status": "D05_ACTION_AND_MANAGER_REASSIGNMENT_UI_SOURCE_PRESENT; FOCUSED_TESTS_AUTHORED_NOT_RUN; LEGACY_TEST_DRIFT_REMAINS; ACCEPTANCE NOT UPGRADED",
         "candidate_ci_status": "CI_FAILED_ON_CANDIDATE_HEADS; MAIN_GATE_A_NOT_RUN",
         "test_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs",
@@ -209,7 +224,8 @@
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-scope-repository.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-list-request-sequence.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-ui-request-sequence.test.mjs",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-record-tab-deep-link.test.mjs"
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-record-tab-deep-link.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-reassignment-ui-contract.test.mjs"
         ],
         "d05_source_status": "IMPLEMENTED_ON_MAIN_TESTS_AUTHORED_NOT_RUN",
         "source_blob_current": "e4670d6472adf7686ddc0856ed75f70adf0ee569",
@@ -319,8 +335,8 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "A-29–A-34 remain NOT_RUN. The repository test's property query fixture was corrected to use externalAvailability in commit 3621a3d7330d53f635b8f899aa367306e732937b; no test was run after correction. The Local Admin catalogue UI sequence test remains source-mismatched and the loader lacks request ownership/stale-response guard. PostgreSQL assertions are authored only; BFF integration uses a stub upstream, not real Event Core.",
-        "evidence_status": "SOURCE_AND_TEST_LINKAGE_RECONCILED; REPOSITORY_TEST_FIXTURE_CORRECTED_NOT_RUN; CATALOG_UI_TEST_MISMATCH_OPEN; ACCEPTANCE NOT UPGRADED",
+        "next_blocker": "A-29–A-34 remain NOT_RUN. Repository property-query fixture was corrected to externalAvailability; Local Admin app.js now owns catalogue request sequence and invalidates stale responses; catalog-ui-request-sequence.test.mjs is aligned with the current renderer/loader. Focused test is authored, NOT_RUN. PostgreSQL assertions are authored only; BFF integration uses a stub upstream, not real Event Core; browser acceptance remains absent.",
+        "evidence_status": "REPOSITORY_TEST_FIXTURE_CORRECTED_NOT_RUN; CATALOGUE_REQUEST_OWNERSHIP_SOURCE_AND_TEST_ALIGNED_NOT_RUN; ACCEPTANCE NOT UPGRADED",
         "test_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-contract.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-http.test.mjs",
@@ -965,9 +981,9 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Release Control G256 records the owner-authorized bounded source-remediation tranche. SYNC-00 through SYNC-07 remain complete in their recorded lifecycle states; Release Control remains the sole task-order authority.",
-    "The authorized source work is complete for D-05, D-06/D-07/A-24 and A-12/A-44/A-49/A-48. The next step is a separate explicit authorization for exact-SHA focused test/CI and browser/HTTP evidence; authored tests are not execution evidence.",
-    "Keep D-09, D-10, D-11, A-28 and package-lock checksum reconciliation outside the completed tranche. PR #213 remains KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09; #216 remains OPEN/DRAFT as donor provenance only because its UI behavior is now ported to main.",
+    "Release Control G256 records the owner-authorized bounded source-remediation tranche on current main 264d572ede2a8722f5fc7f4377e7b2d6ed9637f4. SYNC-00 through SYNC-07 remain complete in their recorded lifecycle states; Release Control remains the sole task-order authority.",
+    "The authorized source work is complete for D-05 lead-read action ordering, D-06/D-07/A-24 manager reassignment UI, A-12/A-44/A-49 logout and safe session restoration, and A-48 catalogue stale-response ownership. Focused tests are authored, not executed. The next step is a separate explicit authorization for exact-SHA focused test/CI, HTTP, disposable PostgreSQL and browser evidence.",
+    "Keep D-09, D-10, D-11, A-28 and package-lock checksum reconciliation outside the completed tranche until their owner decisions/technical prerequisites are explicit. PR #213 remains KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09; #216 remains OPEN/DRAFT as superseded donor provenance only.",
     "Gate A A-01–A-49 remains NOT RUN. Tests, GitHub Actions, PostgreSQL, migrations, runtime, browser, deployment and production access require their separate explicit authorization."
   ],
   "buyer_matching_access_policy": {
