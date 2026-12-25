@@ -4,6 +4,48 @@ const RANGE_URL = 'https://api.pwnedpasswords.com/range/';
 const USER_AGENT = 'KEY-OS-Agent-Provisioning/0.1';
 const MAX_RESPONSE_BYTES = 512 * 1024;
 
+async function readBoundedBody(response) {
+  const declaredLength = response.headers?.get?.('content-length');
+  if (declaredLength && /^[0-9]+$/.test(declaredLength) && Number(declaredLength) > MAX_RESPONSE_BYTES) {
+    throw new Error('pwned_password_response_invalid');
+  }
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    throw new Error('pwned_password_response_invalid');
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!(value instanceof Uint8Array)) throw new Error('pwned_password_response_invalid');
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_RESPONSE_BYTES) {
+        try { await reader.cancel(); } catch {}
+        throw new Error('pwned_password_response_invalid');
+      }
+      chunks.push(value);
+    }
+  } catch (error) {
+    try { await reader.cancel(); } catch {}
+    throw error;
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error('pwned_password_response_invalid');
+  }
+}
+
 export function createPwnedPasswordChecker({
   fetchImpl = globalThis.fetch,
   timeoutMs = 5000
@@ -34,12 +76,8 @@ export function createPwnedPasswordChecker({
       throw new Error('pwned_password_service_unavailable');
     }
 
-    const body = await response.text();
-    if (typeof body !== 'string' || Buffer.byteLength(body, 'utf8') > MAX_RESPONSE_BYTES) {
-      throw new Error('pwned_password_response_invalid');
-    }
-
-    const rows = body.split(/\r?\n/).filter(Boolean);
+    const body = await readBoundedBody(response);
+    const rows = body.split(/\\r?\\n/).filter(Boolean);
     if (rows.length === 0) throw new Error('pwned_password_response_empty');
 
     let compromised = false;
