@@ -5413,3 +5413,16 @@ G220's remaining runtime/schema activation gate is now addressed on the PR #213 
 **Validation status:** source/test changes were statically inspected; tests, Actions, PostgreSQL, SQL, runtime, browser and deployment acceptance were not run.
 
 Fresh PR #213 status: OPEN / DRAFT / UNMERGED / mergeable=false. Live main→candidate comparison: 31 ahead / 82 behind / 60 changed paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`. Continue tree-level reconciliation; no merge.
+### G222 — close remaining AP-01 interaction route bypass (2026-12-25)
+
+Follow-up review found a second path into deferred calendar tables: the ordinary interaction endpoint accepted optional `calendarEventId` and passed it to `crmRepository`, even when `enableAp01Calendar=false`. The calendar routes themselves were fail-closed, but a direct POST could still reach `key_calendar_events`.
+
+Fixed on PR #213 branch:
+- `crm-http.mjs` now returns 404 for an interaction carrying `calendarEventId` when the calendar repository is disabled, before lead lookup or interaction transaction.
+- Extended `first-slice-crm-runtime.test.mjs` to assert that this direct request returns 404 and triggers neither calendar-table reads nor interaction writes.
+- Normal server entrypoint leaves `enableAp01Calendar` false, so all AP-01 calendar/showing access paths are now gated: calendar collection/event routes, feedback routes and interaction evidence binding.
+- Commits: HTTP guard `5f02edf`; test `766e557`. Tests remain unrun.
+
+Fresh PR #213: head `766e557416636d92be4527c2e0b60665a692143a`, OPEN/DRAFT/UNMERGED/mergeable=false; main→candidate 33 ahead / 84 behind / 60 paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
+
+Release boundary unchanged: AP-01 SQL 028/029/030/032/033/035 remains deferred and unregistered; no database execution or runtime acceptance.
