@@ -1,6 +1,6 @@
 | Updated inventory | §13.1G102; commit c0145fedc01d13246c61754a2da2ddef33d67f45; blob 507dfdf35016fd369e19ec26ae6a09599a6c5bae. |# KEY OS — Release Control
 
-**Control version:** 2026-12-15  
+**Control version:** 2026-12-25  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Repository visibility:** `PUBLIC`  
 **Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`  
@@ -5576,3 +5576,77 @@ G200–G225 have completed branch census, donor disposition and initial static r
 **Superseded instructions:** G227–G233 next-action statements that resume semantic inventory from G85; older checkpoints that prohibit all source changes; inventory-only §3C as the active workstream. Those records remain historical provenance and are not deleted.
 
 **Current next action:** perform a focused Main-first review of the highest-impact existing CRM user path and its source/test wiring, then implement the first bounded, evidence-backed defect or missing behavior. Do not begin another repository-wide census.
+
+
+### G235 — owner-directed repository synchronization execution plan (2026-12-25)
+
+**Owner direction:** Establish one persistent, step-by-step synchronization plan so work can continue across chats without repeating audits or losing decisions. This plan is part of this Release Control; it is not a second roadmap, backlog or tracker. Release Control remains the sole authority. This section supersedes G234's previous “Current next action” only by defining the ordered synchronization sequence below; the Main-first, one-task-at-a-time and safety boundaries in G234 remain in force.
+
+#### Objective and definition of synchronized
+
+Bring the current repository to one coherent, evidence-backed state across:
+1. current `main` source and runtime wiring;
+2. UI → BFF → Event Core → repository → schema/migration paths;
+3. open PRs and preserved donor/branch changes;
+4. canonical documentation, source manifest and architecture evidence;
+5. tests and acceptance status.
+
+“Synchronized” does **not** mean every branch has the same tree as `main`, every historical document is rewritten, every old PR is merged, or all migrations are activated. It means every active change has one disposition and dependency path; unique historical work is preserved and mapped; canonical docs describe the same current source state; and unverified behavior remains explicitly unaccepted.
+
+#### Operating rules
+
+- Exactly one synchronization item is ACTIVE at a time. Do not start a later phase while its dependencies are unresolved.
+- `main` is the product truth. Open PRs are candidates, not truth; closed/unmerged branches are read-only donor evidence unless selected by the active item.
+- Before any action, read this Release Control, this G235 checkpoint, the relevant specialist evidence and only the exact source/PR paths in scope.
+- Reuse existing inventories, Catalog, Manifest, Acceptance Matrix and PR evidence. Do not repeat completed inventories unless a defined reopen trigger is met.
+- Never bulk-rebase, merge, close, delete or force-update branches to make them look synchronized. Preserve unique commits and record KEEP / REWORK / PARK / MERGE-CANDIDATE / RETIRE-CANDIDATE dispositions with evidence.
+- A PR merge, migration registration/activation, GitHub Actions dispatch, production/shared DB access, deployment or destructive cleanup remains separately gated as specified in G234 and the earlier owner decisions.
+- No task is DONE because a plan, test or PR exists. Use the lifecycle states in §7 and record exact SHAs and checks.
+- Every work session ends by updating this same Release Control with the last completed substep and exactly one next action. Do not create a separate session log.
+
+#### Ordered synchronization plan
+
+| ID | Workstream and required output | Entry / exit criteria | Status |
+|---|---|---|---|
+| SYNC-00 | **Lock the live baseline.** Record exact `main` SHA, complete tree counts, current open PRs/issues, and the canonical control/evidence documents. | Exit: baseline and freshness boundary are explicit; no historical snapshot is mistaken for live state. | DONE_SOURCE — baseline `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; tree previously verified complete: 1,038 entries / 918 blobs / 253 docs. |
+| SYNC-01 | **Reconcile active PR candidates and overlapping diffs.** Build one path-level and dependency-level map for every open PR; identify shared files, unique changes, supersession, base/head freshness and the single safe integration order. | Exit: each open PR has a KEEP / REWORK / PARK / MERGE-CANDIDATE disposition; every changed path is mapped to a capability and conflict owner; no overlapping candidate is merged independently. | ACTIVE |
+| SYNC-02 | **Reconcile first-slice application architecture.** Trace each in-scope user path end-to-end: Local Admin UI → BFF allowlist/auth/CSRF → Event Core route/authorization → runtime composition → repository → database schema. Identify source-present, wired, missing and contradictory segments. | Exit: each in-scope capability has one current-main implementation path and no undocumented competing path; defects are separated from deferred scope. | NOT_STARTED |
+| SYNC-03 | **Reconcile data model and migrations.** Compare repositories, SQL schema, active manifest, migration runner, deferred migration folders and acceptance assertions. Preserve migration numbering/dependencies and document intentional gaps. | Exit: active vs deferred migrations are unambiguous; SQL/repository/test contracts agree; no migration is registered or executed without separate approval. | NOT_STARTED |
+| SYNC-04 | **Synchronize canonical documentation.** Reconcile Release Control, Implementation Catalog, Source Manifest, architecture/route matrices, Acceptance Matrix, Changelog and docs index against the verified current-main source. Correct only proven stale claims; retain dated historical snapshots as history. | Exit: canonical docs agree on source paths, wiring, PR state, migration state and acceptance status; navigation resolves; no competing plan is introduced. | NOT_STARTED |
+| SYNC-05 | **Complete branch and provenance dispositions.** Refresh live refs/PR metadata only where required by SYNC-01; reuse the existing branch/cleanup inventory; map unique branch/commit content to main, an active PR or preserved donor evidence. | Exit: every currently relevant branch/PR has an evidence-backed disposition and no unique change is orphaned. Physical deletion is not required for synchronization and remains separately gated. | NOT_STARTED |
+| SYNC-06 | **Verification and acceptance reconciliation.** Map each required check to the exact candidate SHA and classify it as AUTHORED_NOT_RUN, NOT_RUN, PASS, FAIL, SKIP or BLOCKED. Run only permitted local deterministic checks; do not dispatch Actions or access live/shared DBs. | Exit: no test/acceptance claim exceeds the evidence; failures have owners and follow-up items; required checks are explicitly accounted for. | NOT_STARTED |
+| SYNC-07 | **Synchronization exit review.** Recheck the live main SHA and all canonical artifacts; verify PR/branch dispositions, unresolved blockers, dependency order and release boundaries. | Exit: one coherent current-main state, no unresolved contradictory active instructions, no lost unique changes, and a single next product/release decision. Does not itself mean production-ready. | NOT_STARTED |
+
+#### Live starting register — 2026-12-25
+
+The live `main` ref was read as `f70a8094ca0e18c2755ce65b504c9c53c90cd872`. The open PR list currently contains three Draft candidates, all based on `main`:
+
+| PR | Scope | Live compare against main | Shared-surface warning | Initial treatment |
+|---|---|---:|---|---|
+| #213 | AP-01 calendar / attachment / showing-feedback integration | 70 ahead / 0 behind; 57 changed paths | Touches Local Admin `public/app.js` and `src/event-core-auth-proxy.mjs`, plus Event Core runtime, repositories, SQL and tests. | KEEP Draft; reconcile all changed paths and migration dependencies before any merge decision. |
+| #215 | Agent-scoped lead interaction history | 1 ahead / 0 behind; 8 changed paths | Touches `crm-http.mjs`, `crm-repository.mjs`, Local Admin `public/app.js` and BFF. | KEEP Draft; reconcile with #213 and #216 before integrating shared files. |
+| #216 | Manager lead reassignment with explicit open-task handoff | 8 ahead / 0 behind; 2 changed paths | Touches Local Admin `public/app.js`, also changed by #213 and #215. | KEEP Draft; do not merge independently until shared UI changes are reconciled. |
+
+Issue #217 tracks the Local Admin suite failures observed during the #216 CI run (79 passed, 64 failed, 2 skipped) and requires a base-`main` comparison before those failures can be labeled pre-existing. Five focused reassignment UI tests passed in that run; this does not offset the full-suite failure. No runtime, browser or PostgreSQL acceptance is established.
+
+**Immediate overlap rule:** `public/app.js` is shared by #213, #215 and #216; `event-core-auth-proxy.mjs` is shared by #213 and #215. Treat these as one integration surface during SYNC-01. Do not cherry-pick or merge the PRs independently until their exact hunks, dependencies and current-main behavior have been reconciled. AP-01 migrations remain deferred and unregistered.
+
+#### Checkpoint protocol for every continuation
+
+Update this section or the relevant active workstream entry in this same Release Control with:
+- Active ID and state;
+- last completed substep (exact path/PR/commit SHA);
+- findings and disposition decisions;
+- files/PRs/branches changed, if any;
+- exact checks executed and results, or NOT_RUN;
+- unresolved blockers and the condition to unblock;
+- exactly one next action.
+
+A new chat must begin by reading the live Release Control and resuming the recorded next action. Do not infer progress from chat length, recent messages or an assistant summary.
+
+#### Reopen and anti-duplication rules
+
+A completed substep may be reopened only for: (a) a relevant source change after its recorded SHA; (b) a concrete contradiction; (c) a failed required check; or (d) an explicit owner decision changing scope. Reopen only the affected substep and record the triggering evidence. Missing chat context, a new chat, a similar question or an old stale snapshot is not a reopen reason.
+
+**Current active item: SYNC-01 — reconcile the three open PRs and their shared-file/dependency surface.**
+**Next action:** compare the exact current diffs of #213, #215 and #216, map every changed path and overlapping hunk to the first-slice capability/source map, and record one safe integration order before making further code changes.
