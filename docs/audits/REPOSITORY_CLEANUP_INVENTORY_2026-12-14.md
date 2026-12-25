@@ -10918,3 +10918,10 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - PR #213 was 45 ahead / 5 behind. Three-way tree comparison found 57 candidate-only paths, zero conflicts and no candidate deletions. Existing branch was rebuilt on current main at `f5d283fc526f3d96b0839ca9f8c1ca8002af4f88`.
 - Final live compare: 46 ahead / 0 behind / 57 changed paths; merge base equals current main. PR remains Draft/open/unmerged.
 - Source Manifest and Implementation Catalog now point to the current main snapshot. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance.
+
+
+## 13.1G232 — implementation-catalog count reconciliation (2026-12-25)
+
+- Corrected the canonical Implementation Catalog's refreshed-count paragraph: 917/252 was stale; the Source Manifest and complete recursive inventory snapshot `c151e9a8661bbc8a24cd621efba2b1a18184443f` establish 918 tracked files / 253 docs.
+- The corrected paragraph distinguishes the dated repository inventory snapshot from later documentation-only main commits. Earlier 917/252 snapshots remain historical, not current counts.
+- No application source, SQL, migration manifest, workflow or runtime configuration changed. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance.
