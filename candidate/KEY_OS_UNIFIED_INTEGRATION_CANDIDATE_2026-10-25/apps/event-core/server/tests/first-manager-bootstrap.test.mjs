@@ -44,6 +44,7 @@ test('first manager bootstrap creates one manager and an activated Argon2id cred
   const result = await bootstrapFirstManager({
     pool,
     hashPassword: async password => { hashes.push(password); return phc; },
+    passwordPolicy: async (password, context) => password === input.password && context.role === 'manager' && context.purpose === 'activation',
     input
   });
   assert.deepEqual(result, { userId, username: 'owner.manager', role: 'manager' });
@@ -65,7 +66,7 @@ test('bootstrap refuses to create another manager/admin and rolls back', async (
   const pool = fakePool({ existing: true });
   let hashes = 0;
   await assert.rejects(bootstrapFirstManager({
-    pool, hashPassword: async () => { hashes++; return phc; }, input
+    pool, hashPassword: async () => { hashes++; return phc; }, passwordPolicy: async () => true, input
   }), /first_manager_already_exists/);
   assert.equal(hashes, 0);
   assert.equal(pool.committed, false);
@@ -75,12 +76,12 @@ test('bootstrap refuses to create another manager/admin and rolls back', async (
 test('bootstrap validates password policy, username and Argon2id output before commit', async () => {
   const pool = fakePool();
   await assert.rejects(bootstrapFirstManager({
-    pool, hashPassword: async () => phc, input: { ...input, password: 'short' }
+    pool, hashPassword: async () => phc, passwordPolicy: async () => true, input: { ...input, password: 'short' }
   }), /bootstrap_password_policy_rejected/);
   assert.equal(pool.calls.length, 0);
 
   await assert.rejects(bootstrapFirstManager({
-    pool, hashPassword: async () => 'plaintext', input
+    pool, hashPassword: async () => 'plaintext', passwordPolicy: async () => true, input
   }), /argon2id_hash_output_invalid/);
   assert.equal(pool.committed, false);
 });
@@ -90,4 +91,26 @@ test('bootstrap requires a transaction-capable pool and a real password hasher',
   await assert.rejects(bootstrapFirstManager({
     pool: fakePool(), input
   }), /argon2id_password_hasher_required/);
+  await assert.rejects(bootstrapFirstManager({
+    pool: fakePool(), hashPassword: async () => phc, input
+  }), /bootstrap_password_policy_required/);
+});
+
+test('bootstrap rejects compromised or unavailable password policy before acquiring a database connection', async () => {
+  const pool = fakePool();
+  let hashes = 0;
+  await assert.rejects(bootstrapFirstManager({
+    pool,
+    hashPassword: async () => { hashes += 1; return phc; },
+    passwordPolicy: async () => false,
+    input
+  }), /bootstrap_password_policy_rejected/);
+  await assert.rejects(bootstrapFirstManager({
+    pool,
+    hashPassword: async () => { hashes += 1; return phc; },
+    passwordPolicy: async () => { throw new Error('checker_unavailable'); },
+    input
+  }), /bootstrap_password_policy_rejected/);
+  assert.equal(hashes, 0);
+  assert.equal(pool.calls.length, 0);
 });
