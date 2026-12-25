@@ -6339,3 +6339,29 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. No PR or branch state changed.
 - This is a dated comparison snapshot; later documentation commits can increase `behind_by` without changing the PR heads or application source. Use exact current-main comparisons before any future merge decision.
 - Gate A A-01–A-49 remains NOT RUN. Focused tests remain NOT RUN. No Actions, runtime, PostgreSQL, browser or deployment acceptance was performed.
+
+
+### G260 — newly surfaced MVP agent-provisioning candidate (2026-12-25)
+
+**Current main and branch census**
+- Current main at start of G260: `f686ed53d0138931e0cf74c9ff3b7bbf9ee096a0`.
+- Compared with application-source baseline `fddd19701a41068b49a26817a152bf54bed7c2a2`, current main is 27 commits ahead / 0 behind across exactly 10 documentation paths. No application source or test file changed in this delta.
+- Live branch census: 244 refs (1 main + 243 non-main). One branch is absent from the previous branch inventory: `feature/mvp-local-agent-provisioning`, head `54ba391753cb38a9afc2cc13604069f20a11ff1f`.
+
+**PR #218 — first-ten-agent local provisioning candidate**
+- PR #218 `feat(mvp): add local manager-authenticated agent provisioning` is OPEN / DRAFT / UNMERGED; head `54ba391753cb38a9afc2cc13604069f20a11ff1f`, base equals current main `f686ed53d0138931e0cf74c9ff3b7bbf9ee096a0`; compare is 13 ahead / 0 behind / 6 changed paths.
+- Changed paths are limited to Event Core `package.json`, new `scripts/provision-local-agent.mjs`, `src/employee-credential-repository.mjs`, two employee-credential tests, and `tests/postgres-acceptance.mjs`.
+- PR description states its intent is to provision individual agent accounts locally without a public provisioning endpoint or email-delivery dependency. It describes loopback-only PostgreSQL, explicit local opt-in, fresh manager/admin password verification, fixed `agent` role, hidden password entry, Argon2id hashing, existing one-time-token activation and cleanup on failed activation. These are PR-author claims/source scope, not accepted runtime behavior.
+- PR description also reports overall CI failure, Local Admin acceptance failures, package-lock source-integrity checksum failure, and no end-to-end provisioning acceptance. It reports separate Event Core PostgreSQL acceptance and Argon2id runtime checks passed on Node 22/24/26; these claims have not been independently rerun in this work.
+- Disposition: **KEEP DRAFT / MVP-CANDIDATE / VALIDATION REQUIRED**. This branch is directly relevant to the first-ten-agent MVP, but D-03 employee lifecycle remains open and provisioning-specific local DB + activation + agent login + manager assignment workflow has no end-to-end acceptance. Do not merge or deploy. Do not close/delete the branch.
+
+**Existing open PR comparisons against G260 main**
+- #213: 70 ahead / 211 behind / 58 paths; OPEN / DRAFT / UNMERGED; KEEP DRAFT / REWORK-SPLIT.
+- #215: 1 ahead / 211 behind / 8 paths; OPEN / DRAFT / UNMERGED; PARK pending D-09.
+- #216: 8 ahead / 211 behind / 2 paths; OPEN / DRAFT / UNMERGED; KEEP DRAFT as donor provenance only (reassignment UI is already on main).
+- #218: 13 ahead / 0 behind / 6 paths; OPEN / DRAFT / UNMERGED; KEEP DRAFT / MVP-CANDIDATE / VALIDATION REQUIRED.
+
+**G260 exit boundary**
+- No branch or PR state was changed. No source was merged into main. No tests, Actions, PostgreSQL, CLI, HTTP runtime, browser, deployment or production data were used.
+- Gate A A-01–A-49 remains NOT RUN for main. PR #218's described external CI/test claims remain claims from its description, not new evidence from this G260 pass.
+- Next useful product step is to resolve D-03 lifecycle ownership and then, with explicit authorization, validate PR #218 only against a disposable local PostgreSQL database: provision one agent, verify activation and agent login, then verify manager lead assignment and agent interaction/task update. Keep production credentials/data out of scope.
