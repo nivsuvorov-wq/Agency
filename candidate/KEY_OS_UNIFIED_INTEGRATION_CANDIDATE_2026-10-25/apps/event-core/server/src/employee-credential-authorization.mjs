@@ -25,3 +25,22 @@ export function createEmployeeCredentialAuthorizationPolicies({ authorizeAction 
     }
   ])));
 }
+
+
+/**
+ * Local operator provisioning is deliberately stricter than general CRM roles:
+ * only an active administrator may provision or manage agent credentials.
+ * The CLI separately verifies the administrator's current Argon2id password.
+ */
+export function createLocalAgentProvisioningPolicies() {
+  const isAdministrator = actor => actor?.role === 'admin';
+  const agentTargetOnly = ({ actor, target }) =>
+    isAdministrator(actor) && target?.role === 'agent';
+  return Object.freeze({
+    authorizeProvisionEmployee: ({ actor, employee }) =>
+      isAdministrator(actor) && employee?.role === 'agent',
+    authorizeIssueActivationToken: agentTargetOnly,
+    authorizeIssuePasswordResetToken: agentTargetOnly,
+    authorizeDeactivateEmployee: agentTargetOnly
+  });
+}
