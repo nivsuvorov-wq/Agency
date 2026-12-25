@@ -5940,3 +5940,40 @@ This map distinguishes source presence from runtime wiring. Deal/finance, job qu
 **SYNC-03 status:** DONE_MAP — G240/G241/G242/G243.
 **Current active item: SYNC-04 — synchronize canonical documentation.**
 **Next action:** inspect the live Implementation Catalog, Source Manifest, Gate A Acceptance Matrix, Changelog and docs/INDEX.md against G236–G243 and current source. Identify stale claims, missing blockers and duplicate authority; update only the canonical docs that need correction, keep one Release Control, and preserve all acceptance statuses as NOT RUN where execution evidence is absent.
+
+### G244 — canonical documentation synchronization and live PR status refresh (2026-12-25)
+
+**Live source baseline and tree**
+- Application-source baseline: f70a8094ca0e18c2755ce65b504c9c53c90cd872. Current main immediately before this Release Control update: ff141d2b7afc8be36f14625cffa623d16ad3d8de; comparison is 29 commits ahead / 0 behind, with exactly six changed paths, all canonical documentation: CHANGELOG.md, docs/INDEX.md, Implementation Catalog, Source Manifest, Gate A Acceptance Matrix and this Release Control. No application source, SQL, workflow, runtime configuration or test code changed.
+- Recursive tree: 1,038 entries / 918 blobs / 253 docs; truncated=false. Source Manifest parses as valid JSON. All 78 unique file source references and 7 unique document references resolve; its two directory-scope references (src/finance/ and tests/finance/) also exist. All 36 relative links in docs/INDEX.md resolve.
+- Source Manifest retains c151e9a8661bbc8a24cd621efba2b1a18184443f as its historical inventory snapshot and f70a8094ca0e18c2755ce65b504c9c53c90cd872 as application-source baseline. No stale live-main pointer remains in the manifest.
+
+**Canonical documents reconciled**
+- Implementation Catalog: updated source baseline, current capability blockers, live PR inventory and AP-01/Buyer Matching schema drift. Explicitly separates main implementation from unmerged candidate behavior.
+- Source Manifest: updated machine-readable PR dispositions and blockers for CRM, Buyer Matching, calendar/showings and attachments; records D-11 property-state schema drift and the three active Draft candidates.
+- Gate A Acceptance Matrix: added current-main blockers for Buyer Matching property-state mismatch, lead-read named-action invocation, interaction history, manager reassignment and AP-01. Matrix remains PREPARED / NOT EXECUTED / RELEASE BLOCKED; all rows remain NOT RUN.
+- Changelog and docs/INDEX.md: recorded the G244 documentation reconciliation and linked the three current open Draft PRs. Release Control remains the sole active work order.
+
+**Live PR status — comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4**
+| PR | Status | Ahead / behind / changed paths | GitHub mergeable | Disposition |
+|---|---|---:|---|---|
+| #213 | OPEN / DRAFT / UNMERGED | 70 / 25 / 58 | false | AP-01 consolidated candidate; keep deferred; no merge |
+| #215 | OPEN / DRAFT / UNMERGED | 1 / 25 / 8 | false | Agent interaction-history candidate; not integrated |
+| #216 | OPEN / DRAFT / UNMERGED | 8 / 25 / 2 | false | Manager reassignment UI candidate; keep Draft |
+
+These comparisons are a timestamped snapshot at the named main SHA, not a live promise. All three candidates are diverged; #213 has a broad shared-file surface, #215/#216 overlap current CRM UI/BFF surfaces. Do not merge or cherry-pick independently.
+
+Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, #187, #192, #196, #201, #202, #204 and #209 are CLOSED / UNMERGED. Preserve their branches and provenance; do not infer that closure authorizes deletion or that all unique behavior was discarded.
+
+**Confirmed blockers carried forward**
+- D-11 remains OPEN. Current-main Buyer Matching repository and PostgreSQL assertion fixture refer to key_properties.status; active migration 023 defines external_availability only. A clean database from active migrations 001–025 cannot satisfy that fixture as written. PR #213 contains a candidate schema-aligned revision but remains unmerged.
+- D-05 lead-read actions remain a current-main implementation gap: SQL scope and policy-map entries exist, but lead GET handlers do not invoke the named-action authorizer. PR #213 carries a candidate revision; not integrated.
+- PR #215 omits free-text interaction notes/outcome pending field-visibility approval; PR #216 full Local Admin suite reported 64 failures and requires exact-base comparison and browser acceptance.
+- AP-01 migrations 028/029/030/032/033/035 remain deferred/unregistered; 031 intentionally deferred and 034 intentionally unused. Runtime/UI gate remains disabled by default.
+- D-10 role-level audit privileges/ownership and retention remain OPEN; NULL-lead task presence remains DATA_DEPENDENT_UNKNOWN; actual database migration history remains UNKNOWN_NOT_VERIFIED.
+
+**SYNC-04 status:** DONE — canonical Catalog, Manifest, Acceptance Matrix, Changelog and docs/INDEX reconciled and validated. No application code or acceptance status was changed.
+**Current active item: SYNC-05 — complete branch and provenance dispositions.**
+**Next action:** reuse the completed G218/§13.1 branch census rather than restarting it. Refresh only live refs changed since that census; reconcile the three open PR branches (#213/#215/#216), confirm their unique changes and overlap against the existing branch-family dispositions, and verify every remaining non-main ref has a keep/park/retire-candidate decision with provenance. Do not delete refs, merge PRs, or alter source while mapping.
+
+**Execution boundary:** no tests, GitHub Actions, PostgreSQL, migration execution, runtime, browser, deployment or production data were used in G244. All acceptance statuses remain NOT RUN / AUTHORED_NOT_RUN as previously recorded.
