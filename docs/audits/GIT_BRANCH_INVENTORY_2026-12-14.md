@@ -988,3 +988,11 @@ PR #213 head `908a95222187cc9658c46bdd7f018a7dc0f9dae0`; open Draft/unmerged/not
 Ordinary interaction POST accepted `calendarEventId` even when calendar routes were disabled, creating a path to deferred `key_calendar_events`. Added fail-closed check in `crm-http.mjs`: return 404 before lead lookup/transaction when calendar repository is absent. Added runtime test asserting no calendar reads or interaction writes. Commits `5f02edf` and `766e557`; tests not run.
 
 PR #213 head `766e557416636d92be4527c2e0b60665a692143a`; open Draft/unmerged/not mergeable; 33 ahead/84 behind/60 paths.
+
+## 13.1G223 — AP-01 migration/source dependency crosswalk (2026-12-25)
+
+Static crosswalk: 028 attachment schema allows the candidate's `quarantined` state/audit action; attachment property scope now uses active 024 shortlist or 029/032 showing relation, not nonexistent deal.property_id. 029 creates calendar/attendees; 030 adds explicit showing accountability and event-interaction FK; 032 links properties; 033 creates command idempotency used by calendar repository; 035 enforces append-only feedback on a completed held showing by responsible agent.
+
+Calendar/feedback repositories are only constructed when `enableAp01Calendar=true`; normal runtime default is false and interaction POST carrying calendarEventId is blocked before DB work when disabled. Attachment HTTP handler is not composed. Deal lifecycle repository remains dormant and depends on a separate `key_deal_lifecycle_events` schema absent from active 001–025.
+
+All AP-01 SQL remains deferred/unregistered; no SQL/tests/Actions/DB/runtime/browser/deployment acceptance run.
