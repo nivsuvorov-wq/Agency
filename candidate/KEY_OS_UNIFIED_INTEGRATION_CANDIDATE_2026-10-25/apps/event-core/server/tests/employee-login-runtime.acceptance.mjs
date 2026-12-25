@@ -24,6 +24,9 @@ function fakePool() {
       if (sql.includes('SELECT s.csrf_token_hash')) {
         return { rowCount: 1, rows: [{ csrf_token_hash: csrfHash }] };
       }
+      if (sql.includes('FROM key_user_activation_tokens AS t')) {
+        return { rowCount: 0, rows: [] };
+      }
       throw new Error('unexpected_pool_query');
     },
     async connect() {
