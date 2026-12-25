@@ -798,3 +798,15 @@ Compared indices 30–39 against live main:
 - Buyer CRM gap report 2/1 and D01 owner decision 6/4: historical drafts; no overwrite of current status/decision register.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 40–49.
+
+## 13.1G206 — documentation branch audit, indices 10–19 (2026-12-25)
+
+- CFO register-integrity and snapshot-v1 status branches: each 2 ahead/2 paths; old README/spec snapshots, superseded by main's larger 2026-12-24 versions.
+- Manager lead-scope clarification: 1/1 old status doc, superseded by extensive main current-status sections.
+- Contact identity review design: 2 ahead, zero changed paths. D-04 trusted-principal contract: behind, zero changed paths.
+- Native employee auth decision: 5/5, old D-03/auth snapshot superseded by current approved security/session evidence.
+- Engineering session/PR queue branches: 3/3 and 1/3, old INDEX/WORKING_AGREEMENT/REPOSITORY_STATUS snapshots.
+- Finalize policy records: 5/5, older policy/process drafts; main includes owner-approved policy and current status.
+- Finance-model evidence alignment: 3 ahead, zero changed paths; its spec blob is exactly identical to main.
+
+No source or branch changes; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
