@@ -5612,3 +5612,14 @@ G200–G225 have completed branch census, donor disposition and initial static r
 | Disposition | No change made to this path in this review; existing protections are retained. The next code change should target a separately demonstrated defect rather than refactor this flow speculatively. |
 | Verification | Source and test files read from the current PR branch. Test execution remains `AUTHORED_NOT_RUN`. |
 | Next action | Review the remaining active CRM read surfaces for D-05 action/record-scope alignment, without expanding into deferred AP-01 activation or another repository-wide inventory. |
+
+
+### G238 — showing-feedback read authorization (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Finding | The property-feedback GET route relied on repository role/record checks but did not enforce the already-registered `calendar.read` action. The adjacent calendar-event collection GET route already enforced that action. |
+| Change | Added the same `calendar.read` action gate to property-feedback listing before repository access. Added a negative HTTP test proving denied policy does not call the feedback repository. Existing repository checks still restrict agents to their own responsible showings and managers to agency scope. |
+| Paths / commits | `crm-http.mjs` — `3d9f344ce4b5154f6d84f000cafd9e62c176aec8`; `crm-http.test.mjs` — `a1466ec89c1327a7f278aee63d0ea9740fb13fa7`. |
+| Verification | Both files read back from the PR branch; route gate and denial-before-repository assertion are present. Test execution remains `AUTHORED_NOT_RUN`; no Actions, PostgreSQL, runtime or browser acceptance. |
+| Next action | Finish this bounded read-policy pass with a final current-branch comparison and source read-back; then stop adding scope until focused tests can be run. |
