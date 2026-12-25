@@ -395,3 +395,30 @@ This contract preserves the owner-approved four-dimension lifecycle model, but i
 The detailed request-data proposal in §17 is design-only and its purchase/sale vocabulary is superseded by §18. Do not implement sale request types, infer historical request types, backfill from free text or alter the existing interest fields on the strength of the older paragraph. Any future request-type field/UI/API requires a fresh, explicit owner-approved contract consistent with buyer-only scope.
 
 Current-main status: the four lifecycle dimensions and proposed transition semantics remain a business contract, not a mounted lifecycle workflow. Current implementation catalog and current-main source wiring do not establish lead qualification/loss/archive mutation routes or an accepted lifecycle transition graph. Operational status, qualification, commercial outcome and archive must remain distinct; no automatic archive, inferred lost/won state or lifecycle side effect is authorized by this document. Static documentation reconciliation only; no source, schema, API, UI, permission, test, database or deployment change was made.
+
+
+## 19. Owner-approved first-slice operational status graph (2026-12-25)
+
+**Owner decision:** the first agency MVP uses the deliberately minimal operational graph:
+- `new → in_progress`;
+- `in_progress → closed`, with a required closure reason;
+- `closed → in_progress` only through a manager-authorized reopen command with a required reason.
+
+No other operational status transition is approved in this slice. In particular, there is no direct `new → closed`, no agent reopen, and no generic status PATCH.
+
+**Status boundaries**
+- `closed` means the agency has stopped active work on the lead. It is not a commercial `lost` outcome, a qualification decision, or an archive flag.
+- Qualification, commercial outcome (`won/lost`) and archive remain separate dimensions and are not changed by this command.
+- Existing legacy `qualified` rows remain unchanged. They are not automatically remapped and do not receive a guessed transition. The new command does not create or target `qualified`.
+- Reopening changes only the operational lead status. It does not reassign the lead, reopen/cancel tasks, alter a deal, or mutate qualification/commercial/archive state.
+
+**Authorization and consistency**
+- An agent may act only on a lead currently assigned to that agent; assignment is rechecked under the lead row lock.
+- A manager may perform ordinary transitions across the agency lead scope. Reopening a closed lead is manager-only.
+- Every mutation uses the shared `key_leads.assignment_version` optimistic version, writes the status update and immutable `key_audit_events` row in one transaction, and uses an actor-scoped idempotency request ID.
+- Closure/reopen reason is a bounded short text value. No reason-code taxonomy is approved by this decision; the UI warns against including sensitive personal data.
+- Workflow outbox delivery is not part of this slice because the current first-slice CRM composition does not yet provide an accepted outbox append path for lead status commands.
+
+This decision supersedes the broader proposed operational transition graph in `KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md` §3.2 for the first MVP. It does not approve any new schema migration or deployment.
+
+**Implementation status:** source work is in progress on `feat/lead-operational-status-lifecycle`; no PR is opened and no merge, Actions, PostgreSQL, browser or production acceptance is claimed.
