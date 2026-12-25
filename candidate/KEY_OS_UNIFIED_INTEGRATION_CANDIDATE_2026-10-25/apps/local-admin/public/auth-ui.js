@@ -36,6 +36,7 @@ async function authRequest(path, body, includeCsrf = false) {
 function showLogin(title = 'Вход в систему', description = 'Войдите под своей учётной записью.') {
   auth$('#loginForm').hidden = false;
   auth$('#credentialForm').hidden = true;
+  auth$('#credentialForm').reset();
   auth$('#showActivation').hidden = false;
   auth$('#authenticatedPanel').hidden = true;
   auth$('#authTitle').textContent = title;
@@ -171,7 +172,7 @@ document.addEventListener('click', event => {
 auth$('#loginForm').addEventListener('submit', submitLogin);
 auth$('#credentialForm').addEventListener('submit', submitActivation);
 auth$('#showActivation').addEventListener('click', showActivationForm);
-auth$('#activationCancel').addEventListener('click', () => showLogin());
+auth$('#activationCancel').addEventListener('click', () => { auth$('#credentialForm').reset(); showLogin(); });
 
 fetch('/api/runtime', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
@@ -192,4 +193,6 @@ fetch('/api/runtime', { cache: 'no-store' })
     auth$('#authScreen').hidden = false;
     showLogin('Авторизация недоступна', 'Не удалось определить режим приложения. Проверьте локальный сервер.');
     auth$('#loginForm').hidden = true;
+    auth$('#credentialForm').hidden = true;
+    auth$('#showActivation').hidden = true;
   });
