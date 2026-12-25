@@ -5104,3 +5104,17 @@ Exact compare against live main for indices 40–49:
 - `docs/refresh-key-os-context-and-pr-map` (2/2) and `docs/refresh-key-os-current-state` (1/1): old working-agreement/status snapshots. Current main working agreement explicitly makes Release Control the only queue and forbids duplicate trackers; no overwrite.
 
 **G209 disposition:** no unique implementation/source change identified. Retain all donor refs for historical provenance; current main policy/contract/status documents remain authoritative. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 50–59.
+### G207 — documentation branch audit, indices 20–29 (2026-12-25)
+
+Compared the next 10 refs in the live `docs/*` family:
+
+- `docs/finance-model-roadmap-correction` (3/3): older finance-domain decision/plan and finance spec/readme snapshots. Main versions include a 2026-12-24 current-main finance-wiring/release-status correction. Do not overwrite.
+- `docs/high-performance-agency-operating-model-v1`, `docs/identity-session-contract-d03-d04`, and `docs/key-os-crm-permission-sales-contract-2026-12-13`: behind main, zero unique changes. No action.
+- `docs/integrate-agent-compensation-policy` (2/2): older compensation policy and finance README. Main policy includes current CRM attribution/implementation boundary; no overwrite.
+- `docs/key-context-passport` (4/4): historical context passport, INDEX, README and diagnostic-register changes. Main passport is larger and contains a 2026-12-24 technical status clarification; preserve branch for provenance, do not overwrite.
+- `docs/key-os-crm-deal-contract` (1/1): older deal entity contract. Main has owner decisions, developer-inventory/commission-path correction and current lifecycle/migration boundary supplements; no overwrite.
+- `docs/key-os-employee-auth-status` (1/1): old repository-status snapshot, superseded by main's extensive current-main reconciliation.
+- `docs/key-os-end-to-end-architecture-audit` behind main with no unique tree delta.
+- `docs/key-os-finance-integration-status` (3/3): older repository-status, CFO data-contract and rebuild-spec snapshots. Main has later repository, money-boundary, adapter/wiring and current-main status supplements. No overwrite or activation of data imports.
+
+All ten refs are historical/superseded or have no unique tree delta. No source or branch changes. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next: indices 30–39.
