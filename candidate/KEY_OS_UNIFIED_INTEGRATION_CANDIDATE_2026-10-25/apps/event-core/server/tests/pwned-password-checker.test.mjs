@@ -21,7 +21,7 @@ test('Pwned Passwords checker sends only a five-character SHA-1 prefix with padd
   const checker = createPwnedPasswordChecker({
     fetchImpl: async (url, options) => {
       request = { url, options };
-      return response(200, digest.slice(5) + ':3\\r\\n' + 'A'.repeat(35) + ':0\\r\\n');
+      return response(200, digest.slice(5) + ':3\r\n' + 'A'.repeat(35) + ':0\r\n');
     }
   });
   assert.equal(await checker(password), true);
@@ -33,7 +33,7 @@ test('Pwned Passwords checker sends only a five-character SHA-1 prefix with padd
 
 test('unknown password is accepted when its full suffix is absent', async () => {
   const checker = createPwnedPasswordChecker({
-    fetchImpl: async () => response(200, 'A'.repeat(35) + ':4\\r\\n' + 'B'.repeat(35) + ':2\\r\\n')
+    fetchImpl: async () => response(200, 'A'.repeat(35) + ':4\r\n' + 'B'.repeat(35) + ':2\r\n')
   });
   assert.equal(await checker('a unique generated passphrase'), false);
 });
@@ -42,7 +42,7 @@ test('zero-count padded rows do not mark a password as compromised', async () =>
   const password = 'zero count padded row test';
   const digest = createHash('sha1').update(password, 'utf8').digest('hex').toUpperCase();
   const checker = createPwnedPasswordChecker({
-    fetchImpl: async () => response(200, digest.slice(5) + ':0\\r\\n')
+    fetchImpl: async () => response(200, digest.slice(5) + ':0\r\n')
   });
   assert.equal(await checker(password), false);
 });
