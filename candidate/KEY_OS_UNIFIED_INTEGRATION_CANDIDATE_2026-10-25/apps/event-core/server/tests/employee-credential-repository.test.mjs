@@ -119,3 +119,35 @@ test('activation password policy receives the locked target role', async () => {
   assert.equal(result.changed, true);
   assert.deepEqual(policyContext, { purpose: 'activation', role: 'agent' });
 });
+
+test('activation rejects if the target role changes after token lookup', async () => {
+  const tokenId = '00000000-0000-4000-8000-000000000004';
+  let policyContext;
+  const pool = poolFor(async (sql) => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('FROM key_user_activation_tokens AS t')) {
+      return { rows: [{ id: tokenId, user_id: userId, role: 'agent' }], rowCount: 1 };
+    }
+    if (sql.includes('SELECT id, role, active FROM key_users')) {
+      return { rows: [{ id: userId, role: 'manager', active: true }], rowCount: 1 };
+    }
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({
+    pool, ...config,
+    passwordPolicy: async (_password, context) => {
+      policyContext = context;
+      return true;
+    }
+  });
+  await assert.rejects(
+    repo.activateAccount({
+      token: 'B'.repeat(43),
+      password: 'a-valid-agent-password',
+      requestId: 'activation-role-change'
+    }),
+    error => error?.status === 401
+  );
+  assert.deepEqual(policyContext, { purpose: 'activation', role: 'agent' });
+  assert.equal(pool.calls.some(call => call.sql.includes('UPDATE key_user_credentials')), false);
+});
