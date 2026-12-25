@@ -1042,3 +1042,11 @@ This addendum supersedes earlier statements in this status file that logout is n
 - A-48 catalogue loads capture immutable request inputs and sequence ownership; workspace/search changes invalidate stale requests. The focused test now matches the current loader/renderer.
 - Focused tests are authored but NOT RUN. Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL, runtime, browser, deployment or production acceptance is claimed. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 - D-09, D-10, D-11, A-28 and package-lock checksum reconciliation remain outside the authorized source tranche. Employee provisioning/activation remains not mounted/accepted; MFA remains deferred.
+
+
+## G257 — post-G256 current-main UI reconciliation (2026-12-25)
+
+- Current-main source checkpoint reviewed: `fddd19701a41068b49a26817a152bf54bed7c2a2` before this status/document update; 32 commits ahead of the G256 source checkpoint `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4`.
+- Local Admin now renders logout inside both lead and catalogue workspace headers (`app.js` blob `45a50c4b01c8edc274a7b5bf62e00a65843832b9`). `auth-ui.js` delegates `[data-auth-logout]`, sends the CSRF-protected logout request, and restores a session only after authenticated `/api/crm/me` validates the user role (blob `343fe8b6466583cc62a453a8e5b874819764bfef`). `index.html` loads this UI and has no separate hidden logout control (blob `20a542c8feb50fe803cdbda385d6e4fcd87a1e5f`).
+- Current UI contract test blob `233f84320ebe305e800ed07d4a2a0077a3f974ae` is authored, NOT RUN. No runtime or browser behavior is inferred.
+- Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No tests, Actions, PostgreSQL, browser, deployment or production access was performed.
