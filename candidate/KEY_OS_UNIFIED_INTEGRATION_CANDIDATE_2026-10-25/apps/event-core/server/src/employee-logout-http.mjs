@@ -1,4 +1,4 @@
-import { serializeClearedSessionCookie } from './auth-session-store.mjs';
+import { serializeClearedSessionCookie, serializeClearedCsrfTokenCookie } from './auth-session-store.mjs';
 
 const json = (status, body, headers = {}) => Object.freeze({
   status,
@@ -10,7 +10,7 @@ const json = (status, body, headers = {}) => Object.freeze({
   })
 });
 
-const clearedCookie = () => ({ 'set-cookie': serializeClearedSessionCookie() });
+const clearedCookie = () => ({ 'set-cookie': [serializeClearedSessionCookie(), serializeClearedCsrfTokenCookie()] });
 
 /**
  * Revokes only the authenticated browser session. A missing/expired session is
