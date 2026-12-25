@@ -217,16 +217,22 @@ try {
     expectedCode: 1,
     expectedMarker: 'manager_authentication_rejected'
   });
-  await runCli({
-    username: 'agent.success',
-    displayName: 'Successful Agent',
-    managerPasswordInput: managerPassword,
-    agentPassword: successPassword,
-    hibpMode: 'ok',
-    managerAuthExpected: true,
-    expectedCode: 0,
-    expectedMarker: 'Agent account created and activated.'
-  });
+  const agentPasswords = [];
+  for (let index = 1; index <= 10; index += 1) {
+    const suffix = String(index).padStart(2, '0');
+    const password = 'AgentPassphrase!2026-' + suffix;
+    agentPasswords.push(password);
+    await runCli({
+      username: 'agent.' + suffix,
+      displayName: 'Provisioned Agent ' + suffix,
+      managerPasswordInput: managerPassword,
+      agentPassword: password,
+      hibpMode: 'ok',
+      managerAuthExpected: true,
+      expectedCode: 0,
+      expectedMarker: 'Agent account created and activated.'
+    });
+  }
   await runCli({
     username: 'agent.failure',
     displayName: 'Failure Agent',
@@ -238,15 +244,19 @@ try {
     expectedMarker: 'invalid_password_policy'
   });
 
-  const successfulAgent = await scopedPool.query(
-    'SELECT u.id, u.active, u.role, c.password_hash, c.activated_at FROM key_users u JOIN key_user_credentials c ON c.user_id=u.id WHERE c.username=$1',
-    ['agent.success']
-  );
-  if (successfulAgent.rowCount !== 1 || successfulAgent.rows[0].active !== true ||
-      successfulAgent.rows[0].role !== 'agent' || !successfulAgent.rows[0].password_hash ||
-      !successfulAgent.rows[0].activated_at ||
-      !(await argon2.verifyPassword(successfulAgent.rows[0].password_hash, successPassword))) {
-    throw new Error('successful_agent_account_or_login_hash_invalid');
+  for (let index = 1; index <= 10; index += 1) {
+    const suffix = String(index).padStart(2, '0');
+    const password = 'AgentPassphrase!2026-' + suffix;
+    const agent = await scopedPool.query(
+      'SELECT u.id, u.active, u.role, c.password_hash, c.activated_at FROM key_users u JOIN key_user_credentials c ON c.user_id=u.id WHERE c.username=$1',
+      ['agent.' + suffix]
+    );
+    if (agent.rowCount !== 1 || agent.rows[0].active !== true ||
+        agent.rows[0].role !== 'agent' || !agent.rows[0].password_hash ||
+        !agent.rows[0].activated_at ||
+        !(await argon2.verifyPassword(agent.rows[0].password_hash, password))) {
+      throw new Error('provisioned_agent_' + suffix + '_account_or_login_hash_invalid');
+    }
   }
   const rejectedAgent = await scopedPool.query(
     'SELECT user_id FROM key_user_credentials WHERE username=$1', ['agent.rejected']
@@ -268,12 +278,13 @@ try {
     throw new Error('failed_activation_token_was_not_revoked');
   }
   const secretLeaks = await scopedPool.query(
-    "SELECT count(*)::int AS count FROM key_audit_events WHERE before_state::text LIKE '%' || $1 || '%' OR after_state::text LIKE '%' || $1 || '%' OR before_state::text LIKE '%' || $2 || '%' OR after_state::text LIKE '%' || $2 || '%' OR before_state::text LIKE '%' || $3 || '%' OR after_state::text LIKE '%' || $3 || '%'",
-    [managerPassword, successPassword, failurePassword]
+    "SELECT count(*)::int AS count FROM key_audit_events e WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) AS secret(value) WHERE e.before_state::text LIKE '%' || secret.value || '%' OR e.after_state::text LIKE '%' || secret.value || '%')",
+    [ [managerPassword, ...agentPasswords, failurePassword] ]
   );
   if (Number(secretLeaks.rows[0].count) !== 0) throw new Error('plaintext_password_found_in_audit');
   await rm(preloadDirectory, { recursive: true, force: true });
 
+  console.log('PASS: 10 agents provisioned and activated through the manager CLI.');
   console.log('PASS: local CLI manager authentication, agent activation, HIBP fail-closed cleanup, and secret non-disclosure.');
   console.log('PASS: isolated PostgreSQL 16 employee credential lifecycle acceptance.');
 
