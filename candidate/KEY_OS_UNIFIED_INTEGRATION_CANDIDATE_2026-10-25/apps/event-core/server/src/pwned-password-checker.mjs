@@ -77,7 +77,7 @@ export function createPwnedPasswordChecker({
     }
 
     const body = await readBoundedBody(response);
-    const rows = body.split(/\\r?\\n/).filter(Boolean);
+    const rows = body.split(/\r?\n/).filter(Boolean);
     if (rows.length === 0) throw new Error('pwned_password_response_empty');
 
     let compromised = false;
