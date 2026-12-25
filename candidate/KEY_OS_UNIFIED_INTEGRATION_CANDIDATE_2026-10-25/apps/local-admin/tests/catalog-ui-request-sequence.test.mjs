@@ -12,17 +12,19 @@ assert.notEqual(start, -1, 'catalog loader must exist');
 assert.notEqual(end, -1, 'catalog renderer must follow the loader');
 const loader = appSource.slice(start, end);
 
-test('catalogue requests capture immutable filters and publish only while current', () => {
+test('catalogue requests snapshot filters and pagination and publish only while current', () => {
   assert.match(appSource, /catalog: \{[^}]*requestSequence: 0/);
   assert.match(appSource, /function invalidateCrmWorkspaceReadRequests\(nextSection\)[\s\S]*?catalog\.requestSequence \+= 1/);
-  assert.match(loader, /const request=Object\.freeze\(\{/);
-  assert.match(loader, /query:state\.query\.trim\(\)/);
-  assert.match(loader, /status:state\.status/);
-  assert.match(loader, /externalAvailability:state\.externalAvailability/);
-  assert.match(loader, /const isCurrentLoad=\(\)=>state\.requestSequence===request\.sequence/);
-  assert.ok((loader.match(/if\(!isCurrentLoad\(\)\)return;/g) || []).length >= 4,
+  assert.match(loader, /const request = Object\.freeze\(\{/);
+  assert.match(loader, /query: state\.query\.trim\(\)/);
+  assert.match(loader, /status: state\.status/);
+  assert.match(loader, /externalAvailability: state\.externalAvailability/);
+  assert.match(loader, /const offset = append \? state\.offset \+ limit : 0/);
+  assert.match(loader, /const isCurrentLoad = \(\) => state\.requestSequence === request\.sequence/);
+  assert.ok((loader.match(/if \(!isCurrentLoad\(\)\) return;/g) || []).length >= 4,
     'dependency and catalogue responses/errors must be ignored when a newer request owns the state');
-  assert.match(loader, /finally\{\s*if\(isCurrentLoad\(\)\)\{\s*state\.loading=false;/);
+  assert.match(loader, /state\[request\.kind\] = request\.append \? \[\.\.\.state\[request\.kind\], \.\.\.pageItems\] : pageItems/);
+  assert.match(loader, /finally \{\s*if \(isCurrentLoad\(\)\) \{ state\.loading = false;/);
 });
 
 test('catalogue reads are invalidated when the workspace or search input changes', () => {
