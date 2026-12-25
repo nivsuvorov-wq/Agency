@@ -761,3 +761,16 @@ Compared the first 10 of 101 `docs/*`/`feat/*`/`fix/*` refs against live main:
 - Business knowledge base 9/23: donor `docs/INDEX.md` and compensation policy are older/smaller than main. Unique source PDFs and legacy archive materials are absent from main; preserve as archive-review queue, no bulk merge.
 
 No refs/source changed. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 10–19.
+
+## 13.1G206 — documentation branch audit, indices 10–19 (2026-12-25)
+
+Compared the next 10 `docs/*`/`feat/*`/`fix/*` refs against live main:
+
+- CFO register-integrity and snapshot-v1 refs: each 2 ahead/2 paths, older README/rebuild-spec snapshots; current main copies are newer. No overwrite or activation claim.
+- Manager lead-scope status 1/1: old status snapshot; main REPOSITORY_STATUS is substantially newer.
+- Contact-identity review design 2 ahead/0 changed paths: no tree delta. D04 trusted-principal ref is an ancestor (0 ahead/0 changed).
+- Native employee auth decision 5/5: main decision doc is newer/larger. Engineering session/PR queue refs 3/3 and 1/3: old context snapshots; V2 working agreement has duplicate §10 and stale workflow rules. Current main working agreement is authoritative and binds task order to Release Control.
+- Finalize policy records 5/5: older role/scope and buyer lifecycle drafts; main matrix is newer.
+- Finance model evidence alignment 3/2: `AGENCY_FINANCIAL_MODEL_SPEC.md` is blob-identical to main; no model transplant.
+
+No refs/source changed. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 20–29.
