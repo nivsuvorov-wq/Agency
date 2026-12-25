@@ -912,7 +912,7 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "repository_inventory_snapshot": "61335b66846b5f31e3b340d62eecc0e7f08200ed",
+  "repository_inventory_snapshot": "d6e221d95d0f0259f3b806511582cde7df32eb9b",
   "source_baseline": {
     "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
     "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
@@ -943,7 +943,7 @@
     "acceptance_matrix_checks": "IDs refer to Gate A matrix rows. An empty array means the capability is outside Gate A; it is not implicitly accepted or tested."
   },
   "current_main_reconciliation": {
-    "audited_commit": "97e4b8e91ecd13a058a4f54a9223581036359200",
+    "audited_commit": "d6e221d95d0f0259f3b806511582cde7df32eb9b",
     "mainline_merge_commit": "b6681b8cfafb1d1744c2ad120d2dc7727b3cf848",
     "merged_prs": [
       {
