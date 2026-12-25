@@ -569,3 +569,15 @@ Shared candidate failures:
 - PR #213's separate spike proof fails on missing `i.calendar_event_id` in the legacy spike schema; PR #215's equivalent proof passes. This is not current first-slice runtime acceptance.
 
 Gate A matrix remains NOT RUN on main. Candidate CI evidence is recorded separately from main acceptance. Buyer Matching still has its independent D-11 property-state schema blocker; its candidate PostgreSQL run fails earlier at manual-lead fixture setup and does not reach Buyer Matching assertions.
+
+### G249 static acceptance supplement — catalogue and Local Admin (2026-12-25)
+
+The developer/project/property catalogue is source-wired through Event Core HTTP, Local Admin BFF and UI, but remains **NOT ACCEPTED**. Exact reviewed source/test blobs and row-level evidence are in Release Control §G249.
+
+Important precision points:
+- The catalogue repository has five focused tests, all read/query-oriented. The first test incorrectly supplies `status: 'available'` for a property query; property availability is `externalAvailability`. This is an authored fixture defect, not a reason to weaken repository validation.
+- Repository source includes manager-only create/update, agent/manager reads, parent checks, optimistic versions, command idempotency, transactional audit and append-only property history. Those mutation contracts lack focused repository acceptance tests in the reviewed test file.
+- BFF route/method/query allowlists and CSRF forwarding are present. Current BFF tests do not cover item PATCH; focused Event Core catalogue HTTP route tests were not found.
+- UI shows provenance/check timestamps and warns that external availability is not a reservation. It does not expose a distinct stale-observation state or page navigation beyond the first 100 records.
+- Local Admin source disables Local JSON demo API when Event Core proxy mode is active; a dedicated server-mode integration test was not found.
+- A-29–A-34 and A-45–A-48 remain NOT RUN. No runtime, browser, test, Actions or PostgreSQL acceptance is implied.
