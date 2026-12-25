@@ -5576,3 +5576,16 @@ G200–G225 have completed branch census, donor disposition and initial static r
 **Superseded instructions:** G227–G233 next-action statements that resume semantic inventory from G85; older checkpoints that prohibit all source changes; inventory-only §3C as the active workstream. Those records remain historical provenance and are not deleted.
 
 **Current next action:** perform a focused Main-first review of the highest-impact existing CRM user path and its source/test wiring, then implement the first bounded, evidence-backed defect or missing behavior. Do not begin another repository-wide census.
+
+
+### G235 — D-05 contact-read action alignment (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Active workstream | Main-first development; one bounded authorization correction in the existing PR #213 candidate. |
+| Finding | The candidate's contact-detail route used `lead.read.assigned` as its action gate, although D-05 defines the narrower, distinct `contact.read.via_assigned_lead` capability for an agent reading a contact through a currently assigned lead. Record-level scope remains independently enforced by `getContactForAssignedLead`. |
+| Change | Added `contact.read.via_assigned_lead: ['agent']` to the first-slice action policy; changed only the contact-detail route to require that action; updated authorization-policy and CRM HTTP tests to assert agent allow, manager deny, and the distinct contact action. |
+| Paths / commits | `authz.mjs` — `15c1b4763329bc5f0278d0d444e0956730d6b380`; `crm-http.mjs` — `adb8ca8a992cae9cc70f9fbd4129d1e734c11126`; `authz.test.mjs` — `dd9d7a159a18b00f942d8263b3dbab732559aca3`; `crm-http.test.mjs` — `a9f6b903cb3d8b7480b7ad2944b65cc788785672`. |
+| Verification | All four files were read back from the PR branch; the dedicated action, role policy and corresponding test assertions are present. Tests remain `AUTHORED_NOT_RUN`; no local Node test execution, Actions, PostgreSQL, runtime or browser acceptance is claimed. |
+| PR state | #213 remains OPEN / DRAFT / UNMERGED. Current-main comparison at this checkpoint: 60 commits ahead / 0 behind / 57 changed paths; GitHub reports mergeable=true. This is not merge authorization. |
+| Next action | Continue the focused Main-first review of the next highest-impact existing CRM user path; preserve this change unmerged until its focused tests can be executed and the full candidate review gates are satisfied. |
