@@ -1075,7 +1075,9 @@ async function assertCrmInteractionTaskAtomicity() {
        (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
     [actorId, command.idempotencyKey]
   );
-  assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 2 },
+  // One deliberately unrelated audit row with the same request_id was inserted above;
+  // the changed-payload conflict must not add a fourth row or mutate the original pair.
+  assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 3 },
     'changed-payload conflict must leave the original interaction/task/audit pair untouched');
 
   // A pre-existing command with only one audit event is corruption, not a valid replay.
