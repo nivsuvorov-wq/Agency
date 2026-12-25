@@ -54,22 +54,6 @@ jobs:
         # no AWS SDK dependency is declared. Keep this workflow branch-scoped;
         # the root source-tree workflow is the main CI entry point.
         run: npm install --no-audit --no-fund
-      - name: Validate isolated agent provisioning candidate
-        env:
-          KEY_OS_TEST_DATABASE_URL: postgresql://keyos_test:keyos_test_local_only@127.0.0.1:55432/keyos_test
-          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
-          PGSSL: disable
-        run: |
-          git fetch origin feat/agent-provisioning-clean-main
-          git worktree add --detach "$RUNNER_TEMP/provisioning-candidate" FETCH_HEAD
-          echo "Validating provisioning candidate commit: $(git rev-parse FETCH_HEAD) — $(git log -1 --format=%s FETCH_HEAD)"
-          cd "$RUNNER_TEMP/provisioning-candidate/candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server"
-          npm ci --no-audit --no-fund
-          node --test tests/employee-credential-repository.test.mjs tests/employee-credential-lifecycle.test.mjs tests/employee-credential-schema.test.mjs tests/employee-credential-runtime.test.mjs tests/pwned-password-checker.test.mjs
-          node --check scripts/provision-local-agent.mjs
-          npm run test:postgres:credentials
-          cd "$GITHUB_WORKSPACE"
-          git worktree remove --force "$RUNNER_TEMP/provisioning-candidate"
       - name: Run unit tests
         run: npm test
       - name: Verify native Argon2id and employee login runtime
