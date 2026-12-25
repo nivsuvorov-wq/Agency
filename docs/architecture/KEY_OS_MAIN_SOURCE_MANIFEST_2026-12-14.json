@@ -256,9 +256,9 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "Provider/webhook ingress E2E and Gate A manual-intake acceptance remain NOT_RUN. Existing candidate PostgreSQL CI fails earlier at createManualLead because the acceptance fixture supplies unsupported property/interestType/status and omits required requestType='purchase'; source/test contract mismatch must be corrected before this test can establish acceptance.",
+        "next_blocker": "The historical candidate CI invalid_unsupported_fields failure is corrected in main's PostgreSQL fixture by commit f238be1480589d7c6c3572c4c5f1d609fb904371; no test or PostgreSQL run occurred after correction. A-19–A-22 remain NOT_RUN. Provider/webhook ingress E2E remains separately unaccepted.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
-        "candidate_ci_status": "FAIL_SHARED_TEST_FIXTURE_ON_PR_213_215_216; MAIN_GATE_A_NOT_RUN",
+        "candidate_ci_status": "HISTORICAL_FAIL_ON_OLD_PR_HEADS; MAIN_TEST_FIXTURE_CORRECTED_TEST_ONLY; MAIN_ACCEPTANCE_NOT_RUN",
         "test_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/manual-lead-repository.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs",
@@ -316,8 +316,8 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "A-29–A-34 source and authored-test mapping is complete, but all main Gate A rows remain NOT_RUN. Catalogue PostgreSQL assertions have not run; Local Admin BFF catalogue integration uses a stub upstream, not the real Event Core. The catalog UI loader has no request-sequence guard; its authored request-sequence test expects an obsolete renderer marker and fails in candidate CI. A-31/A-32 correctly model external availability as source observation with required timestamps, not a reservation. Runtime/browser acceptance remains NOT_RUN.",
-        "evidence_status": "SOURCE_AND_TEST_LINKAGE_RECONCILED; CANDIDATE_UI_TEST_DRIFT_IDENTIFIED; ACCEPTANCE NOT UPGRADED",
+        "next_blocker": "A-29–A-34 remain NOT_RUN. The repository test's property query fixture was corrected to use externalAvailability in commit 3621a3d7330d53f635b8f899aa367306e732937b; no test was run after correction. The Local Admin catalogue UI sequence test remains source-mismatched and the loader lacks request ownership/stale-response guard. PostgreSQL assertions are authored only; BFF integration uses a stub upstream, not real Event Core.",
+        "evidence_status": "SOURCE_AND_TEST_LINKAGE_RECONCILED; REPOSITORY_TEST_FIXTURE_CORRECTED_NOT_RUN; CATALOG_UI_TEST_MISMATCH_OPEN; ACCEPTANCE NOT UPGRADED",
         "test_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-contract.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-http.test.mjs",
@@ -1076,7 +1076,7 @@
   "application_source_baseline": "f70a8094ca0e18c2755ce65b504c9c53c90cd872",
   "candidate_ci_evidence_checked_at": "2026-12-25",
   "candidate_ci_evidence": {
-    "scope": "Existing GitHub Actions results on the exact open PR head SHAs; no workflow was triggered by this reconciliation. Current main at the recorded docs-only commit had zero check runs; Gate A current-main acceptance remains NOT_RUN.",
+    "scope": "Historical GitHub Actions results on the exact PR head SHAs; no workflow was triggered by this reconciliation. Current main has zero check runs. Two test-only corrections were later made on main (f238be and 3621a3) and have not been rerun; Gate A current-main acceptance remains NOT_RUN.",
     "heads": {
       "213": {
         "sha": "413aeeca7bc896b12c6742e08c098a9ac8fed17b",
@@ -1137,8 +1137,8 @@
       },
       {
         "id": "CI-02",
-        "status": "FAIL_SHARED_TEST_FIXTURE",
-        "detail": "Event Core PostgreSQL acceptance fails at manual-lead-repository.createLead with invalid_unsupported_fields. The repository blob is identical on main and all three candidate heads (b5538af87fc2a8c50d901fa1c3fca3f4de2ce596). The acceptance fixture passes property, interestType and status, which are not allowed command keys, and omits required requestType='purchase'. The failing fixture block is present on main and #215/#216; #213 modifies the test file but retains the same invalid command. This is a source/test contract mismatch, not a proven runtime failure."
+        "status": "HISTORICAL_FAIL_CORRECTED_ON_MAIN_NOT_RERUN",
+        "detail": "Event Core PostgreSQL acceptance fails at manual-lead-repository.createLead with invalid_unsupported_fields. The repository blob is identical on main and all three candidate heads (b5538af87fc2a8c50d901fa1c3fca3f4de2ce596). The acceptance fixture passes property, interestType and status, which are not allowed command keys, and omits required requestType='purchase'. The failing fixture block is present on main and #215/#216; #213 modifies the test file but retains the same invalid command. This is a source/test contract mismatch, not a proven runtime failure. Main later corrected the two manual-intake PostgreSQL fixtures in commit f238be1480589d7c6c3572c4c5f1d609fb904371 (added requestType='purchase'; removed unsupported property/interestType/status). The correction is test-only; no candidate CI rerun or current-main PostgreSQL acceptance exists."
       },
       {
         "id": "CI-03",
@@ -1154,8 +1154,14 @@
         "id": "CI-05",
         "status": "PARTIAL_PASS_CANDIDATE",
         "detail": "Argon2id runtime and opaque session resolver unit/PostgreSQL checks pass across all three candidate heads; PR #215's canonical contact/assignment proof also passes. These are narrow CI successes, not Gate A acceptance."
+      },
+      {
+        "id": "CI-06",
+        "status": "TEST_ONLY_FIXTURE_CORRECTED_ON_MAIN_NOT_RUN",
+        "detail": "The real-estate-catalog-repository.test.mjs property-query fixture was changed in commit 3621a3d7330d53f635b8f899aa367306e732937b to use externalAvailability rather than the non-existent status filter. This corrects the test query contract only; no test was run after the change. The separate Local Admin catalog-ui-request-sequence.test.mjs remains source-mismatched: it expects renderRealEstateCatalogPanel/requestSequence guards absent from current app.js."
       }
     ],
     "boundary": "Do not change any Gate A acceptance_status from NOT_RUN on the basis of candidate CI. Candidate checks are exact-head evidence only; no main acceptance, browser acceptance or release approval."
-  }
+  },
+  "test_source_baseline": "3621a3d7330d53f635b8f899aa367306e732937b"
 }
