@@ -6254,7 +6254,7 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 ### G256 — owner-authorized bounded source remediation (2026-12-25)
 
 **Authorization and source baseline**
-- The owner authorized a bounded source-remediation tranche for already-decided work: D-05; D-06/D-07/A-24; A-12/A-44/A-49; and A-48. The implementation snapshot after source and focused-test authoring is main `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4`.
+- The owner authorized a bounded source-remediation tranche for already-decided work: D-05; D-06/D-07/A-24; A-12/A-44/A-49; and A-48. The implementation snapshot after source and focused-test authoring is main `fddd19701a41068b49a26817a152bf54bed7c2a2`.
 - This is source remediation only. No tests, GitHub Actions, PostgreSQL, SQL execution, migrations, runtime, browser, deployment or production data were run or accessed.
 
 **D-05 — lead read authorization**
@@ -6266,20 +6266,20 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Login now sets both the HttpOnly session cookie and the readable CSRF bootstrap cookie. On reload, Local Admin reads only the CSRF cookie, validates the session/role through authenticated `GET /api/crm/me`, then restores the token in memory. No localStorage/sessionStorage is introduced.
 - `POST /api/auth/logout` is composed through employee auth runtime → Event Core HTTP → Local Admin BFF. For a live session it verifies the mutation/Origin/CSRF contract, revokes only the current session, and clears both cookies. A missing/expired session is cleared idempotently.
 - Source is wired across `auth-session-store.mjs`, `employee-login-service.mjs`, `employee-logout-http.mjs`, `employee-login-runtime.mjs`, Event Core `http-server.mjs`/`server.mjs`, Local Admin `event-core-auth-proxy.mjs`/`server.mjs`, `auth-ui.js` and `index.html`.
-- Focused serialization, login, logout, HTTP dispatch, BFF and UI contract tests were authored/updated. All remain NOT RUN. A-12/A-44/A-49 remain Gate A NOT RUN until exact-SHA and browser evidence exists.
+- Focused serialization, login, logout, HTTP dispatch, BFF and UI contract tests were authored/updated. All remain NOT RUN. The logout control is rendered in both authenticated CRM workspace headers (lead and catalogue views); the legacy topbar is hidden in Event Core mode and is not used for sign-out. A-12/A-44/A-49 remain Gate A NOT RUN until exact-SHA and browser evidence exists.
 
 **D-06/D-07/A-24 — manager reassignment UI**
 - The bounded UI behavior from PR #216 was ported into current-main `app.js` with a focused contract test; PR #216 itself was not merged. The UI uses existing GET/POST assignment endpoints and existing Event Core transaction/policy logic; no new API, repository, SQL, migration or workflow was introduced.
 - The manager sees reassignment for an already-assigned lead, inspects the current owner and open tasks, supplies a reason, selects a new active agent, and explicitly selects a recipient for every open task. The command carries the previewed lead/task versions and an idempotency key. Stale conflicts disable resubmission until preview refresh.
-- Current `app.js` blob: `1f6fc2ea9dfd03a9c9de4fbcf7f8a377201fc02d`; focused test blob: `4e990bc6f586ff5951d0f8b13887f58b8aae9068`. Tests NOT RUN; A-24 remains NOT RUN pending browser/HTTP evidence.
+- Current `app.js` blob: `45a50c4b01c8edc274a7b5bf62e00a65843832b9`; focused test blob: `4e990bc6f586ff5951d0f8b13887f58b8aae9068`. Tests NOT RUN; A-24 remains NOT RUN pending browser/HTTP evidence.
 - PR #216 remains OPEN / DRAFT / UNMERGED and is now a donor/provenance record for behavior already ported to main. Do not merge it. No branch or PR state was changed.
 
 **A-48 — catalogue stale-response ownership**
 - Local Admin catalogue loads now capture an immutable request snapshot (sequence, kind, query, status, availability and workspace), invalidate prior reads on workspace/search changes, and allow only the current request to publish dependencies, results, errors or loading cleanup.
-- `catalog-ui-request-sequence.test.mjs` was replaced with assertions aligned to the actual `renderRealEstateCatalogWorkspace`/`loadRealEstateCatalog` implementation. Current `app.js` blob is `1f6fc2ea9dfd03a9c9de4fbcf7f8a377201fc02d`; focused test blob is `c7ead444f05a2d6f7a489e434ec7446cc1c8408d`. Tests NOT RUN; A-48 remains NOT RUN pending exact-SHA and browser evidence.
+- `catalog-ui-request-sequence.test.mjs` was replaced with assertions aligned to the actual `renderRealEstateCatalogWorkspace`/`loadRealEstateCatalog` implementation. Current `app.js` blob is `45a50c4b01c8edc274a7b5bf62e00a65843832b9`; focused test blob is `c7ead444f05a2d6f7a489e434ec7446cc1c8408d`. Tests NOT RUN; A-48 remains NOT RUN pending exact-SHA and browser evidence.
 
 **PR/branch and release boundaries**
-- Live branch census: 243 refs. PR census remains 206 records; open PRs remain #213/#215/#216, all OPEN / DRAFT / UNMERGED. Current comparisons against main `264d572`: #213 70 ahead / 152 behind / 58 paths; #215 1 / 152 / 8; #216 8 / 152 / 2. No branch, PR, tag or release was created, moved, rebased, force-pushed, merged, closed or deleted.
+- Live branch census: 243 refs. PR census remains 206 records; open PRs remain #213/#215/#216, all OPEN / DRAFT / UNMERGED. Current comparisons against main `264d572`: #213 70 ahead / 184 behind / 58 paths; #215 1 / 152 / 8; #216 8 / 152 / 2. No branch, PR, tag or release was created, moved, rebased, force-pushed, merged, closed or deleted.
 - #213 remains KEEP DRAFT / REWORK-SPLIT; its D-05 hunk is redundant. #215 remains PARK pending D-09. #216 remains KEEP DRAFT as donor provenance only; its UI behavior is now ported to main and the PR must not be merged.
 - D-09, D-10, D-11 and A-28 remain outside the authorized tranche. Package-lock checksum reconciliation also remains untouched. AP-01 migrations remain deferred/unregistered. Migration ledger/checksums and effective DB-role grants remain unverified.
 - Gate A A-01–A-49 remains NOT RUN. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
