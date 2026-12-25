@@ -5053,3 +5053,17 @@ Exact compare against live main for the next 10 of 101 `docs/*`/`feat/*`/`fix/*`
 - `docs/finance-model-evidence-alignment` (3/2): the `AGENCY_FINANCIAL_MODEL_SPEC.md` file is blob-identical to main; its remaining delta is documentation/README only. No financial model content needs transplant.
 
 **G206 disposition:** no source or branch changes. CFO and finance docs remain evidence-first; no demo values are treated as actuals. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 20–29.
+### G207 — documentation branch audit, indices 20–29 (2026-12-25)
+
+Exact compare against live main for indices 20–29:
+
+- `docs/finance-model-roadmap-correction` (3/3): older unified-finance decision/plan and finance docs; main unified-finance decision is newer/larger (25,897 vs 23,047 bytes). No overwrite.
+- `docs/high-performance-agency-operating-model-v1`, `docs/identity-session-contract-d03-d04`, and `docs/key-os-crm-permission-sales-contract`: strict ancestors of main, no changed paths. No action.
+- `docs/integrate-agent-compensation-policy` (2/2): older compensation policy (5,428 bytes vs main 7,356); current main remains authoritative. No transplant.
+- `docs/key-context-passport` (4/4): older passport, README, index and strategy diagnostic. Main passport is newer/larger (15,997 vs 14,107 bytes); keep donor for provenance, do not overwrite.
+- `docs/key-os-crm-deal-contract` (1/1): older deal entity contract; main version is newer/larger (13,296 vs 8,998 bytes). No transplant.
+- `docs/key-os-employee-auth-status` (1/1): older repository-status snapshot; no transplant.
+- `docs/key-os-end-to-end-architecture-audit`: strict ancestor, no changed paths.
+- `docs/key-os-finance-integration-status` (3/3): older repository status and CFO contract/spec. Main CFO data contract is newer/larger (10,926 vs 8,856 bytes); no overwrite or import.
+
+**G207 disposition:** current main versions supersede these donor docs. No unique source change identified for transfer in this block; retain branch refs as historical provenance. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 30–39.
