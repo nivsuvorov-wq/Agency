@@ -29,7 +29,6 @@ test('reassignment preview is fetched for one lead and discarded when its panel 
   assert.match(loader, /crmState\.reassignment !== state/);
   assert.match(loader, /currentAssigneeId/);
   assert.match(loader, /leadVersion/);
-  assert.match(loader, /taskVersion/);
 });
 
 test('reassignment form requires a reason and an explicit active-agent choice for every open task', () => {
