@@ -618,6 +618,26 @@ try {
   }
   console.log(browserStdout.trim());
 
+
+  // A 404 alone is not enough: prove the denied former-agent command left no
+  // interaction, follow-up task or audit event in the isolated PostgreSQL schema.
+  const deniedMutationKey = 'former-agent-after-reassignment';
+  const deniedMutationTaskTitle = 'Former agent must not create follow-up';
+  const deniedMutationRows = await scopedPool.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_interactions WHERE lead_id=$1 AND idempotency_key=$2) AS interaction_count,
+       (SELECT count(*)::int FROM key_tasks WHERE lead_id=$1 AND title=$3) AS task_count,
+       (SELECT count(*)::int FROM key_audit_events WHERE request_id=$2) AS audit_count`,
+    [browserLeadId, deniedMutationKey, deniedMutationTaskTitle]
+  );
+  const deniedMutation = deniedMutationRows.rows[0];
+  if (Number(deniedMutation.interaction_count) !== 0 ||
+      Number(deniedMutation.task_count) !== 0 ||
+      Number(deniedMutation.audit_count) !== 0) {
+    throw new Error('former_assignee_denied_interaction_mutation_created_database_rows');
+  }
+  console.log('PASS: former-assignee interaction denial created no interaction, task or audit rows.');
+
   for (let index = 1; index <= 10; index += 1) {
     const suffix = String(index).padStart(2, '0');
     const password = 'AgentPassphrase!2026-' + suffix;
