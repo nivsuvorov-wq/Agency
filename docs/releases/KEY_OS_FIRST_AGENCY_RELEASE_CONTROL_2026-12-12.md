@@ -7263,3 +7263,27 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G292 exit result: FORMER_AGENT_LEAD_API_DENIED_404 / FORMER_AGENT_TASK_API_DENIED_404 / FORMER_AGENT_UI_SCOPE_REVOKED / SUCCESSOR_ACCESS_AND_TASK_COMPLETION_PASS / REAL_PG_CHROMIUM_PASS / BROAD_EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G293 — verify attachment metadata privacy and classify dormant custom-field failures (2026-12-25)
+
+**Exact evidence — run #51848511077, tested commit `cee636e85367e76b8329ca22d8df49fe131cd04b`**
+- Manager attachment-list projection retains review/audit metadata: `reviewed_by`, `reviewed_at`, `uploaded_by`, `verified_at`.
+- Agent attachment-list projection excludes those four internal fields at SQL projection time while retaining actionable `review_status`, `review_note`, and `scanned_at`.
+- Both agent-privacy and manager-audit-projection tests pass on Node 22.23.4, 24 and 26.
+- Related attachment scope tests pass across the Node matrix: former booking-agent read-only deal access, current-assignee restrictions, property/showing scope, reassignment visibility, row-lock ordering before signed URL issuance.
+- The attachment repository remains dormant in the first-agency runtime (no composition/HTTP/BFF wiring); these are repository-level guarantees, not a claim that attachment UI/API is enabled in the MVP.
+
+**Broad-suite failure classification — run #51848511077**
+- The broad Event Core suite includes two failures in `object-field-metadata-repository.test.mjs`: custom-field writes do not currently hold the assignment row lock through commit, and `listObjects` does not apply the role-specific field visibility projection expected by its tests.
+- Source search confirms `createObjectFieldMetadataRepository` is referenced only by its module, its test and documentation; there is no current Event Core runtime composition or HTTP/BFF route reference. The custom-field repository is dormant and outside the ten-agent first-agency vertical slice.
+- Do not silently wire or expand custom-field routes to make these tests pass. If custom fields are promoted later, implement transaction-scoped assignment row locks (including manager record locks), role-filtered metadata projection, and real PostgreSQL authorization tests before route/UI exposure.
+- These are real failing deferred-capability contracts, not flaky tests and not security findings against a currently exposed first-agency route. Keep them visible; do not skip, weaken or delete assertions.
+
+**Same-run state**
+- Run #51848511077: 18/21 jobs PASS; the three failing jobs are Node 22.23.4 / 24 / 26 broad Source integrity jobs.
+- First-agency CRM UI/BFF contract, Chromium, employee credential lifecycle + PostgreSQL browser acceptance, provisioning, opaque session resolver, Argon2id, Event Core PostgreSQL 16 and Local Admin PostgreSQL 16 acceptance all pass.
+- Broad totals remain Event Core 834 tests / 753 PASS / 81 FAIL; Local Admin 149 tests / 97 PASS / 50 FAIL / 2 SKIP.
+- PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G293 exit result: AGENT_ATTACHMENT_INTERNAL_METADATA_OMITTED / MANAGER_AUDIT_METADATA_PRESERVED / ATTACHMENT_PRIVACY_TESTS_PASS_NODE_22_24_26 / CUSTOM_FIELD_REPOSITORY_DORMANT / CUSTOM_FIELD_FAILURES_CLASSIFIED_DEFERRED / NO_ROUTE_EXPANSION / PR219_DRAFT.**
