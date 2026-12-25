@@ -8028,3 +8028,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Current PR #219 head: `c8b89269023c882d06e9bf0b9cae938a531149cd`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G323 exit result: LOCAL_ADMIN_18_PASS / EVENT_CORE_WORKFLOW_CANCELLED_BEFORE_JOBS / POSTGRES_ACTIVATION_ACCEPTANCE_NOT_RUN / NO_TEST_RESULT_INFERRED / PR219_DRAFT.**
+
+
+### G324 — repair stale marketing UI contract in the first-slice Local Admin test suite (2026-12-26)
+
+- The newly completed source-tree CI matrix exposed a failing Local Admin test, `marketing-attribution-ui-contract.test.mjs`, on Node 22, 24 and 26. The assertion expected legacy marketing/UTM UI elements in `public/app.js`; the current first-agency authenticated workspace intentionally does not include that deferred analytics screen.
+- This was a test-to-product-scope mismatch, not a provisioning/runtime regression. The active UI had already moved to the first-slice Event Core workspace; the older marketing UI assertions were left behind.
+- Reworked the test without skipping or removing it: it now asserts that deferred marketing controls and campaign-financial UI are absent from the active first-slice workspace, while the separate Event Core marketing analytics repository remains present and keeps source/channel observations distinct from UTM campaign observations.
+- The test remains in the normal Local Admin `npm test` suite. No test skip, quarantine, deletion, or CI filter was introduced.
+- The repair commit is `ef962c5b9316f535951e061c6410c0e1aedb5004`. Its CI verification is pending; do not claim the test is fixed until a matching workflow job completes successfully.
+- The broader source-tree workflow also reported unrelated aggregate failures in the Local Admin suite; inspect the next complete logs after this targeted correction before treating the suite as green.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G324 exit result: STALE_LEGACY_UI_ASSERTIONS_RESCOPED_TO_FIRST_SLICE / TEST_RETAINED_AND_EXECUTED / BACKEND_ANALYTICS_REPOSITORY_PRESERVED / CI_REVERIFICATION_PENDING / PR219_DRAFT.**
