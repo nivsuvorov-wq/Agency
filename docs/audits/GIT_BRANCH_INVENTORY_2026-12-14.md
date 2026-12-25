@@ -711,3 +711,9 @@ The #192 branch differs from #213 across its eight paths. Candidate contains new
 The #209 branch's catalog repository, task-scope repository and catalog test are blob-identical to #213. Its narrower shortlist projection was reviewed against current UI: #213's selected `property_id`, `unit_number`, `price`, `currency`, `project_name`, `city`, and `developer_name` are all consumed by the shortlist display or calendar handoff; internal/unneeded columns remain excluded. KEEP the current projection; no donor merge.
 
 PR #213 live status after G200: 24 ahead / 25 behind / 60 changed paths; diverged; mergeable=false. This count includes the G200 and G201 Release Control updates on main. Keep all reconciliation refs. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance run.
+
+## 13.1G202 — backup/* ancestry verification (2026-12-25)
+
+Fetched all 22 backup branch refs and compared each exact head SHA against main. All 22 are ancestors of main: ahead 0, behind positive, zero changed paths, merge base equal to the backup SHA. No backup contains a unique commit/tree delta missing from main. `backup/post-auth-foundation-integration-2026-12-13` and `backup/pre-crm-runtime-integration-2026-12-13` are exact duplicate refs at `ee892fefa6dd7b8c4f69b431136de7b2cecac2fc`.
+
+Disposition: historical checkpoint, no merge required, preserve for now. No delete-branch action was available in the connected GitHub toolset; no ref was deleted. Continue with non-backup refs that may lack active PR associations.
