@@ -982,7 +982,7 @@
   },
   "next_work_order": [
     "Release Control remains the sole task-order authority. G260 refreshed the live branch inventory and identified PR #218 as a previously unrecorded first-ten-agent local provisioning candidate.",
-    "PR #218 remains OPEN/DRAFT/UNMERGED. Its purpose is local manager-authenticated provisioning of individual agent accounts without a public provisioning endpoint or email dependency. Preserve it as an MVP candidate; do not merge until D-03 lifecycle decisions and provisioning-specific acceptance are complete.",
+    "PR #218 remains OPEN/DRAFT/UNMERGED. Its purpose is local manager-authenticated provisioning of individual agent accounts without a public provisioning endpoint or email dependency. Preserve it as an MVP candidate; do not merge until the remaining owner choices for login identifier, initial provisioning and activation/reset lifecycle are settled and provisioning-specific acceptance is complete. The native employee-account model itself is already OWNER-DECIDED.",
     "PR #218's description reports overall CI failure, Local Admin acceptance failures, package-lock checksum failure and no end-to-end provisioning acceptance. Its reported separate Event Core PostgreSQL and Argon2id checks have not been independently rerun in this work.",
     "Next product validation, only after explicit authorization: use a disposable local PostgreSQL database; provision one agent; verify activation and agent login; then verify manager lead assignment and agent interaction/task update. Never use production credentials or data.",
     "Existing PR dispositions: #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. PR #218 KEEP DRAFT / MVP-CANDIDATE / VALIDATION REQUIRED.",
