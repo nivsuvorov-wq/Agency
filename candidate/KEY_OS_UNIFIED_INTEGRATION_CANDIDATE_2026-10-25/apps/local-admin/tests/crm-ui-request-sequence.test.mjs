@@ -418,8 +418,255 @@ test('manager assignment controls remain available through the approved Event Co
   const handler = appSource.slice(handlerStart, handlerEnd);
   assert.match(handler, /\/api\/crm\/leads\/.*\/assignment/);
   assert.match(handler, /expectedCurrentAssigneeId: null/);
-  assert.match(appSource, /const CRM_ROUTES = \[/);
-  assert.match(appSource, /pattern: new RegExp\('\^\\/api\\/crm\\/leads\\/\(' \+ CRM_UUID \+ '\)\\/assignment\$'/);
+  assert.ok(proxySource.includes("new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment
+});
+
+test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
+  const start = appSource.indexOf("if (createForm.id !== 'crmCreateLeadForm') return;");
+  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /createForm\.dataset\.requestId \|\| \(createForm\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body: \{[\s\S]*?requestId,/);
+  assert.ok(handler.indexOf('delete createForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads'"));
+});
+
+test('lead detail update retains its idempotency key across ambiguous retries', () => {
+  const start = appSource.indexOf("if (detailsForm.id !== 'crmLeadDetailsForm') return;");
+  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /detailsForm\.dataset\.requestId \|\| \(detailsForm\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body: \{[\s\S]*?requestId,/);
+  assert.ok(handler.indexOf('delete detailsForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
+});
+
+test('lead interaction form retains its idempotency key across ambiguous retries', () => {
+  const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
+  const handler = appSource.slice(start);
+  assert.ok(start >= 0);
+  assert.match(handler, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body: \{ idempotencyKey,/);
+  assert.ok(handler.indexOf('delete form.dataset.idempotencyKey') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
+});
+
+test('lead interaction retries preserve the original occurredAt with the idempotency key', () => {
+  const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
+  const handler = appSource.slice(start);
+  assert.ok(start >= 0);
+  assert.match(handler, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
+  assert.match(handler, /body: \{ idempotencyKey,[\s\S]*?occurredAt,/);
+  assert.ok(handler.indexOf('delete form.dataset.occurredAt') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
+  const editHandlers = appSource.slice(0, start);
+  assert.match(editHandlers, /delete form\.dataset\.occurredAt/);
+});
+
+test('deal document attachment linking retains its idempotency key across retries', () => {
+  const start = appSource.indexOf("const linkForm=event.target.closest('form[data-deal-document-link]')");
+  const end = appSource.indexOf("\ndocument.addEventListener('click',async event=>{", start + 10);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /linkForm\.dataset\.idempotencyKey\|\|\(linkForm\.dataset\.idempotencyKey=crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body:\{attachmentId,idempotencyKey\}/);
+  assert.ok(handler.indexOf('delete linkForm.dataset.idempotencyKey') > handler.indexOf("await crmRequest('/api/crm/deals/'"));
+});
+
+test('deal document status transition retains its idempotency key across retries', () => {
+  const start = appSource.indexOf("const action=event.target.closest('[data-deal-document-transition]')");
+  const end = appSource.indexOf("\n});", start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /action\.dataset\.idempotencyKey\|\|\(action\.dataset\.idempotencyKey=crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body:\{toStatus,expectedVersion:Number\(action\.dataset\.version\),idempotencyKey\}/);
+  assert.ok(handler.indexOf('delete action.dataset.idempotencyKey') > handler.indexOf("await crmRequest('/api/crm/deals/'"));
+});
+
+test('calendar create and update commands retain keys across identical retries', () => {
+  assert.match(appSource, /const crmCommandRetryKeys = new WeakMap\(\)/);
+  assert.match(appSource, /async function crmCommandRequestId\(element, payload, scope\)/);
+  assert.match(appSource, /previous\?\.fingerprint === fingerprint/);
+  assert.match(appSource, /window\.crypto\?\.subtle/);
+  assert.match(appSource, /window\.sessionStorage\.getItem\(storageKey\)/);
+  assert.match(appSource, /window\.sessionStorage\.setItem\(storageKey, requestId\)/);
+  assert.match(appSource, /await crmCommandRequestId\(calendarForm,command,'calendar-create'\)/);
+  assert.match(appSource, /await crmCommandRequestId\(form,command,'calendar-update:'\+item\.id\)/);
+  assert.match(appSource, /await crmCommandRequestId\(completeShowingButton,command,'calendar-update:'\+eventId\)/);
+  assert.match(appSource, /await crmCommandRequestId\(responseButton,command,'calendar-response:'\+eventId\)/);
+  assert.match(appSource, /await crmCommandRequestId\(attendanceButton,command,'calendar-attendance:'\+eventId\)/);
+  assert.match(appSource, /crmClearCommandRequestId\(responseButton\)/);
+  assert.match(appSource, /crmClearCommandRequestId\(attendanceButton\)/);
+  assert.match(appSource, /await crmCommandRequestId\(editCalendarEvent,command,'calendar-update:'\+item\.id\)/);
+  assert.match(appSource, /crmClearCommandRequestId\(calendarForm\)/);
+  assert.match(appSource, /crmClearCommandRequestId\(form\)/);
+  const createStart = appSource.indexOf("const calendarForm=event.target.closest('form[data-crm-calendar-create]')");
+  const createEnd = appSource.indexOf("const engineForm=event.target.closest('form[data-workflow-engine-create]')", createStart);
+  const createHandler = appSource.slice(createStart, createEnd);
+  assert.ok(createStart >= 0 && createEnd > createStart);
+  assert.ok(createHandler.indexOf('crmClearCommandRequestId(calendarForm)') > createHandler.indexOf("await crmRequest('/api/crm/calendar/events'"));
+});
+
+
+test('saved object-view completion cannot overwrite a newer object route or view selection', () => {
+  const saver = sourceFunction('saveCrmObjectView', 'function snapshotCrmObjectWorkspaceState');
+  assert.match(appSource, /let crmObjectViewSaveSequence=0/);
+  assert.match(saver, /selectedViewIdAtStart=state\.selectedViewId/);
+  assert.match(saver, /const saveSequence=\+\+crmObjectViewSaveSequence/);
+  assert.match(saver, /const isCurrentSave=\(\)=>saveSequence===crmObjectViewSaveSequence&&crmState\.workspaceTab==='objects'&&state\.objectKey===key/);
+  assert.ok(saver.indexOf('if(!isCurrentSave())return;') > saver.indexOf('await crmRequest('));
+  assert.match(saver, /if\(state\.selectedViewId===selectedViewIdAtStart\)\{/);
+  assert.match(saver, /if\(isCurrentSave\(\)\)toast\(error\.message,'error'\)/);
+});
+
+
+test('widget config save ignores stale responses and errors after record navigation', () => {
+  const start = appSource.indexOf(`const saveWidgetConfig=event.target.closest('[data-widget-action="save-config"]');`);
+  const end = appSource.indexOf(`const reloadWidgetConfig=`, start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /const objectKey=state\.objectKey,recordId=state\.selectedId/);
+  assert.match(handler, /state\.widgetConfigSaveSequences\[instanceId\]=saveSequence/);
+  assert.match(handler, /crmState\.workspaceTab==='objects'&&state\.objectKey===objectKey&&state\.selectedId===recordId/);
+  assert.ok(handler.indexOf('if(!isCurrentSave())return;') > handler.indexOf('await crmRequest('));
+  assert.match(handler, /if\(!isCurrentSave\(\)\)return;[\s\S]*?widget_config_version_conflict/);
+  assert.match(handler, /if\(!isCurrentSave\(\)\)return;[\s\S]*?state\.error='Не удалось сохранить настройки виджета:/);
+});
+
+
+test('widget config reload ignores stale responses after record navigation or a newer reload', () => {
+  const start = appSource.indexOf(`const reloadWidgetConfig=event.target.closest('[data-widget-action="reload-config"]');`);
+  const end = appSource.indexOf(`const widgetRefresh=event.target.closest`, start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /const objectKey=state\.objectKey,recordId=state\.selectedId/);
+  assert.match(handler, /state\.widgetConfigLoadSequences\[instanceId\]=loadSequence/);
+  assert.match(handler, /crmState\.workspaceTab==='objects'&&state\.objectKey===objectKey&&state\.selectedId===recordId&&state\.widgetConfigLoadSequences\?\.\[instanceId\]===loadSequence/);
+  assert.ok(handler.indexOf('if(!isCurrentLoad())return;') > handler.indexOf('await crmRequest('));
+  assert.match(handler, /catch\(error\)\{if\(isCurrentLoad\(\)\)toast\(error\.message,'error'\);\}/);
+  assert.match(handler, /finally\{if\(isCurrentLoad\(\)\)reloadWidgetConfig\.disabled=false;\}/);
+});
+
+
+test('page-layout reload ignores stale route, draft edits, and newer requests', () => {
+  const start = appSource.indexOf("else if(action==='reload-latest')");
+  const end = appSource.indexOf("renderCrmWorkspace();return;", start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /const objectKey=state\.objectKey/);
+  assert.match(handler, /draftAtStart=JSON\.stringify\(state\.pageLayoutDraft\)/);
+  assert.match(handler, /state\.pageLayoutRequestSequence===sequence&&JSON\.stringify\(state\.pageLayoutDraft\)===draftAtStart/);
+  assert.ok(handler.indexOf('if(!isCurrent())return;') > handler.indexOf('await crmRequest('));
+  assert.match(handler, /catch\(error\)\{if\(isCurrent\(\)\)toast\(error\.message,'error'\);\}/);
+});
+
+test('page-layout save cannot apply stale results or discard edits made while saving', () => {
+  const start = appSource.indexOf("else if(action==='save')", appSource.indexOf("const pageLayoutControl="));
+  const end = appSource.indexOf("renderCrmWorkspace();return;", start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /state\.pageLayoutRequestSequence===sequence/);
+  assert.match(handler, /const draftSnapshot=JSON\.stringify\(state\.pageLayoutDraft\)/);
+  assert.ok(handler.indexOf('if(!isCurrent())return;') > handler.indexOf('await crmRequest('));
+  assert.match(handler, /if\(JSON\.stringify\(state\.pageLayoutDraft\)===draftSnapshot\)\{/);
+  assert.match(handler, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
+  assert.match(handler, /page_layout_version_conflict/);
+});
+
+
+test('failed deal record loading clears the lifecycle loading indicator', () => {
+  const start = appSource.indexOf('async function loadCrmObjectRecord(');
+  const end = appSource.indexOf('\\nasync function ', start + 20);
+  const loader = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(loader, /state\.lifecycleLoading=objectKey==='deals'/);
+  assert.match(loader, /catch\(error\)\{if\(!isCurrentLoad\(\)\)return;state\.error=error\.message;state\.detail=null;state\.lifecycleLoading=false;\}/);
+  assert.ok(loader.indexOf('state.lifecycleLoading=false;') > loader.indexOf('catch(error)'));
+});
+
+
+test('record loader rejects a successful response without a record item', () => {
+  const loader = sourceFunction('loadCrmObjectRecord', 'async function loadCrmRecordAttachments');
+  assert.match(loader, /const response=await crmRequest\([^;]+;if\(!isCurrentLoad\(\)\)return;/);
+  assert.match(loader, /if\(!response\?\.item\|\|typeof response\.item!=='object'\)throw new Error\('Запись не найдена или недоступна\.'\);/);
+  assert.match(loader, /state\.detail=response\.item;/);
+  assert.match(loader, /catch\(error\)\{if\(!isCurrentLoad\(\)\)return;state\.error=error\.message;state\.detail=null;state\.lifecycleLoading=false;\}/);
+});
+
+
+test('workspace bootstrap stops when a newer browser route supersedes an awaited load', () => {
+  const bootstrap = sourceFunction('loadCrmWorkspace', "window.addEventListener('keyos:authenticated'");
+  assert.ok(bootstrap.includes('let bootstrapRoute = window.location.href'));
+  assert.ok(bootstrap.includes('const isCurrentBootstrap = () => window.location.href === bootstrapRoute'));
+  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf("await crmRequest('/api/crm/me')"));
+  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf('await loadSavedLeadViews()'));
+  assert.ok(bootstrap.includes('bootstrapRoute = window.location.href'));
+  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf("await loadCrmLeads(crmState.serverViewActive ? crmState.selectedSavedViewId : '')"));
+  assert.ok(bootstrap.includes('catch (error) {\n    if (!isCurrentBootstrap()) return;'));
+  assert.ok(bootstrap.includes('catch {\n          if (!isCurrentBootstrap()) return;'));
+  assert.ok((bootstrap.match(/if \(!isCurrentBootstrap\(\)\) return;/g) || []).length >= 10);
+});
+
+
+test('page-layout persistence is enabled only through its versioned and record-scoped save handler', () => {
+  const gateStart = appSource.indexOf('const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([');
+  const gateEnd = appSource.indexOf('function crmUnavailableWriteTarget', gateStart);
+  const gates = appSource.slice(gateStart, gateEnd);
+  const start = appSource.indexOf("else if(action==='save')", appSource.indexOf("const pageLayoutControl="));
+  const end = appSource.indexOf("renderCrmWorkspace();return;", start);
+  const handler = appSource.slice(start, end);
+  assert.ok(gateStart >= 0 && gateEnd > gateStart);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(gates, /data-page-layout-action="save"/);
+  assert.match(handler, /if\(state\.pageLayoutSaving\)/);
+  assert.match(handler, /const objectKey=state\.objectKey,recordId=state\.selectedId/);
+  assert.match(handler, /state\.selectedId===recordId&&state\.pageLayoutRequestSequence===sequence/);
+  assert.match(handler, /expectedVersion:state\.pageLayoutVersion/);
+  assert.match(handler, /finally\{if\(state\.pageLayoutRequestSequence===sequence\)\{state\.pageLayoutSaving=false/);
+});
+
+
+test('finance movement history preserves date and active filters across initial load and pagination', () => {
+  assert.match(appSource, /movements:\s*\[\],\s*movementFilters:\s*\{\s*type:'',\s*direction:'',\s*currency:'',\s*status:''\s*\}/);
+  assert.match(appSource, /function crmFinanceMovementHistoryUrl\(state, limit, offset\)/);
+  assert.match(appSource, /if\s*\(typeof value === 'string' && value\.trim\(\)\) params\.set\(key, value\.trim\(\)\)/);
+  assert.match(appSource, /crmRequest\(crmFinanceMovementHistoryUrl\(state,100,0\)\)/);
+  assert.match(appSource, /collection==='movements'\?crmFinanceMovementHistoryUrl\(state,page\.limit,offset\)/);
+  assert.match(appSource, /key==='currency'&&value&&!\/\^\[A-Z\]\{3\}\$\//);
+  assert.match(appSource, /state\.movementFilters\[key\]=value;loadCrmFinanceOverview\(state\.rangeDays\)/);
+  assert.match(appSource, /if\(collection==='movements'\)state\.movements=\[\.\.\.state\.movements,\.\.\.\(value\.items\|\|\[\]\)\]/);
+});
+
+
+test('finance workspace displays evidence-backed account balances separately from pending and unallocated movements', () => {
+  assert.match(appSource, /accountBalances:\s*null/);
+  assert.match(appSource, /crmRequest\('\/api\/crm\/finance\/accounts\/balances'\)/);
+  assert.match(appSource, /key==='balances'\?Array\.isArray\(value\?\.accounts\)&&Array\.isArray\(value\?\.unallocated\)/);
+  assert.match(appSource, /confirmedBalance/);
+  assert.match(appSource, /Остатки по счетам/);
+  assert.match(appSource, /unallocatedBalanceRows/);
+  assert.match(appSource, /Несверенные поступления и расходы показаны отдельно и не меняют остаток/);
+  assert.match(appSource, /esc\(x\.confirmedBalance\)/);
+});
+
+
+test('finance manager workspace can open accounts and submit paired internal transfers idempotently', () => {
+  assert.match(appSource, /data-finance-account-form/);
+  assert.match(appSource, /data-finance-transfer-form/);
+  assert.match(appSource, /openingBalanceEvidenceRef/);
+  assert.match(appSource, /name="sourceAccountRef"/);
+  assert.match(appSource, /name="destinationAccountRef"/);
+  assert.match(appSource, /crmRequest\('\/api\/crm\/finance\/accounts'/);
+  assert.match(appSource, /crmRequest\('\/api\/crm\/finance\/transfers'/);
+  assert.match(appSource, /delete accountForm\.dataset\.idempotencyKey/);
+  assert.match(appSource, /data\.sourceAccountRef===data\.destinationAccountRef/);
+});
+
+
+test('showing editor does not focus a detached modal after a newer modal replaces it', () => {
+  const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
+  assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
+});
+)"));
+  assert.ok(proxySource.includes("methods: new Set(['GET', 'POST'])"));
 });
 
 test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
