@@ -6986,3 +6986,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 4. Keep external-repository research bounded; Twenty and Frappe remain architecture references, not source dependencies.
 
 **G283 exit result: FIRST_AGENCY_ACCEPTANCE_GREEN / EVENT_CORE_BROAD_80_FAILURES_VISIBLE / LOCAL_ADMIN_BROAD_50_FAILURES_VISIBLE / EXTERNAL_CODE_NOT_IMPORTED / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+### G284 — verify PostgreSQL-backed session and task persistence after browser reload (2026-12-25)
+
+**Exact evidence — run #51844136525, commit `0cf9095b4d93cbf1c3351e489a0715ae185a9b7e`**
+- The employee credential lifecycle and PostgreSQL browser acceptance job completed **SUCCESS** on the exact commit.
+- Its browser script now reloads the authenticated agent page after recording an interaction and creating a follow-up task. After reload, the test verifies that the session restores, the assigned lead and authorized contact remain visible, manager-only assignment controls remain absent, and the PostgreSQL-backed follow-up task is still rendered.
+- The job log contains the final PASS marker for the real Event Core HTTP + Local Admin BFF + Chromium journey against isolated PostgreSQL 16. The test did not add an interaction-history/timeline read route and does not change D-09.
+- The independent fixture-backed first-agency Chromium job also passes. First-agency CRM UI/BFF contracts, provisioning focused tests, opaque session resolver, native Argon2id, and Local Admin/Event Core PostgreSQL 16 acceptance jobs all pass.
+- The overall workflow remains **FAILURE** because the three Source integrity matrix jobs still report the broad canonical suites: representative Node 22.23.4 result is Event Core **745 PASS / 80 FAIL** and Local Admin **97 PASS / 50 FAIL / 2 SKIP**. The failures remain visible and are not caused by the new reload assertions.
+
+**Change / scope**
+- One acceptance script changed; no production runtime code, API contract, migration, dependency or release scope changed.
+- This adds evidence for session restoration and persisted task reads after reload; it does not claim full re-login, interaction-history disclosure, production readiness or complete broad-suite success.
+- PR #219 remains Draft / Open / Unmerged. `main` is unchanged.
+
+**G284 exit result: POSTGRES_BROWSER_RELOAD_PERSISTENCE_PASS / AGENT_SESSION_RESTORATION_PASS / ASSIGNED_CONTACT_SCOPE_PASS / TASK_PERSISTENCE_READ_PASS / BROAD_SUITES_STILL_FAILING_VISIBLE / PR219_DRAFT.**
