@@ -6929,3 +6929,13 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 4. Keep PR #219 Draft/Open/Unmerged and product status INTERNAL_PRODUCT / NOT_PRODUCTION_READY until all release gates and operator decisions are resolved.
 
 **G280 exit result: LOCAL_ADMIN_50_FAILURES_CLASSIFIED / FIRST_AGENCY_VERTICAL_SLICE_ACCEPTANCE_GREEN / BROAD_EVENT_CORE_82_FAILURES_VISIBLE / NO_TESTS_WAIVED / PR219_DRAFT.**
+
+
+### G281 — tighten the browser acceptance evidence wording (2026-12-25)
+
+- G280 said the real PostgreSQL/Chromium journey demonstrated interaction/task persistence "after reload". Review of both committed browser acceptance scripts shows they submit the interaction and verify the resulting task is rendered in the active agent page; neither script reloads the page after submission.
+- The accurate evidence is: the manager-to-agent journey uses the real Event Core HTTP server and isolated PostgreSQL 16; the agent submits an interaction and follow-up task, and the task is rendered in the current page. The fixture-backed browser test additionally confirms the interaction reaches the Event Core BFF path with an idempotency key and valid timestamps.
+- Do not claim reload/re-login persistence from these browser tests. PostgreSQL-backed writes are exercised, but a post-reload read assertion is not part of this acceptance script. Add that assertion only as a distinct acceptance improvement if it is needed for the release gate.
+- No product code or test assertion changed. G280's failure classification and the green job conclusions remain valid; this entry narrows only the evidence wording.
+
+**G281 exit result: BROWSER_ACCEPTANCE_CLAIM_NARROWED / NO_CODE_CHANGE / NO_TESTS_WAIVED.**
