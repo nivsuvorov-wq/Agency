@@ -76,7 +76,9 @@ async function readHidden(prompt) {
 }
 
 function isManager(actor) {
-  return actor?.active === true && ['manager', 'admin'].includes(actor.role);
+  // The repository passes only the locked actor id and role to its policy seam;
+  // active-state validation is performed independently under the same transaction.
+  return ['manager', 'admin'].includes(actor?.role);
 }
 
 function createProvisioningPolicies() {
