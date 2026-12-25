@@ -10984,3 +10984,11 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Branch/PR census remains 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged. Current open comparisons: #213 70/118/58, #215 1/118/8, #216 8/118/2 (ahead/behind/paths). All three remain Draft, unmerged and diverged.
 - PR #213's D-05 lead-read hunk is now redundant with main and must be reconciled before any integration. #213 remains AP-01 KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09; #216 remains KEEP DRAFT pending exact-base and browser acceptance.
 - No branch, PR, tag or release was deleted or mutated. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data acceptance was performed.
+
+## G256 — owner-authorized source remediation cleanup boundary (2026-12-25)
+
+- Main source/test snapshot: `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4`. The bounded source tranche wires logout/session restore, ports the manager reassignment UI, adds catalogue request ownership and strengthens the D-05 order assertion. Focused tests are authored but not executed.
+- No schema, migration, workflow, package-lock or runtime configuration was changed. D-09, D-10, D-11, A-28 and package-lock checksum reconciliation remain outside the authorization. AP-01 migrations remain deferred/unregistered.
+- Branch/PR census remains 243 refs / 206 PRs / 3 open / 139 merged / 64 closed-unmerged. Current open comparisons: #213 70/152/58, #215 1/152/8, #216 8/152/2 (ahead/behind/paths). All three remain Draft, unmerged and diverged.
+- PR #216's reassignment UI behavior is now present in main; keep the PR Draft as provenance and do not merge it. #213 remains KEEP DRAFT / REWORK-SPLIT; #215 remains PARK pending D-09.
+- No branch, PR, tag or release was deleted, closed, rebased, force-pushed or merged. No tests, Actions, PostgreSQL, SQL, migrations, runtime, browser, deployment or production-data acceptance was performed.
