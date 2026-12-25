@@ -14,7 +14,7 @@ test('buyer requirements, explainable suggestions and shortlist are rendered onl
   assert.match(app, /data-bm-add=/);
   assert.match(app, /data-bm-shortlist-status=/);
   assert.match(app, /Почему объект в подборе/);
-  assert.match(app, /Неизвестные и неподдерживаемые критерии не считаются совпадением/);
+  assert.match(app, /неизвестные и неподдерживаемые критерии не считаются совпадением/i);
 });
 
 test('shortlist cannot be marked presented before showing evidence is available', () => {
