@@ -2,12 +2,11 @@
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout, stderr } from 'node:process';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { Pool } from 'pg';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { createEmployeeCredentialRepository } from '../src/employee-credential-repository.mjs';
 import { createEmployeePasswordPolicy } from '../src/employee-password-policy.mjs';
+import { createPwnedPasswordChecker } from '../src/pwned-password-checker.mjs';
 
 function required(name) {
   const value = process.env[name];
@@ -59,12 +58,6 @@ function createProvisioningPolicies() {
     authorizeDeactivateEmployee: agentTargetOnly
   });
 }
-async function loadCompromisedPasswordChecker() {
-  const modulePath = resolve(required('KEY_OS_COMPROMISED_PASSWORD_CHECKER_MODULE'));
-  const checkerModule = await import(pathToFileURL(modulePath).href);
-  if (typeof checkerModule.isCommonOrCompromised !== 'function') throw new Error('local_password_checker_must_export_isCommonOrCompromised');
-  return checkerModule.isCommonOrCompromised;
-}
 async function authenticateManager(pool, argon2, username, password) {
   const result = await pool.query(
     `SELECT c.user_id, c.password_hash, u.role, u.active
@@ -94,7 +87,7 @@ async function main() {
     hashLength: positiveInteger('KEY_OS_ARGON2_HASH_LENGTH', 16),
     saltLength: positiveInteger('KEY_OS_ARGON2_SALT_LENGTH', 16)
   });
-  const isCommonOrCompromised = await loadCompromisedPasswordChecker();
+  const isCommonOrCompromised = createPwnedPasswordChecker();
   const sharedPasswordPolicy = createEmployeePasswordPolicy({ isCommonOrCompromised });
   const rl = createInterface({ input: stdin, output: stdout });
   let pool, repository, actor, provisionedUserId;
