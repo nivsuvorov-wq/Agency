@@ -6611,3 +6611,23 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | Safety boundary | No GitHub Actions run, no PostgreSQL migration, no runtime provisioning, no production data, no merge. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
 
 **G275 exit result: LOCAL_NODE22_PRESENT / NETWORK_AND_POSTGRES_UNAVAILABLE / PR219_DIVERGED_21_AHEAD_9_BEHIND / CRM_ASSIGNMENT_AND_WORKSPACE_ALREADY_PRESENT / ACCEPTANCE_PENDING.**
+
+
+## G276 — First-slice lead operational status command (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Owner decision | Confirmed minimal operational graph: `new → in_progress → closed`; `closed → in_progress` only by manager with reason. Closing requires a reason. No other transition is approved. |
+| Domain boundary | `closed` is work-queue closure only; it is not `lost`, `won`, disqualification or archive. Existing `qualified` rows remain unchanged; no automatic remap or new transition to/from `qualified`. Reopen changes only lead operational status. |
+| Implementation branch | `feat/lead-operational-status-lifecycle`, based on current `main`. No PR created; the existing pre-January-2027 PR-creation gate remains in force. |
+| Event Core | Added `lead-status-repository.mjs` and runtime composition. Added `POST /api/crm/leads/:leadId/status-transitions`, strict body allowlist, CSRF/Origin verification, named action checks, and repository-level active actor/role/assignment revalidation under locks. |
+| Transaction | Uses canonical `key_leads.assignment_version`; expected-version compare-and-increment; actor/request advisory lock; actor-scoped idempotency via immutable `key_audit_events`; status write and audit insert share one transaction. No schema migration added. |
+| Authorization | Added `lead.status.transition` for agent/manager and `lead.status.reopen` for manager. Agents are restricted to their currently assigned lead; manager scope remains agency-wide. |
+| Read model / UI | Lead list/detail projections now include `assignment_version`. Local Admin BFF allowlists the exact POST route with CSRF. Workspace renders start/close/manager-reopen controls, requires a reason for close/reopen, submits expected version and fresh request ID, and reloads only after server success. |
+| Tests authored | 7 repository cases; 1 Event Core HTTP boundary case; 1 BFF proxy case; 3 UI contract cases; 1 shared-version projection case. These are source-authored only and have **NOT BEEN RUN**. |
+| Verification limits | No local full checkout is available through the current workflow; GitHub network access from the local container is unavailable. No Node test suite, syntax check, GitHub Actions, PostgreSQL, migration, browser or runtime acceptance was executed. Do not mark any test PASS. |
+| Outbox | Not added. Current first-slice CRM composition does not yet provide an accepted outbox append path for this lead command; audit is the durable event in this slice. |
+| Release status | Source is on the feature branch only; not merged, not production-ready. No PR, Actions, migration apply, deployment or production data access. |
+| Next step | Focused source review and execution of the 13 authored regression cases in a complete Node 22 checkout; then run the relevant disposable-PostgreSQL acceptance. Only after those pass, review the PR-creation gate and integrate the branch. |
+
+**G276 exit result: OWNER_GRAPH_APPROVED / EVENT_CORE_STATUS_COMMAND_SOURCE_ADDED / BFF_AND_UI_SOURCE_ADDED / 13_TESTS_AUTHORED_NOT_RUN / NO_MIGRATION / NO_PR / ACCEPTANCE_PENDING.**
