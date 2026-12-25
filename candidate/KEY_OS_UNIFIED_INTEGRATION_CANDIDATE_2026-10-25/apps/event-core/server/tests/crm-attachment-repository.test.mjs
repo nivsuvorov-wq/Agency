@@ -54,7 +54,7 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
  };
  const pool={connect:async()=>client,query:async()=>({rowCount:0,rows:[]})};
  const storage={
-  createUploadUrl:async()=>({}),createDownloadUrl:async()=>{downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
+  createUploadUrl:async()=>({}),createDownloadUrl:async()=>{calls.push({sql:'STORAGE_CREATE_DOWNLOAD_URL',values:[]});downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
   readObject:async()=>({}),promoteObject:async()=>({}),deleteObject:async()=>({})
  };
  return {repository:createCrmAttachmentRepository(pool,{storage}),calls,get downloadUrlCalls(){return downloadUrlCalls;}};
@@ -73,6 +73,7 @@ test('agent attachment list keeps actionable review feedback but omits internal 
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(sql.includes(key),false,key+' must not be selected for agents');
  const dealScopeSql=f.calls.find(call=>call.sql.includes('FROM key_deals d')).sql;
  assert.match(dealScopeSql,/JOIN key_leads l/);
+ assert.match(dealScopeSql,/FOR SHARE OF d, l/,'deal attachment reads must lock the assignment row until the read transaction commits');
  assert.match(dealScopeSql,/l\.responsible_user_id=\$2::uuid/);
 });
 
@@ -158,6 +159,14 @@ test('attachment list rejects roles outside the first-slice scope before databas
  assert.equal(f.calls.length,0);
 });
 
+test('lead, contact, deal and property attachment reads lock authorization rows against concurrent reassignment',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes('l.responsible_user_id=$2::uuid FOR SHARE OF l'),'lead reads must lock the assigned lead');
+ assert.ok(source.includes('l.responsible_user_id=$2::uuid FOR SHARE OF l)'),'contact reads must lock the qualifying assigned lead');
+ assert.ok(source.includes('FOR SHARE OF d, l'),'deal reads and writes must lock deal and lead assignment rows');
+ assert.ok(source.includes('FOR SHARE OF ep, e, a)'),'property/showing reads must lock showing and attendee scope rows');
+});
+
 test('reassigned deal attachments are no longer visible to the previous agent',async()=>{
  const previousAgentId='f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
   const previous=fixture('agent',previousAgentId,propertyId,'deal','deal',dealId,previousAgentId);
@@ -171,7 +180,7 @@ test('reassigned deal attachments are no longer visible to the previous agent',a
 });
 
 
-test('download authorization locks attachment availability against concurrent deletion',()=>{
+test('download authorization locks attachment availability and parent assignment before issuing a signed URL',async()=>{
  const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
  const start=source.indexOf('async createDownload(');
  const end=source.indexOf('async delete(',start);
@@ -181,4 +190,11 @@ test('download authorization locks attachment availability against concurrent de
  assert.ok(download.includes('FOR SHARE'),'download authorization must hold a shared attachment lock');
  assert.ok(download.indexOf('FOR SHARE')<download.indexOf('storage.createDownloadUrl'),'attachment lock must precede URL issuance');
  assert.ok(download.indexOf("row.state!=='available'")<download.indexOf('storage.createDownloadUrl'),'availability must be checked before URL issuance');
+ assert.ok(download.includes('authorizeParent(client,principal,row.parent_type,row.parent_id,false)'),'download must revalidate parent scope');
+ const f=fixture('agent');
+ await f.repository.createDownload({userId,role:'agent',active:true},attachmentId);
+ const parentLockIndex=f.calls.findIndex(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('FOR SHARE OF d, l'));
+ const signedUrlIndex=f.calls.findIndex(call=>call.sql==='STORAGE_CREATE_DOWNLOAD_URL');
+ assert.ok(parentLockIndex>=0,'download must lock the parent lead assignment');
+ assert.ok(signedUrlIndex>parentLockIndex,'signed URL must be issued only after the parent assignment lock is held');
 });

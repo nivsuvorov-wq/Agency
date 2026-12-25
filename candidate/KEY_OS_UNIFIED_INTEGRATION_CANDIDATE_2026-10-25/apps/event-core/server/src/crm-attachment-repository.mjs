@@ -32,20 +32,20 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   let sql,values=[parentId,principal.userId];
   if(parentType==='lead')sql=principal.role==='manager'
    ? "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid"
-   : "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid AND l.responsible_user_id=$2::uuid";
+   : "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid AND l.responsible_user_id=$2::uuid FOR SHARE OF l";
   else if(parentType==='contact')sql=principal.role==='manager'
    ? "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id)"
-   : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid)";
+   : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid FOR SHARE OF l)";
   else if(parentType==='deal')sql=principal.role==='manager'
    ? "SELECT d.id FROM key_deals d WHERE d.id=$1::uuid"
    : write
-    ? "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid"
-    : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND (l.responsible_user_id=$2::uuid OR d.booking_agent_id=$2::uuid)";
+    ? "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid FOR SHARE OF d, l"
+    : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND (l.responsible_user_id=$2::uuid OR d.booking_agent_id=$2::uuid) FOR SHARE OF d, l";
   else {
    if(write&&principal.role!=='manager')throw denied();
    sql=principal.role==='manager'
     ? "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid"
-    : "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid AND (EXISTS(SELECT 1 FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.property_ref=p.id::text AND l.responsible_user_id=$2::uuid) OR EXISTS(SELECT 1 FROM key_calendar_event_properties ep JOIN key_calendar_events e ON e.id=ep.event_id JOIN key_calendar_event_attendees a ON a.event_id=e.id WHERE ep.property_id=p.id AND e.event_purpose='showing' AND e.status IN ('scheduled','completed') AND e.responsible_agent_id=$2::uuid AND a.user_id=$2::uuid))";
+    : "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid AND (EXISTS(SELECT 1 FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.property_ref=p.id::text AND l.responsible_user_id=$2::uuid FOR SHARE OF d, l) OR EXISTS(SELECT 1 FROM key_calendar_event_properties ep JOIN key_calendar_events e ON e.id=ep.event_id JOIN key_calendar_event_attendees a ON a.event_id=e.id WHERE ep.property_id=p.id AND e.event_purpose='showing' AND e.status IN ('scheduled','completed') AND e.responsible_agent_id=$2::uuid AND a.user_id=$2::uuid FOR SHARE OF ep, e, a))";
   }
   const result=await client.query(sql,values);
   if(!result.rowCount)throw notFound();
