@@ -123,11 +123,6 @@ async function main() {
     pool = new Pool({ connectionString: databaseUrl, ssl: false, max: 1 });
     actor = await authenticateAdmin(pool, argon2, managerUsername, managerPassword);
     trace('administrator_authenticated');
-    const agentPassword = await readHidden('New agent password (hidden): ');
-    const confirmation = await readHidden('Confirm agent password (hidden): ');
-    if (agentPassword !== confirmation) throw new Error('password_confirmation_mismatch');
-    if (agentPassword === managerPassword) throw new Error('agent_password_must_differ_from_manager_password');
-    if (Buffer.byteLength(agentPassword, 'utf8') > 1024) throw new Error('password_exceeds_1024_byte_limit');
     const confirmationText = await readTtyLine(
       '\nCreate agent in local database "' + target.pathname.slice(1) + '"? Type CREATE AGENT: ',
       { echo: true }
@@ -155,14 +150,14 @@ async function main() {
       expiresAt: new Date(Date.now() + 10 * 60 * 1000), requestId: randomUUID()
     });
     trace('activation_token:complete');
-    trace('activate_account:start');
-    await repository.activateAccount({ token: activation.token, password: agentPassword, requestId: randomUUID() });
-    trace('activate_account:complete');
+    trace('temporary_credential_issued');
     trace('success');
-    stdout.write('\nAgent account created and activated.\n');
+    stdout.write('\nAgent account created. The employee must set a permanent password before the first normal login.\n');
     stdout.write('Username: ' + provisioned.username + '\n');
     stdout.write('User ID: ' + provisioned.userId + '\n');
     stdout.write('Role: agent\n');
+    stdout.write('Temporary password (show once; valid until ' + new Date(activation.expiresAt).toISOString() + '): ' + activation.token + '\n');
+    stdout.write('Give this temporary password to the employee through an approved private channel. It cannot create a CRM session.\n');
   } catch (error) {
     if (repository && actor && provisionedUserId) {
       try { await repository.deactivateEmployee({ actorId: actor.id, userId: provisionedUserId, requestId: randomUUID() }); }
