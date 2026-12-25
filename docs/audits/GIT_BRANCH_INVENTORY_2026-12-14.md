@@ -750,3 +750,14 @@ Fetched 101 refs matching `docs/*`, `feat/*`, `fix/*`; exact comparisons for ind
 - Migration-ledger donor 139/44 contains obsolete manifest sequence 028/030/032/033/035; incompatible with PR #204's current 028/029 plan. Do not transplant manifest or activate SQL. General sparse-number/immutable-prefix validation is reusable only where verified against #213. `fix/sparse-migration-version-ledger` (6/2) is not a better runner/test pair than #213. PostgreSQL 001–025 acceptance branch (5/2) is a dormant harness donor; no acceptance claim.
 
 No refs or source files changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance run. Next continue the remaining docs/feat/fix indices 0–79, then perform targeted security and buyer/calendar reconciliation.
+
+## 13.1G205 — documentation branch audit, indices 0–9 (2026-12-25)
+
+Compared the first 10 of 101 `docs/*`/`feat/*`/`fix/*` refs against live main:
+
+- `docs/agency-operating-process-architecture-draft` and `docs/approve-event-core-as-canonical-crm-backend`: ahead 0, no changed paths; ancestors of main.
+- Single-agency architecture draft 13/4; approved D03/D04/D05 policy draft 6/6; authorization matrix draft 12/1; buyer-operations draft 27/5; CFO data-source draft 3/2; CFO no-data status 2/2. All are historical donor docs; corresponding main docs are newer/current copies. No overwrite or bulk merge.
+- AP-01 proposal 4/1: donor contains additional historical review, but its §17.8 preserves obsolete PR #187 sequence 028/030/032/033/035. Main AP-01 copy includes a 2026-12-24 current-main reconciliation. Do not overwrite main or revive old sequence.
+- Business knowledge base 9/23: donor `docs/INDEX.md` and compensation policy are older/smaller than main. Unique source PDFs and legacy archive materials are absent from main; preserve as archive-review queue, no bulk merge.
+
+No refs/source changed. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance. Next block indices 10–19.
