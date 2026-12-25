@@ -18,6 +18,15 @@ function parseCursor(value, kind) {
   return kind === 'lead' ? { receivedAt: timestamp, leadId: parts[1] } : { createdAt: timestamp, id: parts[1] };
 }
 
+async function canReadLead(principal, authorizeAction) {
+  const action = principal?.role === 'manager' ? 'lead.read.agency' : 'lead.read.assigned';
+  try {
+    return typeof authorizeAction === 'function' && await authorizeAction(principal, action) === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Framework-neutral CRM HTTP handler factory. The active Event Core entrypoint composes
  * this handler with the employee-auth runtime and scoped repositories over one canonical
@@ -161,6 +170,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/contacts') return fail(method === 'GET' ? 404 : 405, method === 'GET' ? 'not_found' : 'method_not_allowed');
       if (path === '/api/crm/leads' && method === 'GET') {
+        if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
         const limit = parseLimit(url.searchParams.get('limit'));
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'lead');
@@ -377,6 +387,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
         const item = principal.role === 'manager'
           ? await leadRepository.getLeadForManager(principal, leadMatch[1])
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
