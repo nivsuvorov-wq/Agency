@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const appSource = await readFile(resolve(here, '../public/app.js'), 'utf8');
+
+function sourceBetween(startMarker, endMarker) {
+  const start = appSource.indexOf(startMarker);
+  const end = appSource.indexOf(endMarker, start);
+  assert.notEqual(start, -1, 'source start marker must exist: ' + startMarker);
+  assert.notEqual(end, -1, 'source end marker must exist: ' + endMarker);
+  return appSource.slice(start, end);
+}
+
+test('manager lead list exposes reassignment only for already assigned leads', () => {
+  const renderer = sourceBetween('function renderCrmWorkspace() {', 'const CRM_CATALOG_LABELS');
+  assert.match(renderer, /data-crm-reassign=/);
+  assert.match(renderer, /data-crm-assign=/);
+  assert.match(renderer, /lead\.responsible_user_id/);
+  assert.match(renderer, /if \(manager && selected\) detail \+= renderLeadReassignmentPanel\(selected\)/);
+});
+
+test('reassignment preview is fetched for one lead and discarded when its panel is replaced', () => {
+  const loader = sourceBetween('async function loadLeadReassignmentPreview(leadId)', 'function renderLeadReassignmentPanel');
+  assert.match(loader, /\/api\/crm\/leads\/.*\/assignment/);
+  assert.match(loader, /crmState\.reassignment !== state/);
+  assert.match(loader, /currentAssigneeId/);
+});
+
+test('reassignment form requires a reason and an explicit active-agent choice for every open task', () => {
+  const renderer = sourceBetween('function renderLeadReassignmentPanel(lead)', 'function renderCrmWorkspace()');
+  assert.match(renderer, /targetAgents = crmState\.agents\.filter/);
+  assert.match(renderer, /name="targetAgentId" required/);
+  assert.match(renderer, /name="reason" required maxlength="1000"/);
+  assert.match(renderer, /preview\.leadVersion/);
+  assert.match(renderer, /preview\.tasks/);
+  assert.match(renderer, /name="taskRecipient_/);
+  assert.match(renderer, /Выберите активного агента/);
+});
+
+test('reassignment command uses the exact previewed lead and task versions and full task set', () => {
+  const handler = sourceBetween(
+    "document.addEventListener('submit', async event => {\n  const form = event.target;\n  if (form.id !== 'crmReassignmentForm') return;",
+    "document.addEventListener('submit', async event => {\n  const createForm = event.target;"
+  );
+  for (const expression of [
+    /expectedCurrentAssigneeId: preview\.currentAssigneeId/,
+    /expectedLeadVersion: preview\.leadVersion/,
+    /taskId: task\.taskId/,
+    /expectedAssigneeId: task\.assignedTo/,
+    /expectedVersion: task\.taskVersion/,
+    /newAssigneeId: String\(data\.get\('taskRecipient_'/,
+    /reason,/,
+    /requestId: state\.requestId/
+  ]) assert.match(handler, expression);
+  assert.match(handler, /state\.needsRefresh = true/);
+  assert.match(handler, /KEY_ASSIGNMENT_/);
+});
+
+test('reassignment retry keeps its idempotency key until form input changes', () => {
+  assert.match(appSource, /state\.requestId \|\| \(state\.requestId = crypto\.randomUUID\(\)\)/);
+  assert.match(appSource, /event\.target\.form\?\.id === 'crmReassignmentForm'\) crmState\.reassignment\.requestId = null/);
+});
