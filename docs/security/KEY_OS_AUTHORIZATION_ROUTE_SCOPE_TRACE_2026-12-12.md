@@ -259,3 +259,10 @@ Earlier references in this trace to global search as a scoped read surface descr
 The dormant manager branch passes `agent=false`, which removes CRM row predicates across lead/contact/task/interaction/deal branches. That would expose contact PII, task records and interaction history to managers, contrary to current first-slice separation. Interaction result subtitles also include notes. The agent SQL branches use assigned-lead/contact, task-assignee-or-lead-owner, and lead-owner predicates, but this source behavior is not runtime accepted. Developer phone/email match predicates create a FIELD-05 discovery side channel even though those values are omitted from the result projection.
 
 Keep the repository/test as source-only provenance; do not count it as an active read route or rely on historical generic action/scope rows. No action grant or source change is made.
+
+
+## G256 — lead-read named-action enforcement (2026-12-25)
+
+- Current main `crm-http.mjs` now invokes the D-05 named action before lead collection GET and lead detail repository access. Manager requires `lead.read.agency`; agent requires `lead.read.assigned`. Missing/false/throwing policy fails closed with 403. The focused test asserts action authorization precedes the repository call.
+- Manager reassignment continues to use the existing assignment runtime: preview and command operations resolve the trusted session principal and require `lead.reassign` (or `lead.assign` for initial assignment) in the transaction-owning repository. The Local Admin UI now exposes the approved reassignment workflow without widening the API or role scope.
+- No contact read, interaction-history GET, global search, task/calendar visibility or provider ingress scope is added by this tranche. D-09/D-10/D-11/A-28 remain unchanged. Tests and runtime/browser acceptance remain NOT RUN.
